@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.presentation.features.ads
 
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.common.BaseViewModel
@@ -14,7 +15,7 @@ open class BaseNativeAdViewModel(
 ) : BaseViewModel() {
 
     val state = getNativeAdUseCase.ads
-        .map { ads -> NativeAdState(ads = ads) }
+        .mapNotNull { ads -> NativeAdState(ads = ads) }
         .stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000L),
