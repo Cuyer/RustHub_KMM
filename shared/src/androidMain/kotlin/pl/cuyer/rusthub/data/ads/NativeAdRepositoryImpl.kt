@@ -36,7 +36,7 @@ class NativeAdRepositoryImpl(
             return@suspendCancellableCoroutine
         }
 
-        val loader = AdLoader.Builder(activity.applicationContext, adId)
+        val loader = AdLoader.Builder(activity, adId)
             .forNativeAd { ad ->
                 if (!cont.isCompleted) cont.resume(ad)
             }

@@ -129,7 +129,7 @@ private fun NativeAdLayout(
                         ad.callToAction?.let { cta ->
                             NativeAdCallToActionView {
                                 NativeAdButton(
-                                    text = { cta },
+                                    text = cta,
                                     modifier = Modifier.align(Alignment.CenterVertically)
                                 )
                             }

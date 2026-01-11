@@ -102,14 +102,16 @@ fun NativeAdView(
 @Composable
 fun NativeAdAdvertiserView(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val nativeAdView = LocalNativeAdView.current ?: throw IllegalStateException("NativeAdView null")
-    val localContext = LocalContext.current
-    val localComposeView = remember { ComposeView(localContext).apply { id = View.generateViewId() } }
     AndroidView(
-        factory = {
-            nativeAdView.advertiserView = localComposeView
-            localComposeView.apply { setContent(content) }
+        factory = { context ->
+            ComposeView(context).apply {
+                id = View.generateViewId()
+                setContent(content)
+                nativeAdView.advertiserView = this
+            }
         },
-        modifier = modifier
+        modifier = modifier,
+        update = { view -> view.setContent(content) },
     )
 }
 
@@ -124,7 +126,8 @@ fun NativeAdAdvertiserView(modifier: Modifier = Modifier, content: @Composable (
 fun NativeAdBodyView(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val nativeAdView = LocalNativeAdView.current ?: throw IllegalStateException("NativeAdView null")
     val localContext = LocalContext.current
-    val localComposeView = remember { ComposeView(localContext).apply { id = View.generateViewId() } }
+    val localComposeView =
+        remember { ComposeView(localContext).apply { id = View.generateViewId() } }
     AndroidView(
         factory = {
             nativeAdView.bodyView = localComposeView
@@ -145,7 +148,8 @@ fun NativeAdBodyView(modifier: Modifier = Modifier, content: @Composable () -> U
 fun NativeAdCallToActionView(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val nativeAdView = LocalNativeAdView.current ?: throw IllegalStateException("NativeAdView null")
     val localContext = LocalContext.current
-    val localComposeView = remember { ComposeView(localContext).apply { id = View.generateViewId() } }
+    val localComposeView =
+        remember { ComposeView(localContext).apply { id = View.generateViewId() } }
     AndroidView(
         factory = {
             nativeAdView.callToActionView = localComposeView
@@ -188,7 +192,8 @@ fun NativeAdChoicesView(modifier: Modifier = Modifier) {
 fun NativeAdHeadlineView(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val nativeAdView = LocalNativeAdView.current ?: throw IllegalStateException("NativeAdView null")
     val localContext = LocalContext.current
-    val localComposeView = remember { ComposeView(localContext).apply { id = View.generateViewId() } }
+    val localComposeView =
+        remember { ComposeView(localContext).apply { id = View.generateViewId() } }
     AndroidView(
         factory = {
             nativeAdView.headlineView = localComposeView
@@ -209,7 +214,8 @@ fun NativeAdHeadlineView(modifier: Modifier = Modifier, content: @Composable () 
 fun NativeAdIconView(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val nativeAdView = LocalNativeAdView.current ?: throw IllegalStateException("NativeAdView null")
     val localContext = LocalContext.current
-    val localComposeView = remember { ComposeView(localContext).apply { id = View.generateViewId() } }
+    val localComposeView =
+        remember { ComposeView(localContext).apply { id = View.generateViewId() } }
     AndroidView(
         factory = {
             nativeAdView.iconView = localComposeView
@@ -250,7 +256,8 @@ fun NativeAdMediaView(modifier: Modifier = Modifier, scaleType: ImageView.ScaleT
 fun NativeAdPriceView(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val nativeAdView = LocalNativeAdView.current ?: throw IllegalStateException("NativeAdView null")
     val localContext = LocalContext.current
-    val localComposeView = remember { ComposeView(localContext).apply { id = View.generateViewId() } }
+    val localComposeView =
+        remember { ComposeView(localContext).apply { id = View.generateViewId() } }
     AndroidView(
         factory = {
             nativeAdView.priceView = localComposeView
@@ -271,7 +278,8 @@ fun NativeAdPriceView(modifier: Modifier = Modifier, content: @Composable () -> 
 fun NativeAdStarRatingView(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val nativeAdView = LocalNativeAdView.current ?: throw IllegalStateException("NativeAdView null")
     val localContext = LocalContext.current
-    val localComposeView = remember { ComposeView(localContext).apply { id = View.generateViewId() } }
+    val localComposeView =
+        remember { ComposeView(localContext).apply { id = View.generateViewId() } }
     AndroidView(
         factory = {
             nativeAdView.starRatingView = localComposeView
@@ -292,7 +300,8 @@ fun NativeAdStarRatingView(modifier: Modifier = Modifier, content: @Composable (
 fun NativeAdStoreView(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val nativeAdView = LocalNativeAdView.current ?: throw IllegalStateException("NativeAdView null")
     val localContext = LocalContext.current
-    val localComposeView = remember { ComposeView(localContext).apply { id = View.generateViewId() } }
+    val localComposeView =
+        remember { ComposeView(localContext).apply { id = View.generateViewId() } }
     AndroidView(
         factory = {
             nativeAdView.storeView = localComposeView
@@ -333,7 +342,7 @@ fun NativeAdAttribution(text: String = "Ad", modifier: Modifier = Modifier) {
  * @param modifier modify the native ad view element.
  */
 @Composable
-fun NativeAdButton(text: () -> String, modifier: Modifier = Modifier) {
+fun NativeAdButton(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier =
             modifier
@@ -341,6 +350,6 @@ fun NativeAdButton(text: () -> String, modifier: Modifier = Modifier) {
                 .clip(MaterialTheme.shapes.extraSmall)
                 .padding(ButtonDefaults.ContentPadding)
     ) {
-        Text(color = MaterialTheme.colorScheme.onBackground, text = text())
+        Text(color = MaterialTheme.colorScheme.onBackground, text = text)
     }
 }
