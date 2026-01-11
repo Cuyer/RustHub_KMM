@@ -365,7 +365,7 @@ private fun RaidItem(
             }
             ElevatedCard(
                 shape = MaterialTheme.shapes.extraSmall,
-                colors = CardDefaults.elevatedCardColors().copy(
+                colors = CardDefaults.elevatedCardColors(
                     containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
                 ),
                 modifier = modifier

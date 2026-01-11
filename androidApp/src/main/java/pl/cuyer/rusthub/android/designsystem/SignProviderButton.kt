@@ -56,7 +56,7 @@ fun SignProviderButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth(),
-        colors = ButtonDefaults.elevatedButtonColors().copy(
+        colors = ButtonDefaults.elevatedButtonColors(
             containerColor = backgroundColor,
             contentColor = contentColor,
             disabledContainerColor = backgroundColor,

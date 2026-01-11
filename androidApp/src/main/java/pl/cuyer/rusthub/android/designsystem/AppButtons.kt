@@ -40,7 +40,7 @@ fun AppButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    colors: ButtonColors = ButtonDefaults.elevatedButtonColors().copy(
+    colors: ButtonColors = ButtonDefaults.elevatedButtonColors(
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground
     ),
