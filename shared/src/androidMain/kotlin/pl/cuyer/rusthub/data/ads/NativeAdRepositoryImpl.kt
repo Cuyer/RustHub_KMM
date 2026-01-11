@@ -9,7 +9,9 @@ import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdOptions
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.suspendCancellableCoroutine
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
@@ -21,12 +23,16 @@ class NativeAdRepositoryImpl(
     private val activityProvider: ActivityProvider
 ) : NativeAdRepository {
 
-    override fun get(adId: String): Flow<NativeAdWrapper?> = flow {
-        emit(loadAd(adId))
+    private val adsState = MutableStateFlow<Map<String, NativeAdWrapper?>>(emptyMap())
+    override val ads: Flow<Map<String, NativeAdWrapper?>> = adsState.asStateFlow()
+
+    override suspend fun load(adId: String) {
+        val ad = loadAd(adId)
+        adsState.update { current -> current + (adId to ad) }
     }
 
     override suspend fun clear() {
-        // no-op
+        adsState.value = emptyMap()
     }
 
     private suspend fun loadAd(adId: String): NativeAd? = suspendCancellableCoroutine { cont ->
