@@ -88,7 +88,9 @@ fun RustSearchBarTopAppBar(
 ) {
     val coroutineScope = rememberCoroutineScope()
 
-    val searchBarState = rememberSearchBarState()
+    val searchBarState = rememberSearchBarState(
+        initialValue = SearchBarValue.Collapsed
+    )
 
     val inputField = @Composable {
         SearchBarDefaults.InputField(
