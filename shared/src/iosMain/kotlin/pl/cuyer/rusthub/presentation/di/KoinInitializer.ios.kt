@@ -56,6 +56,7 @@ import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
 import pl.cuyer.rusthub.domain.usecase.ads.GetNativeAdUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.ClearNativeAdsUseCase
+import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
@@ -92,6 +93,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single<NativeAdRepository> { NativeAdRepositoryImpl() }
     factory { GetNativeAdUseCase(get()) }
     factory { ClearNativeAdsUseCase(get()) }
+    factory { ClearAllNativeAdsUseCase(get()) }
     factory { NativeAdViewModel(get(), get()) }
     factory {
         StartupViewModel(
