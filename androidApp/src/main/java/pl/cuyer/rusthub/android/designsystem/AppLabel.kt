@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.tooling.preview.Preview
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.AppCardDefaults
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Theme
 
@@ -33,6 +34,7 @@ fun AppLabel(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
         ),
+        elevation = AppCardDefaults.elevatedCardElevation,
         shape = MaterialTheme.shapes.extraSmall
     ) {
         Row(

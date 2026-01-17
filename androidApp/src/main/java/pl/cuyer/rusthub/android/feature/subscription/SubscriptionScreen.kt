@@ -113,6 +113,7 @@ import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.PlanSelectorShimmer
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.theme.AppCardDefaults
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
@@ -530,6 +531,7 @@ private fun PlanSelector(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground
                 ),
+                elevation = AppCardDefaults.elevatedCardElevation,
                 modifier = Modifier
                     .semantics {
                         role = Role.RadioButton
@@ -791,7 +793,8 @@ private fun FaqSection() {
                 colors = CardDefaults.elevatedCardColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground
-                )
+                ),
+                elevation = AppCardDefaults.elevatedCardElevation
             ) {
                 Column(
                     modifier = Modifier

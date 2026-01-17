@@ -30,6 +30,7 @@ import coil3.request.crossfade
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.AppCardDefaults
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
@@ -68,6 +69,7 @@ private fun PuzzleCard(
     modifier: Modifier = Modifier
 ) {
     ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -199,4 +201,3 @@ private fun SpawnOptionRow(option: SpawnOption) {
         }
     }
 }
-

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
+import pl.cuyer.rusthub.android.theme.AppCardDefaults
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.Mining
@@ -37,6 +38,7 @@ fun MonumentMiningPage(
     ) {
         item(key = "mining", contentType = "mining") {
             ElevatedCard(
+                elevation = AppCardDefaults.elevatedCardElevation,
                 shape = MaterialTheme.shapes.extraSmall,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -107,4 +109,3 @@ fun MonumentMiningPage(
         }
     }
 }
-

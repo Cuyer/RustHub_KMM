@@ -55,6 +55,7 @@ import coil3.request.crossfade
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.AppCardDefaults
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.SteamUser
@@ -190,6 +191,7 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
                 color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
                 shape = MaterialTheme.shapes.extraSmall
             ),
+        elevation = AppCardDefaults.elevatedCardElevation,
         shape = MaterialTheme.shapes.extraSmall,
         onClick = onClick
     ) {
@@ -265,4 +267,3 @@ private fun personaStateColor(state: Int): Color = when (state) {
     3 -> Color(0xFFFFC107)
     else -> Color.Gray
 }
-
