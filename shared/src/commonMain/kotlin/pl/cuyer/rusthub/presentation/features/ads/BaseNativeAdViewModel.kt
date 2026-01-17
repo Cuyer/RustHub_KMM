@@ -26,6 +26,7 @@ open class BaseNativeAdViewModel(
 
     fun onAction(action: AdAction) {
         when (action) {
+            AdAction.Clear -> clear()
             is AdAction.LoadAd -> loadAd(action.adId, action.forceRefresh)
         }
     }
