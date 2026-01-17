@@ -6,5 +6,5 @@ import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 interface NativeAdRepository {
     val ads: Flow<Map<String, NativeAdWrapper?>>
     suspend fun load(adId: String, forceRefresh: Boolean = false)
-    suspend fun clear()
+    suspend fun clear(adId: String)
 }
