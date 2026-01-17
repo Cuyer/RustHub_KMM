@@ -98,10 +98,17 @@ fun NativeAdCard(
             }
             holder.mediaView.visibility = if (nativeAd.mediaContent == null) View.GONE else View.VISIBLE
             holder.mediaView.mediaContent = nativeAd.mediaContent
-            if (holder.adView.tag !== nativeAd) {
-                holder.adView.setNativeAd(nativeAd)
-                holder.adView.tag = nativeAd
-            }
+            holder.adView.iconView = holder.iconView
+            holder.adView.headlineView = holder.headlineView
+            holder.adView.starRatingView = holder.starRatingView
+            holder.adView.advertiserView = holder.advertiserView
+            holder.adView.bodyView = holder.bodyView
+            holder.adView.mediaView = holder.mediaView
+            holder.adView.priceView = holder.priceView
+            holder.adView.storeView = holder.storeView
+            holder.adView.callToActionView = holder.callToActionView
+            holder.adView.setNativeAd(nativeAd)
+            holder.adView.tag = nativeAd
         }
     )
 }
