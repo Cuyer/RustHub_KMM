@@ -27,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -88,8 +87,13 @@ fun NativeAdView(
             }
         },
         modifier = modifier,
+        update = { view ->
+            if (view.tag !== nativeAd) {
+                view.setNativeAd(nativeAd)
+                view.tag = nativeAd
+            }
+        },
     )
-    SideEffect { nativeAdView.setNativeAd(nativeAd) }
 }
 
 /**
