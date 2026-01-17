@@ -33,6 +33,7 @@ fun NativeAdCard(
     }
     val mediaHeightPx = with(LocalDensity.current) { mediaHeight.roundToPx() }
     val cardContainerColor = MaterialTheme.colorScheme.surfaceContainerLow.toArgb()
+    val cardContentColor = MaterialTheme.colorScheme.onSurface.toArgb()
     AndroidView(
         modifier = modifier,
         factory = { viewContext ->
@@ -76,6 +77,12 @@ fun NativeAdCard(
         update = { view ->
             view.setCardBackgroundColor(cardContainerColor)
             val holder = view.tag as NativeAdViewHolder
+            holder.headlineView.setTextColor(cardContentColor)
+            holder.bodyView.setTextColor(cardContentColor)
+            holder.advertiserView.setTextColor(cardContentColor)
+            holder.starRatingView.setTextColor(cardContentColor)
+            holder.priceView.setTextColor(cardContentColor)
+            holder.storeView.setTextColor(cardContentColor)
             holder.attributionView.text = adLabel
             holder.headlineView.bindText(nativeAd.headline)
             holder.bodyView.bindText(nativeAd.body)
