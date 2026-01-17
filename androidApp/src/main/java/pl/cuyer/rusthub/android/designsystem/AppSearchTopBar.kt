@@ -53,6 +53,7 @@ import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,6 +94,11 @@ fun RustSearchBarTopAppBar(
     val searchBarState = rememberSearchBarState(
         initialValue = SearchBarValue.Collapsed
     )
+
+    LaunchedEffect(Unit) {
+        focusManager.clearFocus(force = true)
+        coroutineScope.launch { searchBarState.animateToCollapsed() }
+    }
 
     val inputField = @Composable {
         SearchBarDefaults.InputField(

@@ -83,6 +83,7 @@ fun NativeAdCard(
             holder.starRatingView.setTextColor(cardContentColor)
             holder.priceView.setTextColor(cardContentColor)
             holder.storeView.setTextColor(cardContentColor)
+            holder.callToActionView.setTextColor(cardContentColor)
             holder.attributionView.text = adLabel
             holder.headlineView.bindText(nativeAd.headline)
             holder.bodyView.bindText(nativeAd.body)
