@@ -105,10 +105,13 @@ fun MonumentScreen(
                     lazyListState.firstVisibleItemScrollOffset == 0
         }
     }
+    val hasAd by remember {
+        derivedStateOf { adState.value.ads.containsKey(adId) }
+    }
     val shouldLoadAd by remember {
         derivedStateOf {
             showAds &&
-                    !adState.value.ads.containsKey(adId) &&
+                    !hasAd &&
                     pagedList.loadState.refresh is LoadState.NotLoading &&
                     pagedList.itemCount > 0
         }
@@ -128,8 +131,8 @@ fun MonumentScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd) {
-        if (shouldLoadAd) {
+    LaunchedEffect(shouldLoadAd, hasAd) {
+        if (shouldLoadAd && !hasAd) {
             onAdAction(AdAction.LoadAd(adId))
         }
     }

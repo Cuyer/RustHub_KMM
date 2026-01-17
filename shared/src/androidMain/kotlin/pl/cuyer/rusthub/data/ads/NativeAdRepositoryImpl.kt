@@ -25,14 +25,27 @@ class NativeAdRepositoryImpl(
 
     private val adsState = MutableStateFlow<Map<String, NativeAdWrapper?>>(emptyMap())
     override val ads: Flow<Map<String, NativeAdWrapper?>> = adsState.asStateFlow()
+    private val cachedAds = mutableMapOf<String, CachedAd>()
+    private val adFreshnessMs = 30 * 60 * 1000L
 
-    override suspend fun load(adId: String) {
+    override suspend fun load(adId: String, forceRefresh: Boolean) {
+        val cached = cachedAds[adId]
+        if (!forceRefresh && cached != null) {
+            val hasAd = cached.ad != null
+            val isFresh = isFresh(cached.loadedAtMs)
+            if (hasAd || isFresh) {
+                return
+            }
+        }
         val ad = loadAd(adId)
+        val now = System.currentTimeMillis()
+        cachedAds[adId] = CachedAd(ad = ad, loadedAtMs = now)
         adsState.update { current -> current + (adId to ad) }
     }
 
     override suspend fun clear() {
         adsState.value = emptyMap()
+        cachedAds.clear()
     }
 
     private suspend fun loadAd(adId: String): NativeAd? = suspendCancellableCoroutine { cont ->
@@ -63,4 +76,13 @@ class NativeAdRepositoryImpl(
             // no-op
         }
     }
+
+    private fun isFresh(loadedAtMs: Long): Boolean {
+        return System.currentTimeMillis() - loadedAtMs < adFreshnessMs
+    }
+
+    private data class CachedAd(
+        val ad: NativeAdWrapper?,
+        val loadedAtMs: Long
+    )
 }

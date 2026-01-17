@@ -11,7 +11,10 @@ class NativeAdRepositoryImpl : NativeAdRepository {
     private val adsState = MutableStateFlow<Map<String, NativeAdWrapper?>>(emptyMap())
     override val ads: Flow<Map<String, NativeAdWrapper?>> = adsState.asStateFlow()
 
-    override suspend fun load(adId: String) {
+    override suspend fun load(adId: String, forceRefresh: Boolean) {
+        if (!forceRefresh && adsState.value.containsKey(adId)) {
+            return
+        }
         adsState.update { current -> current + (adId to null) }
     }
 
