@@ -12,7 +12,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,98 +40,96 @@ import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 @Composable
 private fun NativeAdLayout(
     modifier: Modifier = Modifier,
-    adProvider: () -> NativeAdWrapper?,
+    ad: NativeAdWrapper,
     mediaHeight: Dp
 ) {
-    adProvider()?.let { ad ->
-        val iconBitmap = remember(ad.icon) {
-            ad.icon?.drawable?.toBitmap()?.asImageBitmap()
-        }
-        ElevatedCard(modifier = modifier.fillMaxWidth()) {
-            NativeAdView(
-                modifier = Modifier.fillMaxWidth(),
-                nativeAd = ad
+    val iconBitmap = remember(ad.icon) {
+        ad.icon?.drawable?.toBitmap()?.asImageBitmap()
+    }
+    ElevatedCard(modifier = modifier.fillMaxWidth()) {
+        NativeAdView(
+            modifier = Modifier.fillMaxWidth(),
+            nativeAd = ad
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    NativeAdAttribution(text = stringResource(SharedRes.strings.ad_label))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        iconBitmap?.let { bitmap ->
-                            NativeAdIconView {
-                                Image(
-                                    bitmap = bitmap,
-                                    contentDescription = ad.headline,
-                                    modifier = Modifier
-                                        .padding(end = 8.dp)
-                                        .size(48.dp)
+                NativeAdAttribution(text = stringResource(SharedRes.strings.ad_label))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    iconBitmap?.let { bitmap ->
+                        NativeAdIconView {
+                            Image(
+                                bitmap = bitmap,
+                                contentDescription = ad.headline,
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .size(48.dp)
+                            )
+                        }
+                    }
+                    Column {
+                        ad.headline?.let {
+                            NativeAdHeadlineView {
+                                Text(
+                                    text = it,
+                                    style = MaterialTheme.typography.titleLargeEmphasized
                                 )
                             }
                         }
-                        Column {
-                            ad.headline?.let {
-                                NativeAdHeadlineView {
-                                    Text(
-                                        text = it,
-                                        style = MaterialTheme.typography.titleLargeEmphasized
-                                    )
-                                }
+                        ad.starRating?.let { rating ->
+                            NativeAdStarRatingView {
+                                Text(
+                                    text = stringResource(SharedRes.strings.rated, rating),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
                             }
-                            ad.starRating?.let { rating ->
-                                NativeAdStarRatingView {
-                                    Text(
-                                        text = stringResource(SharedRes.strings.rated, rating),
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                }
-                            }
-                            ad.advertiser?.let { advertiser ->
-                                NativeAdAdvertiserView {
-                                    Text(
-                                        text = advertiser,
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                }
+                        }
+                        ad.advertiser?.let { advertiser ->
+                            NativeAdAdvertiserView {
+                                Text(
+                                    text = advertiser,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
                             }
                         }
                     }
-                    ad.body?.let {
-                        NativeAdBodyView(modifier = Modifier.padding(top = 4.dp)) {
-                            Text(it, style = MaterialTheme.typography.bodyMedium)
-                        }
+                }
+                ad.body?.let {
+                    NativeAdBodyView(modifier = Modifier.padding(top = 4.dp)) {
+                        Text(it, style = MaterialTheme.typography.bodyMedium)
                     }
-                    ad.mediaContent?.let { _ ->
-                        NativeAdMediaView(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(mediaHeight)
-                        )
-                    }
-                    Row(
+                }
+                ad.mediaContent?.let { _ ->
+                    NativeAdMediaView(
                         modifier = Modifier
-                            .align(Alignment.End)
-                            .padding(top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ad.price?.let { price ->
-                            NativeAdPriceView(modifier = Modifier.padding(end = 8.dp)) {
-                                Text(text = price, style = MaterialTheme.typography.labelLarge)
-                            }
+                            .fillMaxWidth()
+                            .height(mediaHeight)
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ad.price?.let { price ->
+                        NativeAdPriceView(modifier = Modifier.padding(end = 8.dp)) {
+                            Text(text = price, style = MaterialTheme.typography.labelLarge)
                         }
-                        ad.store?.let { store ->
-                            NativeAdStoreView(modifier = Modifier.padding(end = 8.dp)) {
-                                Text(text = store, style = MaterialTheme.typography.labelLarge)
-                            }
+                    }
+                    ad.store?.let { store ->
+                        NativeAdStoreView(modifier = Modifier.padding(end = 8.dp)) {
+                            Text(text = store, style = MaterialTheme.typography.labelLarge)
                         }
-                        ad.callToAction?.let { cta ->
-                            NativeAdCallToActionView {
-                                NativeAdButton(
-                                    text = cta,
-                                    modifier = Modifier.align(Alignment.CenterVertically)
-                                )
-                            }
+                    }
+                    ad.callToAction?.let { cta ->
+                        NativeAdCallToActionView {
+                            NativeAdButton(
+                                text = cta,
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
                         }
                     }
                 }
@@ -144,8 +141,8 @@ private fun NativeAdLayout(
 @Composable
 fun NativeAdCard(
     modifier: Modifier = Modifier,
-    ad: () -> NativeAdWrapper?,
+    ad: NativeAdWrapper?,
     mediaHeight: Dp = 180.dp
 ) {
-    NativeAdLayout(modifier, ad, mediaHeight)
+    ad?.let { NativeAdLayout(modifier, it, mediaHeight) }
 }

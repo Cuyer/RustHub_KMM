@@ -384,7 +384,7 @@ fun ServerScreen(
                                     .fillMaxWidth()
                                     .animateItem()
                                     .padding(horizontal = spacing.xmedium),
-                                ad = { adState.value.ads[BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID] }
+                                ad = adState.value.ads[BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID]
                             )
                         }
                     }
