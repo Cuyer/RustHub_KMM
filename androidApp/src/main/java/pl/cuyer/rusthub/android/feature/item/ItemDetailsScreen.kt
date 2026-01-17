@@ -27,7 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -39,9 +38,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
@@ -59,40 +58,41 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.StringResource
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppElevatedCard
+import pl.cuyer.rusthub.android.designsystem.DetailsRow
+import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.LootContentListItem
 import pl.cuyer.rusthub.android.designsystem.LootingListItem
-import pl.cuyer.rusthub.android.designsystem.DetailsRow
-import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
-import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
+import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
-import pl.cuyer.rusthub.domain.model.CraftingRecipe
-import pl.cuyer.rusthub.domain.model.LootContent
-import pl.cuyer.rusthub.domain.model.RaidItem
-import pl.cuyer.rusthub.domain.model.RaidResource
-import pl.cuyer.rusthub.domain.model.Recycler
-import pl.cuyer.rusthub.domain.model.RecyclerOutput
-import pl.cuyer.rusthub.domain.model.ResearchTableCost
-import pl.cuyer.rusthub.domain.model.RustItem
-import pl.cuyer.rusthub.domain.model.TechTreeCost
-import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
-import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
-import pl.cuyer.rusthub.domain.model.hasContent
-import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
-import kotlin.math.roundToInt
 import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
-import pl.cuyer.rusthub.domain.model.Looting as LootingModel
-import pl.cuyer.rusthub.domain.model.Raiding as RaidingModel
-import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
-import pl.cuyer.rusthub.domain.model.WhereToFind as WhereToFindModel
+import pl.cuyer.rusthub.domain.model.CraftingRecipe
 import pl.cuyer.rusthub.domain.model.ItemAttribute
 import pl.cuyer.rusthub.domain.model.ItemAttributeType
+import pl.cuyer.rusthub.domain.model.LootContent
+import pl.cuyer.rusthub.domain.model.Looting as LootingModel
+import pl.cuyer.rusthub.domain.model.RaidItem
+import pl.cuyer.rusthub.domain.model.RaidResource
+import pl.cuyer.rusthub.domain.model.Raiding as RaidingModel
+import pl.cuyer.rusthub.domain.model.Recycler
+import pl.cuyer.rusthub.domain.model.RecyclerOutput
+import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
+import pl.cuyer.rusthub.domain.model.ResearchTableCost
+import pl.cuyer.rusthub.domain.model.RustItem
+import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
+import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
+import pl.cuyer.rusthub.domain.model.TechTreeCost
+import pl.cuyer.rusthub.domain.model.WhereToFind as WhereToFindModel
+import pl.cuyer.rusthub.domain.model.hasContent
 import pl.cuyer.rusthub.domain.model.toNameRes
+import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
 import pl.cuyer.rusthub.util.StringProvider
 
 @Immutable
@@ -446,7 +446,7 @@ fun CraftingRecipeItemList(
     modifier: Modifier = Modifier,
     recipe: CraftingRecipe
 ) {
-    ElevatedCard(
+    AppElevatedCard(
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -536,7 +536,7 @@ private fun ResearchTableCostItem(
     modifier: Modifier = Modifier,
     cost: ResearchTableCost
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    AppElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
         ) {
@@ -625,7 +625,7 @@ private fun TechTreeCostItem(
     modifier: Modifier = Modifier,
     cost: TechTreeCost
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    AppElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
         ) {
@@ -755,7 +755,7 @@ private fun TableRecipeAttributesItem(
     modifier: Modifier = Modifier,
     attributes: List<ItemAttribute>,
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    AppElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
         Column(
             modifier = Modifier.padding(
                 horizontal = spacing.xmedium,
@@ -790,7 +790,7 @@ private fun TableRecipeItemList(
     tableImage: String?,
     tableName: String?
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    AppElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -931,7 +931,7 @@ private fun RecyclerItem(
     recycler: Recycler,
     title: String
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    AppElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -1103,7 +1103,7 @@ private fun RaidingItem(
     raiding: RaidingModel,
     fraction: () -> Float
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    AppElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
             horizontalAlignment = Alignment.CenterHorizontally
