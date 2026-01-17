@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppElevatedCard
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
@@ -36,7 +36,7 @@ fun MonumentMiningPage(
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
         item(key = "mining", contentType = "mining") {
-            AppElevatedCard(
+            ElevatedCard(
                 shape = MaterialTheme.shapes.extraSmall,
                 modifier = Modifier
                     .fillMaxWidth()

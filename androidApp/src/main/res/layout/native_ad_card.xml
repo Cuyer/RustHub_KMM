@@ -7,7 +7,7 @@
     android:layout_margin="0dp"
     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
     app:cardUseCompatPadding="true"
-    app:cardElevation="8dp">
+    app:cardElevation="4dp">
 
     <com.google.android.gms.ads.nativead.NativeAdView
         android:id="@+id/native_ad_view"
