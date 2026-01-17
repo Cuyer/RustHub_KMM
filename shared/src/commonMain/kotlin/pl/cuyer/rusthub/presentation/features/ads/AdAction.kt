@@ -5,5 +5,8 @@ import androidx.compose.runtime.Immutable
 @Immutable
 sealed interface AdAction {
     @Immutable
-    data class LoadAd(val adId: String) : AdAction
+    data class LoadAd(
+        val adId: String,
+        val forceRefresh: Boolean = false
+    ) : AdAction
 }

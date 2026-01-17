@@ -24,13 +24,13 @@ open class BaseNativeAdViewModel(
 
     fun onAction(action: AdAction) {
         when (action) {
-            is AdAction.LoadAd -> loadAd(action.adId)
+            is AdAction.LoadAd -> loadAd(action.adId, action.forceRefresh)
         }
     }
 
-    private fun loadAd(adId: String) {
+    private fun loadAd(adId: String, forceRefresh: Boolean) {
         coroutineScope.launch {
-            getNativeAdUseCase(adId)
+            getNativeAdUseCase(adId, forceRefresh)
         }
     }
 
