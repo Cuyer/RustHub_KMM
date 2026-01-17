@@ -43,9 +43,9 @@ class NativeAdRepositoryImpl(
         adsState.update { current -> current + (adId to ad) }
     }
 
-    override suspend fun clear() {
-        adsState.value = emptyMap()
-        cachedAds.clear()
+    override suspend fun clear(adId: String) {
+        adsState.update { current -> current - adId }
+        cachedAds.remove(adId)
     }
 
     private suspend fun loadAd(adId: String): NativeAd? = suspendCancellableCoroutine { cont ->
