@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -62,7 +63,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
-import pl.cuyer.rusthub.android.theme.AppCardDefaults
+
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
@@ -365,7 +366,7 @@ private fun RaidItem(
                 }
             }
             ElevatedCard(
-                elevation = AppCardDefaults.elevatedCardElevation,
+                elevation = appElevatedCardElevation(),
                 shape = MaterialTheme.shapes.extraSmall,
                 colors = CardDefaults.elevatedCardColors(
                     containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
@@ -536,7 +537,7 @@ private fun RaidItem(
 @Composable
 private fun RaidItemShimmer(modifier: Modifier = Modifier) {
     ElevatedCard(
-        elevation = AppCardDefaults.elevatedCardElevation,
+        elevation = appElevatedCardElevation(),
         shape = RectangleShape,
         modifier = modifier.fillMaxWidth(),
     ) {

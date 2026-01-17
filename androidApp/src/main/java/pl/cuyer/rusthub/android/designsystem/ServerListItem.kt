@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +37,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.android.model.Label
 import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.AppCardDefaults
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
@@ -66,7 +66,7 @@ fun ServerListItem(
         append(statusText)
     }
     ElevatedCard(
-        elevation = AppCardDefaults.elevatedCardElevation,
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
             .wrapContentHeight()
@@ -132,7 +132,7 @@ fun ServerListItem(
 @Composable
 fun ServerListItemShimmer(modifier: Modifier = Modifier) {
     ElevatedCard(
-        elevation = AppCardDefaults.elevatedCardElevation,
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier.wrapContentHeight()
     ) {

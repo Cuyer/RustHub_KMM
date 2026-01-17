@@ -69,7 +69,7 @@ import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
-import pl.cuyer.rusthub.android.theme.AppCardDefaults
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
@@ -448,7 +448,7 @@ fun CraftingRecipeItemList(
     recipe: CraftingRecipe
 ) {
     ElevatedCard(
-        elevation = AppCardDefaults.elevatedCardElevation,
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -539,7 +539,7 @@ private fun ResearchTableCostItem(
     cost: ResearchTableCost
 ) {
     ElevatedCard(
-        elevation = AppCardDefaults.elevatedCardElevation,
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -632,7 +632,7 @@ private fun TechTreeCostItem(
     cost: TechTreeCost
 ) {
     ElevatedCard(
-        elevation = AppCardDefaults.elevatedCardElevation,
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -766,7 +766,7 @@ private fun TableRecipeAttributesItem(
     attributes: List<ItemAttribute>,
 ) {
     ElevatedCard(
-        elevation = AppCardDefaults.elevatedCardElevation,
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -805,7 +805,7 @@ private fun TableRecipeItemList(
     tableName: String?
 ) {
     ElevatedCard(
-        elevation = AppCardDefaults.elevatedCardElevation,
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -950,7 +950,7 @@ private fun RecyclerItem(
     title: String
 ) {
     ElevatedCard(
-        elevation = AppCardDefaults.elevatedCardElevation,
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -1126,7 +1126,7 @@ private fun RaidingItem(
     fraction: () -> Float
 ) {
     ElevatedCard(
-        elevation = AppCardDefaults.elevatedCardElevation,
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
