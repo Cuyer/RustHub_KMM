@@ -57,6 +57,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
@@ -87,6 +88,7 @@ fun RustSearchBarTopAppBar(
     placeholderRes: StringResource = SharedRes.strings.search_servers
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
 
     val searchBarState = rememberSearchBarState(
         initialValue = SearchBarValue.Collapsed
@@ -105,6 +107,7 @@ fun RustSearchBarTopAppBar(
                 if (searchBarState.currentValue == SearchBarValue.Expanded) {
                     IconButton(
                         onClick = {
+                            focusManager.clearFocus(force = true)
                             coroutineScope.launch {
                                 searchBarState.animateToCollapsed()
                             }
@@ -201,6 +204,7 @@ fun RustSearchBarTopAppBar(
             onDelete = onDelete,
             onSearchTriggered = onSearchTriggered,
             onCollapse = {
+                focusManager.clearFocus(force = true)
                 coroutineScope.launch {
                     searchBarState.animateToCollapsed()
                 }
