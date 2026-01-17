@@ -30,6 +30,7 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.AppCardDefaults
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.UsableEntity
@@ -64,6 +65,7 @@ private fun UsableEntityCard(
     modifier: Modifier = Modifier
 ) {
     ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -118,4 +120,3 @@ private fun UsableEntityCard(
         }
     }
 }
-

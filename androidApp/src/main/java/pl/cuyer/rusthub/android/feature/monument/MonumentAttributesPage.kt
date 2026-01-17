@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
+import pl.cuyer.rusthub.android.theme.AppCardDefaults
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.MonumentAttributes
 import pl.cuyer.rusthub.domain.model.displayName
@@ -53,6 +54,7 @@ private fun MonumentAttributesCard(
 ) {
     val stringProvider = koinInject<StringProvider>()
     ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -118,4 +120,3 @@ private fun MonumentAttributesCard(
         }
     }
 }
-

@@ -69,6 +69,7 @@ import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
+import pl.cuyer.rusthub.android.theme.AppCardDefaults
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
@@ -447,6 +448,7 @@ fun CraftingRecipeItemList(
     recipe: CraftingRecipe
 ) {
     ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -536,7 +538,11 @@ private fun ResearchTableCostItem(
     modifier: Modifier = Modifier,
     cost: ResearchTableCost
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
         ) {
@@ -625,7 +631,11 @@ private fun TechTreeCostItem(
     modifier: Modifier = Modifier,
     cost: TechTreeCost
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
         ) {
@@ -755,7 +765,11 @@ private fun TableRecipeAttributesItem(
     modifier: Modifier = Modifier,
     attributes: List<ItemAttribute>,
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
         Column(
             modifier = Modifier.padding(
                 horizontal = spacing.xmedium,
@@ -790,7 +804,11 @@ private fun TableRecipeItemList(
     tableImage: String?,
     tableName: String?
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -931,7 +949,11 @@ private fun RecyclerItem(
     recycler: Recycler,
     title: String
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -1103,7 +1125,11 @@ private fun RaidingItem(
     raiding: RaidingModel,
     fraction: () -> Float
 ) {
-    ElevatedCard(shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
+    ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
             horizontalAlignment = Alignment.CenterHorizontally

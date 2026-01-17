@@ -62,6 +62,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.theme.AppCardDefaults
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
@@ -364,6 +365,7 @@ private fun RaidItem(
                 }
             }
             ElevatedCard(
+                elevation = AppCardDefaults.elevatedCardElevation,
                 shape = MaterialTheme.shapes.extraSmall,
                 colors = CardDefaults.elevatedCardColors(
                     containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
@@ -534,6 +536,7 @@ private fun RaidItem(
 @Composable
 private fun RaidItemShimmer(modifier: Modifier = Modifier) {
     ElevatedCard(
+        elevation = AppCardDefaults.elevatedCardElevation,
         shape = RectangleShape,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -643,4 +646,3 @@ private fun personaStateColor(state: Int): Color = when (state) {
     3 -> Color(0xFFFFC107)
     else -> Color.Gray
 }
-
