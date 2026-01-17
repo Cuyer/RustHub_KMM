@@ -101,6 +101,10 @@ class ServerDetailsViewModel(
     private var connectivityJob: Job? = null
     private var emailConfirmed: Boolean = true
 
+    init {
+        reviewRequester.requestReview()
+    }
+
     fun onAction(action: ServerDetailsAction) {
         when (action) {
             is ServerDetailsAction.OnSaveToClipboard -> saveIpToClipboard(action.ipAddress)
@@ -214,9 +218,6 @@ class ServerDetailsViewModel(
                                     )
                                 )
                             }
-                            if (add) {
-                                reviewRequester.requestReview()
-                            }
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
                             is FavoriteLimitException -> navigateSubscription()
@@ -271,9 +272,6 @@ class ServerDetailsViewModel(
                                         duration = Duration.SHORT
                                     )
                                 )
-                            }
-                            if (subscribed) {
-                                reviewRequester.requestReview()
                             }
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
