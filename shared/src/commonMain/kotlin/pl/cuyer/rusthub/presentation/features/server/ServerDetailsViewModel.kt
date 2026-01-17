@@ -100,6 +100,7 @@ class ServerDetailsViewModel(
     private var userJob: Job? = null
     private var connectivityJob: Job? = null
     private var emailConfirmed: Boolean = true
+    private var reviewRequested: Boolean = false
 
     fun onAction(action: ServerDetailsAction) {
         when (action) {
@@ -122,6 +123,7 @@ class ServerDetailsViewModel(
                 details = it.details
             )
         }
+        requestReviewOnEntry()
     }
 
     private fun assignInitialServerDetailsJob() {
@@ -214,9 +216,6 @@ class ServerDetailsViewModel(
                                     )
                                 )
                             }
-                            if (add) {
-                                reviewRequester.requestReview()
-                            }
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
                             is FavoriteLimitException -> navigateSubscription()
@@ -271,9 +270,6 @@ class ServerDetailsViewModel(
                                         duration = Duration.SHORT
                                     )
                                 )
-                            }
-                            if (subscribed) {
-                                reviewRequester.requestReview()
                             }
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
@@ -428,5 +424,11 @@ class ServerDetailsViewModel(
                 isLoading = loading
             )
         }
+    }
+
+    private fun requestReviewOnEntry() {
+        if (reviewRequested) return
+        reviewRequested = true
+        reviewRequester.requestReview()
     }
 }
