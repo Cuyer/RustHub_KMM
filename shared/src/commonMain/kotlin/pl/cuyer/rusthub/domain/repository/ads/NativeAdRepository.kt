@@ -7,4 +7,5 @@ interface NativeAdRepository {
     val ads: Flow<Map<String, NativeAdWrapper?>>
     suspend fun load(adId: String, forceRefresh: Boolean = false)
     suspend fun clear(adId: String)
+    fun clearAll()
 }

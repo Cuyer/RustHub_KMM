@@ -9,16 +9,4 @@ actual class NativeAdViewModel actual constructor(
 ) : BaseNativeAdViewModel(
     getNativeAdUseCase,
     clearNativeAdsUseCase
-) {
-    private fun disposeAds() {
-        usedAdIds.forEach { adId ->
-            state.value.ads[adId]?.destroy()
-        }
-    }
-
-    override fun onCleared() {
-        disposeAds()
-        clear()
-        super.onCleared()
-    }
-}
+)

@@ -48,6 +48,14 @@ class NativeAdRepositoryImpl(
         cachedAds.remove(adId)
     }
 
+    override fun clearAll() {
+        cachedAds.values.forEach { cached ->
+            cached.ad?.destroy()
+        }
+        cachedAds.clear()
+        adsState.value = emptyMap()
+    }
+
     private suspend fun loadAd(adId: String): NativeAd? = suspendCancellableCoroutine { cont ->
         val activity = activityProvider.currentActivity()
         if (activity == null || activity.isFinishing || activity.isDestroyed || activity.window == null) {

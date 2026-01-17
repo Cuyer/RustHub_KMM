@@ -21,4 +21,8 @@ class NativeAdRepositoryImpl : NativeAdRepository {
     override suspend fun clear(adId: String) {
         adsState.update { current -> current - adId }
     }
+
+    override fun clearAll() {
+        adsState.value = emptyMap()
+    }
 }
