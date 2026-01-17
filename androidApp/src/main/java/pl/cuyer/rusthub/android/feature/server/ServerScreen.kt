@@ -401,7 +401,6 @@ fun ServerScreen(
                             NativeAdCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .animateItem()
                                     .padding(horizontal = spacing.xmedium),
                                 ad = adState.value.ads[adId]
                             )

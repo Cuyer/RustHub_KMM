@@ -1,142 +1,22 @@
 package pl.cuyer.rusthub.android.ads
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
-import com.google.android.gms.compose_util.LocalNativeAdView
-import com.google.android.gms.compose_util.NativeAdAdvertiserView
-import com.google.android.gms.compose_util.NativeAdAttribution
-import com.google.android.gms.compose_util.NativeAdBodyView
-import com.google.android.gms.compose_util.NativeAdButton
-import com.google.android.gms.compose_util.NativeAdCallToActionView
-import com.google.android.gms.compose_util.NativeAdHeadlineView
-import com.google.android.gms.compose_util.NativeAdIconView
-import com.google.android.gms.compose_util.NativeAdMediaView
-import com.google.android.gms.compose_util.NativeAdPriceView
-import com.google.android.gms.compose_util.NativeAdStarRatingView
-import com.google.android.gms.compose_util.NativeAdStoreView
-import com.google.android.gms.compose_util.NativeAdView
+import androidx.compose.ui.viewinterop.AndroidView
+import com.google.android.gms.ads.nativead.MediaView
+import com.google.android.gms.ads.nativead.NativeAdView
+import com.google.android.material.card.MaterialCardView
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.R
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun NativeAdLayout(
-    modifier: Modifier = Modifier,
-    ad: NativeAdWrapper,
-    mediaHeight: Dp
-) {
-    val iconBitmap = remember(ad.icon) {
-        ad.icon?.drawable?.toBitmap()?.asImageBitmap()
-    }
-    ElevatedCard(modifier = modifier.fillMaxWidth()) {
-        NativeAdView(
-            modifier = Modifier.fillMaxWidth(),
-            nativeAd = ad
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                NativeAdAttribution(text = stringResource(SharedRes.strings.ad_label))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    iconBitmap?.let { bitmap ->
-                        NativeAdIconView {
-                            Image(
-                                bitmap = bitmap,
-                                contentDescription = ad.headline,
-                                modifier = Modifier
-                                    .padding(end = 8.dp)
-                                    .size(48.dp)
-                            )
-                        }
-                    }
-                    Column {
-                        ad.headline?.let {
-                            NativeAdHeadlineView {
-                                Text(
-                                    text = it,
-                                    style = MaterialTheme.typography.titleLargeEmphasized
-                                )
-                            }
-                        }
-                        ad.starRating?.let { rating ->
-                            NativeAdStarRatingView {
-                                Text(
-                                    text = stringResource(SharedRes.strings.rated, rating),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        }
-                        ad.advertiser?.let { advertiser ->
-                            NativeAdAdvertiserView {
-                                Text(
-                                    text = advertiser,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        }
-                    }
-                }
-                ad.body?.let {
-                    NativeAdBodyView(modifier = Modifier.padding(top = 4.dp)) {
-                        Text(it, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                ad.mediaContent?.let { _ ->
-                    NativeAdMediaView(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(mediaHeight)
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .padding(top = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ad.price?.let { price ->
-                        NativeAdPriceView(modifier = Modifier.padding(end = 8.dp)) {
-                            Text(text = price, style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                    ad.store?.let { store ->
-                        NativeAdStoreView(modifier = Modifier.padding(end = 8.dp)) {
-                            Text(text = store, style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                    ad.callToAction?.let { cta ->
-                        NativeAdCallToActionView {
-                            NativeAdButton(
-                                text = cta,
-                                modifier = Modifier.align(Alignment.CenterVertically)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun NativeAdCard(
@@ -144,5 +24,96 @@ fun NativeAdCard(
     ad: NativeAdWrapper?,
     mediaHeight: Dp = 180.dp
 ) {
-    ad?.let { NativeAdLayout(modifier, it, mediaHeight) }
+    val nativeAd = ad ?: return
+    val adLabel = stringResource(SharedRes.strings.ad_label)
+    val ratedText = nativeAd.starRating?.let { rating ->
+        stringResource(SharedRes.strings.rated, rating)
+    }
+    val mediaHeightPx = with(LocalDensity.current) { mediaHeight.roundToPx() }
+    AndroidView(
+        modifier = modifier,
+        factory = { viewContext ->
+            val inflater = LayoutInflater.from(viewContext)
+            val root = inflater.inflate(R.layout.native_ad_card, null, false) as MaterialCardView
+            val adView = root.findViewById<NativeAdView>(R.id.native_ad_view)
+            val iconView = root.findViewById<ImageView>(R.id.ad_icon)
+            val headlineView = root.findViewById<TextView>(R.id.ad_headline)
+            val starRatingView = root.findViewById<TextView>(R.id.ad_star_rating)
+            val advertiserView = root.findViewById<TextView>(R.id.ad_advertiser)
+            val bodyView = root.findViewById<TextView>(R.id.ad_body)
+            val mediaView = root.findViewById<MediaView>(R.id.ad_media)
+            val priceView = root.findViewById<TextView>(R.id.ad_price)
+            val storeView = root.findViewById<TextView>(R.id.ad_store)
+            val callToActionView = root.findViewById<TextView>(R.id.ad_call_to_action)
+            val attributionView = root.findViewById<TextView>(R.id.ad_attribution)
+            adView.iconView = iconView
+            adView.headlineView = headlineView
+            adView.starRatingView = starRatingView
+            adView.advertiserView = advertiserView
+            adView.bodyView = bodyView
+            adView.mediaView = mediaView
+            adView.priceView = priceView
+            adView.storeView = storeView
+            adView.callToActionView = callToActionView
+            root.tag = NativeAdViewHolder(
+                adView = adView,
+                iconView = iconView,
+                headlineView = headlineView,
+                starRatingView = starRatingView,
+                advertiserView = advertiserView,
+                bodyView = bodyView,
+                mediaView = mediaView,
+                priceView = priceView,
+                storeView = storeView,
+                callToActionView = callToActionView,
+                attributionView = attributionView
+            )
+            root
+        },
+        update = { view ->
+            val holder = view.tag as NativeAdViewHolder
+            holder.attributionView.text = adLabel
+            holder.headlineView.bindText(nativeAd.headline)
+            holder.bodyView.bindText(nativeAd.body)
+            holder.advertiserView.bindText(nativeAd.advertiser)
+            holder.starRatingView.bindText(ratedText)
+            holder.priceView.bindText(nativeAd.price)
+            holder.storeView.bindText(nativeAd.store)
+            holder.callToActionView.bindText(nativeAd.callToAction)
+            holder.iconView.bindDrawable(nativeAd.icon?.drawable)
+            holder.mediaView.layoutParams = holder.mediaView.layoutParams.apply {
+                height = mediaHeightPx
+            }
+            holder.mediaView.visibility = if (nativeAd.mediaContent == null) View.GONE else View.VISIBLE
+            holder.mediaView.mediaContent = nativeAd.mediaContent
+            if (holder.adView.tag !== nativeAd) {
+                holder.adView.setNativeAd(nativeAd)
+                holder.adView.tag = nativeAd
+            }
+        }
+    )
 }
+
+private fun TextView.bindText(text: String?) {
+    this.text = text.orEmpty()
+    visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
+}
+
+private fun ImageView.bindDrawable(drawable: android.graphics.drawable.Drawable?) {
+    setImageDrawable(drawable)
+    visibility = if (drawable == null) View.GONE else View.VISIBLE
+}
+
+private data class NativeAdViewHolder(
+    val adView: NativeAdView,
+    val iconView: ImageView,
+    val headlineView: TextView,
+    val starRatingView: TextView,
+    val advertiserView: TextView,
+    val bodyView: TextView,
+    val mediaView: MediaView,
+    val priceView: TextView,
+    val storeView: TextView,
+    val callToActionView: TextView,
+    val attributionView: TextView
+)
