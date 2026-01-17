@@ -4,8 +4,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -30,6 +32,7 @@ fun NativeAdCard(
         stringResource(SharedRes.strings.rated, rating)
     }
     val mediaHeightPx = with(LocalDensity.current) { mediaHeight.roundToPx() }
+    val cardContainerColor = MaterialTheme.colorScheme.surfaceContainerLow.toArgb()
     AndroidView(
         modifier = modifier,
         factory = { viewContext ->
@@ -71,6 +74,7 @@ fun NativeAdCard(
             root
         },
         update = { view ->
+            view.setCardBackgroundColor(cardContainerColor)
             val holder = view.tag as NativeAdViewHolder
             holder.attributionView.text = adLabel
             holder.headlineView.bindText(nativeAd.headline)
