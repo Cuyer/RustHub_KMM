@@ -14,6 +14,8 @@ open class BaseNativeAdViewModel(
     private val clearNativeAdsUseCase: ClearNativeAdsUseCase
 ) : BaseViewModel() {
 
+    protected val usedAdIds = mutableSetOf<String>()
+
     val state = getNativeAdUseCase.ads
         .mapNotNull { ads -> NativeAdState(ads = ads) }
         .stateIn(
@@ -29,14 +31,22 @@ open class BaseNativeAdViewModel(
     }
 
     private fun loadAd(adId: String, forceRefresh: Boolean) {
+        usedAdIds.add(adId)
         coroutineScope.launch {
             getNativeAdUseCase(adId, forceRefresh)
         }
     }
 
     open fun clear() {
+        val adIdsToClear = usedAdIds.toSet()
+        usedAdIds.clear()
+        if (adIdsToClear.isEmpty()) {
+            return
+        }
         coroutineScope.launch {
-            clearNativeAdsUseCase()
+            adIdsToClear.forEach { adId ->
+                clearNativeAdsUseCase(adId)
+            }
         }
     }
 }
