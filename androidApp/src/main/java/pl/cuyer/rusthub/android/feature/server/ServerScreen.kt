@@ -144,7 +144,10 @@ fun ServerScreen(
 
     ObserveAsEvents(uiEvent) { event ->
         when (event) {
-            is UiEvent.Navigate -> onNavigate(event.destination)
+            is UiEvent.Navigate -> {
+                onAdAction(AdAction.Clear)
+                onNavigate(event.destination)
+            }
             is UiEvent.OnScrollToIndex -> {
                 coroutineScope.launch {
                     val targetIndex = event.index.coerceAtLeast(0)
