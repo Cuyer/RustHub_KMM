@@ -88,10 +88,8 @@ fun NativeAdView(
         },
         modifier = modifier,
         update = { view ->
-            if (view.tag !== nativeAd) {
-                view.setNativeAd(nativeAd)
-                view.tag = nativeAd
-            }
+            view.setNativeAd(nativeAd)
+            view.tag = nativeAd
         },
     )
 }
@@ -115,7 +113,10 @@ fun NativeAdAdvertiserView(modifier: Modifier = Modifier, content: @Composable (
             }
         },
         modifier = modifier,
-        update = { view -> view.setContent(content) },
+        update = { view ->
+            nativeAdView.advertiserView = view
+            view.setContent(content)
+        },
     )
 }
 
@@ -136,6 +137,10 @@ fun NativeAdBodyView(modifier: Modifier = Modifier, content: @Composable () -> U
         factory = {
             nativeAdView.bodyView = localComposeView
             localComposeView.apply { setContent(content) }
+        },
+        update = { view ->
+            nativeAdView.bodyView = view
+            view.setContent(content)
         },
         modifier = modifier,
     )
@@ -158,6 +163,10 @@ fun NativeAdCallToActionView(modifier: Modifier = Modifier, content: @Composable
         factory = {
             nativeAdView.callToActionView = localComposeView
             localComposeView.apply { setContent(content) }
+        },
+        update = { view ->
+            nativeAdView.callToActionView = view
+            view.setContent(content)
         },
         modifier = modifier,
     )
@@ -203,6 +212,10 @@ fun NativeAdHeadlineView(modifier: Modifier = Modifier, content: @Composable () 
             nativeAdView.headlineView = localComposeView
             localComposeView.apply { setContent(content) }
         },
+        update = { view ->
+            nativeAdView.headlineView = view
+            view.setContent(content)
+        },
         modifier = modifier,
     )
 }
@@ -224,6 +237,10 @@ fun NativeAdIconView(modifier: Modifier = Modifier, content: @Composable () -> U
         factory = {
             nativeAdView.iconView = localComposeView
             localComposeView.apply { setContent(content) }
+        },
+        update = { view ->
+            nativeAdView.iconView = view
+            view.setContent(content)
         },
         modifier = modifier,
     )
@@ -267,6 +284,10 @@ fun NativeAdPriceView(modifier: Modifier = Modifier, content: @Composable () -> 
             nativeAdView.priceView = localComposeView
             localComposeView.apply { setContent(content) }
         },
+        update = { view ->
+            nativeAdView.priceView = view
+            view.setContent(content)
+        },
         modifier = modifier,
     )
 }
@@ -289,6 +310,10 @@ fun NativeAdStarRatingView(modifier: Modifier = Modifier, content: @Composable (
             nativeAdView.starRatingView = localComposeView
             localComposeView.apply { setContent(content) }
         },
+        update = { view ->
+            nativeAdView.starRatingView = view
+            view.setContent(content)
+        },
         modifier = modifier,
     )
 }
@@ -310,6 +335,10 @@ fun NativeAdStoreView(modifier: Modifier = Modifier, content: @Composable () -> 
         factory = {
             nativeAdView.storeView = localComposeView
             localComposeView.apply { setContent(content) }
+        },
+        update = { view ->
+            nativeAdView.storeView = view
+            view.setContent(content)
         },
         modifier = modifier,
     )
