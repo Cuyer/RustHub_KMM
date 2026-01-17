@@ -122,9 +122,20 @@ fun ServerScreen(
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
+    val adId = BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID
+    var isAdConsentGranted by remember { mutableStateOf(false) }
     val isAtTop by remember {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
+        }
+    }
+    val shouldLoadAd by remember {
+        derivedStateOf {
+            showAds &&
+                    isAdConsentGranted &&
+                    !adState.value.ads.containsKey(adId) &&
+                    pagedList.loadState.refresh is LoadState.NotLoading &&
+                    pagedList.itemCount > 0
         }
     }
 
@@ -147,9 +158,14 @@ fun ServerScreen(
 
     LaunchedEffect(Unit) {
         onAction(ServerAction.GatherConsent(activity) {
-            onAdAction(AdAction.LoadAd(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID))
+            isAdConsentGranted = true
         }
         )
+    }
+    LaunchedEffect(shouldLoadAd) {
+        if (shouldLoadAd) {
+            onAdAction(AdAction.LoadAd(adId))
+        }
     }
 
 
@@ -384,7 +400,7 @@ fun ServerScreen(
                                     .fillMaxWidth()
                                     .animateItem()
                                     .padding(horizontal = spacing.xmedium),
-                                ad = adState.value.ads[BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID]
+                                ad = adState.value.ads[adId]
                             )
                         }
                     }
