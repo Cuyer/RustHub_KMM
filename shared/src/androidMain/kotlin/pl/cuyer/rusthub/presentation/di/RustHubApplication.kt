@@ -114,11 +114,4 @@ class RustHubApplication : Application(), Configuration.Provider {
         } else {
             Configuration.Builder().build()
         }
-
-    override fun onTerminate() {
-        if (koinReady.isCompleted) {
-            runCatching { get<ClearAllNativeAdsUseCase>()() }
-        }
-        super.onTerminate()
-    }
 }
