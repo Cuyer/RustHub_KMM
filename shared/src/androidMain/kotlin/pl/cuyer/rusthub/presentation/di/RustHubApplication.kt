@@ -113,4 +113,8 @@ class RustHubApplication : Application(), Configuration.Provider {
         } else {
             Configuration.Builder().build()
         }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+    }
 }

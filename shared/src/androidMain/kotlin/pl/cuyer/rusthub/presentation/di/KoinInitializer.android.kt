@@ -46,6 +46,7 @@ import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
 import pl.cuyer.rusthub.domain.usecase.ads.GetNativeAdUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.ClearNativeAdsUseCase
+import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdViewModel
 import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
@@ -85,6 +86,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single<NativeAdRepository> { NativeAdRepositoryImpl(get()) }
     factory { GetNativeAdUseCase(get()) }
     factory { ClearNativeAdsUseCase(get()) }
+    factory { ClearAllNativeAdsUseCase(get()) }
     viewModel { NativeAdViewModel(get(), get()) }
     single { SyncScheduler(get()) }
     single { SubscriptionSyncScheduler(get()) }

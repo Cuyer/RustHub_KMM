@@ -35,6 +35,7 @@ import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
+import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 import pl.cuyer.rusthub.util.InAppUpdateManager
 
 class MainActivity : AppCompatActivity() {
@@ -155,6 +156,16 @@ class MainActivity : AppCompatActivity() {
         if (this::inAppUpdateManager.isInitialized) {
             inAppUpdateManager.onResume(this)
         }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            val app = application as RustHubApplication
+            if (app.koinReady.isCompleted) {
+                runCatching { get<ClearAllNativeAdsUseCase>()() }
+            }
+        }
+        super.onDestroy()
     }
 }
 
