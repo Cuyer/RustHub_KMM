@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.cardview.widget.CardView
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAdView
-import com.google.android.material.card.MaterialCardView
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.R
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
@@ -38,7 +38,9 @@ fun NativeAdCard(
         modifier = modifier,
         factory = { viewContext ->
             val inflater = LayoutInflater.from(viewContext)
-            val root = inflater.inflate(R.layout.native_ad_card, null, false) as MaterialCardView
+            val root = inflater.inflate(R.layout.native_ad_card, null, false)
+            val cardView = root.findViewById<CardView>(R.id.native_ad_card_root)
+                ?: (root as? CardView)
             val adView = root.findViewById<NativeAdView>(R.id.native_ad_view)
             val iconView = root.findViewById<ImageView>(R.id.ad_icon)
             val headlineView = root.findViewById<TextView>(R.id.ad_headline)
@@ -59,6 +61,7 @@ fun NativeAdCard(
             adView.priceView = priceView
             adView.storeView = storeView
             adView.callToActionView = callToActionView
+            cardView?.setCardBackgroundColor(cardContainerColor)
             root.tag = NativeAdViewHolder(
                 adView = adView,
                 iconView = iconView,
@@ -75,8 +78,10 @@ fun NativeAdCard(
             root
         },
         update = { view ->
-            view.setCardBackgroundColor(cardContainerColor)
-            val holder = view.tag as NativeAdViewHolder
+            val cardView = view.findViewById<CardView>(R.id.native_ad_card_root)
+                ?: (view as? CardView)
+            cardView?.setCardBackgroundColor(cardContainerColor)
+            val holder = view.tag as? NativeAdViewHolder ?: return@AndroidView
             holder.headlineView.setTextColor(cardContentColor)
             holder.bodyView.setTextColor(cardContentColor)
             holder.advertiserView.setTextColor(cardContentColor)
