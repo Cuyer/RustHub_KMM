@@ -29,6 +29,9 @@ kotlin {
         defaultConfig {
             minSdk = libs.versions.android.minSdk.get().toInt()
         }
+        androidResources {
+            enable = true
+        }
         flavorDimensions += "mode"
         signingConfigs {
             create("development") {
