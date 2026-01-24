@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import org.koin.compose.koinInject
-import pl.cuyer.rusthub.BuildConfig
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.theme.spacing
@@ -175,5 +174,4 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
         }
     }
 }
-
 

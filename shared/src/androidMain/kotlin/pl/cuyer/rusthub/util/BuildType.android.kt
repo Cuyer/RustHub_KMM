@@ -1,7 +1,15 @@
 package pl.cuyer.rusthub.util
 
-import pl.cuyer.rusthub.BuildConfig
+import org.koin.core.component.KoinComponent
+import pl.cuyer.rusthub.config.AppConfiguration
+import pl.cuyer.rusthub.config.AppConfigurationHolder
 
-actual object BuildType {
-    actual val isDebug: Boolean = BuildConfig.DEBUG
+actual object BuildType : KoinComponent {
+    private fun resolveConfiguration(): AppConfiguration? {
+        AppConfigurationHolder.configuration?.let { return it }
+        return runCatching { getKoin().get<AppConfiguration>() }.getOrNull()
+    }
+
+    actual val isDebug: Boolean
+        get() = resolveConfiguration()?.debuggable ?: false
 }

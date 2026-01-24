@@ -20,7 +20,8 @@ import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.dsl.module
-import pl.cuyer.rusthub.BuildConfig
+import pl.cuyer.rusthub.config.AppConfiguration
+import pl.cuyer.rusthub.config.AppConfigurationHolder
 import pl.cuyer.rusthub.data.local.DatabasePassphraseProvider
 import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.NotificationPresenter
@@ -31,17 +32,23 @@ private fun needCtProvider(): Boolean {
     return Build.VERSION.SDK_INT < 36
 }
 
-class RustHubApplication : Application(), Configuration.Provider {
+open class RustHubApplication : Application(), Configuration.Provider {
 
     val koinReady = CompletableDeferred<Unit>()
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var workConfig: Configuration
     private lateinit var activityProvider: ActivityProvider
 
+    protected open fun provideAppConfiguration(): AppConfiguration {
+        error("AppConfiguration must be provided by the Android app module.")
+    }
+
     @SuppressLint("MissingPermission")
     override fun onCreate() {
         super.onCreate()
-        if (BuildConfig.DEBUG) {
+        val appConfiguration = provideAppConfiguration()
+        AppConfigurationHolder.configuration = appConfiguration
+        if (appConfiguration.debuggable) {
             StrictMode.setThreadPolicy(
                 StrictMode.ThreadPolicy.Builder()
                     .detectAll()
@@ -57,10 +64,10 @@ class RustHubApplication : Application(), Configuration.Provider {
         }
         if (needCtProvider()) {
             installCertificateTransparencyProvider {
-                logger = BasicAndroidCTLogger(BuildConfig.DEBUG)
+                logger = BasicAndroidCTLogger(appConfiguration.debuggable)
             }
         }
-        val factory = if (BuildConfig.DEBUG) {
+        val factory = if (appConfiguration.debuggable) {
             DebugAppCheckProviderFactory.getInstance()
         } else {
             PlayIntegrityAppCheckProviderFactory.getInstance()
@@ -72,10 +79,15 @@ class RustHubApplication : Application(), Configuration.Provider {
             val passphrase = DatabasePassphraseProvider(this@RustHubApplication).loadPassphrase()
             initKoin(passphrase) {
                 androidContext(this@RustHubApplication)
-                if (BuildConfig.DEBUG) {
+                if (appConfiguration.debuggable) {
                     androidLogger()
                 }
-                modules(module { single { activityProvider } })
+                modules(
+                    module {
+                        single { activityProvider }
+                        single<AppConfiguration> { appConfiguration }
+                    }
+                )
             }
 
             workConfig = Configuration.Builder()
