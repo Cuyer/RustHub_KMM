@@ -20,13 +20,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.gms.ads.MobileAds
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 import pl.cuyer.rusthub.android.navigation.bottomNavItems
@@ -37,6 +35,7 @@ import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
+import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 import pl.cuyer.rusthub.util.InAppUpdateManager
 
 class MainActivity : AppCompatActivity() {
@@ -120,11 +119,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                launch {
-                    withContext(Dispatchers.IO) {
-                        MobileAds.initialize(this@MainActivity)
-                    }
-                }
+                MobileAds.initialize(this@MainActivity)
 
                 inAppUpdateManager.setLauncher(updateLauncher, this@MainActivity)
                 inAppUpdateManager.check(this@MainActivity)
@@ -161,6 +156,16 @@ class MainActivity : AppCompatActivity() {
         if (this::inAppUpdateManager.isInitialized) {
             inAppUpdateManager.onResume(this)
         }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            val app = application as RustHubApplication
+            if (app.koinReady.isCompleted) {
+                runCatching { get<ClearAllNativeAdsUseCase>()() }
+            }
+        }
+        super.onDestroy()
     }
 }
 

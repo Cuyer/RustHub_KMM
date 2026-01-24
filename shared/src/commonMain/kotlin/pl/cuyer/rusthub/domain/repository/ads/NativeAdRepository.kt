@@ -1,11 +1,11 @@
 package pl.cuyer.rusthub.domain.repository.ads
 
+import kotlinx.coroutines.flow.Flow
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 
-import kotlinx.coroutines.flow.Flow
-
 interface NativeAdRepository {
-    fun get(adId: String): Flow<NativeAdWrapper?>
-    suspend fun clear()
+    val ads: Flow<Map<String, NativeAdWrapper?>>
+    suspend fun load(adId: String, forceRefresh: Boolean = false)
+    suspend fun clear(adId: String)
+    fun clearAll()
 }
-

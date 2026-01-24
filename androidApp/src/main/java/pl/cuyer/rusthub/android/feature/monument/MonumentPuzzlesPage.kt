@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import coil3.request.crossfade
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.shimmer
+
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
@@ -68,6 +70,7 @@ private fun PuzzleCard(
     modifier: Modifier = Modifier
 ) {
     ElevatedCard(
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -199,4 +202,3 @@ private fun SpawnOptionRow(option: SpawnOption) {
         }
     }
 }
-

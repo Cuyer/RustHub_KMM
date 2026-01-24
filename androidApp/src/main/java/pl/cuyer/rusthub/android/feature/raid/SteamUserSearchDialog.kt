@@ -23,6 +23,7 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,6 +56,7 @@ import coil3.request.crossfade
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
+
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.SteamUser
@@ -190,6 +192,7 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
                 color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
                 shape = MaterialTheme.shapes.extraSmall
             ),
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         onClick = onClick
     ) {
@@ -265,4 +268,3 @@ private fun personaStateColor(state: Int): Color = when (state) {
     3 -> Color(0xFFFFC107)
     else -> Color.Gray
 }
-

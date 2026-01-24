@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.android.feature.subscription
 
 import android.app.Activity
+import android.widget.Space
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -41,6 +43,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -60,6 +63,7 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -109,7 +113,9 @@ import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.PlanSelectorShimmer
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.android.util.prefersReducedMotion
@@ -358,7 +364,15 @@ private fun SubscriptionScreenCompact(
                 }
             }
         }
-        SubscribeActions(selectedPlan, onNavigateUp, onPrivacyPolicy, onTerms, currentPlan, isLoading) {
+        SubscribeActions(
+            selectedPlan = selectedPlan,
+            onNavigateUp = onNavigateUp,
+            onPrivacyPolicy = onPrivacyPolicy,
+            onTerms = onTerms,
+            currentPlan = currentPlan,
+            hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
+            isLoading = isLoading
+        ) {
             onAction(SubscriptionAction.Subscribe(selectedPlan(), activity))
         }
         Spacer(modifier = Modifier.height(spacing.medium))
@@ -413,7 +427,15 @@ private fun SubscriptionScreenExpanded(
                     }
                 }
             }
-            SubscribeActions(selectedPlan, onNavigateUp, onPrivacyPolicy, onTerms, currentPlan, isLoading) {
+            SubscribeActions(
+                selectedPlan = selectedPlan,
+                onNavigateUp = onNavigateUp,
+                onPrivacyPolicy = onPrivacyPolicy,
+                onTerms = onTerms,
+                currentPlan = currentPlan,
+                hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
+                isLoading = isLoading
+            ) {
                 onAction(SubscriptionAction.Subscribe(selectedPlan(), activity))
             }
         }
@@ -501,14 +523,16 @@ private fun PlanSelector(
             } else {
                 stringResource(SharedRes.strings.plan_not_selected)
             }
+            val product = products[plan]
 
             ElevatedCard(
                 onClick = { onPlanSelect(plan) },
                 enabled = !lifetimeOwned && plan != currentPlan,
-                colors = CardDefaults.elevatedCardColors().copy(
+                colors = CardDefaults.elevatedCardColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground
                 ),
+                elevation = appElevatedCardElevation(),
                 modifier = Modifier
                     .semantics {
                         role = Role.RadioButton
@@ -524,6 +548,24 @@ private fun PlanSelector(
                             ) else Modifier.fillMaxHeight()
                     )
             ) {
+                if (product?.hasFreeTrial == true) {
+                    Surface(
+                        shape = RoundedCornerShape(
+                            topStart = 0.dp,
+                            topEnd = 0.dp,
+                            bottomStart = 8.dp,
+                            bottomEnd = 8.dp
+                        ),
+                        color = MaterialTheme.colorScheme.primary
+                    ) {
+                        Text(
+                            modifier = Modifier.padding(spacing.small),
+                            text = stringResource(SharedRes.strings.free_trial),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
                 Column(
                     modifier = Modifier
                         .padding(spacing.medium)
@@ -540,7 +582,7 @@ private fun PlanSelector(
                     Text(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxSize(),
-                        text = products[plan]?.price ?: stringResource(plan.billed),
+                        text = product?.price ?: stringResource(plan.billed),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Thin)
                     )
                 }
@@ -556,6 +598,7 @@ private fun SubscribeActions(
     onPrivacyPolicy: () -> Unit,
     onTerms: () -> Unit,
     currentPlan: SubscriptionPlan?,
+    hasFreeTrial: Boolean,
     isLoading: Boolean,
     onSubscribe: () -> Unit
 ) {
@@ -567,6 +610,7 @@ private fun SubscribeActions(
         lifetimeOwned -> stringResource(SharedRes.strings.lifetime_plan_active)
         samePlan -> stringResource(SharedRes.strings.subscribed)
         sameProduct -> stringResource(SharedRes.strings.change_plan)
+        hasFreeTrial -> stringResource(SharedRes.strings.subscribe_free_trial)
         else -> stringResource(SharedRes.strings.subscribe_to_plan, stringResource(plan.label))
     }
 
@@ -593,7 +637,11 @@ private fun SubscribeActions(
                 enabled = !samePlan && !lifetimeOwned
             ) {
                 Crossfade(targetState = text) { value ->
-                    Text(value)
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = value,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -743,10 +791,11 @@ private fun FaqSection() {
             )
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.elevatedCardColors().copy(
+                colors = CardDefaults.elevatedCardColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground
-                )
+                ),
+                elevation = appElevatedCardElevation()
             ) {
                 Column(
                     modifier = Modifier

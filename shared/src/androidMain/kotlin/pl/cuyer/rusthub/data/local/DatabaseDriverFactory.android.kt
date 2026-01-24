@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.local
 
 import android.content.Context
 import android.database.sqlite.SQLiteException
+import android.os.Build
 import android.util.Base64
 import android.util.Log
 import app.cash.sqldelight.EnumColumnAdapter
@@ -56,23 +57,29 @@ actual class DatabaseDriverFactory(
     }
 
     private fun createDriver(): AndroidSqliteDriver {
-        return if (BuildConfig.USE_ENCRYPTED_DB) {
+        if (!BuildConfig.USE_ENCRYPTED_DB) {
+            return createUnencryptedDriver()
+        }
+
+        if (!isSqlCipherSupportedAbi()) {
+            Log.w(
+                TAG,
+                "SQLCipher disabled: unsupported ABI(s) ${Build.SUPPORTED_ABIS.joinToString()}. " +
+                    "Opening unencrypted database for compatibility."
+            )
+            return createUnencryptedDriver()
+        }
+
+        return try {
             loadSqlCipherLibraries()
-            val factory = SupportOpenHelperFactory(
-                Base64.decode(requireNotNull(passphrase), Base64.NO_WRAP)
+            createEncryptedDriver()
+        } catch (e: UnsatisfiedLinkError) {
+            Log.e(
+                TAG,
+                "SQLCipher failed to load on supported ABI(s). Refusing to downgrade encryption.",
+                e
             )
-            AndroidSqliteDriver(
-                schema = RustHubDatabase.Schema,
-                context = context,
-                name = DATABASE_NAME,
-                factory = factory
-            )
-        } else {
-            AndroidSqliteDriver(
-                schema = RustHubDatabase.Schema,
-                context = context,
-                name = DATABASE_NAME
-            )
+            throw e
         }
     }
 
@@ -95,6 +102,31 @@ actual class DatabaseDriverFactory(
                 throw loadError
             }
         }
+    }
+
+    private fun createEncryptedDriver(): AndroidSqliteDriver {
+        val factory = SupportOpenHelperFactory(
+            Base64.decode(requireNotNull(passphrase), Base64.NO_WRAP)
+        )
+        return AndroidSqliteDriver(
+            schema = RustHubDatabase.Schema,
+            context = context,
+            name = DATABASE_NAME,
+            factory = factory
+        )
+    }
+
+    private fun createUnencryptedDriver(): AndroidSqliteDriver {
+        return AndroidSqliteDriver(
+            schema = RustHubDatabase.Schema,
+            context = context,
+            name = DATABASE_NAME
+        )
+    }
+
+    private fun isSqlCipherSupportedAbi(): Boolean {
+        val supportedAbis = setOf("arm64-v8a", "armeabi-v7a")
+        return Build.SUPPORTED_ABIS.any { it in supportedAbis }
     }
 
     private companion object {

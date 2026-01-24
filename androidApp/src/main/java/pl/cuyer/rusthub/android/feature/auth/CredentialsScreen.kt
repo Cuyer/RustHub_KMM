@@ -417,9 +417,7 @@ private fun SubmitButton(
     AppButton(
         onClick = onSubmit,
         isLoading = isLoading,
-        colors = ButtonDefaults.elevatedButtonColors().copy(
-
-        ),
+        colors = ButtonDefaults.elevatedButtonColors(),
         enabled = buttonEnabled,
         modifier = Modifier
             .fillMaxWidth(),

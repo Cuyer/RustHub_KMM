@@ -14,11 +14,10 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.tooling.preview.Preview
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.domain.model.Theme
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -29,10 +28,11 @@ fun AppLabel(
     ElevatedCard(
         modifier = modifier
             .height(IntrinsicSize.Max),
-        colors = CardDefaults.elevatedCardColors().copy(
+        colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
         ),
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall
     ) {
         Row(

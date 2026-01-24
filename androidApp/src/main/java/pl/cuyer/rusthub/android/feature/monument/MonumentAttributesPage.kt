@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
+
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.MonumentAttributes
 import pl.cuyer.rusthub.domain.model.displayName
@@ -53,6 +55,7 @@ private fun MonumentAttributesCard(
 ) {
     val stringProvider = koinInject<StringProvider>()
     ElevatedCard(
+        elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -118,4 +121,3 @@ private fun MonumentAttributesCard(
         }
     }
 }
-

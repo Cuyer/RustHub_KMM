@@ -32,8 +32,7 @@ fun DetailsRow(
         details().forEach {
             Row {
                 Text(
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                    ),
+                    style = MaterialTheme.typography.bodyLarge,
                     text = it.key + ": "
                 )
                 Text(

@@ -25,6 +25,7 @@ import pl.cuyer.rusthub.data.local.DatabasePassphraseProvider
 import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.work.CustomWorkerFactory
+import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 
 private fun needCtProvider(): Boolean {
     return Build.VERSION.SDK_INT < 36

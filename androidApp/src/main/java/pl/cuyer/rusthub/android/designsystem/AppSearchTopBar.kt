@@ -1,8 +1,6 @@
 package pl.cuyer.rusthub.android.designsystem
 
 
-import android.app.Activity
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -35,13 +33,12 @@ import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ExpandedDockedSearchBar
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -55,20 +52,13 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
@@ -99,18 +89,19 @@ fun RustSearchBarTopAppBar(
     placeholderRes: StringResource = SharedRes.strings.search_servers
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val activity = LocalActivity.current as Activity
-    val windowSizeClass = calculateWindowSizeClass(activity)
-    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
-    val searchBarState = rememberSearchBarState()
-    var inputFieldWidth by remember { mutableIntStateOf(0) }
-    LaunchedEffect(textFieldState.text) {
-        if (textFieldState.text.isBlank()) onClearSearchQuery()
+    val focusManager = LocalFocusManager.current
+
+    val searchBarState = rememberSearchBarState(
+        initialValue = SearchBarValue.Collapsed
+    )
+
+    LaunchedEffect(Unit) {
+        focusManager.clearFocus(force = true)
+        coroutineScope.launch { searchBarState.animateToCollapsed() }
     }
 
     val inputField = @Composable {
         SearchBarDefaults.InputField(
-            modifier = Modifier.onSizeChanged { inputFieldWidth = it.width },
             searchBarState = searchBarState,
             textFieldState = textFieldState,
             onSearch = {
@@ -122,6 +113,7 @@ fun RustSearchBarTopAppBar(
                 if (searchBarState.currentValue == SearchBarValue.Expanded) {
                     IconButton(
                         onClick = {
+                            focusManager.clearFocus(force = true)
                             coroutineScope.launch {
                                 searchBarState.animateToCollapsed()
                             }
@@ -181,13 +173,9 @@ fun RustSearchBarTopAppBar(
                             BadgedBox(
                                 badge = {
                                     Crossfade(filterUi()?.activeFiltersCount()) { count ->
-                                        if (count?.compareTo(0) == 1) {
-                                            Badge(
-                                                modifier = Modifier.offset(y = (-3).dp)
-                                            ) {
-                                                Text(
-                                                    text = filterUi()?.activeFiltersCount().toString()
-                                                )
+                                        if ((count ?: 0) > 0) {
+                                            Badge(modifier = Modifier.offset(y = (-3).dp)) {
+                                                Text(text = count.toString())
                                             }
                                         }
                                     }
@@ -211,47 +199,23 @@ fun RustSearchBarTopAppBar(
         inputField = inputField,
         scrollBehavior = null
     )
-    if (!isTabletMode) {
-        ExpandedFullScreenSearchBar(
-            state = searchBarState,
-            inputField = inputField
-        ) {
-            SearchHistorySuggestions(
-                searchQueryUi = searchQueryUi,
-                textFieldState = textFieldState,
-                onDelete = onDelete,
-                onSearchTriggered = onSearchTriggered,
-                onCollapse = {
-                    coroutineScope.launch {
-                        searchBarState.animateToCollapsed()
-                    }
-                }
-            )
-        }
-    } else {
-        ExpandedDockedSearchBar(
-            modifier =
-                Modifier.layout { measurable, constraints ->
-                    val placeable =
-                        measurable.measure(constraints.copy(maxWidth = inputFieldWidth))
-                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                },
-            state = searchBarState,
-            inputField = inputField
-        ) {
-            SearchHistorySuggestions(
-                searchQueryUi = searchQueryUi,
-                textFieldState = textFieldState,
-                onDelete = onDelete,
-                onSearchTriggered = onSearchTriggered,
-                onCollapse = {
-                    coroutineScope.launch {
-                        searchBarState.animateToCollapsed()
-                    }
-                }
-            )
-        }
 
+    ExpandedFullScreenSearchBar(
+        state = searchBarState,
+        inputField = inputField
+    ) {
+        SearchHistorySuggestions(
+            searchQueryUi = searchQueryUi,
+            textFieldState = textFieldState,
+            onDelete = onDelete,
+            onSearchTriggered = onSearchTriggered,
+            onCollapse = {
+                focusManager.clearFocus(force = true)
+                coroutineScope.launch {
+                    searchBarState.animateToCollapsed()
+                }
+            }
+        )
     }
 }
 
@@ -315,7 +279,7 @@ private fun SearchHistorySuggestions(
                             onSearchTriggered()
                             onCollapse()
                         },
-                    colors = ListItemDefaults.colors().copy(
+                    colors = ListItemDefaults.colors(
                         containerColor = SearchBarDefaults.colors().containerColor
                     ),
                     headlineContent = { Text(item.query) }

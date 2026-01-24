@@ -113,10 +113,22 @@ fun ItemScreen(
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
+    val adId = BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID
     val isAtTop by remember {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex == 0 &&
                     lazyListState.firstVisibleItemScrollOffset == 0
+        }
+    }
+    val hasAd by remember {
+        derivedStateOf { adState.value.ads.containsKey(adId) }
+    }
+    val shouldLoadAd by remember {
+        derivedStateOf {
+            showAds &&
+                    !hasAd &&
+                    pagedList.loadState.refresh is LoadState.NotLoading &&
+                    pagedList.itemCount > 0
         }
     }
 
@@ -134,9 +146,9 @@ fun ItemScreen(
         }
     }
 
-    LaunchedEffect(showAds) {
-        if (showAds) {
-            onAdAction(AdAction.LoadAd(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID))
+    LaunchedEffect(shouldLoadAd, hasAd) {
+        if (shouldLoadAd && !hasAd) {
+            onAdAction(AdAction.LoadAd(adId))
         }
     }
     Scaffold(
@@ -357,9 +369,8 @@ fun ItemScreen(
                             NativeAdCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .animateItem()
                                     .padding(horizontal = spacing.xmedium),
-                                ad = { adState.value.ads[BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID] }
+                                ad = adState.value.ads[adId]
                             )
                         }
                     }
