@@ -12,13 +12,17 @@ import database.ItemEntity
 import database.MonumentEntity
 import database.ServerEntity
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 import pl.cuyer.rusthub.database.RustHubDatabase
-import pl.cuyer.rusthub.BuildConfig
+import pl.cuyer.rusthub.config.AppConfiguration
 
 actual class DatabaseDriverFactory(
     private val context: Context,
     private val passphrase: String? = null
-) {
+) : KoinComponent {
+    private val appConfiguration: AppConfiguration by inject()
+
     actual fun create(): RustHubDatabase {
         val driver = try {
             createDriver()
@@ -57,7 +61,7 @@ actual class DatabaseDriverFactory(
     }
 
     private fun createDriver(): AndroidSqliteDriver {
-        if (!BuildConfig.USE_ENCRYPTED_DB) {
+        if (!appConfiguration.useEncryptedDb) {
             return createUnencryptedDriver()
         }
 

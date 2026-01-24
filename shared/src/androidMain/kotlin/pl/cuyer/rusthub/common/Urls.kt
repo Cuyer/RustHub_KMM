@@ -1,9 +1,14 @@
 package pl.cuyer.rusthub.common
 
-import pl.cuyer.rusthub.BuildConfig
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import pl.cuyer.rusthub.config.AppConfiguration
 
-actual object Urls {
-    actual val PRIVACY_POLICY_URL: String = BuildConfig.PRIVACY_POLICY_URL
-    actual val TERMS_URL: String = BuildConfig.TERMS_URL
+actual object Urls : KoinComponent {
+    private val appConfiguration: AppConfiguration by inject()
+
+    actual val PRIVACY_POLICY_URL: String
+        get() = appConfiguration.privacyPolicyUrl
+    actual val TERMS_URL: String
+        get() = appConfiguration.termsUrl
 }
-
