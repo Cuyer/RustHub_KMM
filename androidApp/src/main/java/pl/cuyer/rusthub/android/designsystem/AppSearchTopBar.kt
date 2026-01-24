@@ -54,10 +54,15 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -94,6 +99,7 @@ fun RustSearchBarTopAppBar(
     val searchBarState = rememberSearchBarState(
         initialValue = SearchBarValue.Collapsed
     )
+    var isCollapsedBarAttached by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         focusManager.clearFocus(force = true)
@@ -195,27 +201,32 @@ fun RustSearchBarTopAppBar(
     }
 
     AppBarWithSearch(
+        modifier = Modifier.onGloballyPositioned { coordinates ->
+            isCollapsedBarAttached = coordinates.isAttached
+        },
         state = searchBarState,
         inputField = inputField,
         scrollBehavior = null
     )
 
-    ExpandedFullScreenSearchBar(
-        state = searchBarState,
-        inputField = inputField
-    ) {
-        SearchHistorySuggestions(
-            searchQueryUi = searchQueryUi,
-            textFieldState = textFieldState,
-            onDelete = onDelete,
-            onSearchTriggered = onSearchTriggered,
-            onCollapse = {
-                focusManager.clearFocus(force = true)
-                coroutineScope.launch {
-                    searchBarState.animateToCollapsed()
+    if (isCollapsedBarAttached || searchBarState.currentValue == SearchBarValue.Expanded) {
+        ExpandedFullScreenSearchBar(
+            state = searchBarState,
+            inputField = inputField
+        ) {
+            SearchHistorySuggestions(
+                searchQueryUi = searchQueryUi,
+                textFieldState = textFieldState,
+                onDelete = onDelete,
+                onSearchTriggered = onSearchTriggered,
+                onCollapse = {
+                    focusManager.clearFocus(force = true)
+                    coroutineScope.launch {
+                        searchBarState.animateToCollapsed()
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }
 
