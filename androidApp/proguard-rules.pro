@@ -31,4 +31,6 @@
 
 -keep class pl.cuyer.rusthub.SharedRes$images { *; }
 
+-keep class com.google.android.gms.auth.** { *; }
+
 -dontwarn okhttp3.internal.Util

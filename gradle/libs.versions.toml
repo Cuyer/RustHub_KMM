@@ -18,14 +18,14 @@ firebase-bom = "34.8.0"
 crashlytics-gradle = "3.0.6"
 lifecycle = "2.10.0-alpha07"
 android-lifecycle = "2.10.0"
-navigation3Core = "1.0.0"
-material3AdaptiveNav3 = "1.3.0-alpha06"
-activity-compose = "1.12.2"
-compose-material3 = "1.5.0-alpha12"
+navigation3Core = "1.1.0-alpha03"
+material3AdaptiveNav3 = "1.3.0-alpha07"
+activity-compose = "1.13.0-alpha01"
+compose-material3 = "1.5.0-alpha13"
 moko-resources = "0.25.2"
 moko-permissions = "0.20.1"
 paging = "3.4.0-beta01"
-work = "2.11.0"
+work = "2.11.1"
 serialization = "1.10.0"
 coil = "3.3.0"
 performance-gradle = "2.0.2"
@@ -33,7 +33,6 @@ buildkonfig = "0.17.1"
 google-auth = "21.5.0"
 credential = "1.6.0-rc01"
 identity = "1.2.0"
-certificate-transparency = "2.8.20"
 datastore = "1.2.0"
 security-crypto = "1.1.0"
 sqlcipher = "4.13.0"
@@ -42,13 +41,13 @@ play-services-ads = "24.9.0"
 play-review = "2.0.2"
 play-billing = "8.3.0"
 protobufPlugin = "0.9.6"
-protobuf = "4.33.4"
+protobuf = "4.33.5"
 userMessagingPlatform = "4.0.0"
 oss-licenses = "17.3.0"
 oss-license-plugin = "0.10.10"
 integrity = "1.6.0"
-composeBom = "2026.01.00"
-material = "1.14.0-alpha08"
+composeBom = "2026.01.01"
+material = "1.14.0-alpha09"
 
 [libraries]
 
@@ -167,7 +166,6 @@ moko-permissions-notifications = { module = "dev.icerock.moko:permissions-notifi
 #OTHER
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipher" }
 napier = { module = "io.github.aakira:napier", version.ref = "napier" }
-certificate-transparency = { module = "com.appmattus.certificatetransparency:certificatetransparency-android", version.ref = "certificate-transparency" }
 desugar_jdk_libs-v215 = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar_jdk_libs" }
 
 [plugins]

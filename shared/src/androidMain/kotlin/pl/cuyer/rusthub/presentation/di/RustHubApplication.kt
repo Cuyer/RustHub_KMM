@@ -2,12 +2,9 @@ package pl.cuyer.rusthub.presentation.di
 
 import android.annotation.SuppressLint
 import android.app.Application
-import android.os.Build
 import android.os.StrictMode
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import com.appmattus.certificatetransparency.BasicAndroidCTLogger
-import com.appmattus.certificatetransparency.installCertificateTransparencyProvider
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
@@ -25,11 +22,7 @@ import pl.cuyer.rusthub.data.local.DatabasePassphraseProvider
 import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.work.CustomWorkerFactory
-import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 
-private fun needCtProvider(): Boolean {
-    return Build.VERSION.SDK_INT < 36
-}
 
 class RustHubApplication : Application(), Configuration.Provider {
 
@@ -54,11 +47,6 @@ class RustHubApplication : Application(), Configuration.Provider {
                     .penaltyLog()
                     .build(),
             )
-        }
-        if (needCtProvider()) {
-            installCertificateTransparencyProvider {
-                logger = BasicAndroidCTLogger(BuildConfig.DEBUG)
-            }
         }
         val factory = if (BuildConfig.DEBUG) {
             DebugAppCheckProviderFactory.getInstance()

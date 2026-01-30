@@ -1,8 +1,6 @@
 package pl.cuyer.rusthub.data.network
 
-import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
-import com.appmattus.certificatetransparency.certificateTransparencyInterceptor
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -41,10 +39,6 @@ import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.TokenRefresher
 import java.util.Locale
 
-private fun useCtLibrary(): Boolean {
-    return Build.VERSION.SDK_INT < 36
-}
-
 private fun currentLanguageTag(): String {
     val locale = runCatching {
         AppCompatDelegate.getApplicationLocales().takeIf { !it.isEmpty }?.get(0)
@@ -63,11 +57,6 @@ actual class HttpClientFactory actual constructor(
     private val deleteRunner = MutexSharedDeferred<Unit>()
     actual fun create(): HttpClient {
         return HttpClient(OkHttp) {
-            engine {
-                if (useCtLibrary()) {
-                    addNetworkInterceptor(certificateTransparencyInterceptor())
-                }
-            }
             install(ContentEncoding) {
                 gzip(1.0f)
                 deflate(0.9f)

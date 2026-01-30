@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android
 
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -159,42 +160,45 @@ private fun AppScaffold(
             )
         },
         content = { contentPadding ->
-            NavDisplay(
-                entries = entries,
-                modifier = Modifier
-                    .padding(contentPadding)
-                    .consumeWindowInsets(contentPadding),
-                sceneStrategy = listDetailStrategy,
-                transitionSpec = {
-                    fadeIn(
-                        animationSpec = spring(
-                            stiffness = Spring.StiffnessLow,
-                            dampingRatio = Spring.DampingRatioLowBouncy
-                        )
-                    ) togetherWith
-                            fadeOut(
-                                animationSpec = spring(
-                                    stiffness = Spring.StiffnessLow,
-                                    dampingRatio = Spring.DampingRatioLowBouncy
-                                )
+            SharedTransitionLayout {
+                NavDisplay(
+                    entries = entries,
+                    sharedTransitionScope = this,
+                    modifier = Modifier
+                        .padding(contentPadding)
+                        .consumeWindowInsets(contentPadding),
+                    sceneStrategy = listDetailStrategy,
+                    transitionSpec = {
+                        fadeIn(
+                            animationSpec = spring(
+                                stiffness = Spring.StiffnessLow,
+                                dampingRatio = Spring.DampingRatioLowBouncy
                             )
-                },
-                popTransitionSpec = {
-                    fadeIn(
-                        animationSpec = spring(
-                            stiffness = Spring.StiffnessLow,
-                            dampingRatio = Spring.DampingRatioLowBouncy
-                        )
-                    ) togetherWith
-                            fadeOut(
-                                animationSpec = spring(
-                                    stiffness = Spring.StiffnessLow,
-                                    dampingRatio = Spring.DampingRatioLowBouncy
+                        ) togetherWith
+                                fadeOut(
+                                    animationSpec = spring(
+                                        stiffness = Spring.StiffnessLow,
+                                        dampingRatio = Spring.DampingRatioLowBouncy
+                                    )
                                 )
+                    },
+                    popTransitionSpec = {
+                        fadeIn(
+                            animationSpec = spring(
+                                stiffness = Spring.StiffnessLow,
+                                dampingRatio = Spring.DampingRatioLowBouncy
                             )
-                },
-                onBack = { navigator.goBack() },
-            )
+                        ) togetherWith
+                                fadeOut(
+                                    animationSpec = spring(
+                                        stiffness = Spring.StiffnessLow,
+                                        dampingRatio = Spring.DampingRatioLowBouncy
+                                    )
+                                )
+                    },
+                    onBack = { navigator.goBack() },
+                )
+            }
         },
     )
 }
