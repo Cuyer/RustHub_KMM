@@ -71,15 +71,10 @@
                 android:value="true" />
         </service>
         <activity
-            android:name="com.google.android.gms.oss.licenses.OssLicensesMenuActivity"
+            android:name="com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity"
+            tools:replace="android:theme"
             android:exported="false"
             android:theme="@style/Theme.RustHub.Oss" />
-
-        <activity
-            android:name="com.google.android.gms.oss.licenses.OssLicensesActivity"
-            android:exported="false"
-            android:theme="@style/Theme.RustHub.Oss" />
-
         <receiver
             android:name="pl.cuyer.rusthub.util.RaidAlarmReceiver"
             android:exported="false" />

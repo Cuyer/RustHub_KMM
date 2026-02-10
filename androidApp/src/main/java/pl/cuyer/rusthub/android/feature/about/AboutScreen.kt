@@ -36,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
-import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
+import com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.BuildConfig
 import pl.cuyer.rusthub.SharedRes
@@ -149,8 +149,11 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
             }
             val licensesTitle = stringResource(SharedRes.strings.licenses)
             AppTextButton(onClick = {
-                OssLicensesMenuActivity.setActivityTitle(licensesTitle)
-                context.startActivity(Intent(context, OssLicensesMenuActivity::class.java))
+                context.startActivity(
+                    Intent(context, OssLicensesMenuActivity::class.java).apply {
+                        putExtra("title", licensesTitle)
+                    }
+                )
             }) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
