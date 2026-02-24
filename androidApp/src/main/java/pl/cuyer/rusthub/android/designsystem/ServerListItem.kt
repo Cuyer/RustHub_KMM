@@ -42,6 +42,10 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toDrawable
 
@@ -52,8 +56,8 @@ fun ServerListItem(
     serverName: String,
     isOnline: Boolean,
     flag: Flag?,
-    labels: () -> List<String>,
-    details: () -> Map<String, String>
+    labels: () -> ImmutableList<String>,
+    details: () -> ImmutableMap<String, String>
 ) {
     val statusText = if (isOnline) {
         stringResource(SharedRes.strings.online)
@@ -219,14 +223,14 @@ private fun ServerListItemPreview() {
                     .padding(horizontal = spacing.small),
                 serverName = "Rustoria [EU/UK] WIPE WIPE WIPE WIPE",
                 labels = {
-                    listOf("Monthly",
+                    persistentListOf("Monthly",
                         "Weekly"
                     )
                 },
                 flag = Flag.GB,
                 isOnline = true,
                 details = {
-                    mapOf(
+                    persistentMapOf(
                         "Wipe" to "4hrs ago",
                         "Rating" to "72%",
                         "Cycle" to "6.8 days",

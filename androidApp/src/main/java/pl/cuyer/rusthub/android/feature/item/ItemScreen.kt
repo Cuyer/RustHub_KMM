@@ -67,6 +67,7 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -142,6 +143,7 @@ fun ItemScreen(
                     scrollBehavior.scrollOffset = 1f
                 }
             }
+
             UiEvent.NavigateUp -> Unit
         }
     }
@@ -200,14 +202,14 @@ fun ItemScreen(
                         onAction(ItemAction.OnSearch(textFieldState.text.toString()))
                     },
                     onOpenFilters = {},
-                    searchQueryUi = { state.value.searchQueries },
+                    searchQueryUi = { state.value.searchQueries.toImmutableList() },
                     onDelete = {
                         if (it.isBlank()) onAction(ItemAction.DeleteSearchQueries)
                         else onAction(ItemAction.DeleteSearchQueryByQuery(it))
                     },
                     onClearSearchQuery = { onAction(ItemAction.OnClearSearchQuery) },
                     showFiltersIcon = false,
-                    placeholderRes = SharedRes.strings.search_items
+                    resourceId = SharedRes.strings.search_items.resourceId
                 )
                 ItemCategoryChips(
                     selected = state.value.selectedCategory,

@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
+import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.Flag
@@ -45,7 +46,7 @@ import pl.cuyer.rusthub.domain.model.toDrawable
 @Composable
 fun AppExposedDropdownMenu(
     label: String,
-    options: List<String>,
+    options: ImmutableList<String>,
     selectedValue: Int?,
     onSelectionChanged: (Int?) -> Unit,
     modifier: Modifier = Modifier,

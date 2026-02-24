@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.android.model.Label
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
@@ -16,7 +18,7 @@ import pl.cuyer.rusthub.domain.model.Theme
 @Composable
 fun LabelRow(
     modifier: Modifier = Modifier,
-    labels: () -> List<String>
+    labels: () -> ImmutableList<String>
 ) {
     FlowRow(
         modifier = modifier
@@ -38,7 +40,7 @@ private fun LabelRowPreview() {
     RustHubTheme() {
         LabelRow(
             labels = {
-                listOf(
+                persistentListOf(
                     "Monthly",
                     "Weekly"
                 )

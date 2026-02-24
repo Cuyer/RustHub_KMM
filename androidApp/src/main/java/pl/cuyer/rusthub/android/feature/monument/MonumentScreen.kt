@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -186,13 +187,13 @@ fun MonumentScreen(
                         onAction(MonumentAction.OnSearch(textFieldState.text.toString()))
                     },
                     onOpenFilters = {},
-                    searchQueryUi = { state.value.searchQueries },
+                    searchQueryUi = { state.value.searchQueries.toImmutableList() },
                     onDelete = {
                         if (it.isBlank()) onAction(MonumentAction.DeleteSearchQueries)
                         else onAction(MonumentAction.DeleteSearchQueryByQuery(it))
                     },
                     onClearSearchQuery = { onAction(MonumentAction.OnClearSearchQuery) },
-                    placeholderRes = SharedRes.strings.search_monuments,
+                    resourceId = SharedRes.strings.search_monuments.resourceId,
                     showFiltersIcon = false,
                 )
                 MonumentTypeChips(

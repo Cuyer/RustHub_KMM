@@ -20,6 +20,7 @@ import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import dev.icerock.moko.resources.StringResource
 import androidx.navigation3.runtime.NavKey
+import kotlinx.collections.immutable.*
 
 @Immutable
 internal sealed interface BottomNavKey {
@@ -63,10 +64,10 @@ internal sealed interface BottomNavKey {
     }
 }
 
-internal val bottomNavItems: List<BottomNavKey> = listOf(
+internal val bottomNavItems: ImmutableList<BottomNavKey> = listOf(
     BottomNavKey.Servers,
     BottomNavKey.Items,
     BottomNavKey.Monuments,
     BottomNavKey.Raids,
     BottomNavKey.Settings
-)
+).toImmutableList()

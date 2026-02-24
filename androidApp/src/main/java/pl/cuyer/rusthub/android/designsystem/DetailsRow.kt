@@ -12,12 +12,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.domain.model.Theme
 
 @Composable
 fun DetailsRow(
-    details: () -> Map<String, String>,
+    details: () -> ImmutableMap<String, String>,
     maxItemsInColumn: Int = 3,
     maxLines: Int = 2
 ) {
@@ -57,7 +59,7 @@ private fun DetailsRowPreview() {
         ) {
             DetailsRow(
                 details = {
-                    mapOf(
+                    persistentMapOf(
                         "Wipe" to "4hrs ago",
                         "Rating" to "72%",
                         "Cycle" to "6.8 days",

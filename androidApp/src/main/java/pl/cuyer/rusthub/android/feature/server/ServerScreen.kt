@@ -71,6 +71,8 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -226,7 +228,7 @@ fun ServerScreen(
                         onAction(ServerAction.OnSearch(textFieldState.text.toString()))
                     },
                     onOpenFilters = { showSheet = true },
-                    searchQueryUi = { state.value.searchQuery },
+                    searchQueryUi = { state.value.searchQuery.toImmutableList() },
                     onDelete = {
                         if (it.isBlank()) onAction(ServerAction.DeleteSearchQueries) else onAction(
                             ServerAction.DeleteSearchQueryByQuery(it)
@@ -412,10 +414,10 @@ fun ServerScreen(
                         contentType = { _, _ -> "item" }
                     ) { _, item ->
                         val labels = remember(item, stringProvider) {
-                            item.createLabels(stringProvider)
+                            item.createLabels(stringProvider).toImmutableList()
                         }
                         val details = remember(item, stringProvider) {
-                            item.createDetails(stringProvider)
+                            item.createDetails(stringProvider).toImmutableMap()
                         }
                         val interactionSource = remember { MutableInteractionSource() }
                         ServerListItem(

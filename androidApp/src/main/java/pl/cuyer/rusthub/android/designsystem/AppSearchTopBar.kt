@@ -67,6 +67,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
@@ -86,12 +88,12 @@ fun RustSearchBarTopAppBar(
     textFieldState: TextFieldState,
     onSearchTriggered: () -> Unit,
     onOpenFilters: () -> Unit,
-    searchQueryUi: () -> List<SearchQueryUi>,
+    searchQueryUi: () -> ImmutableList<SearchQueryUi>,
     onDelete: (String) -> Unit,
     onClearSearchQuery: () -> Unit,
     showFiltersIcon: Boolean = true,
     filterUi: () -> FilterUi? = { null },
-    placeholderRes: StringResource = SharedRes.strings.search_servers
+    resourceId: Int = SharedRes.strings.search_servers.resourceId,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -114,7 +116,7 @@ fun RustSearchBarTopAppBar(
                 onSearchTriggered()
                 coroutineScope.launch { searchBarState.animateToCollapsed() }
             },
-            placeholder = { Text(stringResource(placeholderRes)) },
+            placeholder = { Text(stringResource(StringResource(resourceId))) },
             leadingIcon = {
                 if (searchBarState.currentValue == SearchBarValue.Expanded) {
                     IconButton(
@@ -142,7 +144,10 @@ fun RustSearchBarTopAppBar(
                 Row {
                     if (textFieldState.text.isNotEmpty()) {
                         IconButton(
-                            onClick = { textFieldState.setTextAndPlaceCursorAtEnd("") },
+                            onClick = {
+                                onClearSearchQuery()
+                                textFieldState.setTextAndPlaceCursorAtEnd("")
+                            },
                             modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
                             Icon(
@@ -217,7 +222,10 @@ fun RustSearchBarTopAppBar(
             SearchHistorySuggestions(
                 searchQueryUi = searchQueryUi,
                 textFieldState = textFieldState,
-                onDelete = onDelete,
+                onDelete = {
+                    onDelete(it)
+                    onClearSearchQuery()
+                },
                 onSearchTriggered = onSearchTriggered,
                 onCollapse = {
                     focusManager.clearFocus(force = true)
@@ -233,7 +241,7 @@ fun RustSearchBarTopAppBar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchHistorySuggestions(
-    searchQueryUi: () -> List<SearchQueryUi>,
+    searchQueryUi: () -> ImmutableList<SearchQueryUi>,
     textFieldState: TextFieldState,
     onDelete: (String) -> Unit,
     onSearchTriggered: () -> Unit,
@@ -338,10 +346,10 @@ private fun AppSearchTopBarPreview() {
                     textFieldState = TextFieldState(""),
                     onSearchTriggered = {},
                     onOpenFilters = {},
-                    searchQueryUi = { emptyList() },
+                    searchQueryUi = { persistentListOf() },
                     onDelete = {},
                     onClearSearchQuery = {},
-                    placeholderRes = SharedRes.strings.search_servers
+                    resourceId = SharedRes.strings.search_servers.resourceId
                 )
             }
         ) {

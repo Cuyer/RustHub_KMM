@@ -413,7 +413,7 @@ class ServerViewModel(
                 }
                 val countryRegion = newFlag?.let { CountryRegionMapper.regionForFlag(it) }
                 if (region != null && countryRegion != region) {
-                    regionOpt?.let { updatedLists[2] = it.copy(selectedIndex = null) }
+                    regionOpt.let { updatedLists[2] = it.copy(selectedIndex = null) }
                 }
             }
             if (index == 2) {

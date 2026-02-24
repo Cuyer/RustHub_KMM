@@ -37,6 +37,7 @@ import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 import pl.cuyer.rusthub.util.InAppUpdateManager
+import kotlinx.collections.immutable.*
 
 class MainActivity : AppCompatActivity() {
     private lateinit var startupViewModel: StartupViewModel
@@ -131,10 +132,9 @@ class MainActivity : AppCompatActivity() {
                     ) {
                         val state = startupViewModel.state.collectAsStateWithLifecycle()
                         if (!state.value.isLoading) {
-                            val baseTopLevelKeys = remember { (bottomNavItems.map { it.root } + Onboarding).toSet() }
                             val navigationState = rememberNavigationState(
                                 startKey = state.value.startDestination,
-                                topLevelKeys = baseTopLevelKeys,
+                                topLevelKeys = (bottomNavItems.map { it.root } + Onboarding).toSet(),
                             )
 
                             RustHubBackground {

@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -121,15 +123,15 @@ fun FilterBottomSheet(
                             .verticalScroll(scrollState)
                     ) {
                         FilterBottomSheetContent(
-                            lists = filters.lists,
+                            lists = filters.lists.toImmutableList(),
                             onListChange = { index, selected ->
                                 onAction(ServerAction.OnDropdownChange(index, selected))
                             },
-                            checkboxes = filters.checkboxes,
+                            checkboxes = filters.checkboxes.toImmutableList(),
                             onCheckboxChange = { index, checked ->
                                 onAction(ServerAction.OnCheckboxChange(index, checked))
                             },
-                            ranges = filters.ranges,
+                            ranges = filters.ranges.toImmutableList(),
                             onRangeChange = { index, value ->
                                 onAction(ServerAction.OnRangeChange(index, value))
                             }
@@ -149,11 +151,11 @@ fun FilterBottomSheet(
 
 @Composable
 fun FilterBottomSheetContent(
-    lists: List<FilterDropdownOption>,
+    lists: ImmutableList<FilterDropdownOption>,
     onListChange: (Int, Int?) -> Unit,
-    checkboxes: List<FilterCheckboxOption>,
+    checkboxes: ImmutableList<FilterCheckboxOption>,
     onCheckboxChange: (Int, Boolean) -> Unit,
-    ranges: List<FilterRangeOption>,
+    ranges: ImmutableList<FilterRangeOption>,
     onRangeChange: (Int, Int?) -> Unit
 ) {
     Column(
@@ -178,7 +180,7 @@ fun FilterBottomSheetContent(
 
 @Composable
 private fun DropdownFilters(
-    options: List<FilterDropdownOption>,
+    options: ImmutableList<FilterDropdownOption>,
     onOptionChange: (Int, Int?) -> Unit
 ) {
     val stringProvider = koinInject<StringProvider>()
@@ -215,7 +217,7 @@ private fun DropdownFilters(
             }
             AppExposedDropdownMenu(
                 label = option.label,
-                options = option.options,
+                options = option.options.toImmutableList(),
                 selectedValue = option.selectedIndex,
                 onSelectionChanged = { selected ->
                     onOptionChange(index, selected)
@@ -229,7 +231,7 @@ private fun DropdownFilters(
 
 @Composable
 private fun CheckboxFilters(
-    options: List<FilterCheckboxOption>,
+    options: ImmutableList<FilterCheckboxOption>,
     onOptionChange: (Int, Boolean) -> Unit
 ) {
     Row(
@@ -359,7 +361,7 @@ private fun SingleRangeSlider(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RangeFilters(
-    options: List<FilterRangeOption>,
+    options: ImmutableList<FilterRangeOption>,
     onOptionsChange: (Int, Int?) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {

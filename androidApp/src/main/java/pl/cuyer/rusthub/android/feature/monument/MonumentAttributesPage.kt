@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import kotlinx.collections.immutable.toImmutableMap
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
@@ -115,7 +116,7 @@ private fun MonumentAttributesCard(
                                 stringProvider.get(if (rad) SharedRes.strings.yes else SharedRes.strings.no)
                             )
                         }
-                    }
+                    }.toImmutableMap()
                 }
             )
         }

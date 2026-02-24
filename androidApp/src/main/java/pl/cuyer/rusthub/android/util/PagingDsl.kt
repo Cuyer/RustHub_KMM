@@ -5,7 +5,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyScopeMarker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -70,7 +72,7 @@ fun <T : Any> HandlePagingItems(
     onError: @Composable (Throwable) -> Unit = {},
     onSuccess: @Composable PagingHandlerScope<T>.() -> Unit
 ) {
-    val pagingItems = items()
+    val pagingItems by rememberUpdatedState(items())
     val loadState = pagingItems.loadState
 
     when {

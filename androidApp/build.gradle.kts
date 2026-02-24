@@ -23,7 +23,7 @@ android {
         applicationId = "pl.cuyer.rusthub.android"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 138
+        versionCode = 140
         versionName = project.property("VERSION_NAME") as String
         buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"ca-app-pub-4286204280518303/9767963470\"")
         buildConfigField("String", "SERVERS_ADMOB_NATIVE_AD_ID", "\"ca-app-pub-4286204280518303/4096035325\"")
@@ -108,6 +108,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.immutable.list)
     implementation(projects.shared)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.material)

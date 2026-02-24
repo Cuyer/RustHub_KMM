@@ -59,6 +59,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
@@ -391,7 +394,7 @@ private fun DetailsContent(data: PageData) {
             RaidingContent(
                 iconUrl = data.item.iconUrl ?: data.item.image,
                 health = data.item.health,
-                raiding = data.raiding
+                raiding = data.raiding.toImmutableList()
             )
         }
     }
@@ -716,7 +719,7 @@ private fun TableRecipeContent(tableRecipe: TableRecipeModel, attributes: List<I
                         .fillMaxWidth()
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
-                    attributes = attributes
+                    attributes = attributes.toImmutableList()
                 )
             }
         }
@@ -727,8 +730,8 @@ private fun TableRecipeContent(tableRecipe: TableRecipeModel, attributes: List<I
                         .fillMaxWidth()
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
-                    title = SharedRes.strings.recipe,
-                    ingredients = ingredients,
+                    title = SharedRes.strings.recipe.resourceId,
+                    ingredients = ingredients.toImmutableList(),
                     outputImage = tableRecipe.outputImage,
                     outputName = tableRecipe.outputName,
                     outputAmount = tableRecipe.outputAmount,
@@ -745,8 +748,8 @@ private fun TableRecipeContent(tableRecipe: TableRecipeModel, attributes: List<I
                             .fillMaxWidth()
                             .animateItem()
                             .padding(horizontal = spacing.xmedium),
-                        title = SharedRes.strings.total_cost,
-                        ingredients = totalCost,
+                        title = SharedRes.strings.total_cost.resourceId,
+                        ingredients = totalCost.toImmutableList(),
                         outputImage = tableRecipe.outputImage,
                         outputName = tableRecipe.outputName,
                         outputAmount = tableRecipe.outputAmount,
@@ -763,7 +766,7 @@ private fun TableRecipeContent(tableRecipe: TableRecipeModel, attributes: List<I
 @Composable
 private fun TableRecipeAttributesItem(
     modifier: Modifier = Modifier,
-    attributes: List<ItemAttribute>,
+    attributes: ImmutableList<ItemAttribute>,
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
@@ -785,7 +788,7 @@ private fun TableRecipeAttributesItem(
                                 put(attribute.type.toNameRes(stringProvider), it)
                             }
                         }
-                    }
+                    }.toImmutableMap()
                 }
             )
         }
@@ -796,8 +799,8 @@ private fun TableRecipeAttributesItem(
 @Composable
 private fun TableRecipeItemList(
     modifier: Modifier = Modifier,
-    title: StringResource,
-    ingredients: List<TableRecipeIngredient>,
+    title: Int,
+    ingredients: ImmutableList<TableRecipeIngredient>,
     outputImage: String?,
     outputName: String?,
     outputAmount: Int?,
@@ -824,7 +827,7 @@ private fun TableRecipeItemList(
                         )
                         .padding(vertical = spacing.medium),
                     textAlign = TextAlign.Center,
-                    text = stringResource(title),
+                    text = stringResource(StringResource(title)),
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -848,7 +851,7 @@ private fun TableRecipeItemList(
 @Composable
 private fun TableRecipeRow(
     modifier: Modifier = Modifier,
-    ingredients: List<TableRecipeIngredient>,
+    ingredients: ImmutableList<TableRecipeIngredient>,
     outputImage: String?,
     outputName: String?,
     outputAmount: Int?,
@@ -991,7 +994,7 @@ private fun RecyclerItem(
                     modifier = Modifier
                         .padding(vertical = spacing.medium)
                         .fillMaxWidth(),
-                    outputs = it,
+                    outputs = it.toImmutableList(),
                     label = stringResource(SharedRes.strings.guaranteed_output)
                 )
             }
@@ -1002,7 +1005,7 @@ private fun RecyclerItem(
                         modifier = Modifier
                             .padding(vertical = spacing.medium)
                             .fillMaxWidth(),
-                        outputs = it,
+                        outputs = it.toImmutableList(),
                         label = stringResource(SharedRes.strings.extra_chance_output),
                         extraChance = true
                     )
@@ -1015,7 +1018,7 @@ private fun RecyclerItem(
 @Composable
 private fun RecyclerOutputRow(
     modifier: Modifier = Modifier,
-    outputs: List<RecyclerOutput>,
+    outputs: ImmutableList<RecyclerOutput>,
     label: String,
     extraChance: Boolean = false
 ) {
@@ -1067,7 +1070,7 @@ private fun RecyclerOutputRow(
 private fun RaidingContent(
     iconUrl: String?,
     health: Int?,
-    raiding: List<RaidingModel>
+    raiding: ImmutableList<RaidingModel>
 ) {
     val maxHealth by remember { mutableFloatStateOf(health?.toFloat() ?: 0f) }
     val sliderState =
@@ -1179,7 +1182,7 @@ private fun RaidingItem(
                     modifier = Modifier
                         .padding(vertical = spacing.medium)
                         .fillMaxWidth(),
-                    items = it,
+                    items = it.toImmutableList(),
                     label = stringResource(SharedRes.strings.amount),
                     fraction = fraction
                 )
@@ -1191,7 +1194,7 @@ private fun RaidingItem(
                         modifier = Modifier
                             .padding(vertical = spacing.medium)
                             .fillMaxWidth(),
-                        resources = it,
+                        resources = it.toImmutableList(),
                         label = stringResource(SharedRes.strings.raw_material_cost),
                         fraction = fraction
                     )
@@ -1204,7 +1207,7 @@ private fun RaidingItem(
 @Composable
 private fun RaidingOutputRow(
     modifier: Modifier = Modifier,
-    items: List<RaidItem>,
+    items: ImmutableList<RaidItem>,
     label: String,
     fraction: () -> Float
 ) {
@@ -1243,7 +1246,7 @@ private fun RaidingOutputRow(
 @Composable
 private fun RaidingResourceRow(
     modifier: Modifier = Modifier,
-    resources: List<RaidResource>,
+    resources: ImmutableList<RaidResource>,
     label: String,
     fraction: () -> Float
 ) {
