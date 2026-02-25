@@ -9,6 +9,8 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.ComposeRuntimeFlags
+import androidx.compose.runtime.ExperimentalComposeApi
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -45,6 +47,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var updateLauncher: ActivityResultLauncher<IntentSenderRequest>
 
+    @OptIn(ExperimentalComposeApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -124,7 +127,7 @@ class MainActivity : AppCompatActivity() {
 
                 inAppUpdateManager.setLauncher(updateLauncher, this@MainActivity)
                 inAppUpdateManager.check(this@MainActivity)
-
+                ComposeRuntimeFlags.isLinkBufferComposerEnabled = true
                 setContent {
                     RustHubTheme(
                         darkTheme = themeSettings.darkTheme,

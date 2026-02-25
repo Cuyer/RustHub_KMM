@@ -326,8 +326,7 @@ fun MonumentScreen(
                             }
                         }
                         onPagingItemsIndexed(
-                            key = { _, item -> item.slug ?: item.hashCode() },
-                            contentType = { _, _ -> "monument" }
+                            key = { _, item -> item.slug ?: item.hashCode() }
                         ) { _, monument ->
                             MonumentListItem(
                                 modifier = Modifier

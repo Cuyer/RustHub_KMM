@@ -41,7 +41,6 @@ class PagingHandlerScope<T : Any>(
     @LazyScopeMarker
     fun LazyListScope.onPagingItemsIndexed(
         key: ((Int, T) -> Any)? = null,
-        contentType: ((Int, T) -> Any)? = null,
         body: @Composable LazyItemScope.(Int, T) -> Unit
     ) {
         items(
@@ -51,13 +50,6 @@ class PagingHandlerScope<T : Any>(
                     items.peek(index)?.let { item -> keyLambda(index, item) } ?: index
                 }
             },
-            contentType = {
-                contentType?.let { typeLambda ->
-                    { index: Int ->
-                        items.peek(index)?.let { item -> typeLambda(index, item) } ?: Unit
-                    }
-                }
-            }
         ) { index ->
             items[index]?.let { body(index, it) }
         }

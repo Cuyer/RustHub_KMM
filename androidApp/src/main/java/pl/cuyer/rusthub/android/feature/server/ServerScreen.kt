@@ -410,13 +410,12 @@ fun ServerScreen(
                     }
 
                     onPagingItemsIndexed(
-                        key = { _, item -> item.id ?: item.hashCode() },
-                        contentType = { _, _ -> "item" }
+                        key = { _, item -> item.id ?: item.hashCode() }
                     ) { _, item ->
-                        val labels = remember(item, stringProvider) {
+                        val labels = remember(item) {
                             item.createLabels(stringProvider).toImmutableList()
                         }
-                        val details = remember(item, stringProvider) {
+                        val details = remember(item) {
                             item.createDetails(stringProvider).toImmutableMap()
                         }
                         val interactionSource = remember { MutableInteractionSource() }

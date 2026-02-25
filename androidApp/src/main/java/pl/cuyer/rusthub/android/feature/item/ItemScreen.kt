@@ -377,8 +377,7 @@ fun ItemScreen(
                         }
                     }
                     onPagingItemsIndexed(
-                        key = { _, item -> item.id },
-                        contentType = { _, _ -> "item" }
+                        key = { _, item -> item.id }
                     ) { _, item ->
                         ItemListItem(
                             modifier = Modifier
