@@ -49,18 +49,17 @@ integrity = "1.6.0"
 composeBom = "2026.02.00"
 material = "1.14.0-alpha09"
 immutable-list = "0.4.0"
-alphaBom = "1.11.0-alpha06"
 
 [libraries]
 
 #COMPOSE
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
-compose-ui = { module = "androidx.compose.ui:ui", version.ref = "alphaBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
 compose-icons = { module = "androidx.compose.material:material-icons-extended" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
-compose-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "alphaBom" }
-compose-runtime = { module = "androidx.compose.runtime:runtime", version.ref = "alphaBom" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-runtime = { module = "androidx.compose.runtime:runtime" }
 
 #TEST
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
