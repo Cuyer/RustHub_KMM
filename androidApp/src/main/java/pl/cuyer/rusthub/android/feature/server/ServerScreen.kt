@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -41,10 +43,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
@@ -71,6 +75,7 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.flow.Flow
@@ -88,14 +93,16 @@ import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.HandlePagingItems
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ServerStatus
+import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.presentation.features.server.ServerState
+import pl.cuyer.rusthub.presentation.model.FilterUi
+import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.ServerInfoUi
 import pl.cuyer.rusthub.presentation.model.createDetails
 import pl.cuyer.rusthub.presentation.model.createLabels
@@ -118,8 +125,10 @@ fun ServerScreen(
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
+    val uiState = state.value
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState()
+    val searchQueryUi = remember(uiState.searchQuery) { uiState.searchQuery.toImmutableList() }
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
@@ -182,297 +191,410 @@ fun ServerScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
-            AnimatedVisibility(
+            ServerScreenScrollToTopFab(
                 visible = !isAtTop,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessVeryLow
-                    )
-                ) + scaleIn(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessLow
-                    )
-                ),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = tween(durationMillis = 150)
-                )
-            ) {
-                FloatingActionButton(
-                    onClick = {
-                        coroutineScope.launch {
-                            lazyListState.animateScrollToItem(0)
-                            scrollBehavior.scrollOffset = 1f
-                        }
+                onClick = {
+                    coroutineScope.launch {
+                        lazyListState.animateScrollToItem(0)
+                        scrollBehavior.scrollOffset = 1f
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowUpward,
-                        contentDescription = stringResource(SharedRes.strings.scroll_to_top),
-                        tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
-                    )
                 }
-            }
+            )
         },
         topBar = {
-            Column(
-                modifier = with(scrollBehavior)
-                { Modifier.searchBarScrollBehavior() }
-            ) {
-                RustSearchBarTopAppBar(
-                    textFieldState = textFieldState,
-                    onSearchTriggered = {
-                        onAction(ServerAction.OnSearch(textFieldState.text.toString()))
-                    },
-                    onOpenFilters = { showSheet = true },
-                    searchQueryUi = { state.value.searchQuery.toImmutableList() },
-                    onDelete = {
-                        if (it.isBlank()) onAction(ServerAction.DeleteSearchQueries) else onAction(
-                            ServerAction.DeleteSearchQueryByQuery(it)
-                        )
-                    },
-                    onClearSearchQuery = {
-                        onAction(ServerAction.OnClearSearchQuery)
-                    },
-                    showFiltersIcon = true,
-                    filterUi = { state.value.filters },
-                )
-                ServerFilterChips(
-                    selected = state.value.filters?.filter ?: ServerFilter.ALL,
-                    onSelectedChange = {
-                        onAction(ServerAction.OnFilterChange(it))
-                    },
-                    modifier = Modifier
-                        .padding(horizontal = spacing.xmedium)
-
-                )
-                AnimatedVisibility(
-                    visible = !state.value.isConnected,
-                    enter = slideInVertically(
-                        animationSpec = spring(
-                            stiffness = Spring.StiffnessLow,
-                            dampingRatio = Spring.DampingRatioLowBouncy
-                        )
-                    ),
-                    exit = slideOutVertically(
-                        animationSpec = spring(
-                            stiffness = Spring.StiffnessLow,
-                            dampingRatio = Spring.DampingRatioLowBouncy
-                        )
-                    )
-                ) {
-                    Text(
-                        textAlign = TextAlign.Center,
-                        text = stringResource(SharedRes.strings.offline_cached_servers_info),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = spacing.xsmall)
-                            .background(MaterialTheme.colorScheme.secondary)
-                    )
-                }
-            }
+            ServerScreenTopBar(
+                modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() },
+                textFieldState = textFieldState,
+                searchQueryUi = searchQueryUi,
+                filters = uiState.filters,
+                selectedFilter = uiState.filters?.filter ?: ServerFilter.ALL,
+                isConnected = uiState.isConnected,
+                onSearchTriggered = {
+                    onAction(ServerAction.OnSearch(textFieldState.text.toString()))
+                },
+                onOpenFilters = { showSheet = true },
+                onDelete = {
+                    if (it.isBlank()) onAction(ServerAction.DeleteSearchQueries)
+                    else onAction(ServerAction.DeleteSearchQueryByQuery(it))
+                },
+                onClearSearchQuery = { onAction(ServerAction.OnClearSearchQuery) },
+                onSelectedFilterChange = { onAction(ServerAction.OnFilterChange(it)) }
+            )
         },
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
-        PullToRefreshBox(
-            isRefreshing = false,
+        ServerScreenContent(
+            innerPadding = innerPadding,
+            pagedList = pagedList,
+            lazyListState = lazyListState,
+            pullToRefreshState = pullToRefreshState,
+            showAds = showAds,
+            ad = adState.value.ads[adId],
+            isConnected = uiState.isConnected,
+            showSheet = showSheet,
+            filters = uiState.filters,
+            isLoadingFilters = uiState.isLoadingFilters,
+            sheetState = sheetState,
+            stringProvider = stringProvider,
             onRefresh = {
                 pagedList.refresh()
                 onAction(ServerAction.RefreshOptions)
             },
-            state = pullToRefreshState,
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .fillMaxSize()
-        ) {
-            HandlePagingItems(
-                items = { pagedList },
-                onRefresh = {
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            top = 0.dp,
-                            bottom = WindowInsets.safeDrawing.asPaddingValues()
-                                .calculateBottomPadding(),
-                            start = 0.dp,
-                            end = 0.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(spacing.medium)
-                    ) {
-                        items(
-                            count = 6,
-                            key = { it },
-                            contentType = { "shimmer" }
-                        ) {
-                            ServerListItemShimmer(
-                                modifier = Modifier
-                                    .animateItem()
-                                    .padding(horizontal = spacing.xmedium)
-                            )
-                        }
-                    }
-                },
-                onEmpty = {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        item(key = "empty", contentType = "empty") {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    val message = if (!state.value.isConnected) {
-                                        stringResource(SharedRes.strings.no_servers_available_offline)
-                                    } else {
-                                        stringResource(SharedRes.strings.no_servers_available)
-                                    }
-                                    Text(
-                                        text = "( •_•)?",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
-                                    )
-                                    Text(
-                                        text = message,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-                    }
-                },
-                onError = { error ->
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        item(key = "error", contentType = "error") {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "(×_×)",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
-                                    )
-                                    Text(
-                                        text = stringResource(SharedRes.strings.error_oops),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    onAction(ServerAction.OnError(error))
-                }
-            ) {
-                LazyColumn(
-                    state = lazyListState,
-                    contentPadding = PaddingValues(
-                        top = 0.dp,
-                        bottom = WindowInsets.safeDrawing.asPaddingValues()
-                            .calculateBottomPadding(),
-                        start = 0.dp,
-                        end = 0.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (showAds && pagedList.itemCount > 0 && pagedList.loadState.refresh is LoadState.NotLoading) {
-                        item(
-                            key = "ad",
-                            contentType = "ad"
-                        ) {
-                            NativeAdCard(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = spacing.xmedium),
-                                ad = adState.value.ads[adId]
-                            )
-                        }
-                    }
+            onError = { onAction(ServerAction.OnError(it)) },
+            onServerLongClick = { onAction(ServerAction.OnLongServerClick(it)) },
+            onServerClick = { id, name -> onAction(ServerAction.OnServerClick(id, name)) },
+            onDismissSheet = { showSheet = false },
+            onAction = onAction
+        )
+    }
+}
 
-                    onPagingItemsIndexed(
-                        key = { _, item -> item.id ?: item.hashCode() }
-                    ) { _, item ->
-                        val labels = remember(item) {
-                            item.createLabels(stringProvider).toImmutableList()
-                        }
-                        val details = remember(item) {
-                            item.createDetails(stringProvider).toImmutableMap()
-                        }
-                        val interactionSource = remember { MutableInteractionSource() }
-                        ServerListItem(
-                            modifier = Modifier
-                                .animateItem()
-                                .padding(horizontal = spacing.xmedium)
-                                .combinedClickable(
-                                    interactionSource = interactionSource,
-                                    onLongClick = {
-                                        onAction(ServerAction.OnLongServerClick(item.serverIp))
-                                    },
-                                    onClick = {
-                                        onAction(
-                                            ServerAction.OnServerClick(
-                                                item.id ?: Long.MAX_VALUE,
-                                                item.name ?: ""
-                                            )
-                                        )
-                                    },
-                                    onClickLabel = stringResource(SharedRes.strings.view_details)
-                                ),
-                            serverName = item.name.orEmpty(),
-                            flag = item.serverFlag,
-                            labels = { labels },
-                            details = { details },
-                            isOnline = item.serverStatus == ServerStatus.ONLINE
-                        )
-                    }
-                    onAppendItem {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CircularProgressIndicator(
-                                Modifier
-                                    .animateItem()
-                            )
-                        }
-                    }
-                }
+@Composable
+private fun ServerScreenTopBar(
+    textFieldState: TextFieldState,
+    searchQueryUi: ImmutableList<SearchQueryUi>,
+    filters: FilterUi?,
+    selectedFilter: ServerFilter,
+    isConnected: Boolean,
+    onSearchTriggered: () -> Unit,
+    onOpenFilters: () -> Unit,
+    onDelete: (String) -> Unit,
+    onClearSearchQuery: () -> Unit,
+    onSelectedFilterChange: (ServerFilter) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        RustSearchBarTopAppBar(
+            textFieldState = textFieldState,
+            onSearchTriggered = onSearchTriggered,
+            onOpenFilters = onOpenFilters,
+            searchQueryUi = { searchQueryUi },
+            onDelete = onDelete,
+            onClearSearchQuery = onClearSearchQuery,
+            showFiltersIcon = true,
+            filterUi = { filters },
+        )
+        ServerFilterChips(
+            selected = selectedFilter,
+            onSelectedChange = onSelectedFilterChange,
+            modifier = Modifier.padding(horizontal = spacing.xmedium)
+        )
+        ServerOfflineBanner(isVisible = !isConnected)
+    }
+}
+
+@Composable
+private fun ServerScreenScrollToTopFab(
+    visible: Boolean,
+    onClick: () -> Unit
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(
+            initialOffsetY = { it },
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessVeryLow
+            )
+        ) + scaleIn(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessLow
+            )
+        ),
+        exit = slideOutVertically(
+            targetOffsetY = { it },
+            animationSpec = tween(durationMillis = 150)
+        )
+    ) {
+        FloatingActionButton(onClick = onClick) {
+            Icon(
+                imageVector = Icons.Default.ArrowUpward,
+                contentDescription = stringResource(SharedRes.strings.scroll_to_top),
+                tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
+            )
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun ServerScreenContent(
+    innerPadding: PaddingValues,
+    pagedList: LazyPagingItems<ServerInfoUi>,
+    lazyListState: LazyListState,
+    pullToRefreshState: PullToRefreshState,
+    showAds: Boolean,
+    ad: NativeAdWrapper?,
+    isConnected: Boolean,
+    showSheet: Boolean,
+    filters: FilterUi?,
+    isLoadingFilters: Boolean,
+    sheetState: SheetState,
+    stringProvider: StringProvider,
+    onRefresh: () -> Unit,
+    onError: (Throwable) -> Unit,
+    onServerLongClick: (String?) -> Unit,
+    onServerClick: (Long, String) -> Unit,
+    onDismissSheet: () -> Unit,
+    onAction: (ServerAction) -> Unit
+) {
+    PullToRefreshBox(
+        isRefreshing = false,
+        onRefresh = onRefresh,
+        state = pullToRefreshState,
+        modifier = Modifier
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding)
+            .fillMaxSize()
+    ) {
+        val loadState = pagedList.loadState
+        when {
+            loadState.refresh is LoadState.Loading -> ServerLoadingContent()
+            loadState.refresh is LoadState.Error -> {
+                ServerErrorContent()
+                onError((loadState.refresh as LoadState.Error).error)
             }
 
-            if (showSheet) {
-                FilterBottomSheet(
-                    filters = state.value.filters,
-                    isLoadingFilters = state.value.isLoadingFilters,
-                    sheetState = sheetState,
-                    onDismiss = {
-                        showSheet = false
-                    },
-                    onAction = onAction
+            pagedList.itemCount == 0 &&
+                    loadState.refresh is LoadState.NotLoading &&
+                    loadState.append.endOfPaginationReached -> {
+                ServerEmptyContent(isConnected = isConnected)
+            }
+
+            else -> {
+                ServerPagedListContent(
+                    pagedList = pagedList,
+                    lazyListState = lazyListState,
+                    showAds = showAds,
+                    ad = ad,
+                    stringProvider = stringProvider,
+                    onServerLongClick = onServerLongClick,
+                    onServerClick = onServerClick
                 )
             }
         }
+
+        if (showSheet) {
+            FilterBottomSheet(
+                filters = filters,
+                isLoadingFilters = isLoadingFilters,
+                sheetState = sheetState,
+                onDismiss = onDismissSheet,
+                onAction = onAction
+            )
+        }
+    }
+}
+
+@Composable
+private fun ServerLoadingContent() {
+    LazyColumn(
+        contentPadding = PaddingValues(
+            top = 0.dp,
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+            start = 0.dp,
+            end = 0.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    ) {
+        items(
+            count = 6,
+            key = { it },
+            contentType = { "shimmer" }
+        ) {
+            ServerListItemShimmer(
+                modifier = Modifier
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ServerEmptyContent(isConnected: Boolean) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        item(key = "empty", contentType = "empty") {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    val message = if (!isConnected) {
+                        stringResource(SharedRes.strings.no_servers_available_offline)
+                    } else {
+                        stringResource(SharedRes.strings.no_servers_available)
+                    }
+                    Text(
+                        text = "( •_•)?",
+                        style = MaterialTheme.typography.headlineLarge,
+                        textAlign = TextAlign.Center,
+                        fontSize = 96.sp
+                    )
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerErrorContent() {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        item(key = "error", contentType = "error") {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "(×_×)",
+                        style = MaterialTheme.typography.headlineLarge,
+                        textAlign = TextAlign.Center,
+                        fontSize = 96.sp
+                    )
+                    Text(
+                        text = stringResource(SharedRes.strings.error_oops),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerPagedListContent(
+    pagedList: LazyPagingItems<ServerInfoUi>,
+    lazyListState: LazyListState,
+    showAds: Boolean,
+    ad: NativeAdWrapper?,
+    stringProvider: StringProvider,
+    onServerLongClick: (String?) -> Unit,
+    onServerClick: (Long, String) -> Unit
+) {
+    LazyColumn(
+        state = lazyListState,
+        contentPadding = PaddingValues(
+            top = 0.dp,
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+            start = 0.dp,
+            end = 0.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (showAds && pagedList.itemCount > 0 && pagedList.loadState.refresh is LoadState.NotLoading) {
+            item(
+                key = "ad",
+                contentType = "ad"
+            ) {
+                NativeAdCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium),
+                    ad = ad
+                )
+            }
+        }
+
+        items(
+            count = pagedList.itemCount,
+            key = { index ->
+                pagedList.peek(index)?.let { it.id ?: it.hashCode() } ?: index
+            },
+            contentType = { "item" }
+        ) { index ->
+            val item = pagedList[index] ?: return@items
+            val labels = remember(item) {
+                item.createLabels(stringProvider).toImmutableList()
+            }
+            val details = remember(item) {
+                item.createDetails(stringProvider).toImmutableMap()
+            }
+            val interactionSource = remember { MutableInteractionSource() }
+            ServerListItem(
+                modifier = Modifier
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium)
+                    .combinedClickable(
+                        interactionSource = interactionSource,
+                        onLongClick = { onServerLongClick(item.serverIp) },
+                        onClick = {
+                            onServerClick(
+                                item.id ?: Long.MAX_VALUE,
+                                item.name ?: ""
+                            )
+                        },
+                        onClickLabel = stringResource(SharedRes.strings.view_details)
+                    ),
+                serverName = item.name.orEmpty(),
+                flag = item.serverFlag,
+                labels = { labels },
+                details = { details },
+                isOnline = item.serverStatus == ServerStatus.ONLINE
+            )
+        }
+        if (pagedList.loadState.append is LoadState.Loading) {
+            item(key = "append", contentType = "append") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        Modifier.animateItem()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerOfflineBanner(isVisible: Boolean) {
+    AnimatedVisibility(
+        visible = isVisible,
+        enter = slideInVertically(
+            animationSpec = spring(
+                stiffness = Spring.StiffnessLow,
+                dampingRatio = Spring.DampingRatioLowBouncy
+            )
+        ),
+        exit = slideOutVertically(
+            animationSpec = spring(
+                stiffness = Spring.StiffnessLow,
+                dampingRatio = Spring.DampingRatioLowBouncy
+            )
+        )
+    ) {
+        Text(
+            textAlign = TextAlign.Center,
+            text = stringResource(SharedRes.strings.offline_cached_servers_info),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSecondary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = spacing.xsmall)
+                .background(MaterialTheme.colorScheme.secondary)
+        )
     }
 }
 
