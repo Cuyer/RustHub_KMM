@@ -70,6 +70,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.PagingData
@@ -170,7 +172,9 @@ fun ServerScreen(
 
     val activity = LocalActivity.current as Activity
 
-    LaunchedEffect(Unit) {
+    LifecycleEventEffect(
+        event = Lifecycle.Event.ON_START
+    ) {
         onAction(ServerAction.GatherConsent(activity) {
             isAdConsentGranted = true
         }
