@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -26,10 +27,12 @@ fun LabelRow(
             .wrapContentHeight(),
         horizontalArrangement = Arrangement.spacedBy(space = spacing.small, alignment = Alignment.Start)
     ) {
-        labels().forEach { label ->
-            AppLabel(
-                text = label.uppercase()
-            )
+        labels().forEachIndexed { index, label ->
+            key("$label-$index") {
+                AppLabel(
+                    text = label.uppercase()
+                )
+            }
         }
     }
 }

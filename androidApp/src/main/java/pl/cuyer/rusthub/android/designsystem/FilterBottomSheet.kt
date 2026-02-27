@@ -70,10 +70,10 @@ import kotlin.toString
 fun FilterBottomSheet(
     filters: FilterUi?,
     isLoadingFilters: Boolean,
-    sheetState: SheetState,
     onDismiss: () -> Unit,
     onAction: (ServerAction) -> Unit
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scrollState = rememberScrollState()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -517,7 +517,6 @@ private fun FilterBottomSheetPreview() {
             color = MaterialTheme.colorScheme.background
         ) {
             FilterBottomSheet(
-                sheetState = sheetState,
                 onDismiss = {
                     coroutineScope.launch {
                         sheetState.hide()

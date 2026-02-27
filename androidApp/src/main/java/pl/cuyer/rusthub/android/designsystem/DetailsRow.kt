@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.collections.immutable.ImmutableMap
@@ -31,19 +32,20 @@ fun DetailsRow(
         maxLines = maxLines,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        details().forEach {
-            Row {
-                Text(
-                    style = MaterialTheme.typography.bodyLarge,
-                    text = it.key + ": "
-                )
-                Text(
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.primary
-                    ),
-                    text = it.value
-                )
-
+        details().entries.forEachIndexed { index, entry ->
+            key("${entry.key}-$index") {
+                Row {
+                    Text(
+                        style = MaterialTheme.typography.bodyLarge,
+                        text = entry.key + ": "
+                    )
+                    Text(
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.primary
+                        ),
+                        text = entry.value
+                    )
+                }
             }
         }
     }

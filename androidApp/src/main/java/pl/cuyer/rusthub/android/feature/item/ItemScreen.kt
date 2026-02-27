@@ -70,8 +70,11 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -121,20 +124,16 @@ fun ItemScreen(
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val adId = BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID
     val isAtTop by remember {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex == 0 &&
                     lazyListState.firstVisibleItemScrollOffset == 0
         }
     }
-    val hasAd by remember {
-        derivedStateOf { adState.value.ads.containsKey(adId) }
-    }
     val shouldLoadAd by remember {
         derivedStateOf {
             showAds &&
-                    !hasAd &&
+                    !adState.value.ads.containsKey(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID) &&
                     pagedList.loadState.refresh is LoadState.NotLoading &&
                     pagedList.itemCount > 0
         }
@@ -155,9 +154,9 @@ fun ItemScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd, hasAd) {
-        if (shouldLoadAd && !hasAd) {
-            onAdAction(AdAction.LoadAd(adId))
+    LaunchedEffect(shouldLoadAd, adState.value.ads) {
+        if (shouldLoadAd && !adState.value.ads.containsKey(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID)) {
+            onAdAction(AdAction.LoadAd(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID))
         }
     }
     Scaffold(
@@ -200,7 +199,7 @@ fun ItemScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             showAds = showAds,
-            ad = adState.value.ads[adId],
+            ad = { adState.value.ads.toImmutableMap() },
             isConnected = uiState.isConnected,
             onRefresh = { pagedList.refresh() },
             onError = { onAction(ItemAction.OnError(it)) },
@@ -283,7 +282,7 @@ private fun ItemScreenContent(
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
     showAds: Boolean,
-    ad: NativeAdWrapper?,
+    ad:() -> ImmutableMap<String, NativeAdWrapper?>?,
     isConnected: Boolean,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
@@ -424,7 +423,7 @@ private fun ItemPagedListContent(
     pagedList: LazyPagingItems<ItemSummary>,
     lazyListState: LazyListState,
     showAds: Boolean,
-    ad: NativeAdWrapper?,
+    ad: () -> ImmutableMap<String, NativeAdWrapper?>?,
     onItemClick: (Long, String) -> Unit
 ) {
     LazyColumn(
@@ -447,20 +446,19 @@ private fun ItemPagedListContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ad = ad
+                    ad = ad()?.get(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID)
                 )
             }
         }
         items(
             count = pagedList.itemCount,
-            key = { index -> pagedList.peek(index)?.id ?: index },
+            key = pagedList.itemKey { item -> item.id },
             contentType = { "item" }
         ) { index ->
             val item = pagedList[index] ?: return@items
             ItemListItem(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateItem()
                     .padding(horizontal = spacing.xmedium),
                 item = item,
                 onClick = onItemClick
@@ -474,7 +472,7 @@ private fun ItemPagedListContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CircularProgressIndicator(
-                        Modifier.animateItem()
+                        Modifier
                     )
                 }
             }

@@ -58,8 +58,11 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemKey
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -106,20 +109,16 @@ fun MonumentScreen(
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val adId = BuildConfig.MONUMENTS_ADMOB_NATIVE_AD_ID
     val isAtTop by remember {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex == 0 &&
                     lazyListState.firstVisibleItemScrollOffset == 0
         }
     }
-    val hasAd by remember {
-        derivedStateOf { adState.value.ads.containsKey(adId) }
-    }
     val shouldLoadAd by remember {
         derivedStateOf {
             showAds &&
-                    !hasAd &&
+                    !adState.value.ads.containsKey(BuildConfig.MONUMENTS_ADMOB_NATIVE_AD_ID) &&
                     pagedList.loadState.refresh is LoadState.NotLoading &&
                     pagedList.itemCount > 0
         }
@@ -139,9 +138,9 @@ fun MonumentScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd, hasAd) {
-        if (shouldLoadAd && !hasAd) {
-            onAdAction(AdAction.LoadAd(adId))
+    LaunchedEffect(shouldLoadAd, adState.value.ads) {
+        if (shouldLoadAd && !adState.value.ads.containsKey(BuildConfig.MONUMENTS_ADMOB_NATIVE_AD_ID)) {
+            onAdAction(AdAction.LoadAd(BuildConfig.MONUMENTS_ADMOB_NATIVE_AD_ID))
         }
     }
 
@@ -185,7 +184,7 @@ fun MonumentScreen(
             pullToRefreshState = pullToRefreshState,
             syncState = uiState.syncState,
             showAds = showAds,
-            ad = adState.value.ads[adId],
+            ad = { adState.value.ads.toImmutableMap() },
             onRefresh = {
                 onAction(MonumentAction.OnRefresh)
                 pagedList.refresh()
@@ -269,7 +268,7 @@ private fun MonumentScreenContent(
     pullToRefreshState: PullToRefreshState,
     syncState: MonumentSyncState,
     showAds: Boolean,
-    ad: NativeAdWrapper?,
+    ad: () -> ImmutableMap<String, NativeAdWrapper?>?,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
     onMonumentClick: (String) -> Unit
@@ -404,7 +403,7 @@ private fun MonumentPagedListContent(
     pagedList: LazyPagingItems<Monument>,
     lazyListState: LazyListState,
     showAds: Boolean,
-    ad: NativeAdWrapper?,
+    ad: () -> ImmutableMap<String, NativeAdWrapper?>?,
     onMonumentClick: (String) -> Unit
 ) {
     LazyColumn(
@@ -427,14 +426,14 @@ private fun MonumentPagedListContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ad = ad
+                    ad = ad()?.get(BuildConfig.MONUMENTS_ADMOB_NATIVE_AD_ID)
                 )
             }
         }
         items(
             count = pagedList.itemCount,
-            key = { index ->
-                pagedList.peek(index)?.let { it.slug ?: it.hashCode() } ?: index
+            key = pagedList.itemKey { monument ->
+                monument.slug ?: "${monument.name.orEmpty()}|${monument.iconUrl.orEmpty()}"
             },
             contentType = { "item" }
         ) { index ->
@@ -442,7 +441,6 @@ private fun MonumentPagedListContent(
             MonumentListItem(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateItem()
                     .padding(horizontal = spacing.xmedium),
                 monument = monument,
                 onClick = onMonumentClick
@@ -456,7 +454,7 @@ private fun MonumentPagedListContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CircularProgressIndicator(
-                        Modifier.animateItem()
+                        Modifier
                     )
                 }
             }

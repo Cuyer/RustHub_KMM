@@ -77,7 +77,9 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.flow.Flow
@@ -135,21 +137,18 @@ fun ServerScreen(
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
-    val adId = BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID
     var isAdConsentGranted by remember { mutableStateOf(false) }
     val isAtTop by remember {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
         }
     }
-    val hasAd by remember {
-        derivedStateOf { adState.value.ads.containsKey(adId) }
-    }
+
     val shouldLoadAd by remember {
         derivedStateOf {
             showAds &&
                     isAdConsentGranted &&
-                    !hasAd &&
+                    !adState.value.ads.containsKey(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID) &&
                     pagedList.loadState.refresh is LoadState.NotLoading &&
                     pagedList.itemCount > 0
         }
@@ -180,16 +179,14 @@ fun ServerScreen(
         }
         )
     }
-    LaunchedEffect(shouldLoadAd, hasAd) {
-        if (shouldLoadAd && !hasAd) {
-            onAdAction(AdAction.LoadAd(adId))
+    LaunchedEffect(shouldLoadAd, adState.value.ads) {
+        if (shouldLoadAd && !adState.value.ads.containsKey(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID)) {
+            onAdAction(AdAction.LoadAd(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID))
         }
     }
 
 
     val stringProvider = koinInject<StringProvider>()
-
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -234,12 +231,11 @@ fun ServerScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             showAds = showAds,
-            ad = adState.value.ads[adId],
+            ad = { adState.value.ads.toImmutableMap() },
             isConnected = uiState.isConnected,
             showSheet = showSheet,
             filters = uiState.filters,
             isLoadingFilters = uiState.isLoadingFilters,
-            sheetState = sheetState,
             stringProvider = stringProvider,
             onRefresh = {
                 pagedList.refresh()
@@ -330,12 +326,11 @@ private fun ServerScreenContent(
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
     showAds: Boolean,
-    ad: NativeAdWrapper?,
+    ad: () -> ImmutableMap<String, NativeAdWrapper?>?,
     isConnected: Boolean,
     showSheet: Boolean,
     filters: FilterUi?,
     isLoadingFilters: Boolean,
-    sheetState: SheetState,
     stringProvider: StringProvider,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
@@ -384,7 +379,6 @@ private fun ServerScreenContent(
             FilterBottomSheet(
                 filters = filters,
                 isLoadingFilters = isLoadingFilters,
-                sheetState = sheetState,
                 onDismiss = onDismissSheet,
                 onAction = onAction
             )
@@ -489,7 +483,7 @@ private fun ServerPagedListContent(
     pagedList: LazyPagingItems<ServerInfoUi>,
     lazyListState: LazyListState,
     showAds: Boolean,
-    ad: NativeAdWrapper?,
+    ad: () -> ImmutableMap<String, NativeAdWrapper?>?,
     stringProvider: StringProvider,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
@@ -514,15 +508,15 @@ private fun ServerPagedListContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ad = ad
+                    ad = ad()?.get(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID)
                 )
             }
         }
 
         items(
             count = pagedList.itemCount,
-            key = { index ->
-                pagedList.peek(index)?.let { it.id ?: it.hashCode() } ?: index
+            key = pagedList.itemKey { item ->
+                item.id ?: "${item.serverIp.orEmpty()}|${item.name.orEmpty()}|${item.mapUrl.orEmpty()}"
             },
             contentType = { "item" }
         ) { index ->
@@ -536,7 +530,6 @@ private fun ServerPagedListContent(
             val interactionSource = remember { MutableInteractionSource() }
             ServerListItem(
                 modifier = Modifier
-                    .animateItem()
                     .padding(horizontal = spacing.xmedium)
                     .combinedClickable(
                         interactionSource = interactionSource,
@@ -564,7 +557,7 @@ private fun ServerPagedListContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CircularProgressIndicator(
-                        Modifier.animateItem()
+                        Modifier
                     )
                 }
             }
