@@ -154,8 +154,8 @@ fun ItemScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd, adState.value.ads) {
-        if (shouldLoadAd && !adState.value.ads.containsKey(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID)) {
+    LaunchedEffect(shouldLoadAd) {
+        if (shouldLoadAd) {
             onAdAction(AdAction.LoadAd(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID))
         }
     }

@@ -24,7 +24,7 @@ sealed interface ServerAction {
     @Immutable
     data class OnFilterChange(val filter: ServerFilter): ServerAction
     @Immutable
-    data class GatherConsent(val activity: Any, val onAdAvailable: () -> Unit) : ServerAction
+    data class GatherConsent(val activity: Any) : ServerAction
     @Immutable
     data class OnDropdownChange(val index: Int, val selectedIndex: Int?) : ServerAction
     @Immutable

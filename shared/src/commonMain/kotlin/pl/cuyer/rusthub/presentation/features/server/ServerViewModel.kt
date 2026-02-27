@@ -3,6 +3,8 @@ package pl.cuyer.rusthub.presentation.features.server
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
+import io.github.aakira.napier.Napier
+import io.ktor.util.Hash.combine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -109,8 +111,9 @@ class ServerViewModel(
         .filterNotNull()
         .distinctUntilChanged()
 
-    val showAds = getUserUseCase()
-        .map { user -> !(user?.subscribed ?: false) && adsConsentManager.canRequestAds }
+    val showAds = combine(getUserUseCase(), state) { user, state ->
+        !(user?.subscribed ?: false) && state.adsConsentGranted
+    }
         .stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000L),
@@ -252,7 +255,7 @@ class ServerViewModel(
             )
 
             is ServerAction.OnFilterChange -> updateFilter(action.filter)
-            is ServerAction.GatherConsent -> gatherConsent(action.activity, action.onAdAvailable)
+            is ServerAction.GatherConsent -> gatherConsent(action.activity)
             is ServerAction.OnDropdownChange -> updateDropdown(action.index, action.selectedIndex)
             is ServerAction.OnCheckboxChange -> updateCheckbox(action.index, action.isChecked)
             is ServerAction.OnRangeChange -> updateRange(action.index, action.value)
@@ -337,6 +340,7 @@ class ServerViewModel(
         }
 
     }
+
     private fun clearFilters() {
         coroutineScope.launch {
             runCatching {
@@ -487,12 +491,16 @@ class ServerViewModel(
             .launchIn(coroutineScope)
     }
 
-    private fun gatherConsent(activity: Any, onAdAvailable: () -> Unit) {
+    private fun gatherConsent(activity: Any) {
         adsConsentManager.gatherConsent(activity) { error ->
             if (error != null) {
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.ads_consent_error))
             } else if (adsConsentManager.canRequestAds) {
-                onAdAvailable()
+                _state.update {
+                    it.copy(
+                        adsConsentGranted = true
+                    )
+                }
             }
         }
     }

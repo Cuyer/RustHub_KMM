@@ -10,5 +10,6 @@ data class ServerState(
     val searchQuery: List<SearchQueryUi> = emptyList(),
     val isLoadingFilters: Boolean = true,
     val query: String = "",
-    val isConnected: Boolean = true
+    val isConnected: Boolean = true,
+    val adsConsentGranted: Boolean = false
 )

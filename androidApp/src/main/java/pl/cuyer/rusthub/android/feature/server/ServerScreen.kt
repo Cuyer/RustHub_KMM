@@ -134,7 +134,6 @@ fun ServerScreen(
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
-    var isAdConsentGranted by remember { mutableStateOf(false) }
     val isAtTop by remember {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
@@ -144,7 +143,6 @@ fun ServerScreen(
     val shouldLoadAd by remember {
         derivedStateOf {
             showAds &&
-                    isAdConsentGranted &&
                     !adState.value.ads.containsKey(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID) &&
                     pagedList.loadState.refresh is LoadState.NotLoading &&
                     pagedList.itemCount > 0
@@ -171,13 +169,11 @@ fun ServerScreen(
     LifecycleEventEffect(
         event = Lifecycle.Event.ON_START
     ) {
-        onAction(ServerAction.GatherConsent(activity) {
-            isAdConsentGranted = true
-        }
-        )
+        onAction(ServerAction.GatherConsent(activity))
     }
-    LaunchedEffect(shouldLoadAd, adState.value.ads) {
-        if (shouldLoadAd && !adState.value.ads.containsKey(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID)) {
+
+    LaunchedEffect(shouldLoadAd) {
+        if (shouldLoadAd) {
             onAdAction(AdAction.LoadAd(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID))
         }
     }
@@ -506,6 +502,7 @@ private fun ServerPagedListContent(
             ) {
                 NativeAdCard(
                     modifier = Modifier
+                        .animateItem()
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
                     ad = ad()?.get(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID)
@@ -535,15 +532,12 @@ private fun ServerPagedListContent(
                 )
                 return@items
             }
-            val labels = remember(item) {
-                item.createLabels(stringProvider).toImmutableList()
-            }
-            val details = remember(item) {
-                item.createDetails(stringProvider).toImmutableMap()
-            }
+            val labels = item.createLabels(stringProvider).toImmutableList()
+            val details = item.createDetails(stringProvider).toImmutableMap()
             val interactionSource = remember { MutableInteractionSource() }
             ServerListItem(
                 modifier = Modifier
+                    .animateItem()
                     .padding(horizontal = spacing.xmedium)
                     .combinedClickable(
                         interactionSource = interactionSource,

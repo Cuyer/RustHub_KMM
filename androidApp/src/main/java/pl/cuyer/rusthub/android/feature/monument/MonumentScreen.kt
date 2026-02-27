@@ -138,8 +138,8 @@ fun MonumentScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd, adState.value.ads) {
-        if (shouldLoadAd && !adState.value.ads.containsKey(BuildConfig.MONUMENTS_ADMOB_NATIVE_AD_ID)) {
+    LaunchedEffect(shouldLoadAd) {
+        if (shouldLoadAd) {
             onAdAction(AdAction.LoadAd(BuildConfig.MONUMENTS_ADMOB_NATIVE_AD_ID))
         }
     }
