@@ -62,7 +62,10 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
 
 @Suppress("UNUSED_PARAMETER")
-actual fun platformModule(passphrase: String): Module = module {
+actual fun platformModule(
+    passphrase: String,
+    environmentConfig: EnvironmentConfig?
+): Module = module {
     single<RustHubDatabase> { DatabaseDriverFactory().create() }
     single { AppCheckTokenProvider(get(), get()) }
     single { HttpClientFactory(get(), get(), get(), get(), get()).create() }

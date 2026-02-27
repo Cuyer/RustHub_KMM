@@ -13,7 +13,7 @@ import database.MonumentEntity
 import database.ServerEntity
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import pl.cuyer.rusthub.database.RustHubDatabase
-import pl.cuyer.rusthub.BuildConfig
+import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 
 actual class DatabaseDriverFactory(
     private val context: Context,
@@ -57,7 +57,7 @@ actual class DatabaseDriverFactory(
     }
 
     private fun createDriver(): AndroidSqliteDriver {
-        if (!BuildConfig.USE_ENCRYPTED_DB) {
+        if (!AndroidEnvironmentConfigHolder.requireConfig().useEncryptedDb) {
             return createUnencryptedDriver()
         }
 

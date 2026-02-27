@@ -228,13 +228,17 @@ val appModule = module {
     single { GetNativeAdUseCase(get()) }
 }
 
-expect fun platformModule(passphrase: String): Module
+expect fun platformModule(passphrase: String, environmentConfig: EnvironmentConfig?): Module
 expect val userPreferencesModule: Module
 
-fun initKoin(passphrase: String = "", appDeclaration: KoinAppDeclaration = {}) = startKoin {
-    if (BuildType.isDebug) {
+fun initKoin(
+    passphrase: String = "",
+    environmentConfig: EnvironmentConfig? = null,
+    appDeclaration: KoinAppDeclaration = {}
+) = startKoin {
+    if (environmentConfig?.isDebug ?: BuildType.isDebug) {
         Napier.base(DebugAntilog())
     }
     appDeclaration()
-    modules(appModule, userPreferencesModule, platformModule(passphrase))
+    modules(appModule, userPreferencesModule, platformModule(passphrase, environmentConfig))
 }
