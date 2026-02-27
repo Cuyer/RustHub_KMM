@@ -116,6 +116,7 @@ fun ServerListItem(
                     )
                     Image(
                         modifier = Modifier
+                            .padding(horizontal = spacing.xmedium)
                             .size(24.dp),
                         painter = painterResource(flag.toDrawable()),
                         contentDescription = flag?.displayName ?: stringResource(SharedRes.strings.server_flag)
