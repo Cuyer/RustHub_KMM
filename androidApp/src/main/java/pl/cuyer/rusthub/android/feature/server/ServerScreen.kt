@@ -43,14 +43,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,7 +75,6 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.compose.itemKey
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
@@ -349,11 +346,14 @@ private fun ServerScreenContent(
             .fillMaxSize()
     ) {
         val loadState = pagedList.loadState
+        val refreshError = (loadState.refresh as? LoadState.Error)?.error
         when {
             loadState.refresh is LoadState.Loading -> ServerLoadingContent()
-            loadState.refresh is LoadState.Error -> {
+            refreshError != null -> {
                 ServerErrorContent()
-                onError((loadState.refresh as LoadState.Error).error)
+                LaunchedEffect(refreshError) {
+                    onError(refreshError)
+                }
             }
 
             pagedList.itemCount == 0 &&
@@ -515,12 +515,26 @@ private fun ServerPagedListContent(
 
         items(
             count = pagedList.itemCount,
-            key = pagedList.itemKey { item ->
-                item.id ?: "${item.serverIp.orEmpty()}|${item.name.orEmpty()}|${item.mapUrl.orEmpty()}"
+            key = { index ->
+                pagedList.peek(index)?.id?.let { id ->
+                    "server-$id"
+                } ?: "server-placeholder-$index"
             },
-            contentType = { "item" }
+            contentType = { index ->
+                if (pagedList.peek(index) == null) {
+                    "placeholder"
+                } else {
+                    "item"
+                }
+            }
         ) { index ->
-            val item = pagedList[index] ?: return@items
+            val item = pagedList[index]
+            if (item == null) {
+                ServerListItemShimmer(
+                    modifier = Modifier.padding(horizontal = spacing.xmedium)
+                )
+                return@items
+            }
             val labels = remember(item) {
                 item.createLabels(stringProvider).toImmutableList()
             }

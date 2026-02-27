@@ -115,7 +115,7 @@ fun ServerListItem(
                         isOnline = isOnline
                     )
                     Image(
-                        modifier = modifier
+                        modifier = Modifier
                             .size(24.dp),
                         painter = painterResource(flag.toDrawable()),
                         contentDescription = flag?.displayName ?: stringResource(SharedRes.strings.server_flag)

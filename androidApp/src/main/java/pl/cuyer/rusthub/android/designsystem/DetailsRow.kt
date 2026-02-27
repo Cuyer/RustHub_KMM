@@ -24,6 +24,7 @@ fun DetailsRow(
     maxItemsInColumn: Int = 3,
     maxLines: Int = 2
 ) {
+    val sortedDetails = details().entries.sortedBy { it.key }
     FlowColumn(
         modifier = Modifier
             .fillMaxWidth()
@@ -32,8 +33,8 @@ fun DetailsRow(
         maxLines = maxLines,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        details().entries.forEachIndexed { index, entry ->
-            key("${entry.key}-$index") {
+        sortedDetails.forEach { entry ->
+            key(entry.key) {
                 Row {
                     Text(
                         style = MaterialTheme.typography.bodyLarge,
