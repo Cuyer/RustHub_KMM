@@ -127,7 +127,6 @@ class MainActivity : AppCompatActivity() {
 
                 inAppUpdateManager.setLauncher(updateLauncher, this@MainActivity)
                 inAppUpdateManager.check(this@MainActivity)
-                ComposeRuntimeFlags.isLinkBufferComposerEnabled = true
                 setContent {
                     RustHubTheme(
                         darkTheme = themeSettings.darkTheme,

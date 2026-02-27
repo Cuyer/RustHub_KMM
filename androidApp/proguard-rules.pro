@@ -13,7 +13,3 @@
 -keep class dev.icerock.moko.resources.desc.** { *; }
 
 -keep class pl.cuyer.rusthub.SharedRes$images { *; }
-
--assumevalues public class androidx.compose.runtime.ComposeRuntimeFlags {
-    static boolean isLinkBufferComposerEnabled return true;
-}
