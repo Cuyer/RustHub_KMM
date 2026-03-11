@@ -445,6 +445,7 @@ private fun ItemPagedListContent(
                 NativeAdCard(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateItem()
                         .padding(horizontal = spacing.xmedium),
                     ad = ad()?.get(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID)
                 )
@@ -459,6 +460,7 @@ private fun ItemPagedListContent(
             ItemListItem(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .animateItem()
                     .padding(horizontal = spacing.xmedium),
                 item = item,
                 onClick = onItemClick
@@ -467,7 +469,9 @@ private fun ItemPagedListContent(
         if (pagedList.loadState.append is LoadState.Loading) {
             item(key = "append", contentType = "append") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .animateItem()
+                        .fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {

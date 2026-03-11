@@ -425,6 +425,7 @@ private fun MonumentPagedListContent(
                 NativeAdCard(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateItem()
                         .padding(horizontal = spacing.xmedium),
                     ad = ad()?.get(BuildConfig.MONUMENTS_ADMOB_NATIVE_AD_ID)
                 )
@@ -441,6 +442,7 @@ private fun MonumentPagedListContent(
             MonumentListItem(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .animateItem()
                     .padding(horizontal = spacing.xmedium),
                 monument = monument,
                 onClick = onMonumentClick
@@ -449,7 +451,9 @@ private fun MonumentPagedListContent(
         if (pagedList.loadState.append is LoadState.Loading) {
             item(key = "append", contentType = "append") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .animateItem()
+                        .fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
