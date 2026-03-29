@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.androidApplication)
-    alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.googleServices)
@@ -23,7 +22,7 @@ android {
         applicationId = "pl.cuyer.rusthub.android"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 145
+        versionCode = 146
         versionName = project.property("VERSION_NAME") as String
         buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"ca-app-pub-4286204280518303/9767963470\"")
         buildConfigField("String", "SERVERS_ADMOB_NATIVE_AD_ID", "\"ca-app-pub-4286204280518303/4096035325\"")
@@ -51,10 +50,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    kotlin {
-        jvmToolchain(17)
-    }
-
     bundle {
         language {
             enableSplit = false
@@ -80,11 +75,43 @@ android {
     productFlavors {
         create("production") {
             dimension = "mode"
+            buildConfigField(
+                "String",
+                "BASE_URL",
+                "\"https://api.rusthub.me/\"",
+            )
+            buildConfigField(
+                "String",
+                "PRIVACY_POLICY_URL",
+                "\"https://rusthub.me/privacy\"",
+            )
+            buildConfigField(
+                "String",
+                "TERMS_URL",
+                "\"https://rusthub.me/terms\"",
+            )
+            buildConfigField("Boolean", "USE_ENCRYPTED_DB", "true")
             signingConfig = signingConfigs.getByName("production")
         }
         create("development") {
             dimension = "mode"
             applicationIdSuffix = ".development"
+            buildConfigField(
+                "String",
+                "BASE_URL",
+                "\"https://api.dev.rusthub.me/\"",
+            )
+            buildConfigField(
+                "String",
+                "PRIVACY_POLICY_URL",
+                "\"http://localhost:5173/privacy\"",
+            )
+            buildConfigField(
+                "String",
+                "TERMS_URL",
+                "\"http://localhost:5173/terms\"",
+            )
+            buildConfigField("Boolean", "USE_ENCRYPTED_DB", "false")
             signingConfig = signingConfigs.getByName("development")
         }
     }
