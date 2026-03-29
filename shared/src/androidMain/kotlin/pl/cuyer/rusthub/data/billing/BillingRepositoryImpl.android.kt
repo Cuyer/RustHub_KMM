@@ -10,14 +10,10 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.queryProductDetails
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.domain.model.BillingErrorCode
@@ -27,9 +23,9 @@ import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 
 class BillingRepositoryImpl(context: Context) : BillingRepository {
-    private val _purchaseFlow = MutableSharedFlow<PurchaseInfo>(replay = 1)
+    private val _purchaseFlow = MutableSharedFlow<PurchaseInfo>(extraBufferCapacity = 1)
     override val purchaseFlow = _purchaseFlow.asSharedFlow()
-    private val _errorFlow = MutableSharedFlow<BillingErrorCode>(replay = 1)
+    private val _errorFlow = MutableSharedFlow<BillingErrorCode>(extraBufferCapacity = 1)
     override val errorFlow = _errorFlow.asSharedFlow()
 
     private data class ProductData(val details: ProductDetails, val offerToken: String?)
@@ -148,11 +144,9 @@ class BillingRepositoryImpl(context: Context) : BillingRepository {
         }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun clearPurchaseCache() {
-        _purchaseFlow.resetReplayCache()
+        // Purchase events are one-shot, so there is no replay cache to clear.
     }
-
 
     private fun handlePurchase(purchase: Purchase) {
         val product = purchase.products.firstOrNull()

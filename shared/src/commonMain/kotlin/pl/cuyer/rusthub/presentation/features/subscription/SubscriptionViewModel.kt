@@ -24,7 +24,6 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.BillingProduct
-import pl.cuyer.rusthub.domain.model.BillingErrorCode
 import pl.cuyer.rusthub.domain.model.toMessage
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
@@ -82,6 +81,7 @@ class SubscriptionViewModel(
     private var connectivityJob: Job? = null
 
     init {
+        refreshSubscription(showLoading = false)
         loadProducts()
         observePurchases()
         observeErrors()
@@ -218,12 +218,22 @@ class SubscriptionViewModel(
         }
     }
 
-    private fun refreshSubscription() {
+    private fun refreshSubscription(showLoading: Boolean = true) {
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
             getActiveSubscriptionUseCase()
-                .onStart { _state.update { it.copy(isLoading = true, hasError = false) } }
-                .onCompletion { _state.update { it.copy(isLoading = false) } }
+                .onStart {
+                    if (showLoading) {
+                        _state.update { it.copy(isLoading = true, hasError = false) }
+                    } else {
+                        _state.update { it.copy(hasError = false) }
+                    }
+                }
+                .onCompletion {
+                    if (showLoading) {
+                        _state.update { it.copy(isLoading = false) }
+                    }
+                }
                 .collectLatest { result ->
                     ensureActive()
                     when (result) {
