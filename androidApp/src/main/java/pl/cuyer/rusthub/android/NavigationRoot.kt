@@ -170,7 +170,7 @@ private fun AppScaffold(
                     modifier = Modifier
                         .padding(contentPadding)
                         .consumeWindowInsets(contentPadding),
-                    sceneStrategy = listDetailStrategy,
+                    sceneStrategies = listOf(listDetailStrategy),
                     transitionSpec = {
                         fadeIn(
                             animationSpec = spring(

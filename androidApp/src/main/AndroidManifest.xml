@@ -72,7 +72,15 @@
         </service>
         <activity
             android:name="com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity"
-            tools:replace="android:theme"
+            android:exported="false"
+            android:theme="@style/Theme.RustHub.Oss"
+            tools:replace="android:theme" />
+        <activity
+            android:name="com.google.android.gms.oss.licenses.OssLicensesMenuActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RustHub.Oss" />
+        <activity
+            android:name="com.google.android.gms.oss.licenses.OssLicensesActivity"
             android:exported="false"
             android:theme="@style/Theme.RustHub.Oss" />
         <receiver
