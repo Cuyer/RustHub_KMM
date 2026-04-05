@@ -25,14 +25,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
-import pl.cuyer.rusthub.domain.model.MonumentAttributes
 import pl.cuyer.rusthub.domain.model.MonumentPuzzle
 import pl.cuyer.rusthub.domain.model.MonumentSpawns
 import pl.cuyer.rusthub.domain.model.UsableEntity
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
+import pl.cuyer.rusthub.presentation.model.DetailUi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,11 +41,11 @@ fun MonumentDetailsScreen(
     state: State<MonumentDetailsState>,
     onNavigateUp: () -> Unit,
 ) {
-    val pages = remember(state.value.monument) {
+    val pages = remember(state.value.monument, state.value.attributeDetails) {
         state.value.monument?.let { monument ->
             buildList {
-                monument.attributes
-                    ?.takeIf { it.hasContent() }
+                state.value.attributeDetails
+                    .takeIf { it.isNotEmpty() }
                     ?.let { add(PageData.Attributes(it)) }
                 monument.spawns
                     ?.takeIf { it.hasContent() }
@@ -112,7 +113,7 @@ fun MonumentDetailsScreen(
                 ) { page ->
                     when (val data = pages[page]) {
                         is PageData.Attributes -> MonumentAttributesPage(
-                            attributes = data.attributes,
+                            details = data.details,
                             modifier = Modifier.fillMaxSize()
                         )
 
@@ -160,28 +161,11 @@ private enum class DetailsPage(val title: dev.icerock.moko.resources.StringResou
 @Immutable
 private sealed class PageData(val page: DetailsPage) {
     data class Map(val mapUrls: List<String>) : PageData(DetailsPage.MAP)
-    data class Attributes(val attributes: MonumentAttributes) : PageData(DetailsPage.ATTRIBUTES)
+    data class Attributes(val details: ImmutableList<DetailUi>) : PageData(DetailsPage.ATTRIBUTES)
     data class Spawns(val spawns: MonumentSpawns) : PageData(DetailsPage.SPAWNS)
     data class UsableEntities(val entities: List<UsableEntity>) : PageData(DetailsPage.USABLE_ENTITIES)
     data class Mining(val mining: pl.cuyer.rusthub.domain.model.Mining) : PageData(DetailsPage.MINING)
     data class Puzzles(val puzzles: List<MonumentPuzzle>) : PageData(DetailsPage.PUZZLES)
-}
-
-private fun MonumentAttributes.hasContent(): Boolean {
-    return listOf(
-        type,
-        isSafezone,
-        hasTunnelEntrance,
-        hasChinookDropZone,
-        allowsPatrolHeliCrash,
-        recyclers,
-        barrels,
-        crates,
-        scientists,
-        medianRadiationLevel,
-        maxRadiationLevel,
-        hasRadiation
-    ).any { it != null }
 }
 
 private fun MonumentSpawns.hasContent(): Boolean {

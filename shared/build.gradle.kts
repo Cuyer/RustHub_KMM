@@ -95,6 +95,7 @@ kotlin {
             implementation(libs.lifecycle.runtime)
             implementation(libs.paging)
             implementation(libs.sqldelight.extensions.paging3)
+            implementation(libs.immutable.list)
             api(libs.moko.resources)
             implementation(libs.moko.permissions)
             implementation(libs.moko.permissions.notifications)

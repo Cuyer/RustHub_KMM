@@ -47,10 +47,10 @@ import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.EnsureDefaultFiltersUseCase
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
-import pl.cuyer.rusthub.presentation.model.ServerInfoUi
+import pl.cuyer.rusthub.presentation.model.ServerListItemUi
 import pl.cuyer.rusthub.presentation.model.toDomain
 import pl.cuyer.rusthub.presentation.model.toUi
-import pl.cuyer.rusthub.domain.model.toUiModel
+import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
@@ -125,7 +125,7 @@ class ServerViewModel(
     private var connectivityJob: Job? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val paging: Flow<PagingData<ServerInfoUi>> =
+    val paging: Flow<PagingData<ServerListItemUi>> =
         combine(queryFlow, filterChangeFlow) { query, filters -> query to filters }
             .onStart { ensureDefaultFiltersUseCase() }
             .flatMapLatest { (query, filters) ->
@@ -133,7 +133,7 @@ class ServerViewModel(
                     searchQuery = query,
                     filters = filters.toDomain(stringProvider)
                 ).map { pagingData ->
-                    pagingData.map { it.toUiModel(stringProvider) }
+                    pagingData.map { it.toServerListItemUi(stringProvider) }
                 }.flowOn(Dispatchers.Default)
             }
             .onCompletion { cause ->

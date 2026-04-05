@@ -208,6 +208,7 @@ actual fun platformModule(passphrase: String): Module {
         viewModel { (id: Long, name: String?) ->
             ItemDetailsViewModel(
                 getItemDetailsUseCase = get(),
+                stringProvider = get(),
                 id = id,
                 name = name,
             )
@@ -215,6 +216,7 @@ actual fun platformModule(passphrase: String): Module {
         viewModel { (slug: String) ->
             MonumentDetailsViewModel(
                 getMonumentDetailsUseCase = get(),
+                stringProvider = get(),
                 slug = slug,
             )
         }

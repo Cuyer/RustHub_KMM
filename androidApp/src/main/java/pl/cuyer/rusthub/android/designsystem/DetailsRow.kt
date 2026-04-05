@@ -13,18 +13,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import kotlinx.collections.immutable.ImmutableMap
-import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.domain.model.Theme
+import pl.cuyer.rusthub.presentation.model.DetailUi
 
 @Composable
 fun DetailsRow(
-    details: () -> ImmutableMap<String, String>,
+    details: ImmutableList<DetailUi>,
     maxItemsInColumn: Int = 3,
     maxLines: Int = 2
 ) {
-    val sortedDetails = details().entries.sortedBy { it.key }
     FlowColumn(
         modifier = Modifier
             .fillMaxWidth()
@@ -33,18 +32,18 @@ fun DetailsRow(
         maxLines = maxLines,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        sortedDetails.forEach { entry ->
-            key(entry.key) {
+        details.forEach { detail ->
+            key(detail.title) {
                 Row {
                     Text(
                         style = MaterialTheme.typography.bodyLarge,
-                        text = entry.key + ": "
+                        text = detail.title + ": "
                     )
                     Text(
                         style = MaterialTheme.typography.bodyLarge.copy(
                             color = MaterialTheme.colorScheme.primary
                         ),
-                        text = entry.value
+                        text = detail.value
                     )
                 }
             }
@@ -61,16 +60,14 @@ private fun DetailsRowPreview() {
             color = MaterialTheme.colorScheme.background
         ) {
             DetailsRow(
-                details = {
-                    persistentMapOf(
-                        "Wipe" to "4hrs ago",
-                        "Rating" to "72%",
-                        "Cycle" to "6.8 days",
-                        "Players" to "132/150",
-                        "Map" to "Custom",
-                        "Modded" to "Yes"
-                    )
-                }
+                details = persistentListOf(
+                    DetailUi("Wipe", "4hrs ago"),
+                    DetailUi("Rating", "72%"),
+                    DetailUi("Cycle", "6.8 days"),
+                    DetailUi("Players", "132/150"),
+                    DetailUi("Map", "Custom"),
+                    DetailUi("Modded", "Yes")
+                )
             )
         }
     }

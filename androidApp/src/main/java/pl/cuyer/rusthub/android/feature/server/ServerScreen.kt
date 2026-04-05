@@ -83,7 +83,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.android.ads.NativeAdCard
@@ -96,7 +95,6 @@ import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.ServerFilter
-import pl.cuyer.rusthub.domain.model.ServerStatus
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
@@ -104,12 +102,9 @@ import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.presentation.features.server.ServerState
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
-import pl.cuyer.rusthub.presentation.model.ServerInfoUi
-import pl.cuyer.rusthub.presentation.model.createDetails
-import pl.cuyer.rusthub.presentation.model.createLabels
+import pl.cuyer.rusthub.presentation.model.ServerListItemUi
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.util.StringProvider
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -120,7 +115,7 @@ fun ServerScreen(
     onNavigate: (NavKey) -> Unit,
     state: State<ServerState>,
     onAction: (ServerAction) -> Unit,
-    pagedList: LazyPagingItems<ServerInfoUi>,
+    pagedList: LazyPagingItems<ServerListItemUi>,
     uiEvent: Flow<UiEvent>,
     showAds: Boolean,
     adState: State<NativeAdState>,
@@ -178,9 +173,6 @@ fun ServerScreen(
         }
     }
 
-
-    val stringProvider = koinInject<StringProvider>()
-
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -229,7 +221,6 @@ fun ServerScreen(
             showSheet = showSheet,
             filters = uiState.filters,
             isLoadingFilters = uiState.isLoadingFilters,
-            stringProvider = stringProvider,
             onRefresh = {
                 pagedList.refresh()
                 onAction(ServerAction.RefreshOptions)
@@ -315,7 +306,7 @@ private fun ServerScreenScrollToTopFab(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun ServerScreenContent(
     innerPadding: PaddingValues,
-    pagedList: LazyPagingItems<ServerInfoUi>,
+    pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
     showAds: Boolean,
@@ -324,7 +315,6 @@ private fun ServerScreenContent(
     showSheet: Boolean,
     filters: FilterUi?,
     isLoadingFilters: Boolean,
-    stringProvider: StringProvider,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
     onServerLongClick: (String?) -> Unit,
@@ -364,7 +354,6 @@ private fun ServerScreenContent(
                     lazyListState = lazyListState,
                     showAds = showAds,
                     ad = ad,
-                    stringProvider = stringProvider,
                     onServerLongClick = onServerLongClick,
                     onServerClick = onServerClick
                 )
@@ -476,11 +465,10 @@ private fun ServerErrorContent() {
 
 @Composable
 private fun ServerPagedListContent(
-    pagedList: LazyPagingItems<ServerInfoUi>,
+    pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
     showAds: Boolean,
     ad: () -> ImmutableMap<String, NativeAdWrapper?>?,
-    stringProvider: StringProvider,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
@@ -532,8 +520,6 @@ private fun ServerPagedListContent(
                 )
                 return@items
             }
-            val labels = item.createLabels(stringProvider).toImmutableList()
-            val details = item.createDetails(stringProvider).toImmutableMap()
             val interactionSource = remember { MutableInteractionSource() }
             ServerListItem(
                 modifier = Modifier
@@ -545,16 +531,16 @@ private fun ServerPagedListContent(
                         onClick = {
                             onServerClick(
                                 item.id ?: Long.MAX_VALUE,
-                                item.name ?: ""
+                                item.name
                             )
                         },
                         onClickLabel = stringResource(SharedRes.strings.view_details)
                     ),
-                serverName = item.name.orEmpty(),
-                flag = item.serverFlag,
-                labels = { labels },
-                details = { details },
-                isOnline = item.serverStatus == ServerStatus.ONLINE
+                serverName = item.name,
+                flag = item.flag,
+                labels = item.labels,
+                details = item.details,
+                isOnline = item.isOnline
             )
         }
         if (pagedList.loadState.append is LoadState.Loading) {
@@ -658,7 +644,8 @@ private fun ServerScreenPreview() {
                         )
                     )
                 ),
-                pagedList = flowOf(PagingData.from(emptyList<ServerInfoUi>())).collectAsLazyPagingItems(),
+                pagedList = flowOf(PagingData.from(emptyList<ServerListItemUi>()))
+                    .collectAsLazyPagingItems(),
                 showAds = true,
                 adState = remember { mutableStateOf(NativeAdState()) },
                 onAdAction = {}

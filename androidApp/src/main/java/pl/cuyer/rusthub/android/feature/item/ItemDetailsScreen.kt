@@ -61,9 +61,7 @@ import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.LootContentListItem
@@ -88,16 +86,13 @@ import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
 import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
 import pl.cuyer.rusthub.domain.model.hasContent
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
+import pl.cuyer.rusthub.presentation.model.DetailUi
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
 import pl.cuyer.rusthub.domain.model.Looting as LootingModel
 import pl.cuyer.rusthub.domain.model.Raiding as RaidingModel
 import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
 import pl.cuyer.rusthub.domain.model.WhereToFind as WhereToFindModel
-import pl.cuyer.rusthub.domain.model.ItemAttribute
-import pl.cuyer.rusthub.domain.model.ItemAttributeType
-import pl.cuyer.rusthub.domain.model.toNameRes
-import pl.cuyer.rusthub.util.StringProvider
 
 @Immutable
 private enum class DetailsPage(val title: StringResource) {
@@ -118,7 +113,10 @@ private sealed class PageData(val page: DetailsPage) {
     data class Contents(val contents: List<LootContent>) :
         PageData(DetailsPage.CONTENTS)
     data class Crafting(val crafting: CraftingModel) : PageData(DetailsPage.CRAFTING)
-    data class TableRecipe(val tableRecipe: TableRecipeModel, val attributes: List<ItemAttribute>?) :
+    data class TableRecipe(
+        val tableRecipe: TableRecipeModel,
+        val details: ImmutableList<DetailUi>
+    ) :
         PageData(DetailsPage.TABLE_RECIPE)
     data class Recycling(val recycling: RecyclingModel) : PageData(DetailsPage.RECYCLING)
     data class Raiding(val raiding: List<RaidingModel>, val item: RustItem) :
@@ -133,7 +131,7 @@ fun ItemDetailsScreen(
     onRefresh: () -> Unit,
 ) {
     // Build list of only available details pages and their content
-    val availablePages = remember(state.value.item) {
+    val availablePages = remember(state.value.item, state.value.tableRecipeDetails) {
         state.value.item?.let { item ->
             buildList {
                 item.looting?.takeIf { it.isNotEmpty() }?.let { add(PageData.Looting(it)) }
@@ -144,7 +142,7 @@ fun ItemDetailsScreen(
                 item.crafting?.takeIf { it.hasContent() }
                     ?.let { add(PageData.Crafting(it)) }
                 item.tableRecipe?.takeIf { it.hasContent() }
-                    ?.let { add(PageData.TableRecipe(it, item.attributes)) }
+                    ?.let { add(PageData.TableRecipe(it, state.value.tableRecipeDetails)) }
                 item.recycling?.takeIf { it.hasContent() }
                     ?.let { add(PageData.Recycling(it)) }
                 item.raiding?.takeIf { it.isNotEmpty() }
@@ -386,7 +384,7 @@ private fun DetailsContent(data: PageData) {
 
         is PageData.Crafting -> CraftingContent(data.crafting)
 
-        is PageData.TableRecipe -> TableRecipeContent(data.tableRecipe, data.attributes)
+        is PageData.TableRecipe -> TableRecipeContent(data.tableRecipe, data.details)
 
         is PageData.Recycling -> RecyclingContent(data.recycling)
 
@@ -706,20 +704,23 @@ private fun TechTreeCostRow(
     }
 }
 @Composable
-private fun TableRecipeContent(tableRecipe: TableRecipeModel, attributes: List<ItemAttribute>?) {
+private fun TableRecipeContent(
+    tableRecipe: TableRecipeModel,
+    details: ImmutableList<DetailUi>
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        if (!attributes.isNullOrEmpty()) {
+        if (details.isNotEmpty()) {
             item(key = "attributes", contentType = "attributes") {
                 TableRecipeAttributesItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
-                    attributes = attributes.toImmutableList()
+                    details = details
                 )
             }
         }
@@ -766,7 +767,7 @@ private fun TableRecipeContent(tableRecipe: TableRecipeModel, attributes: List<I
 @Composable
 private fun TableRecipeAttributesItem(
     modifier: Modifier = Modifier,
-    attributes: ImmutableList<ItemAttribute>,
+    details: ImmutableList<DetailUi>,
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
@@ -779,17 +780,8 @@ private fun TableRecipeAttributesItem(
                 vertical = spacing.xxmedium
             )
         ) {
-            val stringProvider = koinInject<StringProvider>()
             DetailsRow(
-                details = {
-                    buildMap {
-                        attributes.forEach { attribute ->
-                            attribute.value?.let {
-                                put(attribute.type.toNameRes(stringProvider), it)
-                            }
-                        }
-                    }.toImmutableMap()
-                }
+                details = details
             )
         }
     }

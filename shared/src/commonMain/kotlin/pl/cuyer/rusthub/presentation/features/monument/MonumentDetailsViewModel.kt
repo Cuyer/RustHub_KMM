@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.monument
 
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,10 +13,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
+import pl.cuyer.rusthub.presentation.model.toDetailUi
+import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 
 class MonumentDetailsViewModel(
     private val getMonumentDetailsUseCase: GetMonumentDetailsUseCase,
+    private val stringProvider: StringProvider,
     private val slug: String?,
 ) : BaseViewModel() {
 
@@ -40,7 +44,16 @@ class MonumentDetailsViewModel(
                 updateLoading(false)
             }
             .onEach { monument ->
-                _state.update { it.copy(monument = monument, isLoading = false, slug = slug) }
+                _state.update {
+                    it.copy(
+                        monument = monument,
+                        isLoading = false,
+                        slug = slug,
+                        attributeDetails = monument?.attributes
+                            ?.toDetailUi(stringProvider)
+                            ?: persistentListOf()
+                    )
+                }
             }
             .launchIn(coroutineScope)
     }

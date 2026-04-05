@@ -52,6 +52,8 @@ import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.UrlOpener
 
+private const val OSS_LICENSES_TITLE_EXTRA = "title"
+
 @Suppress("DEPRECATION")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -198,15 +200,31 @@ private fun openOssLicensesScreen(
     context: Context,
     licensesTitle: String
 ): Boolean {
-    return try {
+   /* if (
+        startOssLicensesActivity(context, "v2") {
+            Intent(context, V2OssLicensesMenuActivity::class.java)
+                .putExtra(OSS_LICENSES_TITLE_EXTRA, licensesTitle)
+        }
+    ) {
+        return true
+    }*/
+    return startOssLicensesActivity(context, "legacy") {
         LegacyOssLicensesMenuActivity.setActivityTitle(licensesTitle)
-        context.startActivity(
-            Intent(context, LegacyOssLicensesMenuActivity::class.java)
-        )
+        Intent(context, LegacyOssLicensesMenuActivity::class.java)
+    }
+}
+
+private inline fun startOssLicensesActivity(
+    context: Context,
+    activityVariant: String,
+    createIntent: () -> Intent
+): Boolean {
+    return runCatching {
+        context.startActivity(createIntent())
         true
-    } catch (legacyThrowable: Throwable) {
-        CrashReporter.log("Failed to open OSS licenses legacy screen.")
-        CrashReporter.recordException(legacyThrowable)
+    }.getOrElse { throwable ->
+        CrashReporter.log("Failed to open OSS licenses $activityVariant screen.")
+        CrashReporter.recordException(throwable)
         false
     }
 }
