@@ -2,7 +2,6 @@ package pl.cuyer.rusthub.android.feature.server
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -54,7 +53,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,7 +75,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import coil3.compose.SubcomposeAsyncImage
-import pl.cuyer.rusthub.common.getImageByFileName
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.coroutines.flow.Flow
@@ -91,12 +88,10 @@ import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
-import androidx.compose.ui.platform.LocalContext
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.ServerStatus
-import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toDrawable
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsAction
@@ -324,8 +319,6 @@ private fun ServerDetailsContent(
             ServerDetailsListContent(
                 details = it,
                 lazyListState = lazyListState,
-                showAds = showAds,
-                ad = ad,
                 onSaveToClipboard = onSaveToClipboard,
                 onShowMap = onShowMap
             )
@@ -367,8 +360,6 @@ private fun ServerDetailsOfflineBanner(isVisible: Boolean) {
 private fun ServerDetailsListContent(
     details: ServerInfoUi,
     lazyListState: LazyListState,
-    showAds: Boolean,
-    ad: NativeAdWrapper?,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit
 ) {
@@ -379,8 +370,6 @@ private fun ServerDetailsListContent(
         item(key = "general_info", contentType = "general_info") {
             ServerGeneralInfoSection(
                 details = details,
-                showAds = showAds,
-                ad = ad,
                 onSaveToClipboard = onSaveToClipboard
             )
         }
@@ -399,8 +388,6 @@ private fun ServerDetailsListContent(
 @Composable
 private fun ServerGeneralInfoSection(
     details: ServerInfoUi,
-    showAds: Boolean,
-    ad: NativeAdWrapper?,
     onSaveToClipboard: (String) -> Unit
 ) {
     Text(
@@ -745,7 +732,7 @@ fun parseHtmlToAnnotatedString(html: String): AnnotatedString {
     // Replace escaped \t or literal tab marker with actual space or tab
     val normalizedHtml = html.replace("\\t", "    ").replace("\t", "    ")
 
-    val tagRegex = Regex("<(/?)(b|i|u|t)>")
+    val tagRegex = Regex("<(/?)([biut])>")
     val tagStack = ArrayDeque<String>()
     var currentIndex = 0
 
@@ -845,7 +832,7 @@ private fun ServerDetailsPrev() {
             ServerDetailsScreen(
                 onNavigate = {},
                 onNavigateUp = {},
-                state = mutableStateOf(ServerDetailsState()),
+                state = remember { mutableStateOf(ServerDetailsState()) },
                 onAction = {},
                 uiEvent = MutableStateFlow(
                     UiEvent.Navigate(

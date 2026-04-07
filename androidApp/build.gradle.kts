@@ -94,7 +94,6 @@ android {
                 "TERMS_URL",
                 "\"https://rusthub.me/terms\"",
             )
-            // Replace these with the new android_native_*_inline_v1 ad units once they exist in AdMob.
             buildConfigField(
                 "String",
                 "SERVER_LIST_ADMOB_NATIVE_AD_ID",

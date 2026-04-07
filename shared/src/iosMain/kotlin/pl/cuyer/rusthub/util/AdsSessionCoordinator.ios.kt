@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import pl.cuyer.rusthub.domain.model.ads.AdsEligibilityState
 
-actual class AdsSessionCoordinator actual constructor() {
+actual class AdsSessionCoordinator {
     private val _state = MutableStateFlow(
         AdsEligibilityState(
             isInitialized = true,

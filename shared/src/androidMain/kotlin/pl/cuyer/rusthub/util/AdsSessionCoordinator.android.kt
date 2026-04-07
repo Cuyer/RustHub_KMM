@@ -7,7 +7,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import pl.cuyer.rusthub.domain.model.ads.AdsEligibilityState
 
-actual class AdsSessionCoordinator actual constructor() : KoinComponent {
+actual class AdsSessionCoordinator : KoinComponent {
     private val adsConsentManager: AdsConsentManager
         get() = get()
     private val monetizationAnalytics: MonetizationAnalytics

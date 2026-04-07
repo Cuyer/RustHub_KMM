@@ -1,3 +1,5 @@
+import pl.cuyer.rusthub.data.local.model.LanguageEntity;
+
 CREATE TABLE serverQueryCacheEntity (
     cache_key TEXT NOT NULL PRIMARY KEY,
     last_success_at TEXT,

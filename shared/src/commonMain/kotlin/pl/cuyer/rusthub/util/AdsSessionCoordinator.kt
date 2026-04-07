@@ -3,7 +3,7 @@ package pl.cuyer.rusthub.util
 import kotlinx.coroutines.flow.StateFlow
 import pl.cuyer.rusthub.domain.model.ads.AdsEligibilityState
 
-expect class AdsSessionCoordinator {
+expect class AdsSessionCoordinator() {
     val state: StateFlow<AdsEligibilityState>
 
     fun gatherConsent(activity: Any, source: String)
