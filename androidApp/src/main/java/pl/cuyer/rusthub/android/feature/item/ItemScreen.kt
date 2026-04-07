@@ -2,7 +2,6 @@ package pl.cuyer.rusthub.android.feature.item
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -15,13 +14,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
@@ -70,7 +67,6 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.compose.itemKey
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
@@ -450,6 +446,22 @@ private fun ItemPagedListContent(
         adSlotState?.hasFailed != true
     val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
 
+    fun organicItemIndex(displayIndex: Int): Int {
+        return if (showInlineAd && displayIndex > inlineAdIndex) {
+            displayIndex - 1
+        } else {
+            displayIndex
+        }
+    }
+
+    fun peekOrganicItem(displayIndex: Int): ItemSummary? {
+        val itemIndex = organicItemIndex(displayIndex)
+        if (itemIndex !in 0 until pagedList.itemCount) {
+            return null
+        }
+        return pagedList.peek(itemIndex)
+    }
+
     LazyColumn(
         contentPadding = PaddingValues(
             top = 0.dp,
@@ -467,16 +479,20 @@ private fun ItemPagedListContent(
                 if (showInlineAd && displayIndex == inlineAdIndex) {
                     "item-inline-ad"
                 } else {
-                    val itemIndex = if (showInlineAd && displayIndex > inlineAdIndex) {
-                        displayIndex - 1
-                    } else {
-                        displayIndex
-                    }
-                    pagedList.itemKey { item -> item.id }(itemIndex)
+                    val itemIndex = organicItemIndex(displayIndex)
+                    peekOrganicItem(displayIndex)?.id?.let { id ->
+                        "item-$id"
+                    } ?: "item-placeholder-$itemIndex"
                 }
             },
             contentType = { displayIndex ->
-                if (showInlineAd && displayIndex == inlineAdIndex) "ad" else "item"
+                if (showInlineAd && displayIndex == inlineAdIndex) {
+                    "ad"
+                } else if (peekOrganicItem(displayIndex) == null) {
+                    "placeholder"
+                } else {
+                    "item"
+                }
             }
         ) { displayIndex ->
             if (showInlineAd && displayIndex == inlineAdIndex) {
@@ -490,10 +506,9 @@ private fun ItemPagedListContent(
                 )
                 return@items
             }
-            val itemIndex = if (showInlineAd && displayIndex > inlineAdIndex) {
-                displayIndex - 1
-            } else {
-                displayIndex
+            val itemIndex = organicItemIndex(displayIndex)
+            if (itemIndex !in 0 until pagedList.itemCount) {
+                return@items
             }
             val item = pagedList[itemIndex] ?: return@items
             ItemListItem(

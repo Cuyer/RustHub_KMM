@@ -481,6 +481,22 @@ private fun ServerPagedListContent(
         adSlotState?.hasFailed != true
     val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
 
+    fun organicItemIndex(displayIndex: Int): Int {
+        return if (showInlineAd && displayIndex > inlineAdIndex) {
+            displayIndex - 1
+        } else {
+            displayIndex
+        }
+    }
+
+    fun peekOrganicItem(displayIndex: Int): ServerListItemUi? {
+        val itemIndex = organicItemIndex(displayIndex)
+        if (itemIndex !in 0 until pagedList.itemCount) {
+            return null
+        }
+        return pagedList.peek(itemIndex)
+    }
+
     LazyColumn(
         state = lazyListState,
         contentPadding = PaddingValues(
@@ -498,25 +514,16 @@ private fun ServerPagedListContent(
                 if (showInlineAd && displayIndex == inlineAdIndex) {
                     "server-inline-ad"
                 } else {
-                    val itemIndex = if (showInlineAd && displayIndex > inlineAdIndex) {
-                        displayIndex - 1
-                    } else {
-                        displayIndex
-                    }
-                    pagedList.peek(itemIndex)?.id?.let { id ->
-                    "server-$id"
+                    val itemIndex = organicItemIndex(displayIndex)
+                    peekOrganicItem(displayIndex)?.id?.let { id ->
+                        "server-$id"
                     } ?: "server-placeholder-$itemIndex"
                 }
             },
             contentType = { displayIndex ->
                 if (showInlineAd && displayIndex == inlineAdIndex) {
                     "ad"
-                } else if (
-                    pagedList.peek(
-                        if (showInlineAd && displayIndex > inlineAdIndex) displayIndex - 1
-                        else displayIndex
-                    ) == null
-                ) {
+                } else if (peekOrganicItem(displayIndex) == null) {
                     "placeholder"
                 } else {
                     "item"
@@ -535,10 +542,9 @@ private fun ServerPagedListContent(
                 return@items
             }
 
-            val itemIndex = if (showInlineAd && displayIndex > inlineAdIndex) {
-                displayIndex - 1
-            } else {
-                displayIndex
+            val itemIndex = organicItemIndex(displayIndex)
+            if (itemIndex !in 0 until pagedList.itemCount) {
+                return@items
             }
             val item = pagedList[itemIndex]
             if (item == null) {

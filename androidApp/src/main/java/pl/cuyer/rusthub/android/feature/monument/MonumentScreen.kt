@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.itemKey
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
@@ -430,6 +429,22 @@ private fun MonumentPagedListContent(
         adSlotState?.hasFailed != true
     val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
 
+    fun organicItemIndex(displayIndex: Int): Int {
+        return if (showInlineAd && displayIndex > inlineAdIndex) {
+            displayIndex - 1
+        } else {
+            displayIndex
+        }
+    }
+
+    fun peekOrganicItem(displayIndex: Int): Monument? {
+        val itemIndex = organicItemIndex(displayIndex)
+        if (itemIndex !in 0 until pagedList.itemCount) {
+            return null
+        }
+        return pagedList.peek(itemIndex)
+    }
+
     LazyColumn(
         contentPadding = PaddingValues(
             top = 0.dp,
@@ -447,18 +462,20 @@ private fun MonumentPagedListContent(
                 if (showInlineAd && displayIndex == inlineAdIndex) {
                     "monument-inline-ad"
                 } else {
-                    val itemIndex = if (showInlineAd && displayIndex > inlineAdIndex) {
-                        displayIndex - 1
-                    } else {
-                        displayIndex
-                    }
-                    pagedList.itemKey { monument ->
+                    val itemIndex = organicItemIndex(displayIndex)
+                    peekOrganicItem(displayIndex)?.let { monument ->
                         monument.slug ?: "${monument.name.orEmpty()}|${monument.iconUrl.orEmpty()}"
-                    }(itemIndex)
+                    } ?: "monument-placeholder-$itemIndex"
                 }
             },
             contentType = { displayIndex ->
-                if (showInlineAd && displayIndex == inlineAdIndex) "ad" else "item"
+                if (showInlineAd && displayIndex == inlineAdIndex) {
+                    "ad"
+                } else if (peekOrganicItem(displayIndex) == null) {
+                    "placeholder"
+                } else {
+                    "item"
+                }
             }
         ) { displayIndex ->
             if (showInlineAd && displayIndex == inlineAdIndex) {
@@ -472,10 +489,9 @@ private fun MonumentPagedListContent(
                 )
                 return@items
             }
-            val itemIndex = if (showInlineAd && displayIndex > inlineAdIndex) {
-                displayIndex - 1
-            } else {
-                displayIndex
+            val itemIndex = organicItemIndex(displayIndex)
+            if (itemIndex !in 0 until pagedList.itemCount) {
+                return@items
             }
             val monument = pagedList[itemIndex] ?: return@items
             MonumentListItem(
