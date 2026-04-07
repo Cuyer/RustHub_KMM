@@ -26,7 +26,7 @@ android {
         applicationId = "pl.cuyer.rusthub.android"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 149
+        versionCode = 150
         versionName = project.property("VERSION_NAME") as String
         buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
