@@ -3,8 +3,6 @@ package pl.cuyer.rusthub.presentation.features.server
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
-import io.github.aakira.napier.Napier
-import io.ktor.util.Hash.combine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -18,6 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -67,7 +66,6 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import kotlin.time.Clock.System
 import pl.cuyer.rusthub.util.toUserMessage
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
@@ -102,11 +100,6 @@ class ServerViewModel(
 
     private val _state = MutableStateFlow(ServerState())
     val state = _state
-        .onStart {
-            observeFilters()
-            observeSearchQueries()
-            observeConnectivity()
-        }
         .stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000L),
@@ -117,10 +110,14 @@ class ServerViewModel(
         .map { it.query }
         .distinctUntilChanged()
 
-    private val filterChangeFlow = state
-        .map { it.filters }
-        .filterNotNull()
-        .distinctUntilChanged()
+    init {
+        observeSession()
+        observeSearchQueries()
+        observeConnectivity()
+        coroutineScope.launch {
+            ensureDefaultFiltersUseCase()
+        }
+    }
 
     val inlineAdInsertAfter = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INSERT_AFTER)
         .toInt()
@@ -148,18 +145,20 @@ class ServerViewModel(
     private var filtersJob: Job? = null
     private var searchQueriesJob: Job? = null
     private var connectivityJob: Job? = null
+    private var sessionJob: Job? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val paging: Flow<PagingData<ServerListItemUi>> =
-        combine(queryFlow, filterChangeFlow) { query, filters -> query to filters }
-            .onStart { ensureDefaultFiltersUseCase() }
+        combine(queryFlow, getFiltersUseCase()) { query, filters -> query to filters }
             .flatMapLatest { (query, filters) ->
-                getPagedServersUseCase(
-                    searchQuery = query,
-                    filters = filters.toDomain(stringProvider)
-                ).map { pagingData ->
-                    pagingData.map { it.toServerListItemUi(stringProvider) }
-                }.flowOn(Dispatchers.Default)
+                filters?.let {
+                    getPagedServersUseCase(
+                        searchQuery = query,
+                        filters = it
+                    ).map { pagingData ->
+                        pagingData.map { it.toServerListItemUi(stringProvider) }
+                    }.flowOn(Dispatchers.Default)
+                } ?: flowOf(PagingData.empty())
             }
             .onCompletion { cause ->
                 if (cause == null) {
@@ -191,6 +190,23 @@ class ServerViewModel(
             .launchIn(coroutineScope)
     }
 
+    private fun observeSession() {
+        sessionJob?.cancel()
+
+        sessionJob = getUserUseCase()
+            .map { user -> user?.let { "${it.provider.name}:${it.username}" } }
+            .distinctUntilChanged()
+            .onEach { sessionKey ->
+                if (sessionKey == null) {
+                    updateFilters(filters = null)
+                    updateIsLoadingFilters(true)
+                } else {
+                    refreshOptions()
+                }
+            }
+            .launchIn(coroutineScope)
+    }
+
     private fun updateSearchQuery(mappedQuery: List<SearchQueryUi>) {
         _state.update {
             it.copy(
@@ -207,11 +223,6 @@ class ServerViewModel(
             getFiltersOptions.invoke(),
             getFiltersUseCase.invoke()
         ) { filtersOptions, filters ->
-
-            if (filtersOptions == null || filtersOptions.maxPlayerCount == 0) {
-                return@combine null
-            }
-
             val areFiltersUnset = filters?.playerCount == null &&
                     filters?.groupLimit == null &&
                     filters?.ranking == null
@@ -223,6 +234,12 @@ class ServerViewModel(
                 )
             } else {
                 filters
+            }
+
+            if (filtersOptions == null || filtersOptions.maxPlayerCount == 0) {
+                return@combine FilterUi(
+                    filter = effectiveFilters?.filter ?: ServerFilter.ALL
+                )
             }
 
             effectiveFilters.toUi(
@@ -237,7 +254,6 @@ class ServerViewModel(
                 ranking = filtersOptions.maxRanking
             )
         }
-            .filterNotNull()
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
             .onStart { updateIsLoadingFilters(true) }
@@ -245,16 +261,20 @@ class ServerViewModel(
                 updateFilters(mappedFilters)
                 updateIsLoadingFilters(false)
             }
+            .onCompletion {
+                updateIsLoadingFilters(false)
+            }
             .catchAndLog {
+                updateIsLoadingFilters(false)
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_fetching_filters))
             }
             .launchIn(coroutineScope)
     }
 
-    private fun updateFilters(mappedFilters: FilterUi) {
+    private fun updateFilters(filters: FilterUi?) {
         _state.update {
             it.copy(
-                filters = mappedFilters
+                filters = filters
             )
         }
     }
@@ -291,7 +311,8 @@ class ServerViewModel(
     private fun refreshServers() {
         coroutineScope.launch {
             refreshOptions()
-            val filters = _state.value.filters?.toDomain(stringProvider) ?: getFiltersUseCase().first()
+            val filters = getFiltersUseCase().first()
+                ?: _state.value.filters?.toDomain(stringProvider)
             if (filters == null) return@launch
             val searchQuery = _state.value.query.takeIf { it.isNotBlank() }
             runCatching {
