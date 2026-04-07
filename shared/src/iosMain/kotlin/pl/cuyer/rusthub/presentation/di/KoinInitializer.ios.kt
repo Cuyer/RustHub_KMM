@@ -37,6 +37,7 @@ import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.UserSyncScheduler
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AdsConsentManager
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
@@ -45,6 +46,7 @@ import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.util.RemoteConfig
+import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
@@ -88,6 +90,8 @@ actual fun platformModule(passphrase: String): Module = module {
     single { ConnectivityObserver() }
     single { GoogleAuthClient() }
     single { RemoteConfig() }
+    single { MonetizationAnalytics() }
+    single { AdsSessionCoordinator() }
     single { StringProvider() }
     single { AdsConsentManager() }
     single<NativeAdRepository> { NativeAdRepositoryImpl() }
@@ -114,13 +118,15 @@ actual fun platformModule(passphrase: String): Module = module {
     factory {
         ItemViewModel(
             getPagedItemsUseCase = get(),
+            itemCatalogSyncCoordinator = get(),
             snackbarController = get(),
             stringProvider = get(),
             saveSearchQueryUseCase = get(),
             getSearchQueriesUseCase = get(),
             deleteSearchQueriesUseCase = get(),
             getUserUseCase = get(),
-            adsConsentManager = get(),
+            remoteConfig = get(),
+            adsSessionCoordinator = get(),
             connectivityObserver = get()
         )
     }
@@ -135,7 +141,8 @@ actual fun platformModule(passphrase: String): Module = module {
             getSearchQueriesUseCase = get(),
             deleteSearchQueriesUseCase = get(),
             getUserUseCase = get(),
-            adsConsentManager = get(),
+            remoteConfig = get(),
+            adsSessionCoordinator = get(),
         )
     }
     factory { (id: Long, name: String?) ->
@@ -214,7 +221,7 @@ actual fun platformModule(passphrase: String): Module = module {
             setSubscribedUseCase = get(),
             remoteConfig = get(),
             connectivityObserver = get(),
-            adsConsentManager = get()
+            adsSessionCoordinator = get()
         )
     }
     factory {
@@ -259,7 +266,7 @@ actual fun platformModule(passphrase: String): Module = module {
             remoteConfig = get()
         )
     }
-    factory { (plan: SubscriptionPlan?) ->
+    factory { (plan: SubscriptionPlan?, source: String) ->
         SubscriptionViewModel(
             billingRepository = get(),
             confirmPurchaseUseCase = get(),
@@ -269,7 +276,9 @@ actual fun platformModule(passphrase: String): Module = module {
             snackbarController = get(),
             stringProvider = get(),
             connectivityObserver = get(),
-            initialPlan = plan
+            monetizationAnalytics = get(),
+            initialPlan = plan,
+            source = source
         )
     }
 }

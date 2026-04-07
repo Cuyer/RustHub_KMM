@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.presentation.di
 
 import androidx.credentials.CredentialManager
+import com.google.firebase.analytics.FirebaseAnalytics
 import dev.icerock.moko.permissions.PermissionsController
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
@@ -41,6 +42,7 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
 import pl.cuyer.rusthub.util.AdsConsentManager
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
 import pl.cuyer.rusthub.domain.usecase.ads.GetNativeAdUseCase
@@ -62,6 +64,7 @@ import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.RemoteConfig
+import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
@@ -83,8 +86,11 @@ actual fun platformModule(passphrase: String): Module {
         single { HttpClientFactory(get(), get(), get(), get(), get()).create() }
         single { ClipboardHandler(get()) }
         single { ShareHandler(get<ActivityProvider>()) }
+        single { FirebaseAnalytics.getInstance(androidContext()) }
+        single { MonetizationAnalytics() }
         single { AdsConsentManager.getInstance(get()) }
-        single<NativeAdRepository> { NativeAdRepositoryImpl(get()) }
+        single { AdsSessionCoordinator() }
+        single<NativeAdRepository> { NativeAdRepositoryImpl(get(), get()) }
         factory { GetNativeAdUseCase(get()) }
         factory { ClearNativeAdsUseCase(get()) }
         factory { ClearAllNativeAdsUseCase(get()) }
@@ -164,6 +170,7 @@ actual fun platformModule(passphrase: String): Module {
                 clipboardHandler = get(),
                 snackbarController = get(),
                 getPagedServersUseCase = get(),
+                serverQuerySyncCoordinator = get(),
                 getFiltersUseCase = get(),
                 getFiltersOptions = get(),
                 saveFiltersUseCase = get(),
@@ -175,19 +182,22 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 connectivityObserver = get(),
                 getUserUseCase = get(),
-                adsConsentManager = get()
+                remoteConfig = get(),
+                adsSessionCoordinator = get()
             )
         }
         viewModel {
             ItemViewModel(
                 getPagedItemsUseCase = get(),
+                itemCatalogSyncCoordinator = get(),
                 snackbarController = get(),
                 stringProvider = get(),
                 saveSearchQueryUseCase = get(),
                 getSearchQueriesUseCase = get(),
                 deleteSearchQueriesUseCase = get(),
                 getUserUseCase = get(),
-                adsConsentManager = get(),
+                remoteConfig = get(),
+                adsSessionCoordinator = get(),
                 connectivityObserver = get(),
             )
         }
@@ -202,7 +212,8 @@ actual fun platformModule(passphrase: String): Module {
                 getSearchQueriesUseCase = get(),
                 deleteSearchQueriesUseCase = get(),
                 getUserUseCase = get(),
-                adsConsentManager = get(),
+                remoteConfig = get(),
+                adsSessionCoordinator = get(),
             )
         }
         viewModel { (id: Long, name: String?) ->
@@ -240,7 +251,7 @@ actual fun platformModule(passphrase: String): Module {
                 setSubscribedUseCase = get(),
                 remoteConfig = get(),
                 connectivityObserver = get(),
-                adsConsentManager = get(),
+                adsSessionCoordinator = get(),
             )
         }
         viewModel {
@@ -336,10 +347,9 @@ actual fun platformModule(passphrase: String): Module {
                 shareHandler = get(),
                 reviewRequester = get(),
                 connectivityObserver = get(),
-                adsConsentManager = get()
             )
         }
-        viewModel { (plan: SubscriptionPlan?) ->
+        viewModel { (plan: SubscriptionPlan?, source: String) ->
             SubscriptionViewModel(
                 billingRepository = get(),
                 confirmPurchaseUseCase = get(),
@@ -349,7 +359,9 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 getActiveSubscriptionUseCase = get(),
                 connectivityObserver = get(),
-                initialPlan = plan
+                monetizationAnalytics = get(),
+                initialPlan = plan,
+                source = source
             )
         }
     }

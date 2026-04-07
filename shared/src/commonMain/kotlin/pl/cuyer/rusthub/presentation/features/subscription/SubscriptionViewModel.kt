@@ -36,6 +36,7 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
 
@@ -62,7 +63,9 @@ class SubscriptionViewModel(
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val connectivityObserver: ConnectivityObserver,
-    private val initialPlan: SubscriptionPlan? = null
+    private val monetizationAnalytics: MonetizationAnalytics,
+    private val initialPlan: SubscriptionPlan? = null,
+    private val source: String = "unknown",
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -81,6 +84,7 @@ class SubscriptionViewModel(
     private var connectivityJob: Job? = null
 
     init {
+        monetizationAnalytics.logSubscriptionScreenView(source)
         refreshSubscription(showLoading = false)
         loadProducts()
         observePurchases()
@@ -193,6 +197,7 @@ class SubscriptionViewModel(
             }
             val id = plan.basePlanId ?: plan.productId
             val obfuscated = getUserUseCase().first()?.obfuscatedId
+            monetizationAnalytics.logSubscriptionPurchaseStarted(plan, source)
             billingRepository.launchBillingFlow(activity, id, obfuscated)
         }
     }
@@ -211,7 +216,10 @@ class SubscriptionViewModel(
                 .collectLatest { result ->
                     ensureActive()
                     when (result) {
-                        is Result.Success -> refreshUser()
+                        is Result.Success -> {
+                            plan?.let { monetizationAnalytics.logSubscriptionPurchaseCompleted(it, source) }
+                            refreshUser()
+                        }
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
                     }
                 }

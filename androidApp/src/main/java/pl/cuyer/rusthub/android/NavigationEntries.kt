@@ -158,6 +158,7 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             pagedList = paging,
             onNavigate = navigator::navigate,
             showAds = showAds,
+            adInsertAfter = viewModel.inlineAdInsertAfter,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -167,18 +168,12 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             key = key.id.toString()
         ) { parametersOf(key.id, key.name) }
         val state = viewModel.state.collectAsStateWithLifecycle()
-        val showAds by viewModel.showAds.collectAsStateWithLifecycle()
-        val adViewModel = koinViewModel<NativeAdViewModel>()
-        val adState = adViewModel.state.collectAsStateWithLifecycle()
         ServerDetailsScreen(
             state = state,
             uiEvent = viewModel.uiEvent,
             onAction = viewModel::onAction,
             onNavigate = navigator::navigate,
-            onNavigateUp = { navigator.goBack() },
-            showAds = showAds,
-            adState = adState,
-            onAdAction = adViewModel::onAction
+            onNavigateUp = { navigator.goBack() }
         )
     }
 }
@@ -200,6 +195,7 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
             onAction = viewModel::onAction,
             onNavigate = navigator::navigate,
             showAds = showAds,
+            adInsertAfter = viewModel.inlineAdInsertAfter,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -234,6 +230,7 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
             pagedList = paging,
             onNavigate = navigator::navigate,
             showAds = showAds,
+            adInsertAfter = viewModel.inlineAdInsertAfter,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -336,7 +333,7 @@ internal fun EntryProviderScope<NavKey>.registerSubscriptionEntry(
 ) {
     entry<Subscription> { key ->
         val viewModel: SubscriptionViewModel = koinViewModel {
-            parametersOf(key.plan)
+            parametersOf(key.plan, key.source)
         }
         val state = viewModel.state.collectAsStateWithLifecycle()
         SubscriptionScreen(

@@ -22,6 +22,8 @@ import pl.cuyer.rusthub.data.local.item.ItemDataSourceImpl
 import pl.cuyer.rusthub.data.local.monument.MonumentDataSourceImpl
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.subscription.SubscriptionSyncDataSourceImpl
+import pl.cuyer.rusthub.data.sync.item.ItemCatalogSyncCoordinatorImpl
+import pl.cuyer.rusthub.data.sync.server.ServerQuerySyncCoordinatorImpl
 import pl.cuyer.rusthub.data.network.auth.AuthRepositoryImpl
 import pl.cuyer.rusthub.data.network.config.ConfigRepositoryImpl
 import pl.cuyer.rusthub.data.network.favourite.FavouriteClientImpl
@@ -41,6 +43,7 @@ import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
 import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsDataSource
 import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsRepository
+import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
 import pl.cuyer.rusthub.domain.repository.item.ItemRepository
 import pl.cuyer.rusthub.domain.repository.item.local.ItemDataSource
 import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
@@ -52,6 +55,8 @@ import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.ItemSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.MonumentSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
+import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
+import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
 import pl.cuyer.rusthub.domain.repository.server.ServerRepository
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
@@ -110,8 +115,7 @@ import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.data.network.raid.RaidClientImpl
 import pl.cuyer.rusthub.data.local.raid.RaidDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
-import pl.cuyer.rusthub.domain.repository.server.ServerCacheDataSource
-import pl.cuyer.rusthub.data.local.cache.ServerCacheDataSourceImpl
+import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
 import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
@@ -145,7 +149,10 @@ val appModule = module {
     singleOf(::MonumentsClientImpl) bind MonumentRepository::class
     singleOf(::FavouriteClientImpl) bind FavouriteRepository::class
     singleOf(::SubscriptionClientImpl) bind SubscriptionRepository::class
+    singleOf(::ServerQuerySyncCoordinatorImpl) bind ServerQuerySyncCoordinator::class
+    singleOf(::ItemCatalogSyncCoordinatorImpl) bind ItemCatalogSyncCoordinator::class
     singleOf(::ServerDataSourceImpl) bind ServerDataSource::class
+    singleOf(::ServerQueryCacheDataSourceImpl) bind ServerQueryCacheDataSource::class
     singleOf(::ItemDataSourceImpl) bind ItemDataSource::class
     singleOf(::MonumentDataSourceImpl) bind MonumentDataSource::class
     singleOf(::MonumentSyncDataSourceImpl) bind MonumentSyncDataSource::class
@@ -187,7 +194,6 @@ val appModule = module {
     single { SaveMonumentSearchQueryUseCase(get()) }
     single { ClearFiltersUseCase(get()) }
     single { EnsureDefaultFiltersUseCase(get()) }
-    singleOf(::ServerCacheDataSourceImpl) bind ServerCacheDataSource::class
     single { GetFiltersOptionsUseCase(get(), get()) }
     single { GetSearchQueriesUseCase(get()) }
     single { GetItemSearchQueriesUseCase(get()) }

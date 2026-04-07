@@ -72,15 +72,12 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.android.ads.NativeAdCard
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
@@ -91,8 +88,10 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
-import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.item.ItemAction
@@ -114,6 +113,7 @@ fun ItemScreen(
     pagedList: LazyPagingItems<ItemSummary>,
     uiEvent: Flow<UiEvent>,
     showAds: Boolean,
+    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
@@ -130,12 +130,24 @@ fun ItemScreen(
                     lazyListState.firstVisibleItemScrollOffset == 0
         }
     }
-    val shouldLoadAd by remember {
+    val adSlotState = adState.value.ads[AdPlacement.ITEM_LIST]
+    val shouldRenderInlineAd by remember(
+        showAds,
+        adInsertAfter,
+        pagedList.itemCount,
+        pagedList.loadState.refresh,
+        adSlotState,
+    ) {
         derivedStateOf {
             showAds &&
-                    !adState.value.ads.containsKey(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID) &&
-                    pagedList.loadState.refresh is LoadState.NotLoading &&
-                    pagedList.itemCount > 0
+                pagedList.loadState.refresh is LoadState.NotLoading &&
+                inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
+                adSlotState?.hasFailed != true
+        }
+    }
+    val shouldLoadAd by remember(shouldRenderInlineAd, adSlotState) {
+        derivedStateOf {
+            shouldRenderInlineAd && adSlotState == null
         }
     }
 
@@ -156,7 +168,7 @@ fun ItemScreen(
 
     LaunchedEffect(shouldLoadAd) {
         if (shouldLoadAd) {
-            onAdAction(AdAction.LoadAd(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID))
+            onAdAction(AdAction.LoadAd(AdPlacement.ITEM_LIST))
         }
     }
     Scaffold(
@@ -199,9 +211,10 @@ fun ItemScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             showAds = showAds,
-            ad = { adState.value.ads.toImmutableMap() },
+            adInsertAfter = adInsertAfter,
+            adSlotState = adSlotState,
             isConnected = uiState.isConnected,
-            onRefresh = { pagedList.refresh() },
+            onRefresh = { onAction(ItemAction.OnRefresh) },
             onError = { onAction(ItemAction.OnError(it)) },
             onItemClick = { id, name -> onAction(ItemAction.OnItemClick(id, name)) }
         )
@@ -282,7 +295,8 @@ private fun ItemScreenContent(
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
     showAds: Boolean,
-    ad:() -> ImmutableMap<String, NativeAdWrapper?>?,
+    adInsertAfter: Int,
+    adSlotState: NativeAdSlotState?,
     isConnected: Boolean,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
@@ -316,7 +330,8 @@ private fun ItemScreenContent(
                     pagedList = pagedList,
                     lazyListState = lazyListState,
                     showAds = showAds,
-                    ad = ad,
+                    adInsertAfter = adInsertAfter,
+                    adSlotState = adSlotState,
                     onItemClick = onItemClick
                 )
             }
@@ -423,9 +438,18 @@ private fun ItemPagedListContent(
     pagedList: LazyPagingItems<ItemSummary>,
     lazyListState: LazyListState,
     showAds: Boolean,
-    ad: () -> ImmutableMap<String, NativeAdWrapper?>?,
+    adInsertAfter: Int,
+    adSlotState: NativeAdSlotState?,
     onItemClick: (Long, String) -> Unit
 ) {
+    val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
+    val inlineAdIndex = adInsertIndex ?: -1
+    val showInlineAd = showAds &&
+        pagedList.loadState.refresh is LoadState.NotLoading &&
+        adInsertIndex != null &&
+        adSlotState?.hasFailed != true
+    val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
+
     LazyColumn(
         contentPadding = PaddingValues(
             top = 0.dp,
@@ -437,26 +461,41 @@ private fun ItemPagedListContent(
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (showAds && pagedList.itemCount > 0 && pagedList.loadState.refresh is LoadState.NotLoading) {
-            item(
-                key = "ad",
-                contentType = "ad"
-            ) {
+        items(
+            count = totalCount,
+            key = { displayIndex ->
+                if (showInlineAd && displayIndex == inlineAdIndex) {
+                    "item-inline-ad"
+                } else {
+                    val itemIndex = if (showInlineAd && displayIndex > inlineAdIndex) {
+                        displayIndex - 1
+                    } else {
+                        displayIndex
+                    }
+                    pagedList.itemKey { item -> item.id }(itemIndex)
+                }
+            },
+            contentType = { displayIndex ->
+                if (showInlineAd && displayIndex == inlineAdIndex) "ad" else "item"
+            }
+        ) { displayIndex ->
+            if (showInlineAd && displayIndex == inlineAdIndex) {
                 NativeAdCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
-                    ad = ad()?.get(BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID)
+                    ad = adSlotState?.ad,
+                    isLoading = adSlotState?.isLoading == true || adSlotState == null,
                 )
+                return@items
             }
-        }
-        items(
-            count = pagedList.itemCount,
-            key = pagedList.itemKey { item -> item.id },
-            contentType = { "item" }
-        ) { index ->
-            val item = pagedList[index] ?: return@items
+            val itemIndex = if (showInlineAd && displayIndex > inlineAdIndex) {
+                displayIndex - 1
+            } else {
+                displayIndex
+            }
+            val item = pagedList[itemIndex] ?: return@items
             ItemListItem(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -556,6 +595,7 @@ private fun ItemScreenPreview() {
             uiEvent = flowOf(UiEvent.Navigate(ItemList)),
             pagedList = flowOf(PagingData.from(emptyList<ItemSummary>())).collectAsLazyPagingItems(),
             showAds = true,
+            adInsertAfter = 5,
             adState = remember { mutableStateOf(NativeAdState()) },
             onAdAction = {}
         )

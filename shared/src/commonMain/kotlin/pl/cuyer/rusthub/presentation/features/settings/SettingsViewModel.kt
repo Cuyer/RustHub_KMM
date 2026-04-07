@@ -58,7 +58,7 @@ import pl.cuyer.rusthub.util.anonymousAccountExpiresIn
 import pl.cuyer.rusthub.util.formatExpiration
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.util.AdsConsentManager
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.domain.model.ActiveSubscription
@@ -91,7 +91,7 @@ class SettingsViewModel(
     private val setSubscribedUseCase: SetSubscribedUseCase,
     private val remoteConfig: RemoteConfig,
     private val connectivityObserver: ConnectivityObserver,
-    private val adsConsentManager: AdsConsentManager
+    private val adsSessionCoordinator: AdsSessionCoordinator
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -103,12 +103,14 @@ class SettingsViewModel(
     private var userJob: Job? = null
     private var preferencesJob: Job? = null
     private var connectivityJob: Job? = null
+    private var adsSessionJob: Job? = null
     private val _state = MutableStateFlow(SettingsState())
     val state = _state
         .onStart {
             observeUser()
             observePreferences()
             observeConnectivity()
+            observeAdsSession()
         }
         .stateIn(
             scope = coroutineScope,
@@ -142,7 +144,7 @@ class SettingsViewModel(
             SettingsAction.OnUpgradeAccount -> navigateUpgrade()
             SettingsAction.OnResume -> {
                 refreshSubscription()
-                updatePrivacyOptionsRequired()
+                adsSessionCoordinator.refreshStatus(source = "settings_resume")
             }
             is SettingsAction.OnThemeChange -> setTheme(action.theme)
             is SettingsAction.OnDynamicColorsChange -> setDynamicColors(action.enabled)
@@ -192,6 +194,20 @@ class SettingsViewModel(
                 val wasDisconnected = state.value.isConnected.not() && connected
                 _state.update { it.copy(isConnected = connected) }
                 if (wasDisconnected) refreshSubscription()
+            }
+            .launchIn(coroutineScope)
+    }
+
+    private fun observeAdsSession() {
+        adsSessionJob?.cancel()
+
+        adsSessionJob = adsSessionCoordinator.state
+            .onEach { eligibilityState ->
+                _state.update {
+                    it.copy(
+                        isPrivacyOptionsRequired = eligibilityState.isPrivacyOptionsRequired,
+                    )
+                }
             }
             .launchIn(coroutineScope)
     }
@@ -317,17 +333,13 @@ class SettingsViewModel(
     }
 
     private fun showPrivacyOptionsForm(activity: Any) {
-        adsConsentManager.showPrivacyOptionsForm(activity) { error ->
+        adsSessionCoordinator.showPrivacyOptionsForm(
+            activity = activity,
+            source = "settings_privacy_options",
+        ) { error ->
             if (error != null) {
                 showErrorSnackbar(stringProvider.get(SharedRes.strings.ads_consent_error))
             }
-            updatePrivacyOptionsRequired()
-        }
-    }
-
-    private fun updatePrivacyOptionsRequired() {
-        _state.update {
-            it.copy(isPrivacyOptionsRequired = adsConsentManager.isPrivacyOptionsRequired)
         }
     }
 
@@ -344,7 +356,14 @@ class SettingsViewModel(
 
     private fun navigateSubscription() {
         coroutineScope.launch {
-            _uiEvent.send(UiEvent.Navigate(Subscription(state.value.currentPlan)))
+            _uiEvent.send(
+                UiEvent.Navigate(
+                    Subscription(
+                        plan = state.value.currentPlan,
+                        source = "settings",
+                    )
+                )
+            )
         }
     }
 

@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.RequestConfiguration
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -38,6 +39,7 @@ import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 import pl.cuyer.rusthub.util.InAppUpdateManager
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import kotlinx.collections.immutable.*
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 
@@ -123,7 +125,19 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
+                val adMobTestDeviceIds = app.environmentConfig.adMobTestDeviceIds
+                if (adMobTestDeviceIds.isNotEmpty()) {
+                    MobileAds.setRequestConfiguration(
+                        RequestConfiguration.Builder()
+                            .setTestDeviceIds(adMobTestDeviceIds)
+                            .build()
+                    )
+                }
                 MobileAds.initialize(this@MainActivity)
+                get<AdsSessionCoordinator>().gatherConsent(
+                    activity = this@MainActivity,
+                    source = "app_launch"
+                )
 
                 inAppUpdateManager.setLauncher(updateLauncher, this@MainActivity)
                 inAppUpdateManager.check(this@MainActivity)

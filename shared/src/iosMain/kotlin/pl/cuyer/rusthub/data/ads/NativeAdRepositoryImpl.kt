@@ -4,22 +4,26 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
+import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
 
 class NativeAdRepositoryImpl : NativeAdRepository {
-    private val adsState = MutableStateFlow<Map<String, NativeAdWrapper?>>(emptyMap())
-    override val ads: Flow<Map<String, NativeAdWrapper?>> = adsState.asStateFlow()
+    private val adsState = MutableStateFlow<Map<AdPlacement, NativeAdSlotState>>(emptyMap())
+    override val ads: Flow<Map<AdPlacement, NativeAdSlotState>> = adsState.asStateFlow()
 
-    override suspend fun load(adId: String, forceRefresh: Boolean) {
-        if (!forceRefresh && adsState.value.containsKey(adId)) {
+    override suspend fun load(placement: AdPlacement, forceRefresh: Boolean) {
+        if (!forceRefresh && adsState.value.containsKey(placement)) {
             return
         }
-        adsState.update { current -> current + (adId to null) }
+        adsState.update { current ->
+            current + (placement to NativeAdSlotState(hasFailed = true))
+        }
     }
 
-    override suspend fun clear(adId: String) {
-        adsState.update { current -> current - adId }
+    override suspend fun clear(placement: AdPlacement) {
+        adsState.update { current -> current - placement }
     }
 
     override fun clearAll() {

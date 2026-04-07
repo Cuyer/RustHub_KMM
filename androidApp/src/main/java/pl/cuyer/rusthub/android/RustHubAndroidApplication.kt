@@ -11,6 +11,13 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
         termsUrl = BuildConfig.TERMS_URL,
         useEncryptedDb = BuildConfig.USE_ENCRYPTED_DB,
         isDebug = BuildConfig.DEBUG,
+        adMobTestDeviceIds = BuildConfig.DEBUG_ADMOB_TEST_DEVICE_IDS
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() },
+        serverListNativeAdUnitId = BuildConfig.SERVER_LIST_ADMOB_NATIVE_AD_ID,
+        itemListNativeAdUnitId = BuildConfig.ITEM_LIST_ADMOB_NATIVE_AD_ID,
+        monumentListNativeAdUnitId = BuildConfig.MONUMENT_LIST_ADMOB_NATIVE_AD_ID,
     )
 
     override fun getWorkManagerConfiguration(): Configuration = super.resolvedWorkManagerConfiguration

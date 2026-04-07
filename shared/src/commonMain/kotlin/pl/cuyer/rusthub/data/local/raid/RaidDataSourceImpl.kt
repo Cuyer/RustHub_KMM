@@ -44,6 +44,24 @@ class RaidDataSourceImpl(
         }
     }
 
+    override suspend fun upsertRaids(raids: List<Raid>) {
+        withContext(Dispatchers.IO) {
+            safeExecute {
+                queries.transaction {
+                    raids.forEach { raid ->
+                        queries.upsertRaid(
+                            id = raid.id,
+                            name = raid.name,
+                            dateTime = raid.dateTime.toString(),
+                            steamIds = raid.steamIds.joinToString(","),
+                            description = raid.description
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     override suspend fun deleteRaid(id: String) {
         withContext(Dispatchers.IO) {
             safeExecute {

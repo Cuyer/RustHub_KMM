@@ -1,7 +1,5 @@
 package pl.cuyer.rusthub.android.feature.server
 
-import android.app.Activity
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Spring
@@ -68,23 +66,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.android.ads.NativeAdCard
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -95,7 +88,9 @@ import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.ServerFilter
-import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
+import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
@@ -118,6 +113,7 @@ fun ServerScreen(
     pagedList: LazyPagingItems<ServerListItemUi>,
     uiEvent: Flow<UiEvent>,
     showAds: Boolean,
+    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
@@ -135,12 +131,24 @@ fun ServerScreen(
         }
     }
 
-    val shouldLoadAd by remember {
+    val adSlotState = adState.value.ads[AdPlacement.SERVER_LIST]
+    val shouldRenderInlineAd by remember(
+        showAds,
+        adInsertAfter,
+        pagedList.itemCount,
+        pagedList.loadState.refresh,
+        adSlotState,
+    ) {
         derivedStateOf {
             showAds &&
-                    !adState.value.ads.containsKey(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID) &&
-                    pagedList.loadState.refresh is LoadState.NotLoading &&
-                    pagedList.itemCount > 0
+                pagedList.loadState.refresh is LoadState.NotLoading &&
+                inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
+                adSlotState?.hasFailed != true
+        }
+    }
+    val shouldLoadAd by remember(shouldRenderInlineAd, adSlotState) {
+        derivedStateOf {
+            shouldRenderInlineAd && adSlotState == null
         }
     }
 
@@ -159,17 +167,9 @@ fun ServerScreen(
         }
     }
 
-    val activity = LocalActivity.current as Activity
-
-    LifecycleEventEffect(
-        event = Lifecycle.Event.ON_START
-    ) {
-        onAction(ServerAction.GatherConsent(activity))
-    }
-
     LaunchedEffect(shouldLoadAd) {
         if (shouldLoadAd) {
-            onAdAction(AdAction.LoadAd(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID))
+            onAdAction(AdAction.LoadAd(AdPlacement.SERVER_LIST))
         }
     }
 
@@ -216,15 +216,13 @@ fun ServerScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             showAds = showAds,
-            ad = { adState.value.ads.toImmutableMap() },
+            adInsertAfter = adInsertAfter,
+            adSlotState = adSlotState,
             isConnected = uiState.isConnected,
             showSheet = showSheet,
             filters = uiState.filters,
             isLoadingFilters = uiState.isLoadingFilters,
-            onRefresh = {
-                pagedList.refresh()
-                onAction(ServerAction.RefreshOptions)
-            },
+            onRefresh = { onAction(ServerAction.OnRefresh) },
             onError = { onAction(ServerAction.OnError(it)) },
             onServerLongClick = { onAction(ServerAction.OnLongServerClick(it)) },
             onServerClick = { id, name -> onAction(ServerAction.OnServerClick(id, name)) },
@@ -310,7 +308,8 @@ private fun ServerScreenContent(
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
     showAds: Boolean,
-    ad: () -> ImmutableMap<String, NativeAdWrapper?>?,
+    adInsertAfter: Int,
+    adSlotState: NativeAdSlotState?,
     isConnected: Boolean,
     showSheet: Boolean,
     filters: FilterUi?,
@@ -353,7 +352,8 @@ private fun ServerScreenContent(
                     pagedList = pagedList,
                     lazyListState = lazyListState,
                     showAds = showAds,
-                    ad = ad,
+                    adInsertAfter = adInsertAfter,
+                    adSlotState = adSlotState,
                     onServerLongClick = onServerLongClick,
                     onServerClick = onServerClick
                 )
@@ -468,10 +468,19 @@ private fun ServerPagedListContent(
     pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
     showAds: Boolean,
-    ad: () -> ImmutableMap<String, NativeAdWrapper?>?,
+    adInsertAfter: Int,
+    adSlotState: NativeAdSlotState?,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
+    val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
+    val inlineAdIndex = adInsertIndex ?: -1
+    val showInlineAd = showAds &&
+        pagedList.loadState.refresh is LoadState.NotLoading &&
+        adInsertIndex != null &&
+        adSlotState?.hasFailed != true
+    val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
+
     LazyColumn(
         state = lazyListState,
         contentPadding = PaddingValues(
@@ -483,37 +492,55 @@ private fun ServerPagedListContent(
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (showAds && pagedList.itemCount > 0 && pagedList.loadState.refresh is LoadState.NotLoading) {
-            item(
-                key = "ad",
-                contentType = "ad"
-            ) {
-                NativeAdCard(
-                    modifier = Modifier
-                        .animateItem()
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.xmedium),
-                    ad = ad()?.get(BuildConfig.SERVERS_ADMOB_NATIVE_AD_ID)
-                )
-            }
-        }
-
         items(
-            count = pagedList.itemCount,
-            key = { index ->
-                pagedList.peek(index)?.id?.let { id ->
+            count = totalCount,
+            key = { displayIndex ->
+                if (showInlineAd && displayIndex == inlineAdIndex) {
+                    "server-inline-ad"
+                } else {
+                    val itemIndex = if (showInlineAd && displayIndex > inlineAdIndex) {
+                        displayIndex - 1
+                    } else {
+                        displayIndex
+                    }
+                    pagedList.peek(itemIndex)?.id?.let { id ->
                     "server-$id"
-                } ?: "server-placeholder-$index"
+                    } ?: "server-placeholder-$itemIndex"
+                }
             },
-            contentType = { index ->
-                if (pagedList.peek(index) == null) {
+            contentType = { displayIndex ->
+                if (showInlineAd && displayIndex == inlineAdIndex) {
+                    "ad"
+                } else if (
+                    pagedList.peek(
+                        if (showInlineAd && displayIndex > inlineAdIndex) displayIndex - 1
+                        else displayIndex
+                    ) == null
+                ) {
                     "placeholder"
                 } else {
                     "item"
                 }
             }
-        ) { index ->
-            val item = pagedList[index]
+        ) { displayIndex ->
+            if (showInlineAd && displayIndex == inlineAdIndex) {
+                NativeAdCard(
+                    modifier = Modifier
+                        .animateItem()
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium),
+                    ad = adSlotState?.ad,
+                    isLoading = adSlotState?.isLoading == true || adSlotState == null,
+                )
+                return@items
+            }
+
+            val itemIndex = if (showInlineAd && displayIndex > inlineAdIndex) {
+                displayIndex - 1
+            } else {
+                displayIndex
+            }
+            val item = pagedList[itemIndex]
             if (item == null) {
                 ServerListItemShimmer(
                     modifier = Modifier.padding(horizontal = spacing.xmedium)
@@ -647,6 +674,7 @@ private fun ServerScreenPreview() {
                 pagedList = flowOf(PagingData.from(emptyList<ServerListItemUi>()))
                     .collectAsLazyPagingItems(),
                 showAds = true,
+                adInsertAfter = 5,
                 adState = remember { mutableStateOf(NativeAdState()) },
                 onAdAction = {}
             )

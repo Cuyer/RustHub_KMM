@@ -1,11 +1,11 @@
 package pl.cuyer.rusthub.domain.usecase
 
-import pl.cuyer.rusthub.domain.repository.server.ServerCacheDataSource
+import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 
 class ClearServerCacheUseCase(
-    private val cacheDataSource: ServerCacheDataSource
+    private val cacheDataSource: ServerQueryCacheDataSource
 ) {
     suspend operator fun invoke() {
-        cacheDataSource.clearServers()
+        cacheDataSource.clearAll()
     }
 }

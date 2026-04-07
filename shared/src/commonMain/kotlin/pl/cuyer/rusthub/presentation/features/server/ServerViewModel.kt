@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -32,10 +33,12 @@ import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.ServerFilter
+import pl.cuyer.rusthub.domain.model.toCacheKey
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.Region
 import pl.cuyer.rusthub.domain.model.CountryRegionMapper
+import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
 import pl.cuyer.rusthub.domain.usecase.ClearFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetFiltersOptionsUseCase
@@ -64,7 +67,11 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import kotlin.time.Clock.System
 import pl.cuyer.rusthub.util.toUserMessage
-import pl.cuyer.rusthub.util.AdsConsentManager
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.canShowAds
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.RemoteConfig
+import pl.cuyer.rusthub.util.RemoteConfigKeys
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -72,6 +79,7 @@ class ServerViewModel(
     private val clipboardHandler: ClipboardHandler,
     private val snackbarController: SnackbarController,
     getPagedServersUseCase: GetPagedServersUseCase,
+    private val serverQuerySyncCoordinator: ServerQuerySyncCoordinator,
     private val getFiltersUseCase: GetFiltersUseCase,
     private val getFiltersOptions: GetFiltersOptionsUseCase,
     private val saveFiltersUseCase: SaveFiltersUseCase,
@@ -83,7 +91,8 @@ class ServerViewModel(
     private val stringProvider: StringProvider,
     private val connectivityObserver: ConnectivityObserver,
     private val getUserUseCase: GetUserUseCase,
-    private val adsConsentManager: AdsConsentManager,
+    private val remoteConfig: RemoteConfig,
+    private val adsSessionCoordinator: AdsSessionCoordinator,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -111,13 +120,22 @@ class ServerViewModel(
         .filterNotNull()
         .distinctUntilChanged()
 
-    val showAds = combine(getUserUseCase(), state) { user, state ->
-        !(user?.subscribed ?: false) && state.adsConsentGranted
+    val inlineAdInsertAfter = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INSERT_AFTER)
+        .toInt()
+        .coerceAtLeast(1)
+
+    val showAds = combine(getUserUseCase(), adsSessionCoordinator.state) { user, eligibilityState ->
+        canShowAds(
+            isSubscribed = user?.subscribed == true,
+            placementEnabled = remoteConfig.getBoolean(RemoteConfigKeys.ADS_SERVER_LIST_ENABLED),
+            adsEnabled = remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_ADS_ENABLED),
+            eligibilityState = eligibilityState,
+        )
     }
         .stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = true
+            initialValue = false
         )
 
     private var filtersJob: Job? = null
@@ -244,6 +262,7 @@ class ServerViewModel(
             is ServerAction.OnServerClick -> navigateToServer(action.id, action.name)
             is ServerAction.OnLongServerClick -> saveIpToClipboard(action.ipAddress)
             is ServerAction.OnSearch -> handleSearch(query = action.query)
+            ServerAction.OnRefresh -> refreshServers()
             is ServerAction.OnClearFilters -> clearFilters()
             is ServerAction.OnClearSearchQuery -> clearSearchQuery()
             is ServerAction.DeleteSearchQueries -> deleteSearchQueries(null)
@@ -255,11 +274,32 @@ class ServerViewModel(
             )
 
             is ServerAction.OnFilterChange -> updateFilter(action.filter)
-            is ServerAction.GatherConsent -> gatherConsent(action.activity)
             is ServerAction.OnDropdownChange -> updateDropdown(action.index, action.selectedIndex)
             is ServerAction.OnCheckboxChange -> updateCheckbox(action.index, action.isChecked)
             is ServerAction.OnRangeChange -> updateRange(action.index, action.value)
             is ServerAction.RefreshOptions -> refreshOptions()
+        }
+    }
+
+    private fun refreshServers() {
+        coroutineScope.launch {
+            refreshOptions()
+            val filters = _state.value.filters?.toDomain(stringProvider) ?: getFiltersUseCase().first()
+            if (filters == null) return@launch
+            val searchQuery = _state.value.query.takeIf { it.isNotBlank() }
+            runCatching {
+                serverQuerySyncCoordinator.refresh(
+                    cacheKey = filters.toCacheKey(searchQuery),
+                    filters = filters,
+                    searchQuery = searchQuery,
+                    force = true
+                )
+            }.onFailure { throwable ->
+                sendSnackbarEvent(
+                    throwable.toUserMessage(stringProvider)
+                        ?: stringProvider.get(SharedRes.strings.error_fetching_servers)
+                )
+            }
         }
     }
 
@@ -489,19 +529,5 @@ class ServerViewModel(
                 _state.update { it.copy(isConnected = connected) }
             }
             .launchIn(coroutineScope)
-    }
-
-    private fun gatherConsent(activity: Any) {
-        adsConsentManager.gatherConsent(activity) { error ->
-            if (error != null) {
-                sendSnackbarEvent(stringProvider.get(SharedRes.strings.ads_consent_error))
-            } else if (adsConsentManager.canRequestAds) {
-                _state.update {
-                    it.copy(
-                        adsConsentGranted = true
-                    )
-                }
-            }
-        }
     }
 }

@@ -11,5 +11,4 @@ data class ServerState(
     val isLoadingFilters: Boolean = true,
     val query: String = "",
     val isConnected: Boolean = true,
-    val adsConsentGranted: Boolean = false
 )

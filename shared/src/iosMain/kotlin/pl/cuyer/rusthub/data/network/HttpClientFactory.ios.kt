@@ -4,7 +4,6 @@ import io.github.aakira.napier.Napier
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.darwin.Darwin
-import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
@@ -148,10 +147,7 @@ actual class HttpClientFactory actual constructor(
                 userEventController = this@HttpClientFactory.userEventController
             }
 
-            install(HttpRequestRetry) {
-                retryOnServerErrors(maxRetries = 3)
-                exponentialDelay()
-            }
+            installRustHubNetworkResilience()
 
             defaultRequest {
                 header("Accept-Language", preferredLanguageCode())

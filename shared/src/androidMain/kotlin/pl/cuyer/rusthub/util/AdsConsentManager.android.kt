@@ -5,6 +5,7 @@ import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
+import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 
 actual class AdsConsentManager private constructor(
     private val activityProvider: ActivityProvider
@@ -22,11 +23,17 @@ actual class AdsConsentManager private constructor(
             ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
 
     actual fun gatherConsent(activity: Any, onComplete: (String?) -> Unit) {
-        val act = activity as? Activity ?: return
+        val act = activity as? Activity ?: run {
+            onComplete("Invalid activity")
+            return
+        }
         val paramsBuilder = ConsentRequestParameters.Builder()
-        if (BuildType.isDebug) {
+        val debugTestDeviceIds = AndroidEnvironmentConfigHolder.requireConfig().adMobTestDeviceIds
+        if (debugTestDeviceIds.isNotEmpty()) {
             val debugSettings = ConsentDebugSettings.Builder(act)
-                .addTestDeviceHashedId(TEST_DEVICE_HASHED_ID)
+                .apply {
+                    debugTestDeviceIds.forEach(::addTestDeviceHashedId)
+                }
                 .build()
             paramsBuilder.setConsentDebugSettings(debugSettings)
         }
@@ -47,7 +54,10 @@ actual class AdsConsentManager private constructor(
     }
 
     actual fun showPrivacyOptionsForm(activity: Any, onDismiss: (String?) -> Unit) {
-        val act = activity as? Activity ?: return
+        val act = activity as? Activity ?: run {
+            onDismiss("Invalid activity")
+            return
+        }
         UserMessagingPlatform.showPrivacyOptionsForm(act) { formError ->
             onDismiss(formError?.message)
         }
@@ -55,7 +65,6 @@ actual class AdsConsentManager private constructor(
 
     companion object {
         private var instance: AdsConsentManager? = null
-        private const val TEST_DEVICE_HASHED_ID = "ABCDEF012345"
 
         fun getInstance(activityProvider: ActivityProvider): AdsConsentManager =
             instance ?: synchronized(this) {

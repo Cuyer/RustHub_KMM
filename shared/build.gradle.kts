@@ -55,6 +55,7 @@ kotlin {
             implementation(libs.androidx.work.runtime)
             implementation(libs.ktor.client.okhttp)
             implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.analytics)
             implementation(libs.firebase.messaging)
             implementation(libs.firebase.crashlytics)
             implementation(libs.firebase.appcheck.playintegrity)

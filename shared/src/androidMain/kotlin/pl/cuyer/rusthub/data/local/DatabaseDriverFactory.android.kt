@@ -9,6 +9,7 @@ import app.cash.sqldelight.EnumColumnAdapter
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import database.FiltersEntity
 import database.ItemEntity
+import database.ItemSyncEntity
 import database.MonumentEntity
 import database.ServerEntity
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
@@ -48,6 +49,9 @@ actual class DatabaseDriverFactory(
                 filterAdapter = EnumColumnAdapter()
             ),
             itemEntityAdapter = ItemEntity.Adapter(
+                languageAdapter = EnumColumnAdapter()
+            ),
+            itemSyncEntityAdapter = ItemSyncEntity.Adapter(
                 languageAdapter = EnumColumnAdapter()
             ),
             monumentEntityAdapter = MonumentEntity.Adapter(

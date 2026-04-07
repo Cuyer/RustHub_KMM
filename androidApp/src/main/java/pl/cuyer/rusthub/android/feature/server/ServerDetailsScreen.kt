@@ -83,8 +83,6 @@ import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.compose.koinInject
-import pl.cuyer.rusthub.android.BuildConfig
-import pl.cuyer.rusthub.android.ads.NativeAdCard
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
 import pl.cuyer.rusthub.android.designsystem.ServerDetail
@@ -100,10 +98,7 @@ import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.ServerStatus
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.displayName
-import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.domain.model.toDrawable
-import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsAction
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsState
 import pl.cuyer.rusthub.presentation.model.ServerInfoUi
@@ -120,21 +115,12 @@ fun ServerDetailsScreen(
     state: State<ServerDetailsState>,
     onAction: (ServerDetailsAction) -> Unit,
     uiEvent: Flow<UiEvent>,
-    showAds: Boolean,
-    adState: State<NativeAdState>,
-    onAdAction: (AdAction) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val lazyListState = rememberLazyListState()
     val uiState = state.value
     ObserveAsEvents(uiEvent) { event ->
         if (event is UiEvent.Navigate) onNavigate(event.destination)
-    }
-
-    LaunchedEffect(showAds) {
-        if (showAds) {
-            onAdAction(AdAction.LoadAd(BuildConfig.SERVER_DETAILS_ADMOB_NATIVE_AD_ID))
-        }
     }
 
     val permissionsController = koinInject<PermissionsController>()
@@ -178,8 +164,6 @@ fun ServerDetailsScreen(
             details = uiState.details,
             isConnected = uiState.isConnected,
             lazyListState = lazyListState,
-            showAds = showAds,
-            ad = adState.value.ads[BuildConfig.SERVER_DETAILS_ADMOB_NATIVE_AD_ID],
             onSaveToClipboard = {
                 onAction(ServerDetailsAction.OnSaveToClipboard(it))
             },
@@ -326,8 +310,6 @@ private fun ServerDetailsContent(
     details: ServerInfoUi?,
     isConnected: Boolean,
     lazyListState: LazyListState,
-    showAds: Boolean,
-    ad: NativeAdWrapper?,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit
 ) {
@@ -586,16 +568,6 @@ private fun ServerGeneralInfoSection(
             value = if (it) stringResource(SharedRes.strings.true_str)
             else stringResource(SharedRes.strings.false_str)
         )
-    }
-    if (showAds) {
-        Spacer(modifier = Modifier.height(spacing.medium))
-        NativeAdCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.medium),
-            ad = ad
-        )
-        Spacer(modifier = Modifier.height(spacing.medium))
     }
 }
 
@@ -870,7 +842,6 @@ private fun ServerDetailsPrev() {
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            val adState = remember { mutableStateOf(NativeAdState()) }
             ServerDetailsScreen(
                 onNavigate = {},
                 onNavigateUp = {},
@@ -883,10 +854,7 @@ private fun ServerDetailsPrev() {
                             name = "Repulsion"
                         )
                     )
-                ),
-                showAds = false,
-                adState = adState,
-                onAdAction = {}
+                )
             )
         }
     }

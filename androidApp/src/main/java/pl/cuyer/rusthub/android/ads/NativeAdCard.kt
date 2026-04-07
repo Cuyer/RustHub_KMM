@@ -4,9 +4,22 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -17,6 +30,7 @@ import com.google.android.gms.ads.nativead.NativeAdView
 import com.google.android.material.card.MaterialCardView
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.R
+import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 
@@ -24,9 +38,20 @@ import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 fun NativeAdCard(
     modifier: Modifier = Modifier,
     ad: NativeAdWrapper?,
+    isLoading: Boolean = false,
     mediaHeight: Dp = 180.dp
 ) {
-    val nativeAd = ad ?: return
+    val nativeAd = ad
+    if (nativeAd == null) {
+        if (isLoading) {
+            NativeAdLoadingCard(
+                modifier = modifier,
+                mediaHeight = mediaHeight,
+            )
+        }
+        return
+    }
+
     val adLabel = stringResource(SharedRes.strings.ad_label)
     val ratedText = nativeAd.starRating?.let { rating ->
         stringResource(SharedRes.strings.rated, rating)
@@ -110,6 +135,113 @@ fun NativeAdCard(
             holder.adView.setNativeAd(nativeAd)
             holder.adView.tag = nativeAd
         }
+    )
+}
+
+@Composable
+private fun NativeAdLoadingCard(
+    modifier: Modifier = Modifier,
+    mediaHeight: Dp,
+) {
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 8.dp,
+        tonalElevation = 2.dp,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(40.dp)
+                        .height(20.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .shimmer()
+                )
+                Spacer(modifier = Modifier.size(24.dp))
+            }
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .shimmer()
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PlaceholderLine(widthFraction = 0.7f, height = 18.dp)
+                    PlaceholderLine(widthFraction = 0.4f, height = 14.dp)
+                    PlaceholderLine(widthFraction = 0.5f, height = 14.dp)
+                }
+            }
+
+            PlaceholderLine(widthFraction = 1f, height = 14.dp)
+            PlaceholderLine(widthFraction = 0.8f, height = 14.dp)
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(mediaHeight)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .shimmer()
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                PlaceholderBox(width = 44.dp, height = 16.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+                PlaceholderBox(width = 44.dp, height = 16.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+                PlaceholderBox(width = 96.dp, height = 36.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaceholderLine(
+    widthFraction: Float,
+    height: Dp,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth(widthFraction)
+            .height(height)
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .shimmer()
+    )
+}
+
+@Composable
+private fun PlaceholderBox(
+    width: Dp,
+    height: Dp,
+) {
+    Box(
+        modifier = Modifier
+            .width(width)
+            .height(height)
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .shimmer()
     )
 }
 

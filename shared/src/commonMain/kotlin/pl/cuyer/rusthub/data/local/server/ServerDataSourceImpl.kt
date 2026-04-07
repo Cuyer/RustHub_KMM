@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import pl.cuyer.rusthub.common.Constants.DEFAULT_KEY
 import pl.cuyer.rusthub.data.local.Queries
 import pl.cuyer.rusthub.data.local.mapper.toEntity
 import pl.cuyer.rusthub.data.local.mapper.toServerInfo
@@ -81,19 +80,17 @@ class ServerDataSourceImpl(
     }
 
     override fun getServersPagingSource(
-        searchQuery: String?
+        cacheKey: String
     ): PagingSource<Int, ServerEntity> {
         val pagingSource: PagingSource<Int, ServerEntity> = QueryPagingSource(
             countQuery = queries.countPagedServersFiltered(
-                id = DEFAULT_KEY,
-                name = searchQuery ?: ""
+                cache_key = cacheKey
             ),
             transacter = queries,
             context = Dispatchers.IO,
             queryProvider = { limit: Long, offset: Long ->
                 queries.findServersPagedFiltered(
-                    id = DEFAULT_KEY,
-                    name = searchQuery ?: "",
+                    cache_key = cacheKey,
                     limit = limit,
                     offset = offset
                 )
@@ -115,7 +112,15 @@ class ServerDataSourceImpl(
     }
 
     override suspend fun deleteServers() {
-        withContext(Dispatchers.IO) { safeExecute { queries.clearServers() } }
+        withContext(Dispatchers.IO) {
+            safeExecute {
+                queries.transaction {
+                    queries.clearServerResults()
+                    queries.clearServerQueryCaches()
+                    queries.clearServers()
+                }
+            }
+        }
     }
 
     override suspend fun hasServers(): Boolean {
