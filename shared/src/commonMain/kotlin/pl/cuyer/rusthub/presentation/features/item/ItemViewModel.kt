@@ -49,6 +49,7 @@ import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.toUi
 import kotlin.time.Clock
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
@@ -66,6 +67,7 @@ class ItemViewModel(
     private val getUserUseCase: GetUserUseCase,
     private val remoteConfig: RemoteConfig,
     private val adsSessionCoordinator: AdsSessionCoordinator,
+    private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val connectivityObserver: ConnectivityObserver,
 ) : BaseViewModel() {
 
@@ -92,12 +94,17 @@ class ItemViewModel(
         .toInt()
         .coerceAtLeast(1)
 
-    val showAds = combine(getUserUseCase(), adsSessionCoordinator.state) { user, eligibilityState ->
+    val showAds = combine(
+        getUserUseCase(),
+        adsSessionCoordinator.state,
+        adsEntitlementCoordinator.state,
+    ) { user, eligibilityState, entitlementState ->
         canShowAds(
-            isSubscribed = user?.subscribed == true,
+            cachedUserSubscribed = user?.subscribed == true,
             placementEnabled = remoteConfig.getBoolean(RemoteConfigKeys.ADS_ITEM_LIST_ENABLED),
             adsEnabled = remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_ADS_ENABLED),
             eligibilityState = eligibilityState,
+            entitlementState = entitlementState,
         )
     }
         .stateIn(

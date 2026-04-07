@@ -28,6 +28,8 @@ import pl.cuyer.rusthub.util.ReviewRequester
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.UrlOpener
+import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
 import pl.cuyer.rusthub.util.MonumentsScheduler
@@ -112,7 +114,9 @@ actual fun platformModule(passphrase: String): Module = module {
             monumentDataSource = get(),
             monumentSyncDataSource = get(),
             purchaseSyncDataSource = get(),
-            purchaseSyncScheduler = get()
+            purchaseSyncScheduler = get(),
+            getActiveSubscriptionUseCase = get(),
+            adsEntitlementCoordinator = get(),
         )
     }
     factory {
@@ -127,6 +131,7 @@ actual fun platformModule(passphrase: String): Module = module {
             getUserUseCase = get(),
             remoteConfig = get(),
             adsSessionCoordinator = get(),
+            adsEntitlementCoordinator = get(),
             connectivityObserver = get()
         )
     }
@@ -143,6 +148,7 @@ actual fun platformModule(passphrase: String): Module = module {
             getUserUseCase = get(),
             remoteConfig = get(),
             adsSessionCoordinator = get(),
+            adsEntitlementCoordinator = get(),
         )
     }
     factory { (id: Long, name: String?) ->
@@ -219,9 +225,11 @@ actual fun platformModule(passphrase: String): Module = module {
             monumentSyncDataSource = get(),
             userEventController = get(),
             setSubscribedUseCase = get(),
+            getActiveSubscriptionUseCase = get(),
             remoteConfig = get(),
             connectivityObserver = get(),
-            adsSessionCoordinator = get()
+            adsSessionCoordinator = get(),
+            adsEntitlementCoordinator = get(),
         )
     }
     factory {
@@ -277,6 +285,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             connectivityObserver = get(),
             monetizationAnalytics = get(),
+            adsEntitlementCoordinator = get(),
             initialPlan = plan,
             source = source
         )

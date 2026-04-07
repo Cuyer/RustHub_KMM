@@ -3,14 +3,17 @@ package pl.cuyer.rusthub.domain.model.ads
 const val MIN_INLINE_AD_ORGANIC_ITEMS = 8
 
 fun canShowAds(
-    isSubscribed: Boolean,
+    cachedUserSubscribed: Boolean,
     placementEnabled: Boolean,
     adsEnabled: Boolean,
     eligibilityState: AdsEligibilityState,
+    entitlementState: AdsEntitlementState,
 ): Boolean {
     return adsEnabled &&
         placementEnabled &&
-        !isSubscribed &&
+        entitlementState.isResolved &&
+        !entitlementState.isSubscribed &&
+        !cachedUserSubscribed &&
         eligibilityState.canRequestAds
 }
 

@@ -130,7 +130,9 @@ actual fun platformModule(passphrase: String): Module {
                 monumentDataSource = get(),
                 monumentSyncDataSource = get(),
                 purchaseSyncDataSource = get(),
-                purchaseSyncScheduler = get()
+                purchaseSyncScheduler = get(),
+                getActiveSubscriptionUseCase = get(),
+                adsEntitlementCoordinator = get(),
             )
         }
         viewModel {
@@ -183,7 +185,8 @@ actual fun platformModule(passphrase: String): Module {
                 connectivityObserver = get(),
                 getUserUseCase = get(),
                 remoteConfig = get(),
-                adsSessionCoordinator = get()
+                adsSessionCoordinator = get(),
+                adsEntitlementCoordinator = get(),
             )
         }
         viewModel {
@@ -198,6 +201,7 @@ actual fun platformModule(passphrase: String): Module {
                 getUserUseCase = get(),
                 remoteConfig = get(),
                 adsSessionCoordinator = get(),
+                adsEntitlementCoordinator = get(),
                 connectivityObserver = get(),
             )
         }
@@ -214,6 +218,7 @@ actual fun platformModule(passphrase: String): Module {
                 getUserUseCase = get(),
                 remoteConfig = get(),
                 adsSessionCoordinator = get(),
+                adsEntitlementCoordinator = get(),
             )
         }
         viewModel { (id: Long, name: String?) ->
@@ -252,6 +257,7 @@ actual fun platformModule(passphrase: String): Module {
                 remoteConfig = get(),
                 connectivityObserver = get(),
                 adsSessionCoordinator = get(),
+                adsEntitlementCoordinator = get(),
             )
         }
         viewModel {
@@ -360,6 +366,7 @@ actual fun platformModule(passphrase: String): Module {
                 getActiveSubscriptionUseCase = get(),
                 connectivityObserver = get(),
                 monetizationAnalytics = get(),
+                adsEntitlementCoordinator = get(),
                 initialPlan = plan,
                 source = source
             )

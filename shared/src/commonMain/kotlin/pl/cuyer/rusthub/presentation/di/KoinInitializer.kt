@@ -124,6 +124,7 @@ import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.util.MessagingTokenManager
 import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.validator.EmailValidator
 import pl.cuyer.rusthub.util.validator.PasswordValidator
 import pl.cuyer.rusthub.util.validator.UsernameValidator
@@ -136,6 +137,7 @@ import pl.cuyer.rusthub.domain.usecase.ads.GetNativeAdUseCase
 val appModule = module {
     single<SnackbarController> { SnackbarController }
     single<UserEventController> { UserEventController }
+    single { AdsEntitlementCoordinator() }
     single {
         Json {
             ignoreUnknownKeys = true

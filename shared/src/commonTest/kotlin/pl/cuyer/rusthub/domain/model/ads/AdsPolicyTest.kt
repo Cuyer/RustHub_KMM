@@ -10,10 +10,11 @@ class AdsPolicyTest {
     @Test
     fun keepsAdsDisabledUntilConsentAllowsRequests() {
         val showAds = canShowAds(
-            isSubscribed = false,
+            cachedUserSubscribed = false,
             placementEnabled = true,
             adsEnabled = true,
             eligibilityState = AdsEligibilityState(),
+            entitlementState = AdsEntitlementState(),
         )
 
         assertFalse(showAds)
@@ -22,12 +23,16 @@ class AdsPolicyTest {
     @Test
     fun keepsAdsDisabledForSubscribedUsers() {
         val showAds = canShowAds(
-            isSubscribed = true,
+            cachedUserSubscribed = true,
             placementEnabled = true,
             adsEnabled = true,
             eligibilityState = AdsEligibilityState(
                 isInitialized = true,
                 canRequestAds = true,
+            ),
+            entitlementState = AdsEntitlementState(
+                isResolved = true,
+                isSubscribed = true,
             ),
         )
 
@@ -40,31 +45,57 @@ class AdsPolicyTest {
             isInitialized = true,
             canRequestAds = true,
         )
+        val entitlementState = AdsEntitlementState(
+            isResolved = true,
+            isSubscribed = false,
+        )
 
         assertFalse(
             canShowAds(
-                isSubscribed = false,
+                cachedUserSubscribed = false,
                 placementEnabled = false,
                 adsEnabled = true,
                 eligibilityState = eligibilityState,
+                entitlementState = entitlementState,
             ),
         )
         assertFalse(
             canShowAds(
-                isSubscribed = false,
+                cachedUserSubscribed = false,
                 placementEnabled = true,
                 adsEnabled = false,
                 eligibilityState = eligibilityState,
+                entitlementState = entitlementState,
             ),
         )
         assertTrue(
             canShowAds(
-                isSubscribed = false,
+                cachedUserSubscribed = false,
                 placementEnabled = true,
                 adsEnabled = true,
                 eligibilityState = eligibilityState,
+                entitlementState = entitlementState,
             ),
         )
+    }
+
+    @Test
+    fun keepsAdsDisabledUntilEntitlementIsResolved() {
+        val showAds = canShowAds(
+            cachedUserSubscribed = false,
+            placementEnabled = true,
+            adsEnabled = true,
+            eligibilityState = AdsEligibilityState(
+                isInitialized = true,
+                canRequestAds = true,
+            ),
+            entitlementState = AdsEntitlementState(
+                isResolved = false,
+                isSubscribed = false,
+            ),
+        )
+
+        assertFalse(showAds)
     }
 
     @Test

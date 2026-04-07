@@ -59,13 +59,14 @@ import pl.cuyer.rusthub.util.formatExpiration
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.domain.model.ActiveSubscription
+import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.util.updateAppLanguage
-import pl.cuyer.rusthub.domain.model.SubscriptionState
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
@@ -91,7 +92,8 @@ class SettingsViewModel(
     private val setSubscribedUseCase: SetSubscribedUseCase,
     private val remoteConfig: RemoteConfig,
     private val connectivityObserver: ConnectivityObserver,
-    private val adsSessionCoordinator: AdsSessionCoordinator
+    private val adsSessionCoordinator: AdsSessionCoordinator,
+    private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -225,7 +227,7 @@ class SettingsViewModel(
 
     private fun updateUser(user: User?, subscription: ActiveSubscription?) {
         emailConfirmed = user?.emailConfirmed == true
-        val subscribed = hasValidSubscription(subscription)
+        val subscribed = subscription.grantsAdFreeAccess()
         _state.update { current ->
             val anonymousExpiration = user?.let { u ->
                 if (u.provider == AuthProvider.ANONYMOUS) {
@@ -253,16 +255,6 @@ class SettingsViewModel(
         coroutineScope.launch { setSubscribedUseCase(subscribed) }
     }
 
-    private fun hasValidSubscription(subscription: ActiveSubscription?): Boolean {
-        return when (subscription?.state) {
-            SubscriptionState.ACTIVE,
-            SubscriptionState.IN_GRACE_PERIOD,
-            SubscriptionState.PAUSED,
-            SubscriptionState.CANCELED -> true
-            else -> false
-        }
-    }
-
     private fun logout() {
         logoutJob?.cancel()
         logoutJob = coroutineScope.launch {
@@ -279,6 +271,7 @@ class SettingsViewModel(
                             if (state.value.provider == AuthProvider.GOOGLE) {
                                 googleAuthClient.signOut()
                             }
+                            adsEntitlementCoordinator.markResolved(isSubscribed = false)
                             userEventController.sendEvent(UserEvent.LoggedOut)
                         }
 
@@ -315,6 +308,7 @@ class SettingsViewModel(
             val user = getUserUseCase().first()
             if (user?.provider == AuthProvider.ANONYMOUS) {
                 updateLoading(false)
+                adsEntitlementCoordinator.markResolved(isSubscribed = false)
                 updateUser(user, null)
                 return@launch
             }
@@ -325,8 +319,17 @@ class SettingsViewModel(
                 .collectLatest { result ->
                     ensureActive()
                     when (result) {
-                        is Result.Success -> updateUser(user, result.data)
-                        is Result.Error -> updateUser(user, null)
+                        is Result.Success -> {
+                            adsEntitlementCoordinator.markResolved(
+                                isSubscribed = result.data.grantsAdFreeAccess()
+                            )
+                            updateUser(user, result.data)
+                        }
+
+                        is Result.Error -> {
+                            adsEntitlementCoordinator.markUnknown()
+                            updateUser(user, null)
+                        }
                     }
                 }
         }

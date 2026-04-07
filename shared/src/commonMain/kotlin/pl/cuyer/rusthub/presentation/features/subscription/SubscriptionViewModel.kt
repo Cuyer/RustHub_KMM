@@ -23,6 +23,7 @@ import kotlinx.coroutines.ensureActive
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.domain.model.toMessage
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
@@ -37,6 +38,7 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.MonetizationAnalytics
+import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
 
@@ -64,6 +66,7 @@ class SubscriptionViewModel(
     private val stringProvider: StringProvider,
     private val connectivityObserver: ConnectivityObserver,
     private val monetizationAnalytics: MonetizationAnalytics,
+    private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val initialPlan: SubscriptionPlan? = null,
     private val source: String = "unknown",
 ) : BaseViewModel() {
@@ -217,6 +220,7 @@ class SubscriptionViewModel(
                     ensureActive()
                     when (result) {
                         is Result.Success -> {
+                            adsEntitlementCoordinator.markResolved(isSubscribed = true)
                             plan?.let { monetizationAnalytics.logSubscriptionPurchaseCompleted(it, source) }
                             refreshUser()
                         }
@@ -245,11 +249,20 @@ class SubscriptionViewModel(
                 .collectLatest { result ->
                     ensureActive()
                     when (result) {
-                        is Result.Success -> _state.update {
-                            it.copy(currentPlan = result.data?.plan, hasError = false)
+                        is Result.Success -> {
+                            adsEntitlementCoordinator.markResolved(
+                                isSubscribed = result.data.grantsAdFreeAccess()
+                            )
+                            _state.update {
+                                it.copy(currentPlan = result.data?.plan, hasError = false)
+                            }
                         }
-                        is Result.Error -> _state.update {
-                            it.copy(currentPlan = null, hasError = true)
+
+                        is Result.Error -> {
+                            adsEntitlementCoordinator.markUnknown()
+                            _state.update {
+                                it.copy(currentPlan = null, hasError = true)
+                            }
                         }
                     }
                 }

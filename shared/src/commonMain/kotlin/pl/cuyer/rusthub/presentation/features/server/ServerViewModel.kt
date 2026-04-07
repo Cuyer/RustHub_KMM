@@ -70,6 +70,7 @@ import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import kotlin.time.ExperimentalTime
@@ -93,6 +94,7 @@ class ServerViewModel(
     private val getUserUseCase: GetUserUseCase,
     private val remoteConfig: RemoteConfig,
     private val adsSessionCoordinator: AdsSessionCoordinator,
+    private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -124,12 +126,17 @@ class ServerViewModel(
         .toInt()
         .coerceAtLeast(1)
 
-    val showAds = combine(getUserUseCase(), adsSessionCoordinator.state) { user, eligibilityState ->
+    val showAds = combine(
+        getUserUseCase(),
+        adsSessionCoordinator.state,
+        adsEntitlementCoordinator.state,
+    ) { user, eligibilityState, entitlementState ->
         canShowAds(
-            isSubscribed = user?.subscribed == true,
+            cachedUserSubscribed = user?.subscribed == true,
             placementEnabled = remoteConfig.getBoolean(RemoteConfigKeys.ADS_SERVER_LIST_ENABLED),
             adsEnabled = remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_ADS_ENABLED),
             eligibilityState = eligibilityState,
+            entitlementState = entitlementState,
         )
     }
         .stateIn(
