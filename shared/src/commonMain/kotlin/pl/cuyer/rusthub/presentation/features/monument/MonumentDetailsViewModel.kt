@@ -45,12 +45,15 @@ class MonumentDetailsViewModel(
             }
             .onEach { monument ->
                 _state.update {
+                    val attributeDetails = monument?.attributes
+                        ?.toDetailUi(stringProvider)
+                        ?: persistentListOf()
                     it.copy(
                         monument = monument,
                         isLoading = false,
                         slug = slug,
-                        attributeDetails = monument?.attributes
-                            ?.toDetailUi(stringProvider)
+                        attributeDetails = attributeDetails,
+                        pages = monument?.toMonumentDetailsPages(attributeDetails)
                             ?: persistentListOf()
                     )
                 }

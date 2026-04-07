@@ -47,14 +47,16 @@ class ItemDetailsViewModel(
             .onEach { result ->
                 when (result) {
                     is Result.Success -> _state.update {
+                        val tableRecipeDetails = result.data.attributes
+                            ?.toDetailUi(stringProvider)
+                            ?: persistentListOf()
                         it.copy(
                             item = result.data,
                             isLoading = false,
                             id = id,
                             name = result.data.name ?: it.name,
-                            tableRecipeDetails = result.data.attributes
-                                ?.toDetailUi(stringProvider)
-                                ?: persistentListOf()
+                            tableRecipeDetails = tableRecipeDetails,
+                            pages = result.data.toItemDetailsPages(tableRecipeDetails)
                         )
                     }
                     is Result.Error -> updateLoading(false)

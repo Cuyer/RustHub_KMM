@@ -35,15 +35,15 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
-import pl.cuyer.rusthub.domain.model.MonumentPuzzle
 import pl.cuyer.rusthub.domain.model.PuzzleRequirement
 import pl.cuyer.rusthub.domain.model.SpawnGroup
 import pl.cuyer.rusthub.domain.model.SpawnOption
+import pl.cuyer.rusthub.presentation.features.monument.MonumentPuzzleUi
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MonumentPuzzlesPage(
-    puzzles: List<MonumentPuzzle>,
+    puzzles: List<MonumentPuzzleUi>,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -66,7 +66,7 @@ fun MonumentPuzzlesPage(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PuzzleCard(
-    puzzle: MonumentPuzzle,
+    puzzle: MonumentPuzzleUi,
     modifier: Modifier = Modifier
 ) {
     ElevatedCard(
@@ -80,19 +80,19 @@ private fun PuzzleCard(
                 .padding(spacing.xmedium),
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
-            puzzle.needToBring?.takeIf { it.isNotEmpty() }?.let { requirements ->
+            puzzle.needToBring.takeIf { it.isNotEmpty() }?.let { requirements ->
                 PuzzleRequirementRow(
                     title = stringResource(SharedRes.strings.need_to_bring),
                     requirements = requirements
                 )
             }
-            puzzle.needToActivate?.takeIf { it.isNotEmpty() }?.let { requirements ->
+            puzzle.needToActivate.takeIf { it.isNotEmpty() }?.let { requirements ->
                 PuzzleRequirementRow(
                     title = stringResource(SharedRes.strings.need_to_activate),
                     requirements = requirements
                 )
             }
-            puzzle.entities?.map { it }.orEmpty().flatten().takeIf { it.isNotEmpty() }?.let { groups ->
+            puzzle.entityGroups.takeIf { it.isNotEmpty() }?.let { groups ->
                 Text(
                     text = stringResource(SharedRes.strings.entities),
                     style = MaterialTheme.typography.titleLargeEmphasized

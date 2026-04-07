@@ -43,12 +43,8 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +54,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
@@ -74,54 +69,21 @@ import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
-import pl.cuyer.rusthub.domain.model.LootContent
 import pl.cuyer.rusthub.domain.model.RaidItem
 import pl.cuyer.rusthub.domain.model.RaidResource
 import pl.cuyer.rusthub.domain.model.Recycler
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.ResearchTableCost
-import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.domain.model.TechTreeCost
 import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
 import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
-import pl.cuyer.rusthub.domain.model.hasContent
+import pl.cuyer.rusthub.presentation.features.item.ItemDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
-import pl.cuyer.rusthub.domain.model.Looting as LootingModel
 import pl.cuyer.rusthub.domain.model.Raiding as RaidingModel
 import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
-import pl.cuyer.rusthub.domain.model.WhereToFind as WhereToFindModel
-
-@Immutable
-private enum class DetailsPage(val title: StringResource) {
-    LOOTING(SharedRes.strings.looting),
-    WHERE_TO_FIND(SharedRes.strings.where_to_find),
-    CONTENTS(SharedRes.strings.contents),
-    CRAFTING(SharedRes.strings.crafting),
-    TABLE_RECIPE(SharedRes.strings.table_recipe),
-    RECYCLING(SharedRes.strings.recycling),
-    RAIDING(SharedRes.strings.raiding)
-}
-
-@Immutable
-private sealed class PageData(val page: DetailsPage) {
-    data class Looting(val looting: List<LootingModel>) : PageData(DetailsPage.LOOTING)
-    data class WhereToFind(val places: List<WhereToFindModel>) :
-        PageData(DetailsPage.WHERE_TO_FIND)
-    data class Contents(val contents: List<LootContent>) :
-        PageData(DetailsPage.CONTENTS)
-    data class Crafting(val crafting: CraftingModel) : PageData(DetailsPage.CRAFTING)
-    data class TableRecipe(
-        val tableRecipe: TableRecipeModel,
-        val details: ImmutableList<DetailUi>
-    ) :
-        PageData(DetailsPage.TABLE_RECIPE)
-    data class Recycling(val recycling: RecyclingModel) : PageData(DetailsPage.RECYCLING)
-    data class Raiding(val raiding: List<RaidingModel>, val item: RustItem) :
-        PageData(DetailsPage.RAIDING)
-}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -130,26 +92,7 @@ fun ItemDetailsScreen(
     onNavigateUp: () -> Unit,
     onRefresh: () -> Unit,
 ) {
-    // Build list of only available details pages and their content
-    val availablePages = remember(state.value.item, state.value.tableRecipeDetails) {
-        state.value.item?.let { item ->
-            buildList {
-                item.looting?.takeIf { it.isNotEmpty() }?.let { add(PageData.Looting(it)) }
-                item.whereToFind?.takeIf { it.isNotEmpty() }
-                    ?.let { add(PageData.WhereToFind(it)) }
-                item.lootContents?.takeIf { it.isNotEmpty() }
-                    ?.let { add(PageData.Contents(it)) }
-                item.crafting?.takeIf { it.hasContent() }
-                    ?.let { add(PageData.Crafting(it)) }
-                item.tableRecipe?.takeIf { it.hasContent() }
-                    ?.let { add(PageData.TableRecipe(it, state.value.tableRecipeDetails)) }
-                item.recycling?.takeIf { it.hasContent() }
-                    ?.let { add(PageData.Recycling(it)) }
-                item.raiding?.takeIf { it.isNotEmpty() }
-                    ?.let { add(PageData.Raiding(it, item)) }
-            }
-        } ?: emptyList()
-    }
+    val availablePages = state.value.pages
     val pagerState = rememberPagerState { availablePages.size }
     val scope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
@@ -238,7 +181,7 @@ fun ItemDetailsScreen(
                             selectedTabIndex = pagerState.currentPage
                         ) {
                             availablePages.forEachIndexed { index, data ->
-                                key(data.page.title) {
+                                key(data.title) {
                                     Tab(
                                         selected = pagerState.currentPage == index,
                                         onClick = {
@@ -246,7 +189,7 @@ fun ItemDetailsScreen(
                                                 pagerState.animateScrollToPage(index)
                                             }
                                         },
-                                        text = { Text(stringResource(data.page.title)) }
+                                        text = { Text(stringResource(data.title)) }
                                     )
                                 }
                             }
@@ -305,9 +248,9 @@ fun ItemDetailsScreen(
 }
 
 @Composable
-private fun DetailsContent(data: PageData) {
+private fun DetailsContent(data: ItemDetailsPageUi) {
     when (data) {
-        is PageData.Looting -> {
+        is ItemDetailsPageUi.Looting -> {
             val looting = data.looting
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -332,7 +275,7 @@ private fun DetailsContent(data: PageData) {
             }
         }
 
-        is PageData.WhereToFind -> {
+        is ItemDetailsPageUi.WhereToFind -> {
             val places = data.places
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -357,7 +300,7 @@ private fun DetailsContent(data: PageData) {
             }
         }
 
-        is PageData.Contents -> {
+        is ItemDetailsPageUi.Contents -> {
             val contents = data.contents
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -382,17 +325,17 @@ private fun DetailsContent(data: PageData) {
             }
         }
 
-        is PageData.Crafting -> CraftingContent(data.crafting)
+        is ItemDetailsPageUi.Crafting -> CraftingContent(data.crafting)
 
-        is PageData.TableRecipe -> TableRecipeContent(data.tableRecipe, data.details)
+        is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe, data.details)
 
-        is PageData.Recycling -> RecyclingContent(data.recycling)
+        is ItemDetailsPageUi.Recycling -> RecyclingContent(data.recycling)
 
-        is PageData.Raiding -> {
+        is ItemDetailsPageUi.Raiding -> {
             RaidingContent(
-                iconUrl = data.item.iconUrl ?: data.item.image,
-                health = data.item.health,
-                raiding = data.raiding.toImmutableList()
+                iconUrl = data.iconUrl,
+                health = data.health,
+                raiding = data.raiding
             )
         }
     }
@@ -731,7 +674,7 @@ private fun TableRecipeContent(
                         .fillMaxWidth()
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
-                    title = SharedRes.strings.recipe.resourceId,
+                    title = stringResource(SharedRes.strings.recipe),
                     ingredients = ingredients.toImmutableList(),
                     outputImage = tableRecipe.outputImage,
                     outputName = tableRecipe.outputName,
@@ -749,7 +692,7 @@ private fun TableRecipeContent(
                             .fillMaxWidth()
                             .animateItem()
                             .padding(horizontal = spacing.xmedium),
-                        title = SharedRes.strings.total_cost.resourceId,
+                        title = stringResource(SharedRes.strings.total_cost),
                         ingredients = totalCost.toImmutableList(),
                         outputImage = tableRecipe.outputImage,
                         outputName = tableRecipe.outputName,
@@ -791,7 +734,7 @@ private fun TableRecipeAttributesItem(
 @Composable
 private fun TableRecipeItemList(
     modifier: Modifier = Modifier,
-    title: Int,
+    title: String,
     ingredients: ImmutableList<TableRecipeIngredient>,
     outputImage: String?,
     outputName: String?,
@@ -819,7 +762,7 @@ private fun TableRecipeItemList(
                         )
                         .padding(vertical = spacing.medium),
                     textAlign = TextAlign.Center,
-                    text = stringResource(StringResource(title)),
+                    text = title,
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -1064,7 +1007,7 @@ private fun RaidingContent(
     health: Int?,
     raiding: ImmutableList<RaidingModel>
 ) {
-    val maxHealth by remember { mutableFloatStateOf(health?.toFloat() ?: 0f) }
+    val maxHealth = health?.toFloat() ?: 0f
     val sliderState =
         rememberSliderState(value = health?.toFloat() ?: 0f, valueRange = 0f..maxHealth)
 
