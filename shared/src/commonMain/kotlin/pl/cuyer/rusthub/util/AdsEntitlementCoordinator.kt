@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.util
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.domain.model.ads.AdsEntitlementState
 
 class AdsEntitlementCoordinator {
@@ -10,14 +11,16 @@ class AdsEntitlementCoordinator {
     val state: StateFlow<AdsEntitlementState> = _state.asStateFlow()
 
     fun markUnknown() {
-        _state.value = AdsEntitlementState()
+        _state.update { AdsEntitlementState() }
     }
 
     fun markResolved(isSubscribed: Boolean) {
-        _state.value = AdsEntitlementState(
-            isResolved = true,
-            isSubscribed = isSubscribed,
-        )
+        _state.update {
+            AdsEntitlementState(
+                isResolved = true,
+                isSubscribed = isSubscribed,
+            )
+        }
     }
 }
 
