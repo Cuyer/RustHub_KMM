@@ -117,6 +117,7 @@ import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingAction
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingState
+import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 
 @OptIn(
@@ -126,12 +127,19 @@ import pl.cuyer.rusthub.presentation.navigation.UiEvent
 @Composable
 fun OnboardingScreen(
     onNavigate: (NavKey) -> Unit,
+    onResetTo: (NavKey) -> Unit,
     state: State<OnboardingState>,
     onAction: (OnboardingAction) -> Unit,
     uiEvent: Flow<UiEvent>
 ) {
     ObserveAsEvents(uiEvent) { event ->
-        if (event is UiEvent.Navigate) onNavigate(event.destination)
+        if (event is UiEvent.Navigate) {
+            if (event.destination == ServerList) {
+                onResetTo(event.destination)
+            } else {
+                onNavigate(event.destination)
+            }
+        }
     }
 
     val activity = LocalActivity.current as Activity
@@ -717,6 +725,7 @@ private fun OnboardingPrev() {
     RustHubTheme {
         OnboardingScreen(
             onNavigate = {},
+            onResetTo = {},
             state = state,
             onAction = {},
             uiEvent = MutableStateFlow(UiEvent.Navigate(object : NavKey {}))
