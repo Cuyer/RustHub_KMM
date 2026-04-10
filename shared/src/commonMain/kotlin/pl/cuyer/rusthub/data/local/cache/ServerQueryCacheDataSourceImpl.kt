@@ -77,9 +77,7 @@ class ServerQueryCacheDataSourceImpl(
                 val existing = queries.getServerQueryCache(cache_key = cacheKey).executeAsOneOrNull()
                 val generation = (existing?.active_generation ?: 0L) + 1L
                 val endReached = totalPages <= 1
-                val validServers = servers.mapNotNull { info ->
-                    info.id?.let { serverId -> serverId to info }
-                }
+                val validServers = uniqueServersById(servers)
                 queries.transaction {
                     queries.deleteServerResultsForGeneration(
                         cache_key = cacheKey,
@@ -129,11 +127,18 @@ class ServerQueryCacheDataSourceImpl(
                     ?: return@safeExecute
                 val endReached = page >= totalPages - 1
                 val positionOffset = page.toLong() * pageSize.toLong()
-                val validServers = servers.mapNotNull { info ->
-                    info.id?.let { serverId -> serverId to info }
-                }
+                val validServers = uniqueServersById(servers)
                 queries.transaction {
-                    validServers.forEachIndexed { index, (serverId, info) ->
+                    val existingIds = queries.getServerIdsForGeneration(
+                        cache_key = cacheKey,
+                        generation = existing.active_generation
+                    ).executeAsList().toMutableSet()
+
+                    val newServers = validServers.filter { (serverId, _) ->
+                        existingIds.add(serverId)
+                    }
+
+                    newServers.forEachIndexed { index, (serverId, info) ->
                         upsertServer(info)
                         queries.insertServerResult(
                             cache_key = cacheKey,
@@ -169,6 +174,17 @@ class ServerQueryCacheDataSourceImpl(
                 }
             }
         }
+    }
+
+    private fun uniqueServersById(servers: List<ServerInfo>): List<Pair<Long, ServerInfo>> {
+        val uniqueById = LinkedHashMap<Long, ServerInfo>()
+        servers.forEach { info ->
+            val serverId = info.id ?: return@forEach
+            if (!uniqueById.containsKey(serverId)) {
+                uniqueById[serverId] = info
+            }
+        }
+        return uniqueById.map { (serverId, info) -> serverId to info }
     }
 
     private fun upsertServer(info: ServerInfo) {
