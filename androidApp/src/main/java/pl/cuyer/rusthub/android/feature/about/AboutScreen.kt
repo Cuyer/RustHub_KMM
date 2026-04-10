@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.android.feature.about
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -220,10 +221,16 @@ private inline fun startOssLicensesActivity(
     createIntent: () -> Intent
 ): Boolean {
     return runCatching {
-        context.startActivity(createIntent())
+        val intent = createIntent()
+        if (intent.resolveActivity(context.packageManager) == null) {
+            return false
+        }
+        context.startActivity(intent)
         true
     }.getOrElse { throwable ->
-        CrashReporter.log("Failed to open OSS licenses $activityVariant screen.")
+        CrashReporter.log(
+            "Failed to open OSS licenses $activityVariant screen (fingerprint=${Build.FINGERPRINT})."
+        )
         CrashReporter.recordException(throwable)
         false
     }

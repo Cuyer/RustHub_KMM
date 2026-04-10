@@ -189,9 +189,10 @@ fun SubscriptionScreen(
         state.value.currentPlan?.let { selectedPlan = it }
     }
     val pagerState = rememberPagerState(pageCount = { benefits.size })
-    val activity = LocalActivity.current as Activity
-    val windowSizeClass = calculateWindowSizeClass(activity)
-    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
+    val activity = LocalActivity.current
+    val isTabletMode = activity?.let {
+        calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Medium
+    } ?: false
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -338,7 +339,7 @@ private fun SubscriptionScreenCompact(
     currentPlan: SubscriptionPlan?,
     onAction: (SubscriptionAction) -> Unit
 ) {
-    val activity = LocalActivity.current as Activity
+    val activity = LocalActivity.current
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -373,7 +374,7 @@ private fun SubscriptionScreenCompact(
             hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
             isLoading = isLoading
         ) {
-            onAction(SubscriptionAction.Subscribe(selectedPlan(), activity))
+            activity?.let { onAction(SubscriptionAction.Subscribe(selectedPlan(), it)) }
         }
         Spacer(modifier = Modifier.height(spacing.medium))
         ComparisonSection()
@@ -397,7 +398,7 @@ private fun SubscriptionScreenExpanded(
     currentPlan: SubscriptionPlan?,
     onAction: (SubscriptionAction) -> Unit
 ) {
-    val activity = LocalActivity.current as Activity
+    val activity = LocalActivity.current
     Row(
         modifier = modifier.padding(spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(spacing.large)
@@ -436,7 +437,7 @@ private fun SubscriptionScreenExpanded(
                 hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
                 isLoading = isLoading
             ) {
-                onAction(SubscriptionAction.Subscribe(selectedPlan(), activity))
+                activity?.let { onAction(SubscriptionAction.Subscribe(selectedPlan(), it)) }
             }
         }
 

@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.billing
 
 import android.app.Activity
 import android.content.Context
+import android.os.Build
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.PendingPurchasesParams
@@ -21,6 +22,7 @@ import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.domain.model.PurchaseInfo
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+import pl.cuyer.rusthub.util.CrashReporter
 
 class BillingRepositoryImpl(context: Context) : BillingRepository {
     private val _purchaseFlow = MutableSharedFlow<PurchaseInfo>(extraBufferCapacity = 1)
@@ -118,6 +120,16 @@ class BillingRepositoryImpl(context: Context) : BillingRepository {
 
     override fun launchBillingFlow(activity: Any, productId: String, obfuscatedId: String?) {
         val act = activity as? Activity ?: return
+        if (act.isFinishing || act.isDestroyed) {
+            CrashReporter.log("Billing launch skipped: activity is not in a valid state.")
+            _errorFlow.tryEmit(BillingErrorCode.SERVICE_UNAVAILABLE)
+            return
+        }
+        if (!isPlayStoreAvailable(act)) {
+            CrashReporter.log("Billing launch skipped: Play Store unavailable.")
+            _errorFlow.tryEmit(BillingErrorCode.BILLING_UNAVAILABLE)
+            return
+        }
         val data = productMap[productId] ?: run {
             _errorFlow.tryEmit(BillingErrorCode.ITEM_UNAVAILABLE)
             return
@@ -125,6 +137,17 @@ class BillingRepositoryImpl(context: Context) : BillingRepository {
         if (!billingClient.isReady) {
             _errorFlow.tryEmit(BillingErrorCode.SERVICE_DISCONNECTED)
             return
+        }
+        if (data.details.productType == BillingClient.ProductType.SUBS) {
+            val subscriptionsFeature = billingClient
+                .isFeatureSupported(BillingClient.FeatureType.SUBSCRIPTIONS)
+            if (subscriptionsFeature.responseCode != BillingClient.BillingResponseCode.OK) {
+                CrashReporter.log(
+                    "Billing launch skipped: subscriptions not supported (code=${subscriptionsFeature.responseCode})."
+                )
+                _errorFlow.tryEmit(BillingErrorCode.FEATURE_NOT_SUPPORTED)
+                return
+            }
         }
         val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(data.details)
@@ -138,7 +161,15 @@ class BillingRepositoryImpl(context: Context) : BillingRepository {
         val paramsBuilder = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(listOf(productParams.build()))
         obfuscatedId?.let { paramsBuilder.setObfuscatedAccountId(it) }
-        val result = billingClient.launchBillingFlow(act, paramsBuilder.build())
+        val result = runCatching {
+            billingClient.launchBillingFlow(act, paramsBuilder.build())
+        }.onFailure { throwable ->
+            CrashReporter.log(
+                "Billing launch failed before UI (productId=$productId, type=${data.details.productType}, fingerprint=${Build.FINGERPRINT})."
+            )
+            CrashReporter.recordException(throwable)
+            _errorFlow.tryEmit(BillingErrorCode.BILLING_UNAVAILABLE)
+        }.getOrNull() ?: return
         if (result.responseCode != BillingClient.BillingResponseCode.OK) {
             _errorFlow.tryEmit(result.responseCode.toErrorCode())
         }
@@ -177,6 +208,13 @@ class BillingRepositoryImpl(context: Context) : BillingRepository {
         val price = oneTimePurchaseOfferDetails?.formattedPrice ?: ""
         return BillingProduct(id = productId, title = name, description = description, price = price)
     }
+}
+
+private fun isPlayStoreAvailable(context: Context): Boolean {
+    return runCatching {
+        val appInfo = context.packageManager.getApplicationInfo("com.android.vending", 0)
+        appInfo.enabled
+    }.getOrDefault(false)
 }
 
 private fun Int.toErrorCode(): BillingErrorCode {

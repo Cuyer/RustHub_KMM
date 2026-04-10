@@ -17,15 +17,23 @@ composeCompiler {
 
 android {
     namespace = "pl.cuyer.rusthub.android"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = 0
+        }
+    }
 
     val testNativeAdUnitId = "ca-app-pub-3940256099942544/2247696110"
     val debugAdMobTestDeviceIds = providers.environmentVariable("ADMOB_TEST_DEVICE_IDS").orNull ?: ""
 
     defaultConfig {
         applicationId = "pl.cuyer.rusthub.android"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
+        minSdk {
+            version = release(libs.versions.android.minSdk.get().toInt())
+        }
+        targetSdk {
+            version = release(libs.versions.android.targetSdk.get().toInt())
+        }
         versionCode = 153
         versionName = project.property("VERSION_NAME") as String
         buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
@@ -51,7 +59,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        isCoreLibraryDesugaringEnabled = true
     }
 
     bundle {
@@ -205,7 +212,6 @@ dependencies {
     implementation(libs.play.services.ads)
     implementation(libs.play.services.oss.licenses)
     implementation(libs.sqlcipher.android)
-    coreLibraryDesugaring(libs.desugar.jdk.libs.v215)
     debugImplementation(libs.compose.ui.tooling)
 }
 
