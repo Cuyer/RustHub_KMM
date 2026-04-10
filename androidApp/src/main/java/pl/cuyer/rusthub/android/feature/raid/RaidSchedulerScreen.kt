@@ -211,6 +211,7 @@ fun RaidSchedulerScreen(
                         items(8) {
                             RaidItemShimmer(
                                 modifier = Modifier
+                                    .animateItem()
                                     .fillMaxWidth()
                             )
                         }
@@ -285,6 +286,8 @@ fun RaidSchedulerScreen(
                     ) {
                         itemsIndexed(raids, key = { _, raid -> raid.id }) { _, raid ->
                             RaidItem(
+                                modifier = Modifier
+                                    .animateItem(),
                                 raid = raid,
                                 users = state.value.users,
                                 selected = raid.id in selectedIds,

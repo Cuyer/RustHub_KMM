@@ -1,13 +1,13 @@
 package pl.cuyer.rusthub.presentation.di
 
 import androidx.credentials.CredentialManager
+import com.google.firebase.analytics.FirebaseAnalytics
 import dev.icerock.moko.permissions.PermissionsController
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
-import pl.cuyer.rusthub.BuildConfig
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
 import pl.cuyer.rusthub.data.network.HttpClientFactory
 import pl.cuyer.rusthub.database.RustHubDatabase
@@ -42,6 +42,7 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
 import pl.cuyer.rusthub.util.AdsConsentManager
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
 import pl.cuyer.rusthub.domain.usecase.ads.GetNativeAdUseCase
@@ -60,293 +61,315 @@ import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import org.koin.android.ext.koin.androidApplication
 import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.RemoteConfig
+import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
 
-actual fun platformModule(passphrase: String): Module = module {
-    single<RustHubDatabase>(createdAtStart = true) {
-        if (BuildConfig.USE_ENCRYPTED_DB) {
-            DatabaseDriverFactory(androidContext(), passphrase).create()
-        } else {
-            DatabaseDriverFactory(androidContext()).create()
+actual fun platformModule(passphrase: String): Module {
+    val environmentConfig = AndroidEnvironmentConfigHolder.requireConfig()
+
+    return module {
+        single<RustHubDatabase>(createdAtStart = true) {
+            if (environmentConfig.useEncryptedDb) {
+                DatabaseDriverFactory(androidContext(), passphrase).create()
+            } else {
+                DatabaseDriverFactory(androidContext()).create()
+            }
         }
-    }
-    single { AppCheckTokenProvider(get(), get()) }
-    single { HttpClientFactory(get(), get(), get(), get(), get()).create() }
-    single { ClipboardHandler(get()) }
-    single { ShareHandler(get<ActivityProvider>()) }
-    single { AdsConsentManager.getInstance(get()) }
-    single<NativeAdRepository> { NativeAdRepositoryImpl(get()) }
-    factory { GetNativeAdUseCase(get()) }
-    factory { ClearNativeAdsUseCase(get()) }
-    factory { ClearAllNativeAdsUseCase(get()) }
-    viewModel { NativeAdViewModel(get(), get()) }
-    single { SyncScheduler(get()) }
-    single { SubscriptionSyncScheduler(get()) }
-    single { MessagingTokenScheduler(get()) }
-    single { MonumentsScheduler(get()) }
-    single { PurchaseSyncScheduler(get()) }
-    single { UserSyncScheduler(get()) }
-    single { AlarmScheduler(get()) }
-    single { BillingRepositoryImpl(androidContext()) } bind BillingRepository::class
-    single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
-    single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
-    single { InAppUpdateManager(get(), get(), get()) }
-    single { ReviewRequester(get()) }
-    single { StoreNavigator(get()) }
-    single { UrlOpener(get()) }
-    single { EmailSender(get()) }
-    single { SystemDarkThemeObserver(androidContext()) }
-    single { ConnectivityObserver(androidContext()) }
-    single { CredentialManager.create(androidContext()) }
-    single { GoogleAuthClient(get(), get()) }
-    single { RemoteConfig() }
-    single { StringProvider(androidContext()) }
-    single { PermissionsController(androidContext()) }
-    viewModel {
-        StartupViewModel(
-            snackbarController = get(),
-            getUserUseCase = get(),
-            checkEmailConfirmedUseCase = get(),
-            setEmailConfirmedUseCase = get(),
-            setSubscribedUseCase = get(),
-            stringProvider = get(),
-            getUserPreferencesUseCase = get(),
-            monumentsScheduler = get(),
-            monumentDataSource = get(),
-            monumentSyncDataSource = get(),
-            purchaseSyncDataSource = get(),
-            purchaseSyncScheduler = get()
-        )
-    }
-    viewModel {
-        OnboardingViewModel(
-            authAnonymouslyUseCase = get(),
-            checkUserExistsUseCase = get(),
-            loginWithGoogleUseCase = get(),
-            getGoogleClientIdUseCase = get(),
-            googleAuthClient = get(),
-            snackbarController = get(),
-            emailValidator = get(),
-            stringProvider = get(),
-            remoteConfig = get()
-        )
-    }
-    viewModel { (email: String, exists: Boolean, provider: AuthProvider?) ->
-        CredentialsViewModel(
-            email = email,
-            userExists = exists,
-            provider = provider,
-            loginUserUseCase = get(),
-            registerUserUseCase = get(),
-            checkEmailConfirmedUseCase = get(),
-            getUserUseCase = get(),
-            snackbarController = get(),
-            passwordValidator = get(),
-            usernameValidator = get(),
-            loginWithGoogleUseCase = get(),
-            getGoogleClientIdUseCase = get(),
-            googleAuthClient = get(),
-            remoteConfig = get(),
-            stringProvider = get()
-        )
-    }
-    viewModel {
-        ServerViewModel(
-            clipboardHandler = get(),
-            snackbarController = get(),
-            getPagedServersUseCase = get(),
-            getFiltersUseCase = get(),
-            getFiltersOptions = get(),
-            saveFiltersUseCase = get(),
-            clearFiltersUseCase = get(),
-            saveSearchQueryUseCase = get(),
-            getSearchQueriesUseCase = get(),
-            deleteSearchQueriesUseCase = get(),
-            ensureDefaultFiltersUseCase = get(),
-            stringProvider = get(),
-            connectivityObserver = get(),
-            getUserUseCase = get(),
-            adsConsentManager = get()
-        )
-    }
-    viewModel {
-        ItemViewModel(
-            getPagedItemsUseCase = get(),
-            snackbarController = get(),
-            stringProvider = get(),
-            saveSearchQueryUseCase = get(),
-            getSearchQueriesUseCase = get(),
-            deleteSearchQueriesUseCase = get(),
-            getUserUseCase = get(),
-            adsConsentManager = get(),
-            connectivityObserver = get(),
-        )
-    }
-    viewModel {
-        MonumentViewModel(
-            getPagedMonumentsUseCase = get(),
-            monumentSyncDataSource = get(),
-            monumentsScheduler = get(),
-            snackbarController = get(),
-            stringProvider = get(),
-            saveSearchQueryUseCase = get(),
-            getSearchQueriesUseCase = get(),
-            deleteSearchQueriesUseCase = get(),
-            getUserUseCase = get(),
-            adsConsentManager = get(),
-        )
-    }
-    viewModel { (id: Long, name: String?) ->
-        ItemDetailsViewModel(
-            getItemDetailsUseCase = get(),
-            id = id,
-            name = name,
-        )
-    }
-    viewModel { (slug: String) ->
-        MonumentDetailsViewModel(
-            getMonumentDetailsUseCase = get(),
-            slug = slug,
-        )
-    }
-    viewModel {
-        SettingsViewModel(
-            logoutUserUseCase = get(),
-            getUserUseCase = get(),
-            getUserPreferencesUseCase = get(),
-            setThemeConfigUseCase = get(),
-            setDynamicColorPreferenceUseCase = get(),
-            setUseSystemColorsPreferenceUseCase = get(),
-            permissionsController = get(),
-            googleAuthClient = get(),
-            snackbarController = get(),
-            stringProvider = get(),
-            systemDarkThemeObserver = get(),
-            monumentsScheduler = get(),
-            monumentSyncDataSource = get(),
-            userEventController = get(),
-            getActiveSubscriptionUseCase = get(),
-            setSubscribedUseCase = get(),
-            remoteConfig = get(),
-            connectivityObserver = get(),
-            adsConsentManager = get(),
-        )
-    }
-    viewModel {
-        RaidSchedulerViewModel(
-            getRaidsUseCase = get(),
-            observeRaidsUseCase = get(),
-            deleteRaidUseCase = get(),
-            snackbarController = get(),
-            stringProvider = get(),
-            createRaidUseCase = get(),
-            searchSteamUserUseCase = get(),
-            alarmScheduler = get(),
-            connectivityObserver = get()
-        )
-    }
-    viewModel { (raid: Raid?) ->
-        RaidFormViewModel(
-            raid = raid,
-            createRaidUseCase = get(),
-            updateRaidUseCase = get(),
-            searchSteamUserUseCase = get(),
-            alarmScheduler = get(),
-            permissionsController = get(),
-            snackbarController = get(),
-            stringProvider = get(),
-        )
-    }
-    viewModel {
-        DeleteAccountViewModel(
-            deleteAccountUseCase = get(),
-            snackbarController = get(),
-            passwordValidator = get(),
-            getUserUseCase = get(),
-            getActiveSubscriptionUseCase = get(),
-            stringProvider = get(),
-            userEventController = get()
-        )
-    }
-    viewModel {
-        ChangePasswordViewModel(
-            changePasswordUseCase = get(),
-            snackbarController = get(),
-            passwordValidator = get(),
-            stringProvider = get(),
-        )
-    }
-    viewModel { (email: String) ->
-        ResetPasswordViewModel(
-            email = email,
-            requestPasswordResetUseCase = get(),
-            snackbarController = get(),
-            emailValidator = get(),
-            stringProvider = get()
-        )
-    }
-    viewModel {
-        UpgradeViewModel(
-            upgradeAccountUseCase = get(),
-            upgradeWithGoogleUseCase = get(),
-            getGoogleClientIdUseCase = get(),
-            googleAuthClient = get(),
-            snackbarController = get(),
-            usernameValidator = get(),
-            passwordValidator = get(),
-            emailValidator = get(),
-            stringProvider = get(),
-            remoteConfig = get()
-        )
-    }
-    viewModel {
-        ConfirmEmailViewModel(
-            checkEmailConfirmedUseCase = get(),
-            getUserUseCase = get(),
-            resendConfirmationUseCase = get(),
-            snackbarController = get(),
-            setEmailConfirmedUseCase = get(),
-            stringProvider = get()
-        )
-    }
-    viewModel { (serverId: Long, serverName: String?) ->
-        ServerDetailsViewModel(
-            getServerDetailsUseCase = get(),
-            toggleFavouriteUseCase = get(),
-            toggleSubscriptionUseCase = get(),
-            getUserUseCase = get(),
-            resendConfirmationUseCase = get(),
-            permissionsController = get(),
-            stringProvider = get(),
-            serverName = serverName,
-            serverId = serverId,
-            clipboardHandler = get(),
-            snackbarController = get(),
-            shareHandler = get(),
-            reviewRequester = get(),
-            connectivityObserver = get(),
-            adsConsentManager = get()
-        )
-    }
-    viewModel { (plan: SubscriptionPlan?) ->
-        SubscriptionViewModel(
-            billingRepository = get(),
-            confirmPurchaseUseCase = get(),
-            refreshUserUseCase = get(),
-            getUserUseCase = get(),
-            snackbarController = get(),
-            stringProvider = get(),
-            getActiveSubscriptionUseCase = get(),
-            connectivityObserver = get(),
-            initialPlan = plan
-        )
+        single { AppCheckTokenProvider(get(), get()) }
+        single { HttpClientFactory(get(), get(), get(), get(), get()).create() }
+        single { ClipboardHandler(get()) }
+        single { ShareHandler(get<ActivityProvider>()) }
+        single { FirebaseAnalytics.getInstance(androidContext()) }
+        single { MonetizationAnalytics() }
+        single { AdsConsentManager.getInstance(get()) }
+        single { AdsSessionCoordinator() }
+        single<NativeAdRepository> { NativeAdRepositoryImpl(get(), get()) }
+        factory { GetNativeAdUseCase(get()) }
+        factory { ClearNativeAdsUseCase(get()) }
+        factory { ClearAllNativeAdsUseCase(get()) }
+        viewModel { NativeAdViewModel(get(), get()) }
+        single { SyncScheduler(get()) }
+        single { SubscriptionSyncScheduler(get()) }
+        single { MessagingTokenScheduler(get()) }
+        single { MonumentsScheduler(get()) }
+        single { PurchaseSyncScheduler(get()) }
+        single { UserSyncScheduler(get()) }
+        single { AlarmScheduler(get()) }
+        single { BillingRepositoryImpl(androidContext()) } bind BillingRepository::class
+        single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
+        single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
+        single { InAppUpdateManager(get(), get(), get()) }
+        single { ReviewRequester(get()) }
+        single { StoreNavigator(get()) }
+        single { UrlOpener(get()) }
+        single { EmailSender(get()) }
+        single { SystemDarkThemeObserver(androidContext()) }
+        single { ConnectivityObserver(androidContext()) }
+        single { CredentialManager.create(androidContext()) }
+        single { GoogleAuthClient(get(), get()) }
+        single { RemoteConfig() }
+        single { StringProvider(androidContext()) }
+        single { PermissionsController(androidContext()) }
+        viewModel {
+            StartupViewModel(
+                snackbarController = get(),
+                getUserUseCase = get(),
+                checkEmailConfirmedUseCase = get(),
+                setEmailConfirmedUseCase = get(),
+                setSubscribedUseCase = get(),
+                stringProvider = get(),
+                getUserPreferencesUseCase = get(),
+                monumentsScheduler = get(),
+                monumentDataSource = get(),
+                monumentSyncDataSource = get(),
+                purchaseSyncDataSource = get(),
+                purchaseSyncScheduler = get(),
+                getActiveSubscriptionUseCase = get(),
+                adsEntitlementCoordinator = get(),
+            )
+        }
+        viewModel {
+            OnboardingViewModel(
+                authAnonymouslyUseCase = get(),
+                checkUserExistsUseCase = get(),
+                loginWithGoogleUseCase = get(),
+                getGoogleClientIdUseCase = get(),
+                googleAuthClient = get(),
+                snackbarController = get(),
+                emailValidator = get(),
+                stringProvider = get(),
+                remoteConfig = get()
+            )
+        }
+        viewModel { (email: String, exists: Boolean, provider: AuthProvider?) ->
+            CredentialsViewModel(
+                email = email,
+                userExists = exists,
+                provider = provider,
+                loginUserUseCase = get(),
+                registerUserUseCase = get(),
+                checkEmailConfirmedUseCase = get(),
+                getUserUseCase = get(),
+                snackbarController = get(),
+                passwordValidator = get(),
+                usernameValidator = get(),
+                loginWithGoogleUseCase = get(),
+                getGoogleClientIdUseCase = get(),
+                googleAuthClient = get(),
+                remoteConfig = get(),
+                stringProvider = get()
+            )
+        }
+        viewModel {
+            ServerViewModel(
+                clipboardHandler = get(),
+                snackbarController = get(),
+                getPagedServersUseCase = get(),
+                serverQuerySyncCoordinator = get(),
+                getFiltersUseCase = get(),
+                getFiltersOptions = get(),
+                saveFiltersUseCase = get(),
+                clearFiltersUseCase = get(),
+                saveSearchQueryUseCase = get(),
+                getSearchQueriesUseCase = get(),
+                deleteSearchQueriesUseCase = get(),
+                ensureDefaultFiltersUseCase = get(),
+                stringProvider = get(),
+                connectivityObserver = get(),
+                getUserUseCase = get(),
+                remoteConfig = get(),
+                adsSessionCoordinator = get(),
+                adsEntitlementCoordinator = get(),
+            )
+        }
+        viewModel {
+            ItemViewModel(
+                getPagedItemsUseCase = get(),
+                itemCatalogSyncCoordinator = get(),
+                snackbarController = get(),
+                stringProvider = get(),
+                saveSearchQueryUseCase = get(),
+                getSearchQueriesUseCase = get(),
+                deleteSearchQueriesUseCase = get(),
+                getUserUseCase = get(),
+                remoteConfig = get(),
+                adsSessionCoordinator = get(),
+                adsEntitlementCoordinator = get(),
+                connectivityObserver = get(),
+            )
+        }
+        viewModel {
+            MonumentViewModel(
+                getPagedMonumentsUseCase = get(),
+                monumentSyncDataSource = get(),
+                monumentsScheduler = get(),
+                snackbarController = get(),
+                stringProvider = get(),
+                saveSearchQueryUseCase = get(),
+                getSearchQueriesUseCase = get(),
+                deleteSearchQueriesUseCase = get(),
+                getUserUseCase = get(),
+                remoteConfig = get(),
+                adsSessionCoordinator = get(),
+                adsEntitlementCoordinator = get(),
+            )
+        }
+        viewModel { (id: Long, name: String?) ->
+            ItemDetailsViewModel(
+                getItemDetailsUseCase = get(),
+                stringProvider = get(),
+                id = id,
+                name = name,
+            )
+        }
+        viewModel { (slug: String) ->
+            MonumentDetailsViewModel(
+                getMonumentDetailsUseCase = get(),
+                stringProvider = get(),
+                slug = slug,
+            )
+        }
+        viewModel {
+            SettingsViewModel(
+                logoutUserUseCase = get(),
+                getUserUseCase = get(),
+                getUserPreferencesUseCase = get(),
+                setThemeConfigUseCase = get(),
+                setDynamicColorPreferenceUseCase = get(),
+                setUseSystemColorsPreferenceUseCase = get(),
+                permissionsController = get(),
+                googleAuthClient = get(),
+                snackbarController = get(),
+                stringProvider = get(),
+                systemDarkThemeObserver = get(),
+                monumentsScheduler = get(),
+                monumentSyncDataSource = get(),
+                userEventController = get(),
+                getActiveSubscriptionUseCase = get(),
+                setSubscribedUseCase = get(),
+                remoteConfig = get(),
+                connectivityObserver = get(),
+                adsSessionCoordinator = get(),
+                adsEntitlementCoordinator = get(),
+            )
+        }
+        viewModel {
+            RaidSchedulerViewModel(
+                getRaidsUseCase = get(),
+                observeRaidsUseCase = get(),
+                deleteRaidUseCase = get(),
+                snackbarController = get(),
+                stringProvider = get(),
+                createRaidUseCase = get(),
+                searchSteamUserUseCase = get(),
+                alarmScheduler = get(),
+                connectivityObserver = get()
+            )
+        }
+        viewModel { (raid: Raid?) ->
+            RaidFormViewModel(
+                raid = raid,
+                createRaidUseCase = get(),
+                updateRaidUseCase = get(),
+                searchSteamUserUseCase = get(),
+                alarmScheduler = get(),
+                permissionsController = get(),
+                snackbarController = get(),
+                stringProvider = get(),
+            )
+        }
+        viewModel {
+            DeleteAccountViewModel(
+                deleteAccountUseCase = get(),
+                snackbarController = get(),
+                passwordValidator = get(),
+                getUserUseCase = get(),
+                getActiveSubscriptionUseCase = get(),
+                stringProvider = get(),
+                userEventController = get()
+            )
+        }
+        viewModel {
+            ChangePasswordViewModel(
+                changePasswordUseCase = get(),
+                snackbarController = get(),
+                passwordValidator = get(),
+                stringProvider = get(),
+            )
+        }
+        viewModel { (email: String) ->
+            ResetPasswordViewModel(
+                email = email,
+                requestPasswordResetUseCase = get(),
+                snackbarController = get(),
+                emailValidator = get(),
+                stringProvider = get()
+            )
+        }
+        viewModel {
+            UpgradeViewModel(
+                upgradeAccountUseCase = get(),
+                upgradeWithGoogleUseCase = get(),
+                getGoogleClientIdUseCase = get(),
+                googleAuthClient = get(),
+                snackbarController = get(),
+                usernameValidator = get(),
+                passwordValidator = get(),
+                emailValidator = get(),
+                stringProvider = get(),
+                remoteConfig = get()
+            )
+        }
+        viewModel {
+            ConfirmEmailViewModel(
+                checkEmailConfirmedUseCase = get(),
+                getUserUseCase = get(),
+                resendConfirmationUseCase = get(),
+                snackbarController = get(),
+                setEmailConfirmedUseCase = get(),
+                stringProvider = get()
+            )
+        }
+        viewModel { (serverId: Long, serverName: String?) ->
+            ServerDetailsViewModel(
+                getServerDetailsUseCase = get(),
+                toggleFavouriteUseCase = get(),
+                toggleSubscriptionUseCase = get(),
+                getUserUseCase = get(),
+                resendConfirmationUseCase = get(),
+                permissionsController = get(),
+                stringProvider = get(),
+                serverName = serverName,
+                serverId = serverId,
+                clipboardHandler = get(),
+                snackbarController = get(),
+                shareHandler = get(),
+                reviewRequester = get(),
+                connectivityObserver = get(),
+            )
+        }
+        viewModel { (plan: SubscriptionPlan?, source: String) ->
+            SubscriptionViewModel(
+                billingRepository = get(),
+                confirmPurchaseUseCase = get(),
+                refreshUserUseCase = get(),
+                getUserUseCase = get(),
+                snackbarController = get(),
+                stringProvider = get(),
+                getActiveSubscriptionUseCase = get(),
+                connectivityObserver = get(),
+                monetizationAnalytics = get(),
+                adsEntitlementCoordinator = get(),
+                initialPlan = plan,
+                source = source
+            )
+        }
     }
 }

@@ -12,6 +12,8 @@ sealed interface ItemAction {
     @Immutable
     data class OnCategoryChange(val category: ItemCategory?) : ItemAction
     @Immutable
+    data object OnRefresh : ItemAction
+    @Immutable
     data class OnError(val exception: Throwable) : ItemAction
     @Immutable
     data object OnClearSearchQuery : ItemAction

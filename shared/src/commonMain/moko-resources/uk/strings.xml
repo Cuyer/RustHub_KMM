@@ -21,7 +21,7 @@
     <string name="play_store_sign_in_required">Потрібен обліковий запис Google Play Store. Будь ласка, увійдіть.</string>
     <string name="wipe">Витирати</string>
     <string name="days">дні</string>
-    <string name="three_max">Макс 3</string>
+    <string name="three_max">Макс 2</string>
     <string name="four_hours_ago">4 години тому</string>
     <string name="six_eight_days">6,8 днів</string>
     <string name="minutes_ago">%s хвилини тому</string>

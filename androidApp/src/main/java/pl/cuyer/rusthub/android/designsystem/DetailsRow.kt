@@ -10,14 +10,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.domain.model.Theme
+import pl.cuyer.rusthub.presentation.model.DetailUi
 
 @Composable
 fun DetailsRow(
-    details: () -> Map<String, String>,
+    details: ImmutableList<DetailUi>,
     maxItemsInColumn: Int = 3,
     maxLines: Int = 2
 ) {
@@ -29,19 +32,20 @@ fun DetailsRow(
         maxLines = maxLines,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        details().forEach {
-            Row {
-                Text(
-                    style = MaterialTheme.typography.bodyLarge,
-                    text = it.key + ": "
-                )
-                Text(
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.primary
-                    ),
-                    text = it.value
-                )
-
+        details.forEach { detail ->
+            key(detail.title) {
+                Row {
+                    Text(
+                        style = MaterialTheme.typography.bodyLarge,
+                        text = detail.title + ": "
+                    )
+                    Text(
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.primary
+                        ),
+                        text = detail.value
+                    )
+                }
             }
         }
     }
@@ -56,16 +60,14 @@ private fun DetailsRowPreview() {
             color = MaterialTheme.colorScheme.background
         ) {
             DetailsRow(
-                details = {
-                    mapOf(
-                        "Wipe" to "4hrs ago",
-                        "Rating" to "72%",
-                        "Cycle" to "6.8 days",
-                        "Players" to "132/150",
-                        "Map" to "Custom",
-                        "Modded" to "Yes"
-                    )
-                }
+                details = persistentListOf(
+                    DetailUi("Wipe", "4hrs ago"),
+                    DetailUi("Rating", "72%"),
+                    DetailUi("Cycle", "6.8 days"),
+                    DetailUi("Players", "132/150"),
+                    DetailUi("Map", "Custom"),
+                    DetailUi("Modded", "Yes")
+                )
             )
         }
     }

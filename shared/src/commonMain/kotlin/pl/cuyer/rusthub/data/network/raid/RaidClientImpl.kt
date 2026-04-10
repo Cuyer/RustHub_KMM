@@ -31,7 +31,7 @@ class RaidClientImpl(
             when (result) {
                 is Result.Success -> {
                     val raids = result.data.map { it.toDomain() }
-                    raids.forEach { raidDataSource.upsertRaid(it) }
+                    raidDataSource.upsertRaids(raids)
                     Result.Success(raids)
                 }
                 is Result.Error -> result
@@ -76,4 +76,3 @@ class RaidClientImpl(
         }
     }
 }
-

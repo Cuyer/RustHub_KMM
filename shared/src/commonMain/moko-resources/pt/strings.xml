@@ -21,7 +21,7 @@
     <string name="play_store_sign_in_required">É necessária uma conta no Google Play Store. Faça login.</string>
     <string name="wipe">Limpar</string>
     <string name="days">dias</string>
-    <string name="three_max">Máx 3</string>
+    <string name="three_max">Máx 2</string>
     <string name="four_hours_ago">4 horas atrás</string>
     <string name="six_eight_days">6,8 dias</string>
     <string name="minutes_ago">%s minutos atrás</string>

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import kotlin.time.Instant
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 
-import pl.cuyer.rusthub.domain.model.SubscriptionState
 import kotlin.time.ExperimentalTime
 
 
@@ -15,3 +14,14 @@ data class ActiveSubscription(
     val expiration: Instant?,
     val state: SubscriptionState
 )
+
+fun ActiveSubscription?.grantsAdFreeAccess(): Boolean {
+    return when (this?.state) {
+        SubscriptionState.ACTIVE,
+        SubscriptionState.IN_GRACE_PERIOD,
+        SubscriptionState.PAUSED,
+        SubscriptionState.CANCELED -> true
+        else -> false
+    }
+}
+

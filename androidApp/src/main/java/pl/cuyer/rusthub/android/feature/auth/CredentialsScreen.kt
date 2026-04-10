@@ -75,6 +75,7 @@ import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsAction
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsState
+import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 
 @OptIn(
@@ -84,6 +85,7 @@ import pl.cuyer.rusthub.presentation.navigation.UiEvent
 @Composable
 fun CredentialsScreen(
     onNavigate: (NavKey) -> Unit,
+    onResetTo: (NavKey) -> Unit,
     uiEvent: Flow<UiEvent>,
     state: State<CredentialsState>,
     onAction: (CredentialsAction) -> Unit,
@@ -98,7 +100,13 @@ fun CredentialsScreen(
 
     ObserveAsEvents(uiEvent) { event ->
         when (event) {
-            is UiEvent.Navigate -> onNavigate(event.destination)
+            is UiEvent.Navigate -> {
+                if (event.destination == ServerList) {
+                    onResetTo(event.destination)
+                } else {
+                    onNavigate(event.destination)
+                }
+            }
             is UiEvent.NavigateUp -> onNavigateUp()
             else -> Unit
         }

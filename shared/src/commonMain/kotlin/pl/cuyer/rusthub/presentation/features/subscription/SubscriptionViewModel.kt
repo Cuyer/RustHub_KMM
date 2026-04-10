@@ -23,8 +23,8 @@ import kotlinx.coroutines.ensureActive
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.BillingProduct
-import pl.cuyer.rusthub.domain.model.BillingErrorCode
 import pl.cuyer.rusthub.domain.model.toMessage
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
@@ -37,6 +37,8 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.MonetizationAnalytics
+import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
 
@@ -63,7 +65,10 @@ class SubscriptionViewModel(
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val connectivityObserver: ConnectivityObserver,
-    private val initialPlan: SubscriptionPlan? = null
+    private val monetizationAnalytics: MonetizationAnalytics,
+    private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
+    private val initialPlan: SubscriptionPlan? = null,
+    private val source: String = "unknown",
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -82,6 +87,8 @@ class SubscriptionViewModel(
     private var connectivityJob: Job? = null
 
     init {
+        monetizationAnalytics.logSubscriptionScreenView(source)
+        refreshSubscription(showLoading = false)
         loadProducts()
         observePurchases()
         observeErrors()
@@ -193,6 +200,7 @@ class SubscriptionViewModel(
             }
             val id = plan.basePlanId ?: plan.productId
             val obfuscated = getUserUseCase().first()?.obfuscatedId
+            monetizationAnalytics.logSubscriptionPurchaseStarted(plan, source)
             billingRepository.launchBillingFlow(activity, id, obfuscated)
         }
     }
@@ -211,27 +219,50 @@ class SubscriptionViewModel(
                 .collectLatest { result ->
                     ensureActive()
                     when (result) {
-                        is Result.Success -> refreshUser()
+                        is Result.Success -> {
+                            adsEntitlementCoordinator.markResolved(isSubscribed = true)
+                            plan?.let { monetizationAnalytics.logSubscriptionPurchaseCompleted(it, source) }
+                            refreshUser()
+                        }
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
                     }
                 }
         }
     }
 
-    private fun refreshSubscription() {
+    private fun refreshSubscription(showLoading: Boolean = true) {
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
             getActiveSubscriptionUseCase()
-                .onStart { _state.update { it.copy(isLoading = true, hasError = false) } }
-                .onCompletion { _state.update { it.copy(isLoading = false) } }
+                .onStart {
+                    if (showLoading) {
+                        _state.update { it.copy(isLoading = true, hasError = false) }
+                    } else {
+                        _state.update { it.copy(hasError = false) }
+                    }
+                }
+                .onCompletion {
+                    if (showLoading) {
+                        _state.update { it.copy(isLoading = false) }
+                    }
+                }
                 .collectLatest { result ->
                     ensureActive()
                     when (result) {
-                        is Result.Success -> _state.update {
-                            it.copy(currentPlan = result.data?.plan, hasError = false)
+                        is Result.Success -> {
+                            adsEntitlementCoordinator.markResolved(
+                                isSubscribed = result.data.grantsAdFreeAccess()
+                            )
+                            _state.update {
+                                it.copy(currentPlan = result.data?.plan, hasError = false)
+                            }
                         }
-                        is Result.Error -> _state.update {
-                            it.copy(currentPlan = null, hasError = true)
+
+                        is Result.Error -> {
+                            adsEntitlementCoordinator.markUnknown()
+                            _state.update {
+                                it.copy(currentPlan = null, hasError = true)
+                            }
                         }
                     }
                 }

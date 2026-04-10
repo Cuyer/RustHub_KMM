@@ -1,27 +1,28 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
-import org.gradle.kotlin.dsl.implementation
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.kotlinCocoapods)
-    alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.sqlDelightGradlePlugin)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.mokoMultiplatformResources)
     alias(libs.plugins.buildKonfig)
-    alias(libs.plugins.protobuf)
 }
 
 kotlin {
-    androidTarget {
-        compilations.all {
-            compileTaskProvider.configure {
-                compilerOptions {
-                    jvmTarget.set(JvmTarget.JVM_17)
-                }
+    jvmToolchain(17)
+
+    android {
+        namespace = "pl.cuyer.rusthub"
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = 0
             }
+        }
+        minSdk {
+            version = release(libs.versions.android.minSdk.get().toInt())
         }
     }
 
@@ -29,7 +30,6 @@ kotlin {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
 
@@ -61,6 +61,7 @@ kotlin {
             implementation(libs.androidx.work.runtime)
             implementation(libs.ktor.client.okhttp)
             implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.analytics)
             implementation(libs.firebase.messaging)
             implementation(libs.firebase.crashlytics)
             implementation(libs.firebase.appcheck.playintegrity)
@@ -101,6 +102,7 @@ kotlin {
             implementation(libs.lifecycle.runtime)
             implementation(libs.paging)
             implementation(libs.sqldelight.extensions.paging3)
+            implementation(libs.immutable.list)
             api(libs.moko.resources)
             implementation(libs.moko.permissions)
             implementation(libs.moko.permissions.notifications)
@@ -113,69 +115,6 @@ kotlin {
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.ktor.client.darwin)
         }
-    }
-}
-
-android {
-    namespace = "pl.cuyer.rusthub"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
-    defaultConfig {
-        minSdk = libs.versions.android.minSdk.get().toInt()
-    }
-    flavorDimensions += "mode"
-    signingConfigs {
-        create("development") {
-            storeFile = rootProject.file("androidApp/keystore-dev.jks")
-            storePassword = System.getenv("DEV_STORE_PASSWORD")
-            keyAlias = System.getenv("DEV_SIGNING_KEY_ALIAS")
-            keyPassword = System.getenv("DEV_SIGNING_KEY_PASSWORD")
-        }
-        create("production") {
-            storeFile = rootProject.file("androidApp/keystore-prod.jks")
-            storePassword = System.getenv("PROD_STORE_PASSWORD")
-            keyAlias = System.getenv("PROD_SIGNING_KEY_ALIAS")
-            keyPassword = System.getenv("PROD_SIGNING_KEY_PASSWORD")
-        }
-    }
-
-    productFlavors {
-        create("production") {
-            dimension = "mode"
-            buildConfigField("String", "BASE_URL", "\"https://api.rusthub.me/\"")
-            buildConfigField("String", "PRIVACY_POLICY_URL", "\"https://rusthub.me/privacy\"")
-            buildConfigField("String", "TERMS_URL", "\"https://rusthub.me/terms\"")
-            buildConfigField("Boolean", "USE_ENCRYPTED_DB", "true")
-            signingConfig = signingConfigs.getByName("production")
-        }
-        create("development") {
-            dimension = "mode"
-            buildConfigField("String", "BASE_URL", "\"https://api.dev.rusthub.me/\"")
-            buildConfigField("String", "PRIVACY_POLICY_URL", "\"http://localhost:5173/privacy\"")
-            buildConfigField("String", "TERMS_URL", "\"http://localhost:5173/terms\"")
-            buildConfigField("Boolean", "USE_ENCRYPTED_DB", "false")
-            signingConfig = signingConfigs.getByName("development")
-        }
-    }
-
-    buildFeatures {
-        buildConfig = true
-    }
-
-
-    
-    buildTypes {
-        release {
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.pro")
-            isJniDebuggable = false
-        }
-
-        getByName("debug") {
-            signingConfig = signingConfigs.getByName("development")
-        }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
@@ -199,11 +138,5 @@ sqldelight {
             packageName.set("pl.cuyer.rusthub.database")
         }
         linkSqlite.set(true)
-    }
-}
-
-protobuf {
-    protoc {
-        artifact = libs.protobuf.protoc.get().toString()
     }
 }

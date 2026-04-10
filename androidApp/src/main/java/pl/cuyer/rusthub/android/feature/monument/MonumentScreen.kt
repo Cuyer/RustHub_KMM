@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -38,6 +40,7 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,28 +58,32 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.android.ads.NativeAdCard
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
 import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.HandlePagingItems
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentAction
 import pl.cuyer.rusthub.presentation.features.monument.MonumentState
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.util.StringProvider
 
 @OptIn(
@@ -90,30 +97,41 @@ fun MonumentScreen(
     uiEvent: Flow<UiEvent>,
     onNavigate: (NavKey) -> Unit,
     showAds: Boolean,
+    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
 ) {
+    val uiState = state.value
     val textFieldState = rememberTextFieldState("")
+    val searchQueryUi = remember(uiState.searchQueries) { uiState.searchQueries.toImmutableList() }
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val adId = BuildConfig.MONUMENTS_ADMOB_NATIVE_AD_ID
     val isAtTop by remember {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex == 0 &&
                     lazyListState.firstVisibleItemScrollOffset == 0
         }
     }
-    val hasAd by remember {
-        derivedStateOf { adState.value.ads.containsKey(adId) }
-    }
-    val shouldLoadAd by remember {
+    val adSlotState = adState.value.ads[AdPlacement.MONUMENT_LIST]
+    val shouldRenderInlineAd by remember(
+        showAds,
+        adInsertAfter,
+        pagedList.itemCount,
+        pagedList.loadState.refresh,
+        adSlotState,
+    ) {
         derivedStateOf {
             showAds &&
-                    !hasAd &&
-                    pagedList.loadState.refresh is LoadState.NotLoading &&
-                    pagedList.itemCount > 0
+                pagedList.loadState.refresh is LoadState.NotLoading &&
+                inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
+                adSlotState?.hasFailed != true
+        }
+    }
+    val shouldLoadAd by remember(shouldRenderInlineAd, adSlotState) {
+        derivedStateOf {
+            shouldRenderInlineAd && adSlotState == null
         }
     }
 
@@ -131,9 +149,9 @@ fun MonumentScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd, hasAd) {
-        if (shouldLoadAd && !hasAd) {
-            onAdAction(AdAction.LoadAd(adId))
+    LaunchedEffect(shouldLoadAd) {
+        if (shouldLoadAd) {
+            onAdAction(AdAction.LoadAd(AdPlacement.MONUMENT_LIST))
         }
     }
 
@@ -141,216 +159,362 @@ fun MonumentScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
-            AnimatedVisibility(
+            MonumentScreenScrollToTopFab(
                 visible = !isAtTop,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessVeryLow
-                    )
-                ) + scaleIn(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessLow
-                    )
-                ),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = tween(durationMillis = 150)
-                ),
-            ) {
-                FloatingActionButton(
-                    onClick = {
-                        coroutineScope.launch {
-                            lazyListState.animateScrollToItem(0)
-                            scrollBehavior.scrollOffset = 1f
-                        }
+                onClick = {
+                    coroutineScope.launch {
+                        lazyListState.animateScrollToItem(0)
+                        scrollBehavior.scrollOffset = 1f
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowUpward,
-                        contentDescription = stringResource(SharedRes.strings.scroll_to_top),
-                        tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
-                    )
                 }
-            }
+            )
         },
         topBar = {
-            Column(
-                modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
-            ) {
-                RustSearchBarTopAppBar(
-                    textFieldState = textFieldState,
-                    onSearchTriggered = {
-                        onAction(MonumentAction.OnSearch(textFieldState.text.toString()))
-                    },
-                    onOpenFilters = {},
-                    searchQueryUi = { state.value.searchQueries },
-                    onDelete = {
-                        if (it.isBlank()) onAction(MonumentAction.DeleteSearchQueries)
-                        else onAction(MonumentAction.DeleteSearchQueryByQuery(it))
-                    },
-                    onClearSearchQuery = { onAction(MonumentAction.OnClearSearchQuery) },
-                    placeholderRes = SharedRes.strings.search_monuments,
-                    showFiltersIcon = false,
-                )
-                MonumentTypeChips(
-                    selected = state.value.selectedType,
-                    onSelectedChange = { onAction(MonumentAction.OnTypeChange(it)) },
-                    modifier = Modifier
-                        .padding(horizontal = spacing.xmedium)
-                )
-            }
+            MonumentScreenTopBar(
+                modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() },
+                textFieldState = textFieldState,
+                searchQueryUi = searchQueryUi,
+                selectedType = uiState.selectedType,
+                onSearchTriggered = {
+                    onAction(MonumentAction.OnSearch(textFieldState.text.toString()))
+                },
+                onDeleteSearchQuery = {
+                    if (it.isBlank()) onAction(MonumentAction.DeleteSearchQueries)
+                    else onAction(MonumentAction.DeleteSearchQueryByQuery(it))
+                },
+                onClearSearchQuery = { onAction(MonumentAction.OnClearSearchQuery) },
+                onTypeChange = { onAction(MonumentAction.OnTypeChange(it)) }
+            )
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
-        PullToRefreshBox(
-            isRefreshing = false,
+        MonumentScreenContent(
+            innerPadding = innerPadding,
+            pagedList = pagedList,
+            lazyListState = lazyListState,
+            pullToRefreshState = pullToRefreshState,
+            syncState = uiState.syncState,
+            showAds = showAds,
+            adInsertAfter = adInsertAfter,
+            adSlotState = adSlotState,
             onRefresh = {
                 onAction(MonumentAction.OnRefresh)
                 pagedList.refresh()
             },
-            state = pullToRefreshState,
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .fillMaxSize()
-        ) {
-            if (state.value.syncState == MonumentSyncState.PENDING) {
-                LazyColumn(
-                    contentPadding = PaddingValues(
-                        top = 0.dp,
-                        bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-                        start = 0.dp,
-                        end = 0.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    items(
-                        count = 8,
-                        key = { it },
-                        contentType = { "shimmer" }
-                    ) {
-                        MonumentListItemShimmer(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .animateItem()
-                                .padding(horizontal = spacing.xmedium)
-                        )
-                    }
+            onError = { onAction(MonumentAction.OnError(it)) },
+            onMonumentClick = { onAction(MonumentAction.OnMonumentClick(it)) }
+        )
+    }
+}
+
+@Composable
+private fun MonumentScreenTopBar(
+    textFieldState: TextFieldState,
+    searchQueryUi: ImmutableList<SearchQueryUi>,
+    selectedType: MonumentType?,
+    onSearchTriggered: () -> Unit,
+    onDeleteSearchQuery: (String) -> Unit,
+    onClearSearchQuery: () -> Unit,
+    onTypeChange: (MonumentType?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        RustSearchBarTopAppBar(
+            textFieldState = textFieldState,
+            onSearchTriggered = onSearchTriggered,
+            onOpenFilters = {},
+            searchQueryUi = { searchQueryUi },
+            onDelete = onDeleteSearchQuery,
+            onClearSearchQuery = onClearSearchQuery,
+            resourceId = SharedRes.strings.search_monuments.resourceId,
+            showFiltersIcon = false,
+        )
+        MonumentTypeChips(
+            selected = selectedType,
+            onSelectedChange = onTypeChange,
+            modifier = Modifier.padding(horizontal = spacing.xmedium)
+        )
+    }
+}
+
+@Composable
+private fun MonumentScreenScrollToTopFab(
+    visible: Boolean,
+    onClick: () -> Unit
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(
+            initialOffsetY = { it },
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessVeryLow
+            )
+        ) + scaleIn(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessLow
+            )
+        ),
+        exit = slideOutVertically(
+            targetOffsetY = { it },
+            animationSpec = tween(durationMillis = 150)
+        ),
+    ) {
+        FloatingActionButton(onClick = onClick) {
+            Icon(
+                imageVector = Icons.Default.ArrowUpward,
+                contentDescription = stringResource(SharedRes.strings.scroll_to_top),
+                tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
+            )
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun MonumentScreenContent(
+    innerPadding: PaddingValues,
+    pagedList: LazyPagingItems<Monument>,
+    lazyListState: LazyListState,
+    pullToRefreshState: PullToRefreshState,
+    syncState: MonumentSyncState,
+    showAds: Boolean,
+    adInsertAfter: Int,
+    adSlotState: NativeAdSlotState?,
+    onRefresh: () -> Unit,
+    onError: (Throwable) -> Unit,
+    onMonumentClick: (String) -> Unit
+) {
+    PullToRefreshBox(
+        isRefreshing = false,
+        onRefresh = onRefresh,
+        state = pullToRefreshState,
+        modifier = Modifier
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding)
+            .fillMaxSize()
+    ) {
+        if (syncState == MonumentSyncState.PENDING) {
+            MonumentPendingSyncContent()
+        } else {
+            val loadState = pagedList.loadState
+            when {
+                loadState.refresh is LoadState.Loading -> MonumentPendingSyncContent()
+                loadState.refresh is LoadState.Error -> {
+                    MonumentErrorContent()
+                    onError((loadState.refresh as LoadState.Error).error)
                 }
-            } else {
-                HandlePagingItems(
-                    items = { pagedList },
-                    onError = { error ->
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            item(key = "error", contentType = "error") {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(
-                                            text = "(×_×)",
-                                            style = MaterialTheme.typography.headlineLarge,
-                                            fontSize = 96.sp,
-                                        )
-                                        Text(
-                                            text = stringResource(SharedRes.strings.error_oops),
-                                            style = MaterialTheme.typography.bodyLarge
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        onAction(MonumentAction.OnError(error))
-                    },
-                    onEmpty = {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            item(key = "empty", contentType = "empty") {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(
-                                            text = "( •_•)?",
-                                            style = MaterialTheme.typography.headlineLarge,
-                                            fontSize = 96.sp,
-                                        )
-                                        Text(
-                                            text = stringResource(SharedRes.strings.no_monuments_available),
-                                            style = MaterialTheme.typography.bodyLarge
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+
+                pagedList.itemCount == 0 &&
+                        loadState.refresh is LoadState.NotLoading &&
+                        loadState.append.endOfPaginationReached -> {
+                    MonumentEmptyContent()
+                }
+
+                else -> {
+                    MonumentPagedListContent(
+                        pagedList = pagedList,
+                        lazyListState = lazyListState,
+                        showAds = showAds,
+                        adInsertAfter = adInsertAfter,
+                        adSlotState = adSlotState,
+                        onMonumentClick = onMonumentClick
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonumentPendingSyncContent() {
+    LazyColumn(
+        contentPadding = PaddingValues(
+            top = 0.dp,
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+            start = 0.dp,
+            end = 0.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        items(
+            count = 8,
+            key = { it },
+            contentType = { "shimmer" }
+        ) {
+            MonumentListItemShimmer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MonumentErrorContent() {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        item(key = "error", contentType = "error") {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            top = 0.dp,
-                            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-                            start = 0.dp,
-                            end = 0.dp
-                        ),
-                        state = lazyListState,
-                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        if (showAds && pagedList.itemCount > 0 && pagedList.loadState.refresh is LoadState.NotLoading) {
-                            item(
-                                key = "ad",
-                                contentType = "ad"
-                            ) {
-                                NativeAdCard(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = spacing.xmedium),
-                                    ad = adState.value.ads[adId]
-                                )
-                            }
-                        }
-                        onPagingItemsIndexed(
-                            key = { _, item -> item.slug ?: item.hashCode() },
-                            contentType = { _, _ -> "monument" }
-                        ) { _, monument ->
-                            MonumentListItem(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .animateItem()
-                                    .padding(horizontal = spacing.xmedium),
-                                monument = monument,
-                                onClick = { slug -> onAction(MonumentAction.OnMonumentClick(slug)) }
-                            )
-                        }
-                        onAppendItem {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                CircularProgressIndicator(
-                                    Modifier
-                                        .animateItem()
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = "(×_×)",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontSize = 96.sp,
+                    )
+                    Text(
+                        text = stringResource(SharedRes.strings.error_oops),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonumentEmptyContent() {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        item(key = "empty", contentType = "empty") {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "( •_•)?",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontSize = 96.sp,
+                    )
+                    Text(
+                        text = stringResource(SharedRes.strings.no_monuments_available),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonumentPagedListContent(
+    pagedList: LazyPagingItems<Monument>,
+    lazyListState: LazyListState,
+    showAds: Boolean,
+    adInsertAfter: Int,
+    adSlotState: NativeAdSlotState?,
+    onMonumentClick: (String) -> Unit
+) {
+    val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
+    val inlineAdIndex = adInsertIndex ?: -1
+    val showInlineAd = showAds &&
+        pagedList.loadState.refresh is LoadState.NotLoading &&
+        adInsertIndex != null &&
+        adSlotState?.hasFailed != true
+    val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
+
+    fun organicItemIndex(displayIndex: Int): Int {
+        return if (showInlineAd && displayIndex > inlineAdIndex) {
+            displayIndex - 1
+        } else {
+            displayIndex
+        }
+    }
+
+    fun peekOrganicItem(displayIndex: Int): Monument? {
+        val itemIndex = organicItemIndex(displayIndex)
+        if (itemIndex !in 0 until pagedList.itemCount) {
+            return null
+        }
+        return pagedList.peek(itemIndex)
+    }
+
+    LazyColumn(
+        contentPadding = PaddingValues(
+            top = 0.dp,
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+            start = 0.dp,
+            end = 0.dp
+        ),
+        state = lazyListState,
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        items(
+            count = totalCount,
+            key = { displayIndex ->
+                if (showInlineAd && displayIndex == inlineAdIndex) {
+                    "monument-inline-ad"
+                } else {
+                    val itemIndex = organicItemIndex(displayIndex)
+                    peekOrganicItem(displayIndex)?.let { monument ->
+                        monument.slug ?: "${monument.name.orEmpty()}|${monument.iconUrl.orEmpty()}"
+                    } ?: "monument-placeholder-$itemIndex"
+                }
+            },
+            contentType = { displayIndex ->
+                if (showInlineAd && displayIndex == inlineAdIndex) {
+                    "ad"
+                } else if (peekOrganicItem(displayIndex) == null) {
+                    "placeholder"
+                } else {
+                    "item"
+                }
+            }
+        ) { displayIndex ->
+            if (showInlineAd && displayIndex == inlineAdIndex) {
+                NativeAdCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .padding(horizontal = spacing.xmedium),
+                    ad = adSlotState?.ad,
+                    isLoading = adSlotState?.isLoading == true || adSlotState == null,
+                )
+                return@items
+            }
+            val itemIndex = organicItemIndex(displayIndex)
+            if (itemIndex !in 0 until pagedList.itemCount) {
+                return@items
+            }
+            val monument = pagedList[itemIndex] ?: return@items
+            MonumentListItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium),
+                monument = monument,
+                onClick = onMonumentClick
+            )
+        }
+        if (pagedList.loadState.append is LoadState.Loading) {
+            item(key = "append", contentType = "append") {
+                Row(
+                    modifier = Modifier
+                        .animateItem()
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        Modifier
+                    )
                 }
             }
         }

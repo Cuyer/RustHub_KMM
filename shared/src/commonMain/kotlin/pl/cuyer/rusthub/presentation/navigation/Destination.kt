@@ -97,4 +97,7 @@ data object About : NavKey
 
 @Serializable
 @Immutable
-data class Subscription(val plan: SubscriptionPlan? = null) : NavKey
+data class Subscription(
+    val plan: SubscriptionPlan? = null,
+    val source: String = "unknown",
+) : NavKey

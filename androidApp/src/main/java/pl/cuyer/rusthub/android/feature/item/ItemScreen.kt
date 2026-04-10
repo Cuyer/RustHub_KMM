@@ -2,7 +2,6 @@ package pl.cuyer.rusthub.android.feature.item
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -15,19 +14,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -44,6 +43,7 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
@@ -67,12 +67,13 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.android.ads.NativeAdCard
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
@@ -80,17 +81,20 @@ import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.HandlePagingItems
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.item.ItemAction
 import pl.cuyer.rusthub.presentation.features.item.ItemState
 import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.util.StringProvider
 
 @OptIn(
@@ -105,30 +109,41 @@ fun ItemScreen(
     pagedList: LazyPagingItems<ItemSummary>,
     uiEvent: Flow<UiEvent>,
     showAds: Boolean,
+    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
+    val uiState = state.value
     val textFieldState = rememberTextFieldState()
+    val searchQueryUi = remember(uiState.searchQueries) { uiState.searchQueries.toImmutableList() }
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val adId = BuildConfig.ITEMS_ADMOB_NATIVE_AD_ID
     val isAtTop by remember {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex == 0 &&
                     lazyListState.firstVisibleItemScrollOffset == 0
         }
     }
-    val hasAd by remember {
-        derivedStateOf { adState.value.ads.containsKey(adId) }
-    }
-    val shouldLoadAd by remember {
+    val adSlotState = adState.value.ads[AdPlacement.ITEM_LIST]
+    val shouldRenderInlineAd by remember(
+        showAds,
+        adInsertAfter,
+        pagedList.itemCount,
+        pagedList.loadState.refresh,
+        adSlotState,
+    ) {
         derivedStateOf {
             showAds &&
-                    !hasAd &&
-                    pagedList.loadState.refresh is LoadState.NotLoading &&
-                    pagedList.itemCount > 0
+                pagedList.loadState.refresh is LoadState.NotLoading &&
+                inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
+                adSlotState?.hasFailed != true
+        }
+    }
+    val shouldLoadAd by remember(shouldRenderInlineAd, adSlotState) {
+        derivedStateOf {
+            shouldRenderInlineAd && adSlotState == null
         }
     }
 
@@ -142,269 +157,414 @@ fun ItemScreen(
                     scrollBehavior.scrollOffset = 1f
                 }
             }
+
             UiEvent.NavigateUp -> Unit
         }
     }
 
-    LaunchedEffect(shouldLoadAd, hasAd) {
-        if (shouldLoadAd && !hasAd) {
-            onAdAction(AdAction.LoadAd(adId))
+    LaunchedEffect(shouldLoadAd) {
+        if (shouldLoadAd) {
+            onAdAction(AdAction.LoadAd(AdPlacement.ITEM_LIST))
         }
     }
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
-            AnimatedVisibility(
+            ItemScreenScrollToTopFab(
                 visible = !isAtTop,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessVeryLow
-                    )
-                ) + scaleIn(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessLow
-                    )
-                ),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = tween(durationMillis = 150)
-                ),
-            ) {
-                FloatingActionButton(
-                    onClick = {
-                        coroutineScope.launch {
-                            lazyListState.animateScrollToItem(0)
-                            scrollBehavior.scrollOffset = 1f
-                        }
+                onClick = {
+                    coroutineScope.launch {
+                        lazyListState.animateScrollToItem(0)
+                        scrollBehavior.scrollOffset = 1f
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowUpward,
-                        contentDescription = stringResource(SharedRes.strings.scroll_to_top),
-                        tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
-                    )
                 }
-            }
+            )
         },
         topBar = {
-            Column(
-                modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
-            ) {
-                RustSearchBarTopAppBar(
-                    textFieldState = textFieldState,
-                    onSearchTriggered = {
-                        onAction(ItemAction.OnSearch(textFieldState.text.toString()))
-                    },
-                    onOpenFilters = {},
-                    searchQueryUi = { state.value.searchQueries },
-                    onDelete = {
-                        if (it.isBlank()) onAction(ItemAction.DeleteSearchQueries)
-                        else onAction(ItemAction.DeleteSearchQueryByQuery(it))
-                    },
-                    onClearSearchQuery = { onAction(ItemAction.OnClearSearchQuery) },
-                    showFiltersIcon = false,
-                    placeholderRes = SharedRes.strings.search_items
-                )
-                ItemCategoryChips(
-                    selected = state.value.selectedCategory,
-                    onSelectedChange = {
-                        onAction(ItemAction.OnCategoryChange(it))
-                    },
-                    modifier = Modifier
-                        .padding(horizontal = spacing.xmedium)
-                )
-                AnimatedVisibility(
-                    visible = !state.value.isConnected,
-                    enter = slideInVertically(
-                        animationSpec = spring(
-                            stiffness = Spring.StiffnessLow,
-                            dampingRatio = Spring.DampingRatioLowBouncy
-                        )
-                    ),
-                    exit = slideOutVertically(
-                        animationSpec = spring(
-                            stiffness = Spring.StiffnessLow,
-                            dampingRatio = Spring.DampingRatioLowBouncy
-                        )
-                    )
-                ) {
-                    Text(
-                        textAlign = TextAlign.Center,
-                        text = stringResource(SharedRes.strings.offline_cached_items_info),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = spacing.xsmall)
-                            .background(MaterialTheme.colorScheme.secondary)
-                    )
-                }
-            }
+            ItemScreenTopBar(
+                modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() },
+                textFieldState = textFieldState,
+                searchQueryUi = searchQueryUi,
+                selectedCategory = uiState.selectedCategory,
+                isConnected = uiState.isConnected,
+                onSearchTriggered = {
+                    onAction(ItemAction.OnSearch(textFieldState.text.toString()))
+                },
+                onDeleteSearchQuery = {
+                    if (it.isBlank()) onAction(ItemAction.DeleteSearchQueries)
+                    else onAction(ItemAction.DeleteSearchQueryByQuery(it))
+                },
+                onClearSearchQuery = { onAction(ItemAction.OnClearSearchQuery) },
+                onCategoryChange = { onAction(ItemAction.OnCategoryChange(it)) }
+            )
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
-        PullToRefreshBox(
-            isRefreshing = false,
-            onRefresh = { pagedList.refresh() },
-            state = pullToRefreshState,
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .fillMaxSize(),
+        ItemScreenContent(
+            innerPadding = innerPadding,
+            pagedList = pagedList,
+            lazyListState = lazyListState,
+            pullToRefreshState = pullToRefreshState,
+            showAds = showAds,
+            adInsertAfter = adInsertAfter,
+            adSlotState = adSlotState,
+            isConnected = uiState.isConnected,
+            onRefresh = { onAction(ItemAction.OnRefresh) },
+            onError = { onAction(ItemAction.OnError(it)) },
+            onItemClick = { id, name -> onAction(ItemAction.OnItemClick(id, name)) }
+        )
+    }
+}
+
+@Composable
+private fun ItemScreenTopBar(
+    textFieldState: TextFieldState,
+    searchQueryUi: ImmutableList<SearchQueryUi>,
+    selectedCategory: ItemCategory?,
+    isConnected: Boolean,
+    onSearchTriggered: () -> Unit,
+    onDeleteSearchQuery: (String) -> Unit,
+    onClearSearchQuery: () -> Unit,
+    onCategoryChange: (ItemCategory?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        RustSearchBarTopAppBar(
+            textFieldState = textFieldState,
+            onSearchTriggered = onSearchTriggered,
+            onOpenFilters = {},
+            searchQueryUi = { searchQueryUi },
+            onDelete = onDeleteSearchQuery,
+            onClearSearchQuery = onClearSearchQuery,
+            showFiltersIcon = false,
+            resourceId = SharedRes.strings.search_items.resourceId
+        )
+        ItemCategoryChips(
+            selected = selectedCategory,
+            onSelectedChange = onCategoryChange,
+            modifier = Modifier.padding(horizontal = spacing.xmedium)
+        )
+        ItemOfflineBanner(isVisible = !isConnected)
+    }
+}
+
+@Composable
+private fun ItemScreenScrollToTopFab(
+    visible: Boolean,
+    onClick: () -> Unit
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(
+            initialOffsetY = { it },
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessVeryLow
+            )
+        ) + scaleIn(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessLow
+            )
+        ),
+        exit = slideOutVertically(
+            targetOffsetY = { it },
+            animationSpec = tween(durationMillis = 150)
+        ),
+    ) {
+        FloatingActionButton(onClick = onClick) {
+            Icon(
+                imageVector = Icons.Default.ArrowUpward,
+                contentDescription = stringResource(SharedRes.strings.scroll_to_top),
+                tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
+            )
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun ItemScreenContent(
+    innerPadding: PaddingValues,
+    pagedList: LazyPagingItems<ItemSummary>,
+    lazyListState: LazyListState,
+    pullToRefreshState: PullToRefreshState,
+    showAds: Boolean,
+    adInsertAfter: Int,
+    adSlotState: NativeAdSlotState?,
+    isConnected: Boolean,
+    onRefresh: () -> Unit,
+    onError: (Throwable) -> Unit,
+    onItemClick: (Long, String) -> Unit
+) {
+    PullToRefreshBox(
+        isRefreshing = false,
+        onRefresh = onRefresh,
+        state = pullToRefreshState,
+        modifier = Modifier
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding)
+            .fillMaxSize(),
+    ) {
+        val loadState = pagedList.loadState
+        when {
+            loadState.refresh is LoadState.Loading -> ItemLoadingContent()
+            loadState.refresh is LoadState.Error -> {
+                ItemErrorContent()
+                onError((loadState.refresh as LoadState.Error).error)
+            }
+
+            pagedList.itemCount == 0 &&
+                    loadState.refresh is LoadState.NotLoading &&
+                    loadState.append.endOfPaginationReached -> {
+                ItemEmptyContent(isConnected = isConnected)
+            }
+
+            else -> {
+                ItemPagedListContent(
+                    pagedList = pagedList,
+                    lazyListState = lazyListState,
+                    showAds = showAds,
+                    adInsertAfter = adInsertAfter,
+                    adSlotState = adSlotState,
+                    onItemClick = onItemClick
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemLoadingContent() {
+    LazyColumn(
+        contentPadding = PaddingValues(
+            top = 0.dp,
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+            start = 0.dp,
+            end = 0.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        items(
+            count = 8,
+            key = { it },
+            contentType = { "shimmer" }
         ) {
-            HandlePagingItems(
-                items = { pagedList },
-                onRefresh = {
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            top = 0.dp,
-                            bottom = WindowInsets.safeDrawing.asPaddingValues()
-                                .calculateBottomPadding(),
-                            start = 0.dp,
-                            end = 0.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        items(
-                            count = 8,
-                            key = { it },
-                            contentType = { "shimmer" }
-                        ) {
-                            ItemListItemShimmer(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .animateItem()
-                                    .padding(horizontal = spacing.xmedium)
-                            )
-                        }
-                    }
-                },
-                onError = { error ->
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        item(key = "error", contentType = "error") {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "(×_×)",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
-                                    )
-                                    Text(
-                                        text = stringResource(SharedRes.strings.error_oops),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    onAction(ItemAction.OnError(error))
-                },
-                onEmpty = {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        item(key = "empty", contentType = "empty") {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "( •_•)?",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
-                                    )
-                                    val message = if (!state.value.isConnected) {
-                                        stringResource(SharedRes.strings.no_items_available_offline)
-                                    } else {
-                                        stringResource(SharedRes.strings.no_items_available)
-                                    }
-                                    Text(
-                                        text = message,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            ) {
-                LazyColumn(
-                    contentPadding = PaddingValues(
-                        top = 0.dp,
-                        bottom = WindowInsets.safeDrawing.asPaddingValues()
-                            .calculateBottomPadding(),
-                        start = 0.dp,
-                        end = 0.dp
-                    ),
-                    state = lazyListState,
-                    verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                    horizontalAlignment = Alignment.CenterHorizontally
+            ItemListItemShimmer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ItemErrorContent() {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        item(key = "error", contentType = "error") {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    if (showAds && pagedList.itemCount > 0 && pagedList.loadState.refresh is LoadState.NotLoading) {
-                        item(
-                            key = "ad",
-                            contentType = "ad"
-                        ) {
-                            NativeAdCard(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = spacing.xmedium),
-                                ad = adState.value.ads[adId]
-                            )
-                        }
-                    }
-                    onPagingItemsIndexed(
-                        key = { _, item -> item.id },
-                        contentType = { _, _ -> "item" }
-                    ) { _, item ->
-                        ItemListItem(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .animateItem()
-                                .padding(horizontal = spacing.xmedium),
-                            item = item,
-                            onClick = { id, name ->
-                                onAction(ItemAction.OnItemClick(id, name))
-                            }
-                        )
-                    }
-                    onAppendItem {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CircularProgressIndicator(
-                                Modifier
-                                    .animateItem()
-                            )
-                        }
-                    }
+                    Text(
+                        text = "(×_×)",
+                        style = MaterialTheme.typography.headlineLarge,
+                        textAlign = TextAlign.Center,
+                        fontSize = 96.sp
+                    )
+                    Text(
+                        text = stringResource(SharedRes.strings.error_oops),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ItemEmptyContent(isConnected: Boolean) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        item(key = "empty", contentType = "empty") {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "( •_•)?",
+                        style = MaterialTheme.typography.headlineLarge,
+                        textAlign = TextAlign.Center,
+                        fontSize = 96.sp
+                    )
+                    val message = if (!isConnected) {
+                        stringResource(SharedRes.strings.no_items_available_offline)
+                    } else {
+                        stringResource(SharedRes.strings.no_items_available)
+                    }
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemPagedListContent(
+    pagedList: LazyPagingItems<ItemSummary>,
+    lazyListState: LazyListState,
+    showAds: Boolean,
+    adInsertAfter: Int,
+    adSlotState: NativeAdSlotState?,
+    onItemClick: (Long, String) -> Unit
+) {
+    val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
+    val inlineAdIndex = adInsertIndex ?: -1
+    val showInlineAd = showAds &&
+        pagedList.loadState.refresh is LoadState.NotLoading &&
+        adInsertIndex != null &&
+        adSlotState?.hasFailed != true
+    val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
+
+    fun organicItemIndex(displayIndex: Int): Int {
+        return if (showInlineAd && displayIndex > inlineAdIndex) {
+            displayIndex - 1
+        } else {
+            displayIndex
+        }
+    }
+
+    fun peekOrganicItem(displayIndex: Int): ItemSummary? {
+        val itemIndex = organicItemIndex(displayIndex)
+        if (itemIndex !in 0 until pagedList.itemCount) {
+            return null
+        }
+        return pagedList.peek(itemIndex)
+    }
+
+    LazyColumn(
+        contentPadding = PaddingValues(
+            top = 0.dp,
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+            start = 0.dp,
+            end = 0.dp
+        ),
+        state = lazyListState,
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        items(
+            count = totalCount,
+            key = { displayIndex ->
+                if (showInlineAd && displayIndex == inlineAdIndex) {
+                    "item-inline-ad"
+                } else {
+                    val itemIndex = organicItemIndex(displayIndex)
+                    peekOrganicItem(displayIndex)?.id?.let { id ->
+                        "item-$id"
+                    } ?: "item-placeholder-$itemIndex"
+                }
+            },
+            contentType = { displayIndex ->
+                if (showInlineAd && displayIndex == inlineAdIndex) {
+                    "ad"
+                } else if (peekOrganicItem(displayIndex) == null) {
+                    "placeholder"
+                } else {
+                    "item"
+                }
+            }
+        ) { displayIndex ->
+            if (showInlineAd && displayIndex == inlineAdIndex) {
+                NativeAdCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .padding(horizontal = spacing.xmedium),
+                    ad = adSlotState?.ad,
+                    isLoading = adSlotState?.isLoading == true || adSlotState == null,
+                )
+                return@items
+            }
+            val itemIndex = organicItemIndex(displayIndex)
+            if (itemIndex !in 0 until pagedList.itemCount) {
+                return@items
+            }
+            val item = pagedList[itemIndex] ?: return@items
+            ItemListItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium),
+                item = item,
+                onClick = onItemClick
+            )
+        }
+        if (pagedList.loadState.append is LoadState.Loading) {
+            item(key = "append", contentType = "append") {
+                Row(
+                    modifier = Modifier
+                        .animateItem()
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        Modifier
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemOfflineBanner(isVisible: Boolean) {
+    AnimatedVisibility(
+        visible = isVisible,
+        enter = slideInVertically(
+            animationSpec = spring(
+                stiffness = Spring.StiffnessLow,
+                dampingRatio = Spring.DampingRatioLowBouncy
+            )
+        ),
+        exit = slideOutVertically(
+            animationSpec = spring(
+                stiffness = Spring.StiffnessLow,
+                dampingRatio = Spring.DampingRatioLowBouncy
+            )
+        )
+    ) {
+        Text(
+            textAlign = TextAlign.Center,
+            text = stringResource(SharedRes.strings.offline_cached_items_info),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSecondary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = spacing.xsmall)
+                .background(MaterialTheme.colorScheme.secondary)
+        )
     }
 }
 
@@ -450,6 +610,7 @@ private fun ItemScreenPreview() {
             uiEvent = flowOf(UiEvent.Navigate(ItemList)),
             pagedList = flowOf(PagingData.from(emptyList<ItemSummary>())).collectAsLazyPagingItems(),
             showAds = true,
+            adInsertAfter = 5,
             adState = remember { mutableStateOf(NativeAdState()) },
             onAdAction = {}
         )

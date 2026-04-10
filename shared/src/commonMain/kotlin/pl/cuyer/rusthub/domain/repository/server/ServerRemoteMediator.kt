@@ -6,77 +6,60 @@ import androidx.paging.PagingState
 import androidx.paging.RemoteMediator
 import database.ServerEntity
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
-import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.domain.exception.ConnectivityException
-import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
+import pl.cuyer.rusthub.domain.model.isFresh
 import pl.cuyer.rusthub.domain.model.ServerQuery
 import pl.cuyer.rusthub.util.CrashReporter
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalPagingApi::class, ExperimentalTime::class)
 class ServerRemoteMediator(
-    private val dataSource: ServerDataSource,
-    private val api: ServerRepository,
-    private val cacheDataSource: ServerCacheDataSource,
+    private val cacheKey: String,
+    private val cacheDataSource: ServerQueryCacheDataSource,
+    private val syncCoordinator: ServerQuerySyncCoordinator,
     private val query: ServerQuery,
     private val searchQuery: String?,
 ) : RemoteMediator<Int, ServerEntity>() {
-    private var nextPage: Int = 0
-
-    override suspend fun initialize(): InitializeAction {
-        return InitializeAction.LAUNCH_INITIAL_REFRESH
+    override suspend fun initialize(): RemoteMediator.InitializeAction {
+        val metadata = cacheDataSource.getMetadata(cacheKey)
+        val hasResults = cacheDataSource.getActiveResultCount(cacheKey) > 0L
+        return if (metadata != null && hasResults && metadata.isFresh(5.minutes, Clock.System.now())) {
+            RemoteMediator.InitializeAction.SKIP_INITIAL_REFRESH
+        } else {
+            RemoteMediator.InitializeAction.LAUNCH_INITIAL_REFRESH
+        }
     }
 
     override suspend fun load(
         loadType: LoadType,
         state: PagingState<Int, ServerEntity>,
     ): MediatorResult {
-        val page = when (loadType) {
-            LoadType.REFRESH -> {
-                nextPage = 0
-                0
-            }
-            LoadType.PREPEND -> return MediatorResult.Success(endOfPaginationReached = true)
-            LoadType.APPEND -> nextPage
-        }
-
         return try {
-            when (val result = api.getServers(
-                page,
-                state.config.pageSize,
-                query,
-                searchQuery,
-            ).first()) {
-                is Result.Error -> {
-                    return if (
-                        result.exception is ConnectivityException ||
-                        result.exception is ServiceUnavailableException
-                    ) {
-                        MediatorResult.Success(endOfPaginationReached = true)
-                    } else {
-                        MediatorResult.Error(result.exception)
-                    }
+            when (loadType) {
+                LoadType.REFRESH -> {
+                    val result = syncCoordinator.refresh(
+                        cacheKey = cacheKey,
+                        filters = query,
+                        searchQuery = searchQuery,
+                        force = false
+                    )
+                    MediatorResult.Success(endOfPaginationReached = result.endReached)
                 }
-                is Result.Success -> {
-                    if (loadType == LoadType.REFRESH) {
-                        // Filter or query changed, purge cache before inserting new data
-                        cacheDataSource.clearServers()
-                    }
-                    dataSource.upsertServers(result.data.servers)
-                    val end = page >= result.data.totalPages - 1
-                    nextPage = if (end) page else page + 1
-                    MediatorResult.Success(endOfPaginationReached = end)
+                LoadType.PREPEND -> MediatorResult.Success(endOfPaginationReached = true)
+                LoadType.APPEND -> {
+                    val result = syncCoordinator.append(
+                        cacheKey = cacheKey,
+                        filters = query,
+                        searchQuery = searchQuery
+                    )
+                    MediatorResult.Success(endOfPaginationReached = result.endReached)
                 }
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             CrashReporter.recordException(e)
-            if (e is ConnectivityException || e is ServiceUnavailableException) {
-                MediatorResult.Success(endOfPaginationReached = true)
-            } else {
-                MediatorResult.Error(e)
-            }
+            MediatorResult.Error(e)
         }
     }
 }

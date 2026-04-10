@@ -25,8 +25,8 @@ class ItemRemoteMediator(
 ) : RemoteMediator<Int, ItemEntity>() {
     private var nextPage: Int = 0
 
-    override suspend fun initialize(): InitializeAction {
-        return InitializeAction.LAUNCH_INITIAL_REFRESH
+    override suspend fun initialize(): RemoteMediator.InitializeAction {
+        return RemoteMediator.InitializeAction.LAUNCH_INITIAL_REFRESH
     }
 
     override suspend fun load(

@@ -9,28 +9,9 @@
 # hide the original source file name.
 -renamesourcefileattribute SourceFile
 
-# Firebase Crashlytics
--keepattributes *Annotation*
--keepclassmembers class ** {
-    @com.google.firebase.crashlytics.* <fields>;
-    @com.google.firebase.crashlytics.* <methods>;
-}
--keepclassmembers class **.R$* {
-    <fields>;
-}
--keep class com.google.firebase.crashlytics.** { *; }
--keep class com.google.firebase.analytics.** { *; }
-
-# Keep classes accessed via reflection from Compose Material3 bottom sheets
--keep class androidx.compose.material3.SheetState { *; }
--keep class androidx.compose.material3.internal.** { *; }
--dontwarn androidx.compose.material3.internal.**
-
 # 1) Keep the core resource‐descriptor classes
 -keep class dev.icerock.moko.resources.desc.** { *; }
 
 -keep class pl.cuyer.rusthub.SharedRes$images { *; }
 
--keep class com.google.android.gms.auth.** { *; }
-
--dontwarn okhttp3.internal.Util
+-keep class com.google.android.gms.oss.licenses.** { *; }

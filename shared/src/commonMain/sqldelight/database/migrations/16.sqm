@@ -1,0 +1,68 @@
+import pl.cuyer.rusthub.data.local.model.LanguageEntity;
+
+CREATE TABLE serverQueryCacheEntity (
+    cache_key TEXT NOT NULL PRIMARY KEY,
+    last_success_at TEXT,
+    sync_state TEXT NOT NULL,
+    active_generation INTEGER NOT NULL DEFAULT 0,
+    next_page INTEGER NOT NULL DEFAULT 0,
+    end_reached INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE serverResultEntity (
+    cache_key TEXT NOT NULL,
+    generation INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    server_id INTEGER NOT NULL,
+    PRIMARY KEY(cache_key, generation, position)
+);
+
+CREATE INDEX serverResultEntity_cache_generation_index
+    ON serverResultEntity(cache_key, generation);
+CREATE INDEX serverResultEntity_server_id_index
+    ON serverResultEntity(server_id);
+
+ALTER TABLE itemEntity RENAME TO itemEntity_old;
+
+CREATE TABLE itemEntity (
+    id INTEGER NOT NULL,
+    name TEXT,
+    short_name TEXT,
+    image TEXT,
+    categories TEXT,
+    language TEXT AS LanguageEntity NOT NULL,
+    description TEXT,
+    PRIMARY KEY(id, language)
+);
+
+INSERT INTO itemEntity (
+    id,
+    name,
+    short_name,
+    image,
+    categories,
+    language,
+    description
+)
+SELECT
+    id,
+    name,
+    short_name,
+    image,
+    categories,
+    language,
+    description
+FROM itemEntity_old;
+
+DROP TABLE itemEntity_old;
+
+CREATE INDEX itemEntity_language_name_index
+    ON itemEntity(language, name COLLATE NOCASE);
+CREATE INDEX itemEntity_language_short_name_index
+    ON itemEntity(language, short_name COLLATE NOCASE);
+
+CREATE TABLE itemSyncEntity (
+    language TEXT AS LanguageEntity NOT NULL PRIMARY KEY,
+    last_success_at TEXT,
+    sync_state TEXT NOT NULL
+);

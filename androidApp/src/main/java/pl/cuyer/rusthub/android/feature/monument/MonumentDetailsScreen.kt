@@ -17,21 +17,15 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
-import pl.cuyer.rusthub.domain.model.MonumentAttributes
-import pl.cuyer.rusthub.domain.model.MonumentPuzzle
-import pl.cuyer.rusthub.domain.model.MonumentSpawns
-import pl.cuyer.rusthub.domain.model.UsableEntity
+import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,30 +34,7 @@ fun MonumentDetailsScreen(
     state: State<MonumentDetailsState>,
     onNavigateUp: () -> Unit,
 ) {
-    val pages = remember(state.value.monument) {
-        state.value.monument?.let { monument ->
-            buildList {
-                monument.attributes
-                    ?.takeIf { it.hasContent() }
-                    ?.let { add(PageData.Attributes(it)) }
-                monument.spawns
-                    ?.takeIf { it.hasContent() }
-                    ?.let { add(PageData.Spawns(it)) }
-                monument.usableEntities
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { add(PageData.UsableEntities(it)) }
-                monument.mining
-                    ?.takeIf { it.hasContent() }
-                    ?.let { add(PageData.Mining(it)) }
-                monument.puzzles
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { add(PageData.Puzzles(it)) }
-                monument.mapUrls
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { add(PageData.Map(it)) }
-            }
-        } ?: emptyList()
-    }
+    val pages = state.value.pages
     val pagerState = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
 
@@ -97,11 +68,11 @@ fun MonumentDetailsScreen(
             if (pages.isNotEmpty()) {
                 PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
                     pages.forEachIndexed { index, page ->
-                        key(page.page.title) {
+                        key(page.title) {
                             Tab(
                                 selected = pagerState.currentPage == index,
                                 onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                                text = { Text(stringResource(page.page.title)) }
+                                text = { Text(stringResource(page.title)) }
                             )
                         }
                     }
@@ -111,32 +82,32 @@ fun MonumentDetailsScreen(
                     state = pagerState
                 ) { page ->
                     when (val data = pages[page]) {
-                        is PageData.Attributes -> MonumentAttributesPage(
-                            attributes = data.attributes,
+                        is MonumentDetailsPageUi.Attributes -> MonumentAttributesPage(
+                            details = data.details,
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        is PageData.Spawns -> MonumentSpawnsPage(
+                        is MonumentDetailsPageUi.Spawns -> MonumentSpawnsPage(
                             spawns = data.spawns,
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        is PageData.UsableEntities -> MonumentUsableEntitiesPage(
+                        is MonumentDetailsPageUi.UsableEntities -> MonumentUsableEntitiesPage(
                             entities = data.entities,
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        is PageData.Mining -> MonumentMiningPage(
-                            mining = data.mining,
+                        is MonumentDetailsPageUi.MiningSection -> MonumentMiningSection(
+                            page = data,
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        is PageData.Puzzles -> MonumentPuzzlesPage(
-                            puzzles = data.puzzles,
+                        is MonumentDetailsPageUi.PuzzlesSection -> MonumentPuzzlesSection(
+                            page = data,
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        is PageData.Map -> MonumentMapPage(
+                        is MonumentDetailsPageUi.Map -> MonumentMapPage(
                             mapUrls = data.mapUrls,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -147,47 +118,25 @@ fun MonumentDetailsScreen(
     }
 }
 
-@Immutable
-private enum class DetailsPage(val title: dev.icerock.moko.resources.StringResource) {
-    MAP(SharedRes.strings.map),
-    ATTRIBUTES(SharedRes.strings.attributes),
-    SPAWNS(SharedRes.strings.spawns),
-    USABLE_ENTITIES(SharedRes.strings.usable_entities),
-    MINING(SharedRes.strings.mining),
-    PUZZLES(SharedRes.strings.puzzles)
+@Composable
+private fun MonumentMiningSection(
+    page: MonumentDetailsPageUi.MiningSection,
+    modifier: Modifier = Modifier,
+) {
+    MonumentMiningPage(
+        mining = page.mining,
+        modifier = modifier
+    )
 }
 
-@Immutable
-private sealed class PageData(val page: DetailsPage) {
-    data class Map(val mapUrls: List<String>) : PageData(DetailsPage.MAP)
-    data class Attributes(val attributes: MonumentAttributes) : PageData(DetailsPage.ATTRIBUTES)
-    data class Spawns(val spawns: MonumentSpawns) : PageData(DetailsPage.SPAWNS)
-    data class UsableEntities(val entities: List<UsableEntity>) : PageData(DetailsPage.USABLE_ENTITIES)
-    data class Mining(val mining: pl.cuyer.rusthub.domain.model.Mining) : PageData(DetailsPage.MINING)
-    data class Puzzles(val puzzles: List<MonumentPuzzle>) : PageData(DetailsPage.PUZZLES)
+@Composable
+private fun MonumentPuzzlesSection(
+    page: MonumentDetailsPageUi.PuzzlesSection,
+    modifier: Modifier = Modifier,
+) {
+    MonumentPuzzlesPage(
+        puzzles = page.puzzles,
+        modifier = modifier
+    )
 }
 
-private fun MonumentAttributes.hasContent(): Boolean {
-    return listOf(
-        type,
-        isSafezone,
-        hasTunnelEntrance,
-        hasChinookDropZone,
-        allowsPatrolHeliCrash,
-        recyclers,
-        barrels,
-        crates,
-        scientists,
-        medianRadiationLevel,
-        maxRadiationLevel,
-        hasRadiation
-    ).any { it != null }
-}
-
-private fun MonumentSpawns.hasContent(): Boolean {
-    return listOfNotNull(container, collectable, scientist, vehicle).any { it.isNotEmpty() }
-}
-
-private fun pl.cuyer.rusthub.domain.model.Mining.hasContent(): Boolean {
-    return item != null || !productionItems.isNullOrEmpty() || timePerFuelSeconds != null
-}

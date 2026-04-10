@@ -39,6 +39,9 @@ import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
+import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
+import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
+import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 
 class StartupViewModel(
     private val snackbarController: SnackbarController,
@@ -52,7 +55,9 @@ class StartupViewModel(
     private val monumentDataSource: MonumentDataSource,
     private val monumentSyncDataSource: MonumentSyncDataSource,
     private val purchaseSyncDataSource: PurchaseSyncDataSource,
-    private val purchaseSyncScheduler: PurchaseSyncScheduler
+    private val purchaseSyncScheduler: PurchaseSyncScheduler,
+    private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
+    private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
 ) : BaseViewModel() {
 
     private val initializationJob = coroutineScope.launch(start = CoroutineStart.LAZY) {
@@ -110,6 +115,7 @@ class StartupViewModel(
         updateLoadingState(true)
         try {
             val user = getUserUseCase().first()
+            refreshAdsEntitlement(user)
             if (user != null && user.provider == AuthProvider.LOCAL) {
                 when (val result = checkEmailConfirmedUseCase().first()) {
                     is Result.Success -> {
@@ -127,6 +133,32 @@ class StartupViewModel(
             updateStartDestination(null)
         } finally {
             updateLoadingState(false)
+        }
+    }
+
+    private suspend fun refreshAdsEntitlement(user: User?) {
+        when {
+            user == null || user.provider == AuthProvider.ANONYMOUS -> {
+                adsEntitlementCoordinator.markResolved(isSubscribed = false)
+            }
+
+            user.obfuscatedId == null -> {
+                adsEntitlementCoordinator.markUnknown()
+            }
+
+            else -> {
+                when (val result = getActiveSubscriptionUseCase().first()) {
+                    is Result.Success -> {
+                        adsEntitlementCoordinator.markResolved(
+                            isSubscribed = result.data.grantsAdFreeAccess()
+                        )
+                    }
+
+                    is Result.Error -> {
+                        adsEntitlementCoordinator.markUnknown()
+                    }
+                }
+            }
         }
     }
 

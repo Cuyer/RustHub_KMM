@@ -6,7 +6,6 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -83,10 +82,11 @@ internal fun EntryProviderScope<NavKey>.registerAuthEntries(
         val viewModel = koinViewModel<OnboardingViewModel>()
         val state = viewModel.state.collectAsStateWithLifecycle()
         OnboardingScreen(
-            state = state,
-            onAction = viewModel::onAction,
-            uiEvent = viewModel.uiEvent,
-            onNavigate = navigator::navigate
+            navigator::navigate,
+            navigator::resetTo,
+            state,
+            viewModel::onAction,
+            viewModel.uiEvent,
         )
     }
     entry<Credentials> { key ->
@@ -100,11 +100,12 @@ internal fun EntryProviderScope<NavKey>.registerAuthEntries(
             }
         val state = viewModel.state.collectAsStateWithLifecycle()
         CredentialsScreen(
-            state = state,
-            uiEvent = viewModel.uiEvent,
-            onAction = viewModel::onAction,
-            onNavigate = navigator::navigate,
-            onNavigateUp = { navigator.goBack() }
+            navigator::navigate,
+            navigator::resetTo,
+            viewModel.uiEvent,
+            state,
+            viewModel::onAction,
+            onNavigateUp = { navigator.goBack() },
         )
     }
     entry<ConfirmEmail> {
@@ -158,6 +159,7 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             pagedList = paging,
             onNavigate = navigator::navigate,
             showAds = showAds,
+            adInsertAfter = viewModel.inlineAdInsertAfter,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -167,18 +169,12 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             key = key.id.toString()
         ) { parametersOf(key.id, key.name) }
         val state = viewModel.state.collectAsStateWithLifecycle()
-        val showAds by viewModel.showAds.collectAsStateWithLifecycle()
-        val adViewModel = koinViewModel<NativeAdViewModel>()
-        val adState = adViewModel.state.collectAsStateWithLifecycle()
         ServerDetailsScreen(
             state = state,
             uiEvent = viewModel.uiEvent,
             onAction = viewModel::onAction,
             onNavigate = navigator::navigate,
-            onNavigateUp = { navigator.goBack() },
-            showAds = showAds,
-            adState = adState,
-            onAdAction = adViewModel::onAction
+            onNavigateUp = { navigator.goBack() }
         )
     }
 }
@@ -200,6 +196,7 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
             onAction = viewModel::onAction,
             onNavigate = navigator::navigate,
             showAds = showAds,
+            adInsertAfter = viewModel.inlineAdInsertAfter,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -234,6 +231,7 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
             pagedList = paging,
             onNavigate = navigator::navigate,
             showAds = showAds,
+            adInsertAfter = viewModel.inlineAdInsertAfter,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -336,7 +334,7 @@ internal fun EntryProviderScope<NavKey>.registerSubscriptionEntry(
 ) {
     entry<Subscription> { key ->
         val viewModel: SubscriptionViewModel = koinViewModel {
-            parametersOf(key.plan)
+            parametersOf(key.plan, key.source)
         }
         val state = viewModel.state.collectAsStateWithLifecycle()
         SubscriptionScreen(

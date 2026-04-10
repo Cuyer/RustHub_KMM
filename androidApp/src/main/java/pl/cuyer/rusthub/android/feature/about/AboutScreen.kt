@@ -1,7 +1,10 @@
 package pl.cuyer.rusthub.android.feature.about
 
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,39 +26,43 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
-import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
+import com.google.android.gms.oss.licenses.OssLicensesMenuActivity as LegacyOssLicensesMenuActivity
+import com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity as V2OssLicensesMenuActivity
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import pl.cuyer.rusthub.BuildConfig
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AppInfo
+import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.UrlOpener
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
 
+private const val OSS_LICENSES_TITLE_EXTRA = "title"
+
+@Suppress("DEPRECATION")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(onNavigateUp: () -> Unit) {
     val urlOpener = koinInject<UrlOpener>()
     val emailSender = koinInject<EmailSender>()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val versionName = remember { AppInfo.versionName }
     val versionCode = remember {
         try {
@@ -99,9 +106,16 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                 contentDescription = stringResource(SharedRes.strings.application_logo),
                 modifier = Modifier.size(96.dp)
             )
-            Text(stringResource(SharedRes.strings.app_name), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = stringResource(SharedRes.strings.app_version_build, versionName, versionCode),
+                stringResource(SharedRes.strings.app_name),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = stringResource(
+                    SharedRes.strings.app_version_build,
+                    versionName,
+                    versionCode
+                ),
                 style = MaterialTheme.typography.bodyMedium
             )
             AppTextButton(onClick = { urlOpener.openUrl("https://rusthub.me") }) {
@@ -149,8 +163,15 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
             }
             val licensesTitle = stringResource(SharedRes.strings.licenses)
             AppTextButton(onClick = {
-                OssLicensesMenuActivity.setActivityTitle(licensesTitle)
-                context.startActivity(Intent(context, OssLicensesMenuActivity::class.java))
+                if (!openOssLicensesScreen(context, licensesTitle)) {
+                    scope.launch {
+                        SnackbarController.sendEvent(
+                            SnackbarEvent(
+                                message = SharedRes.strings.error_oops.getString(context)
+                            )
+                        )
+                    }
+                }
             }) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -176,4 +197,41 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
     }
 }
 
+private fun openOssLicensesScreen(
+    context: Context,
+    licensesTitle: String
+): Boolean {
+   /* if (
+        startOssLicensesActivity(context, "v2") {
+            Intent(context, V2OssLicensesMenuActivity::class.java)
+                .putExtra(OSS_LICENSES_TITLE_EXTRA, licensesTitle)
+        }
+    ) {
+        return true
+    }*/
+    return startOssLicensesActivity(context, "legacy") {
+        LegacyOssLicensesMenuActivity.setActivityTitle(licensesTitle)
+        Intent(context, LegacyOssLicensesMenuActivity::class.java)
+    }
+}
 
+private inline fun startOssLicensesActivity(
+    context: Context,
+    activityVariant: String,
+    createIntent: () -> Intent
+): Boolean {
+    return runCatching {
+        val intent = createIntent()
+        if (intent.resolveActivity(context.packageManager) == null) {
+            return false
+        }
+        context.startActivity(intent)
+        true
+    }.getOrElse { throwable ->
+        CrashReporter.log(
+            "Failed to open OSS licenses $activityVariant screen (fingerprint=${Build.FINGERPRINT})."
+        )
+        CrashReporter.recordException(throwable)
+        false
+    }
+}

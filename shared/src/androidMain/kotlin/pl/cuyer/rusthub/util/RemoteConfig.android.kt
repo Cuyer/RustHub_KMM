@@ -12,11 +12,17 @@ actual class RemoteConfig actual constructor() {
         setDefaultsAsync(
             mapOf(
                 RemoteConfigKeys.GOOGLE_AUTH_ENABLED to true,
-                RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED to true
+                RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED to true,
+                RemoteConfigKeys.FEATURE_ADS_ENABLED to true,
+                RemoteConfigKeys.ADS_SERVER_LIST_ENABLED to true,
+                RemoteConfigKeys.ADS_ITEM_LIST_ENABLED to true,
+                RemoteConfigKeys.ADS_MONUMENT_LIST_ENABLED to true,
+                RemoteConfigKeys.ADS_INLINE_INSERT_AFTER to 5L,
             )
         )
         fetchAndActivate()
     }
 
     actual fun getBoolean(key: String): Boolean = remoteConfig.getBoolean(key)
+    actual fun getLong(key: String): Long = remoteConfig.getLong(key)
 }

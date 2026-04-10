@@ -12,6 +12,8 @@ sealed interface ServerAction {
     @Immutable
     data class OnSearch(val query: String) : ServerAction
     @Immutable
+    data object OnRefresh : ServerAction
+    @Immutable
     data object OnClearFilters: ServerAction
     @Immutable
     data object DeleteSearchQueries : ServerAction
@@ -23,8 +25,6 @@ sealed interface ServerAction {
     data class OnError(val exception: Throwable): ServerAction
     @Immutable
     data class OnFilterChange(val filter: ServerFilter): ServerAction
-    @Immutable
-    data class GatherConsent(val activity: Any, val onAdAvailable: () -> Unit) : ServerAction
     @Immutable
     data class OnDropdownChange(val index: Int, val selectedIndex: Int?) : ServerAction
     @Immutable

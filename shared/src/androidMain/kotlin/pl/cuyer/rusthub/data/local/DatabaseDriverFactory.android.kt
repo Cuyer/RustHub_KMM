@@ -9,11 +9,12 @@ import app.cash.sqldelight.EnumColumnAdapter
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import database.FiltersEntity
 import database.ItemEntity
+import database.ItemSyncEntity
 import database.MonumentEntity
 import database.ServerEntity
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import pl.cuyer.rusthub.database.RustHubDatabase
-import pl.cuyer.rusthub.BuildConfig
+import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 
 actual class DatabaseDriverFactory(
     private val context: Context,
@@ -50,6 +51,9 @@ actual class DatabaseDriverFactory(
             itemEntityAdapter = ItemEntity.Adapter(
                 languageAdapter = EnumColumnAdapter()
             ),
+            itemSyncEntityAdapter = ItemSyncEntity.Adapter(
+                languageAdapter = EnumColumnAdapter()
+            ),
             monumentEntityAdapter = MonumentEntity.Adapter(
                 languageAdapter = EnumColumnAdapter(),
             )
@@ -57,7 +61,7 @@ actual class DatabaseDriverFactory(
     }
 
     private fun createDriver(): AndroidSqliteDriver {
-        if (!BuildConfig.USE_ENCRYPTED_DB) {
+        if (!AndroidEnvironmentConfigHolder.requireConfig().useEncryptedDb) {
             return createUnencryptedDriver()
         }
 

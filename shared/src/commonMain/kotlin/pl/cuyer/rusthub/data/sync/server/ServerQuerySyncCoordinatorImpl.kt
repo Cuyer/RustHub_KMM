@@ -1,0 +1,125 @@
+package pl.cuyer.rusthub.data.sync.server
+
+import kotlinx.coroutines.flow.first
+import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.exception.ConnectivityException
+import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
+import pl.cuyer.rusthub.domain.exception.TooManyRequestsException
+import pl.cuyer.rusthub.domain.model.ServerQuery
+import pl.cuyer.rusthub.domain.model.isFresh
+import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
+import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
+import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncResult
+import pl.cuyer.rusthub.domain.repository.server.ServerRepository
+import pl.cuyer.rusthub.util.KeyedSingleFlightRunner
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.ExperimentalTime
+
+private const val SERVER_PAGE_SIZE = 25
+
+@OptIn(ExperimentalTime::class)
+class ServerQuerySyncCoordinatorImpl(
+    private val repository: ServerRepository,
+    private val cacheDataSource: ServerQueryCacheDataSource
+) : ServerQuerySyncCoordinator {
+    private val runner = KeyedSingleFlightRunner<ServerQuerySyncResult>()
+
+    override suspend fun refresh(
+        cacheKey: String,
+        filters: ServerQuery,
+        searchQuery: String?,
+        force: Boolean
+    ): ServerQuerySyncResult {
+        return runner.run("refresh:$cacheKey") {
+            val metadata = cacheDataSource.getMetadata(cacheKey)
+            val hasResults = cacheDataSource.getActiveResultCount(cacheKey) > 0L
+            val now = Clock.System.now()
+
+            if (!force && metadata != null && hasResults && metadata.isFresh(5.minutes, now)) {
+                return@run ServerQuerySyncResult(endReached = metadata.endReached)
+            }
+
+            cacheDataSource.markSyncing(cacheKey)
+
+            when (val result = repository.getServers(
+                page = 0,
+                size = SERVER_PAGE_SIZE,
+                query = filters,
+                searchQuery = searchQuery
+            ).first()) {
+                is Result.Success -> {
+                    cacheDataSource.replaceResults(
+                        cacheKey = cacheKey,
+                        servers = result.data.servers,
+                        pageSize = SERVER_PAGE_SIZE,
+                        totalPages = result.data.totalPages,
+                        syncedAt = now
+                    )
+                    ServerQuerySyncResult(endReached = result.data.totalPages <= 1)
+                }
+
+                is Result.Error -> {
+                    cacheDataSource.markFailed(cacheKey)
+                    if (!force && result.exception.isRecoverableSyncFailure()) {
+                        ServerQuerySyncResult(endReached = metadata?.endReached ?: true)
+                    } else {
+                        throw result.exception
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun append(
+        cacheKey: String,
+        filters: ServerQuery,
+        searchQuery: String?
+    ): ServerQuerySyncResult {
+        return runner.run("append:$cacheKey") {
+            val metadata = cacheDataSource.getMetadata(cacheKey)
+                ?: return@run refresh(cacheKey, filters, searchQuery, force = false)
+            if (metadata.endReached) {
+                return@run ServerQuerySyncResult(endReached = true)
+            }
+
+            cacheDataSource.markSyncing(cacheKey)
+            val page = metadata.nextPage.coerceAtLeast(1)
+            val now = Clock.System.now()
+
+            when (val result = repository.getServers(
+                page = page,
+                size = SERVER_PAGE_SIZE,
+                query = filters,
+                searchQuery = searchQuery
+            ).first()) {
+                is Result.Success -> {
+                    cacheDataSource.appendResults(
+                        cacheKey = cacheKey,
+                        page = page,
+                        servers = result.data.servers,
+                        pageSize = SERVER_PAGE_SIZE,
+                        totalPages = result.data.totalPages,
+                        syncedAt = now
+                    )
+                    ServerQuerySyncResult(endReached = page >= result.data.totalPages - 1)
+                }
+
+                is Result.Error -> {
+                    cacheDataSource.markFailed(cacheKey)
+                    if (result.exception.isRecoverableSyncFailure()) {
+                        ServerQuerySyncResult(endReached = true)
+                    } else {
+                        throw result.exception
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Throwable.isRecoverableSyncFailure(): Boolean {
+    return this is ConnectivityException ||
+        this is TooManyRequestsException ||
+        this is ServiceUnavailableException
+}

@@ -17,14 +17,14 @@ import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.dsl.module
-import pl.cuyer.rusthub.BuildConfig
 import pl.cuyer.rusthub.data.local.DatabasePassphraseProvider
 import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.work.CustomWorkerFactory
 
 
-class RustHubApplication : Application(), Configuration.Provider {
+abstract class RustHubApplication : Application() {
+    abstract val environmentConfig: EnvironmentConfig
 
     val koinReady = CompletableDeferred<Unit>()
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -34,7 +34,10 @@ class RustHubApplication : Application(), Configuration.Provider {
     @SuppressLint("MissingPermission")
     override fun onCreate() {
         super.onCreate()
-        if (BuildConfig.DEBUG) {
+        val config = environmentConfig
+        AndroidEnvironmentConfigHolder.initialize(config)
+
+        if (config.isDebug) {
             StrictMode.setThreadPolicy(
                 StrictMode.ThreadPolicy.Builder()
                     .detectAll()
@@ -48,7 +51,7 @@ class RustHubApplication : Application(), Configuration.Provider {
                     .build(),
             )
         }
-        val factory = if (BuildConfig.DEBUG) {
+        val factory = if (config.isDebug) {
             DebugAppCheckProviderFactory.getInstance()
         } else {
             PlayIntegrityAppCheckProviderFactory.getInstance()
@@ -60,7 +63,7 @@ class RustHubApplication : Application(), Configuration.Provider {
             val passphrase = DatabasePassphraseProvider(this@RustHubApplication).loadPassphrase()
             initKoin(passphrase) {
                 androidContext(this@RustHubApplication)
-                if (BuildConfig.DEBUG) {
+                if (config.isDebug) {
                     androidLogger()
                 }
                 modules(module { single { activityProvider } })
@@ -90,13 +93,13 @@ class RustHubApplication : Application(), Configuration.Provider {
             try {
                 WorkManager.getInstance(this@RustHubApplication)
             } catch (e: IllegalStateException) {
-                WorkManager.initialize(this@RustHubApplication, workManagerConfiguration)
+                WorkManager.initialize(this@RustHubApplication, resolvedWorkManagerConfiguration)
             }
             koinReady.complete(Unit)
         }
     }
 
-    override val workManagerConfiguration: Configuration
+    protected open val resolvedWorkManagerConfiguration: Configuration
         get() = if (::workConfig.isInitialized) {
             workConfig
         } else {
