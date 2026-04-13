@@ -23,11 +23,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 import pl.cuyer.rusthub.android.navigation.bottomNavItems
@@ -125,22 +127,37 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                val adMobTestDeviceIds = app.environmentConfig.adMobTestDeviceIds
-                if (adMobTestDeviceIds.isNotEmpty()) {
-                    MobileAds.setRequestConfiguration(
-                        RequestConfiguration.Builder()
-                            .setTestDeviceIds(adMobTestDeviceIds)
-                            .build()
-                    )
+                // Heavy SDK init off the main thread to avoid ANR.
+                launch(Dispatchers.IO) {
+                    val adMobTestDeviceIds =
+                        app.environmentConfig.adMobTestDeviceIds
+                    if (adMobTestDeviceIds.isNotEmpty()) {
+                        MobileAds.setRequestConfiguration(
+                            RequestConfiguration.Builder()
+                                .setTestDeviceIds(adMobTestDeviceIds)
+                                .build()
+                        )
+                    }
+                    MobileAds.initialize(this@MainActivity)
+                    // Consent must run on the UI thread (UMP requirement).
+                    withContext(Dispatchers.Main.immediate) {
+                        get<AdsSessionCoordinator>().gatherConsent(
+                            activity = this@MainActivity,
+                            source = "app_launch"
+                        )
+                    }
                 }
-                MobileAds.initialize(this@MainActivity)
-                get<AdsSessionCoordinator>().gatherConsent(
-                    activity = this@MainActivity,
-                    source = "app_launch"
-                )
 
-                inAppUpdateManager.setLauncher(updateLauncher, this@MainActivity)
-                inAppUpdateManager.check(this@MainActivity)
+                inAppUpdateManager.setLauncher(
+                    updateLauncher,
+                    this@MainActivity
+                )
+                // Run in a separate coroutine so it does not
+                // block setContent while talking to Play Core.
+                launch {
+                    inAppUpdateManager.check(this@MainActivity)
+                }
+
                 setContent {
                     RustHubTheme(
                         darkTheme = themeSettings.darkTheme,

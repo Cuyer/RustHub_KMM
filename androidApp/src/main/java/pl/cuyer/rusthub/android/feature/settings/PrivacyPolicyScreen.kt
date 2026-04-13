@@ -18,6 +18,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -53,21 +55,25 @@ fun PrivacyPolicyScreen(url: String, onNavigateUp: () -> Unit, title: String = s
             )
         }
     ) { innerPadding ->
+        val context = LocalContext.current
+        val webView = remember {
+            WebView(context).apply {
+                webViewClient = WebViewClient()
+                settings.javaScriptEnabled = true
+            }
+        }
+
+        DisposableEffect(Unit) {
+            onDispose { webView.destroy() }
+        }
+
         AndroidView(
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize(),
-            factory = { context ->
-                WebView(context).apply {
-                    webViewClient = WebViewClient()
-                    settings.javaScriptEnabled = true
-                    loadUrl(url)
-                }
-            },
-            update = {
-                it.settings.javaScriptEnabled = true
-                it.loadUrl(url)
+            factory = {
+                webView.apply { loadUrl(url) }
             }
         )
     }
