@@ -38,7 +38,8 @@ class RaidDataSourceImpl(
                     name = raid.name,
                     dateTime = raid.dateTime.toString(),
                     steamIds = raid.steamIds.joinToString(","),
-                    description = raid.description
+                    description = raid.description,
+                    notificationsEnabled = if (raid.notificationsEnabled) 1L else 0L,
                 )
             }
         }
@@ -54,7 +55,8 @@ class RaidDataSourceImpl(
                             name = raid.name,
                             dateTime = raid.dateTime.toString(),
                             steamIds = raid.steamIds.joinToString(","),
-                            description = raid.description
+                            description = raid.description,
+                            notificationsEnabled = if (raid.notificationsEnabled) 1L else 0L,
                         )
                     }
                 }

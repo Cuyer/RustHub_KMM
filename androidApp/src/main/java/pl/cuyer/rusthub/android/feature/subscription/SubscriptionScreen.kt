@@ -155,6 +155,18 @@ private val benefits = listOf(
         SharedRes.strings.unlimited_notifications_icon
     ),
     SubscriptionBenefit(
+        getImageByFileName("il_unlimited_raid_planner").drawableResId,
+        SharedRes.strings.benefit_raid_planner_title,
+        SharedRes.strings.benefit_raid_planner_desc,
+        SharedRes.strings.benefit_raid_planner_icon
+    ),
+    SubscriptionBenefit(
+        getImageByFileName("il_unlimited_alarm").drawableResId,
+        SharedRes.strings.benefit_raid_alarms_title,
+        SharedRes.strings.benefit_raid_alarms_desc,
+        SharedRes.strings.benefit_raid_alarms_icon
+    ),
+    SubscriptionBenefit(
         getImageByFileName("il_no_ads").drawableResId,
         SharedRes.strings.no_ads_title,
         SharedRes.strings.no_ads_desc,
@@ -471,7 +483,10 @@ private fun BenefitCarousel(pagerState: PagerState) {
             )
             Text(stringResource(benefit.title), style = MaterialTheme.typography.titleMedium)
             Text(
-                stringResource(benefit.desc),
+                modifier = Modifier
+                    .fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                text = stringResource(benefit.desc),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -740,6 +755,45 @@ private fun ComparisonSection() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(SharedRes.strings.no_ads_title), modifier = Modifier.weight(0.5f))
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(SharedRes.strings.no),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(0.25f)
+                )
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = stringResource(SharedRes.strings.yes),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(0.25f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(SharedRes.strings.raids_pro_feature), modifier = Modifier.weight(0.5f))
+                Text(
+                    stringResource(SharedRes.strings.raids_free_short),
+                    modifier = Modifier.weight(0.25f),
+                    textAlign = TextAlign.Center,
+                )
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = stringResource(SharedRes.strings.yes),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(0.25f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(SharedRes.strings.raid_notifications_label), modifier = Modifier.weight(0.5f))
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(SharedRes.strings.no),

@@ -6,7 +6,6 @@ import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
@@ -17,19 +16,20 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.domain.exception.TooManyRequestsException
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ResendConfirmationUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
+import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
 
 class ConfirmEmailViewModel(
@@ -39,6 +39,7 @@ class ConfirmEmailViewModel(
     private val snackbarController: SnackbarController,
     private val setEmailConfirmedUseCase: SetEmailConfirmedUseCase,
     private val stringProvider: StringProvider,
+    private val source: NavKey? = null,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -88,7 +89,11 @@ class ConfirmEmailViewModel(
                         is Result.Success -> {
                             if (result.data.emailConfirmed) {
                                 setEmailConfirmedUseCase(true)
-                                _uiEvent.send(UiEvent.Navigate(ServerList))
+                                if (source != null) {
+                                    _uiEvent.send(UiEvent.NavigateUp)
+                                } else {
+                                    _uiEvent.send(UiEvent.Navigate(ServerList))
+                                }
                             } else {
                                 showErrorSnackbar(
                                     stringProvider.get(SharedRes.strings.email_not_confirmed_yet)

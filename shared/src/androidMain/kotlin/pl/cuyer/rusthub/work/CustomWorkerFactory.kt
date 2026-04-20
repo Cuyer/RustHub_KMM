@@ -15,8 +15,12 @@ import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
+import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.domain.repository.user.UserRepository
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
+import pl.cuyer.rusthub.domain.usecase.PruneSteamPresenceUseCase
+import pl.cuyer.rusthub.domain.usecase.RecordSteamPresenceUseCase
+import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 
 class CustomWorkerFactory(
     private val favouriteRepository: FavouriteRepository,
@@ -31,7 +35,11 @@ class CustomWorkerFactory(
     private val purchaseRepository: PurchaseRepository,
     private val purchaseSyncDataSource: PurchaseSyncDataSource,
     private val userRepository: UserRepository,
-    private val authDataSource: AuthDataSource
+    private val authDataSource: AuthDataSource,
+    private val raidDataSource: RaidDataSource,
+    private val searchSteamUserUseCase: SearchSteamUserUseCase,
+    private val recordSteamPresenceUseCase: RecordSteamPresenceUseCase,
+    private val pruneSteamPresenceUseCase: PruneSteamPresenceUseCase,
 ) : WorkerFactory() {
 
     override fun createWorker(
@@ -85,6 +93,16 @@ class CustomWorkerFactory(
             }
             TokenRefreshWorker::class.qualifiedName -> {
                 TokenRefreshWorker(appContext, workerParameters, tokenManager)
+            }
+            SteamPresenceWorker::class.qualifiedName -> {
+                SteamPresenceWorker(
+                    appContext,
+                    workerParameters,
+                    raidDataSource,
+                    searchSteamUserUseCase,
+                    recordSteamPresenceUseCase,
+                    pruneSteamPresenceUseCase,
+                )
             }
             else -> null
         }

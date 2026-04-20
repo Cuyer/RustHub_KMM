@@ -37,11 +37,11 @@ data object DeleteAccount : NavKey
 
 @Serializable
 @Immutable
-data object UpgradeAccount : NavKey
+data class UpgradeAccount(val source: NavKey? = null) : NavKey
 
 @Serializable
 @Immutable
-data object ConfirmEmail : NavKey
+data class ConfirmEmail(val source: NavKey? = null) : NavKey
 
 @Serializable
 @Immutable
@@ -81,6 +81,10 @@ data class RaidForm(val raid: Raid? = null) : NavKey
 
 @Serializable
 @Immutable
+data class RaidDetail(val raid: Raid) : NavKey
+
+@Serializable
+@Immutable
 data object PrivacyPolicy : NavKey
 
 @Serializable
@@ -99,5 +103,5 @@ data object About : NavKey
 @Immutable
 data class Subscription(
     val plan: SubscriptionPlan? = null,
-    val source: String = "unknown",
+    val source: NavKey? = null,
 ) : NavKey

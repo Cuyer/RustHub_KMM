@@ -12,6 +12,7 @@ data class RaidDto(
     val name: String,
     @SerialName("dateTime") val dateTime: Instant,
     val steamIds: List<String>,
-    val description: String? = null
+    val description: String? = null,
+    val notificationsEnabled: Boolean = false,
 )
 

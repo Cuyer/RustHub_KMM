@@ -114,7 +114,12 @@ import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.data.network.raid.RaidClientImpl
 import pl.cuyer.rusthub.data.local.raid.RaidDataSourceImpl
+import pl.cuyer.rusthub.data.local.presence.SteamPresenceDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
+import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
+import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
+import pl.cuyer.rusthub.domain.usecase.RecordSteamPresenceUseCase
+import pl.cuyer.rusthub.domain.usecase.PruneSteamPresenceUseCase
 import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
@@ -175,6 +180,7 @@ val appModule = module {
     singleOf(::ConfigRepositoryImpl) bind ConfigRepository::class
     singleOf(::RaidDataSourceImpl) bind RaidDataSource::class
     singleOf(::RaidClientImpl) bind RaidRepository::class
+    singleOf(::SteamPresenceDataSourceImpl) bind SteamPresenceDataSource::class
     singleOf(::SteamRepositoryImpl) bind SteamRepository::class
     single { EmailValidator(get()) }
     single { PasswordValidator(get()) }
@@ -189,6 +195,9 @@ val appModule = module {
     single { DeleteRaidUseCase(get()) }
     single { GetSteamApiKeyUseCase(get()) }
     single { SearchSteamUserUseCase(get(), get()) }
+    single { ObserveSteamPresenceUseCase(get()) }
+    single { RecordSteamPresenceUseCase(get()) }
+    single { PruneSteamPresenceUseCase(get()) }
     single { GetFiltersUseCase(get()) }
     single { SaveFiltersUseCase(get()) }
     single { SaveSearchQueryUseCase(get()) }

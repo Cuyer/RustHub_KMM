@@ -32,6 +32,7 @@ import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -68,7 +69,7 @@ class SubscriptionViewModel(
     private val monetizationAnalytics: MonetizationAnalytics,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val initialPlan: SubscriptionPlan? = null,
-    private val source: String = "unknown",
+    private val source: NavKey? = null,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -87,7 +88,7 @@ class SubscriptionViewModel(
     private var connectivityJob: Job? = null
 
     init {
-        monetizationAnalytics.logSubscriptionScreenView(source)
+        monetizationAnalytics.logSubscriptionScreenView(source?.toString() ?: "unknown")
         refreshSubscription(showLoading = false)
         loadProducts()
         observePurchases()
@@ -200,7 +201,7 @@ class SubscriptionViewModel(
             }
             val id = plan.basePlanId ?: plan.productId
             val obfuscated = getUserUseCase().first()?.obfuscatedId
-            monetizationAnalytics.logSubscriptionPurchaseStarted(plan, source)
+            monetizationAnalytics.logSubscriptionPurchaseStarted(plan, source?.toString() ?: "unknown")
             billingRepository.launchBillingFlow(activity, id, obfuscated)
         }
     }
@@ -221,7 +222,7 @@ class SubscriptionViewModel(
                     when (result) {
                         is Result.Success -> {
                             adsEntitlementCoordinator.markResolved(isSubscribed = true)
-                            plan?.let { monetizationAnalytics.logSubscriptionPurchaseCompleted(it, source) }
+                            plan?.let { monetizationAnalytics.logSubscriptionPurchaseCompleted(it, source?.toString() ?: "unknown") }
                             refreshUser()
                         }
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))

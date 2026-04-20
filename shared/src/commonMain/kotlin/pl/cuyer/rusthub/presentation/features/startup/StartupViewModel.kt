@@ -36,6 +36,7 @@ import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
@@ -52,6 +53,7 @@ class StartupViewModel(
     private val stringProvider: StringProvider,
     private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
     private val monumentsScheduler: MonumentsScheduler,
+    private val steamPresenceScheduler: SteamPresenceScheduler,
     private val monumentDataSource: MonumentDataSource,
     private val monumentSyncDataSource: MonumentSyncDataSource,
     private val purchaseSyncDataSource: PurchaseSyncDataSource,
@@ -93,6 +95,7 @@ class StartupViewModel(
             if (purchaseSyncDataSource.getPendingOperations().isNotEmpty()) {
                 purchaseSyncScheduler.schedule()
             }
+            steamPresenceScheduler.schedule()
             initializationJob.start()
         }
     }

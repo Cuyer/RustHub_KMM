@@ -798,20 +798,54 @@ CREATE TABLE raidEntity (
     name TEXT NOT NULL,
     dateTime TEXT NOT NULL,
     steamIds TEXT NOT NULL,
-    description TEXT
+    description TEXT,
+    notificationsEnabled INTEGER NOT NULL DEFAULT 0
 );
 
 upsertRaid:
-INSERT INTO raidEntity(id, name, dateTime, steamIds, description)
-VALUES (:id, :name, :dateTime, :steamIds, :description)
+INSERT INTO raidEntity(id, name, dateTime, steamIds, description, notificationsEnabled)
+VALUES (:id, :name, :dateTime, :steamIds, :description, :notificationsEnabled)
 ON CONFLICT(id) DO UPDATE SET
     name = excluded.name,
     dateTime = excluded.dateTime,
     steamIds = excluded.steamIds,
-    description = excluded.description;
+    description = excluded.description,
+    notificationsEnabled = excluded.notificationsEnabled;
 
 getRaids:
 SELECT * FROM raidEntity ORDER BY dateTime ASC;
 
 deleteRaid:
 DELETE FROM raidEntity WHERE id = :id;
+
+CREATE TABLE steamPresenceEntity (
+    steam_id     TEXT    NOT NULL,
+    hour_epoch   INTEGER NOT NULL,
+    persona_state INTEGER NOT NULL,
+    recorded_at  INTEGER NOT NULL,
+    PRIMARY KEY(steam_id, hour_epoch)
+);
+
+CREATE INDEX steamPresenceEntity_steam_id_hour_index
+    ON steamPresenceEntity(steam_id, hour_epoch);
+
+upsertSteamPresence:
+INSERT INTO steamPresenceEntity (steam_id, hour_epoch, persona_state, recorded_at)
+VALUES (:steam_id, :hour_epoch, :persona_state, :recorded_at)
+ON CONFLICT(steam_id, hour_epoch) DO UPDATE SET
+    persona_state = excluded.persona_state,
+    recorded_at   = excluded.recorded_at;
+
+selectPresenceRange:
+SELECT * FROM steamPresenceEntity
+WHERE steam_id = :steam_id
+  AND hour_epoch >= :from_epoch
+  AND hour_epoch <= :to_epoch
+ORDER BY hour_epoch ASC;
+
+pruneSteamPresenceOlderThan:
+DELETE FROM steamPresenceEntity WHERE hour_epoch < :threshold_epoch;
+
+clearSteamPresence:
+DELETE FROM steamPresenceEntity;
+

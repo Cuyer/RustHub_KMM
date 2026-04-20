@@ -86,8 +86,7 @@ fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Un
             ) {
                 val queryState = rememberTextFieldState()
                 LaunchedEffect(Unit) {
-                    val initial = state.searchQuery.ifEmpty { state.steamIds.joinToString(", ") }
-                    queryState.setTextAndPlaceCursorAtEnd(initial)
+                    queryState.setTextAndPlaceCursorAtEnd(state.searchQuery)
                 }
                 LaunchedEffect(queryState) {
                     snapshotFlow { queryState.text.toString() }

@@ -21,7 +21,7 @@
     <string name="play_store_sign_in_required">Wymagane jest konto w Sklepie Google Play. Zaloguj się.</string>
     <string name="wipe">Wipe</string>
     <string name="days"> dni</string>
-    <string name="three_max">Maks 2</string>
+    <string name="three_max">2</string>
     <string name="four_hours_ago">4 godz. temu</string>
     <string name="six_eight_days">6,8 dnia</string>
     <string name="minutes_ago">%s min temu</string>
@@ -225,7 +225,7 @@
     <string name="resend_email">Wyślij e-mail ponownie</string>
     <string name="reset_filters">Resetuj filtry</string>
     <string name="reset_password">Zresetuj hasło</string>
-    <string name="faq_include_answer">RustHub Pro zawiera nielimitowane dodawanie serwerów do ulubionych i powiadomień oraz korzystanie bez reklam.</string>
+    <string name="faq_include_answer">RustHub Pro zawiera nielimitowane dodawanie serwerów do ulubionych i powiadomień, nieograniczone planowanie rajdów z alarmami oraz korzystanie bez reklam.</string>
     <string name="rust_map_image">Podgląd mapy</string>
     <string name="map_gesture_hint">Uszczypnij, aby powiększyć, przeciągnij, aby przesunąć</string>
     <string name="dismiss">Zamknij</string>
@@ -251,7 +251,7 @@
     <string name="entities">Obiekty</string>
     <string name="coming_soon">Wkrótce</string>
     <string name="search_items_check_details_how_to_craft_drop_and_raid_costs">Wyszukuj przedmioty i sprawdzaj ich szczegóły, crafting, dropy i koszty rajdów.</string>
-    <string name="schedule_raids_get_notified_and_track_targets_online_status">Planuj rajdy, otrzymuj powiadomienia i śledź status online celów.</string>
+    <string name="schedule_raids_get_notified_and_track_targets_online_status">Zaplanuj 1 rajd za darmo — wybierz Pro, aby mieć nielimitowane rajdy i alarmy push.</string>
     <string name="see_server_info_like_time_of_last_wipe_map_ranking_and_more">Sprawdź informacje o serwerze — czas ostatniego wipe’a, mapa, ranking itd.</string>
     <string name="seed" translatable="false">Seed</string>
     <string name="send_email">Wyślij e-mail</string>
@@ -522,10 +522,19 @@
     <string name="targets">Cele</string>
     <string name="steam_id">Identyfikator Steam lub vanity URL</string>
     <string name="enter_steam_id_or_name">Wprowadź identyfikatory Steam lub vanity URL</string>
-    <string name="search_players_info">Wyszukaj do 6 graczy po identyfikatorze Steam lub vanity URL oddzielonych ","</string>
-    <string name="raid_form_info">Wypełnij formularz, aby zaplanować rajd. Otrzymasz powiadomienie i zobaczysz status online celów.</string>
+    <string name="search_players_info">Wyszukaj graczy po identyfikatorze Steam lub vanity URL oddzielonych ","</string>
+    <string name="raid_form_info">Wypełnij formularz, aby zaplanować rajd. Włącz przełącznik poniżej, jeśli chcesz otrzymać powiadomienie push w momencie rozpoczęcia rajdu.</string>
     <string name="raid_target_hint">Cele można znaleźć po identyfikatorze Steam (numerycznym) lub vanity URL (własna nazwa profilu).</string>
     <string name="add">Dodaj</string>
+    <string name="add_players">Dodaj graczy</string>
+    <string name="remove_player">Usuń gracza</string>
+    <string name="raid_players">Gracze</string>
+    <string name="raid_details">Szczegóły rajdu</string>
+    <string name="no_players_added">Nie dodano jeszcze żadnych graczy</string>
+    <string name="presence_last_24h">Aktywność w ostatnich 24h przed rajdem</string>
+    <string name="no_presence_data">Brak danych o aktywności. Będą zbierane automatycznie.</string>
+    <string name="presence_legend_title">Legenda statusów</string>
+    <string name="presence_tracking_disclaimer">Aktywność jest śledzona od momentu dodania rajdu, sprawdzana co 15 minut. Danych historycznych sprzed dodania rajdu nie da się pobrać.</string>
     <string name="no_user_found">Nie znaleziono użytkownika</string>
     <string name="new_raid">Nowy rajd</string>
     <string name="edit_raid">Edytuj rajd</string>
@@ -551,9 +560,28 @@
     <string name="minutes_short">m</string>
     <string name="raid_notification_scheduled">Powiadomimy Cię o rajdzie o %1$s</string>
     <string name="exact_alarm_permission_required">Włącz dokładne alarmy, aby zapisać rajd.</string>
+    <string name="raids_free_limit_reached">Plan darmowy pozwala na 1 rajd. Przejdź na Pro, aby planować więcej.</string>
+    <string name="raid_notifications_label">Powiadomienia o rajdzie</string>
+    <string name="raid_notifications_support">Wyślemy push gdy zacznie się rajd. Wymaga zgody na powiadomienia i dokładne alarmy.</string>
+    <string name="raid_notifications_pro_only">Alarmy rajdów są dostępne w Pro. Przejdź na Pro, aby je włączyć.</string>
+    <string name="raid_notifications_explainer_title">Alarm rajdu</string>
+    <string name="raid_notifications_explainer_message">Przy zapisie poprosimy o zgodę na powiadomienia i dokładne alarmy, aby przypomnienie zadziałało dokładnie w czasie rajdu. Możesz to wyłączyć w każdej chwili.</string>
+    <string name="raids_pro_banner">Plan darmowy: 1 rajd. Dotknij, aby odblokować nielimitowane rajdy w Pro.</string>
+    <string name="raids_pro_feature">Planer rajdów</string>
+    <string name="raids_free_short">1</string>
+    <string name="got_it">Rozumiem</string>
+    <string name="pro_badge">Pro</string>
     <string name="its_time_to_raid">Czas na rajd!</string>
     <string name="raid_notification_title">Przypomnienie o rajdzie</string>
     <string name="raid_notification_body">Rajd %1$s właśnie się zaczyna</string>
     <string name="raid_date_in_past">Wybierz przyszłą datę</string>
     <string name="error_opening_uri">Wystąpił błąd przy otwieraniu linku. Upewnij się, że posiadasz aplikację, która może go obsłużyć</string>
+    <string name="unknown_error">Nieznany błąd</string>
+    <string name="benefit_raid_planner_title">Nieograniczony planer rajdów</string>
+    <string name="benefit_raid_planner_desc">Planuj dowolną liczbę rajdów i miej wszystkie cele w jednym miejscu</string>
+    <string name="benefit_raid_planner_icon">Ikona planera rajdów</string>
+    <string name="benefit_raid_alarms_title">Alarmy rajdów</string>
+    <string name="benefit_raid_alarms_desc">Otrzymaj powiadomienie push dokładnie wtedy, gdy zaczyna się rajd</string>
+    <string name="benefit_raid_alarms_icon">Ikona alarmów rajdów</string>
+    <string name="upgrade_account_required">Musisz ulepszyć konto, aby uzyskać dostęp do tej funkcji.</string>
 </resources>

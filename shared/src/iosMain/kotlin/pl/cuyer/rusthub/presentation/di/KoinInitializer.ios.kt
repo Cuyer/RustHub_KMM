@@ -33,6 +33,7 @@ import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
 import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
@@ -77,6 +78,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single { SubscriptionSyncScheduler() }
     single { MessagingTokenScheduler() }
     single { MonumentsScheduler() }
+    single { SteamPresenceScheduler() }
     single { PurchaseSyncScheduler() }
     single { UserSyncScheduler() }
     single { AlarmScheduler() }
@@ -111,6 +113,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             getUserPreferencesUseCase = get(),
             monumentsScheduler = get(),
+            steamPresenceScheduler = get(),
             monumentDataSource = get(),
             monumentSyncDataSource = get(),
             purchaseSyncDataSource = get(),

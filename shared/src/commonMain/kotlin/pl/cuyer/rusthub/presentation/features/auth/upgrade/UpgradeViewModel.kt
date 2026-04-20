@@ -20,6 +20,8 @@ import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.navigation.NavKey
+import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.GoogleAuthClient
@@ -43,6 +45,7 @@ class UpgradeViewModel(
     private val emailValidator: EmailValidator,
     private val stringProvider: StringProvider,
     private val remoteConfig: RemoteConfig,
+    source: NavKey? = null,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -56,6 +59,16 @@ class UpgradeViewModel(
 
     private var submitJob: Job? = null
     private var googleJob: Job? = null
+
+    init {
+        if (source is Subscription) {
+            coroutineScope.launch {
+                snackbarController.sendEvent(
+                    SnackbarEvent(stringProvider.get(SharedRes.strings.upgrade_account_required))
+                )
+            }
+        }
+    }
 
     fun onAction(action: UpgradeAction) {
         when (action) {

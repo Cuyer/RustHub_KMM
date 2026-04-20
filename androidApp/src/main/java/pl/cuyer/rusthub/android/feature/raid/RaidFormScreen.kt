@@ -1,16 +1,20 @@
 package pl.cuyer.rusthub.android.feature.raid
 
-import android.app.Activity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -20,25 +24,32 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -47,9 +58,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -57,43 +69,59 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
+import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.compose.BindEffect
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collect
-import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppButton
-import pl.cuyer.rusthub.android.designsystem.AppTextButton
-import pl.cuyer.rusthub.android.designsystem.AppTextField
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
-import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
-import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
-import pl.cuyer.rusthub.presentation.features.raid.RaidFormState
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.toLocalDateTime
-import pl.cuyer.rusthub.util.formatLocalDateTime
-import dev.icerock.moko.permissions.PermissionsController
-import dev.icerock.moko.permissions.compose.BindEffect
-import org.koin.compose.koinInject
-import androidx.compose.material3.SelectableDates
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
+import org.koin.compose.koinInject
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppSwitch
+import pl.cuyer.rusthub.android.designsystem.AppTextButton
+import pl.cuyer.rusthub.android.designsystem.AppTextField
+import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import pl.cuyer.rusthub.domain.model.SteamUser
+import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
+import pl.cuyer.rusthub.presentation.features.raid.RaidFormState
+import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.util.formatLocalDateTime
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalTime::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3WindowSizeClassApi::class,
+    ExperimentalTime::class,
+    ExperimentalLayoutApi::class,
+)
 @Composable
 fun RaidFormScreen(
     onNavigateUp: () -> Unit,
     state: State<RaidFormState>,
     onAction: (RaidFormAction) -> Unit,
+    onNavigate: (NavKey) -> Unit,
     uiEvent: Flow<UiEvent>,
 ) {
     ObserveAsEvents(uiEvent) { event ->
-        if (event is UiEvent.NavigateUp) onNavigateUp()
+        when(event) {
+            is UiEvent.NavigateUp -> onNavigateUp()
+            is UiEvent.Navigate -> onNavigate(event.destination)
+            else -> Unit
+        }
     }
 
     val permissionsController = koinInject<PermissionsController>()
@@ -112,7 +140,6 @@ fun RaidFormScreen(
 
     val now = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
     var selectedDate by remember { mutableStateOf(state.value.dateTime.substringBefore(' ')) }
-
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     val todayUtc = remember {
@@ -170,6 +197,30 @@ fun RaidFormScreen(
         ) {
             SteamUserSearchDialog(state.value, onAction)
 
+            if (state.value.showNotificationsExplainer) {
+                AlertDialog(
+                    onDismissRequest = {
+                        onAction(RaidFormAction.OnDismissNotificationsExplainer)
+                    },
+                    icon = {
+                        Icon(Icons.Default.Notifications, contentDescription = null)
+                    },
+                    title = {
+                        Text(stringResource(SharedRes.strings.raid_notifications_explainer_title))
+                    },
+                    text = {
+                        Text(stringResource(SharedRes.strings.raid_notifications_explainer_message))
+                    },
+                    confirmButton = {
+                        AppTextButton(onClick = {
+                            onAction(RaidFormAction.OnDismissNotificationsExplainer)
+                        }) {
+                            Text(stringResource(SharedRes.strings.got_it))
+                        }
+                    }
+                )
+            }
+
             if (showDatePicker) {
                 DatePickerDialog(
                     onDismissRequest = { showDatePicker = false },
@@ -226,18 +277,20 @@ fun RaidFormScreen(
                 }
             }
 
-            val scrollModifier = Modifier.verticalScroll(rememberScrollState())
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(spacing.medium)
-                    .then(scrollModifier),
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(spacing.medium)
             ) {
                 Text(
                     text = stringResource(SharedRes.strings.raid_form_info),
                     style = MaterialTheme.typography.bodyMedium
                 )
+                if (!state.value.isPro) {
+                    FreeTierBanner(onClick = { onAction(RaidFormAction.OnUpgradeClick) })
+                }
                 AppTextField(
                     modifier = Modifier.fillMaxWidth(),
                     textFieldState = nameState,
@@ -275,23 +328,15 @@ fun RaidFormScreen(
                             }
                         }
                 )
-                OutlinedTextField(
-                    value = state.value.steamIds.joinToString(", "),
-                    onValueChange = {},
-                    label = { Text(stringResource(SharedRes.strings.raid_target)) },
-                    supportingText = {
-                        Text(stringResource(SharedRes.strings.raid_target_hint))
-                    },
-                    readOnly = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusEvent {
-                            if (it.isFocused) {
-                                onAction(RaidFormAction.OnSelectTargetClick)
-                                focusManager.clearFocus()
-                            }
-                        }
+
+                PlayersSection(
+                    steamIds = state.value.steamIds,
+                    knownUsers = state.value.knownUsers,
+                    isPrefetchingUsers = state.value.isPrefetchingUsers,
+                    onAdd = { onAction(RaidFormAction.OnAddPlayersClick) },
+                    onRemove = { id -> onAction(RaidFormAction.OnRemoveSteamId(id)) }
                 )
+
                 AppTextField(
                     focusManager = focusManager,
                     modifier = Modifier.fillMaxWidth(),
@@ -303,6 +348,13 @@ fun RaidFormScreen(
                     maxLength = 200,
                     lineLimits = TextFieldLineLimits.MultiLine(),
                     showCharacterCounter = true
+                )
+
+                NotificationsSection(
+                    enabled = state.value.notificationsEnabled,
+                    isPro = state.value.isPro,
+                    onToggle = { onAction(RaidFormAction.OnToggleNotifications(it)) },
+                    onUpgradeClick = { onAction(RaidFormAction.OnUpgradeClick) },
                 )
 
                 AppButton(
@@ -328,6 +380,127 @@ fun RaidFormScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayersSection(
+    steamIds: ImmutableList<String>,
+    knownUsers: ImmutableMap<String, SteamUser>,
+    isPrefetchingUsers: Boolean,
+    onAdd: () -> Unit,
+    onRemove: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+        Text(
+            text = stringResource(SharedRes.strings.raid_players),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = stringResource(SharedRes.strings.raid_target_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(SharedRes.strings.presence_tracking_disclaimer),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (steamIds.isEmpty()) {
+            Text(
+                text = stringResource(SharedRes.strings.no_players_added),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (isPrefetchingUsers && steamIds.none { knownUsers[it] != null }) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
+            ) {
+                steamIds.forEach { _ ->
+                    Box(
+                        modifier = Modifier
+                            .height(32.dp)
+                            .width(140.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .shimmer()
+                    )
+                }
+            }
+        } else {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
+            ) {
+                steamIds.forEach { id ->
+                    val user = knownUsers[id]
+                    val label = user?.personaName ?: id
+                    val removeDesc = stringResource(SharedRes.strings.remove_player)
+                    InputChip(
+                        selected = false,
+                        onClick = { onRemove(id) },
+                        label = {
+                            Text(
+                                text = label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        leadingIcon = user?.avatar?.let { avatar ->
+                            {
+                                SubcomposeAsyncImage(
+                                    model = ImageRequest.Builder(LocalContext.current)
+                                        .data(avatar)
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(InputChipDefaults.AvatarSize),
+                                    loading = {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(InputChipDefaults.AvatarSize)
+                                                .shimmer()
+                                        )
+                                    }
+                                )
+                            }
+                        },
+                        trailingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = removeDesc,
+                                modifier = Modifier.size(InputChipDefaults.IconSize),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        AppButton(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            onClick = onAdd,
+            colors = ButtonDefaults.elevatedButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
+            ),
+        ) {
+            Icon(
+                imageVector = Icons.Default.PersonAdd,
+                contentDescription = null,
+                modifier = Modifier.size(InputChipDefaults.IconSize),
+            )
+            Text(
+                text = stringResource(SharedRes.strings.add_players),
+                modifier = Modifier.padding(start = spacing.small),
+            )
+        }
+    }
+}
+
 @Composable
 private fun rememberSyncedTextFieldState(value: String): TextFieldState {
     val state = rememberTextFieldState(value)
@@ -338,3 +511,97 @@ private fun rememberSyncedTextFieldState(value: String): TextFieldState {
     }
     return state
 }
+
+@Composable
+private fun FreeTierBanner(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.small),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Default.Notifications, contentDescription = null)
+            Text(
+                text = stringResource(SharedRes.strings.raids_pro_banner),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(start = spacing.small),
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotificationsSection(
+    enabled: Boolean,
+    isPro: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onUpgradeClick: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
+        HorizontalDivider()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = spacing.small),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        ) {
+            Icon(Icons.Default.Notifications, contentDescription = null)
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+                ) {
+                    Text(
+                        text = stringResource(SharedRes.strings.raid_notifications_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (!isPro) {
+                        ProBadge()
+                    }
+                }
+                Text(
+                    text = stringResource(SharedRes.strings.raid_notifications_support),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            AppSwitch(
+                isChecked = { enabled },
+                onCheckedChange = { value ->
+                    if (!isPro && value) {
+                        onUpgradeClick()
+                    } else {
+                        onToggle(value)
+                    }
+                },
+                enabled = isPro,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProBadge() {
+    Surface(
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shape = MaterialTheme.shapes.extraSmall,
+    ) {
+        Text(
+            text = stringResource(SharedRes.strings.pro_badge),
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = spacing.xsmall, vertical = 2.dp),
+        )
+    }
+}
+

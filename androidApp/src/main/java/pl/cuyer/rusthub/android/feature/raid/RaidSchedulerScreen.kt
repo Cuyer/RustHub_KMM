@@ -8,15 +8,11 @@
 
 package pl.cuyer.rusthub.android.feature.raid
 
-import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -24,46 +20,78 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import coil3.compose.SubcomposeAsyncImage
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.*
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.runtime.*
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.Lifecycle
+import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
-
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
@@ -73,13 +101,8 @@ import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerState
 import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import kotlinx.coroutines.flow.Flow
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
-import pl.cuyer.rusthub.android.designsystem.shimmer
-import kotlin.time.Clock
 import pl.cuyer.rusthub.util.formatLocalDateTime
-import androidx.lifecycle.Lifecycle
+import kotlin.time.Clock
 
 @Composable
 fun RaidSchedulerScreen(
@@ -137,7 +160,6 @@ fun RaidSchedulerScreen(
                         ) {
                             Row {
                                 val delete = stringResource(SharedRes.strings.delete)
-                                val edit = stringResource(SharedRes.strings.edit)
                                 IconButton(
                                     onClick = { onAction(RaidSchedulerAction.OnDeleteSelected) },
                                     modifier = Modifier.minimumInteractiveComponentSize(),
@@ -148,17 +170,6 @@ fun RaidSchedulerScreen(
                                     )
                                 ) {
                                     Icon(Icons.Default.Delete, contentDescription = delete)
-                                }
-                                IconButton(
-                                    enabled = selectedIds.size == 1,
-                                    onClick = { onAction(RaidSchedulerAction.OnEditSelected) },
-                                    modifier = Modifier.minimumInteractiveComponentSize(),
-                                    colors = IconButtonDefaults.iconButtonColors().copy(
-                                        contentColor = MaterialTheme.colorScheme.onSurface,
-                                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                    )
-                                ) {
-                                    Icon(Icons.Default.Edit, contentDescription = edit)
                                 }
                             }
                         }
@@ -190,6 +201,23 @@ fun RaidSchedulerScreen(
                             .background(MaterialTheme.colorScheme.secondary)
                     )
                 }
+                AnimatedVisibility(visible = !state.value.isPro) {
+                    Surface(
+                        onClick = { onAction(RaidSchedulerAction.OnUpgradeClick) },
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(SharedRes.strings.raids_pro_banner),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(spacing.small),
+                        )
+                    }
+                }
             }
         }
     ) { innerPadding ->
@@ -205,6 +233,12 @@ fun RaidSchedulerScreen(
             when {
                 state.value.isRefreshing -> {
                     LazyColumn(
+                        contentPadding = PaddingValues(
+                            top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
+                            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+                            start = 0.dp,
+                            end = 0.dp
+                        ),
                         verticalArrangement = Arrangement.spacedBy(spacing.medium),
                         modifier = Modifier.fillMaxSize()
                     ) {
@@ -281,6 +315,12 @@ fun RaidSchedulerScreen(
                 else -> {
                     LazyColumn(
                         state = listState,
+                        contentPadding = PaddingValues(
+                            top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
+                            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+                            start = 0.dp,
+                            end = 0.dp
+                        ),
                         verticalArrangement = Arrangement.spacedBy(spacing.medium),
                         modifier = Modifier.fillMaxSize()
                     ) {
@@ -313,7 +353,7 @@ fun RaidSchedulerScreen(
 @Composable
 private fun RaidItem(
     raid: Raid,
-    users: Map<String, SteamUser?>,
+    users: ImmutableMap<String, SteamUser?>,
     selected: Boolean,
     selectionMode: Boolean,
     onLongClick: () -> Unit,
@@ -329,7 +369,7 @@ private fun RaidItem(
                 Modifier
                     .fillMaxSize()
                     .padding(horizontal = spacing.medium + 1.dp)
-                    .clip( MaterialTheme.shapes.extraSmall)
+                    .clip(MaterialTheme.shapes.extraSmall)
                     .background(MaterialTheme.colorScheme.error, shape = MaterialTheme.shapes.extraSmall),
                 contentAlignment = Alignment.CenterEnd
             ) {
@@ -381,10 +421,10 @@ private fun RaidItem(
             ) {
                 Row(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .padding(spacing.medium),
                     horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-                    verticalAlignment = Alignment.Top,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AnimatedVisibility(
                         visible = selectionMode,
@@ -409,132 +449,100 @@ private fun RaidItem(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(SharedRes.strings.raid_data),
-                            style = MaterialTheme.typography.titleLarge
+                            raid.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(modifier = Modifier.height(spacing.small))
-                        Text(raid.name, style = MaterialTheme.typography.titleMedium)
-                        raid.description?.takeIf { it.isNotBlank() }?.let { desc ->
-                            Text(
-                                desc,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
                         Text(
                             formatLocalDateTime(raid.dateTime),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = timeLeft?.let { stringResource(SharedRes.strings.time_to_raid, it) } ?: stringResource(SharedRes.strings.its_time_to_raid),
-                            style = MaterialTheme.typography.bodyMedium
+                            text = timeLeft?.let {
+                                stringResource(SharedRes.strings.time_to_raid, it)
+                            } ?: stringResource(SharedRes.strings.its_time_to_raid),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (raid.steamIds.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(spacing.small))
-                            Text(
-                                text = stringResource(SharedRes.strings.targets),
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                            Spacer(modifier = Modifier.height(spacing.small))
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                maxItemsInEachRow = 3,
-                                maxLines = 2,
-                                horizontalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterHorizontally),
-                                verticalArrangement = Arrangement.spacedBy(spacing.small)
-                            ) {
-                                raid.steamIds.take(6).forEach { id ->
-                                    val user = users[id]
-                                    if (user != null) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            modifier = Modifier
-                                                .height(IntrinsicSize.Max)
-                                                .width(100.dp)
-                                        ) {
-                                            SubcomposeAsyncImage(
-                                                modifier = Modifier.size(48.dp),
-                                                model = ImageRequest.Builder(LocalContext.current)
-                                                    .data(user.avatar)
-                                                    .crossfade(true)
-                                                    .build(),
-                                                contentDescription = "User avatar",
-                                                loading = {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .matchParentSize()
-                                                            .shimmer()
-                                                    )
-                                                }
-                                            )
-                                            Text(
-                                                user.personaName,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                textAlign = TextAlign.Center
-                                            )
-                                            val offline = stringResource(SharedRes.strings.offline)
-                                            val online = stringResource(SharedRes.strings.online)
-                                            val busy = stringResource(SharedRes.strings.busy)
-                                            val away = stringResource(SharedRes.strings.away)
-                                            val snooze = stringResource(SharedRes.strings.snooze)
-                                            val lookingToTrade = stringResource(SharedRes.strings.looking_to_trade)
-                                            val lookingToPlay = stringResource(SharedRes.strings.looking_to_play)
-                                            val unknown = stringResource(SharedRes.strings.unknown)
-                                            Text(
-                                                text = when (user.personaState) {
-                                                    0 -> offline
-                                                    1 -> online
-                                                    2 -> busy
-                                                    3 -> away
-                                                    4 -> snooze
-                                                    5 -> lookingToTrade
-                                                    6 -> lookingToPlay
-                                                    else -> unknown
-                                                },
-                                                color = personaStateColor(user.personaState),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                textAlign = TextAlign.Center
-                                            )
-                                        }
-                                    } else {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            modifier = Modifier.width(100.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(48.dp)
-                                                    .shimmer(),
-                                            )
-                                            Spacer(modifier = Modifier.height(spacing.xsmall))
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(64.dp)
-                                                    .height(16.dp)
-                                                    .shimmer(),
-                                            )
-                                            Spacer(modifier = Modifier.height(spacing.xsmall))
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(32.dp)
-                                                    .height(12.dp)
-                                                    .shimmer(),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    }
+                    if (raid.steamIds.isNotEmpty()) {
+                        RaidPlayersPreview(
+                            steamIds = raid.steamIds,
+                            users = users,
+                        )
                     }
                 }
             }
         }
     )
+}
+
+@Composable
+private fun RaidPlayersPreview(
+    steamIds: ImmutableList<String>,
+    users: ImmutableMap<String, SteamUser?>,
+) {
+    val preview = steamIds.take(3)
+    val extra = steamIds.size - preview.size
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(-spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        preview.forEach { id ->
+            val user = users[id]
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (user != null) {
+                    SubcomposeAsyncImage(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(MaterialTheme.shapes.small),
+                        contentScale = ContentScale.Crop,
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(user.avatar)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        loading = {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .shimmer()
+                            )
+                        },
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .shimmer()
+                    )
+                }
+            }
+        }
+        if (extra > 0) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "+$extra",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -544,100 +552,53 @@ private fun RaidItemShimmer(modifier: Modifier = Modifier) {
         shape = RectangleShape,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .padding(spacing.medium)
                 .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.3f)
-                    .height(20.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .shimmer()
-                    .clearAndSetSemantics {},
-            )
-            Spacer(modifier = Modifier.height(spacing.small))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(20.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .shimmer()
-                    .clearAndSetSemantics {},
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .shimmer()
-                    .clearAndSetSemantics {},
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.4f)
-                    .height(16.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .shimmer()
-                    .clearAndSetSemantics {},
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.5f)
-                    .height(16.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .shimmer()
-                    .clearAndSetSemantics {},
-            )
-            Spacer(modifier = Modifier.height(spacing.small))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.4f)
-                    .height(20.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .shimmer()
-                    .clearAndSetSemantics {},
-            )
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                maxItemsInEachRow = 3,
-                maxLines = 2,
-                horizontalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(spacing.small)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
             ) {
-                repeat(6) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(100.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(MaterialTheme.shapes.extraSmall)
-                                .shimmer()
-                                .clearAndSetSemantics {},
-                        )
-                        Spacer(modifier = Modifier.height(spacing.xsmall))
-                        Box(
-                            modifier = Modifier
-                                .width(64.dp)
-                                .height(16.dp)
-                                .clip(MaterialTheme.shapes.extraSmall)
-                                .shimmer()
-                                .clearAndSetSemantics {},
-                        )
-                        Spacer(modifier = Modifier.height(spacing.xsmall))
-                        Box(
-                            modifier = Modifier
-                                .width(32.dp)
-                                .height(12.dp)
-                                .clip(MaterialTheme.shapes.extraSmall)
-                                .shimmer()
-                                .clearAndSetSemantics {},
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.5f)
+                        .height(20.dp)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .shimmer()
+                        .clearAndSetSemantics {},
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.35f)
+                        .height(16.dp)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .shimmer()
+                        .clearAndSetSemantics {},
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.45f)
+                        .height(16.dp)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .shimmer()
+                        .clearAndSetSemantics {},
+                )
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(-spacing.small),
+            ) {
+                repeat(3) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .shimmer()
+                            .clearAndSetSemantics {},
+                    )
                 }
             }
         }
