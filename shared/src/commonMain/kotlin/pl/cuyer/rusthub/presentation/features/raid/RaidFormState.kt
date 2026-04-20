@@ -18,5 +18,9 @@ data class RaidFormState(
     val foundUsers: List<SteamUser> = emptyList(),
     val selectedFoundIds: Set<String> = emptySet(),
     val searchNotFound: Boolean = false,
-    val isSaving: Boolean = false
+    val isSaving: Boolean = false,
+    val isPrefetchingUsers: Boolean = false,
+    val notificationsEnabled: Boolean = false,
+    val showNotificationsExplainer: Boolean = false,
+    val isPro: Boolean = false,
 )

@@ -12,4 +12,5 @@ data class RaidSchedulerState(
     val isRefreshing: Boolean = true,
     val isConnected: Boolean = true,
     val hasError: Boolean = false,
+    val isPro: Boolean = false,
 )

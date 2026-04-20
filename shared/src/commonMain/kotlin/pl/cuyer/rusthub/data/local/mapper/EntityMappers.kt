@@ -225,7 +225,8 @@ fun RaidEntity.toRaid(): Raid {
         name = name,
         dateTime = LocalDateTime.parse(dateTime),
         steamIds = steamIds.split(",").filter { it.isNotBlank() },
-        description = description
+        description = description,
+        notificationsEnabled = notificationsEnabled == 1L,
     )
 }
 

@@ -226,7 +226,7 @@
     <string name="resend_email">Resend email</string>
     <string name="reset_filters">Reset Filters</string>
     <string name="reset_password">Reset password</string>
-    <string name="faq_include_answer">RustHub Pro includes unlimited adding of servers to favorites and notifications, as well as an ad-free experience.</string>
+    <string name="faq_include_answer">RustHub Pro includes unlimited adding of servers to favorites and notifications, unlimited raid planning with alarms, as well as an ad-free experience.</string>
     <string name="rust_map_image">Rust map image</string>
     <string name="map_gesture_hint">Pinch to zoom, drag to pan</string>
     <string name="dismiss">Dismiss</string>
@@ -252,7 +252,7 @@
     <string name="entities">Entities</string>
     <string name="coming_soon">Coming soon</string>
     <string name="search_items_check_details_how_to_craft_drop_and_raid_costs">Search items and check their details, crafting, drops and raid costs.</string>
-    <string name="schedule_raids_get_notified_and_track_targets_online_status">Schedule raids, get notified, and track targets' online status.</string>
+    <string name="schedule_raids_get_notified_and_track_targets_online_status">Schedule up to 1 raid for free — upgrade to Pro for unlimited raids and push alarms.</string>
     <string name="see_server_info_like_time_of_last_wipe_map_ranking_and_more">See server info like time of last wipe, map, ranking and more.</string>
     <string name="seed" translatable="false">Seed</string>
     <string name="send_email">Send email</string>
@@ -525,7 +525,7 @@
     <string name="steam_id">Steam ID or vanity URL</string>
     <string name="enter_steam_id_or_name">Enter Steam IDs or vanity URLs</string>
     <string name="search_players_info">Search players by Steam ID or vanity URL separated by ","</string>
-    <string name="raid_form_info">Complete the form to schedule a raid. You'll receive a notification and can track targets' online status.</string>
+    <string name="raid_form_info">Complete the form to schedule a raid. Turn on the switch below if you want a push reminder when the raid starts.</string>
     <string name="raid_target_hint">Targets can be found by Steam ID (numeric ID) or vanity URL (custom profile name).</string>
     <string name="add">Add</string>
     <string name="add_players">Add players</string>
@@ -535,6 +535,8 @@
     <string name="no_players_added">No players added yet</string>
     <string name="presence_last_24h">Activity in the last 24h before raid</string>
     <string name="no_presence_data">No activity data yet. It will be collected automatically.</string>
+    <string name="presence_legend_title">Status legend</string>
+    <string name="presence_tracking_disclaimer">Activity is tracked from the moment the raid is added, checked every 15 minutes. Historical data from before adding the raid cannot be fetched.</string>
     <string name="no_user_found">No user found</string>
     <string name="new_raid">New Raid</string>
     <string name="edit_raid">Edit Raid</string>
@@ -560,6 +562,17 @@
     <string name="minutes_short">m</string>
     <string name="raid_notification_scheduled">You will be notified about the raid at %1$s</string>
     <string name="exact_alarm_permission_required">Enable exact alarms to save raid.</string>
+    <string name="raids_free_limit_reached">Free plan is limited to 1 raid. Upgrade to Pro to schedule more.</string>
+    <string name="raid_notifications_label">Notify me about this raid</string>
+    <string name="raid_notifications_support">We\'ll send a push when the raid starts. Requires notification and exact alarm permissions.</string>
+    <string name="raid_notifications_pro_only">Raid alarms are a Pro feature. Upgrade to enable them.</string>
+    <string name="raid_notifications_explainer_title">Raid alarm</string>
+    <string name="raid_notifications_explainer_message">When saving, we\'ll ask for permission to send notifications and schedule an exact alarm so the reminder fires right on time. You can turn this off anytime.</string>
+    <string name="raids_pro_banner">Free plan: 1 raid. Tap to unlock unlimited raids with Pro.</string>
+    <string name="raids_pro_feature">Raid planner</string>
+    <string name="raids_free_short">1</string>
+    <string name="got_it">Got it</string>
+    <string name="pro_badge">Pro</string>
     <string name="its_time_to_raid">It's time to raid!</string>
     <string name="raid_notification_title">Raid reminder</string>
     <string name="raid_notification_body">%1$s raid is starting now</string>

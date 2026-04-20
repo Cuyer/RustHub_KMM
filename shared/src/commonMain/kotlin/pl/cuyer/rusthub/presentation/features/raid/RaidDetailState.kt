@@ -13,7 +13,8 @@ data class RaidDetailState(
     val presenceWindowHours: Int = 24,
     val presenceFromEpochSeconds: Long = 0L,
     val presenceToEpochSeconds: Long = 0L,
-    val isRefreshing: Boolean = true,
+    val isInitialLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val isDeleting: Boolean = false,
 )
 

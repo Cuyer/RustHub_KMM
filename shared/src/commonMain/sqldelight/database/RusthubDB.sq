@@ -798,17 +798,19 @@ CREATE TABLE raidEntity (
     name TEXT NOT NULL,
     dateTime TEXT NOT NULL,
     steamIds TEXT NOT NULL,
-    description TEXT
+    description TEXT,
+    notificationsEnabled INTEGER NOT NULL DEFAULT 0
 );
 
 upsertRaid:
-INSERT INTO raidEntity(id, name, dateTime, steamIds, description)
-VALUES (:id, :name, :dateTime, :steamIds, :description)
+INSERT INTO raidEntity(id, name, dateTime, steamIds, description, notificationsEnabled)
+VALUES (:id, :name, :dateTime, :steamIds, :description, :notificationsEnabled)
 ON CONFLICT(id) DO UPDATE SET
     name = excluded.name,
     dateTime = excluded.dateTime,
     steamIds = excluded.steamIds,
-    description = excluded.description;
+    description = excluded.description,
+    notificationsEnabled = excluded.notificationsEnabled;
 
 getRaids:
 SELECT * FROM raidEntity ORDER BY dateTime ASC;

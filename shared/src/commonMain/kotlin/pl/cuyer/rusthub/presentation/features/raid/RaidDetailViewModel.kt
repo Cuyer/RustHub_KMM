@@ -10,8 +10,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -23,6 +21,7 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
+import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.RecordSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
@@ -45,6 +44,7 @@ class RaidDetailViewModel(
     private val observeSteamPresenceUseCase: ObserveSteamPresenceUseCase,
     private val recordSteamPresenceUseCase: RecordSteamPresenceUseCase,
     private val deleteRaidUseCase: DeleteRaidUseCase,
+    private val observeRaidsUseCase: ObserveRaidsUseCase,
     private val alarmScheduler: AlarmScheduler,
     steamPresenceScheduler: SteamPresenceScheduler,
     private val snackbarController: SnackbarController,
@@ -54,18 +54,15 @@ class RaidDetailViewModel(
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val presenceWindowHours = PRESENCE_WINDOW_HOURS
-    private val raidEpochSeconds = raid.epochSeconds()
-    private val fromEpoch = raidEpochSeconds - presenceWindowHours * 3600L
-    private val toEpoch = raidEpochSeconds
+    private val raidId = raid.id
 
     private val _state = MutableStateFlow(
         RaidDetailState(
             raid = raid,
             users = raid.steamIds.associateWith { null },
-            presenceWindowHours = presenceWindowHours,
-            presenceFromEpochSeconds = fromEpoch,
-            presenceToEpochSeconds = toEpoch,
+            presenceWindowHours = PRESENCE_WINDOW_HOURS,
+            presenceFromEpochSeconds = raid.fromEpoch(),
+            presenceToEpochSeconds = raid.toEpoch(),
         )
     )
     val state = _state.stateIn(
@@ -75,11 +72,13 @@ class RaidDetailViewModel(
     )
 
     private var refreshJob: Job? = null
+    private var presenceJob: Job? = null
 
     init {
-        observePresence()
+        observePresence(raid.steamIds, raid.fromEpoch(), raid.toEpoch())
         refresh(initial = true)
         steamPresenceScheduler.startNow()
+        observeRaidChanges()
     }
 
     fun onAction(action: RaidDetailAction) {
@@ -92,30 +91,73 @@ class RaidDetailViewModel(
         }
     }
 
-    private fun observePresence() {
-        val steamIds = _state.value.raid.steamIds
-        if (steamIds.isEmpty()) return
-        steamIds.forEach { id ->
-            observeSteamPresenceUseCase(id, fromEpoch, toEpoch)
-                .onEach { entries ->
+    private fun observeRaidChanges() {
+        coroutineScope.launch {
+            observeRaidsUseCase()
+                .catch { /* logged by data source */ }
+                .collectLatest { raids ->
+                    val updated = raids.firstOrNull { it.id == raidId } ?: return@collectLatest
+                    val current = _state.value.raid
+                    if (updated == current) return@collectLatest
+                    val idsChanged = updated.steamIds != current.steamIds
+                    val dateChanged = updated.dateTime != current.dateTime
+                    val from = updated.fromEpoch()
+                    val to = updated.toEpoch()
                     _state.update { state ->
-                        state.copy(presence = state.presence + (id to entries))
+                        state.copy(
+                            raid = updated,
+                            presenceFromEpochSeconds = from,
+                            presenceToEpochSeconds = to,
+                            users = if (idsChanged) {
+                                val kept = state.users.filterKeys { it in updated.steamIds }
+                                val missing = updated.steamIds
+                                    .filterNot { it in kept.keys }
+                                    .associateWith { null }
+                                kept + missing
+                            } else state.users,
+                            presence = if (idsChanged) {
+                                state.presence.filterKeys { it in updated.steamIds }
+                            } else state.presence,
+                        )
+                    }
+                    if (idsChanged || dateChanged) {
+                        observePresence(updated.steamIds, from, to)
+                        refresh(initial = false)
                     }
                 }
-                .catch { /* logged by data source */ }
-                .launchIn(coroutineScope)
+        }
+    }
+
+    private fun observePresence(steamIds: List<String>, fromEpoch: Long, toEpoch: Long) {
+        presenceJob?.cancel()
+        if (steamIds.isEmpty()) return
+        presenceJob = coroutineScope.launch {
+            steamIds.forEach { id ->
+                launch {
+                    observeSteamPresenceUseCase(id, fromEpoch, toEpoch)
+                        .catch { /* logged by data source */ }
+                        .collect { entries ->
+                            _state.update { state ->
+                                state.copy(presence = state.presence + (id to entries))
+                            }
+                        }
+                }
+            }
         }
     }
 
     private fun refresh(initial: Boolean) {
-        val steamIds = _state.value.raid.steamIds
+        val current = _state.value
+        val steamIds = current.raid.steamIds
         if (steamIds.isEmpty()) {
-            _state.update { it.copy(isRefreshing = false) }
+            _state.update { it.copy(isRefreshing = false, isInitialLoading = false) }
             return
         }
         refreshJob?.cancel()
         refreshJob = coroutineScope.launch {
-            if (!initial) {
+            if (initial) {
+                _state.update { it.copy(isInitialLoading = true) }
+            } else {
                 _state.update { it.copy(isRefreshing = true) }
             }
             when (val result = searchSteamUserUseCase(steamIds).first()) {
@@ -126,8 +168,9 @@ class RaidDetailViewModel(
                         .associateWith { null }
                     _state.update { state ->
                         state.copy(
-                            users = state.users + fetched + fallback,
+                            users = state.users.filterKeys { it in steamIds } + fetched + fallback,
                             isRefreshing = false,
+                            isInitialLoading = false,
                         )
                     }
                     runCatching {
@@ -137,7 +180,9 @@ class RaidDetailViewModel(
                         )
                     }
                 }
-                is Result.Error -> _state.update { it.copy(isRefreshing = false) }
+                is Result.Error -> _state.update {
+                    it.copy(isRefreshing = false, isInitialLoading = false)
+                }
             }
         }
     }
@@ -173,10 +218,12 @@ class RaidDetailViewModel(
 }
 
 @OptIn(ExperimentalTime::class)
-private fun Raid.epochSeconds(): Long {
-    val instant = this.dateTime.toInstant(TimeZone.currentSystemDefault())
-    return instant.epochSeconds
-}
+private fun Raid.toEpoch(): Long =
+    this.dateTime.toInstant(TimeZone.currentSystemDefault()).epochSeconds
+
+@OptIn(ExperimentalTime::class)
+private fun Raid.fromEpoch(): Long =
+    toEpoch() - RaidDetailViewModel.PRESENCE_WINDOW_HOURS * 3600L
 
 
 

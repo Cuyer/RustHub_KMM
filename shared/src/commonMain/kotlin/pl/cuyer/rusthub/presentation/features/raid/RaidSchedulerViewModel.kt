@@ -24,16 +24,19 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
+import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
+import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
+import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.navigation.UiEvent.*
 import pl.cuyer.rusthub.util.StringProvider
@@ -55,6 +58,7 @@ class RaidSchedulerViewModel(
     private val searchSteamUserUseCase: SearchSteamUserUseCase,
     private val alarmScheduler: AlarmScheduler,
     private val connectivityObserver: ConnectivityObserver,
+    private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
 ) : BaseViewModel() {
 
     private var recentlyDeleted: List<Raid> = emptyList()
@@ -78,13 +82,12 @@ class RaidSchedulerViewModel(
     init {
         observeConnectivity()
         observeRaids()
+        observeSubscription()
     }
 
     fun onAction(action: RaidSchedulerAction) {
         when (action) {
-            RaidSchedulerAction.OnAddClick -> coroutineScope.launch {
-                _uiEvent.send(Navigate(RaidForm()))
-            }
+            RaidSchedulerAction.OnAddClick -> onAddClicked()
             is RaidSchedulerAction.OnRaidLongClick -> toggleSelection(action.id)
             is RaidSchedulerAction.OnRaidSwiped -> deleteRaids(listOf(action.id))
             is RaidSchedulerAction.OnMoveRaid -> moveRaid(action.from, action.to)
@@ -92,6 +95,44 @@ class RaidSchedulerViewModel(
             RaidSchedulerAction.OnEditSelected -> editSelected()
             RaidSchedulerAction.OnRefresh -> loadRaids()
             is RaidSchedulerAction.OnNavigateToRaid -> navigateToRaid(raid = action.raid)
+            RaidSchedulerAction.OnUpgradeClick -> coroutineScope.launch {
+                _uiEvent.send(Navigate(Subscription(source = "raid_scheduler")) )
+            }
+        }
+    }
+
+    private fun onAddClicked() {
+        val current = _state.value
+        if (!current.isPro && current.raids.isNotEmpty()) {
+            coroutineScope.launch {
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(SharedRes.strings.raids_free_limit_reached),
+                        action = SnackbarAction(
+                            name = stringProvider.get(SharedRes.strings.upgrade),
+                        ) {
+                            coroutineScope.launch {
+                                _uiEvent.send(Navigate(Subscription(source = "raid_scheduler")) )
+                            }
+                        },
+                        duration = Duration.LONG,
+                    )
+                )
+            }
+            return
+        }
+        coroutineScope.launch { _uiEvent.send(Navigate(RaidForm())) }
+    }
+
+    private fun observeSubscription() {
+        coroutineScope.launch {
+            getActiveSubscriptionUseCase()
+                .catchAndLog { }
+                .collectLatest { result ->
+                    if (result is Result.Success) {
+                        _state.update { it.copy(isPro = result.data.grantsAdFreeAccess()) }
+                    }
+                }
         }
     }
 
@@ -160,7 +201,9 @@ class RaidSchedulerViewModel(
                                                 if (res is Result.Error) throw res.exception
                                             }
                                             alarmScheduler.cancel(raid)
-                                            alarmScheduler.schedule(raid)
+                                            if (raid.notificationsEnabled && _state.value.isPro) {
+                                                alarmScheduler.schedule(raid)
+                                            }
                                         }
                                     }.awaitAll()
                                     recentlyDeleted = emptyList()

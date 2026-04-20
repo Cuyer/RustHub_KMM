@@ -14,7 +14,8 @@ fun RaidDto.toDomain(): Raid {
         name = name,
         dateTime = dateTime.toLocalDateTime(TimeZone.currentSystemDefault()),
         steamIds = steamIds,
-        description = description
+        description = description,
+        notificationsEnabled = notificationsEnabled,
     )
 }
 
@@ -25,7 +26,8 @@ fun Raid.toDto(): RaidDto {
         name = name,
         dateTime = dateTime.toInstant(TimeZone.currentSystemDefault()),
         steamIds = steamIds,
-        description = description
+        description = description,
+        notificationsEnabled = notificationsEnabled,
     )
 }
 

@@ -753,6 +753,45 @@ private fun ComparisonSection() {
                     modifier = Modifier.weight(0.25f)
                 )
             }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(SharedRes.strings.raids_pro_feature), modifier = Modifier.weight(0.5f))
+                Text(
+                    stringResource(SharedRes.strings.raids_free_short),
+                    modifier = Modifier.weight(0.25f),
+                    textAlign = TextAlign.Center,
+                )
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = stringResource(SharedRes.strings.yes),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(0.25f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(SharedRes.strings.raid_notifications_label), modifier = Modifier.weight(0.5f))
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(SharedRes.strings.no),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(0.25f)
+                )
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = stringResource(SharedRes.strings.yes),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(0.25f)
+                )
+            }
         }
     }
 }

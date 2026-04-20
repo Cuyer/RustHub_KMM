@@ -4,6 +4,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -45,16 +48,19 @@ class SteamRepositoryImpl(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun searchUsers(apiKey: String, queries: List<String>): Flow<Result<List<SteamUser>>> {
         return flow {
-            val ids = mutableListOf<String>()
-            for (query in queries) {
-                if (query.all { it.isDigit() }) {
-                    ids.add(query)
-                } else {
-                    when (val idResult = resolveVanity(apiKey, query).first()) {
-                        is Result.Success -> ids.add(idResult.data)
-                        is Result.Error -> Unit
+            val ids = coroutineScope {
+                queries.map { query ->
+                    async {
+                        if (query.all { it.isDigit() }) {
+                            query
+                        } else {
+                            when (val idResult = resolveVanity(apiKey, query).first()) {
+                                is Result.Success -> idResult.data
+                                is Result.Error -> null
+                            }
+                        }
                     }
-                }
+                }.awaitAll().filterNotNull()
             }
             if (ids.isEmpty()) {
                 emit(Result.Success(emptyList()))

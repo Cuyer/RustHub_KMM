@@ -23,9 +23,13 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamUser
+import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
+import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
+import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
+import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.SteamPresenceScheduler
@@ -54,6 +58,8 @@ class RaidFormViewModel(
     private val permissionsController: PermissionsController,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
+    private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
+    private val observeRaidsUseCase: ObserveRaidsUseCase,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -68,6 +74,8 @@ class RaidFormViewModel(
             dateTime = "${initialDateTime.date} ${initialDateTime.time.toString().substring(0, 5)}",
             steamIds = raid?.steamIds ?: emptyList(),
             description = raid?.description.orEmpty(),
+            isPrefetchingUsers = raid?.steamIds?.isNotEmpty() == true,
+            notificationsEnabled = raid?.notificationsEnabled == true,
         )
     )
     val state = _state.stateIn(
@@ -78,10 +86,37 @@ class RaidFormViewModel(
 
     private var saveJob: Job? = null
     private var prefetchJob: Job? = null
+    private var existingRaidCount: Int = 0
 
     init {
         if (_state.value.steamIds.isNotEmpty()) {
             prefetchKnownUsers(_state.value.steamIds)
+        }
+        observeSubscription()
+        observeRaidsCount()
+    }
+
+    private fun observeSubscription() {
+        coroutineScope.launch {
+            getActiveSubscriptionUseCase().collectLatest { result ->
+                if (result is Result.Success) {
+                    val isPro = result.data.grantsAdFreeAccess()
+                    _state.update { state ->
+                        state.copy(
+                            isPro = isPro,
+                            notificationsEnabled = state.notificationsEnabled && isPro,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun observeRaidsCount() {
+        coroutineScope.launch {
+            observeRaidsUseCase().collect { raids ->
+                existingRaidCount = raids.size
+            }
         }
     }
 
@@ -111,18 +146,53 @@ class RaidFormViewModel(
                 state.copy(steamIds = state.steamIds.filterNot { it == action.id })
             }
             is RaidFormAction.OnDescriptionChange -> _state.update { it.copy(description = action.value) }
+            is RaidFormAction.OnToggleNotifications -> onToggleNotifications(action.enabled)
+            RaidFormAction.OnDismissNotificationsExplainer -> _state.update {
+                it.copy(showNotificationsExplainer = false)
+            }
+            RaidFormAction.OnUpgradeClick -> coroutineScope.launch {
+                _uiEvent.send(UiEvent.Navigate(Subscription(source = "raid_form")))
+            }
             RaidFormAction.OnSave -> saveRaid()
+        }
+    }
+
+    private fun onToggleNotifications(enabled: Boolean) {
+        val current = _state.value
+        if (enabled && !current.isPro) {
+            coroutineScope.launch {
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(SharedRes.strings.raid_notifications_pro_only),
+                        duration = Duration.SHORT,
+                    )
+                )
+            }
+            return
+        }
+        _state.update {
+            it.copy(
+                notificationsEnabled = enabled,
+                showNotificationsExplainer = enabled && !it.notificationsEnabled,
+            )
         }
     }
 
     private fun prefetchKnownUsers(ids: List<String>) {
         prefetchJob?.cancel()
         prefetchJob = coroutineScope.launch {
-            when (val result = searchSteamUserUseCase(ids).first()) {
-                is Result.Success -> _state.update { state ->
-                    state.copy(knownUsers = state.knownUsers + result.data.associateBy { it.steamId })
+            _state.update { it.copy(isPrefetchingUsers = true) }
+            try {
+                when (val result = searchSteamUserUseCase(ids).first()) {
+                    is Result.Success -> _state.update { state ->
+                        state.copy(
+                            knownUsers = state.knownUsers + result.data.associateBy { it.steamId },
+                        )
+                    }
+                    is Result.Error -> Unit
                 }
-                is Result.Error -> Unit
+            } finally {
+                _state.update { it.copy(isPrefetchingUsers = false) }
             }
         }
     }
@@ -191,6 +261,25 @@ class RaidFormViewModel(
             _state.update { it.copy(nameError = true) }
             return
         }
+        val isCreating = current.id == null
+        if (isCreating && !current.isPro && existingRaidCount >= 1) {
+            coroutineScope.launch {
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(SharedRes.strings.raids_free_limit_reached),
+                        action = pl.cuyer.rusthub.presentation.snackbar.SnackbarAction(
+                            name = stringProvider.get(SharedRes.strings.upgrade),
+                        ) {
+                            coroutineScope.launch {
+                                _uiEvent.send(UiEvent.Navigate(Subscription(source = "raid_form")))
+                            }
+                        },
+                        duration = Duration.LONG
+                    )
+                )
+            }
+            return
+        }
         val id = current.id ?: Clock.System.now().toEpochMilliseconds().toString()
         val dateTime = try {
             LocalDateTime.parse(current.dateTime.replace(' ', 'T'))
@@ -208,7 +297,8 @@ class RaidFormViewModel(
             }
             return
         }
-        if (!alarmScheduler.canScheduleExactAlarms()) {
+        val notificationsEnabled = current.notificationsEnabled && current.isPro
+        if (notificationsEnabled && !alarmScheduler.canScheduleExactAlarms()) {
             alarmScheduler.requestExactAlarmPermission()
             coroutineScope.launch {
                 snackbarController.sendEvent(
@@ -225,7 +315,8 @@ class RaidFormViewModel(
             name = current.name,
             dateTime = dateTime,
             steamIds = current.steamIds,
-            description = current.description.ifBlank { null }
+            description = current.description.ifBlank { null },
+            notificationsEnabled = notificationsEnabled,
         )
         saveJob?.cancel()
         saveJob = coroutineScope.launch {
@@ -250,14 +341,16 @@ class RaidFormViewModel(
                     ensureActive()
                     when (result) {
                         is Result.Success -> {
-                            runCatching {
-                                permissionsController.providePermission(Permission.REMOTE_NOTIFICATION)
-                                alarmScheduler.cancel(raid)
-                                alarmScheduler.schedule(raid)
-                            }.onFailure { error ->
-                                when (error) {
-                                    is DeniedAlwaysException -> permissionsController.openAppSettings()
-                                    is DeniedException -> Unit
+                            alarmScheduler.cancel(raid)
+                            if (notificationsEnabled) {
+                                runCatching {
+                                    permissionsController.providePermission(Permission.REMOTE_NOTIFICATION)
+                                    alarmScheduler.schedule(raid)
+                                }.onFailure { error ->
+                                    when (error) {
+                                        is DeniedAlwaysException -> permissionsController.openAppSettings()
+                                        is DeniedException -> Unit
+                                    }
                                 }
                             }
                             steamPresenceScheduler.schedule()

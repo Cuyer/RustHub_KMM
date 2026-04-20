@@ -178,6 +178,23 @@ fun RaidSchedulerScreen(
                             .background(MaterialTheme.colorScheme.secondary)
                     )
                 }
+                AnimatedVisibility(visible = !state.value.isPro) {
+                    Surface(
+                        onClick = { onAction(RaidSchedulerAction.OnUpgradeClick) },
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(SharedRes.strings.raids_pro_banner),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(spacing.small),
+                        )
+                    }
+                }
             }
         }
     ) { innerPadding ->

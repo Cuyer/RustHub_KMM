@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -27,13 +30,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,7 +65,11 @@ import pl.cuyer.rusthub.util.formatLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalTime::class,
+    ExperimentalLayoutApi::class,
+)
 @Composable
 fun RaidDetailScreen(
     state: State<RaidDetailState>,
@@ -113,59 +121,125 @@ fun RaidDetailScreen(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
+        val pullToRefreshState = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = current.isRefreshing,
+            onRefresh = { onAction(RaidDetailAction.OnRefresh) },
+            state = pullToRefreshState,
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = spacing.medium,
-                vertical = spacing.medium,
-            ),
-            verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
-            item("info") {
-                RaidInfoCard(raid = raid)
-            }
-            item("playersHeader") {
-                Text(
-                    text = stringResource(SharedRes.strings.raid_players),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            if (raid.steamIds.isEmpty()) {
-                item("empty") {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    horizontal = spacing.medium,
+                    vertical = spacing.medium,
+                ),
+                verticalArrangement = Arrangement.spacedBy(spacing.medium),
+            ) {
+                item("info") {
+                    RaidInfoCard(raid = raid)
+                }
+                item("playersHeader") {
                     Text(
-                        text = stringResource(SharedRes.strings.no_players_added),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(SharedRes.strings.raid_players),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
-            } else if (current.isRefreshing && current.users.values.all { it == null }) {
-                items(count = raid.steamIds.size, key = { "shimmer-$it" }) {
-                    PlayerRowShimmer()
+                if (raid.steamIds.isEmpty()) {
+                    item("empty") {
+                        Text(
+                            text = stringResource(SharedRes.strings.no_players_added),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else if (current.isInitialLoading && current.users.values.all { it == null }) {
+                    items(count = raid.steamIds.size, key = { "shimmer-$it" }) {
+                        PlayerRowShimmer()
+                    }
+                } else {
+                    items(
+                        items = raid.steamIds,
+                        key = { it },
+                    ) { id ->
+                        val user = current.users[id]
+                        val presence = current.presence[id].orEmpty()
+                        PlayerRow(
+                            steamId = id,
+                            user = user,
+                            presence = presence,
+                            fromEpochSeconds = current.presenceFromEpochSeconds,
+                            toEpochSeconds = current.presenceToEpochSeconds,
+                        )
+                    }
+                    item("presenceWindow") {
+                        Text(
+                            text = stringResource(SharedRes.strings.presence_last_24h),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    item("legend") {
+                        PresenceLegend()
+                    }
+                    item("disclaimer") {
+                        Text(
+                            text = stringResource(
+                                SharedRes.strings.presence_tracking_disclaimer
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-            } else {
-                items(
-                    items = raid.steamIds,
-                    key = { it },
-                ) { id ->
-                    val user = current.users[id]
-                    val presence = current.presence[id].orEmpty()
-                    PlayerRow(
-                        steamId = id,
-                        user = user,
-                        presence = presence,
-                        fromEpochSeconds = current.presenceFromEpochSeconds,
-                        toEpochSeconds = current.presenceToEpochSeconds,
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PresenceLegend() {
+    val unknownColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val entries = listOf(
+        1 to stringResource(SharedRes.strings.online),
+        0 to stringResource(SharedRes.strings.offline),
+        2 to stringResource(SharedRes.strings.busy),
+        3 to stringResource(SharedRes.strings.away),
+        4 to stringResource(SharedRes.strings.snooze),
+        5 to stringResource(SharedRes.strings.looking_to_trade),
+        6 to stringResource(SharedRes.strings.looking_to_play),
+        -1 to stringResource(SharedRes.strings.unknown),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
+        Text(
+            text = stringResource(SharedRes.strings.presence_legend_title),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.small),
+            verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
+        ) {
+            entries.forEach { (state, label) ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(personaStateColor(state, unknownColor)),
                     )
-                }
-                item("presenceWindow") {
                     Text(
-                        text = stringResource(SharedRes.strings.presence_last_24h),
+                        text = label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -317,7 +391,10 @@ private fun PlayerRow(
                     }
                     Text(
                         text = stateText,
-                        color = personaStateColor(user?.personaState ?: -1),
+                        color = personaStateColor(
+                            user?.personaState ?: -1,
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                     )
@@ -402,10 +479,4 @@ private fun PlayerRowShimmer() {
     }
 }
 
-private fun personaStateColor(state: Int): Color = when (state) {
-    1 -> Color(0xFF4CAF50)
-    2 -> Color(0xFFF44336)
-    3 -> Color(0xFFFFC107)
-    else -> Color.Gray
-}
 

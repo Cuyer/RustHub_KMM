@@ -274,7 +274,8 @@ actual fun platformModule(passphrase: String): Module {
                 createRaidUseCase = get(),
                 searchSteamUserUseCase = get(),
                 alarmScheduler = get(),
-                connectivityObserver = get()
+                connectivityObserver = get(),
+                getActiveSubscriptionUseCase = get(),
             )
         }
         viewModel { (raid: Raid?) ->
@@ -288,6 +289,8 @@ actual fun platformModule(passphrase: String): Module {
                 permissionsController = get(),
                 snackbarController = get(),
                 stringProvider = get(),
+                getActiveSubscriptionUseCase = get(),
+                observeRaidsUseCase = get(),
             )
         }
         viewModel { (raid: Raid) ->
@@ -297,6 +300,7 @@ actual fun platformModule(passphrase: String): Module {
                 observeSteamPresenceUseCase = get(),
                 recordSteamPresenceUseCase = get(),
                 deleteRaidUseCase = get(),
+                observeRaidsUseCase = get(),
                 alarmScheduler = get(),
                 steamPresenceScheduler = get(),
                 snackbarController = get(),

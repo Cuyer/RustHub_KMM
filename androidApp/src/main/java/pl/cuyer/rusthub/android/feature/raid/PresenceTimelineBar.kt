@@ -54,7 +54,7 @@ fun PresenceTimelineBar(
         }
     }
     val stateColors = remember(states, unknownColor) {
-        states.map { state -> state.toStateColor(unknownColor) }
+        states.map { state -> personaStateColor(state, unknownColor) }
     }
 
     Column(modifier = modifier) {
@@ -113,7 +113,7 @@ private fun buildTickLabels(fromEpochSeconds: Long, toEpochSeconds: Long): List<
 
 private const val UNKNOWN_STATE = -1
 
-private fun Int.toStateColor(unknownColor: Color): Color = when (this) {
+internal fun personaStateColor(state: Int, unknownColor: Color): Color = when (state) {
     1 -> Color(0xFF4CAF50) // online
     2 -> Color(0xFFF44336) // busy
     3 -> Color(0xFFFFC107) // away

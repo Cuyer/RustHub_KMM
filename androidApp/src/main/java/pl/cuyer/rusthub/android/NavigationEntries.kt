@@ -270,6 +270,7 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
             state = state,
             uiEvent = viewModel.uiEvent,
             onAction = viewModel::onAction,
+            onNavigate = navigator::navigate,
             onNavigateUp = { navigator.goBack() }
         )
     }
