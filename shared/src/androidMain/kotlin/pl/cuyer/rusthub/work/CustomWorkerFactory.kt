@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
+import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.domain.repository.user.UserRepository
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
@@ -37,6 +38,7 @@ class CustomWorkerFactory(
     private val userRepository: UserRepository,
     private val authDataSource: AuthDataSource,
     private val raidDataSource: RaidDataSource,
+    private val steamPresenceDataSource: SteamPresenceDataSource,
     private val searchSteamUserUseCase: SearchSteamUserUseCase,
     private val recordSteamPresenceUseCase: RecordSteamPresenceUseCase,
     private val pruneSteamPresenceUseCase: PruneSteamPresenceUseCase,
@@ -99,6 +101,7 @@ class CustomWorkerFactory(
                     appContext,
                     workerParameters,
                     raidDataSource,
+                    steamPresenceDataSource,
                     searchSteamUserUseCase,
                     recordSteamPresenceUseCase,
                     pruneSteamPresenceUseCase,

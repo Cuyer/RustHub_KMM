@@ -251,7 +251,7 @@
     <string name="entities">Obiekty</string>
     <string name="coming_soon">Wkrótce</string>
     <string name="search_items_check_details_how_to_craft_drop_and_raid_costs">Wyszukuj przedmioty i sprawdzaj ich szczegóły, crafting, dropy i koszty rajdów.</string>
-    <string name="schedule_raids_get_notified_and_track_targets_online_status">Zaplanuj 1 rajd za darmo — wybierz Pro, aby mieć nielimitowane rajdy i alarmy push.</string>
+    <string name="schedule_raids_get_notified_and_track_targets_online_status">Zaplanuj 1 rajd za darmo — wybierz Pro, aby mieć nielimitowane rajdy, przypomnienia startu i alerty prezencji.</string>
     <string name="see_server_info_like_time_of_last_wipe_map_ranking_and_more">Sprawdź informacje o serwerze — czas ostatniego wipe’a, mapa, ranking itd.</string>
     <string name="seed" translatable="false">Seed</string>
     <string name="send_email">Wyślij e-mail</string>
@@ -523,7 +523,7 @@
     <string name="steam_id">Identyfikator Steam lub vanity URL</string>
     <string name="enter_steam_id_or_name">Wprowadź identyfikatory Steam lub vanity URL</string>
     <string name="search_players_info">Wyszukaj graczy po identyfikatorze Steam lub vanity URL oddzielonych ","</string>
-    <string name="raid_form_info">Wypełnij formularz, aby zaplanować rajd. Włącz przełącznik poniżej, jeśli chcesz otrzymać powiadomienie push w momencie rozpoczęcia rajdu.</string>
+    <string name="raid_form_info">Wypełnij formularz, aby zaplanować rajd. Poniżej możesz włączyć przypomnienie o starcie i alerty zmian prezencji śledzonych graczy.</string>
     <string name="raid_target_hint">Cele można znaleźć po identyfikatorze Steam (numerycznym) lub vanity URL (własna nazwa profilu).</string>
     <string name="add">Dodaj</string>
     <string name="add_players">Dodaj graczy</string>
@@ -532,6 +532,8 @@
     <string name="raid_details">Szczegóły rajdu</string>
     <string name="no_players_added">Nie dodano jeszcze żadnych graczy</string>
     <string name="presence_last_24h">Aktywność w ostatnich 24h przed rajdem</string>
+    <string name="presence_last_hours">Aktywność w ostatnich %1$d godzinach przed rajdem</string>
+    <string name="presence_window_chip">%1$d h</string>
     <string name="no_presence_data">Brak danych o aktywności. Będą zbierane automatycznie.</string>
     <string name="presence_legend_title">Legenda statusów</string>
     <string name="presence_tracking_disclaimer">Aktywność jest śledzona od momentu dodania rajdu, sprawdzana co 15 minut. Danych historycznych sprzed dodania rajdu nie da się pobrać.</string>
@@ -558,12 +560,12 @@
     <string name="days_short">d</string>
     <string name="hours_short">h</string>
     <string name="minutes_short">m</string>
-    <string name="raid_notification_scheduled">Powiadomimy Cię o rajdzie o %1$s</string>
-    <string name="exact_alarm_permission_required">Włącz dokładne alarmy, aby zapisać rajd.</string>
+    <string name="raid_notification_scheduled">Przypomnimy Ci o rajdzie o %1$s. Alerty prezencji możesz włączyć osobno poniżej.</string>
+    <string name="exact_alarm_permission_required">Włącz dokładne alarmy, aby aktywować przypomnienie o starcie rajdu.</string>
     <string name="raids_free_limit_reached">Plan darmowy pozwala na 1 rajd. Przejdź na Pro, aby planować więcej.</string>
     <string name="raid_notifications_label">Powiadomienia o rajdzie</string>
-    <string name="raid_notifications_support">Wyślemy push gdy zacznie się rajd. Wymaga zgody na powiadomienia i dokładne alarmy.</string>
-    <string name="raid_notifications_pro_only">Alarmy rajdów są dostępne w Pro. Przejdź na Pro, aby je włączyć.</string>
+    <string name="raid_notifications_support">Wybierz przypomnienie startu i alerty prezencji. O wymagane zgody poprosimy od razu po włączeniu danej opcji.</string>
+    <string name="raid_notifications_pro_only">Przypomnienia rajdów i alerty prezencji są dostępne w Pro. Przejdź na Pro, aby je włączyć.</string>
     <string name="raid_notifications_explainer_title">Alarm rajdu</string>
     <string name="raid_notifications_explainer_message">Przy zapisie poprosimy o zgodę na powiadomienia i dokładne alarmy, aby przypomnienie zadziałało dokładnie w czasie rajdu. Możesz to wyłączyć w każdej chwili.</string>
     <string name="raids_pro_banner">Plan darmowy: 1 rajd. Dotknij, aby odblokować nielimitowane rajdy w Pro.</string>
@@ -574,6 +576,21 @@
     <string name="its_time_to_raid">Czas na rajd!</string>
     <string name="raid_notification_title">Przypomnienie o rajdzie</string>
     <string name="raid_notification_body">Rajd %1$s właśnie się zaczyna</string>
+    <string name="raid_start_reminder_label">Przypomnienie o starcie rajdu</string>
+    <string name="raid_start_reminder_support">Wyślij push, gdy rajd się rozpocznie. Wymaga zgody na powiadomienia i dokładne alarmy.</string>
+    <string name="raid_presence_online_label">Target pojawił się online</string>
+    <string name="raid_presence_online_support">Wyślij push, gdy przynajmniej jeden śledzony gracz przejdzie z offline na online przed startem rajdu.</string>
+    <string name="raid_presence_offline_label">Target zszedł offline</string>
+    <string name="raid_presence_offline_support">Wyślij push, gdy przynajmniej jeden śledzony gracz przejdzie z online na offline przed startem rajdu.</string>
+    <string name="raid_notification_permission_required">Aby włączyć alerty rajdu, potrzebna jest zgoda na powiadomienia.</string>
+    <string name="raid_presence_notification_channel_name">Alerty prezencji rajdu</string>
+    <string name="raid_presence_notification_channel_description">Powiadomienia o tym, że śledzeni gracze rajdu pojawili się online lub zeszli offline.</string>
+    <string name="raid_presence_online_notification_title">Target jest online</string>
+    <string name="raid_presence_online_notification_body_single">%1$s jest teraz online dla rajdu %2$s</string>
+    <string name="raid_presence_online_notification_body_multiple">%1$d graczy jest teraz online dla rajdu %2$s</string>
+    <string name="raid_presence_offline_notification_title">Target zszedł offline</string>
+    <string name="raid_presence_offline_notification_body_single">%1$s zszedł offline dla rajdu %2$s</string>
+    <string name="raid_presence_offline_notification_body_multiple">%1$d graczy zeszło offline dla rajdu %2$s</string>
     <string name="raid_date_in_past">Wybierz przyszłą datę</string>
     <string name="error_opening_uri">Wystąpił błąd przy otwieraniu linku. Upewnij się, że posiadasz aplikację, która może go obsłużyć</string>
     <string name="unknown_error">Nieznany błąd</string>
@@ -581,7 +598,7 @@
     <string name="benefit_raid_planner_desc">Planuj dowolną liczbę rajdów i miej wszystkie cele w jednym miejscu</string>
     <string name="benefit_raid_planner_icon">Ikona planera rajdów</string>
     <string name="benefit_raid_alarms_title">Alarmy rajdów</string>
-    <string name="benefit_raid_alarms_desc">Otrzymaj powiadomienie push dokładnie wtedy, gdy zaczyna się rajd</string>
+    <string name="benefit_raid_alarms_desc">Otrzymuj push o starcie rajdu oraz alerty, gdy śledzeni gracze pojawią się online lub zejdą offline</string>
     <string name="benefit_raid_alarms_icon">Ikona alarmów rajdów</string>
     <string name="upgrade_account_required">Musisz ulepszyć konto, aby uzyskać dostęp do tej funkcji.</string>
 </resources>

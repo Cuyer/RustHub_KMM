@@ -16,7 +16,9 @@ fun RaidDto.toDomain(): Raid {
         dateTime = dateTime.toLocalDateTime(TimeZone.currentSystemDefault()),
         steamIds = steamIds.toImmutableList(),
         description = description,
-        notificationsEnabled = notificationsEnabled,
+        raidStartReminderEnabled = raidStartReminderEnabled,
+        presenceOfflineToOnlineEnabled = presenceOfflineToOnlineEnabled,
+        presenceOnlineToOfflineEnabled = presenceOnlineToOfflineEnabled,
     )
 }
 
@@ -28,7 +30,8 @@ fun Raid.toDto(): RaidDto {
         dateTime = dateTime.toInstant(TimeZone.currentSystemDefault()),
         steamIds = steamIds,
         description = description,
-        notificationsEnabled = notificationsEnabled,
+        raidStartReminderEnabled = raidStartReminderEnabled,
+        presenceOfflineToOnlineEnabled = presenceOfflineToOnlineEnabled,
+        presenceOnlineToOfflineEnabled = presenceOnlineToOfflineEnabled,
     )
 }
-

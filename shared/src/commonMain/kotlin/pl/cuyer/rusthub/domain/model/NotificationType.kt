@@ -6,4 +6,6 @@ import androidx.compose.runtime.Immutable
 enum class NotificationType {
     MapWipe,
     Wipe,
+    RaidPresenceOnline,
+    RaidPresenceOffline,
 }

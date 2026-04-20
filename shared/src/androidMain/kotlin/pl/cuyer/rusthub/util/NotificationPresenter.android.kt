@@ -23,6 +23,17 @@ actual class NotificationPresenter(private val context: Context) {
         buildNotification(type, name, timestamp)
     }
 
+    actual fun showRaidPresence(
+        raidName: String,
+        playerNames: List<String>,
+        type: NotificationType,
+    ) {
+        rusthubNotificationManager().notify(
+            (type.name + raidName + playerNames.joinToString()).hashCode(),
+            presenceNotificationBuilder(raidName, playerNames, type).build()
+        )
+    }
+
     fun createDefaultChannels() {
         createDefaultChannel()
         NotificationType.entries.forEach { type ->
@@ -65,6 +76,18 @@ actual class NotificationPresenter(private val context: Context) {
             .setAutoCancel(true)
     }
 
+    private fun presenceNotificationBuilder(
+        raidName: String,
+        playerNames: List<String>,
+        type: NotificationType,
+    ): NotificationCompat.Builder {
+        return NotificationCompat.Builder(context, channelId(type))
+            .setSmallIcon(getImageByFileName("rusthub_notification_icon").drawableResId)
+            .setContentTitle(createTitle(type))
+            .setContentText(createPresenceBody(raidName, playerNames, type))
+            .setContentIntent(createPendingIntent())
+            .setAutoCancel(true)
+    }
 
     private fun createNotificationChannel(type: NotificationType, importance: Int) {
         with(rusthubNotificationManager()) {
@@ -84,20 +107,67 @@ actual class NotificationPresenter(private val context: Context) {
     }
 
     private fun createBody(name: String, type: NotificationType, timestamp: String): String {
-        val localTime = parseAndFormatWipeTime(timestamp)
-
         return when (type) {
-            NotificationType.MapWipe -> context.getString(
-                SharedRes.strings.map_wipe_notification_body.resourceId,
-                name,
-                localTime
-            )
+            NotificationType.MapWipe -> {
+                val localTime = parseAndFormatWipeTime(timestamp)
+                context.getString(
+                    SharedRes.strings.map_wipe_notification_body.resourceId,
+                    name,
+                    localTime
+                )
+            }
 
-            NotificationType.Wipe -> context.getString(
-                SharedRes.strings.wipe_notification_body.resourceId,
-                name,
-                localTime
-            )
+            NotificationType.Wipe -> {
+                val localTime = parseAndFormatWipeTime(timestamp)
+                context.getString(
+                    SharedRes.strings.wipe_notification_body.resourceId,
+                    name,
+                    localTime
+                )
+            }
+            NotificationType.RaidPresenceOnline,
+            NotificationType.RaidPresenceOffline -> ""
+        }
+    }
+
+    private fun createPresenceBody(
+        raidName: String,
+        playerNames: List<String>,
+        type: NotificationType,
+    ): String {
+        return when (type) {
+            NotificationType.RaidPresenceOnline -> {
+                if (playerNames.size == 1) {
+                    context.getString(
+                        SharedRes.strings.raid_presence_online_notification_body_single.resourceId,
+                        playerNames.first(),
+                        raidName,
+                    )
+                } else {
+                    context.getString(
+                        SharedRes.strings.raid_presence_online_notification_body_multiple.resourceId,
+                        playerNames.size,
+                        raidName,
+                    )
+                }
+            }
+            NotificationType.RaidPresenceOffline -> {
+                if (playerNames.size == 1) {
+                    context.getString(
+                        SharedRes.strings.raid_presence_offline_notification_body_single.resourceId,
+                        playerNames.first(),
+                        raidName,
+                    )
+                } else {
+                    context.getString(
+                        SharedRes.strings.raid_presence_offline_notification_body_multiple.resourceId,
+                        playerNames.size,
+                        raidName,
+                    )
+                }
+            }
+            NotificationType.MapWipe,
+            NotificationType.Wipe -> ""
         }
     }
 
@@ -110,21 +180,33 @@ actual class NotificationPresenter(private val context: Context) {
     private fun createTitle(type: NotificationType): String = when (type) {
         NotificationType.MapWipe -> SharedRes.strings.map_wipe_notification_title.getString(context)
         NotificationType.Wipe -> SharedRes.strings.wipe_notification_title.getString(context)
+        NotificationType.RaidPresenceOnline ->
+            SharedRes.strings.raid_presence_online_notification_title.getString(context)
+        NotificationType.RaidPresenceOffline ->
+            SharedRes.strings.raid_presence_offline_notification_title.getString(context)
     }
 
     private fun channelDescription(type: NotificationType): String = when (type) {
         NotificationType.MapWipe -> SharedRes.strings.map_wipe_notification_channel_description.getString(context)
         NotificationType.Wipe -> SharedRes.strings.wipe_notification_channel_description.getString(context)
+        NotificationType.RaidPresenceOnline,
+        NotificationType.RaidPresenceOffline ->
+            SharedRes.strings.raid_presence_notification_channel_description.getString(context)
     }
 
     private fun channelName(type: NotificationType): String = when (type) {
         NotificationType.MapWipe -> SharedRes.strings.map_wipe_notification_channel_name.getString(context)
         NotificationType.Wipe -> SharedRes.strings.wipe_notification_channel_name.getString(context)
+        NotificationType.RaidPresenceOnline,
+        NotificationType.RaidPresenceOffline ->
+            SharedRes.strings.raid_presence_notification_channel_name.getString(context)
     }
 
     private fun channelId(type: NotificationType): String = when (type) {
         NotificationType.MapWipe -> NotificationType.MapWipe.name
         NotificationType.Wipe -> NotificationType.Wipe.name
+        NotificationType.RaidPresenceOnline,
+        NotificationType.RaidPresenceOffline -> RAID_PRESENCE_CHANNEL_ID
     }
 
     private fun rusthubNotificationManager(): NotificationManager =
@@ -149,5 +231,6 @@ actual class NotificationPresenter(private val context: Context) {
 
     companion object {
         const val DEFAULT_CHANNEL_ID = "notification_channel_name"
+        private const val RAID_PRESENCE_CHANNEL_ID = "raid_presence_alerts"
     }
 }

@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -197,30 +196,6 @@ fun RaidFormScreen(
         ) {
             SteamUserSearchDialog(state.value, onAction)
 
-            if (state.value.showNotificationsExplainer) {
-                AlertDialog(
-                    onDismissRequest = {
-                        onAction(RaidFormAction.OnDismissNotificationsExplainer)
-                    },
-                    icon = {
-                        Icon(Icons.Default.Notifications, contentDescription = null)
-                    },
-                    title = {
-                        Text(stringResource(SharedRes.strings.raid_notifications_explainer_title))
-                    },
-                    text = {
-                        Text(stringResource(SharedRes.strings.raid_notifications_explainer_message))
-                    },
-                    confirmButton = {
-                        AppTextButton(onClick = {
-                            onAction(RaidFormAction.OnDismissNotificationsExplainer)
-                        }) {
-                            Text(stringResource(SharedRes.strings.got_it))
-                        }
-                    }
-                )
-            }
-
             if (showDatePicker) {
                 DatePickerDialog(
                     onDismissRequest = { showDatePicker = false },
@@ -351,9 +326,19 @@ fun RaidFormScreen(
                 )
 
                 NotificationsSection(
-                    enabled = state.value.notificationsEnabled,
+                    raidStartReminderEnabled = state.value.raidStartReminderEnabled,
+                    presenceOfflineToOnlineEnabled = state.value.presenceOfflineToOnlineEnabled,
+                    presenceOnlineToOfflineEnabled = state.value.presenceOnlineToOfflineEnabled,
                     isPro = state.value.isPro,
-                    onToggle = { onAction(RaidFormAction.OnToggleNotifications(it)) },
+                    onToggleRaidStartReminder = {
+                        onAction(RaidFormAction.OnToggleRaidStartReminder(it))
+                    },
+                    onTogglePresenceOfflineToOnline = {
+                        onAction(RaidFormAction.OnTogglePresenceOfflineToOnline(it))
+                    },
+                    onTogglePresenceOnlineToOffline = {
+                        onAction(RaidFormAction.OnTogglePresenceOnlineToOffline(it))
+                    },
                     onUpgradeClick = { onAction(RaidFormAction.OnUpgradeClick) },
                 )
 
@@ -540,9 +525,13 @@ private fun FreeTierBanner(onClick: () -> Unit) {
 
 @Composable
 private fun NotificationsSection(
-    enabled: Boolean,
+    raidStartReminderEnabled: Boolean,
+    presenceOfflineToOnlineEnabled: Boolean,
+    presenceOnlineToOfflineEnabled: Boolean,
     isPro: Boolean,
-    onToggle: (Boolean) -> Unit,
+    onToggleRaidStartReminder: (Boolean) -> Unit,
+    onTogglePresenceOfflineToOnline: (Boolean) -> Unit,
+    onTogglePresenceOnlineToOffline: (Boolean) -> Unit,
     onUpgradeClick: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
@@ -575,18 +564,72 @@ private fun NotificationsSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            AppSwitch(
-                isChecked = { enabled },
-                onCheckedChange = { value ->
-                    if (!isPro && value) {
-                        onUpgradeClick()
-                    } else {
-                        onToggle(value)
-                    }
-                },
-                enabled = isPro,
+        }
+        NotificationToggleRow(
+            label = stringResource(SharedRes.strings.raid_start_reminder_label),
+            description = stringResource(SharedRes.strings.raid_start_reminder_support),
+            checked = raidStartReminderEnabled,
+            isPro = isPro,
+            onUpgradeClick = onUpgradeClick,
+            onToggle = onToggleRaidStartReminder,
+        )
+        NotificationToggleRow(
+            label = stringResource(SharedRes.strings.raid_presence_online_label),
+            description = stringResource(SharedRes.strings.raid_presence_online_support),
+            checked = presenceOfflineToOnlineEnabled,
+            isPro = isPro,
+            onUpgradeClick = onUpgradeClick,
+            onToggle = onTogglePresenceOfflineToOnline,
+        )
+        NotificationToggleRow(
+            label = stringResource(SharedRes.strings.raid_presence_offline_label),
+            description = stringResource(SharedRes.strings.raid_presence_offline_support),
+            checked = presenceOnlineToOfflineEnabled,
+            isPro = isPro,
+            onUpgradeClick = onUpgradeClick,
+            onToggle = onTogglePresenceOnlineToOffline,
+        )
+    }
+}
+
+@Composable
+private fun NotificationToggleRow(
+    label: String,
+    description: String,
+    checked: Boolean,
+    isPro: Boolean,
+    onUpgradeClick: () -> Unit,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = spacing.xsmall),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        AppSwitch(
+            isChecked = { checked },
+            onCheckedChange = { value ->
+                if (!isPro && value) {
+                    onUpgradeClick()
+                } else {
+                    onToggle(value)
+                }
+            },
+        )
     }
 }
 
@@ -604,4 +647,3 @@ private fun ProBadge() {
         )
     }
 }
-

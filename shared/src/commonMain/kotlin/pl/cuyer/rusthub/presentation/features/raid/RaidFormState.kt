@@ -24,7 +24,8 @@ data class RaidFormState(
     val searchNotFound: Boolean = false,
     val isSaving: Boolean = false,
     val isPrefetchingUsers: Boolean = false,
-    val notificationsEnabled: Boolean = false,
-    val showNotificationsExplainer: Boolean = false,
+    val raidStartReminderEnabled: Boolean = false,
+    val presenceOfflineToOnlineEnabled: Boolean = false,
+    val presenceOnlineToOfflineEnabled: Boolean = false,
     val isPro: Boolean = false,
 )

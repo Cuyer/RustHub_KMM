@@ -39,7 +39,9 @@ class RaidDataSourceImpl(
                     dateTime = raid.dateTime.toString(),
                     steamIds = raid.steamIds.joinToString(","),
                     description = raid.description,
-                    notificationsEnabled = if (raid.notificationsEnabled) 1L else 0L,
+                    raidStartReminderEnabled = if (raid.raidStartReminderEnabled) 1L else 0L,
+                    presenceOfflineToOnlineEnabled = if (raid.presenceOfflineToOnlineEnabled) 1L else 0L,
+                    presenceOnlineToOfflineEnabled = if (raid.presenceOnlineToOfflineEnabled) 1L else 0L,
                 )
             }
         }
@@ -56,7 +58,9 @@ class RaidDataSourceImpl(
                             dateTime = raid.dateTime.toString(),
                             steamIds = raid.steamIds.joinToString(","),
                             description = raid.description,
-                            notificationsEnabled = if (raid.notificationsEnabled) 1L else 0L,
+                            raidStartReminderEnabled = if (raid.raidStartReminderEnabled) 1L else 0L,
+                            presenceOfflineToOnlineEnabled = if (raid.presenceOfflineToOnlineEnabled) 1L else 0L,
+                            presenceOnlineToOfflineEnabled = if (raid.presenceOnlineToOfflineEnabled) 1L else 0L,
                         )
                     }
                 }

@@ -60,8 +60,8 @@ class RaidDetailViewModel(
         RaidDetailState(
             raid = raid,
             users = raid.steamIds.associateWith { null },
-            presenceWindowHours = PRESENCE_WINDOW_HOURS,
-            presenceFromEpochSeconds = raid.fromEpoch(),
+            presenceWindowHours = DEFAULT_PRESENCE_WINDOW_HOURS,
+            presenceFromEpochSeconds = raid.fromEpoch(DEFAULT_PRESENCE_WINDOW_HOURS),
             presenceToEpochSeconds = raid.toEpoch(),
         )
     )
@@ -75,7 +75,11 @@ class RaidDetailViewModel(
     private var presenceJob: Job? = null
 
     init {
-        observePresence(raid.steamIds, raid.fromEpoch(), raid.toEpoch())
+        observePresence(
+            steamIds = raid.steamIds,
+            fromEpoch = raid.fromEpoch(DEFAULT_PRESENCE_WINDOW_HOURS),
+            toEpoch = raid.toEpoch(),
+        )
         steamPresenceScheduler.startNow()
         observeRaidChanges()
     }
@@ -87,6 +91,8 @@ class RaidDetailViewModel(
             }
             RaidDetailAction.OnDelete -> deleteRaid()
             is RaidDetailAction.OnRefresh -> refresh(initial = action.initial)
+            is RaidDetailAction.OnPresenceWindowSelected ->
+                selectPresenceWindow(hours = action.hours)
         }
     }
 
@@ -100,7 +106,8 @@ class RaidDetailViewModel(
                     if (updated == current) return@collectLatest
                     val idsChanged = updated.steamIds != current.steamIds
                     val dateChanged = updated.dateTime != current.dateTime
-                    val from = updated.fromEpoch()
+                    val windowHours = _state.value.presenceWindowHours
+                    val from = updated.fromEpoch(windowHours)
                     val to = updated.toEpoch()
                     _state.update { state ->
                         state.copy(
@@ -125,6 +132,22 @@ class RaidDetailViewModel(
                     }
                 }
         }
+    }
+
+    private fun selectPresenceWindow(hours: Int) {
+        if (_state.value.presenceWindowHours == hours) return
+        val raid = _state.value.raid
+        val from = raid.fromEpoch(hours)
+        val to = raid.toEpoch()
+        _state.update {
+            it.copy(
+                presenceWindowHours = hours,
+                presenceFromEpochSeconds = from,
+                presenceToEpochSeconds = to,
+                presence = emptyMap(),
+            )
+        }
+        observePresence(raid.steamIds, from, to)
     }
 
     private fun observePresence(steamIds: List<String>, fromEpoch: Long, toEpoch: Long) {
@@ -212,7 +235,7 @@ class RaidDetailViewModel(
     }
 
     companion object {
-        const val PRESENCE_WINDOW_HOURS: Int = 24
+        const val DEFAULT_PRESENCE_WINDOW_HOURS: Int = 24
     }
 }
 
@@ -221,9 +244,8 @@ private fun Raid.toEpoch(): Long =
     this.dateTime.toInstant(TimeZone.currentSystemDefault()).epochSeconds
 
 @OptIn(ExperimentalTime::class)
-private fun Raid.fromEpoch(): Long =
-    toEpoch() - RaidDetailViewModel.PRESENCE_WINDOW_HOURS * 3600L
-
+private fun Raid.fromEpoch(windowHours: Int): Long =
+    toEpoch() - windowHours * 3600L
 
 
 

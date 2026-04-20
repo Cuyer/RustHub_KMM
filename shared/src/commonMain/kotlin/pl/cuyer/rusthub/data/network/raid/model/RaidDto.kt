@@ -13,6 +13,7 @@ data class RaidDto(
     @SerialName("dateTime") val dateTime: Instant,
     val steamIds: List<String>,
     val description: String? = null,
-    val notificationsEnabled: Boolean = false,
+    val raidStartReminderEnabled: Boolean = false,
+    val presenceOfflineToOnlineEnabled: Boolean = false,
+    val presenceOnlineToOfflineEnabled: Boolean = false,
 )
-

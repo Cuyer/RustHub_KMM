@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -188,9 +189,20 @@ fun RaidDetailScreen(
                             toEpochSeconds = current.presenceToEpochSeconds,
                         )
                     }
+                    item("presenceWindowChips") {
+                        PresenceWindowChips(
+                            selectedHours = current.presenceWindowHours,
+                            onSelectedChange = {
+                                onAction(RaidDetailAction.OnPresenceWindowSelected(it))
+                            },
+                        )
+                    }
                     item("presenceWindow") {
                         Text(
-                            text = stringResource(SharedRes.strings.presence_last_24h),
+                            text = stringResource(
+                                SharedRes.strings.presence_last_hours,
+                                current.presenceWindowHours
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -209,6 +221,30 @@ fun RaidDetailScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PresenceWindowChips(
+    selectedHours: Int,
+    onSelectedChange: (Int) -> Unit,
+) {
+    val options = remember { listOf(24, 48, 72) }
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+    ) {
+        options.forEach { hours ->
+            FilterChip(
+                selected = selectedHours == hours,
+                onClick = { onSelectedChange(hours) },
+                label = {
+                    Text(stringResource(SharedRes.strings.presence_window_chip, hours))
+                },
+            )
         }
     }
 }
@@ -490,5 +526,4 @@ private fun PlayerRowShimmer() {
         }
     }
 }
-
 

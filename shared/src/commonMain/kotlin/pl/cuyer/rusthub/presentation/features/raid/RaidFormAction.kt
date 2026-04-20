@@ -11,8 +11,9 @@ sealed interface RaidFormAction {
     data object OnDismissSearch : RaidFormAction
     data class OnRemoveSteamId(val id: String) : RaidFormAction
     data class OnDescriptionChange(val value: String) : RaidFormAction
-    data class OnToggleNotifications(val enabled: Boolean) : RaidFormAction
-    data object OnDismissNotificationsExplainer : RaidFormAction
+    data class OnToggleRaidStartReminder(val enabled: Boolean) : RaidFormAction
+    data class OnTogglePresenceOfflineToOnline(val enabled: Boolean) : RaidFormAction
+    data class OnTogglePresenceOnlineToOffline(val enabled: Boolean) : RaidFormAction
     data object OnUpgradeClick : RaidFormAction
     data object OnSave : RaidFormAction
 }

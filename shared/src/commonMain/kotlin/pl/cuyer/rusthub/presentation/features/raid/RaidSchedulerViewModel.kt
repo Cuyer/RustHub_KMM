@@ -233,7 +233,7 @@ class RaidSchedulerViewModel(
                                                 if (res is Result.Error) throw res.exception
                                             }
                                             alarmScheduler.cancel(raid)
-                                            if (raid.notificationsEnabled && _state.value.isPro) {
+                                            if (raid.raidStartReminderEnabled && _state.value.isPro) {
                                                 alarmScheduler.schedule(raid)
                                             }
                                         }

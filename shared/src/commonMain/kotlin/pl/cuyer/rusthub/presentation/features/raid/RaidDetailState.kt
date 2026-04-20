@@ -17,4 +17,3 @@ data class RaidDetailState(
     val isRefreshing: Boolean = false,
     val isDeleting: Boolean = false,
 )
-

@@ -31,7 +31,6 @@ import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.model.AuthProvider
-import kotlinx.coroutines.flow.first
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
@@ -86,7 +85,9 @@ class RaidFormViewModel(
             steamIds = raid?.steamIds?.toImmutableList() ?: persistentListOf(),
             description = raid?.description.orEmpty(),
             isPrefetchingUsers = raid?.steamIds?.isNotEmpty() == true,
-            notificationsEnabled = raid?.notificationsEnabled == true,
+            raidStartReminderEnabled = raid?.raidStartReminderEnabled == true,
+            presenceOfflineToOnlineEnabled = raid?.presenceOfflineToOnlineEnabled == true,
+            presenceOnlineToOfflineEnabled = raid?.presenceOnlineToOfflineEnabled == true,
         )
     )
     val state = _state.stateIn(
@@ -115,7 +116,11 @@ class RaidFormViewModel(
                     _state.update { state ->
                         state.copy(
                             isPro = isPro,
-                            notificationsEnabled = state.notificationsEnabled && isPro,
+                            raidStartReminderEnabled = state.raidStartReminderEnabled && isPro,
+                            presenceOfflineToOnlineEnabled =
+                                state.presenceOfflineToOnlineEnabled && isPro,
+                            presenceOnlineToOfflineEnabled =
+                                state.presenceOnlineToOfflineEnabled && isPro,
                         )
                     }
                 }
@@ -157,10 +162,11 @@ class RaidFormViewModel(
                 state.copy(steamIds = state.steamIds.filterNot { it == action.id }.toImmutableList())
             }
             is RaidFormAction.OnDescriptionChange -> _state.update { it.copy(description = action.value) }
-            is RaidFormAction.OnToggleNotifications -> onToggleNotifications(action.enabled)
-            RaidFormAction.OnDismissNotificationsExplainer -> _state.update {
-                it.copy(showNotificationsExplainer = false)
-            }
+            is RaidFormAction.OnToggleRaidStartReminder -> onToggleRaidStartReminder(action.enabled)
+            is RaidFormAction.OnTogglePresenceOfflineToOnline ->
+                onTogglePresenceOfflineToOnline(action.enabled)
+            is RaidFormAction.OnTogglePresenceOnlineToOffline ->
+                onTogglePresenceOnlineToOffline(action.enabled)
             RaidFormAction.OnUpgradeClick -> coroutineScope.launch {
                 val user = getUserUseCase().first()
                 when {
@@ -180,23 +186,88 @@ class RaidFormViewModel(
         }
     }
 
-    private fun onToggleNotifications(enabled: Boolean) {
+    private fun onToggleRaidStartReminder(enabled: Boolean) {
         val current = _state.value
         if (enabled && !current.isPro) {
-            coroutineScope.launch {
+            showProOnlyMessage()
+            return
+        }
+        if (!enabled) {
+            _state.update { it.copy(raidStartReminderEnabled = false) }
+            return
+        }
+        requestNotificationPermission {
+            if (!alarmScheduler.canScheduleExactAlarms()) {
+                alarmScheduler.requestExactAlarmPermission()
                 snackbarController.sendEvent(
                     SnackbarEvent(
-                        message = stringProvider.get(SharedRes.strings.raid_notifications_pro_only),
+                        message = stringProvider.get(SharedRes.strings.exact_alarm_permission_required),
+                        duration = Duration.SHORT
+                    )
+                )
+                return@requestNotificationPermission
+            }
+            _state.update { it.copy(raidStartReminderEnabled = true) }
+        }
+    }
+
+    private fun onTogglePresenceOfflineToOnline(enabled: Boolean) {
+        val current = _state.value
+        if (enabled && !current.isPro) {
+            showProOnlyMessage()
+            return
+        }
+        if (!enabled) {
+            _state.update { it.copy(presenceOfflineToOnlineEnabled = false) }
+            return
+        }
+        requestNotificationPermission {
+            _state.update { it.copy(presenceOfflineToOnlineEnabled = true) }
+        }
+    }
+
+    private fun onTogglePresenceOnlineToOffline(enabled: Boolean) {
+        val current = _state.value
+        if (enabled && !current.isPro) {
+            showProOnlyMessage()
+            return
+        }
+        if (!enabled) {
+            _state.update { it.copy(presenceOnlineToOfflineEnabled = false) }
+            return
+        }
+        requestNotificationPermission {
+            _state.update { it.copy(presenceOnlineToOfflineEnabled = true) }
+        }
+    }
+
+    private fun requestNotificationPermission(onGranted: suspend () -> Unit) {
+        coroutineScope.launch {
+            try {
+                permissionsController.providePermission(Permission.REMOTE_NOTIFICATION)
+                onGranted()
+            } catch (_: DeniedAlwaysException) {
+                permissionsController.openAppSettings()
+            } catch (_: DeniedException) {
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(
+                            SharedRes.strings.raid_notification_permission_required
+                        ),
                         duration = Duration.SHORT,
                     )
                 )
             }
-            return
         }
-        _state.update {
-            it.copy(
-                notificationsEnabled = enabled,
-                showNotificationsExplainer = enabled && !it.notificationsEnabled,
+    }
+
+    private fun showProOnlyMessage() {
+        coroutineScope.launch {
+            snackbarController.sendEvent(
+                SnackbarEvent(
+                    message = stringProvider.get(SharedRes.strings.raid_notifications_pro_only),
+                    duration = Duration.SHORT,
+                )
             )
         }
     }
@@ -334,26 +405,17 @@ class RaidFormViewModel(
             }
             return
         }
-        val notificationsEnabled = current.notificationsEnabled && current.isPro
-        if (notificationsEnabled && !alarmScheduler.canScheduleExactAlarms()) {
-            alarmScheduler.requestExactAlarmPermission()
-            coroutineScope.launch {
-                snackbarController.sendEvent(
-                    SnackbarEvent(
-                        message = stringProvider.get(SharedRes.strings.exact_alarm_permission_required),
-                        duration = Duration.SHORT
-                    )
-                )
-            }
-            return
-        }
         val raid = Raid(
             id = id,
             name = current.name,
             dateTime = dateTime,
             steamIds = current.steamIds,
             description = current.description.ifBlank { null },
-            notificationsEnabled = notificationsEnabled,
+            raidStartReminderEnabled = current.raidStartReminderEnabled && current.isPro,
+            presenceOfflineToOnlineEnabled =
+                current.presenceOfflineToOnlineEnabled && current.isPro,
+            presenceOnlineToOfflineEnabled =
+                current.presenceOnlineToOfflineEnabled && current.isPro,
         )
         saveJob?.cancel()
         saveJob = coroutineScope.launch {
@@ -379,22 +441,24 @@ class RaidFormViewModel(
                     when (result) {
                         is Result.Success -> {
                             alarmScheduler.cancel(raid)
-                            if (notificationsEnabled) {
-                                runCatching {
-                                    permissionsController.providePermission(Permission.REMOTE_NOTIFICATION)
+                            if (raid.raidStartReminderEnabled) {
+                                if (alarmScheduler.canScheduleExactAlarms()) {
                                     alarmScheduler.schedule(raid)
-                                }.onFailure { error ->
-                                    when (error) {
-                                        is DeniedAlwaysException -> {
-                                            permissionsController.openAppSettings()
-                                            downgradeNotifications(raid)
-                                        }
-                                        is DeniedException -> downgradeNotifications(raid)
-                                    }
+                                } else {
+                                    snackbarController.sendEvent(
+                                        SnackbarEvent(
+                                            message = stringProvider.get(
+                                                SharedRes.strings.exact_alarm_permission_required
+                                            ),
+                                            duration = Duration.SHORT
+                                        )
+                                    )
                                 }
                             }
-                            steamPresenceScheduler.schedule()
-                            steamPresenceScheduler.startNow()
+                            if (raid.steamIds.isNotEmpty()) {
+                                steamPresenceScheduler.schedule()
+                                steamPresenceScheduler.startNow()
+                            }
                             _uiEvent.send(UiEvent.NavigateUp)
                         }
                         is Result.Error -> snackbarController.sendEvent(
@@ -407,21 +471,5 @@ class RaidFormViewModel(
                     }
                 }
         }
-    }
-
-    private suspend fun downgradeNotifications(raid: Raid) {
-        if (!raid.notificationsEnabled) return
-        val downgraded = raid.copy(notificationsEnabled = false)
-        alarmScheduler.cancel(downgraded)
-        updateRaidUseCase(downgraded)
-            .catch { /* best-effort downgrade */ }
-            .collect { /* no-op */ }
-        _state.update { it.copy(notificationsEnabled = false) }
-        snackbarController.sendEvent(
-            SnackbarEvent(
-                message = stringProvider.get(SharedRes.strings.raid_notifications_support),
-                duration = Duration.SHORT
-            )
-        )
     }
 }

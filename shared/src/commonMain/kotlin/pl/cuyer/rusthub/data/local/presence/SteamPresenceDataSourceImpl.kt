@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.local.presence
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import database.RaidPresenceAlertStateEntity
 import database.SteamPresenceEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -52,6 +53,45 @@ class SteamPresenceDataSourceImpl(
         }
     }
 
+    override suspend fun getLatestPresence(steamId: String): SteamPresenceEntry? =
+        withContext(Dispatchers.IO) {
+            safeQuery(null) {
+                queries.getLatestPresence(steam_id = steamId)
+                    .executeAsOneOrNull()
+                    ?.toDomain()
+            }
+        }
+
+    override suspend fun getRaidPresenceAlertAvailability(
+        raidId: String,
+        steamId: String,
+    ): Int? = withContext(Dispatchers.IO) {
+        safeQuery(null) {
+            queries.getRaidPresenceAlertState(
+                raid_id = raidId,
+                steam_id = steamId,
+            ).executeAsOneOrNull()?.toDomainAvailability()
+        }
+    }
+
+    override suspend fun upsertRaidPresenceAlertAvailability(
+        raidId: String,
+        steamId: String,
+        availability: Int,
+        recordedAtEpochSeconds: Long,
+    ) {
+        withContext(Dispatchers.IO) {
+            safeExecute {
+                queries.upsertRaidPresenceAlertState(
+                    raid_id = raidId,
+                    steam_id = steamId,
+                    availability = availability.toLong(),
+                    recorded_at = recordedAtEpochSeconds,
+                )
+            }
+        }
+    }
+
     override suspend fun recordPresence(
         steamId: String,
         personaState: Int,
@@ -85,7 +125,7 @@ class SteamPresenceDataSourceImpl(
             personaState = persona_state.toInt(),
             recordedAtEpochSeconds = recorded_at,
         )
+
+    private fun RaidPresenceAlertStateEntity.toDomainAvailability(): Int = availability.toInt()
 }
-
-
 

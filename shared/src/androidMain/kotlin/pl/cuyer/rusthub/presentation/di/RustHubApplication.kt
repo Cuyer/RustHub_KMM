@@ -86,6 +86,7 @@ abstract class RustHubApplication : Application() {
                         userRepository = get(),
                         authDataSource = get(),
                         raidDataSource = get(),
+                        steamPresenceDataSource = get(),
                         searchSteamUserUseCase = get(),
                         recordSteamPresenceUseCase = get(),
                         pruneSteamPresenceUseCase = get(),
