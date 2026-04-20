@@ -520,6 +520,19 @@
     <string name="raid_target">Ziel-Steam-IDs oder Vanity-URLs</string>
     <string name="raid_data">Raid-Daten</string>
     <string name="targets">Ziele</string>
+    <!-- Raid presence alerts -->
+    <string name="raid_presence_online_label">Ziel ist online</string>
+    <string name="raid_presence_online_support">Sende eine Push-Benachrichtigung, wenn mindestens ein verfolgter Spieler von offline zu online wechselt, bevor der Raid beginnt.</string>
+    <string name="raid_presence_offline_label">Ziel ist offline</string>
+    <string name="raid_presence_offline_support">Sende eine Push-Benachrichtigung, wenn mindestens ein verfolgter Spieler von online zu offline wechselt, bevor der Raid beginnt.</string>
+    <string name="raid_presence_notification_channel_name">Raid-Präsenz-Alerts</string>
+    <string name="raid_presence_notification_channel_description">Benachrichtigungen, wenn verfolgte Spieler bei einem Raid online oder offline gehen.</string>
+    <string name="raid_presence_online_notification_title">Ziel ist online</string>
+    <string name="raid_presence_online_notification_body_single">%1$s ist jetzt für den Raid %2$s online</string>
+    <string name="raid_presence_online_notification_body_multiple">%1$d Spieler sind jetzt für den Raid %2$s online</string>
+    <string name="raid_presence_offline_notification_title">Ziel ist offline</string>
+    <string name="raid_presence_offline_notification_body_single">%1$s ist für den Raid %2$s offline gegangen</string>
+    <string name="raid_presence_offline_notification_body_multiple">%1$d Spieler sind für den Raid %2$s offline gegangen</string>
     <string name="steam_id">Steam-ID oder Vanity-URL</string>
     <string name="enter_steam_id_or_name">Steam-IDs oder Vanity-URLs eingeben</string>
     <string name="search_players_info">Suche bis zu 6 Spieler nach Steam-ID oder Vanity-URL getrennt durch ","</string>

@@ -520,6 +520,19 @@
     <string name="raid_target">IDs Steam de destino ou URLs personalizadas</string>
     <string name="raid_data">Dados do raid</string>
     <string name="targets">Alvos</string>
+    <!-- Alertas de presença para raids -->
+    <string name="raid_presence_online_label">Alvo está online</string>
+    <string name="raid_presence_online_support">Envie uma notificação push quando pelo menos um jogador rastreado passar de offline para online antes do início do raid.</string>
+    <string name="raid_presence_offline_label">Alvo ficou offline</string>
+    <string name="raid_presence_offline_support">Envie uma notificação push quando pelo menos um jogador rastreado passar de online para offline antes do início do raid.</string>
+    <string name="raid_presence_notification_channel_name">Alertas de presença do raid</string>
+    <string name="raid_presence_notification_channel_description">Notificações sobre jogadores rastreados que ficam online ou offline para um raid.</string>
+    <string name="raid_presence_online_notification_title">Alvo está online</string>
+    <string name="raid_presence_online_notification_body_single">%1$s está agora online para o raid %2$s</string>
+    <string name="raid_presence_online_notification_body_multiple">%1$d jogadores estão agora online para o raid %2$s</string>
+    <string name="raid_presence_offline_notification_title">Alvo ficou offline</string>
+    <string name="raid_presence_offline_notification_body_single">%1$s ficou offline para o raid %2$s</string>
+    <string name="raid_presence_offline_notification_body_multiple">%1$d jogadores ficaram offline para o raid %2$s</string>
     <string name="steam_id">ID Steam ou URL personalizada</string>
     <string name="enter_steam_id_or_name">Insira IDs Steam ou URLs personalizadas</string>
     <string name="search_players_info">Pesquise até 6 jogadores por ID Steam ou URL personalizada separados por ","</string>

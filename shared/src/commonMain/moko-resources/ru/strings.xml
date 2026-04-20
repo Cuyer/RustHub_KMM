@@ -520,6 +520,19 @@
     <string name="raid_target">Целевые Steam ID или vanity URL</string>
     <string name="raid_data">Данные рейда</string>
     <string name="targets">Цели</string>
+    <!-- Оповещения о присутствии целей рейда -->
+    <string name="raid_presence_online_label">Цель появилась в сети</string>
+    <string name="raid_presence_online_support">Отправить push, когда хотя бы один отслеживаемый игрок появится в сети перед началом рейда.</string>
+    <string name="raid_presence_offline_label">Цель офлайн</string>
+    <string name="raid_presence_offline_support">Отправить push, когда хотя бы один отслеживаемый игрок станет офлайн перед началом рейда.</string>
+    <string name="raid_presence_notification_channel_name">Оповещения о присутствии рейда</string>
+    <string name="raid_presence_notification_channel_description">Уведомления о том, что отслеживаемые игроки в рейде вошли в сеть или вышли из неё.</string>
+    <string name="raid_presence_online_notification_title">Цель в сети</string>
+    <string name="raid_presence_online_notification_body_single">%1$s теперь в сети для рейда %2$s</string>
+    <string name="raid_presence_online_notification_body_multiple">%1$d игроков теперь в сети для рейда %2$s</string>
+    <string name="raid_presence_offline_notification_title">Цель офлайн</string>
+    <string name="raid_presence_offline_notification_body_single">%1$s стал офлайн для рейда %2$s</string>
+    <string name="raid_presence_offline_notification_body_multiple">%1$d игроков стали офлайн для рейда %2$s</string>
     <string name="steam_id">Steam ID или vanity URL</string>
     <string name="enter_steam_id_or_name">Введите Steam ID или vanity URL</string>
     <string name="search_players_info">Ищите до 6 игроков по Steam ID или vanity URL, разделённых ","</string>

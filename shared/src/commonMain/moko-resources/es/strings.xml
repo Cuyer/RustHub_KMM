@@ -521,6 +521,19 @@
     <string name="raid_target">IDs de Steam objetivo o URL personalizadas</string>
     <string name="raid_data">Datos del raid</string>
     <string name="targets">Objetivos</string>
+    <!-- Alertas de presencia en raids -->
+    <string name="raid_presence_online_label">Objetivo se conectó</string>
+    <string name="raid_presence_online_support">Envía una notificación push cuando al menos un jugador rastreado pase de desconectado a conectado antes de que comience el raid.</string>
+    <string name="raid_presence_offline_label">Objetivo se desconectó</string>
+    <string name="raid_presence_offline_support">Envía una notificación push cuando al menos un jugador rastreado pase de conectado a desconectado antes de que comience el raid.</string>
+    <string name="raid_presence_notification_channel_name">Alertas de presencia de raid</string>
+    <string name="raid_presence_notification_channel_description">Notificaciones sobre jugadores rastreados que se conectan o desconectan para un raid.</string>
+    <string name="raid_presence_online_notification_title">Objetivo está en línea</string>
+    <string name="raid_presence_online_notification_body_single">%1$s está ahora en línea para el raid %2$s</string>
+    <string name="raid_presence_online_notification_body_multiple">%1$d jugadores están ahora en línea para el raid %2$s</string>
+    <string name="raid_presence_offline_notification_title">Objetivo se desconectó</string>
+    <string name="raid_presence_offline_notification_body_single">%1$s se desconectó para el raid %2$s</string>
+    <string name="raid_presence_offline_notification_body_multiple">%1$d jugadores se desconectaron para el raid %2$s</string>
     <string name="steam_id">ID de Steam o URL personalizada</string>
     <string name="enter_steam_id_or_name">Introduce IDs de Steam o URL personalizadas</string>
     <string name="search_players_info">Busca hasta 6 jugadores por ID de Steam o URL personalizada separados por ","</string>

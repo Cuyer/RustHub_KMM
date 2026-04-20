@@ -578,17 +578,18 @@
     <string name="raid_notification_body">Rajd %1$s właśnie się zaczyna</string>
     <string name="raid_start_reminder_label">Przypomnienie o starcie rajdu</string>
     <string name="raid_start_reminder_support">Wyślij push, gdy rajd się rozpocznie. Wymaga zgody na powiadomienia i dokładne alarmy.</string>
-    <string name="raid_presence_online_label">Target pojawił się online</string>
-    <string name="raid_presence_online_support">Wyślij push, gdy przynajmniej jeden śledzony gracz przejdzie z offline na online przed startem rajdu.</string>
-    <string name="raid_presence_offline_label">Target zszedł offline</string>
-    <string name="raid_presence_offline_support">Wyślij push, gdy przynajmniej jeden śledzony gracz przejdzie z online na offline przed startem rajdu.</string>
+    <!-- Human-friendly Polish translations: use 'Cel' instead of 'Target' -->
+    <string name="raid_presence_online_label">Cel pojawił się online</string>
+    <string name="raid_presence_online_support">Wyślij powiadomienie, gdy któryś ze śledzonych graczy pojawi się online przed startem rajdu.</string>
+    <string name="raid_presence_offline_label">Cel zszedł offline</string>
+    <string name="raid_presence_offline_support">Wyślij powiadomienie, gdy któryś ze śledzonych graczy przejdzie z online na offline przed startem rajdu.</string>
     <string name="raid_notification_permission_required">Aby włączyć alerty rajdu, potrzebna jest zgoda na powiadomienia.</string>
     <string name="raid_presence_notification_channel_name">Alerty prezencji rajdu</string>
     <string name="raid_presence_notification_channel_description">Powiadomienia o tym, że śledzeni gracze rajdu pojawili się online lub zeszli offline.</string>
-    <string name="raid_presence_online_notification_title">Target jest online</string>
+    <string name="raid_presence_online_notification_title">Cel jest online</string>
     <string name="raid_presence_online_notification_body_single">%1$s jest teraz online dla rajdu %2$s</string>
     <string name="raid_presence_online_notification_body_multiple">%1$d graczy jest teraz online dla rajdu %2$s</string>
-    <string name="raid_presence_offline_notification_title">Target zszedł offline</string>
+    <string name="raid_presence_offline_notification_title">Cel zszedł offline</string>
     <string name="raid_presence_offline_notification_body_single">%1$s zszedł offline dla rajdu %2$s</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d graczy zeszło offline dla rajdu %2$s</string>
     <string name="raid_date_in_past">Wybierz przyszłą datę</string>
