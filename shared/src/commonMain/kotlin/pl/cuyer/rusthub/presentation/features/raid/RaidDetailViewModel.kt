@@ -144,7 +144,6 @@ class RaidDetailViewModel(
                 presenceWindowHours = hours,
                 presenceFromEpochSeconds = from,
                 presenceToEpochSeconds = to,
-                presence = emptyMap(),
             )
         }
         observePresence(raid.steamIds, from, to)
@@ -246,7 +245,6 @@ private fun Raid.toEpoch(): Long =
 @OptIn(ExperimentalTime::class)
 private fun Raid.fromEpoch(windowHours: Int): Long =
     toEpoch() - windowHours * 3600L
-
 
 
 
