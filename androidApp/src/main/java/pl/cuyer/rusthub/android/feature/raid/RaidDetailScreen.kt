@@ -44,9 +44,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -55,10 +58,13 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailState
+import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.formatLocalDateTime
@@ -83,6 +89,12 @@ fun RaidDetailScreen(
             is UiEvent.Navigate -> onNavigate(event.destination)
             is UiEvent.NavigateUp -> onNavigateUp()
             else -> Unit
+        }
+    }
+
+    OnLifecycleEvent { event ->
+        if (event == Lifecycle.Event.ON_RESUME) {
+            onAction(RaidDetailAction.OnRefresh(true))
         }
     }
 
@@ -124,7 +136,7 @@ fun RaidDetailScreen(
         val pullToRefreshState = rememberPullToRefreshState()
         PullToRefreshBox(
             isRefreshing = current.isRefreshing,
-            onRefresh = { onAction(RaidDetailAction.OnRefresh) },
+            onRefresh = { onAction(RaidDetailAction.OnRefresh(false)) },
             state = pullToRefreshState,
             modifier = Modifier
                 .padding(innerPadding)
@@ -167,7 +179,7 @@ fun RaidDetailScreen(
                         key = { it },
                     ) { id ->
                         val user = current.users[id]
-                        val presence = current.presence[id].orEmpty()
+                        val presence = current.presence[id].orEmpty().toImmutableList()
                         PlayerRow(
                             steamId = id,
                             user = user,
@@ -305,7 +317,7 @@ private fun RaidInfoCard(raid: pl.cuyer.rusthub.domain.model.Raid) {
 private fun PlayerRow(
     steamId: String,
     user: SteamUser?,
-    presence: List<pl.cuyer.rusthub.domain.model.SteamPresenceEntry>,
+    presence: ImmutableList<SteamPresenceEntry>,
     fromEpochSeconds: Long,
     toEpochSeconds: Long,
 ) {

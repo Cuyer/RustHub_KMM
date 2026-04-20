@@ -12,6 +12,7 @@ import database.ItemSearchQueryEntity
 import database.MonumentSearchQueryEntity
 import database.MonumentEntity
 import database.RaidEntity
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDateTime
 import pl.cuyer.rusthub.data.local.model.DifficultyEntity
 import kotlinx.datetime.toLocalDateTime
@@ -224,7 +225,7 @@ fun RaidEntity.toRaid(): Raid {
         id = id,
         name = name,
         dateTime = LocalDateTime.parse(dateTime),
-        steamIds = steamIds.split(",").filter { it.isNotBlank() },
+        steamIds = steamIds.split(",").filter { it.isNotBlank() }.toImmutableList(),
         description = description,
         notificationsEnabled = notificationsEnabled == 1L,
     )

@@ -47,6 +47,9 @@ import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.DeniedException
 import dev.icerock.moko.permissions.DeniedAlwaysException
 import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.ensureActive
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
@@ -80,7 +83,7 @@ class RaidFormViewModel(
             id = raid?.id,
             name = raid?.name.orEmpty(),
             dateTime = "${initialDateTime.date} ${initialDateTime.time.toString().substring(0, 5)}",
-            steamIds = raid?.steamIds ?: emptyList(),
+            steamIds = raid?.steamIds ?: persistentListOf(),
             description = raid?.description.orEmpty(),
             isPrefetchingUsers = raid?.steamIds?.isNotEmpty() == true,
             notificationsEnabled = raid?.notificationsEnabled == true,
@@ -145,13 +148,13 @@ class RaidFormViewModel(
                 it.copy(
                     searchDialogVisible = false,
                     searchQuery = "",
-                    foundUsers = emptyList(),
+                    foundUsers = persistentListOf(),
                     selectedFoundIds = emptySet(),
                     searchNotFound = false
                 )
             }
             is RaidFormAction.OnRemoveSteamId -> _state.update { state ->
-                state.copy(steamIds = state.steamIds.filterNot { it == action.id })
+                state.copy(steamIds = state.steamIds.filterNot { it == action.id }.toImmutableList())
             }
             is RaidFormAction.OnDescriptionChange -> _state.update { it.copy(description = action.value) }
             is RaidFormAction.OnToggleNotifications -> onToggleNotifications(action.enabled)
@@ -206,7 +209,7 @@ class RaidFormViewModel(
                 when (val result = searchSteamUserUseCase(ids).first()) {
                     is Result.Success -> _state.update { state ->
                         state.copy(
-                            knownUsers = state.knownUsers + result.data.associateBy { it.steamId },
+                            knownUsers = (state.knownUsers + result.data.associateBy { it.steamId }).toImmutableMap(),
                         )
                     }
                     is Result.Error -> Unit
@@ -233,7 +236,7 @@ class RaidFormViewModel(
             _state.update {
                 it.copy(
                     searchLoading = true,
-                    foundUsers = emptyList(),
+                    foundUsers = persistentListOf(),
                     searchNotFound = false,
                     selectedFoundIds = emptySet()
                 )
@@ -241,7 +244,7 @@ class RaidFormViewModel(
             when (val result = searchSteamUserUseCase(queries).first()) {
                 is Result.Success -> _state.update {
                     it.copy(
-                        foundUsers = result.data,
+                        foundUsers = result.data.toImmutableList(),
                         searchLoading = false,
                         searchNotFound = result.data.isEmpty()
                     )
@@ -264,11 +267,11 @@ class RaidFormViewModel(
         val mergedUsers = current.knownUsers + toAdd.associateBy { it.steamId }
         _state.update {
             it.copy(
-                steamIds = newIds,
-                knownUsers = mergedUsers,
+                steamIds = newIds.toImmutableList(),
+                knownUsers = mergedUsers.toImmutableMap(),
                 searchDialogVisible = false,
                 searchQuery = "",
-                foundUsers = emptyList(),
+                foundUsers = persistentListOf(),
                 selectedFoundIds = emptySet(),
                 searchNotFound = false
             )

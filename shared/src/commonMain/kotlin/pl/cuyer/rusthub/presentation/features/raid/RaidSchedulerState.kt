@@ -1,14 +1,21 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.immutableMapOf
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamUser
 
 @Immutable
 data class RaidSchedulerState(
-    val raids: List<Raid> = emptyList(),
-    val selectedIds: Set<String> = emptySet(),
-    val users: Map<String, SteamUser?> = emptyMap(),
+    val raids: ImmutableList<Raid> = persistentListOf(),
+    val selectedIds: ImmutableSet<String> = persistentSetOf(),
+    val users: ImmutableMap<String, SteamUser?> = persistentMapOf(),
     val isRefreshing: Boolean = true,
     val isConnected: Boolean = true,
     val hasError: Boolean = false,

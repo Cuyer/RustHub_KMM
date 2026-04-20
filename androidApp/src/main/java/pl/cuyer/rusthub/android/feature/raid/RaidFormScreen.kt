@@ -75,6 +75,8 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -381,8 +383,8 @@ fun RaidFormScreen(
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayersSection(
-    steamIds: List<String>,
-    knownUsers: Map<String, SteamUser>,
+    steamIds: ImmutableList<String>,
+    knownUsers: ImmutableMap<String, SteamUser>,
     isPrefetchingUsers: Boolean,
     onAdd: () -> Unit,
     onRemove: (String) -> Unit,

@@ -1,22 +1,23 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
+// ...existing imports...
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -82,13 +83,11 @@ class RaidSchedulerViewModel(
 
     private var loadJob: Job? = null
     private var deleteJob: Job? = null
-    private var searchJob: Job? = null
-    private var raidsJob: Job? = null
     private var connectivityJob: Job? = null
 
     init {
         observeConnectivity()
-        observeRaids()
+        // observeRaids removed: we use single-shot fetches via `loadRaids()`
         observeSubscription()
     }
 
@@ -190,7 +189,7 @@ class RaidSchedulerViewModel(
             if (!new.add(id)) {
                 new.remove(id)
             }
-            state.copy(selectedIds = new.toSet())
+            state.copy(selectedIds = new.toImmutableSet())
         }
     }
 
@@ -202,7 +201,7 @@ class RaidSchedulerViewModel(
                 val target = to.coerceIn(0, raids.size)
                 raids.add(target, raid)
             }
-            state.copy(raids = raids.toList())
+            state.copy(raids = raids.toImmutableList())
         }
     }
 
@@ -221,7 +220,7 @@ class RaidSchedulerViewModel(
                         }
                     }
                 }.awaitAll()
-                _state.update { it.copy(selectedIds = emptySet(), raids = it.raids.filterNot { raid -> raid.id in ids }) }
+                _state.update { it.copy(selectedIds = persistentSetOf(), raids = it.raids.filterNot { raid -> raid.id in ids }.toImmutableList()) }
                 snackbarController.sendEvent(
                     SnackbarEvent(
                         message = stringProvider.get(SharedRes.strings.raids_deleted, ids.size),
@@ -273,86 +272,94 @@ class RaidSchedulerViewModel(
         }
     }
 
-    private fun observeRaids() {
-        raidsJob?.cancel()
-
-        raidsJob = observeRaidsUseCase()
-            .onEach { raids ->
-                _state.update { it.copy(raids = raids) }
-                val ids = raids.flatMap { it.steamIds }.distinct()
-                if (ids.isNotEmpty()) {
-                    searchJob?.cancel()
-                    searchJob = coroutineScope.launch {
-                        searchSteamUserUseCase(ids)
-                            .collectLatest { res ->
-                                ensureActive()
-                                if (res is Result.Success) {
-                                    _state.update { state ->
-                                        val fetched = res.data.associateBy { it.steamId }
-                                        val notFound = ids
-                                            .filter { it !in fetched.keys }
-                                            .associateWith { null }
-                                        state.copy(users = state.users + fetched + notFound)
-                                    }
-                                }
-                            }
-                    }
-                }
-            }
-            .catchAndLog { e ->
-                snackbarController.sendEvent(
-                    SnackbarEvent(
-                        message = e.toUserMessage(stringProvider)
-                            ?: stringProvider.get(SharedRes.strings.error_unknown),
-                        duration = Duration.SHORT,
-                    )
-                )
-            }
-            .launchIn(coroutineScope)
-    }
+    // observeRaids() removed: view model uses single-shot `loadRaids()` invoked by UI (OnRefresh / ON_RESUME)
 
     private fun loadRaids() {
         loadJob?.cancel()
-        searchJob?.cancel()
         loadJob = coroutineScope.launch {
-            getRaidsUseCase()
-                .onStart { _state.update { it.copy(isRefreshing = true, hasError = false) } }
-                .catchAndLog { e ->
-                    _state.update { it.copy(isRefreshing = false, hasError = true) }
+            _state.update { it.copy(isRefreshing = true, hasError = false) }
+            try {
+                val result = try {
+                    getRaidsUseCase().first()
+                } catch (e: Exception) {
+                    // Flow failed before emitting result
+                    throw e
+                }
+
+                ensureActive()
+                when (result) {
+                    is Result.Success -> {
+                        val raids = result.data
+                        // update raids first so UI can render placeholders
+                        _state.update { it.copy(raids = raids.toImmutableList(), isRefreshing = false, hasError = false) }
+
+                        val ids = raids.flatMap { it.steamIds }.distinct()
+                        if (ids.isNotEmpty()) {
+                            // If offline, skip fetching steam users and fill placeholders
+                            if (!state.value.isConnected) {
+                                val notFound = ids.associateWith { null }
+                                _state.update { it.copy(users = (it.users + notFound).toImmutableMap()) }
+                            } else {
+                                when (val usersRes = searchSteamUserUseCase(ids).first()) {
+                                    is Result.Success -> {
+                                        val fetched = usersRes.data.associateBy { it.steamId }
+                                        val notFound = ids
+                                            .filter { it !in fetched.keys }
+                                            .associateWith { null }
+                                        _state.update { it.copy(users = (it.users + fetched + notFound).toImmutableMap()) }
+                                    }
+                                    is Result.Error -> {
+                                        // network or other error while fetching users — keep existing users and add placeholders
+                                        val notFound = ids.associateWith { null }
+                                        _state.update { it.copy(users = (it.users + notFound).toImmutableMap()) }
+                                        // show snackbar only for non-connectivity errors
+                                        if (usersRes.exception !is ConnectivityException && usersRes.exception !is ServiceUnavailableException) {
+                                            snackbarController.sendEvent(
+                                                SnackbarEvent(
+                                                    message = usersRes.exception.toUserMessage(stringProvider)
+                                                        ?: stringProvider.get(SharedRes.strings.error_unknown),
+                                                    duration = Duration.SHORT,
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    is Result.Error -> {
+                        if (result.exception is ConnectivityException || result.exception is ServiceUnavailableException) {
+                            // offline or temporary service issue — show cached raids if any, don't mark as error
+                            _state.update { it.copy(isRefreshing = false, hasError = false) }
+                        } else {
+                            _state.update { it.copy(isRefreshing = false, hasError = true) }
+                            snackbarController.sendEvent(
+                                SnackbarEvent(
+                                    message = result.exception.toUserMessage(stringProvider)
+                                        ?: stringProvider.get(SharedRes.strings.error_unknown),
+                                    duration = Duration.SHORT,
+                                )
+                            )
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                // pass cancellation through
+                throw e
+            } catch (e: Exception) {
+                val cause = (e as? CancellationException)?.cause ?: e
+                _state.update { it.copy(isRefreshing = false, hasError = true) }
+                coroutineScope.launch {
                     snackbarController.sendEvent(
                         SnackbarEvent(
-                            message = e.toUserMessage(stringProvider)
+                            message = cause.toUserMessage(stringProvider)
                                 ?: stringProvider.get(SharedRes.strings.error_unknown),
                             duration = Duration.SHORT,
                         )
                     )
                 }
-                .collectLatest { result ->
-                    ensureActive()
-                    when (result) {
-                        is Result.Success -> {
-                            delay(300)
-                            _state.update { it.copy(isRefreshing = false, hasError = false) }
-                        }
-
-                        is Result.Error -> {
-                            if (result.exception is ConnectivityException ||
-                                result.exception is ServiceUnavailableException) {
-                                _state.update { it.copy(isRefreshing = false, hasError = false) }
-                                return@collectLatest
-                            } else {
-                                _state.update { it.copy(isRefreshing = false, hasError = true) }
-                                snackbarController.sendEvent(
-                                    SnackbarEvent(
-                                        message = result.exception.toUserMessage(stringProvider)
-                                            ?: stringProvider.get(SharedRes.strings.error_unknown),
-                                        duration = Duration.SHORT,
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
+            }
         }
     }
 

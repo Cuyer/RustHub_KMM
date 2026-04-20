@@ -1,6 +1,10 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import pl.cuyer.rusthub.domain.model.SteamUser
 
 @Immutable
@@ -8,14 +12,14 @@ data class RaidFormState(
     val id: String? = null,
     val name: String = "",
     val dateTime: String = "",
-    val steamIds: List<String> = emptyList(),
-    val knownUsers: Map<String, SteamUser> = emptyMap(),
+    val steamIds: ImmutableList<String> = persistentListOf(),
+    val knownUsers: ImmutableMap<String, SteamUser> = persistentMapOf(),
     val description: String = "",
     val nameError: Boolean = false,
     val searchDialogVisible: Boolean = false,
     val searchQuery: String = "",
     val searchLoading: Boolean = false,
-    val foundUsers: List<SteamUser> = emptyList(),
+    val foundUsers: ImmutableList<SteamUser> = persistentListOf(),
     val selectedFoundIds: Set<String> = emptySet(),
     val searchNotFound: Boolean = false,
     val isSaving: Boolean = false,

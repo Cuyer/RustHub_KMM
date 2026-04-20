@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.network.raid.mapper
 
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -13,7 +14,7 @@ fun RaidDto.toDomain(): Raid {
         id = id,
         name = name,
         dateTime = dateTime.toLocalDateTime(TimeZone.currentSystemDefault()),
-        steamIds = steamIds,
+        steamIds = steamIds.toImmutableList(),
         description = description,
         notificationsEnabled = notificationsEnabled,
     )

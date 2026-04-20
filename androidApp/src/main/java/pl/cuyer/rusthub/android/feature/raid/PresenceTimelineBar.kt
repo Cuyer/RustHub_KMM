@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
@@ -37,7 +38,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTime::class)
 @Composable
 fun PresenceTimelineBar(
-    entries: List<SteamPresenceEntry>,
+    entries: ImmutableList<SteamPresenceEntry>,
     fromEpochSeconds: Long,
     toEpochSeconds: Long,
     modifier: Modifier = Modifier,

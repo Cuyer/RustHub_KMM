@@ -76,7 +76,6 @@ class RaidDetailViewModel(
 
     init {
         observePresence(raid.steamIds, raid.fromEpoch(), raid.toEpoch())
-        refresh(initial = true)
         steamPresenceScheduler.startNow()
         observeRaidChanges()
     }
@@ -87,7 +86,7 @@ class RaidDetailViewModel(
                 _uiEvent.send(UiEvent.Navigate(RaidForm(_state.value.raid)))
             }
             RaidDetailAction.OnDelete -> deleteRaid()
-            RaidDetailAction.OnRefresh -> refresh(initial = false)
+            is RaidDetailAction.OnRefresh -> refresh(initial = action.initial)
         }
     }
 

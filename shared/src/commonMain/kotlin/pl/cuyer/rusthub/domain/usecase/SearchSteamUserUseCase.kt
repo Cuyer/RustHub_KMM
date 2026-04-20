@@ -2,8 +2,9 @@ package pl.cuyer.rusthub.domain.usecase
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
@@ -19,12 +20,10 @@ class SearchSteamUserUseCase(
     private val steamRepository: SteamRepository,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun invoke(queries: List<String>): Flow<Result<List<SteamUser>>> {
-        return getSteamApiKeyUseCase().flatMapLatest { keyResult ->
-            when (keyResult) {
-                is Result.Success -> steamRepository.searchUsers(keyResult.data, queries)
-                is Result.Error -> flowOf(Result.Error(keyResult.exception))
-            }
+    operator fun invoke(queries: List<String>): Flow<Result<List<SteamUser>>> = flow {
+        when (val steamApiKey = getSteamApiKeyUseCase().first()) {
+            is Result.Success -> emitAll(steamRepository.searchUsers(steamApiKey.data, queries))
+            is Result.Error -> emit(Result.Error(steamApiKey.exception))
         }
     }
 }
