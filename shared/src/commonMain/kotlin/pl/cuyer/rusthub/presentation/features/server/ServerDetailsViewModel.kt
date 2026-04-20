@@ -289,11 +289,11 @@ class ServerDetailsViewModel(
     private fun navigateSubscription() {
         coroutineScope.launch {
             val isAnonymous = currentUser?.provider == AuthProvider.ANONYMOUS
+            val id = state.value.serverId ?: serverId ?: -1L
+            val name = state.value.serverName ?: serverName ?: ""
             if (isAnonymous) {
-                _uiEvent.send(UiEvent.Navigate(UpgradeAccount()))
+                _uiEvent.send(UiEvent.Navigate(UpgradeAccount(ServerDetails(id, name))))
             } else {
-                val id = state.value.serverId ?: serverId ?: -1L
-                val name = state.value.serverName ?: serverName ?: ""
                 _uiEvent.send(UiEvent.Navigate(Subscription(source = ServerDetails(id, name))))
             }
         }
