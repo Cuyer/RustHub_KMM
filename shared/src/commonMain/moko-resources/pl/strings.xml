@@ -21,7 +21,7 @@
     <string name="play_store_sign_in_required">Wymagane jest konto w Sklepie Google Play. Zaloguj się.</string>
     <string name="wipe">Wipe</string>
     <string name="days"> dni</string>
-    <string name="three_max">Maks 2</string>
+    <string name="three_max">2</string>
     <string name="four_hours_ago">4 godz. temu</string>
     <string name="six_eight_days">6,8 dnia</string>
     <string name="minutes_ago">%s min temu</string>
@@ -561,7 +561,7 @@
     <string name="raid_notification_scheduled">Powiadomimy Cię o rajdzie o %1$s</string>
     <string name="exact_alarm_permission_required">Włącz dokładne alarmy, aby zapisać rajd.</string>
     <string name="raids_free_limit_reached">Plan darmowy pozwala na 1 rajd. Przejdź na Pro, aby planować więcej.</string>
-    <string name="raid_notifications_label">Powiadom mnie o tym rajdzie</string>
+    <string name="raid_notifications_label">Powiadomienia o rajdzie</string>
     <string name="raid_notifications_support">Wyślemy push gdy zacznie się rajd. Wymaga zgody na powiadomienia i dokładne alarmy.</string>
     <string name="raid_notifications_pro_only">Alarmy rajdów są dostępne w Pro. Przejdź na Pro, aby je włączyć.</string>
     <string name="raid_notifications_explainer_title">Alarm rajdu</string>
@@ -576,4 +576,11 @@
     <string name="raid_notification_body">Rajd %1$s właśnie się zaczyna</string>
     <string name="raid_date_in_past">Wybierz przyszłą datę</string>
     <string name="error_opening_uri">Wystąpił błąd przy otwieraniu linku. Upewnij się, że posiadasz aplikację, która może go obsłużyć</string>
+    <string name="unknown_error">Nieznany błąd</string>
+    <string name="benefit_raid_planner_title">Nieograniczony planer rajdów</string>
+    <string name="benefit_raid_planner_desc">Planuj dowolną liczbę rajdów i miej wszystkie cele w jednym miejscu</string>
+    <string name="benefit_raid_planner_icon">Ikona planera rajdów</string>
+    <string name="benefit_raid_alarms_title">Alarmy rajdów</string>
+    <string name="benefit_raid_alarms_desc">Otrzymaj powiadomienie push dokładnie wtedy, gdy zaczyna się rajd</string>
+    <string name="benefit_raid_alarms_icon">Ikona alarmów rajdów</string>
 </resources>

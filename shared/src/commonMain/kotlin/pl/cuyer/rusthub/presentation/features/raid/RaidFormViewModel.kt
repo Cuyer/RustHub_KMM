@@ -348,8 +348,11 @@ class RaidFormViewModel(
                                     alarmScheduler.schedule(raid)
                                 }.onFailure { error ->
                                     when (error) {
-                                        is DeniedAlwaysException -> permissionsController.openAppSettings()
-                                        is DeniedException -> Unit
+                                        is DeniedAlwaysException -> {
+                                            permissionsController.openAppSettings()
+                                            downgradeNotifications(raid)
+                                        }
+                                        is DeniedException -> downgradeNotifications(raid)
                                     }
                                 }
                             }
@@ -367,5 +370,21 @@ class RaidFormViewModel(
                     }
                 }
         }
+    }
+
+    private suspend fun downgradeNotifications(raid: Raid) {
+        if (!raid.notificationsEnabled) return
+        val downgraded = raid.copy(notificationsEnabled = false)
+        alarmScheduler.cancel(downgraded)
+        updateRaidUseCase(downgraded)
+            .catch { /* best-effort downgrade */ }
+            .collect { /* no-op */ }
+        _state.update { it.copy(notificationsEnabled = false) }
+        snackbarController.sendEvent(
+            SnackbarEvent(
+                message = stringProvider.get(SharedRes.strings.raid_notifications_support),
+                duration = Duration.SHORT
+            )
+        )
     }
 }

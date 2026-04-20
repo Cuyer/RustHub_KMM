@@ -155,6 +155,20 @@ private val benefits = listOf(
         SharedRes.strings.unlimited_notifications_icon
     ),
     SubscriptionBenefit(
+        // TODO: replace with dedicated raid planner illustration when available.
+        getImageByFileName("il_rusthub_pro").drawableResId,
+        SharedRes.strings.benefit_raid_planner_title,
+        SharedRes.strings.benefit_raid_planner_desc,
+        SharedRes.strings.benefit_raid_planner_icon
+    ),
+    SubscriptionBenefit(
+        // TODO: replace with dedicated raid alarm illustration when available.
+        getImageByFileName("il_rusthub_pro").drawableResId,
+        SharedRes.strings.benefit_raid_alarms_title,
+        SharedRes.strings.benefit_raid_alarms_desc,
+        SharedRes.strings.benefit_raid_alarms_icon
+    ),
+    SubscriptionBenefit(
         getImageByFileName("il_no_ads").drawableResId,
         SharedRes.strings.no_ads_title,
         SharedRes.strings.no_ads_desc,

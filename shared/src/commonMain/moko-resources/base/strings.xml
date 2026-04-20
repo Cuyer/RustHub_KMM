@@ -21,7 +21,7 @@
     <string name="play_store_sign_in_required">Please sign in to the Google Play Store.</string>
     <string name="wipe">Wipe</string>
     <string name="days"> days</string>
-    <string name="three_max">Max 2</string>
+    <string name="three_max">2</string>
     <string name="four_hours_ago">4hrs ago</string>
     <string name="six_eight_days">6.8 days</string>
     <string name="minutes_ago">%s minutes ago</string>
@@ -563,7 +563,7 @@
     <string name="raid_notification_scheduled">You will be notified about the raid at %1$s</string>
     <string name="exact_alarm_permission_required">Enable exact alarms to save raid.</string>
     <string name="raids_free_limit_reached">Free plan is limited to 1 raid. Upgrade to Pro to schedule more.</string>
-    <string name="raid_notifications_label">Notify me about this raid</string>
+    <string name="raid_notifications_label">Raid notifications</string>
     <string name="raid_notifications_support">We\'ll send a push when the raid starts. Requires notification and exact alarm permissions.</string>
     <string name="raid_notifications_pro_only">Raid alarms are a Pro feature. Upgrade to enable them.</string>
     <string name="raid_notifications_explainer_title">Raid alarm</string>
@@ -578,4 +578,10 @@
     <string name="raid_notification_body">%1$s raid is starting now</string>
     <string name="raid_date_in_past">Please select a future date</string>
     <string name="error_opening_uri">An error occurred while opening the link. Make sure you have an app that can handle it.</string>
+    <string name="benefit_raid_planner_title">Unlimited raid planner</string>
+    <string name="benefit_raid_planner_desc">Schedule as many raids as you need and keep every target in one place</string>
+    <string name="benefit_raid_planner_icon">Raid planner icon</string>
+    <string name="benefit_raid_alarms_title">Raid alarms</string>
+    <string name="benefit_raid_alarms_desc">Get a push reminder right when each raid is about to start</string>
+    <string name="benefit_raid_alarms_icon">Raid alarms icon</string>
 </resources>
