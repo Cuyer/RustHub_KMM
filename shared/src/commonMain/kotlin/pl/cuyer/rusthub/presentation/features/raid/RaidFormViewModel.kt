@@ -83,7 +83,7 @@ class RaidFormViewModel(
             id = raid?.id,
             name = raid?.name.orEmpty(),
             dateTime = "${initialDateTime.date} ${initialDateTime.time.toString().substring(0, 5)}",
-            steamIds = raid?.steamIds ?: persistentListOf(),
+            steamIds = raid?.steamIds?.toImmutableList() ?: persistentListOf(),
             description = raid?.description.orEmpty(),
             isPrefetchingUsers = raid?.steamIds?.isNotEmpty() == true,
             notificationsEnabled = raid?.notificationsEnabled == true,

@@ -85,6 +85,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -469,7 +470,7 @@ private fun RaidItem(
                     }
                     if (raid.steamIds.isNotEmpty()) {
                         RaidPlayersPreview(
-                            steamIds = raid.steamIds,
+                            steamIds = raid.steamIds.toImmutableList(),
                             users = users,
                         )
                     }
