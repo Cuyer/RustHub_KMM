@@ -32,6 +32,7 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.navigation.UiEvent.*
@@ -105,7 +106,7 @@ class RaidSchedulerViewModel(
 
     private fun navigateToRaid(raid: Raid) {
         coroutineScope.launch {
-            _uiEvent.send(Navigate(RaidForm(raid)))
+            _uiEvent.send(Navigate(RaidDetail(raid)))
         }
     }
 

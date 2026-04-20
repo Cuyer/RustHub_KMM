@@ -81,6 +81,10 @@ data class RaidForm(val raid: Raid? = null) : NavKey
 
 @Serializable
 @Immutable
+data class RaidDetail(val raid: Raid) : NavKey
+
+@Serializable
+@Immutable
 data object PrivacyPolicy : NavKey
 
 @Serializable

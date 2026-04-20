@@ -28,6 +28,7 @@ import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
@@ -49,6 +50,7 @@ class RaidFormViewModel(
     private val updateRaidUseCase: UpdateRaidUseCase,
     private val searchSteamUserUseCase: SearchSteamUserUseCase,
     private val alarmScheduler: AlarmScheduler,
+    private val steamPresenceScheduler: SteamPresenceScheduler,
     private val permissionsController: PermissionsController,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
@@ -75,12 +77,19 @@ class RaidFormViewModel(
     )
 
     private var saveJob: Job? = null
+    private var prefetchJob: Job? = null
+
+    init {
+        if (_state.value.steamIds.isNotEmpty()) {
+            prefetchKnownUsers(_state.value.steamIds)
+        }
+    }
 
     fun onAction(action: RaidFormAction) {
         when (action) {
             is RaidFormAction.OnNameChange -> _state.update { it.copy(name = action.value, nameError = false) }
             is RaidFormAction.OnDateTimeChange -> _state.update { it.copy(dateTime = action.value) }
-            is RaidFormAction.OnSelectTargetClick -> _state.update { it.copy(searchDialogVisible = true) }
+            is RaidFormAction.OnAddPlayersClick -> _state.update { it.copy(searchDialogVisible = true) }
             is RaidFormAction.OnSearchQueryChange -> _state.update { it.copy(searchQuery = action.value) }
             RaidFormAction.OnSearchUser -> searchUser()
             is RaidFormAction.OnToggleFoundUser -> _state.update { state ->
@@ -98,8 +107,23 @@ class RaidFormViewModel(
                     searchNotFound = false
                 )
             }
+            is RaidFormAction.OnRemoveSteamId -> _state.update { state ->
+                state.copy(steamIds = state.steamIds.filterNot { it == action.id })
+            }
             is RaidFormAction.OnDescriptionChange -> _state.update { it.copy(description = action.value) }
             RaidFormAction.OnSave -> saveRaid()
+        }
+    }
+
+    private fun prefetchKnownUsers(ids: List<String>) {
+        prefetchJob?.cancel()
+        prefetchJob = coroutineScope.launch {
+            when (val result = searchSteamUserUseCase(ids).first()) {
+                is Result.Success -> _state.update { state ->
+                    state.copy(knownUsers = state.knownUsers + result.data.associateBy { it.steamId })
+                }
+                is Result.Error -> Unit
+            }
         }
     }
 
@@ -109,7 +133,6 @@ class RaidFormViewModel(
         val queries = rawQuery.split(",")
             .map { it.trim() }
             .filter { it.isNotBlank() }
-            .take(6)
         if (queries.isEmpty()) {
             _state.update {
                 it.copy(searchNotFound = true, selectedFoundIds = emptySet())
@@ -147,10 +170,12 @@ class RaidFormViewModel(
         } else {
             current.foundUsers
         }
-        val newIds = (current.steamIds + toAdd.map { it.steamId }).distinct().take(6)
+        val newIds = (current.steamIds + toAdd.map { it.steamId }).distinct()
+        val mergedUsers = current.knownUsers + toAdd.associateBy { it.steamId }
         _state.update {
             it.copy(
                 steamIds = newIds,
+                knownUsers = mergedUsers,
                 searchDialogVisible = false,
                 searchQuery = "",
                 foundUsers = emptyList(),
@@ -235,6 +260,8 @@ class RaidFormViewModel(
                                     is DeniedException -> Unit
                                 }
                             }
+                            steamPresenceScheduler.schedule()
+                            steamPresenceScheduler.startNow()
                             _uiEvent.send(UiEvent.NavigateUp)
                         }
                         is Result.Error -> snackbarController.sendEvent(

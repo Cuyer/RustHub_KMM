@@ -1,0 +1,11 @@
+CREATE TABLE steamPresenceEntity (
+    steam_id     TEXT    NOT NULL,
+    hour_epoch   INTEGER NOT NULL,
+    persona_state INTEGER NOT NULL,
+    recorded_at  INTEGER NOT NULL,
+    PRIMARY KEY(steam_id, hour_epoch)
+);
+
+CREATE INDEX steamPresenceEntity_steam_id_hour_index
+    ON steamPresenceEntity(steam_id, hour_epoch);
+

@@ -25,6 +25,7 @@ import pl.cuyer.rusthub.android.feature.monument.MonumentDetailsScreen
 import pl.cuyer.rusthub.android.feature.monument.MonumentScreen
 import pl.cuyer.rusthub.android.feature.onboarding.OnboardingScreen
 import pl.cuyer.rusthub.android.feature.raid.RaidFormScreen
+import pl.cuyer.rusthub.android.feature.raid.RaidDetailScreen
 import pl.cuyer.rusthub.android.feature.raid.RaidSchedulerScreen
 import pl.cuyer.rusthub.android.feature.server.ServerDetailsScreen
 import pl.cuyer.rusthub.android.feature.server.ServerScreen
@@ -49,6 +50,7 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingViewModel
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerViewModel
@@ -66,6 +68,7 @@ import pl.cuyer.rusthub.presentation.navigation.MonumentList
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.presentation.navigation.PrivacyPolicy
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
+import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
 import pl.cuyer.rusthub.presentation.navigation.ResetPassword
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
@@ -267,6 +270,18 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
             state = state,
             uiEvent = viewModel.uiEvent,
             onAction = viewModel::onAction,
+            onNavigateUp = { navigator.goBack() }
+        )
+    }
+    entry<RaidDetail>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
+        val viewModel: RaidDetailViewModel =
+            koinViewModel(key = key.raid.id) { parametersOf(key.raid) }
+        val state = viewModel.state.collectAsStateWithLifecycle()
+        RaidDetailScreen(
+            state = state,
+            uiEvent = viewModel.uiEvent,
+            onAction = viewModel::onAction,
+            onNavigate = navigator::navigate,
             onNavigateUp = { navigator.goBack() }
         )
     }

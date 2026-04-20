@@ -1,0 +1,126 @@
+package pl.cuyer.rusthub.android.feature.raid
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/**
+ * Horizontal timeline bar displaying Steam persona state across a time window.
+ * Time window runs from [fromEpochSeconds] to [toEpochSeconds], divided into
+ * one-hour slots. Slots without data are rendered in [unknownColor].
+ */
+@OptIn(ExperimentalTime::class)
+@Composable
+fun PresenceTimelineBar(
+    entries: List<SteamPresenceEntry>,
+    fromEpochSeconds: Long,
+    toEpochSeconds: Long,
+    modifier: Modifier = Modifier,
+) {
+    val unknownColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val slotCount = ((toEpochSeconds - fromEpochSeconds) / 3600L)
+        .coerceAtLeast(1L)
+        .toInt()
+    val states = remember(entries, fromEpochSeconds, toEpochSeconds) {
+        val byHour = entries.associateBy { it.hourEpochSeconds }
+        IntArray(slotCount) { index ->
+            val slotEpoch = fromEpochSeconds + index * 3600L
+            byHour[slotEpoch]?.personaState ?: UNKNOWN_STATE
+        }
+    }
+    val stateColors = remember(states, unknownColor) {
+        states.map { state -> state.toStateColor(unknownColor) }
+    }
+
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(12.dp)
+                .clip(MaterialTheme.shapes.small),
+            horizontalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            stateColors.forEach { color ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .height(12.dp)
+                        .background(color),
+                )
+            }
+        }
+        Spacer(Modifier.height(spacing.xsmall))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            val ticks = buildTickLabels(fromEpochSeconds, toEpochSeconds)
+            ticks.forEach { label ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (entries.isEmpty()) {
+            Spacer(Modifier.height(spacing.xsmall))
+            Text(
+                text = stringResource(SharedRes.strings.no_presence_data),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalTime::class)
+private fun buildTickLabels(fromEpochSeconds: Long, toEpochSeconds: Long): List<String> {
+    val tz = TimeZone.currentSystemDefault()
+    fun format(epoch: Long): String {
+        val time = Instant.fromEpochSeconds(epoch).toLocalDateTime(tz).time
+        return "%02d:%02d".format(time.hour, time.minute)
+    }
+    val mid = (fromEpochSeconds + toEpochSeconds) / 2
+    return listOf(format(fromEpochSeconds), format(mid), format(toEpochSeconds))
+}
+
+private const val UNKNOWN_STATE = -1
+
+private fun Int.toStateColor(unknownColor: Color): Color = when (this) {
+    1 -> Color(0xFF4CAF50) // online
+    2 -> Color(0xFFF44336) // busy
+    3 -> Color(0xFFFFC107) // away
+    4 -> Color(0xFFFFB74D) // snooze
+    5 -> Color(0xFF64B5F6) // looking to trade
+    6 -> Color(0xFF9575CD) // looking to play
+    0 -> Color(0xFF757575) // offline
+    else -> unknownColor
+}
+

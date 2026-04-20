@@ -27,6 +27,7 @@ import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerViewModel
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
@@ -66,6 +67,7 @@ import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
@@ -99,6 +101,7 @@ actual fun platformModule(passphrase: String): Module {
         single { SubscriptionSyncScheduler(get()) }
         single { MessagingTokenScheduler(get()) }
         single { MonumentsScheduler(get()) }
+        single { SteamPresenceScheduler(get()) }
         single { PurchaseSyncScheduler(get()) }
         single { UserSyncScheduler(get()) }
         single { AlarmScheduler(get()) }
@@ -127,6 +130,7 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 getUserPreferencesUseCase = get(),
                 monumentsScheduler = get(),
+                steamPresenceScheduler = get(),
                 monumentDataSource = get(),
                 monumentSyncDataSource = get(),
                 purchaseSyncDataSource = get(),
@@ -280,7 +284,21 @@ actual fun platformModule(passphrase: String): Module {
                 updateRaidUseCase = get(),
                 searchSteamUserUseCase = get(),
                 alarmScheduler = get(),
+                steamPresenceScheduler = get(),
                 permissionsController = get(),
+                snackbarController = get(),
+                stringProvider = get(),
+            )
+        }
+        viewModel { (raid: Raid) ->
+            RaidDetailViewModel(
+                raid = raid,
+                searchSteamUserUseCase = get(),
+                observeSteamPresenceUseCase = get(),
+                recordSteamPresenceUseCase = get(),
+                deleteRaidUseCase = get(),
+                alarmScheduler = get(),
+                steamPresenceScheduler = get(),
                 snackbarController = get(),
                 stringProvider = get(),
             )

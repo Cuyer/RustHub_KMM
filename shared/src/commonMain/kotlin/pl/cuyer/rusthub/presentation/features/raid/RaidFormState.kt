@@ -9,6 +9,7 @@ data class RaidFormState(
     val name: String = "",
     val dateTime: String = "",
     val steamIds: List<String> = emptyList(),
+    val knownUsers: Map<String, SteamUser> = emptyMap(),
     val description: String = "",
     val nameError: Boolean = false,
     val searchDialogVisible: Boolean = false,
