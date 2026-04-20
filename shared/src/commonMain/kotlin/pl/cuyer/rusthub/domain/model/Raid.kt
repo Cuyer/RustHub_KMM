@@ -11,7 +11,7 @@ data class Raid(
     val id: String,
     val name: String,
     val dateTime: LocalDateTime,
-    val steamIds: ImmutableList<String>,
+    val steamIds: List<String>,
     val description: String?,
     val notificationsEnabled: Boolean = false,
 )
