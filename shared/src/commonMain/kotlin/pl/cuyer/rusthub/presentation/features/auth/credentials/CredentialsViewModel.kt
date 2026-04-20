@@ -196,7 +196,7 @@ class CredentialsViewModel(
         val user = getUserUseCase().first()
         if (user?.provider == AuthProvider.LOCAL) {
             if (!userExists) {
-                navigate(ConfirmEmail)
+                navigate(ConfirmEmail())
                 return
             }
 
@@ -205,7 +205,7 @@ class CredentialsViewModel(
                     if (result.data.emailConfirmed) {
                         navigate(ServerList)
                     } else {
-                        navigate(ConfirmEmail)
+                        navigate(ConfirmEmail())
                     }
                 }
 

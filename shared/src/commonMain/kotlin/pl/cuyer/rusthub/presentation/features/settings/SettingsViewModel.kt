@@ -39,6 +39,7 @@ import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.presentation.navigation.PrivacyPolicy
 import pl.cuyer.rusthub.presentation.navigation.Terms
 import pl.cuyer.rusthub.presentation.navigation.Subscription
+import pl.cuyer.rusthub.presentation.navigation.Settings
 import pl.cuyer.rusthub.presentation.navigation.About
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -163,7 +164,7 @@ class SettingsViewModel(
 
     private fun navigateUpgrade() {
         coroutineScope.launch {
-            _uiEvent.send(UiEvent.Navigate(UpgradeAccount))
+            _uiEvent.send(UiEvent.Navigate(UpgradeAccount()))
         }
     }
 
@@ -363,7 +364,7 @@ class SettingsViewModel(
                 UiEvent.Navigate(
                     Subscription(
                         plan = state.value.currentPlan,
-                        source = "settings",
+                        source = Settings,
                     )
                 )
             )
@@ -372,7 +373,7 @@ class SettingsViewModel(
 
     private fun navigateConfirmEmail() {
         coroutineScope.launch {
-            _uiEvent.send(UiEvent.Navigate(ConfirmEmail))
+            _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = Settings)))
         }
     }
 

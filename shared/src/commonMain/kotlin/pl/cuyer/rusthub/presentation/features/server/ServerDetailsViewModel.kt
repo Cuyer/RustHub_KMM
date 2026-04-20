@@ -37,6 +37,7 @@ import pl.cuyer.rusthub.domain.usecase.ResendConfirmationUseCase
 import pl.cuyer.rusthub.presentation.model.ServerInfoUi
 import pl.cuyer.rusthub.domain.model.toUiModel
 import pl.cuyer.rusthub.presentation.navigation.Subscription
+import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
@@ -289,16 +290,20 @@ class ServerDetailsViewModel(
         coroutineScope.launch {
             val isAnonymous = currentUser?.provider == AuthProvider.ANONYMOUS
             if (isAnonymous) {
-                _uiEvent.send(UiEvent.Navigate(UpgradeAccount))
+                _uiEvent.send(UiEvent.Navigate(UpgradeAccount()))
             } else {
-                _uiEvent.send(UiEvent.Navigate(Subscription(source = "server_details_limit")))
+                val id = state.value.serverId ?: serverId ?: -1L
+                val name = state.value.serverName ?: serverName ?: ""
+                _uiEvent.send(UiEvent.Navigate(Subscription(source = ServerDetails(id, name))))
             }
         }
     }
 
     private fun navigateConfirmEmail() {
         coroutineScope.launch {
-            _uiEvent.send(UiEvent.Navigate(ConfirmEmail))
+            val id = state.value.serverId ?: serverId ?: -1L
+            val name = state.value.serverName ?: serverName ?: ""
+            _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = ServerDetails(id, name))))
         }
     }
 

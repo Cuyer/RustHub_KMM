@@ -583,4 +583,5 @@
     <string name="benefit_raid_alarms_title">Alarmas de incursión</string>
     <string name="benefit_raid_alarms_desc">Recibe un recordatorio justo cuando cada incursión esté por comenzar</string>
     <string name="benefit_raid_alarms_icon">Icono de alarmas de incursión</string>
+    <string name="upgrade_account_required">Necesitas actualizar tu cuenta para acceder a esta función.</string>
 </resources>

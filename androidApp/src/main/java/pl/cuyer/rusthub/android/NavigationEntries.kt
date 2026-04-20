@@ -111,8 +111,8 @@ internal fun EntryProviderScope<NavKey>.registerAuthEntries(
             onNavigateUp = { navigator.goBack() },
         )
     }
-    entry<ConfirmEmail> {
-        val viewModel = koinViewModel<ConfirmEmailViewModel>()
+    entry<ConfirmEmail> { key ->
+        val viewModel = koinViewModel<ConfirmEmailViewModel> { parametersOf(key.source) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         ConfirmEmailScreen(
             uiEvent = viewModel.uiEvent,
@@ -310,8 +310,8 @@ internal fun EntryProviderScope<NavKey>.registerSettingsEntries(
             onNavigateUp = { navigator.goBack() }
         )
     }
-    entry<UpgradeAccount> {
-        val viewModel = koinViewModel<UpgradeViewModel>()
+    entry<UpgradeAccount> { key ->
+        val viewModel = koinViewModel<UpgradeViewModel> { parametersOf(key.source) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         UpgradeAccountScreen(
             state = state,

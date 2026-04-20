@@ -72,6 +72,7 @@ import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
+import pl.cuyer.rusthub.presentation.navigation.NavKey
 
 actual fun platformModule(passphrase: String): Module {
     val environmentConfig = AndroidEnvironmentConfigHolder.requireConfig()
@@ -337,7 +338,7 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get()
             )
         }
-        viewModel {
+        viewModel { (source: NavKey?) ->
             UpgradeViewModel(
                 upgradeAccountUseCase = get(),
                 upgradeWithGoogleUseCase = get(),
@@ -348,17 +349,19 @@ actual fun platformModule(passphrase: String): Module {
                 passwordValidator = get(),
                 emailValidator = get(),
                 stringProvider = get(),
-                remoteConfig = get()
+                remoteConfig = get(),
+                source = source
             )
         }
-        viewModel {
+        viewModel { (source: NavKey?) ->
             ConfirmEmailViewModel(
                 checkEmailConfirmedUseCase = get(),
                 getUserUseCase = get(),
                 resendConfirmationUseCase = get(),
                 snackbarController = get(),
                 setEmailConfirmedUseCase = get(),
-                stringProvider = get()
+                stringProvider = get(),
+                source = source
             )
         }
         viewModel { (serverId: Long, serverName: String?) ->
@@ -379,7 +382,7 @@ actual fun platformModule(passphrase: String): Module {
                 connectivityObserver = get(),
             )
         }
-        viewModel { (plan: SubscriptionPlan?, source: String) ->
+        viewModel { (plan: SubscriptionPlan?, source: NavKey?) ->
             SubscriptionViewModel(
                 billingRepository = get(),
                 confirmPurchaseUseCase = get(),

@@ -39,6 +39,7 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
+import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.navigation.UiEvent.*
@@ -46,6 +47,7 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.ConnectivityException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
+import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.ConnectivityObserver
@@ -102,10 +104,18 @@ class RaidSchedulerViewModel(
             is RaidSchedulerAction.OnNavigateToRaid -> navigateToRaid(raid = action.raid)
             RaidSchedulerAction.OnUpgradeClick -> coroutineScope.launch {
                 val user = getUserUseCase().first()
-                if (user?.provider == AuthProvider.ANONYMOUS) {
-                    _uiEvent.send(Navigate(UpgradeAccount))
-                } else {
-                    _uiEvent.send(Navigate(Subscription(source = "raid_scheduler")))
+                when {
+                    user == null -> return@launch
+                    !user.emailConfirmed -> {
+                        _uiEvent.send(Navigate(ConfirmEmail(source = RaidScheduler)))
+                    }
+                    user.provider == AuthProvider.ANONYMOUS -> {
+                        _uiEvent.send(Navigate(UpgradeAccount(Subscription(source = RaidScheduler))))
+                    }
+
+                    else -> {
+                        _uiEvent.send(Navigate(Subscription(source = RaidScheduler)))
+                    }
                 }
             }
         }
@@ -123,10 +133,18 @@ class RaidSchedulerViewModel(
                         ) {
                             coroutineScope.launch {
                                 val user = getUserUseCase().first()
-                                if (user?.provider == AuthProvider.ANONYMOUS) {
-                                    _uiEvent.send(Navigate(UpgradeAccount))
-                                } else {
-                                    _uiEvent.send(Navigate(Subscription(source = "raid_scheduler")))
+                                when {
+                                    user == null -> return@launch
+                                    !user.emailConfirmed -> {
+                                        _uiEvent.send(Navigate(ConfirmEmail(source = RaidScheduler)))
+                                    }
+                                    user.provider == AuthProvider.ANONYMOUS -> {
+                                        _uiEvent.send(Navigate(UpgradeAccount(Subscription(source = RaidScheduler))))
+                                    }
+
+                                    else -> {
+                                        _uiEvent.send(Navigate(Subscription(source = RaidScheduler)))
+                                    }
                                 }
                             }
                         },

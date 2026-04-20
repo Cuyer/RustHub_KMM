@@ -583,4 +583,5 @@
     <string name="benefit_raid_alarms_title">Alarmy rajdów</string>
     <string name="benefit_raid_alarms_desc">Otrzymaj powiadomienie push dokładnie wtedy, gdy zaczyna się rajd</string>
     <string name="benefit_raid_alarms_icon">Ikona alarmów rajdów</string>
+    <string name="upgrade_account_required">Musisz ulepszyć konto, aby uzyskać dostęp do tej funkcji.</string>
 </resources>

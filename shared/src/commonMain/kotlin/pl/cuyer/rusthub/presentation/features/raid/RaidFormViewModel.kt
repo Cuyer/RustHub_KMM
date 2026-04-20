@@ -48,7 +48,10 @@ import dev.icerock.moko.permissions.DeniedException
 import dev.icerock.moko.permissions.DeniedAlwaysException
 import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
 import kotlinx.coroutines.ensureActive
+import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
+import pl.cuyer.rusthub.presentation.navigation.RaidForm
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -157,10 +160,17 @@ class RaidFormViewModel(
             }
             RaidFormAction.OnUpgradeClick -> coroutineScope.launch {
                 val user = getUserUseCase().first()
-                if (user?.provider == AuthProvider.ANONYMOUS) {
-                    _uiEvent.send(UiEvent.Navigate(UpgradeAccount))
-                } else {
-                    _uiEvent.send(UiEvent.Navigate(Subscription(source = "raid_form")))
+                when {
+                    user == null -> return@launch
+                    !user.emailConfirmed -> {
+                        _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = RaidForm())))
+                    }
+                    user.provider == AuthProvider.ANONYMOUS -> {
+                        _uiEvent.send(UiEvent.Navigate(UpgradeAccount(Subscription(source = RaidForm()))))
+                    }
+                    else -> {
+                        _uiEvent.send(UiEvent.Navigate(Subscription(source = RaidForm())))
+                    }
                 }
             }
             RaidFormAction.OnSave -> saveRaid()
@@ -277,17 +287,26 @@ class RaidFormViewModel(
                 snackbarController.sendEvent(
                     SnackbarEvent(
                         message = stringProvider.get(SharedRes.strings.raids_free_limit_reached),
-                        action = pl.cuyer.rusthub.presentation.snackbar.SnackbarAction(
+                        action = SnackbarAction(
                             name = stringProvider.get(SharedRes.strings.upgrade),
                         ) {
-                           coroutineScope.launch {
-                               val user = getUserUseCase().first()
-                               if (user?.provider == AuthProvider.ANONYMOUS) {
-                                   _uiEvent.send(UiEvent.Navigate(UpgradeAccount))
-                               } else {
-                                   _uiEvent.send(UiEvent.Navigate(Subscription(source = "raid_form")))
-                               }
-                           }
+                            coroutineScope.launch {
+                                val user = getUserUseCase().first()
+                                when {
+                                    user == null -> return@launch
+                                    !user.emailConfirmed -> {
+                                        _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = RaidForm())))
+                                    }
+
+                                    user.provider == AuthProvider.ANONYMOUS -> {
+                                        _uiEvent.send(UiEvent.Navigate(UpgradeAccount(Subscription(source = RaidForm()))))
+                                    }
+
+                                    else -> {
+                                        _uiEvent.send(UiEvent.Navigate(Subscription(source = RaidForm())))
+                                    }
+                                }
+                            }
                         },
                         duration = Duration.LONG
                     )
