@@ -210,7 +210,12 @@ fun RaidSchedulerScreen(
             when {
                 state.value.isRefreshing -> {
                     LazyColumn(
-                        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+                        contentPadding = PaddingValues(
+                            top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
+                            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+                            start = 0.dp,
+                            end = 0.dp
+                        ),
                         verticalArrangement = Arrangement.spacedBy(spacing.medium),
                         modifier = Modifier.fillMaxSize()
                     ) {
@@ -287,7 +292,12 @@ fun RaidSchedulerScreen(
                 else -> {
                     LazyColumn(
                         state = listState,
-                        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+                        contentPadding = PaddingValues(
+                            top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
+                            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+                            start = 0.dp,
+                            end = 0.dp
+                        ),
                         verticalArrangement = Arrangement.spacedBy(spacing.medium),
                         modifier = Modifier.fillMaxSize()
                     ) {
