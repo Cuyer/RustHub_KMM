@@ -29,6 +29,9 @@ import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.model.AuthProvider
+import kotlinx.coroutines.flow.first
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
@@ -45,6 +48,7 @@ import dev.icerock.moko.permissions.DeniedException
 import dev.icerock.moko.permissions.DeniedAlwaysException
 import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
 import kotlinx.coroutines.ensureActive
+import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -60,6 +64,7 @@ class RaidFormViewModel(
     private val stringProvider: StringProvider,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val observeRaidsUseCase: ObserveRaidsUseCase,
+    private val getUserUseCase: GetUserUseCase,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -151,7 +156,12 @@ class RaidFormViewModel(
                 it.copy(showNotificationsExplainer = false)
             }
             RaidFormAction.OnUpgradeClick -> coroutineScope.launch {
-                _uiEvent.send(UiEvent.Navigate(Subscription(source = "raid_form")))
+                val user = getUserUseCase().first()
+                if (user?.provider == AuthProvider.ANONYMOUS) {
+                    _uiEvent.send(UiEvent.Navigate(UpgradeAccount))
+                } else {
+                    _uiEvent.send(UiEvent.Navigate(Subscription(source = "raid_form")))
+                }
             }
             RaidFormAction.OnSave -> saveRaid()
         }
@@ -270,9 +280,14 @@ class RaidFormViewModel(
                         action = pl.cuyer.rusthub.presentation.snackbar.SnackbarAction(
                             name = stringProvider.get(SharedRes.strings.upgrade),
                         ) {
-                            coroutineScope.launch {
-                                _uiEvent.send(UiEvent.Navigate(Subscription(source = "raid_form")))
-                            }
+                           coroutineScope.launch {
+                               val user = getUserUseCase().first()
+                               if (user?.provider == AuthProvider.ANONYMOUS) {
+                                   _uiEvent.send(UiEvent.Navigate(UpgradeAccount))
+                               } else {
+                                   _uiEvent.send(UiEvent.Navigate(Subscription(source = "raid_form")))
+                               }
+                           }
                         },
                         duration = Duration.LONG
                     )

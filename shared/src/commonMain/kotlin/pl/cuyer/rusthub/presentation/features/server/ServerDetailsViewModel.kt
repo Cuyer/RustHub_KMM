@@ -50,6 +50,9 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.User
+import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 
 class ServerDetailsViewModel(
     private val clipboardHandler: ClipboardHandler,
@@ -92,6 +95,9 @@ class ServerDetailsViewModel(
     private var emailConfirmed: Boolean = true
     private var reviewRequested: Boolean = false
 
+    // Przechowuje aktualnego użytkownika
+    private var currentUser: User? = null
+
     fun onAction(action: ServerDetailsAction) {
         when (action) {
             is ServerDetailsAction.OnSaveToClipboard -> saveIpToClipboard(action.ipAddress)
@@ -127,7 +133,10 @@ class ServerDetailsViewModel(
 
         userJob = getUserUseCase()
             .distinctUntilChanged()
-            .onEach { user -> emailConfirmed = user?.emailConfirmed == true }
+            .onEach { user ->
+                emailConfirmed = user?.emailConfirmed == true
+                currentUser = user
+            }
             .launchIn(coroutineScope)
     }
 
@@ -278,7 +287,12 @@ class ServerDetailsViewModel(
 
     private fun navigateSubscription() {
         coroutineScope.launch {
-            _uiEvent.send(UiEvent.Navigate(Subscription(source = "server_details_limit")))
+            val isAnonymous = currentUser?.provider == AuthProvider.ANONYMOUS
+            if (isAnonymous) {
+                _uiEvent.send(UiEvent.Navigate(UpgradeAccount))
+            } else {
+                _uiEvent.send(UiEvent.Navigate(Subscription(source = "server_details_limit")))
+            }
         }
     }
 
@@ -345,28 +359,6 @@ class ServerDetailsViewModel(
                     ) { navigateConfirmEmail() }
                 )
             )
-        }
-    }
-
-    private fun resendConfirmation() {
-        coroutineScope.launch {
-            resendConfirmationUseCase()
-                .catchAndLog { e ->
-                    showErrorSnackbar(e.toUserMessage(stringProvider))
-                }
-                .collectLatest { result ->
-                    ensureActive()
-                    when (result) {
-                        is Result.Success -> snackbarController.sendEvent(
-                            SnackbarEvent(
-                                stringProvider.get(SharedRes.strings.confirmation_email_sent)
-                            )
-                        )
-                        is Result.Error -> showErrorSnackbar(
-                            result.exception.toUserMessage(stringProvider)
-                        )
-                    }
-                }
         }
     }
 

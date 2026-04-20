@@ -276,6 +276,7 @@ actual fun platformModule(passphrase: String): Module {
                 alarmScheduler = get(),
                 connectivityObserver = get(),
                 getActiveSubscriptionUseCase = get(),
+                getUserUseCase = get()
             )
         }
         viewModel { (raid: Raid?) ->
@@ -291,6 +292,7 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 getActiveSubscriptionUseCase = get(),
                 observeRaidsUseCase = get(),
+                getUserUseCase = get()
             )
         }
         viewModel { (raid: Raid) ->

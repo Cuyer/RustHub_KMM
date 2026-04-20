@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
@@ -29,6 +30,8 @@ import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
@@ -43,6 +46,7 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.ConnectivityException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
+import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.catchAndLog
@@ -59,6 +63,7 @@ class RaidSchedulerViewModel(
     private val alarmScheduler: AlarmScheduler,
     private val connectivityObserver: ConnectivityObserver,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
+    private val getUserUseCase: GetUserUseCase,
 ) : BaseViewModel() {
 
     private var recentlyDeleted: List<Raid> = emptyList()
@@ -96,7 +101,12 @@ class RaidSchedulerViewModel(
             RaidSchedulerAction.OnRefresh -> loadRaids()
             is RaidSchedulerAction.OnNavigateToRaid -> navigateToRaid(raid = action.raid)
             RaidSchedulerAction.OnUpgradeClick -> coroutineScope.launch {
-                _uiEvent.send(Navigate(Subscription(source = "raid_scheduler")) )
+                val user = getUserUseCase().first()
+                if (user?.provider == AuthProvider.ANONYMOUS) {
+                    _uiEvent.send(Navigate(UpgradeAccount))
+                } else {
+                    _uiEvent.send(Navigate(Subscription(source = "raid_scheduler")))
+                }
             }
         }
     }
@@ -112,7 +122,12 @@ class RaidSchedulerViewModel(
                             name = stringProvider.get(SharedRes.strings.upgrade),
                         ) {
                             coroutineScope.launch {
-                                _uiEvent.send(Navigate(Subscription(source = "raid_scheduler")) )
+                                val user = getUserUseCase().first()
+                                if (user?.provider == AuthProvider.ANONYMOUS) {
+                                    _uiEvent.send(Navigate(UpgradeAccount))
+                                } else {
+                                    _uiEvent.send(Navigate(Subscription(source = "raid_scheduler")))
+                                }
                             }
                         },
                         duration = Duration.LONG,
