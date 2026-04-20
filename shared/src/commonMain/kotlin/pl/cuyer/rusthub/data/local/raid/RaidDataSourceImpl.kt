@@ -50,17 +50,45 @@ class RaidDataSourceImpl(
     override suspend fun upsertRaids(raids: List<Raid>) {
         withContext(Dispatchers.IO) {
             safeExecute {
+                val existingNotificationSettings = queries.getRaids()
+                    .executeAsList()
+                    .associateBy(
+                        keySelector = { it.id },
+                        valueTransform = {
+                            RaidNotificationSettings(
+                                raidStartReminderEnabled = it.raidStartReminderEnabled == 1L,
+                                presenceOfflineToOnlineEnabled =
+                                    it.presenceOfflineToOnlineEnabled == 1L,
+                                presenceOnlineToOfflineEnabled =
+                                    it.presenceOnlineToOfflineEnabled == 1L,
+                            )
+                        }
+                    )
                 queries.transaction {
                     raids.forEach { raid ->
+                        val mergedRaid = existingNotificationSettings[raid.id]
+                            ?.let { settings ->
+                                raid.copy(
+                                    raidStartReminderEnabled =
+                                        settings.raidStartReminderEnabled,
+                                    presenceOfflineToOnlineEnabled =
+                                        settings.presenceOfflineToOnlineEnabled,
+                                    presenceOnlineToOfflineEnabled =
+                                        settings.presenceOnlineToOfflineEnabled,
+                                )
+                            } ?: raid
                         queries.upsertRaid(
-                            id = raid.id,
-                            name = raid.name,
-                            dateTime = raid.dateTime.toString(),
-                            steamIds = raid.steamIds.joinToString(","),
-                            description = raid.description,
-                            raidStartReminderEnabled = if (raid.raidStartReminderEnabled) 1L else 0L,
-                            presenceOfflineToOnlineEnabled = if (raid.presenceOfflineToOnlineEnabled) 1L else 0L,
-                            presenceOnlineToOfflineEnabled = if (raid.presenceOnlineToOfflineEnabled) 1L else 0L,
+                            id = mergedRaid.id,
+                            name = mergedRaid.name,
+                            dateTime = mergedRaid.dateTime.toString(),
+                            steamIds = mergedRaid.steamIds.joinToString(","),
+                            description = mergedRaid.description,
+                            raidStartReminderEnabled =
+                                if (mergedRaid.raidStartReminderEnabled) 1L else 0L,
+                            presenceOfflineToOnlineEnabled =
+                                if (mergedRaid.presenceOfflineToOnlineEnabled) 1L else 0L,
+                            presenceOnlineToOfflineEnabled =
+                                if (mergedRaid.presenceOnlineToOfflineEnabled) 1L else 0L,
                         )
                     }
                 }
@@ -76,3 +104,9 @@ class RaidDataSourceImpl(
         }
     }
 }
+
+private data class RaidNotificationSettings(
+    val raidStartReminderEnabled: Boolean,
+    val presenceOfflineToOnlineEnabled: Boolean,
+    val presenceOnlineToOfflineEnabled: Boolean,
+)

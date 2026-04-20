@@ -35,7 +35,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,8 +51,6 @@ import coil3.request.crossfade
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
@@ -65,11 +62,8 @@ import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailState
-import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.util.formatLocalDateTime
-import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(
@@ -153,7 +147,11 @@ fun RaidDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(spacing.medium),
             ) {
                 item("info") {
-                    RaidInfoCard(raid = raid)
+                    RaidInfoCard(
+                        formattedRaidDateTime = current.formattedRaidDateTime,
+                        timeToRaidText = current.timeToRaidText,
+                        description = raid.description,
+                    )
                 }
                 item("playersHeader") {
                     Text(
@@ -199,10 +197,7 @@ fun RaidDetailScreen(
                     }
                     item("presenceWindow") {
                         Text(
-                            text = stringResource(
-                                SharedRes.strings.presence_last_hours,
-                                current.presenceWindowHours
-                            ),
+                            text = current.presenceWindowLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -231,7 +226,7 @@ private fun PresenceWindowChips(
     selectedHours: Int,
     onSelectedChange: (Int) -> Unit,
 ) {
-    val options = remember { listOf(24, 48, 72) }
+    val options = listOf(24, 48, 72)
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(spacing.small),
@@ -295,26 +290,12 @@ private fun PresenceLegend() {
     }
 }
 
-@OptIn(ExperimentalTime::class)
 @Composable
-private fun RaidInfoCard(raid: pl.cuyer.rusthub.domain.model.Raid) {
-    val daysShort = stringResource(SharedRes.strings.days_short)
-    val hoursShort = stringResource(SharedRes.strings.hours_short)
-    val minutesShort = stringResource(SharedRes.strings.minutes_short)
-    val timeLeft = remember(raid.dateTime, daysShort, hoursShort, minutesShort) {
-        val diff = raid.dateTime.toInstant(TimeZone.currentSystemDefault()) - Clock.System.now()
-        val minutes = diff.inWholeMinutes
-        if (minutes <= 0) null else {
-            val days = minutes / (60 * 24)
-            val hours = (minutes % (60 * 24)) / 60
-            val mins = minutes % 60
-            buildString {
-                if (days > 0) append("${days}$daysShort ")
-                if (hours > 0) append("${hours}$hoursShort ")
-                append("${mins}$minutesShort")
-            }
-        }
-    }
+private fun RaidInfoCard(
+    formattedRaidDateTime: String,
+    timeToRaidText: String,
+    description: String?,
+) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
@@ -330,17 +311,15 @@ private fun RaidInfoCard(raid: pl.cuyer.rusthub.domain.model.Raid) {
             verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
         ) {
             Text(
-                text = formatLocalDateTime(raid.dateTime),
+                text = formattedRaidDateTime,
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = timeLeft?.let {
-                    stringResource(SharedRes.strings.time_to_raid, it)
-                } ?: stringResource(SharedRes.strings.its_time_to_raid),
+                text = timeToRaidText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            raid.description?.takeIf { it.isNotBlank() }?.let { desc ->
+            description?.takeIf { it.isNotBlank() }?.let { desc ->
                 Spacer(Modifier.height(spacing.xsmall))
                 Text(desc, style = MaterialTheme.typography.bodyMedium)
             }
@@ -526,4 +505,3 @@ private fun PlayerRowShimmer() {
         }
     }
 }
-

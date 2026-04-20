@@ -167,21 +167,7 @@ class RaidFormViewModel(
                 onTogglePresenceOfflineToOnline(action.enabled)
             is RaidFormAction.OnTogglePresenceOnlineToOffline ->
                 onTogglePresenceOnlineToOffline(action.enabled)
-            RaidFormAction.OnUpgradeClick -> coroutineScope.launch {
-                val user = getUserUseCase().first()
-                when {
-                    user == null -> return@launch
-                    !user.emailConfirmed -> {
-                        _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = RaidForm())))
-                    }
-                    user.provider == AuthProvider.ANONYMOUS -> {
-                        _uiEvent.send(UiEvent.Navigate(UpgradeAccount(Subscription(source = RaidForm()))))
-                    }
-                    else -> {
-                        _uiEvent.send(UiEvent.Navigate(Subscription(source = RaidForm())))
-                    }
-                }
-            }
+            RaidFormAction.OnUpgradeClick -> navigateToUpgrade()
             RaidFormAction.OnSave -> saveRaid()
         }
     }
@@ -269,6 +255,24 @@ class RaidFormViewModel(
                     duration = Duration.SHORT,
                 )
             )
+        }
+    }
+
+    private fun navigateToUpgrade() {
+        coroutineScope.launch {
+            val user = getUserUseCase().first()
+            when {
+                user == null -> return@launch
+                !user.emailConfirmed -> {
+                    _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = RaidForm())))
+                }
+                user.provider == AuthProvider.ANONYMOUS -> {
+                    _uiEvent.send(UiEvent.Navigate(UpgradeAccount(Subscription(source = RaidForm()))))
+                }
+                else -> {
+                    _uiEvent.send(UiEvent.Navigate(Subscription(source = RaidForm())))
+                }
+            }
         }
     }
 
@@ -364,23 +368,7 @@ class RaidFormViewModel(
                         action = SnackbarAction(
                             name = stringProvider.get(SharedRes.strings.upgrade),
                         ) {
-                            coroutineScope.launch {
-                                val user = getUserUseCase().first()
-                                when {
-                                    user == null -> return@launch
-                                    !user.emailConfirmed -> {
-                                        _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = RaidForm())))
-                                    }
-
-                                    user.provider == AuthProvider.ANONYMOUS -> {
-                                        _uiEvent.send(UiEvent.Navigate(UpgradeAccount(Subscription(source = RaidForm()))))
-                                    }
-
-                                    else -> {
-                                        _uiEvent.send(UiEvent.Navigate(Subscription(source = RaidForm())))
-                                    }
-                                }
-                            }
+                            navigateToUpgrade()
                         },
                         duration = Duration.LONG
                     )
