@@ -34,7 +34,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 158
+        versionCode = 159
         versionName = project.property("VERSION_NAME") as String
         buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")

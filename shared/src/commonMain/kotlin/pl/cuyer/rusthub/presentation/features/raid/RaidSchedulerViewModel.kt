@@ -14,10 +14,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-// ...existing imports...
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -32,6 +32,7 @@ import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.presentation.snackbar.Duration
@@ -67,6 +68,7 @@ class RaidSchedulerViewModel(
     private val connectivityObserver: ConnectivityObserver,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val getUserUseCase: GetUserUseCase,
+    private val refreshUserUseCase: RefreshUserUseCase,
 ) : BaseViewModel() {
 
     private var recentlyDeleted: List<Raid> = emptyList()
@@ -84,11 +86,14 @@ class RaidSchedulerViewModel(
     private var loadJob: Job? = null
     private var deleteJob: Job? = null
     private var connectivityJob: Job? = null
+    private var subscriptionJob: Job? = null
+    private var refreshUserJob: Job? = null
+    private var userJob: Job? = null
 
     init {
+        observeUser()
         observeConnectivity()
-        // observeRaids removed: we use single-shot fetches via `loadRaids()`
-        observeSubscription()
+        refreshSubscription()
     }
 
     fun onAction(action: RaidSchedulerAction) {
@@ -99,7 +104,8 @@ class RaidSchedulerViewModel(
             is RaidSchedulerAction.OnMoveRaid -> moveRaid(action.from, action.to)
             RaidSchedulerAction.OnDeleteSelected -> deleteRaids(_state.value.selectedIds.toList())
             RaidSchedulerAction.OnEditSelected -> editSelected()
-            RaidSchedulerAction.OnRefresh -> loadRaids()
+            RaidSchedulerAction.OnRefresh -> refreshData()
+            RaidSchedulerAction.OnResume -> refreshData()
             is RaidSchedulerAction.OnNavigateToRaid -> navigateToRaid(raid = action.raid)
             RaidSchedulerAction.OnUpgradeClick -> coroutineScope.launch {
                 val user = getUserUseCase().first()
@@ -156,8 +162,9 @@ class RaidSchedulerViewModel(
         coroutineScope.launch { _uiEvent.send(Navigate(RaidForm())) }
     }
 
-    private fun observeSubscription() {
-        coroutineScope.launch {
+    private fun refreshSubscription() {
+        subscriptionJob?.cancel()
+        subscriptionJob = coroutineScope.launch {
             getActiveSubscriptionUseCase()
                 .catchAndLog { }
                 .collectLatest { result ->
@@ -166,6 +173,29 @@ class RaidSchedulerViewModel(
                     }
                 }
         }
+    }
+
+    private fun refreshUser() {
+        refreshUserJob?.cancel()
+        refreshUserJob = coroutineScope.launch {
+            refreshUserUseCase()
+                .catchAndLog { }
+                .collectLatest { }
+        }
+    }
+
+    private fun refreshData() {
+        loadRaids()
+        refreshSubscription()
+        refreshUser()
+    }
+
+    private fun observeUser() {
+        userJob?.cancel()
+        userJob = getUserUseCase()
+            .distinctUntilChanged()
+            .onEach { refreshSubscription() }
+            .launchIn(coroutineScope)
     }
 
     private fun editSelected() {
@@ -371,7 +401,7 @@ class RaidSchedulerViewModel(
                 val wasDisconnected = state.value.isConnected.not() && connected
                 _state.update { it.copy(isConnected = connected) }
                 if (wasDisconnected) {
-                    loadRaids()
+                    refreshData()
                 }
             }
             .launchIn(coroutineScope)

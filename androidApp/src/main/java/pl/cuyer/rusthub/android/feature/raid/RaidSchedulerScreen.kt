@@ -117,7 +117,7 @@ fun RaidSchedulerScreen(
     }
     OnLifecycleEvent { event ->
         if (event == Lifecycle.Event.ON_RESUME) {
-            onAction(RaidSchedulerAction.OnRefresh)
+            onAction(RaidSchedulerAction.OnResume)
         }
     }
 

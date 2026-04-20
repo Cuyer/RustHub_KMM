@@ -11,5 +11,6 @@ sealed interface RaidSchedulerAction {
     data object OnEditSelected : RaidSchedulerAction
     data class OnNavigateToRaid(val raid: Raid): RaidSchedulerAction
     data object OnUpgradeClick : RaidSchedulerAction
+    data object OnResume : RaidSchedulerAction
     data object OnRefresh : RaidSchedulerAction
 }

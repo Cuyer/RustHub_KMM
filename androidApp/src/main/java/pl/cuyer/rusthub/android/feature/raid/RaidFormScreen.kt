@@ -68,6 +68,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.navigation3.runtime.NavKey
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
@@ -91,6 +92,7 @@ import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import pl.cuyer.rusthub.android.util.composeUtil.stringResource
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
@@ -120,6 +122,12 @@ fun RaidFormScreen(
             is UiEvent.NavigateUp -> onNavigateUp()
             is UiEvent.Navigate -> onNavigate(event.destination)
             else -> Unit
+        }
+    }
+
+    OnLifecycleEvent { event ->
+        if (event == Lifecycle.Event.ON_RESUME) {
+            onAction(RaidFormAction.OnResume)
         }
     }
 

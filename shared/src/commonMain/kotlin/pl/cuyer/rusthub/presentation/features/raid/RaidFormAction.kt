@@ -14,6 +14,7 @@ sealed interface RaidFormAction {
     data class OnToggleRaidStartReminder(val enabled: Boolean) : RaidFormAction
     data class OnTogglePresenceOfflineToOnline(val enabled: Boolean) : RaidFormAction
     data class OnTogglePresenceOnlineToOffline(val enabled: Boolean) : RaidFormAction
+    data object OnResume : RaidFormAction
     data object OnUpgradeClick : RaidFormAction
     data object OnSave : RaidFormAction
 }

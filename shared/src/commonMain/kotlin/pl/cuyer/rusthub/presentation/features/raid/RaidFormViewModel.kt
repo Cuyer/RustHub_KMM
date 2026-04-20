@@ -7,8 +7,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -30,6 +33,7 @@ import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -70,6 +74,7 @@ class RaidFormViewModel(
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val observeRaidsUseCase: ObserveRaidsUseCase,
     private val getUserUseCase: GetUserUseCase,
+    private val refreshUserUseCase: RefreshUserUseCase,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -98,18 +103,23 @@ class RaidFormViewModel(
 
     private var saveJob: Job? = null
     private var prefetchJob: Job? = null
+    private var subscriptionJob: Job? = null
+    private var refreshUserJob: Job? = null
+    private var userJob: Job? = null
     private var existingRaidCount: Int = 0
 
     init {
         if (_state.value.steamIds.isNotEmpty()) {
             prefetchKnownUsers(_state.value.steamIds)
         }
-        observeSubscription()
+        observeUser()
+        refreshSubscription()
         observeRaidsCount()
     }
 
-    private fun observeSubscription() {
-        coroutineScope.launch {
+    private fun refreshSubscription() {
+        subscriptionJob?.cancel()
+        subscriptionJob = coroutineScope.launch {
             getActiveSubscriptionUseCase().collectLatest { result ->
                 if (result is Result.Success) {
                     val isPro = result.data.grantsAdFreeAccess()
@@ -126,6 +136,23 @@ class RaidFormViewModel(
                 }
             }
         }
+    }
+
+    private fun refreshUser() {
+        refreshUserJob?.cancel()
+        refreshUserJob = coroutineScope.launch {
+            refreshUserUseCase()
+                .catch { /* handled by scheduler fallback */ }
+                .collectLatest { }
+        }
+    }
+
+    private fun observeUser() {
+        userJob?.cancel()
+        userJob = getUserUseCase()
+            .distinctUntilChanged()
+            .onEach { refreshSubscription() }
+            .launchIn(coroutineScope)
     }
 
     private fun observeRaidsCount() {
@@ -167,6 +194,10 @@ class RaidFormViewModel(
                 onTogglePresenceOfflineToOnline(action.enabled)
             is RaidFormAction.OnTogglePresenceOnlineToOffline ->
                 onTogglePresenceOnlineToOffline(action.enabled)
+            RaidFormAction.OnResume -> {
+                refreshSubscription()
+                refreshUser()
+            }
             RaidFormAction.OnUpgradeClick -> navigateToUpgrade()
             RaidFormAction.OnSave -> saveRaid()
         }
