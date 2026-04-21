@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class SteamPresenceDataSourceImpl(
     db: RustHubDatabase,
@@ -34,6 +35,7 @@ class SteamPresenceDataSourceImpl(
             .mapToList(Dispatchers.IO)
             .map { list -> list.map { it.toDomain() } }
             .catch { e ->
+                e.rethrowIfCancellation()
                 CrashReporter.recordException(e)
                 throw e
             }
@@ -128,4 +130,3 @@ class SteamPresenceDataSourceImpl(
 
     private fun RaidPresenceAlertStateEntity.toDomainAvailability(): Int = availability.toInt()
 }
-

@@ -14,6 +14,7 @@ import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.data.local.mapper.toRaid
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class RaidDataSourceImpl(
     db: RustHubDatabase,
@@ -25,6 +26,7 @@ class RaidDataSourceImpl(
             .mapToList(Dispatchers.IO)
             .map { list -> list.map { it.toRaid() } }
             .catch { e ->
+                e.rethrowIfCancellation()
                 CrashReporter.recordException(e)
                 throw e
             }

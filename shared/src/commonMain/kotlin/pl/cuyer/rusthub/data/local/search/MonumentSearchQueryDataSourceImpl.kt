@@ -14,6 +14,7 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.repository.search.MonumentSearchQueryDataSource
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -27,6 +28,7 @@ class MonumentSearchQueryDataSourceImpl(
             .mapToList(Dispatchers.IO)
             .map { list -> list.map { it.toDomain() } }
             .catch { e ->
+                e.rethrowIfCancellation()
                 CrashReporter.recordException(e)
                 throw e
             }
@@ -51,4 +53,3 @@ class MonumentSearchQueryDataSourceImpl(
         withContext(Dispatchers.IO) { safeExecute { queries.deleteMonumentSearchQueryByQuery(query) } }
     }
 }
-

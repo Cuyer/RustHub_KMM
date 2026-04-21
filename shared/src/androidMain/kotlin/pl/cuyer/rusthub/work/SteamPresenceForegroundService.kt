@@ -17,6 +17,7 @@ import pl.cuyer.rusthub.domain.usecase.RefreshRaidPresenceUseCase
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.util.SteamPresenceScheduler
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -85,7 +86,10 @@ class SteamPresenceForegroundService : Service(), KoinComponent {
 
         var keepMonitoringNotification = false
         val refreshResult = runCatching { useCase(nowSeconds) }
-            .getOrElse { DomainResult.Error(it) }
+            .getOrElse {
+                it.rethrowIfCancellation()
+                DomainResult.Error(it)
+            }
         when (val result = refreshResult) {
             is DomainResult.Success -> {
                 result.data.notifications.forEach { notification ->

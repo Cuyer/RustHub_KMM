@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.ServerFilter
@@ -312,6 +313,7 @@ class ServerViewModel(
                     force = true
                 )
             }.onFailure { throwable ->
+                throwable.rethrowIfCancellation()
                 sendSnackbarEvent(
                     throwable.toUserMessage(stringProvider)
                         ?: stringProvider.get(SharedRes.strings.error_fetching_servers)
@@ -326,6 +328,7 @@ class ServerViewModel(
                 if (query != null) deleteSearchQueriesUseCase(query)
                 else deleteSearchQueriesUseCase()
             }.onFailure {
+                it.rethrowIfCancellation()
                 CrashReporter.recordException(it)
                 val msg = if (query != null) {
                     stringProvider.get(SharedRes.strings.error_deleting_query)
@@ -349,6 +352,7 @@ class ServerViewModel(
                         )
                     )
                 }.onFailure {
+                    it.rethrowIfCancellation()
                     CrashReporter.recordException(it)
                     sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_search))
                 }.onSuccess {
@@ -409,6 +413,7 @@ class ServerViewModel(
                 resetFiltersState()
                 scrollToTop()
             }.onFailure {
+                it.rethrowIfCancellation()
                 CrashReporter.recordException(it)
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_clearing_filters))
             }
@@ -537,6 +542,7 @@ class ServerViewModel(
             runCatching {
                 saveFiltersUseCase(current)
             }.onFailure {
+                it.rethrowIfCancellation()
                 CrashReporter.recordException(it)
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_filters))
             }

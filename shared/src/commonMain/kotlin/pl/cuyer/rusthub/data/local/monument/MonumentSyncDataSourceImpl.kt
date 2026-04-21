@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class MonumentSyncDataSourceImpl(db: RustHubDatabase) : MonumentSyncDataSource, Queries(db) {
     override suspend fun setState(state: MonumentSyncState) {
@@ -28,6 +29,7 @@ class MonumentSyncDataSourceImpl(db: RustHubDatabase) : MonumentSyncDataSource, 
             .map { it?.sync_state?.let { value -> MonumentSyncState.valueOf(value) } }
             .flowOn(Dispatchers.Default)
             .catch { e ->
+                e.rethrowIfCancellation()
                 CrashReporter.recordException(e)
                 throw e
             }

@@ -1,6 +1,5 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
@@ -59,6 +58,7 @@ import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -127,7 +127,8 @@ class RaidFormViewModel(
                 return@launch
             }
             getActiveSubscriptionUseCase()
-                .catch {
+                .catch { e ->
+                    e.rethrowIfCancellation()
                     _state.update { it.copy(isPro = true, subscriptionKnown = false) }
                 }
                 .collectLatest { result ->
@@ -159,7 +160,7 @@ class RaidFormViewModel(
         refreshUserJob?.cancel()
         refreshUserJob = coroutineScope.launch {
             refreshUserUseCase()
-                .catch { /* handled by scheduler fallback */ }
+                .catch { e -> e.rethrowIfCancellation() }
                 .collectLatest { }
         }
     }
@@ -527,7 +528,7 @@ class RaidFormViewModel(
             _state.update { it.copy(isSaving = true) }
             flow
                 .catch { e ->
-                    if (e is CancellationException) throw e
+                    e.rethrowIfCancellation()
                     snackbarController.sendEvent(
                         SnackbarEvent(
                             message = e.toUserMessage(stringProvider)

@@ -17,6 +17,7 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.ServerQuery
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import database.FiltersEntity
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.flowOn
@@ -38,6 +39,7 @@ class FiltersDataSourceImpl(
                     .map { it?.toServerQuery() }
                     .flowOn(Dispatchers.Default)
                     .catch { e ->
+                        e.rethrowIfCancellation()
                         CrashReporter.recordException(e)
                         throw e
                     }

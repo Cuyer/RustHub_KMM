@@ -57,6 +57,7 @@ import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -300,7 +301,7 @@ class RaidSchedulerViewModel(
                                     recentlyDeleted = emptyList()
                                     loadRaids()
                                 }.onFailure { e ->
-                                    if (e is CancellationException) throw e
+                                    e.rethrowIfCancellation()
                                     coroutineScope.launch {
                                         snackbarController.sendEvent(
                                             SnackbarEvent(
@@ -317,7 +318,7 @@ class RaidSchedulerViewModel(
                     )
                 )
             }.onFailure { e ->
-                if (e is CancellationException) throw e
+                e.rethrowIfCancellation()
                 coroutineScope.launch {
                     snackbarController.sendEvent(
                         SnackbarEvent(
@@ -406,12 +407,11 @@ class RaidSchedulerViewModel(
                 // pass cancellation through
                 throw e
             } catch (e: Exception) {
-                val cause = (e as? CancellationException)?.cause ?: e
                 _state.update { it.copy(isRefreshing = false, hasError = true) }
                 coroutineScope.launch {
                     snackbarController.sendEvent(
                         SnackbarEvent(
-                            message = cause.toUserMessage(stringProvider)
+                            message = e.toUserMessage(stringProvider)
                                 ?: stringProvider.get(SharedRes.strings.error_unknown),
                             duration = Duration.SHORT,
                         )

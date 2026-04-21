@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.domain.usecase
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
@@ -23,6 +25,7 @@ import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 
@@ -150,31 +153,81 @@ class RefreshRaidPresenceUseCaseTest {
         )
     }
 
+    @Test
+    fun cancellationFromRaidObservationIsRethrown() {
+        val cancellation = CancellationException("raid observation cancelled")
+        val useCase = useCase(
+            raidDataSource = ThrowingRaidDataSource(cancellation)
+        )
+
+        val thrown = assertFailsWith<CancellationException> {
+            runBlocking { useCase(nowSeconds = NOW_SECONDS) }
+        }
+
+        assertEquals(cancellation.message, thrown.message)
+    }
+
+    @Test
+    fun cancellationFromSubscriptionLookupIsRethrown() {
+        val cancellation = CancellationException("subscription lookup cancelled")
+        val useCase = useCase(
+            raidDataSource = FakeRaidDataSource(
+                listOf(
+                    raid(
+                        steamIds = listOf(STEAM_ONE),
+                        presenceOfflineToOnlineEnabled = true,
+                    )
+                )
+            ),
+            purchaseRepository = ThrowingPurchaseRepository(cancellation),
+        )
+
+        val thrown = assertFailsWith<CancellationException> {
+            runBlocking { useCase(nowSeconds = NOW_SECONDS) }
+        }
+
+        assertEquals(cancellation.message, thrown.message)
+    }
+
     private fun refresh(
         raid: Raid,
         previousAvailability: Map<Pair<String, String>, Int>,
         users: List<SteamUser>,
     ): RefreshRaidPresenceResult {
         val steamPresenceDataSource = FakeSteamPresenceDataSource(previousAvailability)
-        val useCase = RefreshRaidPresenceUseCase(
+        val useCase = useCase(
             raidDataSource = FakeRaidDataSource(listOf(raid)),
             steamPresenceDataSource = steamPresenceDataSource,
-            searchSteamUserUseCase = SearchSteamUserUseCase(
-                getSteamApiKeyUseCase = GetSteamApiKeyUseCase(FakeConfigRepository()),
-                steamRepository = FakeSteamRepository(users),
-            ),
-            recordSteamPresenceUseCase = RecordSteamPresenceUseCase(steamPresenceDataSource),
-            pruneSteamPresenceUseCase = PruneSteamPresenceUseCase(steamPresenceDataSource),
-            getActiveSubscriptionUseCase = GetActiveSubscriptionUseCase(
-                repository = FakePurchaseRepository(),
-                getUserUseCase = GetUserUseCase(FakeAuthDataSource()),
-            ),
+            steamRepository = FakeSteamRepository(users),
         )
 
         return when (val result = runBlocking { useCase(nowSeconds = NOW_SECONDS) }) {
             is DomainResult.Success -> result.data
             is DomainResult.Error -> throw AssertionError(result.exception.message)
         }
+    }
+
+    private fun useCase(
+        raidDataSource: RaidDataSource,
+        steamPresenceDataSource: SteamPresenceDataSource = FakeSteamPresenceDataSource(emptyMap()),
+        steamRepository: SteamRepository = FakeSteamRepository(emptyList()),
+        purchaseRepository: PurchaseRepository = FakePurchaseRepository(),
+        authDataSource: AuthDataSource = FakeAuthDataSource(),
+    ): RefreshRaidPresenceUseCase {
+        return RefreshRaidPresenceUseCase(
+            raidDataSource = raidDataSource,
+            steamPresenceDataSource = steamPresenceDataSource,
+            searchSteamUserUseCase = SearchSteamUserUseCase(
+                getSteamApiKeyUseCase = GetSteamApiKeyUseCase(FakeConfigRepository()),
+                steamRepository = steamRepository,
+            ),
+            recordSteamPresenceUseCase = RecordSteamPresenceUseCase(steamPresenceDataSource),
+            pruneSteamPresenceUseCase = PruneSteamPresenceUseCase(steamPresenceDataSource),
+            getActiveSubscriptionUseCase = GetActiveSubscriptionUseCase(
+                repository = purchaseRepository,
+                getUserUseCase = GetUserUseCase(authDataSource),
+            ),
+        )
     }
 
     private fun raid(
@@ -214,6 +267,15 @@ class RefreshRaidPresenceUseCaseTest {
         private val raids: List<Raid>,
     ) : RaidDataSource {
         override fun observeRaids(): Flow<List<Raid>> = flowOf(raids)
+        override suspend fun upsertRaid(raid: Raid) = Unit
+        override suspend fun upsertRaids(raids: List<Raid>) = Unit
+        override suspend fun deleteRaid(id: String) = Unit
+    }
+
+    private class ThrowingRaidDataSource(
+        private val throwable: Throwable,
+    ) : RaidDataSource {
+        override fun observeRaids(): Flow<List<Raid>> = flow { throw throwable }
         override suspend fun upsertRaid(raid: Raid) = Unit
         override suspend fun upsertRaids(raids: List<Raid>) = Unit
         override suspend fun deleteRaid(id: String) = Unit
@@ -297,6 +359,19 @@ class RefreshRaidPresenceUseCaseTest {
                 )
             )
         }
+    }
+
+    private class ThrowingPurchaseRepository(
+        private val throwable: Throwable,
+    ) : PurchaseRepository {
+        override fun confirmPurchase(
+            token: String,
+            productId: String?,
+        ): Flow<DomainResult<Unit>> = flowOf(DomainResult.Success(Unit))
+
+        override fun getActiveSubscription(
+            obfuscatedId: String,
+        ): Flow<DomainResult<ActiveSubscription?>> = flow { throw throwable }
     }
 
     private class FakeAuthDataSource : AuthDataSource {

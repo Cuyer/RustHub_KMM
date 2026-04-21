@@ -27,6 +27,7 @@ import pl.cuyer.rusthub.domain.model.MonumentType
 import pl.cuyer.rusthub.domain.model.UsableEntity
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class MonumentDataSourceImpl(
     db: RustHubDatabase,
@@ -106,6 +107,7 @@ class MonumentDataSourceImpl(
             .map { it?.toMonument(json) }
             .flowOn(Dispatchers.Default)
             .catch { e ->
+                e.rethrowIfCancellation()
                 CrashReporter.recordException(e)
                 throw e
             }

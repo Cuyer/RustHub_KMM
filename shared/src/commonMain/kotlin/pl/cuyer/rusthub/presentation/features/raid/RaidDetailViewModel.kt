@@ -1,6 +1,5 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
@@ -33,6 +32,7 @@ import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SteamPresenceScheduler
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -93,7 +93,7 @@ class RaidDetailViewModel(
     private fun observeRaidChanges() {
         coroutineScope.launch {
             observeRaidsUseCase()
-                .catch { /* logged by data source */ }
+                .catch { e -> e.rethrowIfCancellation() }
                 .collectLatest { raids ->
                     val updated = raids.firstOrNull { it.id == raidId } ?: return@collectLatest
                     val current = _state.value.raid
@@ -160,7 +160,7 @@ class RaidDetailViewModel(
             steamIds.forEach { id ->
                 launch {
                     observeSteamPresenceUseCase(id, fromEpoch, toEpoch)
-                        .catch { /* logged by data source */ }
+                        .catch { e -> e.rethrowIfCancellation() }
                         .collect { entries ->
                             _state.update { state ->
                                 state.copy(presence = state.presence + (id to entries))
@@ -203,6 +203,8 @@ class RaidDetailViewModel(
                             users = result.data,
                             recordedAtEpochSeconds = Clock.System.now().epochSeconds,
                         )
+                    }.onFailure {
+                        it.rethrowIfCancellation()
                     }
                 }
                 is Result.Error -> _state.update {
@@ -224,10 +226,10 @@ class RaidDetailViewModel(
                 steamPresenceScheduler.startNow()
                 _uiEvent.send(UiEvent.NavigateUp)
             }.onFailure { e ->
-                val cause = (e as? CancellationException)?.cause ?: e
+                e.rethrowIfCancellation()
                 snackbarController.sendEvent(
                     SnackbarEvent(
-                        message = cause.toUserMessage(stringProvider)
+                        message = e.toUserMessage(stringProvider)
                             ?: stringProvider.get(SharedRes.strings.error_unknown),
                         duration = Duration.SHORT,
                     )

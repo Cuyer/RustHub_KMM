@@ -2,14 +2,9 @@ package pl.cuyer.rusthub.data.network.util
 
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
-import io.ktor.client.plugins.ClientRequestException
-import io.ktor.client.plugins.RedirectResponseException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
-import io.ktor.client.plugins.ServerResponseException
-import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.io.IOException
-import kotlinx.serialization.SerializationException
 import pl.cuyer.rusthub.data.network.model.ErrorResponse
 import pl.cuyer.rusthub.domain.exception.AnonymousUpgradeException
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
@@ -27,6 +22,7 @@ import pl.cuyer.rusthub.domain.exception.UnauthorizedException
 import pl.cuyer.rusthub.domain.exception.UserAlreadyExistsException
 import pl.cuyer.rusthub.domain.exception.TooManyRequestsException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 object ApiExceptionMapper {
     fun fromErrorResponse(errorResponse: ErrorResponse): Throwable {
@@ -71,11 +67,12 @@ object ApiExceptionMapper {
     }
 
     fun fromThrowable(throwable: Throwable): Throwable {
+        throwable.rethrowIfCancellation()
         return when (throwable) {
             is ResponseException -> fromStatusCode(throwable.response.status.value)
             is ConnectTimeoutException -> TimeoutException("Connection timed out")
             is SocketTimeoutException -> TimeoutException("Connection timed out")
-            is TimeoutCancellationException -> TimeoutException("Request timed out")
+            is HttpRequestTimeoutException -> TimeoutException("Request timed out")
             // General IO
             is IOException -> NetworkUnavailableException("Network error. Please check your connection.")
 

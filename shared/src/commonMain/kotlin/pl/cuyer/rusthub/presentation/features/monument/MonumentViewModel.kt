@@ -41,6 +41,7 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
@@ -150,6 +151,7 @@ class MonumentViewModel(
                         SearchQuery(query = query, timestamp = Clock.System.now(), id = null)
                     )
                 }.onFailure {
+                    it.rethrowIfCancellation()
                     sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_search))
                 }.onSuccess {
                     val shouldScroll = _state.value.query != query
@@ -180,6 +182,7 @@ class MonumentViewModel(
                 if (query != null) deleteSearchQueriesUseCase(query)
                 else deleteSearchQueriesUseCase()
             }.onFailure {
+                it.rethrowIfCancellation()
                 val msg = if (query != null) {
                     stringProvider.get(SharedRes.strings.error_deleting_query)
                 } else {

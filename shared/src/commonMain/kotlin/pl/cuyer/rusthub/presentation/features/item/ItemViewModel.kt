@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -151,6 +152,7 @@ class ItemViewModel(
             runCatching {
                 itemCatalogSyncCoordinator.refresh(getCurrentAppLanguage(), force = true)
             }.onFailure { throwable ->
+                throwable.rethrowIfCancellation()
                 sendSnackbarEvent(
                     throwable.toUserMessage(stringProvider)
                         ?: stringProvider.get(SharedRes.strings.error_unknown)
@@ -199,6 +201,7 @@ class ItemViewModel(
                         SearchQuery(query = query, timestamp = Clock.System.now(), id = null)
                     )
                 }.onFailure {
+                    it.rethrowIfCancellation()
                     sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_search))
                 }.onSuccess {
                     val shouldScroll = _state.value.query != query
@@ -216,6 +219,7 @@ class ItemViewModel(
             runCatching {
                 if (query != null) deleteSearchQueriesUseCase(query) else deleteSearchQueriesUseCase()
             }.onFailure {
+                it.rethrowIfCancellation()
                 val msg = if (query != null) {
                     stringProvider.get(SharedRes.strings.error_deleting_query)
                 } else {

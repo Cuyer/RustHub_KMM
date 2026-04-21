@@ -1,12 +1,16 @@
 package pl.cuyer.rusthub.util
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.CancellationException
+
+fun Throwable.rethrowIfCancellation() {
+    if (this is CancellationException) throw this
+}
 
 fun <T> Flow<T>.catchAndLog(action: suspend (Throwable) -> Unit = {}): Flow<T> =
     catch { e ->
-        if (e is CancellationException) throw e
+        e.rethrowIfCancellation()
         CrashReporter.recordException(e)
         action(e)
     }

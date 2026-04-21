@@ -10,6 +10,7 @@ import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -26,7 +27,10 @@ class RefreshRaidPresenceUseCase(
         nowSeconds: Long = Clock.System.now().epochSeconds,
     ): Result<RefreshRaidPresenceResult> {
         val raids = runCatching { raidDataSource.observeRaids().first() }
-            .getOrElse { return Result.Error(it) }
+            .getOrElse {
+                it.rethrowIfCancellation()
+                return Result.Error(it)
+            }
         val trackedRaids = raids.filter { it.shouldTrackPresence(nowSeconds) }
         if (trackedRaids.isEmpty()) {
             return Result.Success(RefreshRaidPresenceResult(shouldContinueMonitoring = false))
@@ -35,9 +39,15 @@ class RefreshRaidPresenceUseCase(
         val canSendPresenceAlerts = runCatching {
             when (val subscription = getActiveSubscriptionUseCase().first()) {
                 is Result.Success -> subscription.data.grantsAdFreeAccess()
-                is Result.Error -> false
+                is Result.Error -> {
+                    subscription.exception.rethrowIfCancellation()
+                    false
+                }
             }
-        }.getOrDefault(false)
+        }.getOrElse {
+            it.rethrowIfCancellation()
+            false
+        }
 
         val steamIds = trackedRaids.flatMap { it.steamIds }.distinct()
         if (steamIds.isEmpty()) {
@@ -105,7 +115,10 @@ class RefreshRaidPresenceUseCase(
                     )
                 )
             }
-            is Result.Error -> Result.Error(result.exception)
+            is Result.Error -> {
+                result.exception.rethrowIfCancellation()
+                Result.Error(result.exception)
+            }
         }
     }
 

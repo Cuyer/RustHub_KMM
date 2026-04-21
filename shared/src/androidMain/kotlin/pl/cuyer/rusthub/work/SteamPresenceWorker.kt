@@ -7,6 +7,7 @@ import pl.cuyer.rusthub.common.Result as DomainResult
 import pl.cuyer.rusthub.domain.usecase.RefreshRaidPresenceUseCase
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.util.SteamPresenceScheduler
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class SteamPresenceWorker(
     appContext: Context,
@@ -19,7 +20,10 @@ class SteamPresenceWorker(
 
     override suspend fun doWork(): Result {
         val refreshResult = runCatching { refreshRaidPresenceUseCase() }
-            .getOrElse { DomainResult.Error(it) }
+            .getOrElse {
+                it.rethrowIfCancellation()
+                DomainResult.Error(it)
+            }
         return when (val result = refreshResult) {
             is DomainResult.Success -> {
                 result.data.notifications.forEach { notification ->

@@ -21,6 +21,7 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 @Serializable
 private data class ResolveVanityResponseDto(val response: ResolveVanityDto)
@@ -132,7 +133,10 @@ class SteamRepositoryImpl(
             } else {
                 emptyList()
             }
-        }.getOrDefault(emptyList())
+        }.getOrElse {
+            it.rethrowIfCancellation()
+            emptyList()
+        }
     }
 
     private fun resolveVanity(apiKey: String, name: String): Flow<Result<String>> {
