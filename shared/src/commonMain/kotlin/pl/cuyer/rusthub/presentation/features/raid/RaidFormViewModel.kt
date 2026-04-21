@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
@@ -10,9 +11,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -523,10 +522,10 @@ class RaidFormViewModel(
             } else {
                 updateRaidUseCase(raid)
             }
+            _state.update { it.copy(isSaving = true) }
             flow
-                .onStart { _state.update { it.copy(isSaving = true) } }
-                .onCompletion { _state.update { it.copy(isSaving = false) } }
                 .catch { e ->
+                    if (e is CancellationException) throw e
                     snackbarController.sendEvent(
                         SnackbarEvent(
                             message = e.toUserMessage(stringProvider)
@@ -565,6 +564,7 @@ class RaidFormViewModel(
                         )
                     }
                 }
+            _state.update { it.copy(isSaving = false) }
         }
     }
 

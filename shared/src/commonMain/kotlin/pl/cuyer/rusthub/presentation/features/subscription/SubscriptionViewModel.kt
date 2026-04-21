@@ -8,9 +8,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -104,14 +102,12 @@ class SubscriptionViewModel(
 
     private fun loadProducts() {
         productsJob?.cancel()
+        _state.update { it.copy(isLoading = true, hasProductsError = false) }
         productsJob = billingRepository.queryProducts(
             SubscriptionPlan.entries.mapNotNull { plan ->
                 plan.basePlanId ?: plan.name.let { null }
             } + SubscriptionPlan.LIFETIME.productId
         )
-            .onStart {
-                _state.update { it.copy(isLoading = true, hasProductsError = false) }
-            }
             .onEach { list ->
                 val map = list.associateBy { it.id }
                 _state.update { item ->
@@ -211,9 +207,8 @@ class SubscriptionViewModel(
             billingRepository.clearPurchaseCache()
             val plan = SubscriptionPlan.entries.firstOrNull { it.basePlanId == productId || it.productId == productId }
             val id = plan?.takeIf { it.basePlanId == null }?.productId
+            _state.update { it.copy(isProcessing = true) }
             confirmPurchaseUseCase(token, id)
-                .onStart { _state.update { it.copy(isProcessing = true) } }
-                .onCompletion { _state.update { it.copy(isProcessing = false) } }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
@@ -228,25 +223,19 @@ class SubscriptionViewModel(
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
                     }
                 }
+            _state.update { it.copy(isProcessing = false) }
         }
     }
 
     private fun refreshSubscription(showLoading: Boolean = true) {
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
+            if (showLoading) {
+                _state.update { it.copy(isLoading = true, hasError = false) }
+            } else {
+                _state.update { it.copy(hasError = false) }
+            }
             getActiveSubscriptionUseCase()
-                .onStart {
-                    if (showLoading) {
-                        _state.update { it.copy(isLoading = true, hasError = false) }
-                    } else {
-                        _state.update { it.copy(hasError = false) }
-                    }
-                }
-                .onCompletion {
-                    if (showLoading) {
-                        _state.update { it.copy(isLoading = false) }
-                    }
-                }
                 .collectLatest { result ->
                     ensureActive()
                     when (result) {
@@ -267,6 +256,9 @@ class SubscriptionViewModel(
                         }
                     }
                 }
+            if (showLoading) {
+                _state.update { it.copy(isLoading = false) }
+            }
         }
     }
 

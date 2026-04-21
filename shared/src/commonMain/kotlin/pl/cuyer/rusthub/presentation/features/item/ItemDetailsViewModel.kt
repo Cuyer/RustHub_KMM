@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
@@ -28,18 +27,20 @@ class ItemDetailsViewModel(
     private val initialState = ItemDetailsState(id = id, name = name)
     private val _state = MutableStateFlow(initialState)
     private var detailsJob: Job? = null
-    val state = _state
-        .onStart { id?.let { observeItem(it) } }
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = _state.value
-        )
+    val state = _state.stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = _state.value
+    )
+
+    init {
+        id?.let { observeItem(it) }
+    }
 
     private fun observeItem(id: Long) {
         detailsJob?.cancel()
+        updateLoading(true)
         detailsJob = getItemDetailsUseCase(id, getCurrentAppLanguage())
-            .onStart { updateLoading(true) }
             .catch { e ->
                 if (e is CancellationException) throw e
                 updateLoading(false)
