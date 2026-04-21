@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,7 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 import pl.cuyer.rusthub.android.navigation.BottomNavKey
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.navigation.Navigator
@@ -75,13 +74,12 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 @Composable
 fun NavigationRoot(navigationState: NavigationState) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val keyboardController = LocalSoftwareKeyboardController.current
+    val keyboardController by rememberUpdatedState(LocalSoftwareKeyboardController.current)
     val updatedNavigationState by rememberUpdatedState(navigationState)
     val navigator = Navigator(updatedNavigationState)
 
-    ObserveAsEvents(flow = SnackbarController.events, snackbarHostState) { event ->
-        scope.launch {
+    LaunchedEffect(snackbarHostState) {
+        SnackbarController.events.collectLatest { event ->
             keyboardController?.hide()
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
@@ -104,8 +102,6 @@ fun NavigationRoot(navigationState: NavigationState) {
             navigationState.resetTo(Onboarding)
         }
     }
-
-    LaunchedEffect(navigationState.currentKey) { snackbarHostState.currentSnackbarData?.dismiss() }
 
     val currentBottomNav = navigationState.currentTopLevelKey.toBottomNavKey()
 
