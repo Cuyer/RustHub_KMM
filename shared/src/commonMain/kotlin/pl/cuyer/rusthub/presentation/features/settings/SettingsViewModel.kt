@@ -11,9 +11,7 @@ import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -108,18 +106,18 @@ class SettingsViewModel(
     private var connectivityJob: Job? = null
     private var adsSessionJob: Job? = null
     private val _state = MutableStateFlow(SettingsState())
-    val state = _state
-        .onStart {
-            observeUser()
-            observePreferences()
-            observeConnectivity()
-            observeAdsSession()
-        }
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = _state.value
-        )
+    val state = _state.stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = _state.value
+    )
+
+    init {
+        observeUser()
+        observePreferences()
+        observeConnectivity()
+        observeAdsSession()
+    }
 
     fun onAction(action: SettingsAction) {
         when (action) {
@@ -259,9 +257,8 @@ class SettingsViewModel(
     private fun logout() {
         logoutJob?.cancel()
         logoutJob = coroutineScope.launch {
+            updateLoggingOut(true)
             logoutUserUseCase()
-                .onStart { updateLoggingOut(true) }
-                .onCompletion { updateLoggingOut(false) }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
@@ -280,6 +277,7 @@ class SettingsViewModel(
 
                     }
                 }
+            updateLoggingOut(false)
         }
     }
 
@@ -314,9 +312,8 @@ class SettingsViewModel(
                 return@launch
             }
             val shouldShowLoading = state.value.currentSubscription == null
+            if (shouldShowLoading) updateLoading(true)
             getActiveSubscriptionUseCase()
-                .onStart { if (shouldShowLoading) updateLoading(true) }
-                .onCompletion { if (shouldShowLoading) updateLoading(false) }
                 .collectLatest { result ->
                     ensureActive()
                     when (result) {
@@ -333,6 +330,7 @@ class SettingsViewModel(
                         }
                     }
                 }
+            if (shouldShowLoading) updateLoading(false)
         }
     }
 

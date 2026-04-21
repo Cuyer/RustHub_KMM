@@ -10,9 +10,7 @@ import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -43,18 +41,18 @@ class DeleteAccountViewModel(
     private val userEventController: UserEventController,
 ) : BaseViewModel() {
     private val _state = MutableStateFlow(DeleteAccountState())
-    val state = _state
-        .onStart {
-            observeUser()
-            observeSubscription()
-        }
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = _state.value
-        )
+    val state = _state.stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = _state.value
+    )
 
     var deleteJob: Job? = null
+
+    init {
+        observeUser()
+        observeSubscription()
+    }
 
     fun onAction(action: DeleteAccountAction) {
         when (action) {
@@ -96,50 +94,28 @@ class DeleteAccountViewModel(
     private fun delete() {
         deleteJob?.cancel()
         deleteJob = coroutineScope.launch {
-            if (_state.value.provider == AuthProvider.GOOGLE) {
-                deleteAccountUseCase("")
-                    .onStart { updateLoading(true) }
-                    .onCompletion { updateLoading(false) }
-                    .catchAndLog { e ->
-                        showErrorSnackbar(e.toUserMessage(stringProvider))
-                    }
-                    .collectLatest { result ->
-                        ensureActive()
-                        when (result) {
-                            is Result.Success -> {
-                                snackbarController.sendEvent(
-                                    SnackbarEvent(
-                                        message = stringProvider.get(SharedRes.strings.account_deleted_successfully)
-                                    )
-                                )
-                                userEventController.sendEvent(UserEvent.LoggedOut)
-                            }
-                            is Result.Error -> showErrorSnackbar(
-                                result.exception.toUserMessage(stringProvider)
-                            )
-                        }
-                    }
-                return@launch
-            }
-
-            val password = _state.value.password
-            val passwordResult = passwordValidator.validate(password)
-            _state.update {
-                it.copy(
-                    passwordError = passwordResult.errorMessage
-                )
-            }
-            if (!passwordResult.isValid) {
-                snackbarController.sendEvent(
-                    SnackbarEvent(
-                        message = stringProvider.get(SharedRes.strings.correct_errors_try_again)
+            val password = if (_state.value.provider == AuthProvider.GOOGLE) {
+                ""
+            } else {
+                val password = _state.value.password
+                val passwordResult = passwordValidator.validate(password)
+                _state.update {
+                    it.copy(
+                        passwordError = passwordResult.errorMessage
                     )
-                )
-                return@launch
+                }
+                if (!passwordResult.isValid) {
+                    snackbarController.sendEvent(
+                        SnackbarEvent(
+                            message = stringProvider.get(SharedRes.strings.correct_errors_try_again)
+                        )
+                    )
+                    return@launch
+                }
+                password
             }
+            updateLoading(true)
             deleteAccountUseCase(password)
-                .onStart { updateLoading(true) }
-                .onCompletion { updateLoading(false) }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
@@ -159,6 +135,7 @@ class DeleteAccountViewModel(
                         )
                     }
                 }
+            updateLoading(false)
         }
     }
 

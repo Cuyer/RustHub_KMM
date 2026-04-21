@@ -9,8 +9,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -75,9 +73,8 @@ class OnboardingViewModel(
     private fun continueAsGuest() {
         authAnonymouslyJob?.cancel()
         authAnonymouslyJob = coroutineScope.launch {
+            updateContinueAsGuestLoading(true)
             authAnonymouslyUseCase()
-                .onStart { updateContinueAsGuestLoading(true) }
-                .onCompletion { updateContinueAsGuestLoading(false) }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
@@ -90,6 +87,7 @@ class OnboardingViewModel(
                         )
                     }
                 }
+            updateContinueAsGuestLoading(false)
         }
     }
 
@@ -118,9 +116,8 @@ class OnboardingViewModel(
                 return@launch
             }
 
+            updateLoading(true)
             checkUserExistsUseCase(email)
-                .onStart { updateLoading(true) }
-                .onCompletion { updateLoading(false) }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
@@ -135,6 +132,7 @@ class OnboardingViewModel(
                         )
                     }
                 }
+            updateLoading(false)
         }
     }
 
@@ -147,9 +145,8 @@ class OnboardingViewModel(
                 )
                 return@launch
             }
+            updateGoogleLoading(true)
             getGoogleClientIdUseCase()
-                .onStart { updateGoogleLoading(true) }
-                .onCompletion { updateGoogleLoading(false) }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
@@ -171,29 +168,24 @@ class OnboardingViewModel(
                         )
                     }
                 }
+            updateGoogleLoading(false)
         }
     }
 
-    private fun loginWithGoogleToken(token: String) {
-        googleJob?.cancel()
-        googleJob = coroutineScope.launch {
-            loginWithGoogleUseCase(token)
-                .onStart { updateGoogleLoading(true) }
-                .onCompletion { updateGoogleLoading(false) }
-                .catchAndLog { e ->
-                    showErrorSnackbar(e.toUserMessage(stringProvider))
+    private suspend fun loginWithGoogleToken(token: String) {
+        loginWithGoogleUseCase(token)
+            .catchAndLog { e ->
+                showErrorSnackbar(e.toUserMessage(stringProvider))
+            }
+            .collectLatest { result ->
+                when (result) {
+                    is Result.Success -> navigate(ServerList)
+                    is Result.Error -> showErrorSnackbar(
+                        result.exception.toUserMessage(stringProvider)
+                            ?: stringProvider.get(SharedRes.strings.error_google_sign_in)
+                    )
                 }
-                .collectLatest { result ->
-                    ensureActive()
-                    when (result) {
-                        is Result.Success -> navigate(ServerList)
-                        is Result.Error -> showErrorSnackbar(
-                            result.exception.toUserMessage(stringProvider)
-                                ?: stringProvider.get(SharedRes.strings.error_google_sign_in)
-                        )
-                    }
-                }
-        }
+            }
     }
 
     private suspend fun showErrorSnackbar(message: String?) {

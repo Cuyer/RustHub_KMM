@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import pl.cuyer.rusthub.work.SteamPresenceWorker
 import pl.cuyer.rusthub.work.SteamPresenceForegroundService
 import java.util.concurrent.TimeUnit
+import androidx.core.content.edit
 
 actual class SteamPresenceScheduler(private val context: Context) {
     private val appContext: Context = context.applicationContext
@@ -96,9 +97,9 @@ actual class SteamPresenceScheduler(private val context: Context) {
             )
         }
         prefs()
-            .edit()
-            .putLong(KEY_NEXT_ALARM_WALL_TIME, nextWallMillis)
-            .apply()
+            .edit {
+                putLong(KEY_NEXT_ALARM_WALL_TIME, nextWallMillis)
+            }
         return nextWallMillis / 1000L
     }
 
@@ -115,10 +116,10 @@ actual class SteamPresenceScheduler(private val context: Context) {
         nextCheckEpochSeconds: Long?,
     ) {
         prefs()
-            .edit()
-            .putLong(KEY_LAST_CHECK_WALL_TIME, lastCheckEpochSeconds * 1000L)
-            .applyNextCheck(nextCheckEpochSeconds)
-            .apply()
+            .edit {
+                putLong(KEY_LAST_CHECK_WALL_TIME, lastCheckEpochSeconds * 1000L)
+                    .applyNextCheck(nextCheckEpochSeconds)
+            }
     }
 
     actual fun startImmediatePresenceCheck() {
@@ -141,10 +142,10 @@ actual class SteamPresenceScheduler(private val context: Context) {
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         presenceAlarmPendingIntent(PendingIntent.FLAG_NO_CREATE)?.let { alarmManager.cancel(it) }
         prefs()
-            .edit()
-            .remove(KEY_LAST_CHECK_WALL_TIME)
-            .remove(KEY_NEXT_ALARM_WALL_TIME)
-            .apply()
+            .edit {
+                remove(KEY_LAST_CHECK_WALL_TIME)
+                    .remove(KEY_NEXT_ALARM_WALL_TIME)
+            }
         NotificationPresenter(appContext).cancelPresenceMonitoring()
     }
 
@@ -168,12 +169,9 @@ actual class SteamPresenceScheduler(private val context: Context) {
         )
     }
 
-    private fun prefs() = if (Build.VERSION.SDK_INT >= 24) {
+    private fun prefs() =
         appContext.createDeviceProtectedStorageContext()
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    } else {
-        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    }
 
     private fun WorkInfo.State.isActiveWork(): Boolean =
         this == WorkInfo.State.ENQUEUED ||
