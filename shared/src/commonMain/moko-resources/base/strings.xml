@@ -602,6 +602,7 @@
     <string name="raid_presence_offline_notification_title">Target went offline</string>
     <string name="raid_presence_offline_notification_body_single">%1$s went offline for raid %2$s</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d players went offline for raid %2$s</string>
+    <string name="raid_presence_notification_status_summary">Online: %1$d/%3$d. Offline: %2$d/%3$d.</string>
     <string name="raid_date_in_past">Please select a future date</string>
     <string name="error_opening_uri">An error occurred while opening the link. Make sure you have an app that can handle it.</string>
     <string name="benefit_raid_planner_title">Unlimited raid planner</string>

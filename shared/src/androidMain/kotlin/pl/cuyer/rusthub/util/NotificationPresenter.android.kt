@@ -14,6 +14,7 @@ import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.NotificationType
+import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
 import kotlin.random.Random
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -28,10 +29,11 @@ actual class NotificationPresenter(private val context: Context) {
         raidName: String,
         playerNames: List<String>,
         type: NotificationType,
+        presenceSummary: RaidPresenceSummary,
     ) {
         rusthubNotificationManager().notify(
             (type.name + raidName + playerNames.joinToString()).hashCode(),
-            presenceNotificationBuilder(raidName, playerNames, type).build()
+            presenceNotificationBuilder(raidName, playerNames, type, presenceSummary).build()
         )
     }
 
@@ -135,11 +137,14 @@ actual class NotificationPresenter(private val context: Context) {
         raidName: String,
         playerNames: List<String>,
         type: NotificationType,
+        presenceSummary: RaidPresenceSummary,
     ): NotificationCompat.Builder {
+        val body = createPresenceBody(raidName, playerNames, type, presenceSummary)
         return NotificationCompat.Builder(context, channelId(type))
             .setSmallIcon(getImageByFileName("rusthub_notification_icon").drawableResId)
             .setContentTitle(createTitle(type))
-            .setContentText(createPresenceBody(raidName, playerNames, type))
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(createPendingIntent())
             .setAutoCancel(true)
     }
@@ -189,8 +194,9 @@ actual class NotificationPresenter(private val context: Context) {
         raidName: String,
         playerNames: List<String>,
         type: NotificationType,
+        presenceSummary: RaidPresenceSummary,
     ): String {
-        return when (type) {
+        val body = when (type) {
             NotificationType.RaidPresenceOnline -> {
                 if (playerNames.size == 1) {
                     context.getString(
@@ -224,6 +230,13 @@ actual class NotificationPresenter(private val context: Context) {
             NotificationType.MapWipe,
             NotificationType.Wipe -> ""
         }
+        val summary = context.getString(
+            SharedRes.strings.raid_presence_notification_status_summary.resourceId,
+            presenceSummary.onlineCount,
+            presenceSummary.offlineCount,
+            presenceSummary.totalCount,
+        )
+        return if (body.isBlank()) summary else "$body $summary"
     }
 
     private fun createPresenceMonitoringBody(

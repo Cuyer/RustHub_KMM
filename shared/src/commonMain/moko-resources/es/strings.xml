@@ -544,6 +544,7 @@
     <string name="raid_presence_offline_notification_title">Objetivo se desconectó</string>
     <string name="raid_presence_offline_notification_body_single">%1$s se desconectó para el raid %2$s</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d jugadores se desconectaron para el raid %2$s</string>
+    <string name="raid_presence_notification_status_summary">En línea: %1$d/%3$d. Desconectados: %2$d/%3$d.</string>
     <string name="steam_id">ID de Steam o URL personalizada</string>
     <string name="enter_steam_id_or_name">Introduce ID de Steam, URL personalizada o nombre de perfil público</string>
     <string name="search_players_info">Busca jugadores por ID de Steam, URL personalizada o nombre de perfil público. Separa varias entradas con ","</string>

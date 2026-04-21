@@ -543,6 +543,7 @@
     <string name="raid_presence_offline_notification_title">Цель офлайн</string>
     <string name="raid_presence_offline_notification_body_single">%1$s стал офлайн для рейда %2$s</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d игроков стали офлайн для рейда %2$s</string>
+    <string name="raid_presence_notification_status_summary">В сети: %1$d/%3$d. Офлайн: %2$d/%3$d.</string>
     <string name="steam_id">Steam ID или vanity URL</string>
     <string name="enter_steam_id_or_name">Введите Steam ID, vanity URL или публичное имя профиля</string>
     <string name="search_players_info">Ищите игроков по Steam ID, vanity URL или публичному имени профиля. Несколько записей разделяйте ","</string>

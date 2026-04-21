@@ -6,6 +6,7 @@ import kotlinx.datetime.toInstant
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.Raid
+import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
@@ -45,10 +46,13 @@ class RefreshRaidPresenceUseCase(
 
         return when (val result = searchSteamUserUseCase(steamIds).first()) {
             is Result.Success -> {
+                val availabilityBySteamId = result.data.associate { user ->
+                    user.steamId to user.personaState.toAvailability()
+                }
                 val notificationsByRaid =
                     linkedMapOf<Pair<String, NotificationType>, LinkedHashSet<String>>()
                 result.data.forEach { user ->
-                    val availability = user.personaState.toAvailability()
+                    val availability = availabilityBySteamId[user.steamId] ?: OFFLINE_AVAILABILITY
                     trackedRaids.asSequence()
                         .filter { raid -> user.steamId in raid.steamIds }
                         .forEach { raid ->
@@ -74,6 +78,9 @@ class RefreshRaidPresenceUseCase(
                         }
                 }
 
+                val presenceSummaryByRaid = trackedRaids.associate { raid ->
+                    raid.id to raid.toPresenceSummary(availabilityBySteamId)
+                }
                 recordSteamPresenceUseCase(
                     users = result.data,
                     recordedAtEpochSeconds = nowSeconds,
@@ -88,6 +95,7 @@ class RefreshRaidPresenceUseCase(
                         raidName = raid.name,
                         playerNames = playerNames.toList(),
                         type = type,
+                        presenceSummary = presenceSummaryByRaid.getValue(raid.id),
                     )
                 }
                 Result.Success(
@@ -116,6 +124,7 @@ data class RaidPresenceNotification(
     val raidName: String,
     val playerNames: List<String>,
     val type: NotificationType,
+    val presenceSummary: RaidPresenceSummary,
 )
 
 @OptIn(ExperimentalTime::class)
@@ -146,6 +155,21 @@ private fun Int.toAvailability(): Int = when (this) {
     1, 2, 5, 6 -> ONLINE_AVAILABILITY
     0, 3, 4 -> OFFLINE_AVAILABILITY
     else -> OFFLINE_AVAILABILITY
+}
+
+private fun Raid.toPresenceSummary(
+    availabilityBySteamId: Map<String, Int>,
+): RaidPresenceSummary {
+    val distinctSteamIds = steamIds.distinct()
+    val onlineCount = distinctSteamIds.count { steamId ->
+        availabilityBySteamId[steamId] == ONLINE_AVAILABILITY
+    }
+    val totalCount = distinctSteamIds.size
+    return RaidPresenceSummary(
+        onlineCount = onlineCount,
+        offlineCount = totalCount - onlineCount,
+        totalCount = totalCount,
+    )
 }
 
 private const val OFFLINE_AVAILABILITY = 0

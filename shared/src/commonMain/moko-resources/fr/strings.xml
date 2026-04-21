@@ -542,6 +542,7 @@
     <string name="raid_presence_offline_notification_title">La cible est hors ligne</string>
     <string name="raid_presence_offline_notification_body_single">%1$s est passé hors ligne pour le raid %2$s</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d joueurs sont passés hors ligne pour le raid %2$s</string>
+    <string name="raid_presence_notification_status_summary">En ligne : %1$d/%3$d. Hors ligne : %2$d/%3$d.</string>
     <string name="steam_id">ID Steam ou URL personnalisée</string>
     <string name="enter_steam_id_or_name">Entrez un ID Steam, une URL personnalisée ou un nom de profil public</string>
     <string name="search_players_info">Recherchez des joueurs par ID Steam, URL personnalisée ou nom de profil public. Séparez plusieurs entrées par ","</string>

@@ -93,6 +93,7 @@ class SteamPresenceForegroundService : Service(), KoinComponent {
                         raidName = notification.raidName,
                         playerNames = notification.playerNames,
                         type = notification.type,
+                        presenceSummary = notification.presenceSummary,
                     )
                 }
                 if (result.data.shouldContinueMonitoring) {

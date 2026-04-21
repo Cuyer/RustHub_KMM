@@ -543,6 +543,7 @@
     <string name="raid_presence_offline_notification_title">Alvo ficou offline</string>
     <string name="raid_presence_offline_notification_body_single">%1$s ficou offline para o raid %2$s</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d jogadores ficaram offline para o raid %2$s</string>
+    <string name="raid_presence_notification_status_summary">Online: %1$d/%3$d. Offline: %2$d/%3$d.</string>
     <string name="steam_id">ID Steam ou URL personalizada</string>
     <string name="enter_steam_id_or_name">Insira ID Steam, URL personalizada ou nome de perfil público</string>
     <string name="search_players_info">Pesquise jogadores por ID Steam, URL personalizada ou nome de perfil público. Separe várias entradas com ","</string>

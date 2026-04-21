@@ -543,6 +543,7 @@
     <string name="raid_presence_offline_notification_title">Ziel ist offline</string>
     <string name="raid_presence_offline_notification_body_single">%1$s ist für den Raid %2$s offline gegangen</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d Spieler sind für den Raid %2$s offline gegangen</string>
+    <string name="raid_presence_notification_status_summary">Online: %1$d/%3$d. Offline: %2$d/%3$d.</string>
     <string name="steam_id">Steam-ID oder Vanity-URL</string>
     <string name="enter_steam_id_or_name">Steam-ID, Vanity-URL oder öffentlichen Profilnamen eingeben</string>
     <string name="search_players_info">Suche Spieler nach Steam-ID, Vanity-URL oder öffentlichem Profilnamen. Mehrere Einträge mit "," trennen</string>

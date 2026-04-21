@@ -601,6 +601,7 @@
     <string name="raid_presence_offline_notification_title">Cel jest offline</string>
     <string name="raid_presence_offline_notification_body_single">%1$s jest offline dla rajdu %2$s</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d graczy jest offline dla rajdu %2$s</string>
+    <string name="raid_presence_notification_status_summary">Online: %1$d/%3$d. Offline: %2$d/%3$d.</string>
     <string name="raid_date_in_past">Wybierz przyszłą datę</string>
     <string name="error_opening_uri">Wystąpił błąd przy otwieraniu linku. Upewnij się, że posiadasz aplikację, która może go obsłużyć</string>
     <string name="unknown_error">Nieznany błąd</string>
