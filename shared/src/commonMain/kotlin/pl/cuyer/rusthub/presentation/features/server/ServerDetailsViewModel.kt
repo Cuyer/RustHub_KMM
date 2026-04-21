@@ -187,7 +187,6 @@ class ServerDetailsViewModel(
                     )
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is ToggleActionResult.Success, is ToggleActionResult.Queued -> {
                             serverDetailsJob = observeServerDetails(id)
@@ -248,7 +247,6 @@ class ServerDetailsViewModel(
                     )
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is ToggleActionResult.Success, is ToggleActionResult.Queued -> {
                             serverDetailsJob = observeServerDetails(id)

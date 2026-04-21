@@ -82,7 +82,6 @@ class ConfirmEmailViewModel(
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             if (result.data.emailConfirmed) {
@@ -114,7 +113,6 @@ class ConfirmEmailViewModel(
             resendConfirmationUseCase()
                 .catchAndLog { e -> showErrorSnackbar(e.toUserMessage(stringProvider)) }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> snackbarController.sendEvent(
                             SnackbarEvent(

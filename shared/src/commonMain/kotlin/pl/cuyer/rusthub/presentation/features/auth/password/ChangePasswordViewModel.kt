@@ -84,7 +84,6 @@ class ChangePasswordViewModel(
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             snackbarController.sendEvent(

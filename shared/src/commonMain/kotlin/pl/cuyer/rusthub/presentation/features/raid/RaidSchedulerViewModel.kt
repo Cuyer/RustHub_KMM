@@ -351,8 +351,6 @@ class RaidSchedulerViewModel(
                     // Flow failed before emitting result
                     throw e
                 }
-
-                ensureActive()
                 when (result) {
                     is Result.Success -> {
                         val raids = result.data

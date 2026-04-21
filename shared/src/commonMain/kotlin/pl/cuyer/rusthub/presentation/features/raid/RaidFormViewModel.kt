@@ -535,7 +535,6 @@ class RaidFormViewModel(
                     )
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             alarmScheduler.cancel(raid)

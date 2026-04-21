@@ -79,7 +79,6 @@ class OnboardingViewModel(
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> navigate(ServerList)
                         is Result.Error -> showErrorSnackbar(
@@ -122,7 +121,6 @@ class OnboardingViewModel(
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> navigate(
                             Credentials(email, result.data.exists, result.data.provider)
@@ -151,7 +149,6 @@ class OnboardingViewModel(
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             val token = googleAuthClient.getIdToken(result.data)

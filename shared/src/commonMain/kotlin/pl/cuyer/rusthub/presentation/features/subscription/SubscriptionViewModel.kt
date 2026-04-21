@@ -213,7 +213,6 @@ class SubscriptionViewModel(
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             adsEntitlementCoordinator.markResolved(isSubscribed = true)
@@ -237,7 +236,6 @@ class SubscriptionViewModel(
             }
             getActiveSubscriptionUseCase()
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             adsEntitlementCoordinator.markResolved(

@@ -126,7 +126,6 @@ class CredentialsViewModel(
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> handlePostAuth()
                         is Result.Error -> handleError(result.exception)
@@ -151,7 +150,6 @@ class CredentialsViewModel(
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             val token = googleAuthClient.getIdToken(result.data)

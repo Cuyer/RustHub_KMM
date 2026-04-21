@@ -5,6 +5,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -22,7 +23,7 @@ abstract class BaseApiResponse(
 
     inline fun <reified T> safeApiCall(crossinline apiCall: suspend () -> HttpResponse): Flow<Result<T>> =
         flow {
-            coroutineContext.ensureActive()
+            currentCoroutineContext().ensureActive()
             val response = apiCall()
             if (response.status.isSuccess()) {
                 val data: T = response.body()

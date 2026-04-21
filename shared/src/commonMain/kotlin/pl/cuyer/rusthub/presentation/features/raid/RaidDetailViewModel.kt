@@ -220,7 +220,6 @@ class RaidDetailViewModel(
             runCatching {
                 alarmScheduler.cancel(raid)
                 deleteRaidUseCase(raid.id).collectLatest { result ->
-                    ensureActive()
                     if (result is Result.Error) throw result.exception
                 }
                 steamPresenceScheduler.startNow()

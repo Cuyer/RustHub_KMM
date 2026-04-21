@@ -263,7 +263,6 @@ class SettingsViewModel(
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             if (state.value.provider == AuthProvider.GOOGLE) {
@@ -315,7 +314,6 @@ class SettingsViewModel(
             if (shouldShowLoading) updateLoading(true)
             getActiveSubscriptionUseCase()
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             adsEntitlementCoordinator.markResolved(
