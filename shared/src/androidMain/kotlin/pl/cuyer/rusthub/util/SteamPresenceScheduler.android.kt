@@ -102,6 +102,25 @@ actual class SteamPresenceScheduler(private val context: Context) {
         return nextWallMillis / 1000L
     }
 
+    fun getPresenceMonitoringTimes(): PresenceMonitoringTimes {
+        val prefs = prefs()
+        return PresenceMonitoringTimes(
+            lastCheckEpochSeconds = prefs.getLongOrNull(KEY_LAST_CHECK_WALL_TIME)?.toEpochSeconds(),
+            nextCheckEpochSeconds = prefs.getLongOrNull(KEY_NEXT_ALARM_WALL_TIME)?.toEpochSeconds(),
+        )
+    }
+
+    fun recordPresenceMonitoringCheck(
+        lastCheckEpochSeconds: Long,
+        nextCheckEpochSeconds: Long?,
+    ) {
+        prefs()
+            .edit()
+            .putLong(KEY_LAST_CHECK_WALL_TIME, lastCheckEpochSeconds * 1000L)
+            .applyNextCheck(nextCheckEpochSeconds)
+            .apply()
+    }
+
     actual fun startImmediatePresenceCheck() {
         if (!tryStartForegroundPresenceCheck()) {
             startNow()
@@ -121,7 +140,11 @@ actual class SteamPresenceScheduler(private val context: Context) {
         cancel()
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         presenceAlarmPendingIntent(PendingIntent.FLAG_NO_CREATE)?.let { alarmManager.cancel(it) }
-        prefs().edit().remove(KEY_NEXT_ALARM_WALL_TIME).apply()
+        prefs()
+            .edit()
+            .remove(KEY_LAST_CHECK_WALL_TIME)
+            .remove(KEY_NEXT_ALARM_WALL_TIME)
+            .apply()
         NotificationPresenter(appContext).cancelPresenceMonitoring()
     }
 
@@ -157,13 +180,34 @@ actual class SteamPresenceScheduler(private val context: Context) {
             this == WorkInfo.State.RUNNING ||
             this == WorkInfo.State.BLOCKED
 
+    private fun android.content.SharedPreferences.getLongOrNull(key: String): Long? =
+        getLong(key, 0L).takeIf { it > 0L }
+
+    private fun Long.toEpochSeconds(): Long = this / 1000L
+
+    private fun android.content.SharedPreferences.Editor.applyNextCheck(
+        nextCheckEpochSeconds: Long?,
+    ): android.content.SharedPreferences.Editor {
+        return if (nextCheckEpochSeconds != null) {
+            putLong(KEY_NEXT_ALARM_WALL_TIME, nextCheckEpochSeconds * 1000L)
+        } else {
+            remove(KEY_NEXT_ALARM_WALL_TIME)
+        }
+    }
+
     companion object {
         const val PRESENCE_MONITORING_INTERVAL_MILLIS: Long = 15L * 60L * 1000L
         const val PRESENCE_ALARM_REQUEST_CODE: Int = 8801
         private const val WORK_NAME = "steam_presence_sync"
         private const val WORK_NAME_PERIODIC = "steam_presence_sync_periodic"
         private const val PREFS_NAME = "steam_presence_scheduler"
+        private const val KEY_LAST_CHECK_WALL_TIME = "last_check_wall_time"
         private const val KEY_NEXT_ALARM_WALL_TIME = "next_alarm_wall_time"
         private const val MIN_RESCHEDULE_WINDOW_MILLIS = 60L * 1000L
     }
 }
+
+data class PresenceMonitoringTimes(
+    val lastCheckEpochSeconds: Long?,
+    val nextCheckEpochSeconds: Long?,
+)

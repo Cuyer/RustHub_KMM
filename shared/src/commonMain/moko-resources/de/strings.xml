@@ -525,8 +525,18 @@
     <string name="raid_presence_online_support">Sende eine Push-Benachrichtigung, wenn mindestens ein verfolgter Spieler von offline zu online wechselt, bevor der Raid beginnt.</string>
     <string name="raid_presence_offline_label">Ziel ist offline</string>
     <string name="raid_presence_offline_support">Sende eine Push-Benachrichtigung, wenn mindestens ein verfolgter Spieler von online zu offline wechselt, bevor der Raid beginnt.</string>
+    <string name="raid_notification_permission_required">Benachrichtigungen sind erforderlich, um Raid-Alerts zu aktivieren.</string>
+    <string name="raid_monitoring_notification_permission_required">Erlaube Benachrichtigungen, um den Status der Raid-Aktivitätsüberwachung im Benachrichtigungsbereich zu sehen.</string>
+    <string name="raid_presence_exact_alarm_permission_required">Aktiviere exakte Alarme, um Raid-Präsenz bei ausgeschaltetem Bildschirm zu überwachen.</string>
     <string name="raid_presence_notification_channel_name">Raid-Präsenz-Alerts</string>
     <string name="raid_presence_notification_channel_description">Benachrichtigungen, wenn verfolgte Spieler bei einem Raid online oder offline gehen.</string>
+    <string name="raid_presence_monitoring_channel_name">Raid-Präsenzüberwachung</string>
+    <string name="raid_presence_monitoring_channel_description">Hintergrundstatus, während RustHub verfolgte Raid-Spieler prüft.</string>
+    <string name="raid_presence_monitoring_title">Raid-Präsenzüberwachung aktiv</string>
+    <string name="raid_presence_monitoring_body">RustHub prüft verfolgte Spieler für bevorstehende Raids.</string>
+    <string name="raid_presence_monitoring_body_with_times">Letzte Prüfung: %1$s. Nächste etwa: %2$s.</string>
+    <string name="raid_presence_monitoring_stop">Status ausblenden</string>
+    <string name="raid_presence_monitoring_hint">Raid-Aktivität wird alle 15 Minuten nach dem Speichern eines Raids mit Spielern geprüft. Exakte Alarme und eine leise Monitoring-Benachrichtigung helfen, dass dies bei ausgeschaltetem Bildschirm weiterläuft.</string>
     <string name="raid_presence_online_notification_title">Ziel ist online</string>
     <string name="raid_presence_online_notification_body_single">%1$s ist jetzt für den Raid %2$s online</string>
     <string name="raid_presence_online_notification_body_multiple">%1$d Spieler sind jetzt für den Raid %2$s online</string>
@@ -534,8 +544,8 @@
     <string name="raid_presence_offline_notification_body_single">%1$s ist für den Raid %2$s offline gegangen</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d Spieler sind für den Raid %2$s offline gegangen</string>
     <string name="steam_id">Steam-ID oder Vanity-URL</string>
-    <string name="enter_steam_id_or_name">Steam-IDs oder Vanity-URLs eingeben</string>
-    <string name="search_players_info">Suche bis zu 6 Spieler nach Steam-ID oder Vanity-URL getrennt durch ","</string>
+    <string name="enter_steam_id_or_name">Steam-ID, Vanity-URL oder öffentlichen Profilnamen eingeben</string>
+    <string name="search_players_info">Suche Spieler nach Steam-ID, Vanity-URL oder öffentlichem Profilnamen. Mehrere Einträge mit "," trennen</string>
     <string name="raid_form_info">Fülle das Formular aus, um einen Raid zu planen. Du erhältst eine Benachrichtigung und kannst den Online-Status deiner Ziele verfolgen.</string>
     <string name="raid_target_hint">Ziele können über Steam-ID (numerische ID) oder Vanity-URL (benutzerdefinierter Profilname) gefunden werden.</string>
     <string name="add">Hinzufügen</string>
@@ -571,6 +581,8 @@
     <string name="no_players_added">Noch keine Spieler hinzugefügt</string>
     <string name="no_presence_data">Noch keine Aktivitätsdaten. Sie werden automatisch erfasst.</string>
     <string name="presence_last_24h">Aktivität in den letzten 24 Stunden vor dem Raid</string>
+    <string name="presence_last_hours">Aktivität in den letzten %1$d Stunden vor dem Raid</string>
+    <string name="presence_window_chip">%1$d h</string>
     <string name="presence_legend_title">Status-Legende</string>
     <string name="presence_tracking_disclaimer">Die Aktivität wird ab dem Hinzufügen des Raids erfasst und alle 15 Minuten geprüft. Daten aus der Zeit vor dem Hinzufügen können nicht abgerufen werden.</string>
     <string name="pro_badge">Pro</string>
@@ -578,6 +590,8 @@
     <string name="raid_details">Raid-Details</string>
     <string name="raid_notification_body">Der Raid %1$s beginnt jetzt</string>
     <string name="raid_notification_title">Raid-Erinnerung</string>
+    <string name="raid_start_reminder_label">Raid-Start-Erinnerung</string>
+    <string name="raid_start_reminder_support">Sende eine Push-Nachricht, wenn der Raid beginnt. Exakte Alarme sind zum Speichern von Raids erforderlich; dieser Schalter erfordert auch Benachrichtigungszugriff.</string>
     <string name="raid_notifications_explainer_message">Beim Speichern fragen wir nach der Berechtigung für Benachrichtigungen und einen exakten Alarm, damit die Erinnerung pünktlich ausgelöst wird. Du kannst das jederzeit deaktivieren.</string>
     <string name="raid_notifications_explainer_title">Raid-Alarm</string>
     <string name="raid_notifications_label">Raid-Benachrichtigungen</string>

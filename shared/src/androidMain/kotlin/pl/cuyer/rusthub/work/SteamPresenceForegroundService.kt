@@ -53,7 +53,11 @@ class SteamPresenceForegroundService : Service(), KoinComponent {
     }
 
     private fun startAsForeground() {
-        val notification = notificationPresenter.presenceMonitoringNotification()
+        val times = steamPresenceScheduler.getPresenceMonitoringTimes()
+        val notification = notificationPresenter.presenceMonitoringNotification(
+            lastCheckEpochSeconds = times.lastCheckEpochSeconds,
+            nextCheckEpochSeconds = times.nextCheckEpochSeconds,
+        )
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(
                 NotificationPresenter.PRESENCE_MONITORING_NOTIFICATION_ID,
@@ -95,6 +99,10 @@ class SteamPresenceForegroundService : Service(), KoinComponent {
                     steamPresenceScheduler.schedule()
                     val nextCheckEpochSeconds =
                         steamPresenceScheduler.scheduleNextPresenceAlarm(force = true)
+                    steamPresenceScheduler.recordPresenceMonitoringCheck(
+                        lastCheckEpochSeconds = nowSeconds,
+                        nextCheckEpochSeconds = nextCheckEpochSeconds,
+                    )
                     notificationPresenter.showPresenceMonitoring(
                         lastCheckEpochSeconds = nowSeconds,
                         nextCheckEpochSeconds = nextCheckEpochSeconds,
@@ -105,12 +113,14 @@ class SteamPresenceForegroundService : Service(), KoinComponent {
                 }
             }
             is DomainResult.Error -> {
+                val previousTimes = steamPresenceScheduler.getPresenceMonitoringTimes()
                 steamPresenceScheduler.schedule()
                 val nextCheckEpochSeconds =
                     steamPresenceScheduler.scheduleNextPresenceAlarm(force = true)
                 notificationPresenter.showPresenceMonitoring(
-                    lastCheckEpochSeconds = null,
-                    nextCheckEpochSeconds = nextCheckEpochSeconds,
+                    lastCheckEpochSeconds = previousTimes.lastCheckEpochSeconds,
+                    nextCheckEpochSeconds =
+                        nextCheckEpochSeconds ?: previousTimes.nextCheckEpochSeconds,
                 )
                 keepMonitoringNotification = true
             }

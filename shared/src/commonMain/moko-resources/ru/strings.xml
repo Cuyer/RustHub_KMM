@@ -525,8 +525,18 @@
     <string name="raid_presence_online_support">Отправить push, когда хотя бы один отслеживаемый игрок появится в сети перед началом рейда.</string>
     <string name="raid_presence_offline_label">Цель офлайн</string>
     <string name="raid_presence_offline_support">Отправить push, когда хотя бы один отслеживаемый игрок станет офлайн перед началом рейда.</string>
+    <string name="raid_notification_permission_required">Для включения оповещений о рейдах требуется разрешение на уведомления.</string>
+    <string name="raid_monitoring_notification_permission_required">Разрешите уведомления, чтобы видеть статус мониторинга активности рейда в панели уведомлений.</string>
+    <string name="raid_presence_exact_alarm_permission_required">Включите точные будильники, чтобы отслеживать присутствие рейда при выключенном экране.</string>
     <string name="raid_presence_notification_channel_name">Оповещения о присутствии рейда</string>
     <string name="raid_presence_notification_channel_description">Уведомления о том, что отслеживаемые игроки в рейде вошли в сеть или вышли из неё.</string>
+    <string name="raid_presence_monitoring_channel_name">Мониторинг присутствия рейда</string>
+    <string name="raid_presence_monitoring_channel_description">Фоновый статус, пока RustHub проверяет отслеживаемых игроков рейда.</string>
+    <string name="raid_presence_monitoring_title">Мониторинг присутствия рейда активен</string>
+    <string name="raid_presence_monitoring_body">RustHub проверяет отслеживаемых игроков для предстоящих рейдов.</string>
+    <string name="raid_presence_monitoring_body_with_times">Последняя проверка: %1$s. Следующая примерно: %2$s.</string>
+    <string name="raid_presence_monitoring_stop">Скрыть статус</string>
+    <string name="raid_presence_monitoring_hint">Активность рейда проверяется каждые 15 минут после сохранения рейда с игроками. Точные будильники и тихое уведомление мониторинга помогают продолжать работу при выключенном экране.</string>
     <string name="raid_presence_online_notification_title">Цель в сети</string>
     <string name="raid_presence_online_notification_body_single">%1$s теперь в сети для рейда %2$s</string>
     <string name="raid_presence_online_notification_body_multiple">%1$d игроков теперь в сети для рейда %2$s</string>
@@ -534,8 +544,8 @@
     <string name="raid_presence_offline_notification_body_single">%1$s стал офлайн для рейда %2$s</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d игроков стали офлайн для рейда %2$s</string>
     <string name="steam_id">Steam ID или vanity URL</string>
-    <string name="enter_steam_id_or_name">Введите Steam ID или vanity URL</string>
-    <string name="search_players_info">Ищите до 6 игроков по Steam ID или vanity URL, разделённых ","</string>
+    <string name="enter_steam_id_or_name">Введите Steam ID, vanity URL или публичное имя профиля</string>
+    <string name="search_players_info">Ищите игроков по Steam ID, vanity URL или публичному имени профиля. Несколько записей разделяйте ","</string>
     <string name="raid_form_info">Заполните форму, чтобы запланировать рейд. Вы получите уведомление и сможете отслеживать статус целей в сети.</string>
     <string name="raid_target_hint">Цели можно найти по Steam ID (числовой ID) или vanity URL (настроенное имя профиля).</string>
     <string name="add">Добавить</string>
@@ -571,6 +581,8 @@
     <string name="no_players_added">Игроки ещё не добавлены</string>
     <string name="no_presence_data">Данных об активности пока нет. Они будут собираться автоматически.</string>
     <string name="presence_last_24h">Активность за последние 24 ч перед рейдом</string>
+    <string name="presence_last_hours">Активность за последние %1$d ч перед рейдом</string>
+    <string name="presence_window_chip">%1$d ч</string>
     <string name="presence_legend_title">Обозначения статуса</string>
     <string name="presence_tracking_disclaimer">Активность отслеживается с момента добавления рейда и проверяется каждые 15 минут. Данные до добавления рейда получить нельзя.</string>
     <string name="pro_badge">Pro</string>
@@ -578,6 +590,8 @@
     <string name="raid_details">Детали рейда</string>
     <string name="raid_notification_body">Рейд %1$s начинается</string>
     <string name="raid_notification_title">Напоминание о рейде</string>
+    <string name="raid_start_reminder_label">Напоминание о начале рейда</string>
+    <string name="raid_start_reminder_support">Отправить push, когда рейд начинается. Для сохранения рейдов нужны точные будильники; этот переключатель также требует доступа к уведомлениям.</string>
     <string name="raid_notifications_explainer_message">При сохранении запросим разрешения на уведомления и точный будильник, чтобы напоминание сработало точно вовремя. Вы можете отключить это в любой момент.</string>
     <string name="raid_notifications_explainer_title">Будильник рейда</string>
     <string name="raid_notifications_label">Уведомления о рейде</string>

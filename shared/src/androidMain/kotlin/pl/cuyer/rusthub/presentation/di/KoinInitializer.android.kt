@@ -280,6 +280,7 @@ actual fun platformModule(passphrase: String): Module {
                 getUserUseCase = get(),
                 refreshUserUseCase = get(),
                 steamPresenceScheduler = get(),
+                permissionsController = get(),
             )
         }
         viewModel { (raid: Raid?) ->

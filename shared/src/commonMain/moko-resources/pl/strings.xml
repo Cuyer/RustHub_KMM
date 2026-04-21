@@ -521,8 +521,8 @@
     <string name="raid_data">Dane rajdu</string>
     <string name="targets">Cele</string>
     <string name="steam_id">Identyfikator Steam lub vanity URL</string>
-    <string name="enter_steam_id_or_name">Wprowadź identyfikatory Steam lub vanity URL</string>
-    <string name="search_players_info">Wyszukaj graczy po identyfikatorze Steam lub vanity URL oddzielonych ","</string>
+    <string name="enter_steam_id_or_name">Wprowadź Steam ID, vanity URL lub publiczną nazwę profilu</string>
+    <string name="search_players_info">Szukaj graczy po Steam ID, vanity URL lub publicznej nazwie profilu. Wiele wpisów oddziel ","</string>
     <string name="raid_form_info">Wypełnij formularz, aby zaplanować rajd. Poniżej możesz włączyć przypomnienie o starcie i alerty aktywności śledzonych graczy.</string>
     <string name="raid_target_hint">Cele można znaleźć po identyfikatorze Steam (numerycznym) lub vanity URL (własna nazwa profilu).</string>
     <string name="add">Dodaj</string>

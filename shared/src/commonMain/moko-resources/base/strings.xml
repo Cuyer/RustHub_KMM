@@ -523,8 +523,8 @@
     <string name="raid_data">Raid data</string>
     <string name="targets">Targets</string>
     <string name="steam_id">Steam ID or vanity URL</string>
-    <string name="enter_steam_id_or_name">Enter Steam IDs or vanity URLs</string>
-    <string name="search_players_info">Search players by Steam ID or vanity URL separated by ","</string>
+    <string name="enter_steam_id_or_name">Enter Steam ID, vanity URL, or public profile name</string>
+    <string name="search_players_info">Search players by Steam ID, vanity URL, or public profile name. Separate multiple entries with ","</string>
     <string name="raid_form_info">Complete the form to schedule a raid. You can turn on a start reminder and presence alerts for tracked players below.</string>
     <string name="raid_target_hint">Targets can be found by Steam ID (numeric ID) or vanity URL (custom profile name).</string>
     <string name="add">Add</string>

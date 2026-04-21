@@ -526,8 +526,18 @@
     <string name="raid_presence_online_support">Envía una notificación push cuando al menos un jugador rastreado pase de desconectado a conectado antes de que comience el raid.</string>
     <string name="raid_presence_offline_label">Objetivo se desconectó</string>
     <string name="raid_presence_offline_support">Envía una notificación push cuando al menos un jugador rastreado pase de conectado a desconectado antes de que comience el raid.</string>
+    <string name="raid_notification_permission_required">Se requiere permiso de notificaciones para activar las alertas de raid.</string>
+    <string name="raid_monitoring_notification_permission_required">Permite las notificaciones para mostrar el estado del monitoreo de actividad del raid en el panel de notificaciones.</string>
+    <string name="raid_presence_exact_alarm_permission_required">Activa las alarmas exactas para monitorear la presencia del raid con la pantalla apagada.</string>
     <string name="raid_presence_notification_channel_name">Alertas de presencia de raid</string>
     <string name="raid_presence_notification_channel_description">Notificaciones sobre jugadores rastreados que se conectan o desconectan para un raid.</string>
+    <string name="raid_presence_monitoring_channel_name">Monitoreo de presencia de raid</string>
+    <string name="raid_presence_monitoring_channel_description">Estado en segundo plano mientras RustHub comprueba los jugadores rastreados del raid.</string>
+    <string name="raid_presence_monitoring_title">Monitoreo de presencia de raid activo</string>
+    <string name="raid_presence_monitoring_body">RustHub está comprobando jugadores rastreados para próximos raids.</string>
+    <string name="raid_presence_monitoring_body_with_times">Última comprobación: %1$s. Próxima alrededor de: %2$s.</string>
+    <string name="raid_presence_monitoring_stop">Ocultar estado</string>
+    <string name="raid_presence_monitoring_hint">La actividad del raid se comprueba cada 15 minutos después de guardar un raid con jugadores. Las alarmas exactas y una notificación silenciosa de monitoreo ayudan a mantenerlo funcionando con la pantalla apagada.</string>
     <string name="raid_presence_online_notification_title">Objetivo está en línea</string>
     <string name="raid_presence_online_notification_body_single">%1$s está ahora en línea para el raid %2$s</string>
     <string name="raid_presence_online_notification_body_multiple">%1$d jugadores están ahora en línea para el raid %2$s</string>
@@ -535,8 +545,8 @@
     <string name="raid_presence_offline_notification_body_single">%1$s se desconectó para el raid %2$s</string>
     <string name="raid_presence_offline_notification_body_multiple">%1$d jugadores se desconectaron para el raid %2$s</string>
     <string name="steam_id">ID de Steam o URL personalizada</string>
-    <string name="enter_steam_id_or_name">Introduce IDs de Steam o URL personalizadas</string>
-    <string name="search_players_info">Busca hasta 6 jugadores por ID de Steam o URL personalizada separados por ","</string>
+    <string name="enter_steam_id_or_name">Introduce ID de Steam, URL personalizada o nombre de perfil público</string>
+    <string name="search_players_info">Busca jugadores por ID de Steam, URL personalizada o nombre de perfil público. Separa varias entradas con ","</string>
     <string name="raid_form_info">Completa el formulario para programar una incursión. Recibirás una notificación y podrás ver el estado en línea de tus objetivos.</string>
     <string name="raid_target_hint">Los objetivos pueden encontrarse por ID de Steam (ID numérica) o URL personalizada (nombre de perfil).</string>
     <string name="add">Añadir</string>
@@ -572,6 +582,8 @@
     <string name="no_players_added">Todavía no se han añadido jugadores</string>
     <string name="no_presence_data">Aún no hay datos de actividad. Se recopilarán automáticamente.</string>
     <string name="presence_last_24h">Actividad en las últimas 24 h antes de la incursión</string>
+    <string name="presence_last_hours">Actividad en las últimas %1$d horas antes de la incursión</string>
+    <string name="presence_window_chip">%1$d h</string>
     <string name="presence_legend_title">Leyenda de estado</string>
     <string name="presence_tracking_disclaimer">La actividad se registra desde que se añade la incursión y se comprueba cada 15 minutos. No es posible obtener datos anteriores a ese momento.</string>
     <string name="pro_badge">Pro</string>
@@ -579,6 +591,8 @@
     <string name="raid_details">Detalles de la incursión</string>
     <string name="raid_notification_body">La incursión %1$s está empezando</string>
     <string name="raid_notification_title">Recordatorio de incursión</string>
+    <string name="raid_start_reminder_label">Recordatorio de inicio de incursión</string>
+    <string name="raid_start_reminder_support">Envía una notificación push cuando la incursión empieza. Las alarmas exactas son necesarias para guardar incursiones; este interruptor también requiere acceso a notificaciones.</string>
     <string name="raid_notifications_explainer_message">Al guardar, te pediremos permiso para enviar notificaciones y programar una alarma exacta para que el recordatorio se active justo a tiempo. Puedes desactivarlo cuando quieras.</string>
     <string name="raid_notifications_explainer_title">Alarma de incursión</string>
     <string name="raid_notifications_label">Notificaciones de incursión</string>

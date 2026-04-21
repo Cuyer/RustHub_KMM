@@ -30,10 +30,15 @@ class SteamPresenceWorker(
                     )
                 }
                 if (result.data.shouldContinueMonitoring) {
+                    val lastCheckEpochSeconds = System.currentTimeMillis() / 1000L
                     val nextCheckEpochSeconds =
                         steamPresenceScheduler.scheduleNextPresenceAlarm(force = false)
+                    steamPresenceScheduler.recordPresenceMonitoringCheck(
+                        lastCheckEpochSeconds = lastCheckEpochSeconds,
+                        nextCheckEpochSeconds = nextCheckEpochSeconds,
+                    )
                     notificationPresenter.showPresenceMonitoring(
-                        lastCheckEpochSeconds = System.currentTimeMillis() / 1000L,
+                        lastCheckEpochSeconds = lastCheckEpochSeconds,
                         nextCheckEpochSeconds = nextCheckEpochSeconds,
                     )
                 } else {
@@ -41,7 +46,17 @@ class SteamPresenceWorker(
                 }
                 Result.success()
             }
-            is DomainResult.Error -> Result.retry()
+            is DomainResult.Error -> {
+                val previousTimes = steamPresenceScheduler.getPresenceMonitoringTimes()
+                val nextCheckEpochSeconds =
+                    steamPresenceScheduler.scheduleNextPresenceAlarm(force = false)
+                notificationPresenter.showPresenceMonitoring(
+                    lastCheckEpochSeconds = previousTimes.lastCheckEpochSeconds,
+                    nextCheckEpochSeconds =
+                        nextCheckEpochSeconds ?: previousTimes.nextCheckEpochSeconds,
+                )
+                Result.retry()
+            }
         }
     }
 }
