@@ -71,7 +71,6 @@ actual class SteamPresenceScheduler(private val context: Context) {
     }
 
     fun scheduleNextPresenceAlarm(force: Boolean): Long? {
-        if (!canScheduleExactAlarms()) return null
         val nowMillis = System.currentTimeMillis()
         val currentNext = prefs().getLong(KEY_NEXT_ALARM_WALL_TIME, 0L)
         if (!force && currentNext > nowMillis + MIN_RESCHEDULE_WINDOW_MILLIS) {
@@ -83,11 +82,19 @@ actual class SteamPresenceScheduler(private val context: Context) {
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val alarmIntent = presenceAlarmPendingIntent(PendingIntent.FLAG_UPDATE_CURRENT)
             ?: return null
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.ELAPSED_REALTIME_WAKEUP,
-            nextElapsedMillis,
-            alarmIntent,
-        )
+        if (canScheduleExactAlarms()) {
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                nextElapsedMillis,
+                alarmIntent,
+            )
+        } else {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                nextElapsedMillis,
+                alarmIntent,
+            )
+        }
         prefs()
             .edit()
             .putLong(KEY_NEXT_ALARM_WALL_TIME, nextWallMillis)

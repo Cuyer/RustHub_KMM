@@ -269,7 +269,7 @@ class RaidSchedulerViewModel(
                                             if (raid.raidStartReminderEnabled && _state.value.isPro) {
                                                 alarmScheduler.schedule(raid)
                                             }
-                                            if (raid.hasPresenceMonitoringEnabled()) {
+                                            if (raid.hasTrackedPlayers()) {
                                                 steamPresenceScheduler.ensureMonitoringScheduled()
                                             }
                                         }
@@ -413,7 +413,5 @@ class RaidSchedulerViewModel(
             .launchIn(coroutineScope)
     }
 
-    private fun Raid.hasPresenceMonitoringEnabled(): Boolean =
-        steamIds.isNotEmpty() &&
-            (presenceOfflineToOnlineEnabled || presenceOnlineToOfflineEnabled)
+    private fun Raid.hasTrackedPlayers(): Boolean = steamIds.isNotEmpty()
 }

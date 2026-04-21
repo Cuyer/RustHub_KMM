@@ -439,6 +439,14 @@ class RaidFormViewModel(
             }
             return
         }
+        if (!alarmScheduler.canScheduleExactAlarms()) {
+            coroutineScope.launch {
+                requestExactAlarmPermissionIfNeeded(
+                    SharedRes.strings.exact_alarm_permission_required
+                )
+            }
+            return
+        }
         val raid = Raid(
             id = id,
             name = current.name,
@@ -476,20 +484,9 @@ class RaidFormViewModel(
                         is Result.Success -> {
                             alarmScheduler.cancel(raid)
                             if (raid.raidStartReminderEnabled) {
-                                if (alarmScheduler.canScheduleExactAlarms()) {
-                                    alarmScheduler.schedule(raid)
-                                } else {
-                                    snackbarController.sendEvent(
-                                        SnackbarEvent(
-                                            message = stringProvider.get(
-                                                SharedRes.strings.exact_alarm_permission_required
-                                            ),
-                                            duration = Duration.SHORT
-                                        )
-                                    )
-                                }
+                                alarmScheduler.schedule(raid)
                             }
-                            if (raid.hasPresenceMonitoringEnabled()) {
+                            if (raid.hasTrackedPlayers()) {
                                 steamPresenceScheduler.ensureMonitoringScheduled()
                             } else {
                                 steamPresenceScheduler.startNow()
@@ -508,7 +505,5 @@ class RaidFormViewModel(
         }
     }
 
-    private fun Raid.hasPresenceMonitoringEnabled(): Boolean =
-        steamIds.isNotEmpty() &&
-            (presenceOfflineToOnlineEnabled || presenceOnlineToOfflineEnabled)
+    private fun Raid.hasTrackedPlayers(): Boolean = steamIds.isNotEmpty()
 }

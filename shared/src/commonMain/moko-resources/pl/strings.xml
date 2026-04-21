@@ -561,13 +561,13 @@
     <string name="hours_short">h</string>
     <string name="minutes_short">m</string>
     <string name="raid_notification_scheduled">Przypomnimy Ci o rajdzie o %1$s. Alerty prezencji możesz włączyć osobno poniżej.</string>
-    <string name="exact_alarm_permission_required">Włącz dokładne alarmy, aby aktywować przypomnienie o starcie rajdu.</string>
+    <string name="exact_alarm_permission_required">Włącz dokładne alarmy, aby zapisać rajd i sprawdzać aktywność przy wygaszonym ekranie.</string>
     <string name="raids_free_limit_reached">Plan darmowy pozwala na 1 rajd. Przejdź na Pro, aby planować więcej.</string>
     <string name="raid_notifications_label">Powiadomienia o rajdzie</string>
-    <string name="raid_notifications_support">Wybierz przypomnienie startu i alerty prezencji. O zgodę na powiadomienia i dokładne alarmy poprosimy od razu po włączeniu danej opcji.</string>
+    <string name="raid_notifications_support">Aktywność jest sprawdzana po zapisaniu rajdu. Możesz też włączyć push o starcie i alertach prezencji.</string>
     <string name="raid_notifications_pro_only">Przypomnienia rajdów i alerty prezencji są dostępne w Pro. Przejdź na Pro, aby je włączyć.</string>
     <string name="raid_notifications_explainer_title">Alarm rajdu</string>
-    <string name="raid_notifications_explainer_message">Po włączeniu opcji poprosimy o zgodę na powiadomienia i dokładne alarmy, aby przypomnienia i alerty prezencji działały na czas. Możesz to wyłączyć w każdej chwili.</string>
+    <string name="raid_notifications_explainer_message">Zapis rajdu wymaga dokładnych alarmów, aby sprawdzanie aktywności działało na czas przy wygaszonym ekranie. Po włączeniu opcji push poprosimy też o zgodę na powiadomienia.</string>
     <string name="raids_pro_banner">Plan darmowy: 1 rajd. Dotknij, aby odblokować nielimitowane rajdy w Pro.</string>
     <string name="raids_pro_feature">Planer rajdów</string>
     <string name="raids_free_short">1</string>
@@ -577,12 +577,12 @@
     <string name="raid_notification_title">Przypomnienie o rajdzie</string>
     <string name="raid_notification_body">Rajd %1$s właśnie się zaczyna</string>
     <string name="raid_start_reminder_label">Przypomnienie o starcie rajdu</string>
-    <string name="raid_start_reminder_support">Wyślij push, gdy rajd się rozpocznie. Wymaga zgody na powiadomienia i dokładne alarmy.</string>
+    <string name="raid_start_reminder_support">Wyślij push, gdy rajd się rozpocznie. Dokładne alarmy są wymagane do zapisu rajdu; ten switch wymaga też zgody na powiadomienia.</string>
     <!-- Human-friendly Polish translations: use 'Cel' instead of 'Target' -->
     <string name="raid_presence_online_label">Cel pojawił się online</string>
-    <string name="raid_presence_online_support">Wyślij powiadomienie, gdy któryś ze śledzonych graczy pojawi się online przed startem rajdu. Wymaga powiadomień i dokładnych alarmów.</string>
+    <string name="raid_presence_online_support">Wyślij powiadomienie, gdy któryś ze śledzonych graczy pojawi się online przed startem rajdu. Śledzenie działa po zapisie rajdu; ten switch wymaga też zgody na powiadomienia.</string>
     <string name="raid_presence_offline_label">Cel zszedł offline</string>
-    <string name="raid_presence_offline_support">Wyślij powiadomienie, gdy któryś ze śledzonych graczy przejdzie z online na offline przed startem rajdu. Wymaga powiadomień i dokładnych alarmów.</string>
+    <string name="raid_presence_offline_support">Wyślij powiadomienie, gdy któryś ze śledzonych graczy przejdzie z online na offline przed startem rajdu. Śledzenie działa po zapisie rajdu; ten switch wymaga też zgody na powiadomienia.</string>
     <string name="raid_notification_permission_required">Aby włączyć alerty rajdu, potrzebna jest zgoda na powiadomienia.</string>
     <string name="raid_presence_exact_alarm_permission_required">Włącz dokładne alarmy, aby monitorować prezencję rajdu przy wygaszonym ekranie.</string>
     <string name="raid_presence_notification_channel_name">Alerty prezencji rajdu</string>
@@ -592,8 +592,8 @@
     <string name="raid_presence_monitoring_title">Monitoring prezencji rajdu aktywny</string>
     <string name="raid_presence_monitoring_body">RustHub sprawdza śledzonych graczy dla nadchodzących rajdów.</string>
     <string name="raid_presence_monitoring_body_with_times">Ostatnie sprawdzenie: %1$s. Następne około: %2$s.</string>
-    <string name="raid_presence_monitoring_stop">Zatrzymaj monitoring</string>
-    <string name="raid_presence_monitoring_hint">Alerty prezencji sprawdzają status przy wygaszonym ekranie dzięki dokładnym alarmom i cichej notyfikacji monitoringu.</string>
+    <string name="raid_presence_monitoring_stop">Ukryj status</string>
+    <string name="raid_presence_monitoring_hint">Aktywność rajdu jest sprawdzana co 15 minut po zapisaniu rajdu z graczami. Dokładne alarmy i cicha notyfikacja monitoringu pomagają utrzymać działanie przy wygaszonym ekranie.</string>
     <string name="raid_presence_online_notification_title">Cel jest online</string>
     <string name="raid_presence_online_notification_body_single">%1$s jest teraz online dla rajdu %2$s</string>
     <string name="raid_presence_online_notification_body_multiple">%1$d graczy jest teraz online dla rajdu %2$s</string>
