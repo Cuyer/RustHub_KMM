@@ -16,6 +16,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -28,8 +29,10 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -65,6 +68,7 @@ import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -74,6 +78,7 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 @Composable
 fun NavigationRoot(navigationState: NavigationState) {
     val snackbarHostState = remember { SnackbarHostState() }
+    var snackbarType by remember { mutableStateOf(SnackbarType.Default) }
     val keyboardController by rememberUpdatedState(LocalSoftwareKeyboardController.current)
     val updatedNavigationState by rememberUpdatedState(navigationState)
     val navigator = Navigator(updatedNavigationState)
@@ -81,6 +86,7 @@ fun NavigationRoot(navigationState: NavigationState) {
     LaunchedEffect(snackbarHostState) {
         SnackbarController.events.collectLatest { event ->
             keyboardController?.hide()
+            snackbarType = event.type
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
                 message = event.message,
@@ -113,6 +119,7 @@ fun NavigationRoot(navigationState: NavigationState) {
             content = {
                 AppScaffold(
                     snackbarHostState = snackbarHostState,
+                    snackbarType = snackbarType,
                     navigationState = navigationState,
                     navigator = navigator,
                     hasBottomNav = true,
@@ -122,6 +129,7 @@ fun NavigationRoot(navigationState: NavigationState) {
     } else {
         AppScaffold(
             snackbarHostState = snackbarHostState,
+            snackbarType = snackbarType,
             navigationState = navigationState,
             navigator = navigator,
             hasBottomNav = false,
@@ -133,6 +141,7 @@ fun NavigationRoot(navigationState: NavigationState) {
 @Composable
 private fun AppScaffold(
     snackbarHostState: SnackbarHostState,
+    snackbarType: SnackbarType,
     navigationState: NavigationState,
     navigator: Navigator,
     modifier: Modifier = Modifier,
@@ -155,7 +164,15 @@ private fun AppScaffold(
             }
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = snackbarModifier
+                modifier = snackbarModifier,
+                snackbar = { snackbarData ->
+                    Snackbar(
+                        actionOnNewLine = snackbarType == SnackbarType.LongText,
+                        snackbarData = snackbarData,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             )
         },
         content = { contentPadding ->

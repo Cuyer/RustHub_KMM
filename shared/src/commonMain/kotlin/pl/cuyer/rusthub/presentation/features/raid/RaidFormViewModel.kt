@@ -54,11 +54,11 @@ import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
-import kotlinx.coroutines.ensureActive
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -287,6 +287,7 @@ class RaidFormViewModel(
                     action = alarmScheduler::requestExactAlarmPermission,
                 ),
                 duration = Duration.INDEFINITE,
+                type = SnackbarType.LongText,
             )
         )
         return false
@@ -345,6 +346,7 @@ class RaidFormViewModel(
                     action = permissionsController::openAppSettings,
                 ),
                 duration = Duration.LONG,
+                type = SnackbarType.LongText,
             )
         )
     }

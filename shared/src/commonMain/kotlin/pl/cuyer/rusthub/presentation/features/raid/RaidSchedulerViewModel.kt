@@ -1,10 +1,5 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
-import dev.icerock.moko.permissions.DeniedAlwaysException
-import dev.icerock.moko.permissions.Permission
-import dev.icerock.moko.permissions.PermissionsController
-import dev.icerock.moko.permissions.RequestCanceledException
-import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
@@ -15,7 +10,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
@@ -46,6 +40,7 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
@@ -81,12 +76,10 @@ class RaidSchedulerViewModel(
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
     private val steamPresenceScheduler: SteamPresenceScheduler,
-    private val permissionsController: PermissionsController,
 ) : BaseViewModel() {
 
     private var recentlyDeleted: List<Raid> = emptyList()
     private var exactAlarmPermissionMessageShown = false
-    private var notificationPermissionMessageShown = false
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -307,11 +300,11 @@ class RaidSchedulerViewModel(
                                     recentlyDeleted = emptyList()
                                     loadRaids()
                                 }.onFailure { e ->
-                                    val cause = (e as? CancellationException)?.cause ?: e
+                                    if (e is CancellationException) throw e
                                     coroutineScope.launch {
                                         snackbarController.sendEvent(
                                             SnackbarEvent(
-                                                message = cause.toUserMessage(stringProvider)
+                                                message = e.toUserMessage(stringProvider)
                                                     ?: stringProvider.get(SharedRes.strings.error_unknown),
                                                 duration = Duration.SHORT,
                                             )
@@ -324,11 +317,11 @@ class RaidSchedulerViewModel(
                     )
                 )
             }.onFailure { e ->
-                val cause = (e as? CancellationException)?.cause ?: e
+                if (e is CancellationException) throw e
                 coroutineScope.launch {
                     snackbarController.sendEvent(
                         SnackbarEvent(
-                            message = cause.toUserMessage(stringProvider)
+                            message = e.toUserMessage(stringProvider)
                                 ?: stringProvider.get(SharedRes.strings.error_unknown),
                             duration = Duration.SHORT,
                         )
@@ -466,41 +459,9 @@ class RaidSchedulerViewModel(
                         action = alarmScheduler::requestExactAlarmPermission,
                     ),
                     duration = Duration.LONG,
+                    type = SnackbarType.LongText,
                 )
             )
-        }
-
-        val notificationGranted = runCatching {
-            permissionsController.isPermissionGranted(Permission.REMOTE_NOTIFICATION)
-        }.getOrDefault(false)
-        if (!notificationGranted && !notificationPermissionMessageShown) {
-            notificationPermissionMessageShown = true
-            snackbarController.sendEvent(
-                SnackbarEvent(
-                    message = stringProvider.get(
-                        SharedRes.strings.raid_monitoring_notification_permission_required
-                    ),
-                    action = SnackbarAction(
-                        name = stringProvider.get(SharedRes.strings.settings),
-                        action = ::requestMonitoringNotificationPermission,
-                    ),
-                    duration = Duration.LONG,
-                )
-            )
-        }
-    }
-
-    private fun requestMonitoringNotificationPermission() {
-        coroutineScope.launch {
-            runCatching {
-                permissionsController.providePermission(Permission.REMOTE_NOTIFICATION)
-            }.onFailure { e ->
-                when (e) {
-                    is DeniedAlwaysException -> permissionsController.openAppSettings()
-                    is RequestCanceledException -> Unit
-                    else -> Unit
-                }
-            }
         }
     }
 
