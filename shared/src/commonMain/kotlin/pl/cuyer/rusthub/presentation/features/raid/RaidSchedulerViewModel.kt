@@ -167,11 +167,28 @@ class RaidSchedulerViewModel(
     private fun refreshSubscription() {
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
+            val user = getUserUseCase().first()
+            if (user == null) {
+                _state.update { it.copy(isPro = true, subscriptionKnown = false) }
+                return@launch
+            }
             getActiveSubscriptionUseCase()
-                .catchAndLog { }
+                .catchAndLog {
+                    _state.update { it.copy(isPro = true, subscriptionKnown = false) }
+                }
                 .collectLatest { result ->
-                    if (result is Result.Success) {
-                        _state.update { it.copy(isPro = result.data.grantsAdFreeAccess()) }
+                    when (result) {
+                        is Result.Success -> {
+                            _state.update {
+                                it.copy(
+                                    isPro = result.data.grantsAdFreeAccess(),
+                                    subscriptionKnown = true,
+                                )
+                            }
+                        }
+                        is Result.Error -> {
+                            _state.update { it.copy(isPro = true, subscriptionKnown = false) }
+                        }
                     }
                 }
         }

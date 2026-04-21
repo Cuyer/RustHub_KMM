@@ -27,5 +27,6 @@ data class RaidFormState(
     val raidStartReminderEnabled: Boolean = false,
     val presenceOfflineToOnlineEnabled: Boolean = false,
     val presenceOnlineToOfflineEnabled: Boolean = false,
-    val isPro: Boolean = false,
+    val isPro: Boolean = true,
+    val subscriptionKnown: Boolean = false,
 )

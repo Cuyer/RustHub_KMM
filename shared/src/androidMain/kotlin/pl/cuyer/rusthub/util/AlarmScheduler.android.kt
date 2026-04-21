@@ -4,14 +4,13 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM
+import androidx.core.net.toUri
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import pl.cuyer.rusthub.domain.model.Raid
 import kotlin.time.ExperimentalTime
-import androidx.core.net.toUri
 
 @OptIn(ExperimentalTime::class)
 actual class AlarmScheduler(private val context: Context) {
@@ -30,10 +29,14 @@ actual class AlarmScheduler(private val context: Context) {
 
     actual fun requestExactAlarmPermission() {
         if (Build.VERSION.SDK_INT >= 31) {
-            context.startActivity(
-                Intent(ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+            val packageIntent = Intent(ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                .setData("package:${context.packageName}".toUri())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val fallbackIntent = Intent(ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+            runCatching { context.startActivity(packageIntent) }
+                .recoverCatching { context.startActivity(fallbackIntent) }
         }
     }
 

@@ -271,7 +271,7 @@ fun RaidFormScreen(
                     text = stringResource(SharedRes.strings.raid_form_info),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                if (!state.value.isPro) {
+                if (state.value.subscriptionKnown && !state.value.isPro) {
                     FreeTierBanner(onClick = { onAction(RaidFormAction.OnUpgradeClick) })
                 }
                 AppTextField(

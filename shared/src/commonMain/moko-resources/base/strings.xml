@@ -585,6 +585,7 @@
     <string name="raid_presence_offline_label">Target went offline</string>
     <string name="raid_presence_offline_support">Send a push when at least one tracked player changes from online to offline before the raid starts. Activity tracking runs after saving; this switch also requires notification access.</string>
     <string name="raid_notification_permission_required">Notification permission is required to enable raid alerts.</string>
+    <string name="raid_monitoring_notification_permission_required">Allow notifications to show the raid activity monitoring status in the notification drawer.</string>
     <string name="raid_presence_exact_alarm_permission_required">Enable exact alarms to monitor raid presence while the screen is off.</string>
     <string name="raid_presence_notification_channel_name">Raid presence alerts</string>
     <string name="raid_presence_notification_channel_description">Notifications about tracked raid players going online or offline.</string>

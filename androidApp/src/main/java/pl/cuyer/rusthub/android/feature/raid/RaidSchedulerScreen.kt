@@ -202,7 +202,7 @@ fun RaidSchedulerScreen(
                             .background(MaterialTheme.colorScheme.secondary)
                     )
                 }
-                AnimatedVisibility(visible = !state.value.isPro) {
+                AnimatedVisibility(visible = state.value.subscriptionKnown && !state.value.isPro) {
                     Surface(
                         onClick = { onAction(RaidSchedulerAction.OnUpgradeClick) },
                         color = MaterialTheme.colorScheme.secondaryContainer,

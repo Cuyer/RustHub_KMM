@@ -49,6 +49,7 @@ import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.DeniedException
 import dev.icerock.moko.permissions.DeniedAlwaysException
+import dev.icerock.moko.permissions.RequestCanceledException
 import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.persistentListOf
@@ -121,21 +122,37 @@ class RaidFormViewModel(
     private fun refreshSubscription() {
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
-            getActiveSubscriptionUseCase().collectLatest { result ->
-                if (result is Result.Success) {
-                    val isPro = result.data.grantsAdFreeAccess()
-                    _state.update { state ->
-                        state.copy(
-                            isPro = isPro,
-                            raidStartReminderEnabled = state.raidStartReminderEnabled && isPro,
-                            presenceOfflineToOnlineEnabled =
-                                state.presenceOfflineToOnlineEnabled && isPro,
-                            presenceOnlineToOfflineEnabled =
-                                state.presenceOnlineToOfflineEnabled && isPro,
-                        )
+            val user = getUserUseCase().first()
+            if (user == null) {
+                _state.update { it.copy(isPro = true, subscriptionKnown = false) }
+                return@launch
+            }
+            getActiveSubscriptionUseCase()
+                .catch {
+                    _state.update { it.copy(isPro = true, subscriptionKnown = false) }
+                }
+                .collectLatest { result ->
+                    when (result) {
+                        is Result.Success -> {
+                            val isPro = result.data.grantsAdFreeAccess()
+                            _state.update { state ->
+                                state.copy(
+                                    isPro = isPro,
+                                    subscriptionKnown = true,
+                                    raidStartReminderEnabled =
+                                        state.raidStartReminderEnabled && isPro,
+                                    presenceOfflineToOnlineEnabled =
+                                        state.presenceOfflineToOnlineEnabled && isPro,
+                                    presenceOnlineToOfflineEnabled =
+                                        state.presenceOnlineToOfflineEnabled && isPro,
+                                )
+                            }
+                        }
+                        is Result.Error -> {
+                            _state.update { it.copy(isPro = true, subscriptionKnown = false) }
+                        }
                     }
                 }
-            }
         }
     }
 
@@ -263,11 +280,14 @@ class RaidFormViewModel(
 
     private suspend fun requestExactAlarmPermissionIfNeeded(messageRes: StringResource): Boolean {
         if (alarmScheduler.canScheduleExactAlarms()) return true
-        alarmScheduler.requestExactAlarmPermission()
         snackbarController.sendEvent(
             SnackbarEvent(
                 message = stringProvider.get(messageRes),
-                duration = Duration.SHORT
+                action = SnackbarAction(
+                    name = stringProvider.get(SharedRes.strings.settings),
+                    action = alarmScheduler::requestExactAlarmPermission,
+                ),
+                duration = Duration.INDEFINITE,
             )
         )
         return false
@@ -289,8 +309,45 @@ class RaidFormViewModel(
                         duration = Duration.SHORT,
                     )
                 )
+            } catch (_: RequestCanceledException) {
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(
+                            SharedRes.strings.raid_notification_permission_required
+                        ),
+                        duration = Duration.SHORT,
+                    )
+                )
             }
         }
+    }
+
+    private suspend fun shouldShowMonitoringNotificationSettings(): Boolean {
+        return try {
+            permissionsController.providePermission(Permission.REMOTE_NOTIFICATION)
+            false
+        } catch (_: DeniedAlwaysException) {
+            true
+        } catch (_: DeniedException) {
+            true
+        } catch (_: RequestCanceledException) {
+            true
+        }
+    }
+
+    private suspend fun showMonitoringNotificationSettingsSnackbar() {
+        snackbarController.sendEvent(
+            SnackbarEvent(
+                message = stringProvider.get(
+                    SharedRes.strings.raid_monitoring_notification_permission_required
+                ),
+                action = SnackbarAction(
+                    name = stringProvider.get(SharedRes.strings.settings),
+                    action = permissionsController::openAppSettings,
+                ),
+                duration = Duration.LONG,
+            )
+        )
     }
 
     private fun showProOnlyMessage() {
@@ -486,12 +543,18 @@ class RaidFormViewModel(
                             if (raid.raidStartReminderEnabled) {
                                 alarmScheduler.schedule(raid)
                             }
+                            val showNotificationSettings =
+                                raid.hasTrackedPlayers() &&
+                                    shouldShowMonitoringNotificationSettings()
                             if (raid.hasTrackedPlayers()) {
                                 steamPresenceScheduler.ensureMonitoringScheduled()
                             } else {
                                 steamPresenceScheduler.startNow()
                             }
                             _uiEvent.send(UiEvent.NavigateUp)
+                            if (showNotificationSettings) {
+                                showMonitoringNotificationSettingsSnackbar()
+                            }
                         }
                         is Result.Error -> snackbarController.sendEvent(
                             SnackbarEvent(
