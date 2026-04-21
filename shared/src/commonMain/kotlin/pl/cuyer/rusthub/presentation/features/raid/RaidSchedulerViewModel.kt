@@ -53,6 +53,7 @@ import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
 
@@ -69,6 +70,7 @@ class RaidSchedulerViewModel(
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
+    private val steamPresenceScheduler: SteamPresenceScheduler,
 ) : BaseViewModel() {
 
     private var recentlyDeleted: List<Raid> = emptyList()
@@ -250,6 +252,7 @@ class RaidSchedulerViewModel(
                         }
                     }
                 }.awaitAll()
+                steamPresenceScheduler.startNow()
                 _state.update { it.copy(selectedIds = persistentSetOf(), raids = it.raids.filterNot { raid -> raid.id in ids }.toImmutableList()) }
                 snackbarController.sendEvent(
                     SnackbarEvent(
@@ -265,6 +268,9 @@ class RaidSchedulerViewModel(
                                             alarmScheduler.cancel(raid)
                                             if (raid.raidStartReminderEnabled && _state.value.isPro) {
                                                 alarmScheduler.schedule(raid)
+                                            }
+                                            if (raid.hasPresenceMonitoringEnabled()) {
+                                                steamPresenceScheduler.ensureMonitoringScheduled()
                                             }
                                         }
                                     }.awaitAll()
@@ -406,4 +412,8 @@ class RaidSchedulerViewModel(
             }
             .launchIn(coroutineScope)
     }
+
+    private fun Raid.hasPresenceMonitoringEnabled(): Boolean =
+        steamIds.isNotEmpty() &&
+            (presenceOfflineToOnlineEnabled || presenceOnlineToOfflineEnabled)
 }

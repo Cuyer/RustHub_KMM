@@ -47,7 +47,7 @@ class RaidDetailViewModel(
     private val deleteRaidUseCase: DeleteRaidUseCase,
     private val observeRaidsUseCase: ObserveRaidsUseCase,
     private val alarmScheduler: AlarmScheduler,
-    steamPresenceScheduler: SteamPresenceScheduler,
+    private val steamPresenceScheduler: SteamPresenceScheduler,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
 ) : BaseViewModel() {
@@ -223,6 +223,7 @@ class RaidDetailViewModel(
                     ensureActive()
                     if (result is Result.Error) throw result.exception
                 }
+                steamPresenceScheduler.startNow()
                 _uiEvent.send(UiEvent.NavigateUp)
             }.onFailure { e ->
                 val cause = (e as? CancellationException)?.cause ?: e
@@ -303,5 +304,4 @@ private data class RaidDetailValues(
     val presenceFromEpochSeconds: Long,
     val presenceToEpochSeconds: Long,
 )
-
 

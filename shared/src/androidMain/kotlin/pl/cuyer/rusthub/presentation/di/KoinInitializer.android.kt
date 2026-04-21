@@ -279,6 +279,7 @@ actual fun platformModule(passphrase: String): Module {
                 getActiveSubscriptionUseCase = get(),
                 getUserUseCase = get(),
                 refreshUserUseCase = get(),
+                steamPresenceScheduler = get(),
             )
         }
         viewModel { (raid: Raid?) ->

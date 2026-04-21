@@ -50,6 +50,7 @@ import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.DeniedException
 import dev.icerock.moko.permissions.DeniedAlwaysException
 import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
+import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
@@ -214,16 +215,10 @@ class RaidFormViewModel(
             return
         }
         requestNotificationPermission {
-            if (!alarmScheduler.canScheduleExactAlarms()) {
-                alarmScheduler.requestExactAlarmPermission()
-                snackbarController.sendEvent(
-                    SnackbarEvent(
-                        message = stringProvider.get(SharedRes.strings.exact_alarm_permission_required),
-                        duration = Duration.SHORT
-                    )
+            if (!requestExactAlarmPermissionIfNeeded(
+                    SharedRes.strings.exact_alarm_permission_required
                 )
-                return@requestNotificationPermission
-            }
+            ) return@requestNotificationPermission
             _state.update { it.copy(raidStartReminderEnabled = true) }
         }
     }
@@ -239,6 +234,10 @@ class RaidFormViewModel(
             return
         }
         requestNotificationPermission {
+            if (!requestExactAlarmPermissionIfNeeded(
+                    SharedRes.strings.raid_presence_exact_alarm_permission_required
+                )
+            ) return@requestNotificationPermission
             _state.update { it.copy(presenceOfflineToOnlineEnabled = true) }
         }
     }
@@ -254,8 +253,24 @@ class RaidFormViewModel(
             return
         }
         requestNotificationPermission {
+            if (!requestExactAlarmPermissionIfNeeded(
+                    SharedRes.strings.raid_presence_exact_alarm_permission_required
+                )
+            ) return@requestNotificationPermission
             _state.update { it.copy(presenceOnlineToOfflineEnabled = true) }
         }
+    }
+
+    private suspend fun requestExactAlarmPermissionIfNeeded(messageRes: StringResource): Boolean {
+        if (alarmScheduler.canScheduleExactAlarms()) return true
+        alarmScheduler.requestExactAlarmPermission()
+        snackbarController.sendEvent(
+            SnackbarEvent(
+                message = stringProvider.get(messageRes),
+                duration = Duration.SHORT
+            )
+        )
+        return false
     }
 
     private fun requestNotificationPermission(onGranted: suspend () -> Unit) {
@@ -474,8 +489,9 @@ class RaidFormViewModel(
                                     )
                                 }
                             }
-                            if (raid.steamIds.isNotEmpty()) {
-                                steamPresenceScheduler.schedule()
+                            if (raid.hasPresenceMonitoringEnabled()) {
+                                steamPresenceScheduler.ensureMonitoringScheduled()
+                            } else {
                                 steamPresenceScheduler.startNow()
                             }
                             _uiEvent.send(UiEvent.NavigateUp)
@@ -491,4 +507,8 @@ class RaidFormViewModel(
                 }
         }
     }
+
+    private fun Raid.hasPresenceMonitoringEnabled(): Boolean =
+        steamIds.isNotEmpty() &&
+            (presenceOfflineToOnlineEnabled || presenceOnlineToOfflineEnabled)
 }

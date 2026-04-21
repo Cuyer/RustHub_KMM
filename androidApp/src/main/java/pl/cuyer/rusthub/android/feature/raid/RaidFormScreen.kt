@@ -597,6 +597,12 @@ private fun NotificationsSection(
             onUpgradeClick = onUpgradeClick,
             onToggle = onTogglePresenceOnlineToOffline,
         )
+        Text(
+            text = stringResource(SharedRes.strings.raid_presence_monitoring_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = spacing.xsmall),
+        )
     }
 }
 
