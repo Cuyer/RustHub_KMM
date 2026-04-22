@@ -14,6 +14,7 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.repository.search.ItemSearchQueryDataSource
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -29,6 +30,7 @@ class ItemSearchQueryDataSourceImpl(
                 list.map { it.toDomain() }
             }
             .catch { e ->
+                e.rethrowIfCancellation()
                 CrashReporter.recordException(e)
                 throw e
             }

@@ -8,9 +8,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -19,7 +17,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ensureActive
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
@@ -33,6 +30,7 @@ import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.presentation.navigation.NavKey
+import pl.cuyer.rusthub.presentation.navigation.AppDestination
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -69,7 +67,7 @@ class SubscriptionViewModel(
     private val monetizationAnalytics: MonetizationAnalytics,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val initialPlan: SubscriptionPlan? = null,
-    private val source: NavKey? = null,
+    private val source: AppDestination? = null,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -104,14 +102,12 @@ class SubscriptionViewModel(
 
     private fun loadProducts() {
         productsJob?.cancel()
+        _state.update { it.copy(isLoading = true, hasProductsError = false) }
         productsJob = billingRepository.queryProducts(
             SubscriptionPlan.entries.mapNotNull { plan ->
                 plan.basePlanId ?: plan.name.let { null }
             } + SubscriptionPlan.LIFETIME.productId
         )
-            .onStart {
-                _state.update { it.copy(isLoading = true, hasProductsError = false) }
-            }
             .onEach { list ->
                 val map = list.associateBy { it.id }
                 _state.update { item ->
@@ -211,14 +207,12 @@ class SubscriptionViewModel(
             billingRepository.clearPurchaseCache()
             val plan = SubscriptionPlan.entries.firstOrNull { it.basePlanId == productId || it.productId == productId }
             val id = plan?.takeIf { it.basePlanId == null }?.productId
+            _state.update { it.copy(isProcessing = true) }
             confirmPurchaseUseCase(token, id)
-                .onStart { _state.update { it.copy(isProcessing = true) } }
-                .onCompletion { _state.update { it.copy(isProcessing = false) } }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             adsEntitlementCoordinator.markResolved(isSubscribed = true)
@@ -228,27 +222,20 @@ class SubscriptionViewModel(
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
                     }
                 }
+            _state.update { it.copy(isProcessing = false) }
         }
     }
 
     private fun refreshSubscription(showLoading: Boolean = true) {
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
+            if (showLoading) {
+                _state.update { it.copy(isLoading = true, hasError = false) }
+            } else {
+                _state.update { it.copy(hasError = false) }
+            }
             getActiveSubscriptionUseCase()
-                .onStart {
-                    if (showLoading) {
-                        _state.update { it.copy(isLoading = true, hasError = false) }
-                    } else {
-                        _state.update { it.copy(hasError = false) }
-                    }
-                }
-                .onCompletion {
-                    if (showLoading) {
-                        _state.update { it.copy(isLoading = false) }
-                    }
-                }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             adsEntitlementCoordinator.markResolved(
@@ -267,6 +254,9 @@ class SubscriptionViewModel(
                         }
                     }
                 }
+            if (showLoading) {
+                _state.update { it.copy(isLoading = false) }
+            }
         }
     }
 

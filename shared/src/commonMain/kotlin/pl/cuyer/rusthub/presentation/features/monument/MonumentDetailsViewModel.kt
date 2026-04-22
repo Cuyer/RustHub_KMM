@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.common.BaseViewModel
@@ -24,21 +23,23 @@ class MonumentDetailsViewModel(
 ) : BaseViewModel() {
 
     private val _state = MutableStateFlow(MonumentDetailsState())
-    val state = _state
-        .onStart { slug?.let { observeMonument(it) } }
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = _state.value,
-        )
+    val state = _state.stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = _state.value,
+    )
 
     private var monumentJob: Job? = null
+
+    init {
+        slug?.let { observeMonument(it) }
+    }
 
     private fun observeMonument(slug: String) {
         monumentJob?.cancel()
 
+        updateLoading(true)
         monumentJob = getMonumentDetailsUseCase(slug, getCurrentAppLanguage())
-            .onStart { updateLoading(true) }
             .catch { e ->
                 if (e is CancellationException) throw e
                 updateLoading(false)

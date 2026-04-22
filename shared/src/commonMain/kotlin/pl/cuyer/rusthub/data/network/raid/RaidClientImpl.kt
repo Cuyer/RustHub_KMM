@@ -7,6 +7,7 @@ import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import kotlinx.serialization.json.Json
@@ -32,7 +33,7 @@ class RaidClientImpl(
                 is Result.Success -> {
                     val raids = result.data.map { it.toDomain() }
                     raidDataSource.upsertRaids(raids)
-                    Result.Success(raids)
+                    Result.Success(raidDataSource.observeRaids().first())
                 }
                 is Result.Error -> result
             }

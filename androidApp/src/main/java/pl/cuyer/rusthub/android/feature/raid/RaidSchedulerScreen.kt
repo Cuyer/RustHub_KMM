@@ -83,12 +83,15 @@ import androidx.lifecycle.Lifecycle
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
@@ -117,7 +120,7 @@ fun RaidSchedulerScreen(
     }
     OnLifecycleEvent { event ->
         if (event == Lifecycle.Event.ON_RESUME) {
-            onAction(RaidSchedulerAction.OnRefresh)
+            onAction(RaidSchedulerAction.OnResume)
         }
     }
 
@@ -126,6 +129,8 @@ fun RaidSchedulerScreen(
     val selectedIds = state.value.selectedIds
     val selectionMode = selectedIds.isNotEmpty()
     val pullToRefreshState = rememberPullToRefreshState()
+    val permissionsController = koinInject<PermissionsController>()
+    BindEffect(permissionsController)
 
     Scaffold(
         floatingActionButton = {
@@ -202,7 +207,7 @@ fun RaidSchedulerScreen(
                             .background(MaterialTheme.colorScheme.secondary)
                     )
                 }
-                AnimatedVisibility(visible = !state.value.isPro) {
+                AnimatedVisibility(visible = state.value.subscriptionKnown && !state.value.isPro) {
                     Surface(
                         onClick = { onAction(RaidSchedulerAction.OnUpgradeClick) },
                         color = MaterialTheme.colorScheme.secondaryContainer,

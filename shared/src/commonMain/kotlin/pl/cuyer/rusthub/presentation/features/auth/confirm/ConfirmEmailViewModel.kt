@@ -3,15 +3,12 @@ package pl.cuyer.rusthub.presentation.features.auth.confirm
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -23,7 +20,7 @@ import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ResendConfirmationUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
-import pl.cuyer.rusthub.presentation.navigation.NavKey
+import pl.cuyer.rusthub.presentation.navigation.AppDestination
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -39,23 +36,24 @@ class ConfirmEmailViewModel(
     private val snackbarController: SnackbarController,
     private val setEmailConfirmedUseCase: SetEmailConfirmedUseCase,
     private val stringProvider: StringProvider,
-    private val source: NavKey? = null,
+    private val source: AppDestination? = null,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
     private val _state = MutableStateFlow(ConfirmEmailState())
-    val state = _state
-        .onStart { observeUser() }
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = _state.value
-        )
+    val state = _state.stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = _state.value
+    )
 
     private var confirmJob: Job? = null
     private var resendJob: Job? = null
 
+    init {
+        observeUser()
+    }
 
     fun onAction(action: ConfirmEmailAction) {
         when (action) {
@@ -77,14 +75,12 @@ class ConfirmEmailViewModel(
     private fun confirm() {
         confirmJob?.cancel()
         confirmJob = coroutineScope.launch {
+            updateConfirmLoading(true)
             checkEmailConfirmedUseCase()
-                .onStart { updateConfirmLoading(true) }
-                .onCompletion { updateConfirmLoading(false) }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             if (result.data.emailConfirmed) {
@@ -105,18 +101,17 @@ class ConfirmEmailViewModel(
                         )
                     }
                 }
+            updateConfirmLoading(false)
         }
     }
 
     private fun resend() {
         resendJob?.cancel()
         resendJob = coroutineScope.launch {
+            updateResendLoading(true)
             resendConfirmationUseCase()
-                .onStart { updateResendLoading(true) }
-                .onCompletion { updateResendLoading(false) }
                 .catchAndLog { e -> showErrorSnackbar(e.toUserMessage(stringProvider)) }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> snackbarController.sendEvent(
                             SnackbarEvent(
@@ -126,6 +121,7 @@ class ConfirmEmailViewModel(
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
                     }
                 }
+            updateResendLoading(false)
         }
     }
 

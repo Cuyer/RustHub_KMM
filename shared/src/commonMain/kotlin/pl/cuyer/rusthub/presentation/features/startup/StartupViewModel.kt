@@ -96,6 +96,7 @@ class StartupViewModel(
                 purchaseSyncScheduler.schedule()
             }
             steamPresenceScheduler.schedule()
+            steamPresenceScheduler.scheduleNextPresenceAlarm()
             initializationJob.start()
         }
     }

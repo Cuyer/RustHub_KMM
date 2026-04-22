@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.FiltersOptions
 import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsDataSource
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.data.local.mapper.toDomain
@@ -42,6 +43,7 @@ class FiltersOptionsDataSourceImpl(
             .map {  it.toDomain() }
             .flowOn(Dispatchers.Default)
             .catch { e ->
+                e.rethrowIfCancellation()
                 CrashReporter.recordException(e)
                 throw e
             }

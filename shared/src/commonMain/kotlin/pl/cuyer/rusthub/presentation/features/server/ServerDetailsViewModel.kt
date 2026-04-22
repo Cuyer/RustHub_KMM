@@ -9,7 +9,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import pl.cuyer.rusthub.util.catchAndLog
@@ -19,7 +18,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -75,18 +73,11 @@ class ServerDetailsViewModel(
     val uiEvent = _uiEvent.receiveAsFlow()
 
     private val _state = MutableStateFlow(ServerDetailsState())
-    val state = _state
-        .onStart {
-            assignInitialData()
-            assignInitialServerDetailsJob()
-            observeUser()
-            observeConnectivity()
-        }
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = _state.value
-        )
+    val state = _state.stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = _state.value
+    )
 
     private var toggleJob: Job? = null
     private var subscriptionJob: Job? = null
@@ -98,6 +89,13 @@ class ServerDetailsViewModel(
 
     // Przechowuje aktualnego użytkownika
     private var currentUser: User? = null
+
+    init {
+        assignInitialData()
+        assignInitialServerDetailsJob()
+        observeUser()
+        observeConnectivity()
+    }
 
     fun onAction(action: ServerDetailsAction) {
         when (action) {
@@ -188,7 +186,6 @@ class ServerDetailsViewModel(
                     )
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is ToggleActionResult.Success, is ToggleActionResult.Queued -> {
                             serverDetailsJob = observeServerDetails(id)
@@ -249,7 +246,6 @@ class ServerDetailsViewModel(
                     )
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is ToggleActionResult.Success, is ToggleActionResult.Queued -> {
                             serverDetailsJob = observeServerDetails(id)
@@ -370,6 +366,7 @@ class ServerDetailsViewModel(
 
     private fun observeServerDetails(serverId: Long): Job {
         serverDetailsJob?.cancel()
+        changeIsLoading(true)
         return getServerDetailsUseCase(serverId)
             .map { it?.toUiModel(stringProvider) }
             .flowOn(Dispatchers.Default)
@@ -377,8 +374,8 @@ class ServerDetailsViewModel(
                 updateDetails(mappedDetails)
                 changeIsLoading(false)
             }
-            .onStart { changeIsLoading(true) }
             .catchAndLog { e ->
+                changeIsLoading(false)
                 showErrorSnackbar(
                     e.toUserMessage(stringProvider)
                         ?: stringProvider.get(SharedRes.strings.error_fetching_server_data)

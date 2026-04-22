@@ -227,10 +227,11 @@ fun RaidEntity.toRaid(): Raid {
         dateTime = LocalDateTime.parse(dateTime),
         steamIds = steamIds.split(",").filter { it.isNotBlank() }.toImmutableList(),
         description = description,
-        notificationsEnabled = notificationsEnabled == 1L,
+        raidStartReminderEnabled = raidStartReminderEnabled == 1L,
+        presenceOfflineToOnlineEnabled = presenceOfflineToOnlineEnabled == 1L,
+        presenceOnlineToOfflineEnabled = presenceOnlineToOfflineEnabled == 1L,
     )
 }
-
 
 
 

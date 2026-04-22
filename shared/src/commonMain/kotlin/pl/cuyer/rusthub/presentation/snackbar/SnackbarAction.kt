@@ -1,15 +1,16 @@
 package pl.cuyer.rusthub.presentation.snackbar
 
 import androidx.compose.runtime.Immutable
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 @Immutable
 data class SnackbarEvent(
     val message: String,
     val action: SnackbarAction? = null,
-    val duration: Duration = Duration.SHORT
+    val duration: Duration = Duration.SHORT,
+    val type: SnackbarType = SnackbarType.Default,
 )
 
 @Immutable
@@ -25,11 +26,21 @@ enum class Duration {
     INDEFINITE
 }
 
+@Immutable
+enum class SnackbarType {
+    Default,
+    LongText
+}
+
 object SnackbarController {
-    private val _events = Channel<SnackbarEvent>(UNLIMITED)
-    val events = _events.receiveAsFlow()
+    private val _events = MutableSharedFlow<SnackbarEvent>(
+        replay = 0,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    val events = _events.asSharedFlow()
 
     suspend fun sendEvent(event: SnackbarEvent) {
-        _events.send(event)
+        _events.emit(event)
     }
 }

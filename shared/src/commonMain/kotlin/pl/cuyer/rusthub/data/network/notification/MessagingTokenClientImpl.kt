@@ -6,6 +6,7 @@ import io.ktor.client.request.setBody
 import pl.cuyer.rusthub.data.network.notification.model.FcmTokenRequest
 import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.repository.notification.MessagingTokenRepository
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class MessagingTokenClientImpl(
     private val httpClient: HttpClient
@@ -15,6 +16,8 @@ class MessagingTokenClientImpl(
             httpClient.post(NetworkConstants.BASE_URL + "fcm/token") {
                 setBody(FcmTokenRequest(token))
             }
+        }.onFailure {
+            it.rethrowIfCancellation()
         }
     }
 }

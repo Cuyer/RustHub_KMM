@@ -16,6 +16,7 @@ import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
 import pl.cuyer.rusthub.domain.repository.item.local.ItemDataSource
 import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 /**
  * Use case for retrieving paginated items from the local database or remote source.
@@ -56,6 +57,8 @@ class GetPagedItemsUseCase(
             launch {
                 runCatching {
                     syncCoordinator.refresh(updatedLanguage, force = false)
+                }.onFailure {
+                    it.rethrowIfCancellation()
                 }
             }
             val pager = Pager(

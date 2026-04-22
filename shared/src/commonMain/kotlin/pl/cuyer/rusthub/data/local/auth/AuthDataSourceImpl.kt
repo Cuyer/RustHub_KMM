@@ -26,6 +26,7 @@ import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.TokenRefresher
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class AuthDataSourceImpl(
     private val db: RustHubDatabase,
@@ -92,6 +93,7 @@ class AuthDataSourceImpl(
             .map { it?.toUser() }
             .flowOn(Dispatchers.Default)
             .catch { e ->
+                e.rethrowIfCancellation()
                 CrashReporter.recordException(e)
                 throw e
             }

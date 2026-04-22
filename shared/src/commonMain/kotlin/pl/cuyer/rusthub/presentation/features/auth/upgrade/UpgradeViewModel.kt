@@ -3,13 +3,10 @@ package pl.cuyer.rusthub.presentation.features.auth.upgrade
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -118,14 +115,12 @@ class UpgradeViewModel(
                 )
                 return@launch
             }
+            updateLoading(true)
             upgradeAccountUseCase(_state.value.username, _state.value.email, _state.value.password)
-                .onStart { updateLoading(true) }
-                .onCompletion { updateLoading(false) }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             snackbarController.sendEvent(
@@ -140,6 +135,7 @@ class UpgradeViewModel(
                         )
                     }
                 }
+            updateLoading(false)
         }
     }
 
@@ -152,14 +148,12 @@ class UpgradeViewModel(
                 )
                 return@launch
             }
+            updateGoogleLoading(true)
             getGoogleClientIdUseCase()
-                .onStart { updateGoogleLoading(true) }
-                .onCompletion { updateGoogleLoading(false) }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             val token = googleAuthClient.getIdToken(result.data)
@@ -176,35 +170,30 @@ class UpgradeViewModel(
                         )
                     }
                 }
+            updateGoogleLoading(false)
         }
     }
 
-    private fun upgradeWithGoogleToken(token: String) {
-        googleJob?.cancel()
-        googleJob = coroutineScope.launch {
-            upgradeWithGoogleUseCase(token)
-                .onStart { updateGoogleLoading(true) }
-                .onCompletion { updateGoogleLoading(false) }
-                .catchAndLog { e ->
-                    showErrorSnackbar(e.toUserMessage(stringProvider))
-                }
-                .collectLatest { result ->
-                    ensureActive()
-                    when (result) {
-                        is Result.Success -> {
-                            snackbarController.sendEvent(
-                                SnackbarEvent(
-                                    stringProvider.get(SharedRes.strings.account_upgraded_successfully)
-                                )
+    private suspend fun upgradeWithGoogleToken(token: String) {
+        upgradeWithGoogleUseCase(token)
+            .catchAndLog { e ->
+                showErrorSnackbar(e.toUserMessage(stringProvider))
+            }
+            .collectLatest { result ->
+                when (result) {
+                    is Result.Success -> {
+                        snackbarController.sendEvent(
+                            SnackbarEvent(
+                                stringProvider.get(SharedRes.strings.account_upgraded_successfully)
                             )
-                            navigateUp()
-                        }
-                        is Result.Error -> showErrorSnackbar(
-                            result.exception.toUserMessage(stringProvider)
                         )
+                        navigateUp()
                     }
+                    is Result.Error -> showErrorSnackbar(
+                        result.exception.toUserMessage(stringProvider)
+                    )
                 }
-        }
+            }
     }
 
     private fun updateLoading(isLoading: Boolean) {

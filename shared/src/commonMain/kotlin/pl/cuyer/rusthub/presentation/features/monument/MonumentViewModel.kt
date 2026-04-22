@@ -18,9 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.Monument
@@ -43,6 +41,7 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
@@ -125,11 +124,6 @@ class MonumentViewModel(
             .flatMapLatest { (query, type) ->
                 getPagedMonumentsUseCase(query, type, getCurrentAppLanguage())
             }
-            .onCompletion { cause ->
-                if (cause == null) {
-                    _uiEvent.send(UiEvent.OnScrollToIndex(0))
-                }
-            }
             .cachedIn(coroutineScope)
             .catchAndLog { }
 
@@ -157,9 +151,12 @@ class MonumentViewModel(
                         SearchQuery(query = query, timestamp = Clock.System.now(), id = null)
                     )
                 }.onFailure {
+                    it.rethrowIfCancellation()
                     sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_search))
                 }.onSuccess {
+                    val shouldScroll = _state.value.query != query
                     _state.update { it.copy(query = query) }
+                    if (shouldScroll) scrollToTop()
                 }
             }
         } else {
@@ -168,11 +165,15 @@ class MonumentViewModel(
     }
 
     private fun changeType(type: MonumentType?) {
+        if (_state.value.selectedType == type) return
         _state.update { it.copy(selectedType = type) }
+        scrollToTop()
     }
 
     private fun clearSearchQuery() {
+        if (_state.value.query.isEmpty()) return
         _state.update { it.copy(query = "") }
+        scrollToTop()
     }
 
     private fun deleteSearchQueries(query: String?) {
@@ -181,6 +182,7 @@ class MonumentViewModel(
                 if (query != null) deleteSearchQueriesUseCase(query)
                 else deleteSearchQueriesUseCase()
             }.onFailure {
+                it.rethrowIfCancellation()
                 val msg = if (query != null) {
                     stringProvider.get(SharedRes.strings.error_deleting_query)
                 } else {
@@ -230,6 +232,12 @@ class MonumentViewModel(
         coroutineScope.launch {
             monumentSyncDataSource.setState(MonumentSyncState.PENDING)
             monumentsScheduler.startNow()
+        }
+    }
+
+    private fun scrollToTop() {
+        coroutineScope.launch {
+            _uiEvent.send(UiEvent.OnScrollToIndex(0))
         }
     }
 

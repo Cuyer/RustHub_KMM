@@ -13,5 +13,7 @@ data class Raid(
     val dateTime: LocalDateTime,
     val steamIds: List<String>,
     val description: String?,
-    val notificationsEnabled: Boolean = false,
+    val raidStartReminderEnabled: Boolean = false,
+    val presenceOfflineToOnlineEnabled: Boolean = false,
+    val presenceOnlineToOfflineEnabled: Boolean = false,
 )

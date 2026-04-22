@@ -120,6 +120,7 @@ import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.RecordSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.PruneSteamPresenceUseCase
+import pl.cuyer.rusthub.domain.usecase.RefreshRaidPresenceUseCase
 import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
@@ -198,6 +199,7 @@ val appModule = module {
     single { ObserveSteamPresenceUseCase(get()) }
     single { RecordSteamPresenceUseCase(get()) }
     single { PruneSteamPresenceUseCase(get()) }
+    single { RefreshRaidPresenceUseCase(get(), get(), get(), get(), get(), get()) }
     single { GetFiltersUseCase(get()) }
     single { SaveFiltersUseCase(get()) }
     single { SaveSearchQueryUseCase(get()) }

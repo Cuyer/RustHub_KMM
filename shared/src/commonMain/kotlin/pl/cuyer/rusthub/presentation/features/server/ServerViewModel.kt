@@ -13,22 +13,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.ServerFilter
@@ -160,11 +158,6 @@ class ServerViewModel(
                     }.flowOn(Dispatchers.Default)
                 } ?: flowOf(PagingData.empty())
             }
-            .onCompletion { cause ->
-                if (cause == null) {
-                    _uiEvent.send(UiEvent.OnScrollToIndex(0))
-                }
-            }
             .cachedIn(coroutineScope)
             .catchAndLog {
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_fetching_servers))
@@ -219,6 +212,7 @@ class ServerViewModel(
     private fun observeFilters() {
         filtersJob?.cancel()
 
+        updateIsLoadingFilters(true)
         filtersJob = combine(
             getFiltersOptions.invoke(),
             getFiltersUseCase.invoke()
@@ -256,12 +250,8 @@ class ServerViewModel(
         }
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
-            .onStart { updateIsLoadingFilters(true) }
             .onEach { mappedFilters ->
                 updateFilters(mappedFilters)
-                updateIsLoadingFilters(false)
-            }
-            .onCompletion {
                 updateIsLoadingFilters(false)
             }
             .catchAndLog {
@@ -323,6 +313,7 @@ class ServerViewModel(
                     force = true
                 )
             }.onFailure { throwable ->
+                throwable.rethrowIfCancellation()
                 sendSnackbarEvent(
                     throwable.toUserMessage(stringProvider)
                         ?: stringProvider.get(SharedRes.strings.error_fetching_servers)
@@ -337,6 +328,7 @@ class ServerViewModel(
                 if (query != null) deleteSearchQueriesUseCase(query)
                 else deleteSearchQueriesUseCase()
             }.onFailure {
+                it.rethrowIfCancellation()
                 CrashReporter.recordException(it)
                 val msg = if (query != null) {
                     stringProvider.get(SharedRes.strings.error_deleting_query)
@@ -360,10 +352,13 @@ class ServerViewModel(
                         )
                     )
                 }.onFailure {
+                    it.rethrowIfCancellation()
                     CrashReporter.recordException(it)
                     sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_search))
                 }.onSuccess {
+                    val shouldScroll = _state.value.query != query
                     _state.update { it.copy(query = query) }
+                    if (shouldScroll) scrollToTop()
                 }
             }
         } else {
@@ -375,6 +370,7 @@ class ServerViewModel(
         coroutineScope.launch {
             if (_state.value.query.isNotEmpty()) {
                 _state.update { it.copy(query = "") }
+                scrollToTop()
             }
         }
     }
@@ -415,7 +411,9 @@ class ServerViewModel(
                 clearFiltersUseCase()
             }.onSuccess {
                 resetFiltersState()
+                scrollToTop()
             }.onFailure {
+                it.rethrowIfCancellation()
                 CrashReporter.recordException(it)
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_clearing_filters))
             }
@@ -462,6 +460,12 @@ class ServerViewModel(
         }
     }
 
+    private fun scrollToTop() {
+        coroutineScope.launch {
+            _uiEvent.send(UiEvent.OnScrollToIndex(0))
+        }
+    }
+
     private fun updateIsLoadingFilters(loading: Boolean) {
         _state.update {
             it.copy(
@@ -505,6 +509,7 @@ class ServerViewModel(
             state.copy(filters = current.copy(lists = updatedLists))
         }
         saveFilters()
+        scrollToTop()
     }
 
     private fun updateCheckbox(index: Int, isChecked: Boolean) {
@@ -516,6 +521,7 @@ class ServerViewModel(
             state.copy(filters = current.copy(checkboxes = updated))
         }
         saveFilters()
+        scrollToTop()
     }
 
     private fun updateRange(index: Int, value: Int?) {
@@ -527,6 +533,7 @@ class ServerViewModel(
             state.copy(filters = current.copy(ranges = updated))
         }
         saveFilters()
+        scrollToTop()
     }
 
     private fun saveFilters() {
@@ -535,6 +542,7 @@ class ServerViewModel(
             runCatching {
                 saveFiltersUseCase(current)
             }.onFailure {
+                it.rethrowIfCancellation()
                 CrashReporter.recordException(it)
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_filters))
             }
@@ -547,6 +555,7 @@ class ServerViewModel(
             state.copy(filters = current.copy(filter = filter))
         }
         saveFilters()
+        scrollToTop()
     }
 
     private fun observeConnectivity() {

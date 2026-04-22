@@ -11,11 +11,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -128,11 +127,6 @@ class ItemViewModel(
         }.flatMapLatest { (query, category) ->
             getPagedItemsUseCase(query, category, getCurrentAppLanguage())
         }
-            .onCompletion { cause ->
-                if (cause == null) {
-                    _uiEvent.send(UiEvent.OnScrollToIndex(0))
-                }
-            }
             .cachedIn(coroutineScope)
             .catchAndLog { }
 
@@ -158,6 +152,7 @@ class ItemViewModel(
             runCatching {
                 itemCatalogSyncCoordinator.refresh(getCurrentAppLanguage(), force = true)
             }.onFailure { throwable ->
+                throwable.rethrowIfCancellation()
                 sendSnackbarEvent(
                     throwable.toUserMessage(stringProvider)
                         ?: stringProvider.get(SharedRes.strings.error_unknown)
@@ -167,11 +162,13 @@ class ItemViewModel(
     }
 
     private fun changeCategory(category: ItemCategory?) {
+        if (_state.value.selectedCategory == category) return
         _state.update { currentState ->
             currentState.copy(
                 selectedCategory = category
             )
         }
+        scrollToTop()
     }
 
     private fun navigateToItem(id: Long, name: String) {
@@ -204,9 +201,12 @@ class ItemViewModel(
                         SearchQuery(query = query, timestamp = Clock.System.now(), id = null)
                     )
                 }.onFailure {
+                    it.rethrowIfCancellation()
                     sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_search))
                 }.onSuccess {
+                    val shouldScroll = _state.value.query != query
                     _state.update { it.copy(query = query) }
+                    if (shouldScroll) scrollToTop()
                 }
             }
         } else {
@@ -219,6 +219,7 @@ class ItemViewModel(
             runCatching {
                 if (query != null) deleteSearchQueriesUseCase(query) else deleteSearchQueriesUseCase()
             }.onFailure {
+                it.rethrowIfCancellation()
                 val msg = if (query != null) {
                     stringProvider.get(SharedRes.strings.error_deleting_query)
                 } else {
@@ -230,7 +231,9 @@ class ItemViewModel(
     }
 
     private fun clearSearchQuery() {
+        if (_state.value.query.isEmpty()) return
         _state.update { it.copy(query = "") }
+        scrollToTop()
     }
 
     private fun updateSearchQueries(mappedQueries: List<SearchQueryUi>) {
@@ -245,6 +248,12 @@ class ItemViewModel(
                 _state.update { it.copy(isConnected = connected) }
             }
             .launchIn(coroutineScope)
+    }
+
+    private fun scrollToTop() {
+        coroutineScope.launch {
+            _uiEvent.send(UiEvent.OnScrollToIndex(0))
+        }
     }
 
     private fun sendSnackbarEvent(

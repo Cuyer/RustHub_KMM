@@ -3,48 +3,65 @@ package pl.cuyer.rusthub.work
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import kotlinx.coroutines.flow.first
 import pl.cuyer.rusthub.common.Result as DomainResult
-import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
-import pl.cuyer.rusthub.domain.usecase.PruneSteamPresenceUseCase
-import pl.cuyer.rusthub.domain.usecase.RecordSteamPresenceUseCase
-import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
+import pl.cuyer.rusthub.domain.usecase.RefreshRaidPresenceUseCase
+import pl.cuyer.rusthub.util.NotificationPresenter
+import pl.cuyer.rusthub.util.SteamPresenceScheduler
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 
-@OptIn(ExperimentalTime::class)
 class SteamPresenceWorker(
     appContext: Context,
     params: WorkerParameters,
-    private val raidDataSource: RaidDataSource,
-    private val searchSteamUserUseCase: SearchSteamUserUseCase,
-    private val recordSteamPresenceUseCase: RecordSteamPresenceUseCase,
-    private val pruneSteamPresenceUseCase: PruneSteamPresenceUseCase,
+    private val refreshRaidPresenceUseCase: RefreshRaidPresenceUseCase,
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun doWork(): Result {
-        val raids = runCatching { raidDataSource.observeRaids().first() }
-            .getOrElse { return Result.retry() }
-        val steamIds = raids.flatMap { it.steamIds }.distinct()
-        if (steamIds.isEmpty()) return Result.success()
+    private val notificationPresenter = NotificationPresenter(appContext)
+    private val steamPresenceScheduler = SteamPresenceScheduler(appContext)
 
-        val nowSeconds = Clock.System.now().epochSeconds
-        return when (val result = searchSteamUserUseCase(steamIds).first()) {
+    override suspend fun doWork(): Result {
+        val refreshResult = runCatching { refreshRaidPresenceUseCase() }
+            .getOrElse {
+                it.rethrowIfCancellation()
+                DomainResult.Error(it)
+            }
+        return when (val result = refreshResult) {
             is DomainResult.Success -> {
-                recordSteamPresenceUseCase(
-                    users = result.data,
-                    recordedAtEpochSeconds = nowSeconds,
-                )
-                // keep ~7 days of history
-                pruneSteamPresenceUseCase(nowSeconds - PRUNE_WINDOW_SECONDS)
+                result.data.notifications.forEach { notification ->
+                    notificationPresenter.showRaidPresence(
+                        raidName = notification.raidName,
+                        playerNames = notification.playerNames,
+                        type = notification.type,
+                        presenceSummary = notification.presenceSummary,
+                    )
+                }
+                if (result.data.shouldContinueMonitoring) {
+                    val lastCheckEpochSeconds = System.currentTimeMillis() / 1000L
+                    val nextCheckEpochSeconds =
+                        steamPresenceScheduler.scheduleNextPresenceAlarm(force = false)
+                    steamPresenceScheduler.recordPresenceMonitoringCheck(
+                        lastCheckEpochSeconds = lastCheckEpochSeconds,
+                        nextCheckEpochSeconds = nextCheckEpochSeconds,
+                    )
+                    notificationPresenter.showPresenceMonitoring(
+                        lastCheckEpochSeconds = lastCheckEpochSeconds,
+                        nextCheckEpochSeconds = nextCheckEpochSeconds,
+                    )
+                } else {
+                    steamPresenceScheduler.cancelPresenceMonitoring()
+                }
                 Result.success()
             }
-            is DomainResult.Error -> Result.retry()
+            is DomainResult.Error -> {
+                val previousTimes = steamPresenceScheduler.getPresenceMonitoringTimes()
+                val nextCheckEpochSeconds =
+                    steamPresenceScheduler.scheduleNextPresenceAlarm(force = false)
+                notificationPresenter.showPresenceMonitoring(
+                    lastCheckEpochSeconds = previousTimes.lastCheckEpochSeconds,
+                    nextCheckEpochSeconds =
+                        nextCheckEpochSeconds ?: previousTimes.nextCheckEpochSeconds,
+                )
+                Result.retry()
+            }
         }
     }
-
-    companion object {
-        private const val PRUNE_WINDOW_SECONDS: Long = 7L * 24L * 3600L
-    }
 }
-

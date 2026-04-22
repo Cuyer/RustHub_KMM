@@ -799,18 +799,40 @@ CREATE TABLE raidEntity (
     dateTime TEXT NOT NULL,
     steamIds TEXT NOT NULL,
     description TEXT,
-    notificationsEnabled INTEGER NOT NULL DEFAULT 0
+    raidStartReminderEnabled INTEGER NOT NULL DEFAULT 0,
+    presenceOfflineToOnlineEnabled INTEGER NOT NULL DEFAULT 0,
+    presenceOnlineToOfflineEnabled INTEGER NOT NULL DEFAULT 0
 );
 
 upsertRaid:
-INSERT INTO raidEntity(id, name, dateTime, steamIds, description, notificationsEnabled)
-VALUES (:id, :name, :dateTime, :steamIds, :description, :notificationsEnabled)
+INSERT INTO raidEntity(
+    id,
+    name,
+    dateTime,
+    steamIds,
+    description,
+    raidStartReminderEnabled,
+    presenceOfflineToOnlineEnabled,
+    presenceOnlineToOfflineEnabled
+)
+VALUES (
+    :id,
+    :name,
+    :dateTime,
+    :steamIds,
+    :description,
+    :raidStartReminderEnabled,
+    :presenceOfflineToOnlineEnabled,
+    :presenceOnlineToOfflineEnabled
+)
 ON CONFLICT(id) DO UPDATE SET
     name = excluded.name,
     dateTime = excluded.dateTime,
     steamIds = excluded.steamIds,
     description = excluded.description,
-    notificationsEnabled = excluded.notificationsEnabled;
+    raidStartReminderEnabled = excluded.raidStartReminderEnabled,
+    presenceOfflineToOnlineEnabled = excluded.presenceOfflineToOnlineEnabled,
+    presenceOnlineToOfflineEnabled = excluded.presenceOnlineToOfflineEnabled;
 
 getRaids:
 SELECT * FROM raidEntity ORDER BY dateTime ASC;
@@ -849,3 +871,28 @@ DELETE FROM steamPresenceEntity WHERE hour_epoch < :threshold_epoch;
 clearSteamPresence:
 DELETE FROM steamPresenceEntity;
 
+getLatestPresence:
+SELECT * FROM steamPresenceEntity
+WHERE steam_id = :steam_id
+ORDER BY recorded_at DESC
+LIMIT 1;
+
+CREATE TABLE raidPresenceAlertStateEntity (
+    raid_id TEXT NOT NULL,
+    steam_id TEXT NOT NULL,
+    availability INTEGER NOT NULL,
+    recorded_at INTEGER NOT NULL,
+    PRIMARY KEY(raid_id, steam_id)
+);
+
+upsertRaidPresenceAlertState:
+INSERT INTO raidPresenceAlertStateEntity (raid_id, steam_id, availability, recorded_at)
+VALUES (:raid_id, :steam_id, :availability, :recorded_at)
+ON CONFLICT(raid_id, steam_id) DO UPDATE SET
+    availability = excluded.availability,
+    recorded_at = excluded.recorded_at;
+
+getRaidPresenceAlertState:
+SELECT * FROM raidPresenceAlertStateEntity
+WHERE raid_id = :raid_id
+  AND steam_id = :steam_id;

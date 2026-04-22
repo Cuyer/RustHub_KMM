@@ -3,13 +3,10 @@ package pl.cuyer.rusthub.presentation.features.auth.password
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -69,14 +66,12 @@ class ResetPasswordViewModel(
                 )
                 return@launch
             }
+            updateLoading(true)
             requestPasswordResetUseCase(email)
-                .onStart { updateLoading(true) }
-                .onCompletion { updateLoading(false) }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             snackbarController.sendEvent(
@@ -91,6 +86,7 @@ class ResetPasswordViewModel(
                         )
                     }
                 }
+            updateLoading(false)
         }
     }
 

@@ -44,19 +44,26 @@ fun PresenceTimelineBar(
     modifier: Modifier = Modifier,
 ) {
     val unknownColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val slotCount = ((toEpochSeconds - fromEpochSeconds) / 3600L)
-        .coerceAtLeast(1L)
-        .toInt()
-    val states = remember(entries, fromEpochSeconds, toEpochSeconds) {
+    val startHourEpoch = remember(fromEpochSeconds) { fromEpochSeconds.ceilToHourEpoch() }
+    val endHourEpoch = remember(toEpochSeconds) { toEpochSeconds.floorToHourEpoch() }
+    val slotCount = remember(startHourEpoch, endHourEpoch) {
+        if (endHourEpoch >= startHourEpoch) {
+            (((endHourEpoch - startHourEpoch) / 3600L) + 1L).toInt()
+        } else {
+            1
+        }
+    }
+    val states = remember(entries, startHourEpoch, slotCount) {
         val byHour = entries.associateBy { it.hourEpochSeconds }
         IntArray(slotCount) { index ->
-            val slotEpoch = fromEpochSeconds + index * 3600L
+            val slotEpoch = startHourEpoch + index * 3600L
             byHour[slotEpoch]?.personaState ?: UNKNOWN_STATE
         }
     }
     val stateColors = remember(states, unknownColor) {
         states.map { state -> personaStateColor(state, unknownColor) }
     }
+    val hasVisibleData = remember(states) { states.any { it != UNKNOWN_STATE } }
 
     Column(modifier = modifier) {
         Row(
@@ -90,7 +97,7 @@ fun PresenceTimelineBar(
                 )
             }
         }
-        if (entries.isEmpty()) {
+        if (!hasVisibleData) {
             Spacer(Modifier.height(spacing.xsmall))
             Text(
                 text = stringResource(SharedRes.strings.no_presence_data),
@@ -114,6 +121,13 @@ private fun buildTickLabels(fromEpochSeconds: Long, toEpochSeconds: Long): List<
 
 private const val UNKNOWN_STATE = -1
 
+private fun Long.floorToHourEpoch(): Long = (this / 3600L) * 3600L
+
+private fun Long.ceilToHourEpoch(): Long {
+    val floored = floorToHourEpoch()
+    return if (this == floored) this else floored + 3600L
+}
+
 internal fun personaStateColor(state: Int, unknownColor: Color): Color = when (state) {
     1 -> Color(0xFF4CAF50) // online
     2 -> Color(0xFFF44336) // busy
@@ -124,4 +138,3 @@ internal fun personaStateColor(state: Int, unknownColor: Color): Color = when (s
     0 -> Color(0xFF757575) // offline
     else -> unknownColor
 }
-

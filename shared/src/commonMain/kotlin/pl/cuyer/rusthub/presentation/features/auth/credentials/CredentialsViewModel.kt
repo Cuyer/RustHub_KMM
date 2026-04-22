@@ -4,14 +4,11 @@ import pl.cuyer.rusthub.presentation.navigation.NavKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -117,23 +114,23 @@ class CredentialsViewModel(
                 return@launch
             }
             val currentEmail = _state.value.email
-            if (userExists) {
+            val authFlow = if (userExists) {
                 loginUserUseCase(currentEmail, password)
             } else {
                 registerUserUseCase(currentEmail, password, _state.value.username)
             }
-                .onStart { updateLoading(true) }
-                .onCompletion { updateLoading(false) }
+            updateLoading(true)
+            authFlow
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> handlePostAuth()
                         is Result.Error -> handleError(result.exception)
                     }
                 }
+            updateLoading(false)
         }
     }
 
@@ -146,14 +143,12 @@ class CredentialsViewModel(
                 )
                 return@launch
             }
+            updateGoogleLoading(true)
             getGoogleClientIdUseCase()
-                .onStart { updateGoogleLoading(true) }
-                .onCompletion { updateGoogleLoading(false) }
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
-                    ensureActive()
                     when (result) {
                         is Result.Success -> {
                             val token = googleAuthClient.getIdToken(result.data)
@@ -168,28 +163,23 @@ class CredentialsViewModel(
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
                     }
                 }
+            updateGoogleLoading(false)
         }
     }
 
-    private fun loginWithGoogleToken(token: String) {
-        googleJob?.cancel()
-        googleJob = coroutineScope.launch {
-            loginWithGoogleUseCase(token)
-                .onStart { updateGoogleLoading(true) }
-                .onCompletion { updateGoogleLoading(false) }
-                .catchAndLog { e ->
-                    showErrorSnackbar(e.toUserMessage(stringProvider))
+    private suspend fun loginWithGoogleToken(token: String) {
+        loginWithGoogleUseCase(token)
+            .catchAndLog { e ->
+                showErrorSnackbar(e.toUserMessage(stringProvider))
+            }
+            .collectLatest { result ->
+                when (result) {
+                    is Result.Success -> navigate(ServerList)
+                    is Result.Error -> showErrorSnackbar(
+                        stringProvider.get(SharedRes.strings.error_google_sign_in)
+                    )
                 }
-                .collectLatest { result ->
-                    ensureActive()
-                    when (result) {
-                        is Result.Success -> navigate(ServerList)
-                        is Result.Error -> showErrorSnackbar(
-                            stringProvider.get(SharedRes.strings.error_google_sign_in)
-                        )
-                    }
-                }
-        }
+            }
     }
 
     private suspend fun handlePostAuth() {
