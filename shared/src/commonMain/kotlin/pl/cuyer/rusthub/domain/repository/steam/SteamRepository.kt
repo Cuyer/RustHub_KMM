@@ -5,6 +5,5 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.SteamUser
 
 interface SteamRepository {
-    fun searchUsers(apiKey: String, queries: List<String>): Flow<Result<List<SteamUser>>>
+    fun searchUsers(queries: List<String>): Flow<Result<List<SteamUser>>>
 }
-

@@ -3,23 +3,17 @@ package pl.cuyer.rusthub.util
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import pl.cuyer.rusthub.work.SteamPresenceForegroundService
 
 class PresenceAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val scheduler = SteamPresenceScheduler(context)
         when (intent?.action) {
             ACTION_STOP_MONITORING -> {
-                scheduler.schedule()
-                scheduler.scheduleNextPresenceAlarm()
+                scheduler.cancelPresenceMonitoring()
                 NotificationPresenter(context).cancelPresenceMonitoring()
-                context.stopService(Intent(context, SteamPresenceForegroundService::class.java))
             }
             else -> {
-                scheduler.scheduleNextPresenceAlarm(force = true)
-                if (!scheduler.tryStartForegroundPresenceCheck()) {
-                    scheduler.startNow()
-                }
+                scheduler.cancelPresenceMonitoring()
             }
         }
     }

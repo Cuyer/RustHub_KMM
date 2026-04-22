@@ -32,6 +32,7 @@ import pl.cuyer.rusthub.data.network.item.ItemsClientImpl
 import pl.cuyer.rusthub.data.network.monument.MonumentsClientImpl
 import pl.cuyer.rusthub.data.network.notification.MessagingTokenClientImpl
 import pl.cuyer.rusthub.data.network.server.ServerClientImpl
+import pl.cuyer.rusthub.data.network.steam.SteamPresenceRepositoryImpl
 import pl.cuyer.rusthub.data.network.subscription.SubscriptionClientImpl
 import pl.cuyer.rusthub.data.network.user.UserRepositoryImpl
 import pl.cuyer.rusthub.data.network.steam.SteamRepositoryImpl
@@ -61,6 +62,7 @@ import pl.cuyer.rusthub.domain.repository.server.ServerRepository
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
 import pl.cuyer.rusthub.domain.repository.user.UserRepository
+import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceRepository
 import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
 import pl.cuyer.rusthub.domain.usecase.AuthAnonymouslyUseCase
 import pl.cuyer.rusthub.domain.usecase.ChangePasswordUseCase
@@ -86,7 +88,6 @@ import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
-import pl.cuyer.rusthub.domain.usecase.GetSteamApiKeyUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
@@ -118,9 +119,8 @@ import pl.cuyer.rusthub.data.local.presence.SteamPresenceDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
-import pl.cuyer.rusthub.domain.usecase.RecordSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.PruneSteamPresenceUseCase
-import pl.cuyer.rusthub.domain.usecase.RefreshRaidPresenceUseCase
+import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
 import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
@@ -183,6 +183,7 @@ val appModule = module {
     singleOf(::RaidClientImpl) bind RaidRepository::class
     singleOf(::SteamPresenceDataSourceImpl) bind SteamPresenceDataSource::class
     singleOf(::SteamRepositoryImpl) bind SteamRepository::class
+    singleOf(::SteamPresenceRepositoryImpl) bind SteamPresenceRepository::class
     single { EmailValidator(get()) }
     single { PasswordValidator(get()) }
     single { UsernameValidator(get()) }
@@ -194,12 +195,10 @@ val appModule = module {
     single { CreateRaidUseCase(get()) }
     single { UpdateRaidUseCase(get()) }
     single { DeleteRaidUseCase(get()) }
-    single { GetSteamApiKeyUseCase(get()) }
-    single { SearchSteamUserUseCase(get(), get()) }
+    single { SearchSteamUserUseCase(get()) }
     single { ObserveSteamPresenceUseCase(get()) }
-    single { RecordSteamPresenceUseCase(get()) }
     single { PruneSteamPresenceUseCase(get()) }
-    single { RefreshRaidPresenceUseCase(get(), get(), get(), get(), get(), get()) }
+    single { FetchSteamPresenceUseCase(get(), get()) }
     single { GetFiltersUseCase(get()) }
     single { SaveFiltersUseCase(get()) }
     single { SaveSearchQueryUseCase(get()) }

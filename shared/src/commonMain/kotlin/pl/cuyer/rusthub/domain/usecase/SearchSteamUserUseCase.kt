@@ -1,30 +1,16 @@
 package pl.cuyer.rusthub.domain.usecase
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
 
 /**
- * Searches for Steam users using either a Steam ID or a vanity URL.
- *
- * A Steam ID is the numeric identifier for an account, while a vanity URL is
- * the custom profile address chosen by the user.
+ * Searches for Steam users through the RustHub backend.
  */
 class SearchSteamUserUseCase(
-    private val getSteamApiKeyUseCase: GetSteamApiKeyUseCase,
     private val steamRepository: SteamRepository,
 ) {
-    @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun invoke(queries: List<String>): Flow<Result<List<SteamUser>>> = flow {
-        when (val steamApiKey = getSteamApiKeyUseCase().first()) {
-            is Result.Success -> emitAll(steamRepository.searchUsers(steamApiKey.data, queries))
-            is Result.Error -> emit(Result.Error(steamApiKey.exception))
-        }
-    }
+    operator fun invoke(queries: List<String>): Flow<Result<List<SteamUser>>> =
+        steamRepository.searchUsers(queries)
 }
-

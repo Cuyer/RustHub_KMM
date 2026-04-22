@@ -21,8 +21,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.Raid
@@ -40,7 +38,6 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
@@ -55,11 +52,9 @@ import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
-import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -76,11 +71,9 @@ class RaidSchedulerViewModel(
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
-    private val steamPresenceScheduler: SteamPresenceScheduler,
 ) : BaseViewModel() {
 
     private var recentlyDeleted: List<Raid> = emptyList()
-    private var exactAlarmPermissionMessageShown = false
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -280,7 +273,6 @@ class RaidSchedulerViewModel(
                         }
                     }
                 }.awaitAll()
-                steamPresenceScheduler.startNow()
                 _state.update { it.copy(selectedIds = persistentSetOf(), raids = it.raids.filterNot { raid -> raid.id in ids }.toImmutableList()) }
                 snackbarController.sendEvent(
                     SnackbarEvent(
@@ -296,9 +288,6 @@ class RaidSchedulerViewModel(
                                             alarmScheduler.cancel(raid)
                                             if (raid.raidStartReminderEnabled && _state.value.isPro) {
                                                 alarmScheduler.schedule(raid)
-                                            }
-                                            if (raid.hasTrackedPlayers()) {
-                                                steamPresenceScheduler.ensureMonitoringScheduled()
                                             }
                                         }
                                     }.awaitAll()
@@ -354,7 +343,6 @@ class RaidSchedulerViewModel(
                         val raids = result.data
                         // update raids first so UI can render placeholders
                         _state.update { it.copy(raids = raids.toImmutableList(), isRefreshing = false, hasError = false) }
-                        syncPresenceMonitoring(raids)
 
                         val ids = raids.flatMap { it.steamIds }.distinct()
                         if (ids.isNotEmpty()) {
@@ -439,40 +427,4 @@ class RaidSchedulerViewModel(
             .launchIn(coroutineScope)
     }
 
-    private suspend fun syncPresenceMonitoring(raids: List<Raid>) {
-        val nowSeconds = Clock.System.now().epochSeconds
-        val hasTrackableRaid = raids.any { it.shouldTrackPresence(nowSeconds) }
-        if (hasTrackableRaid) {
-            steamPresenceScheduler.ensureMonitoringScheduled()
-            showMissingMonitoringPermissionMessages()
-        } else {
-            steamPresenceScheduler.startNow()
-        }
-    }
-
-    private suspend fun showMissingMonitoringPermissionMessages() {
-        if (!alarmScheduler.canScheduleExactAlarms() && !exactAlarmPermissionMessageShown) {
-            exactAlarmPermissionMessageShown = true
-            snackbarController.sendEvent(
-                SnackbarEvent(
-                    message = stringProvider.get(
-                        SharedRes.strings.raid_presence_exact_alarm_permission_required
-                    ),
-                    action = SnackbarAction(
-                        name = stringProvider.get(SharedRes.strings.settings),
-                        action = alarmScheduler::requestExactAlarmPermission,
-                    ),
-                    duration = Duration.LONG,
-                    type = SnackbarType.LongText,
-                )
-            )
-        }
-    }
-
-    private fun Raid.shouldTrackPresence(nowSeconds: Long): Boolean {
-        val raidSeconds = dateTime.toInstant(TimeZone.currentSystemDefault()).epochSeconds
-        return raidSeconds > nowSeconds && steamIds.isNotEmpty()
-    }
-
-    private fun Raid.hasTrackedPlayers(): Boolean = steamIds.isNotEmpty()
 }

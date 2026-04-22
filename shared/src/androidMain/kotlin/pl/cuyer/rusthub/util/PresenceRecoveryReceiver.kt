@@ -9,13 +9,12 @@ class PresenceRecoveryReceiver : BroadcastReceiver() {
         val scheduler = SteamPresenceScheduler(context)
         when (intent?.action) {
             Intent.ACTION_LOCKED_BOOT_COMPLETED -> {
-                scheduler.scheduleNextPresenceAlarm(force = true)
+                scheduler.cancelPresenceMonitoring()
             }
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
-                scheduler.schedule()
-                scheduler.scheduleNextPresenceAlarm(force = true)
+                scheduler.cancelPresenceMonitoring()
             }
         }
     }

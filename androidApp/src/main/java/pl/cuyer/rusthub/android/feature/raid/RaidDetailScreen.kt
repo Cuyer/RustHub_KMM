@@ -168,7 +168,11 @@ fun RaidDetailScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                } else if (current.isInitialLoading && current.users.values.all { it == null }) {
+                } else if (
+                    current.isInitialLoading &&
+                    current.users.values.all { it == null } &&
+                    current.presence.values.all { it.isEmpty() }
+                ) {
                     items(count = raid.steamIds.size, key = { "shimmer-$it" }) {
                         PlayerRowShimmer()
                     }

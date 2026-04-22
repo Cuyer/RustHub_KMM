@@ -2,7 +2,6 @@ package pl.cuyer.rusthub.data.local.presence
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
-import database.RaidPresenceAlertStateEntity
 import database.SteamPresenceEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -64,50 +63,20 @@ class SteamPresenceDataSourceImpl(
             }
         }
 
-    override suspend fun getRaidPresenceAlertAvailability(
-        raidId: String,
-        steamId: String,
-    ): Int? = withContext(Dispatchers.IO) {
-        safeQuery(null) {
-            queries.getRaidPresenceAlertState(
-                raid_id = raidId,
-                steam_id = steamId,
-            ).executeAsOneOrNull()?.toDomainAvailability()
-        }
-    }
-
-    override suspend fun upsertRaidPresenceAlertAvailability(
-        raidId: String,
-        steamId: String,
-        availability: Int,
-        recordedAtEpochSeconds: Long,
-    ) {
+    override suspend fun upsertPresence(entries: List<SteamPresenceEntry>) {
+        if (entries.isEmpty()) return
         withContext(Dispatchers.IO) {
             safeExecute {
-                queries.upsertRaidPresenceAlertState(
-                    raid_id = raidId,
-                    steam_id = steamId,
-                    availability = availability.toLong(),
-                    recorded_at = recordedAtEpochSeconds,
-                )
-            }
-        }
-    }
-
-    override suspend fun recordPresence(
-        steamId: String,
-        personaState: Int,
-        recordedAtEpochSeconds: Long,
-    ) {
-        withContext(Dispatchers.IO) {
-            safeExecute {
-                val hourEpoch = (recordedAtEpochSeconds / 3600L) * 3600L
-                queries.upsertSteamPresence(
-                    steam_id = steamId,
-                    hour_epoch = hourEpoch,
-                    persona_state = personaState.toLong(),
-                    recorded_at = recordedAtEpochSeconds,
-                )
+                queries.transaction {
+                    entries.forEach { entry ->
+                        queries.upsertSteamPresence(
+                            steam_id = entry.steamId,
+                            hour_epoch = entry.hourEpochSeconds,
+                            persona_state = entry.personaState.toLong(),
+                            recorded_at = entry.recordedAtEpochSeconds,
+                        )
+                    }
+                }
             }
         }
     }
@@ -127,6 +96,4 @@ class SteamPresenceDataSourceImpl(
             personaState = persona_state.toInt(),
             recordedAtEpochSeconds = recorded_at,
         )
-
-    private fun RaidPresenceAlertStateEntity.toDomainAvailability(): Int = availability.toInt()
 }

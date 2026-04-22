@@ -67,7 +67,6 @@ import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
@@ -103,7 +102,6 @@ actual fun platformModule(passphrase: String): Module {
         single { SubscriptionSyncScheduler(get()) }
         single { MessagingTokenScheduler(get()) }
         single { MonumentsScheduler(get()) }
-        single { SteamPresenceScheduler(get()) }
         single { PurchaseSyncScheduler(get()) }
         single { UserSyncScheduler(get()) }
         single { AlarmScheduler(get()) }
@@ -132,7 +130,6 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 getUserPreferencesUseCase = get(),
                 monumentsScheduler = get(),
-                steamPresenceScheduler = get(),
                 monumentDataSource = get(),
                 monumentSyncDataSource = get(),
                 purchaseSyncDataSource = get(),
@@ -280,7 +277,6 @@ actual fun platformModule(passphrase: String): Module {
                 getActiveSubscriptionUseCase = get(),
                 getUserUseCase = get(),
                 refreshUserUseCase = get(),
-                steamPresenceScheduler = get(),
             )
         }
         viewModel { (raid: Raid?) ->
@@ -290,7 +286,6 @@ actual fun platformModule(passphrase: String): Module {
                 updateRaidUseCase = get(),
                 searchSteamUserUseCase = get(),
                 alarmScheduler = get(),
-                steamPresenceScheduler = get(),
                 permissionsController = get(),
                 snackbarController = get(),
                 stringProvider = get(),
@@ -305,11 +300,10 @@ actual fun platformModule(passphrase: String): Module {
                 raid = raid,
                 searchSteamUserUseCase = get(),
                 observeSteamPresenceUseCase = get(),
-                recordSteamPresenceUseCase = get(),
+                fetchSteamPresenceUseCase = get(),
                 deleteRaidUseCase = get(),
                 observeRaidsUseCase = get(),
                 alarmScheduler = get(),
-                steamPresenceScheduler = get(),
                 snackbarController = get(),
                 stringProvider = get(),
             )

@@ -19,9 +19,9 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
+import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
-import pl.cuyer.rusthub.domain.usecase.RecordSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -31,7 +31,6 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.Clock
@@ -42,11 +41,10 @@ class RaidDetailViewModel(
     raid: Raid,
     private val searchSteamUserUseCase: SearchSteamUserUseCase,
     private val observeSteamPresenceUseCase: ObserveSteamPresenceUseCase,
-    private val recordSteamPresenceUseCase: RecordSteamPresenceUseCase,
+    private val fetchSteamPresenceUseCase: FetchSteamPresenceUseCase,
     private val deleteRaidUseCase: DeleteRaidUseCase,
     private val observeRaidsUseCase: ObserveRaidsUseCase,
     private val alarmScheduler: AlarmScheduler,
-    private val steamPresenceScheduler: SteamPresenceScheduler,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
 ) : BaseViewModel() {
@@ -74,7 +72,6 @@ class RaidDetailViewModel(
             fromEpoch = raid.fromEpoch(DEFAULT_PRESENCE_WINDOW_HOURS),
             toEpoch = raid.toEpoch(),
         )
-        steamPresenceScheduler.startNow()
         observeRaidChanges()
     }
 
@@ -151,6 +148,7 @@ class RaidDetailViewModel(
             detailValues.presenceFromEpochSeconds,
             detailValues.presenceToEpochSeconds,
         )
+        refresh(initial = false)
     }
 
     private fun observePresence(steamIds: List<String>, fromEpoch: Long, toEpoch: Long) {
@@ -198,19 +196,23 @@ class RaidDetailViewModel(
                             isInitialLoading = false,
                         )
                     }
-                    runCatching {
-                        recordSteamPresenceUseCase(
-                            users = result.data,
-                            recordedAtEpochSeconds = Clock.System.now().epochSeconds,
-                        )
-                    }.onFailure {
-                        it.rethrowIfCancellation()
-                    }
                 }
                 is Result.Error -> _state.update {
                     it.copy(isRefreshing = false, isInitialLoading = false)
                 }
             }
+            fetchSteamPresenceUseCase(
+                steamIds = steamIds,
+                fromEpochSeconds = current.presenceFromEpochSeconds,
+                toEpochSeconds = current.presenceToEpochSeconds,
+            )
+                .catch { e -> e.rethrowIfCancellation() }
+                .collectLatest { presenceResult ->
+                    if (presenceResult is Result.Error) {
+                        presenceResult.exception.rethrowIfCancellation()
+                    }
+                }
+            _state.update { it.copy(isRefreshing = false, isInitialLoading = false) }
         }
     }
 
@@ -223,7 +225,6 @@ class RaidDetailViewModel(
                 deleteRaidUseCase(raid.id).collectLatest { result ->
                     if (result is Result.Error) throw result.exception
                 }
-                steamPresenceScheduler.startNow()
                 _uiEvent.send(UiEvent.NavigateUp)
             }.onFailure { e ->
                 e.rethrowIfCancellation()

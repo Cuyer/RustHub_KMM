@@ -17,7 +17,6 @@ import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.domain.repository.user.UserRepository
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
-import pl.cuyer.rusthub.domain.usecase.RefreshRaidPresenceUseCase
 
 class CustomWorkerFactory(
     private val favouriteRepository: FavouriteRepository,
@@ -33,7 +32,6 @@ class CustomWorkerFactory(
     private val purchaseSyncDataSource: PurchaseSyncDataSource,
     private val userRepository: UserRepository,
     private val authDataSource: AuthDataSource,
-    private val refreshRaidPresenceUseCase: RefreshRaidPresenceUseCase,
 ) : WorkerFactory() {
 
     override fun createWorker(
@@ -92,7 +90,6 @@ class CustomWorkerFactory(
                 SteamPresenceWorker(
                     appContext,
                     workerParameters,
-                    refreshRaidPresenceUseCase,
                 )
             }
             else -> null
