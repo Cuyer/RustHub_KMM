@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -439,7 +440,8 @@ private fun AuthSection(
 
         PoliciesDisclaimer(
             onPrivacyPolicy = { onAction(OnboardingAction.OnPrivacyPolicy) },
-            onTerms = { onAction(OnboardingAction.OnTerms) }
+            onTerms = { onAction(OnboardingAction.OnTerms) },
+            modifier = Modifier.navigationBarsPadding()
         )
     }
 }
@@ -629,8 +631,15 @@ private fun ActionButtons(
 }
 
 @Composable
-private fun PoliciesDisclaimer(onPrivacyPolicy: () -> Unit, onTerms: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun PoliciesDisclaimer(
+    onPrivacyPolicy: () -> Unit,
+    onTerms: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(
             text = stringResource(SharedRes.strings.onboarding_disclaimer),
             style = MaterialTheme.typography.bodySmall,
