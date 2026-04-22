@@ -11,9 +11,9 @@ import kotlinx.io.IOException
 import kotlin.random.Random
 
 private const val MAX_RETRIES = 3
-private const val CONNECT_TIMEOUT_MILLIS = 10_000L
-private const val REQUEST_TIMEOUT_MILLIS = 15_000L
-private const val SOCKET_TIMEOUT_MILLIS = 15_000L
+private const val CONNECT_TIMEOUT_MILLIS = 30_000L
+private const val REQUEST_TIMEOUT_MILLIS = 45_000L
+private const val SOCKET_TIMEOUT_MILLIS = 45_000L
 private const val BASE_DELAY_MILLIS = 300L
 private const val MAX_DELAY_MILLIS = 3_000L
 

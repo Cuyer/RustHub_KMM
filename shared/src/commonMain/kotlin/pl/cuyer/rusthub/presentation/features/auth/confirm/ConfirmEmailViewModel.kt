@@ -21,6 +21,7 @@ import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ResendConfirmationUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
 import pl.cuyer.rusthub.presentation.navigation.AppDestination
+import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -144,6 +145,12 @@ class ConfirmEmailViewModel(
     }
 
     private fun navigateBack() {
-        coroutineScope.launch { _uiEvent.send(UiEvent.NavigateUp) }
+        coroutineScope.launch {
+            if (source == null) {
+                _uiEvent.send(UiEvent.Navigate(Onboarding))
+            } else {
+                _uiEvent.send(UiEvent.NavigateUp)
+            }
+        }
     }
 }
