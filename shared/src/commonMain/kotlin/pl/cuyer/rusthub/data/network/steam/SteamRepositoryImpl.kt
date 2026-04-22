@@ -32,9 +32,9 @@ private data class SearchSteamPlayersResponseDto(
 @Serializable
 private data class SteamPlayerDto(
     @SerialName("steamId") val steamId: String,
-    val avatar: String = "",
-    val personaName: String = "",
-    val personaState: Int = 0,
+    val avatar: String? = null,
+    val personaName: String? = null,
+    val personaState: Int? = null,
     val lastLogoff: Long? = null,
     val gameId: String? = null,
 )
@@ -63,10 +63,14 @@ class SteamRepositoryImpl(
     private fun SteamPlayerDto.toDomain(): SteamUser =
         SteamUser(
             steamId = steamId,
-            avatar = avatar,
-            personaName = personaName,
-            personaState = personaState,
+            avatar = avatar.orEmpty(),
+            personaName = personaName?.takeIf { it.isNotBlank() } ?: steamId,
+            personaState = personaState ?: UNKNOWN_PERSONA_STATE,
             lastLogoff = lastLogoff,
             gameId = gameId,
         )
+
+    private companion object {
+        const val UNKNOWN_PERSONA_STATE = -1
+    }
 }
