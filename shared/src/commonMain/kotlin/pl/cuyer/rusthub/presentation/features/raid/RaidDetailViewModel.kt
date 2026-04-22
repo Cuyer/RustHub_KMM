@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -22,6 +24,7 @@ import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
+import pl.cuyer.rusthub.domain.usecase.ObserveSteamUsersUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -29,6 +32,7 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.rethrowIfCancellation
@@ -40,11 +44,13 @@ import kotlin.time.ExperimentalTime
 class RaidDetailViewModel(
     raid: Raid,
     private val searchSteamUserUseCase: SearchSteamUserUseCase,
+    private val observeSteamUsersUseCase: ObserveSteamUsersUseCase,
     private val observeSteamPresenceUseCase: ObserveSteamPresenceUseCase,
     private val fetchSteamPresenceUseCase: FetchSteamPresenceUseCase,
     private val deleteRaidUseCase: DeleteRaidUseCase,
     private val observeRaidsUseCase: ObserveRaidsUseCase,
     private val alarmScheduler: AlarmScheduler,
+    private val connectivityObserver: ConnectivityObserver,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
 ) : BaseViewModel() {
@@ -64,9 +70,14 @@ class RaidDetailViewModel(
     )
 
     private var refreshJob: Job? = null
+    private var usersJob: Job? = null
     private var presenceJob: Job? = null
+    private var connectivityJob: Job? = null
+    private var hasObservedUsers: Boolean = raid.steamIds.isEmpty()
 
     init {
+        observeConnectivity()
+        observeUsers(raid.steamIds)
         observePresence(
             steamIds = raid.steamIds,
             fromEpoch = raid.fromEpoch(DEFAULT_PRESENCE_WINDOW_HOURS),
@@ -120,6 +131,9 @@ class RaidDetailViewModel(
                         )
                     }
                     if (idsChanged || dateChanged) {
+                        if (idsChanged) {
+                            observeUsers(updated.steamIds)
+                        }
                         observePresence(
                             updated.steamIds,
                             detailValues.presenceFromEpochSeconds,
@@ -151,6 +165,34 @@ class RaidDetailViewModel(
         refresh(initial = false)
     }
 
+    private fun observeUsers(steamIds: List<String>) {
+        usersJob?.cancel()
+        hasObservedUsers = steamIds.isEmpty()
+        if (steamIds.isEmpty()) return
+        usersJob = coroutineScope.launch {
+            observeSteamUsersUseCase(steamIds)
+                .catch { e -> e.rethrowIfCancellation() }
+                .collect { cachedUsers ->
+                    hasObservedUsers = true
+                    val cached = cachedUsers.associateBy { it.steamId }
+                    _state.update { state ->
+                        val current = state.users.filterKeys { it in steamIds }
+                        val fallback = steamIds
+                            .filter { it !in current.keys && it !in cached.keys }
+                            .associateWith { null }
+                        state.copy(
+                            users = current + cached + fallback,
+                            isInitialLoading = if (state.isConnected) {
+                                state.isInitialLoading
+                            } else {
+                                false
+                            },
+                        )
+                    }
+                }
+        }
+    }
+
     private fun observePresence(steamIds: List<String>, fromEpoch: Long, toEpoch: Long) {
         presenceJob?.cancel()
         if (steamIds.isEmpty()) return
@@ -176,6 +218,16 @@ class RaidDetailViewModel(
             _state.update { it.copy(isRefreshing = false, isInitialLoading = false) }
             return
         }
+        if (!current.isConnected) {
+            refreshJob?.cancel()
+            _state.update {
+                it.copy(
+                    isRefreshing = false,
+                    isInitialLoading = if (hasObservedUsers) false else it.isInitialLoading,
+                )
+            }
+            return
+        }
         refreshJob?.cancel()
         refreshJob = coroutineScope.launch {
             if (initial) {
@@ -192,13 +244,11 @@ class RaidDetailViewModel(
                     _state.update { state ->
                         state.copy(
                             users = state.users.filterKeys { it in steamIds } + fetched + fallback,
-                            isRefreshing = false,
-                            isInitialLoading = false,
                         )
                     }
                 }
                 is Result.Error -> _state.update {
-                    it.copy(isRefreshing = false, isInitialLoading = false)
+                    it.copy(isRefreshing = false)
                 }
             }
             fetchSteamPresenceUseCase(
@@ -214,6 +264,36 @@ class RaidDetailViewModel(
                 }
             _state.update { it.copy(isRefreshing = false, isInitialLoading = false) }
         }
+    }
+
+    private fun observeConnectivity() {
+        connectivityJob?.cancel()
+        connectivityJob = connectivityObserver.isConnected
+            .onEach { connected ->
+                val wasDisconnected = !_state.value.isConnected && connected
+                if (!connected) {
+                    refreshJob?.cancel()
+                }
+                _state.update { state ->
+                    if (connected) {
+                        state.copy(isConnected = true)
+                    } else {
+                        state.copy(
+                            isConnected = false,
+                            isRefreshing = false,
+                            isInitialLoading = if (hasObservedUsers) {
+                                false
+                            } else {
+                                state.isInitialLoading
+                            },
+                        )
+                    }
+                }
+                if (wasDisconnected) {
+                    refresh(initial = false)
+                }
+            }
+            .launchIn(coroutineScope)
     }
 
     private fun deleteRaid() {

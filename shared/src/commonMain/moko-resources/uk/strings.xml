@@ -401,6 +401,7 @@
     <string name="no_connection">Немає підключення до Інтернету.</string>
     <string name="offline_cached_items_info">Мережа недоступна. Показуються кешовані предмети.</string>
     <string name="offline_cached_raids_info">Мережа недоступна. Показуємо кешовані рейди.</string>
+    <string name="offline_cached_raid_details_info">Мережа недоступна. Показуємо збережені дані рейду.</string>
     <string name="subscription_disabled">Підписки в даний час відключені.</string>
     <string name="connect_manage_subscription">Підключіться до Інтернету, щоб керувати підпискою.</string>
     <string name="no_servers_available_offline">Немає серверів в режимі офлайн.</string>

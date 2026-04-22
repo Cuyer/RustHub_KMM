@@ -18,5 +18,6 @@ data class RaidDetailState(
     val presenceToEpochSeconds: Long = 0L,
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
+    val isConnected: Boolean = true,
     val isDeleting: Boolean = false,
 )

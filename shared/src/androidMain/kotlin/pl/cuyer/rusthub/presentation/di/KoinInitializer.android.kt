@@ -299,11 +299,13 @@ actual fun platformModule(passphrase: String): Module {
             RaidDetailViewModel(
                 raid = raid,
                 searchSteamUserUseCase = get(),
+                observeSteamUsersUseCase = get(),
                 observeSteamPresenceUseCase = get(),
                 fetchSteamPresenceUseCase = get(),
                 deleteRaidUseCase = get(),
                 observeRaidsUseCase = get(),
                 alarmScheduler = get(),
+                connectivityObserver = get(),
                 snackbarController = get(),
                 stringProvider = get(),
             )

@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -153,6 +154,20 @@ fun RaidDetailScreen(
                         description = raid.description,
                     )
                 }
+                if (!current.isConnected) {
+                    item("offlineInfo") {
+                        Text(
+                            textAlign = TextAlign.Center,
+                            text = stringResource(SharedRes.strings.offline_cached_raid_details_info),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.secondary)
+                                .padding(spacing.xsmall),
+                        )
+                    }
+                }
                 item("playersHeader") {
                     Text(
                         text = stringResource(SharedRes.strings.raid_players),
@@ -168,11 +183,7 @@ fun RaidDetailScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                } else if (
-                    current.isInitialLoading &&
-                    current.users.values.all { it == null } &&
-                    current.presence.values.all { it.isEmpty() }
-                ) {
+                } else if (current.isInitialLoading) {
                     items(count = raid.steamIds.size, key = { "shimmer-$it" }) {
                         PlayerRowShimmer()
                     }

@@ -401,6 +401,7 @@
     <string name="no_connection">Sin conexión a Internet.</string>
     <string name="offline_cached_items_info">Red no disponible. Mostrando artículos en caché.</string>
     <string name="offline_cached_raids_info">Red no disponible. Mostrando incursiones en caché.</string>
+    <string name="offline_cached_raid_details_info">Red no disponible. Mostrando datos guardados del raid.</string>
     <string name="subscription_disabled">Las suscripciones están actualmente deshabilitadas.</string>
     <string name="connect_manage_subscription">Conéctese a Internet para administrar su suscripción.</string>
     <string name="no_servers_available_offline">No hay servidores disponibles fuera de línea.</string>

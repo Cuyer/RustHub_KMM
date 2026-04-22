@@ -116,8 +116,11 @@ import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.data.network.raid.RaidClientImpl
 import pl.cuyer.rusthub.data.local.raid.RaidDataSourceImpl
 import pl.cuyer.rusthub.data.local.presence.SteamPresenceDataSourceImpl
+import pl.cuyer.rusthub.data.local.steam.SteamUserDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
+import pl.cuyer.rusthub.domain.repository.steam.SteamUserDataSource
+import pl.cuyer.rusthub.domain.usecase.ObserveSteamUsersUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.PruneSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
@@ -181,6 +184,7 @@ val appModule = module {
     singleOf(::ConfigRepositoryImpl) bind ConfigRepository::class
     singleOf(::RaidDataSourceImpl) bind RaidDataSource::class
     singleOf(::RaidClientImpl) bind RaidRepository::class
+    singleOf(::SteamUserDataSourceImpl) bind SteamUserDataSource::class
     singleOf(::SteamPresenceDataSourceImpl) bind SteamPresenceDataSource::class
     singleOf(::SteamRepositoryImpl) bind SteamRepository::class
     singleOf(::SteamPresenceRepositoryImpl) bind SteamPresenceRepository::class
@@ -195,7 +199,8 @@ val appModule = module {
     single { CreateRaidUseCase(get()) }
     single { UpdateRaidUseCase(get()) }
     single { DeleteRaidUseCase(get()) }
-    single { SearchSteamUserUseCase(get()) }
+    single { SearchSteamUserUseCase(get(), get()) }
+    single { ObserveSteamUsersUseCase(get()) }
     single { ObserveSteamPresenceUseCase(get()) }
     single { PruneSteamPresenceUseCase(get()) }
     single { FetchSteamPresenceUseCase(get(), get()) }

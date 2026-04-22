@@ -402,6 +402,7 @@
     <string name="no_connection">No internet connection.</string>
     <string name="offline_cached_items_info">Network unavailable. Showing cached items.</string>
     <string name="offline_cached_raids_info">Network unavailable. Showing cached raids.</string>
+    <string name="offline_cached_raid_details_info">Network unavailable. Showing saved raid data.</string>
     <string name="subscription_disabled">Subscriptions are currently disabled.</string>
     <string name="connect_manage_subscription">Connect to the internet to manage your subscription.</string>
     <string name="no_servers_available_offline">No servers available offline.</string>
