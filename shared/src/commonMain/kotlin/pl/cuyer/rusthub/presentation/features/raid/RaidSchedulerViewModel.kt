@@ -120,11 +120,13 @@ class RaidSchedulerViewModel(
                 val user = getUserUseCase().first()
                 when {
                     user == null -> return@launch
-                    !user.emailConfirmed -> {
-                        _uiEvent.send(Navigate(ConfirmEmail(source = RaidScheduler)))
-                    }
+
                     user.provider == AuthProvider.ANONYMOUS -> {
                         _uiEvent.send(Navigate(UpgradeAccount(Subscription(source = RaidScheduler))))
+                    }
+
+                    !user.emailConfirmed -> {
+                        _uiEvent.send(Navigate(ConfirmEmail(source = RaidScheduler)))
                     }
 
                     else -> {
@@ -149,11 +151,13 @@ class RaidSchedulerViewModel(
                                 val user = getUserUseCase().first()
                                 when {
                                     user == null -> return@launch
-                                    !user.emailConfirmed -> {
-                                        _uiEvent.send(Navigate(ConfirmEmail(source = RaidScheduler)))
-                                    }
+
                                     user.provider == AuthProvider.ANONYMOUS -> {
                                         _uiEvent.send(Navigate(UpgradeAccount(Subscription(source = RaidScheduler))))
+                                    }
+
+                                    !user.emailConfirmed -> {
+                                        _uiEvent.send(Navigate(ConfirmEmail(source = RaidScheduler)))
                                     }
 
                                     else -> {

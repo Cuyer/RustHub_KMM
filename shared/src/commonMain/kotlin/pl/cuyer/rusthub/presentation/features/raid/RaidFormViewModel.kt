@@ -368,11 +368,11 @@ class RaidFormViewModel(
             val user = getUserUseCase().first()
             when {
                 user == null -> return@launch
-                !user.emailConfirmed -> {
-                    _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = RaidForm())))
-                }
                 user.provider == AuthProvider.ANONYMOUS -> {
                     _uiEvent.send(UiEvent.Navigate(UpgradeAccount(Subscription(source = RaidForm()))))
+                }
+                !user.emailConfirmed -> {
+                    _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = RaidForm())))
                 }
                 else -> {
                     _uiEvent.send(UiEvent.Navigate(Subscription(source = RaidForm())))

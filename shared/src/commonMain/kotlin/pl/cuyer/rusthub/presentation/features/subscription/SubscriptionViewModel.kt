@@ -30,6 +30,7 @@ import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.presentation.navigation.NavKey
+import pl.cuyer.rusthub.presentation.navigation.AppDestination
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -66,7 +67,7 @@ class SubscriptionViewModel(
     private val monetizationAnalytics: MonetizationAnalytics,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val initialPlan: SubscriptionPlan? = null,
-    private val source: NavKey? = null,
+    private val source: AppDestination? = null,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()

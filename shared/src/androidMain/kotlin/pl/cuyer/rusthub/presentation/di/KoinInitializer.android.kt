@@ -73,6 +73,7 @@ import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
 import pl.cuyer.rusthub.presentation.navigation.NavKey
+import pl.cuyer.rusthub.presentation.navigation.AppDestination
 
 actual fun platformModule(passphrase: String): Module {
     val environmentConfig = AndroidEnvironmentConfigHolder.requireConfig()
@@ -356,7 +357,7 @@ actual fun platformModule(passphrase: String): Module {
                 source = source
             )
         }
-        viewModel { (source: NavKey?) ->
+        viewModel { (source: AppDestination?) ->
             ConfirmEmailViewModel(
                 checkEmailConfirmedUseCase = get(),
                 getUserUseCase = get(),
@@ -385,7 +386,7 @@ actual fun platformModule(passphrase: String): Module {
                 connectivityObserver = get(),
             )
         }
-        viewModel { (plan: SubscriptionPlan?, source: NavKey?) ->
+        viewModel { (plan: SubscriptionPlan?, source: AppDestination?) ->
             SubscriptionViewModel(
                 billingRepository = get(),
                 confirmPurchaseUseCase = get(),
