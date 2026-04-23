@@ -37,6 +37,7 @@ security-crypto = "1.1.0"
 sqlcipher = "4.14.1"
 playcore = "2.1.0"
 ads-mobile-sdk = "1.0.0"
+yandex-admob-adapter = "8.0.0.0"
 play-review = "2.0.2"
 play-billing = "8.3.0"
 protobufPlugin = "0.10.0"
@@ -151,6 +152,7 @@ google-play-app-update-ktx = { module = "com.google.android.play:app-update-ktx"
 google-identity = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "identity" }
 google-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "google-auth" }
 ads-mobile-sdk = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "ads-mobile-sdk" }
+yandex-admob-adapter = { module = "com.yandex.ads.adapter:admob-mobileads", version.ref = "yandex-admob-adapter" }
 play-services-oss-licenses = { module = "com.google.android.gms:play-services-oss-licenses", version.ref = "oss-licenses" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "play-review" }
 play-billing = { module = "com.android.billingclient:billing-ktx", version.ref = "play-billing" }

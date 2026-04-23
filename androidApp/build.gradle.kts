@@ -227,6 +227,7 @@ dependencies {
     implementation(libs.google.play.app.update.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.ads.mobile.sdk)
+    implementation(libs.yandex.admob.adapter)
     implementation(libs.play.services.oss.licenses)
     implementation(libs.sqlcipher.android)
     debugImplementation(libs.compose.ui.tooling)

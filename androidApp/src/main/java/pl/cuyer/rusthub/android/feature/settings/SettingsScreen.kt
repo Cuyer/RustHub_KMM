@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.android.feature.settings
 
 import android.app.Activity
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -79,7 +82,10 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
 import androidx.compose.ui.res.stringResource
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.common.AdInspectorError
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.features.settings.SettingsState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
@@ -453,6 +459,7 @@ private fun OtherSection(
     onAction: (SettingsAction) -> Unit,
     isPrivacyOptionsRequired: Boolean
 ) {
+    val context = LocalContext.current
     val storeNavigator = koinInject<StoreNavigator>()
     Text(
         text = stringResource(SharedRes.strings.other.resourceId),
@@ -499,6 +506,21 @@ private fun OtherSection(
         contentDescription = stringResource(SharedRes.strings.about_button.resourceId),
         onClick = { onAction(SettingsAction.OnAbout) }
     )
+
+    if (BuildConfig.DEBUG) {
+        SettingsButton(
+            text = stringResource(SharedRes.strings.ad_inspector.resourceId),
+            icon = Icons.Default.BugReport,
+            contentDescription = stringResource(SharedRes.strings.ad_inspector_button.resourceId),
+            onClick = {
+                MobileAds.openAdInspector { error: AdInspectorError? ->
+                    if (error != null) {
+                        Log.d("SettingsScreen", "Failed to open Ad Inspector: ${error.message}")
+                    }
+                }
+            }
+        )
+    }
 
 }
 

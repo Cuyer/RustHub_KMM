@@ -11,6 +11,7 @@ actual class AdsSessionCoordinator {
             isInitialized = true,
             canRequestAds = false,
             isPrivacyOptionsRequired = false,
+            isSdkReady = false,
         ),
     )
     actual val state: StateFlow<AdsEligibilityState> = _state.asStateFlow()

@@ -14,9 +14,37 @@ class NextGenAdsInitializer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val hasStarted = AtomicBoolean(false)
     private val hasCompleted = AtomicBoolean(false)
+    private val callbackLock = Any()
+    private val completionCallbacks = mutableListOf<() -> Unit>()
 
-    fun initializeIfNeeded(context: Context) {
-        if (hasCompleted.get() || !hasStarted.compareAndSet(false, true)) {
+    val isInitialized: Boolean
+        get() = hasCompleted.get()
+
+    fun initializeIfNeeded(
+        context: Context,
+        onComplete: (() -> Unit)? = null,
+    ) {
+        if (hasCompleted.get()) {
+            onComplete?.invoke()
+            return
+        }
+
+        var invokeImmediately = false
+        if (onComplete != null) {
+            synchronized(callbackLock) {
+                if (hasCompleted.get()) {
+                    invokeImmediately = true
+                } else {
+                    completionCallbacks += onComplete
+                }
+            }
+            if (invokeImmediately) {
+                onComplete()
+                return
+            }
+        }
+
+        if (!hasStarted.compareAndSet(false, true)) {
             return
         }
 
@@ -26,6 +54,12 @@ class NextGenAdsInitializer {
         scope.launch {
             MobileAds.initialize(context.applicationContext, initConfig) {
                 hasCompleted.set(true)
+                val callbacks = synchronized(callbackLock) {
+                    completionCallbacks.toList().also { completionCallbacks.clear() }
+                }
+                callbacks.forEach { callback ->
+                    runCatching { callback() }
+                }
             }
         }
     }

@@ -7,4 +7,5 @@ data class AdsEligibilityState(
     val isInitialized: Boolean = false,
     val canRequestAds: Boolean = false,
     val isPrivacyOptionsRequired: Boolean = false,
+    val isSdkReady: Boolean = false,
 )

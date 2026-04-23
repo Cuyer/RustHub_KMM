@@ -45,19 +45,34 @@ actual class AdsSessionCoordinator : KoinComponent {
         source: String,
         activity: Any?,
     ) {
-        val updated = AdsEligibilityState(
-            isInitialized = isInitialized,
-            canRequestAds = adsConsentManager.canRequestAds,
-            isPrivacyOptionsRequired = adsConsentManager.isPrivacyOptionsRequired,
-        )
-        _state.update { updated }
+        publishState(isInitialized = isInitialized)
+        val updated = state.value
+
         (activity as? android.app.Activity)
+            ?.applicationContext
             ?.takeIf { updated.canRequestAds }
-            ?.let { nextGenAdsInitializer.initializeIfNeeded(it.applicationContext) }
+            ?.let { context ->
+                nextGenAdsInitializer.initializeIfNeeded(context) {
+                    publishState(isInitialized = true)
+                }
+            }
+
         monetizationAnalytics.logAdsConsentUpdated(
             source = source,
             canRequestAds = updated.canRequestAds,
             isPrivacyOptionsRequired = updated.isPrivacyOptionsRequired,
         )
+    }
+
+    private fun publishState(isInitialized: Boolean) {
+        val canRequestAds = adsConsentManager.canRequestAds
+        _state.update {
+            AdsEligibilityState(
+                isInitialized = isInitialized,
+                canRequestAds = canRequestAds,
+                isPrivacyOptionsRequired = adsConsentManager.isPrivacyOptionsRequired,
+                isSdkReady = canRequestAds && nextGenAdsInitializer.isInitialized,
+            )
+        }
     }
 }

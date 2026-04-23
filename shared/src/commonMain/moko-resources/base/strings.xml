@@ -197,6 +197,9 @@
     <string name="rate_application_button">Rate application button</string>
     <string name="about">About</string>
     <string name="about_button">About button</string>
+    <string name="ad_inspector">Ad inspector</string>
+    <string name="ad_inspector_button">Ad inspector button</string>
+    <string name="ad_inspector_error">Unable to open Ad inspector.</string>
     <string name="app_info">App info</string>
     <string name="developer_info">Developer info</string>
     <string name="website">Website</string>
