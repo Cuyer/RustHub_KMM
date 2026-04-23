@@ -55,6 +55,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -71,6 +73,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -121,12 +124,17 @@ fun ItemScreen(
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val isAtTop by remember {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex == 0 &&
-                    lazyListState.firstVisibleItemScrollOffset == 0
+    var showScrollToTopFab by remember { mutableStateOf(false) }
+
+    LaunchedEffect(lazyListState) {
+        snapshotFlow {
+            lazyListState.firstVisibleItemIndex > 0 ||
+                lazyListState.firstVisibleItemScrollOffset > 0
         }
+            .distinctUntilChanged()
+            .collect { showScrollToTopFab = it }
     }
+
     val adSlotState = adState.value.ads[AdPlacement.ITEM_LIST]
     val shouldRenderInlineAd by remember(
         showAds,
@@ -181,7 +189,7 @@ fun ItemScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
             ItemScreenScrollToTopFab(
-                visible = !isAtTop,
+                visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
                         lazyListState.animateScrollToItem(0)
