@@ -78,7 +78,7 @@ import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.features.settings.SettingsState
@@ -121,7 +121,7 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 title = { Text(
-                    text = stringResource(SharedRes.strings.settings),
+                    text = stringResource(SharedRes.strings.settings.resourceId),
                     fontWeight = FontWeight.SemiBold
                 ) },
                 actions = {
@@ -133,7 +133,7 @@ fun SettingsScreen(
                         Icon(
                             tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = icon,
-                            contentDescription = stringResource(SharedRes.strings.logout_button)
+                            contentDescription = stringResource(SharedRes.strings.logout_button.resourceId)
                         )
                     }
                 }
@@ -319,27 +319,27 @@ private fun PreferencesSection(
     onLanguageClick: () -> Unit
 ) {
     Text(
-        text = stringResource(SharedRes.strings.preferences),
+        text = stringResource(SharedRes.strings.preferences.resourceId),
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.padding(bottom = spacing.small)
     )
 
     SettingsButton(
-        text = stringResource(SharedRes.strings.theme),
+        text = stringResource(SharedRes.strings.theme.resourceId),
         icon = Icons.Default.Palette,
         onClick = onThemeClick
     )
 
     SettingsButton(
-        text = stringResource(SharedRes.strings.language),
+        text = stringResource(SharedRes.strings.language.resourceId),
         icon = Icons.Default.Language,
         onClick = onLanguageClick
     )
 
     SettingsButton(
-        text = stringResource(SharedRes.strings.notifications),
+        text = stringResource(SharedRes.strings.notifications.resourceId),
         icon = Icons.Default.Notifications,
-        contentDescription = stringResource(SharedRes.strings.notifications_toggle),
+        contentDescription = stringResource(SharedRes.strings.notifications_toggle.resourceId),
         onClick = { onAction(SettingsAction.OnNotificationsClick) }
     )
 }
@@ -357,7 +357,7 @@ private fun AccountSection(
     onAction: (SettingsAction) -> Unit
 ) {
     Text(
-        text = stringResource(SharedRes.strings.account),
+        text = stringResource(SharedRes.strings.account.resourceId),
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.padding(bottom = spacing.small)
     )
@@ -374,26 +374,26 @@ private fun AccountSection(
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
                 Text(
                     text = stringResource(
-                        SharedRes.strings.you_are_subscribed,
-                        stringResource(plan?.label ?: SharedRes.strings.pro)
+                        SharedRes.strings.you_are_subscribed.resourceId,
+                        stringResource((plan?.label ?: SharedRes.strings.pro).resourceId)
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 planExpiration?.let {
                     Text(
-                        text = stringResource(SharedRes.strings.subscription_expiration, it),
+                        text = stringResource(SharedRes.strings.subscription_expiration.resourceId, it),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 status?.let {
                     Text(
-                        text = stringResource(SharedRes.strings.status) + ": " + it,
+                        text = stringResource(SharedRes.strings.status.resourceId) + ": " + it,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 if (plan != SubscriptionPlan.LIFETIME) {
                     SettingsButton(
-                        text = stringResource(SharedRes.strings.manage_subscription),
+                        text = stringResource(SharedRes.strings.manage_subscription.resourceId),
                         icon = Icons.Default.CreditCard,
                         onClick = {
                             storeNavigator.openSubscriptionManagement(SubscriptionPlan.SUBSCRIPTION_ID)
@@ -406,18 +406,18 @@ private fun AccountSection(
 
     if (provider !in listOf(AuthProvider.ANONYMOUS, AuthProvider.GOOGLE)) {
         SettingsButton(
-            text = stringResource(SharedRes.strings.change_password),
+            text = stringResource(SharedRes.strings.change_password.resourceId),
             icon = Icons.Default.Lock,
-            contentDescription = stringResource(SharedRes.strings.change_password_button),
+            contentDescription = stringResource(SharedRes.strings.change_password_button.resourceId),
             onClick = { onAction(SettingsAction.OnChangePasswordClick) }
         )
     }
 
     if (provider != AuthProvider.ANONYMOUS) {
         SettingsButton(
-            text = stringResource(SharedRes.strings.subscription),
+            text = stringResource(SharedRes.strings.subscription.resourceId),
             icon = Icons.Default.CreditCard,
-            contentDescription = stringResource(SharedRes.strings.subscription_button),
+            contentDescription = stringResource(SharedRes.strings.subscription_button.resourceId),
             onClick = { onAction(SettingsAction.OnSubscriptionClick) }
         )
     }
@@ -425,23 +425,23 @@ private fun AccountSection(
     if (provider == AuthProvider.ANONYMOUS) {
         anonymousExpiration?.let {
             Text(
-                text = stringResource(SharedRes.strings.temporary_account_expiration, it),
+                text = stringResource(SharedRes.strings.temporary_account_expiration.resourceId, it),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(bottom = spacing.small)
             )
         }
         SettingsButton(
-            text = stringResource(SharedRes.strings.upgrade_account),
+            text = stringResource(SharedRes.strings.upgrade_account.resourceId),
             icon = Icons.Default.ArrowUpward,
-            contentDescription = stringResource(SharedRes.strings.upgrade_account_button),
+            contentDescription = stringResource(SharedRes.strings.upgrade_account_button.resourceId),
             onClick = { onAction(SettingsAction.OnUpgradeAccount) }
         )
     } else {
         SettingsButton(
-            text = stringResource(SharedRes.strings.delete_account),
+            text = stringResource(SharedRes.strings.delete_account.resourceId),
             icon = Icons.Default.Delete,
-            contentDescription = stringResource(SharedRes.strings.delete_account_button),
+            contentDescription = stringResource(SharedRes.strings.delete_account_button.resourceId),
             onClick = { onAction(SettingsAction.OnDeleteAccount) },
             color = MaterialTheme.colorScheme.error
         )
@@ -455,7 +455,7 @@ private fun OtherSection(
 ) {
     val storeNavigator = koinInject<StoreNavigator>()
     Text(
-        text = stringResource(SharedRes.strings.other),
+        text = stringResource(SharedRes.strings.other.resourceId),
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.padding(bottom = spacing.small)
     )
@@ -463,9 +463,9 @@ private fun OtherSection(
     if (isPrivacyOptionsRequired) {
         val activity = LocalActivity.current as Activity
         SettingsButton(
-            text = stringResource(SharedRes.strings.manage_privacy),
+            text = stringResource(SharedRes.strings.manage_privacy.resourceId),
             icon = Icons.Default.PrivacyTip,
-            contentDescription = stringResource(SharedRes.strings.manage_privacy_button),
+            contentDescription = stringResource(SharedRes.strings.manage_privacy_button.resourceId),
             onClick = {
                 onAction(SettingsAction.OnManagePrivacy(activity))
             }
@@ -473,30 +473,30 @@ private fun OtherSection(
     }
 
     SettingsButton(
-        text = stringResource(SharedRes.strings.privacy_policy),
+        text = stringResource(SharedRes.strings.privacy_policy.resourceId),
         icon = Icons.Default.Description,
-        contentDescription = stringResource(SharedRes.strings.privacy_policy_button),
+        contentDescription = stringResource(SharedRes.strings.privacy_policy_button.resourceId),
         onClick = { onAction(SettingsAction.OnPrivacyPolicy) }
     )
 
     SettingsButton(
-        text = stringResource(SharedRes.strings.terms_conditions),
+        text = stringResource(SharedRes.strings.terms_conditions.resourceId),
         icon = Icons.Default.Gavel,
-        contentDescription = stringResource(SharedRes.strings.terms_conditions_button),
+        contentDescription = stringResource(SharedRes.strings.terms_conditions_button.resourceId),
         onClick = { onAction(SettingsAction.OnTerms) }
     )
 
     SettingsButton(
-        text = stringResource(SharedRes.strings.rate_application),
+        text = stringResource(SharedRes.strings.rate_application.resourceId),
         icon = Icons.Default.Star,
-        contentDescription = stringResource(SharedRes.strings.rate_application_button),
+        contentDescription = stringResource(SharedRes.strings.rate_application_button.resourceId),
         onClick = { storeNavigator.openStore() }
     )
 
     SettingsButton(
-        text = stringResource(SharedRes.strings.about),
+        text = stringResource(SharedRes.strings.about.resourceId),
         icon = Icons.Default.Info,
-        contentDescription = stringResource(SharedRes.strings.about_button),
+        contentDescription = stringResource(SharedRes.strings.about_button.resourceId),
         onClick = { onAction(SettingsAction.OnAbout) }
     )
 
@@ -547,7 +547,7 @@ private fun GreetingSection(username: String?) {
     ) { name ->
         if (name != null) {
             Text(
-                text = stringResource(SharedRes.strings.hello_username, name),
+                text = stringResource(SharedRes.strings.hello_username.resourceId, name),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.headlineSmall,
@@ -639,4 +639,3 @@ private fun SettingsPreview() {
         )
     }
 }
-

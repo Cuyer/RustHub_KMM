@@ -67,7 +67,7 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
 import pl.cuyer.rusthub.domain.model.RaidItem
 import pl.cuyer.rusthub.domain.model.RaidResource
@@ -122,7 +122,7 @@ fun ItemDetailsScreen(
                     IconButton(onClick = onNavigateUp) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.back),
+                            contentDescription = stringResource(SharedRes.strings.back.resourceId),
                         )
                     }
                 }
@@ -164,7 +164,7 @@ fun ItemDetailsScreen(
                                     fontSize = 96.sp
                                 )
                                 Text(
-                                    text = stringResource(SharedRes.strings.error_oops),
+                                    text = stringResource(SharedRes.strings.error_oops.resourceId),
                                     style = MaterialTheme.typography.bodyLarge,
                                     textAlign = TextAlign.Center
                                 )
@@ -189,7 +189,7 @@ fun ItemDetailsScreen(
                                                 pagerState.animateScrollToPage(index)
                                             }
                                         },
-                                        text = { Text(stringResource(data.title)) }
+                                        text = { Text(stringResource(data.title.resourceId)) }
                                     )
                                 }
                             }
@@ -234,7 +234,7 @@ fun ItemDetailsScreen(
                                     fontSize = 96.sp
                                 )
                                 Text(
-                                    text = stringResource(SharedRes.strings.error_item_unavailable),
+                                    text = stringResource(SharedRes.strings.error_item_unavailable.resourceId),
                                     style = MaterialTheme.typography.bodyLarge,
                                     textAlign = TextAlign.Center
                                 )
@@ -413,7 +413,7 @@ fun CraftingRecipeItemList(
                         )
                         .padding(vertical = spacing.medium),
                     textAlign = TextAlign.Center,
-                    text = stringResource(SharedRes.strings.crafting_recipe),
+                    text = stringResource(SharedRes.strings.crafting_recipe.resourceId),
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -504,7 +504,7 @@ private fun ResearchTableCostItem(
                         )
                         .padding(vertical = spacing.medium),
                     textAlign = TextAlign.Center,
-                    text = stringResource(SharedRes.strings.research_table_cost),
+                    text = stringResource(SharedRes.strings.research_table_cost.resourceId),
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -597,7 +597,7 @@ private fun TechTreeCostItem(
                         )
                         .padding(vertical = spacing.medium),
                     textAlign = TextAlign.Center,
-                    text = stringResource(SharedRes.strings.tech_tree_cost),
+                    text = stringResource(SharedRes.strings.tech_tree_cost.resourceId),
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -674,7 +674,7 @@ private fun TableRecipeContent(
                         .fillMaxWidth()
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
-                    title = stringResource(SharedRes.strings.recipe),
+                    title = stringResource(SharedRes.strings.recipe.resourceId),
                     ingredients = ingredients.toImmutableList(),
                     outputImage = tableRecipe.outputImage,
                     outputName = tableRecipe.outputName,
@@ -692,7 +692,7 @@ private fun TableRecipeContent(
                             .fillMaxWidth()
                             .animateItem()
                             .padding(horizontal = spacing.xmedium),
-                        title = stringResource(SharedRes.strings.total_cost),
+                        title = stringResource(SharedRes.strings.total_cost.resourceId),
                         ingredients = totalCost.toImmutableList(),
                         outputImage = tableRecipe.outputImage,
                         outputName = tableRecipe.outputName,
@@ -860,7 +860,7 @@ private fun RecyclingContent(recycling: RecyclingModel) {
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
                     recycler = recycler,
-                    title = stringResource(SharedRes.strings.safezone_recycler)
+                    title = stringResource(SharedRes.strings.safezone_recycler.resourceId)
                 )
             }
         }
@@ -873,7 +873,7 @@ private fun RecyclingContent(recycling: RecyclingModel) {
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
                     recycler = recycler,
-                    title = stringResource(SharedRes.strings.radtown_recycler)
+                    title = stringResource(SharedRes.strings.radtown_recycler.resourceId)
                 )
             }
         }
@@ -930,7 +930,7 @@ private fun RecyclerItem(
                         .padding(vertical = spacing.medium)
                         .fillMaxWidth(),
                     outputs = it.toImmutableList(),
-                    label = stringResource(SharedRes.strings.guaranteed_output)
+                    label = stringResource(SharedRes.strings.guaranteed_output.resourceId)
                 )
             }
 
@@ -941,7 +941,7 @@ private fun RecyclerItem(
                             .padding(vertical = spacing.medium)
                             .fillMaxWidth(),
                         outputs = it.toImmutableList(),
-                        label = stringResource(SharedRes.strings.extra_chance_output),
+                        label = stringResource(SharedRes.strings.extra_chance_output.resourceId),
                         extraChance = true
                     )
                 }
@@ -979,12 +979,12 @@ private fun RecyclerOutputRow(
                 output.image?.let { image ->
                     val outputString = if (extraChance) {
                         stringResource(
-                            SharedRes.strings.percentage_format,
+                            SharedRes.strings.percentage_format.resourceId,
                             output.amount?.times(100)?.roundToInt() ?: 0
                         )
                     } else {
                         stringResource(
-                            SharedRes.strings.multiplier_format,
+                            SharedRes.strings.multiplier_format.resourceId,
                             output.amount?.toInt() ?: 0
                         )
                     }
@@ -1031,7 +1031,7 @@ private fun RaidingContent(
                 )
                 Text(
                     text = "${sliderState.value.roundToInt()} / ${maxHealth.roundToInt()} " +
-                            stringResource(SharedRes.strings.hp),
+                            stringResource(SharedRes.strings.hp.resourceId),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -1104,7 +1104,7 @@ private fun RaidingItem(
                         .padding(vertical = spacing.medium),
                     textAlign = TextAlign.Center,
                     text = stringResource(
-                        SharedRes.strings.time_to_raid,
+                        SharedRes.strings.time_to_raid.resourceId,
                         formatRaidDuration((it * fraction()).toInt())
                     ),
                     style = MaterialTheme.typography.titleMedium,
@@ -1118,7 +1118,7 @@ private fun RaidingItem(
                         .padding(vertical = spacing.medium)
                         .fillMaxWidth(),
                     items = it.toImmutableList(),
-                    label = stringResource(SharedRes.strings.amount),
+                    label = stringResource(SharedRes.strings.amount.resourceId),
                     fraction = fraction
                 )
             }
@@ -1130,7 +1130,7 @@ private fun RaidingItem(
                             .padding(vertical = spacing.medium)
                             .fillMaxWidth(),
                         resources = it.toImmutableList(),
-                        label = stringResource(SharedRes.strings.raw_material_cost),
+                        label = stringResource(SharedRes.strings.raw_material_cost.resourceId),
                         fraction = fraction
                     )
                 }
@@ -1208,7 +1208,7 @@ private fun RaidingResourceRow(
                     val tooltip = res.mixingTableAmount?.let {
                         res.name?.let { name ->
                             "$name\n" + stringResource(
-                                SharedRes.strings.using_mixing_table,
+                                SharedRes.strings.using_mixing_table.resourceId,
                                 it
                             )
                         }

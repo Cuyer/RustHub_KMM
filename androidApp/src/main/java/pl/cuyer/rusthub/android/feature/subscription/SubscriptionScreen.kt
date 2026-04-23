@@ -117,7 +117,7 @@ import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.android.util.prefersReducedMotion
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.BillingProduct
@@ -212,7 +212,7 @@ fun SubscriptionScreen(
         topBar = {
             TopAppBar(
                 title = { Text(
-                    text = stringResource(SharedRes.strings.subscription),
+                    text = stringResource(SharedRes.strings.subscription.resourceId),
                     fontWeight = FontWeight.SemiBold
                 ) },
                 navigationIcon = {
@@ -223,7 +223,7 @@ fun SubscriptionScreen(
                         Icon(
                             tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up)
+                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
                     }
                 }
@@ -250,7 +250,7 @@ fun SubscriptionScreen(
             ) {
                 Text(
                     textAlign = TextAlign.Center,
-                    text = stringResource(SharedRes.strings.no_connection),
+                    text = stringResource(SharedRes.strings.no_connection.resourceId),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSecondary,
                     modifier = Modifier
@@ -279,7 +279,7 @@ fun SubscriptionScreen(
                                     fontSize = 96.sp
                                 )
                                 Text(
-                                    text = stringResource(SharedRes.strings.error_oops),
+                                    text = stringResource(SharedRes.strings.error_oops.resourceId),
                                     style = MaterialTheme.typography.bodyLarge,
                                     textAlign = TextAlign.Center
                                 )
@@ -479,14 +479,14 @@ private fun BenefitCarousel(pagerState: PagerState) {
             Image(
                 modifier = Modifier.size(200.dp),
                 painter = painterResource(benefit.image),
-                contentDescription = stringResource(benefit.iconDesc)
+                contentDescription = stringResource(benefit.iconDesc.resourceId)
             )
-            Text(stringResource(benefit.title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(benefit.title.resourceId), style = MaterialTheme.typography.titleMedium)
             Text(
                 modifier = Modifier
                     .fillMaxWidth(),
                 textAlign = TextAlign.Center,
-                text = stringResource(benefit.desc),
+                text = stringResource(benefit.desc.resourceId),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -535,9 +535,9 @@ private fun PlanSelector(
         SubscriptionPlan.entries.forEach { plan ->
             val isSelected = plan == selectedPlan()
             val sd = if (isSelected) {
-                stringResource(SharedRes.strings.plan_selected)
+                stringResource(SharedRes.strings.plan_selected.resourceId)
             } else {
-                stringResource(SharedRes.strings.plan_not_selected)
+                stringResource(SharedRes.strings.plan_not_selected.resourceId)
             }
             val product = products[plan]
 
@@ -576,7 +576,7 @@ private fun PlanSelector(
                     ) {
                         Text(
                             modifier = Modifier.padding(spacing.small),
-                            text = stringResource(SharedRes.strings.free_trial),
+                            text = stringResource(SharedRes.strings.free_trial.resourceId),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimary
                         )
@@ -590,15 +590,15 @@ private fun PlanSelector(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        stringResource(SharedRes.strings.pro),
+                        stringResource(SharedRes.strings.pro.resourceId),
                         style = MaterialTheme.typography.titleMedium,
                         color = Color(0xFFFDDA0D)
                     )
-                    Text(stringResource(plan.label), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(plan.label.resourceId), style = MaterialTheme.typography.titleMedium)
                     Text(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxSize(),
-                        text = product?.price ?: stringResource(plan.billed),
+                        text = product?.price ?: stringResource(plan.billed.resourceId),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Thin)
                     )
                 }
@@ -623,11 +623,14 @@ private fun SubscribeActions(
     val sameProduct = plan.productId == currentPlan?.productId && !samePlan
     val lifetimeOwned = currentPlan == SubscriptionPlan.LIFETIME
     val text = when {
-        lifetimeOwned -> stringResource(SharedRes.strings.lifetime_plan_active)
-        samePlan -> stringResource(SharedRes.strings.subscribed)
-        sameProduct -> stringResource(SharedRes.strings.change_plan)
-        hasFreeTrial -> stringResource(SharedRes.strings.subscribe_free_trial)
-        else -> stringResource(SharedRes.strings.subscribe_to_plan, stringResource(plan.label))
+        lifetimeOwned -> stringResource(SharedRes.strings.lifetime_plan_active.resourceId)
+        samePlan -> stringResource(SharedRes.strings.subscribed.resourceId)
+        sameProduct -> stringResource(SharedRes.strings.change_plan.resourceId)
+        hasFreeTrial -> stringResource(SharedRes.strings.subscribe_free_trial.resourceId)
+        else -> stringResource(
+            SharedRes.strings.subscribe_to_plan.resourceId,
+            stringResource(plan.label.resourceId)
+        )
     }
 
     AnimatedContent(
@@ -663,19 +666,19 @@ private fun SubscribeActions(
         }
     }
     AppTextButton(onClick = onNavigateUp) {
-        Text(stringResource(SharedRes.strings.not_now))
+        Text(stringResource(SharedRes.strings.not_now.resourceId))
     }
     Text(
         textAlign = TextAlign.Center,
-        text = stringResource(SharedRes.strings.subscription_disclaimer),
+        text = stringResource(SharedRes.strings.subscription_disclaimer.resourceId),
         style = MaterialTheme.typography.bodySmall
     )
     Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
         AppTextButton(onClick = onPrivacyPolicy) {
-            Text(stringResource(SharedRes.strings.privacy_policy))
+            Text(stringResource(SharedRes.strings.privacy_policy.resourceId))
         }
         AppTextButton(onClick = onTerms) {
-            Text(stringResource(SharedRes.strings.terms_conditions))
+            Text(stringResource(SharedRes.strings.terms_conditions.resourceId))
         }
     }
 }
@@ -689,7 +692,7 @@ private fun ComparisonSection() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            stringResource(SharedRes.strings.need_to_compare),
+            stringResource(SharedRes.strings.need_to_compare.resourceId),
             style = MaterialTheme.typography.titleMedium
         )
 
@@ -705,13 +708,13 @@ private fun ComparisonSection() {
             ) {
                 Text("", modifier = Modifier.weight(0.5f))
                 Text(
-                    stringResource(SharedRes.strings.free),
+                    stringResource(SharedRes.strings.free.resourceId),
                     modifier = Modifier.weight(0.25f),
                     style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    stringResource(SharedRes.strings.pro),
+                    stringResource(SharedRes.strings.pro.resourceId),
                     modifier = Modifier.weight(0.25f),
                     style = MaterialTheme.typography.titleSmall,
                     color = Color(0xFFFDDA0D),
@@ -724,11 +727,11 @@ private fun ComparisonSection() {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(SharedRes.strings.add_notifications), modifier = Modifier.weight(0.5f))
-                Text(stringResource(SharedRes.strings.three_max), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
+                Text(stringResource(SharedRes.strings.add_notifications.resourceId), modifier = Modifier.weight(0.5f))
+                Text(stringResource(SharedRes.strings.three_max.resourceId), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(SharedRes.strings.yes),
+                    contentDescription = stringResource(SharedRes.strings.yes.resourceId),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(0.25f)
                 )
@@ -739,11 +742,11 @@ private fun ComparisonSection() {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(SharedRes.strings.add_to_favourites), modifier = Modifier.weight(0.5f))
-                Text(stringResource(SharedRes.strings.three_max), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
+                Text(stringResource(SharedRes.strings.add_to_favourites.resourceId), modifier = Modifier.weight(0.5f))
+                Text(stringResource(SharedRes.strings.three_max.resourceId), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(SharedRes.strings.yes),
+                    contentDescription = stringResource(SharedRes.strings.yes.resourceId),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(0.25f)
                 )
@@ -754,16 +757,16 @@ private fun ComparisonSection() {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(SharedRes.strings.no_ads_title), modifier = Modifier.weight(0.5f))
+                Text(stringResource(SharedRes.strings.no_ads_title.resourceId), modifier = Modifier.weight(0.5f))
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(SharedRes.strings.no),
+                    contentDescription = stringResource(SharedRes.strings.no.resourceId),
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.weight(0.25f)
                 )
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(SharedRes.strings.yes),
+                    contentDescription = stringResource(SharedRes.strings.yes.resourceId),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(0.25f)
                 )
@@ -774,15 +777,15 @@ private fun ComparisonSection() {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(SharedRes.strings.raids_pro_feature), modifier = Modifier.weight(0.5f))
+                Text(stringResource(SharedRes.strings.raids_pro_feature.resourceId), modifier = Modifier.weight(0.5f))
                 Text(
-                    stringResource(SharedRes.strings.raids_free_short),
+                    stringResource(SharedRes.strings.raids_free_short.resourceId),
                     modifier = Modifier.weight(0.25f),
                     textAlign = TextAlign.Center,
                 )
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(SharedRes.strings.yes),
+                    contentDescription = stringResource(SharedRes.strings.yes.resourceId),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(0.25f)
                 )
@@ -793,16 +796,16 @@ private fun ComparisonSection() {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(SharedRes.strings.raid_notifications_label), modifier = Modifier.weight(0.5f))
+                Text(stringResource(SharedRes.strings.raid_notifications_label.resourceId), modifier = Modifier.weight(0.5f))
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(SharedRes.strings.no),
+                    contentDescription = stringResource(SharedRes.strings.no.resourceId),
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.weight(0.25f)
                 )
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(SharedRes.strings.yes),
+                    contentDescription = stringResource(SharedRes.strings.yes.resourceId),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(0.25f)
                 )
@@ -816,12 +819,12 @@ private fun ComparisonSection() {
 @Composable
 private fun FaqSection() {
     val faqs = listOf(
-        stringResource(SharedRes.strings.faq_include_question) to stringResource(SharedRes.strings.faq_include_answer),
-        stringResource(SharedRes.strings.faq_renew_question) to stringResource(SharedRes.strings.faq_renew_answer),
-        stringResource(SharedRes.strings.faq_cancel_question) to stringResource(SharedRes.strings.faq_cancel_answer),
-        stringResource(SharedRes.strings.faq_switch_plan_question) to stringResource(SharedRes.strings.faq_switch_plan_answer),
-        stringResource(SharedRes.strings.faq_devices_question) to stringResource(SharedRes.strings.faq_devices_answer),
-        stringResource(SharedRes.strings.faq_lifetime_question) to stringResource(SharedRes.strings.faq_lifetime_answer)
+        stringResource(SharedRes.strings.faq_include_question.resourceId) to stringResource(SharedRes.strings.faq_include_answer.resourceId),
+        stringResource(SharedRes.strings.faq_renew_question.resourceId) to stringResource(SharedRes.strings.faq_renew_answer.resourceId),
+        stringResource(SharedRes.strings.faq_cancel_question.resourceId) to stringResource(SharedRes.strings.faq_cancel_answer.resourceId),
+        stringResource(SharedRes.strings.faq_switch_plan_question.resourceId) to stringResource(SharedRes.strings.faq_switch_plan_answer.resourceId),
+        stringResource(SharedRes.strings.faq_devices_question.resourceId) to stringResource(SharedRes.strings.faq_devices_answer.resourceId),
+        stringResource(SharedRes.strings.faq_lifetime_question.resourceId) to stringResource(SharedRes.strings.faq_lifetime_answer.resourceId)
     )
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -829,16 +832,16 @@ private fun FaqSection() {
         verticalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
         Text(
-            stringResource(SharedRes.strings.any_questions),
+            stringResource(SharedRes.strings.any_questions.resourceId),
             style = MaterialTheme.typography.titleMedium
         )
         Spacer(modifier = Modifier.height(spacing.medium))
         faqs.forEach { (q, a) ->
             var expanded by remember { mutableStateOf(false) }
             val sd = if (expanded) {
-                stringResource(SharedRes.strings.expanded)
+                stringResource(SharedRes.strings.expanded.resourceId)
             } else {
-                stringResource(SharedRes.strings.collapsed)
+                stringResource(SharedRes.strings.collapsed.resourceId)
             }
             val rotation by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,

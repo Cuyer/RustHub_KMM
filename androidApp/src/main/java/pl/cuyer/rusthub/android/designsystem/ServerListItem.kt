@@ -36,7 +36,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.domain.model.Flag
@@ -55,9 +55,9 @@ fun ServerListItem(
     details: ImmutableList<DetailUi>
 ) {
     val statusText = if (isOnline) {
-        stringResource(SharedRes.strings.online)
+        stringResource(SharedRes.strings.online.resourceId)
     } else {
-        stringResource(SharedRes.strings.offline)
+        stringResource(SharedRes.strings.offline.resourceId)
     }
     val semanticsDescription = buildString {
         append(serverName)
@@ -114,7 +114,7 @@ fun ServerListItem(
                             .padding(horizontal = spacing.xmedium)
                             .size(24.dp),
                         painter = painterResource(flag.toDrawable()),
-                        contentDescription = flag?.displayName ?: stringResource(SharedRes.strings.server_flag)
+                        contentDescription = flag?.displayName ?: stringResource(SharedRes.strings.server_flag.resourceId)
                     )
                 }
             }

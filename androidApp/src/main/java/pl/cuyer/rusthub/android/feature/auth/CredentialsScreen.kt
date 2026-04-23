@@ -70,7 +70,7 @@ import pl.cuyer.rusthub.android.designsystem.SignProviderButton
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsAction
@@ -118,7 +118,7 @@ fun CredentialsScreen(
         topBar = {
             TopAppBar(
                 title = { Text(
-                    text = stringResource(SharedRes.strings.account),
+                    text = stringResource(SharedRes.strings.account.resourceId),
                     fontWeight = FontWeight.SemiBold
                 ) },
                 navigationIcon = {
@@ -129,7 +129,7 @@ fun CredentialsScreen(
                         Icon(
                             tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up)
+                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
                     }
                 }
@@ -180,31 +180,31 @@ private fun CredentialsStaticContent(
             modifier = Modifier
                 .size(64.dp),
             painter = painterResource(getImageByFileName("ic_padlock").drawableResId),
-            contentDescription = stringResource(SharedRes.strings.padlock_icon),
+            contentDescription = stringResource(SharedRes.strings.padlock_icon.resourceId),
         )
         Spacer(Modifier.height(spacing.small))
         Text(
             text = if (userExists) {
-                stringResource(SharedRes.strings.welcome_back)
+                stringResource(SharedRes.strings.welcome_back.resourceId)
             } else {
-                stringResource(SharedRes.strings.create_new_account)
+                stringResource(SharedRes.strings.create_new_account.resourceId)
             },
             style = MaterialTheme.typography.headlineLarge
         )
         if (userExists && provider != AuthProvider.GOOGLE) {
             Text(
-                text = stringResource(SharedRes.strings.enter_your_password),
+                text = stringResource(SharedRes.strings.enter_your_password.resourceId),
                 style = MaterialTheme.typography.headlineLarge
             )
         }
         Spacer(Modifier.height(spacing.small))
         Text(
             text = if (userExists && provider == AuthProvider.GOOGLE) {
-                stringResource(SharedRes.strings.this_rust_hub_account_is_already_connected_with_social_account)
+                stringResource(SharedRes.strings.this_rust_hub_account_is_already_connected_with_social_account.resourceId)
             } else if (userExists) {
-                stringResource(SharedRes.strings.use_your_password_to_sign_in_to_an_existing_account)
+                stringResource(SharedRes.strings.use_your_password_to_sign_in_to_an_existing_account.resourceId)
             } else {
-                stringResource(SharedRes.strings.protect_your_account_by_providing_a_strong_password)
+                stringResource(SharedRes.strings.protect_your_account_by_providing_a_strong_password.resourceId)
             },
             style = MaterialTheme.typography.bodyMedium
         )
@@ -339,8 +339,8 @@ private fun CredentialsForm(
         if (userExists && provider == AuthProvider.GOOGLE) {
             SignProviderButton(
                 image = getImageByFileName("ic_google").drawableResId,
-                contentDescription = stringResource(SharedRes.strings.google_logo),
-                text = stringResource(SharedRes.strings.continue_with_google),
+                contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
+                text = stringResource(SharedRes.strings.continue_with_google.resourceId),
                 modifier = Modifier.fillMaxWidth(),
                 isLoading = googleLoading,
                 backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
@@ -354,8 +354,8 @@ private fun CredentialsForm(
                 AppTextField(
                     requestFocus = true,
                     textFieldState = usernameState,
-                    labelText = stringResource(SharedRes.strings.username),
-                    placeholderText = stringResource(SharedRes.strings.enter_your_username),
+                    labelText = stringResource(SharedRes.strings.username.resourceId),
+                    placeholderText = stringResource(SharedRes.strings.enter_your_username.resourceId),
                     isError = usernameError != null,
                     errorText = usernameError,
                     modifier = Modifier.fillMaxWidth(),
@@ -369,8 +369,8 @@ private fun CredentialsForm(
                 AppSecureTextField(
                     requestFocus = userExists,
                     textFieldState = passwordState,
-                    labelText = stringResource(SharedRes.strings.password),
-                    placeholderText = stringResource(SharedRes.strings.enter_your_password),
+                    labelText = stringResource(SharedRes.strings.password.resourceId),
+                    placeholderText = stringResource(SharedRes.strings.enter_your_password.resourceId),
                     onSubmit = submitAction,
                     isError = passwordError != null,
                     errorText = passwordError,
@@ -390,7 +390,7 @@ private fun CredentialsForm(
                             onAction(CredentialsAction.OnForgotPassword)
                         },
                     ) {
-                        Text(stringResource(SharedRes.strings.forgot_password))
+                        Text(stringResource(SharedRes.strings.forgot_password.resourceId))
                     }
                 }
             }
@@ -430,6 +430,6 @@ private fun SubmitButton(
         modifier = Modifier
             .fillMaxWidth(),
     ) {
-        Text(stringResource(SharedRes.strings.continue_further))
+        Text(stringResource(SharedRes.strings.continue_further.resourceId))
     }
 }

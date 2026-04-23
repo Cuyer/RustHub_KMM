@@ -33,7 +33,7 @@ import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.shimmer
 
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.PuzzleRequirement
 import pl.cuyer.rusthub.domain.model.SpawnGroup
@@ -82,19 +82,19 @@ private fun PuzzleCard(
         ) {
             puzzle.needToBring.takeIf { it.isNotEmpty() }?.let { requirements ->
                 PuzzleRequirementRow(
-                    title = stringResource(SharedRes.strings.need_to_bring),
+                    title = stringResource(SharedRes.strings.need_to_bring.resourceId),
                     requirements = requirements
                 )
             }
             puzzle.needToActivate.takeIf { it.isNotEmpty() }?.let { requirements ->
                 PuzzleRequirementRow(
-                    title = stringResource(SharedRes.strings.need_to_activate),
+                    title = stringResource(SharedRes.strings.need_to_activate.resourceId),
                     requirements = requirements
                 )
             }
             puzzle.entityGroups.takeIf { it.isNotEmpty() }?.let { groups ->
                 Text(
-                    text = stringResource(SharedRes.strings.entities),
+                    text = stringResource(SharedRes.strings.entities.resourceId),
                     style = MaterialTheme.typography.titleLargeEmphasized
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
@@ -193,7 +193,7 @@ private fun SpawnOptionRow(option: SpawnOption) {
             )
             option.chance?.let { chance ->
                 val percent = if (chance <= 1) chance * 100 else chance
-                val label = stringResource(SharedRes.strings.chance)
+                val label = stringResource(SharedRes.strings.chance.resourceId)
                 Text(
                     text = "$label ${"%.1f".format(percent)}%",
                     style = MaterialTheme.typography.bodyMedium

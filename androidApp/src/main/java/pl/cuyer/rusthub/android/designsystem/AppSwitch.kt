@@ -17,7 +17,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun AppSwitch(
@@ -26,9 +26,9 @@ fun AppSwitch(
     enabled: Boolean = true
 ) {
     val sd = if (isChecked()) {
-        stringResource(SharedRes.strings.enabled)
+        stringResource(SharedRes.strings.enabled.resourceId)
     } else {
-        stringResource(SharedRes.strings.disabled)
+        stringResource(SharedRes.strings.disabled.resourceId)
     }
 
     Switch(

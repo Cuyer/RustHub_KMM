@@ -48,7 +48,7 @@ import pl.cuyer.rusthub.android.navigation.NavigationState
 import pl.cuyer.rusthub.android.navigation.bottomNavItems
 import pl.cuyer.rusthub.android.navigation.toEntries
 import pl.cuyer.rusthub.android.rememberNavigationEntryProvider
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.presentation.navigation.About
@@ -237,10 +237,10 @@ private fun BottomBarItems(
             icon = {
                 Icon(
                     imageVector = item.icon,
-                    contentDescription = stringResource(item.label)
+                    contentDescription = stringResource(item.label.resourceId)
                 )
             },
-            label = { Text(stringResource(item.label)) }
+            label = { Text(stringResource(item.label.resourceId)) }
         )
     }
 }

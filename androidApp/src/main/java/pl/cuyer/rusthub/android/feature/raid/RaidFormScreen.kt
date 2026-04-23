@@ -93,7 +93,7 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormState
@@ -174,9 +174,9 @@ fun RaidFormScreen(
             TopAppBar(
                 title = {
                     val title = if (state.value.id == null) {
-                        stringResource(SharedRes.strings.new_raid)
+                        stringResource(SharedRes.strings.new_raid.resourceId)
                     } else {
-                        stringResource(SharedRes.strings.edit_raid)
+                        stringResource(SharedRes.strings.edit_raid.resourceId)
                     }
                     Text(
                         text = title,
@@ -221,11 +221,11 @@ fun RaidFormScreen(
                                 showTimePicker = true
                             }
                             showDatePicker = false
-                        }) { Text(stringResource(SharedRes.strings.ok)) }
+                        }) { Text(stringResource(SharedRes.strings.ok.resourceId)) }
                     },
                     dismissButton = {
                         AppTextButton(onClick = { showDatePicker = false }) {
-                            Text(stringResource(SharedRes.strings.cancel))
+                            Text(stringResource(SharedRes.strings.cancel.resourceId))
                         }
                     }
                 ) {
@@ -247,12 +247,12 @@ fun RaidFormScreen(
                                     )
                                 )
                             )
-                        }) { Text(stringResource(SharedRes.strings.ok)) }
+                        }) { Text(stringResource(SharedRes.strings.ok.resourceId)) }
                     },
-                    title = { Text(stringResource(SharedRes.strings.select_time)) },
+                    title = { Text(stringResource(SharedRes.strings.select_time.resourceId)) },
                     dismissButton = {
                         AppTextButton(onClick = { showTimePicker = false }) {
-                            Text(stringResource(SharedRes.strings.cancel))
+                            Text(stringResource(SharedRes.strings.cancel.resourceId))
                         }
                     }
                 ) {
@@ -268,7 +268,7 @@ fun RaidFormScreen(
                 verticalArrangement = Arrangement.spacedBy(spacing.medium)
             ) {
                 Text(
-                    text = stringResource(SharedRes.strings.raid_form_info),
+                    text = stringResource(SharedRes.strings.raid_form_info.resourceId),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (state.value.subscriptionKnown && !state.value.isPro) {
@@ -277,12 +277,12 @@ fun RaidFormScreen(
                 AppTextField(
                     modifier = Modifier.fillMaxWidth(),
                     textFieldState = nameState,
-                    labelText = stringResource(SharedRes.strings.raid_name),
+                    labelText = stringResource(SharedRes.strings.raid_name.resourceId),
                     placeholderText = "",
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Done,
                     isError = state.value.nameError,
-                    errorText = stringResource(SharedRes.strings.required),
+                    errorText = stringResource(SharedRes.strings.required.resourceId),
                     maxLength = 50,
                     showCharacterCounter = true,
                     focusManager = focusManager
@@ -300,7 +300,7 @@ fun RaidFormScreen(
                     value = formattedDate,
                     trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null) },
                     onValueChange = {},
-                    label = { Text(stringResource(SharedRes.strings.raid_date_time)) },
+                    label = { Text(stringResource(SharedRes.strings.raid_date_time.resourceId)) },
                     readOnly = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -324,7 +324,7 @@ fun RaidFormScreen(
                     focusManager = focusManager,
                     modifier = Modifier.fillMaxWidth(),
                     textFieldState = descriptionState,
-                    labelText = stringResource(SharedRes.strings.description),
+                    labelText = stringResource(SharedRes.strings.description.resourceId),
                     placeholderText = "",
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Done,
@@ -366,7 +366,7 @@ fun RaidFormScreen(
                     } else {
                         SharedRes.strings.update
                     }
-                    Text(stringResource(textRes))
+                    Text(stringResource(textRes.resourceId))
                 }
             }
         }
@@ -384,23 +384,23 @@ private fun PlayersSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
         Text(
-            text = stringResource(SharedRes.strings.raid_players),
+            text = stringResource(SharedRes.strings.raid_players.resourceId),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            text = stringResource(SharedRes.strings.raid_target_hint),
+            text = stringResource(SharedRes.strings.raid_target_hint.resourceId),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = stringResource(SharedRes.strings.presence_tracking_disclaimer),
+            text = stringResource(SharedRes.strings.presence_tracking_disclaimer.resourceId),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (steamIds.isEmpty()) {
             Text(
-                text = stringResource(SharedRes.strings.no_players_added),
+                text = stringResource(SharedRes.strings.no_players_added.resourceId),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -429,7 +429,7 @@ private fun PlayersSection(
                 steamIds.forEach { id ->
                     val user = knownUsers[id]
                     val label = user?.personaName ?: id
-                    val removeDesc = stringResource(SharedRes.strings.remove_player)
+                    val removeDesc = stringResource(SharedRes.strings.remove_player.resourceId)
                     InputChip(
                         selected = false,
                         onClick = { onRemove(id) },
@@ -487,7 +487,7 @@ private fun PlayersSection(
                 modifier = Modifier.size(InputChipDefaults.IconSize),
             )
             Text(
-                text = stringResource(SharedRes.strings.add_players),
+                text = stringResource(SharedRes.strings.add_players.resourceId),
                 modifier = Modifier.padding(start = spacing.small),
             )
         }
@@ -523,7 +523,7 @@ private fun FreeTierBanner(onClick: () -> Unit) {
         ) {
             Icon(Icons.Default.Notifications, contentDescription = null)
             Text(
-                text = stringResource(SharedRes.strings.raids_pro_banner),
+                text = stringResource(SharedRes.strings.raids_pro_banner.resourceId),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(start = spacing.small),
             )
@@ -558,7 +558,7 @@ private fun NotificationsSection(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
                 ) {
                     Text(
-                        text = stringResource(SharedRes.strings.raid_notifications_label),
+                        text = stringResource(SharedRes.strings.raid_notifications_label.resourceId),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -567,38 +567,38 @@ private fun NotificationsSection(
                     }
                 }
                 Text(
-                    text = stringResource(SharedRes.strings.raid_notifications_support),
+                    text = stringResource(SharedRes.strings.raid_notifications_support.resourceId),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         NotificationToggleRow(
-            label = stringResource(SharedRes.strings.raid_start_reminder_label),
-            description = stringResource(SharedRes.strings.raid_start_reminder_support),
+            label = stringResource(SharedRes.strings.raid_start_reminder_label.resourceId),
+            description = stringResource(SharedRes.strings.raid_start_reminder_support.resourceId),
             checked = raidStartReminderEnabled,
             isPro = isPro,
             onUpgradeClick = onUpgradeClick,
             onToggle = onToggleRaidStartReminder,
         )
         NotificationToggleRow(
-            label = stringResource(SharedRes.strings.raid_presence_online_label),
-            description = stringResource(SharedRes.strings.raid_presence_online_support),
+            label = stringResource(SharedRes.strings.raid_presence_online_label.resourceId),
+            description = stringResource(SharedRes.strings.raid_presence_online_support.resourceId),
             checked = presenceOfflineToOnlineEnabled,
             isPro = isPro,
             onUpgradeClick = onUpgradeClick,
             onToggle = onTogglePresenceOfflineToOnline,
         )
         NotificationToggleRow(
-            label = stringResource(SharedRes.strings.raid_presence_offline_label),
-            description = stringResource(SharedRes.strings.raid_presence_offline_support),
+            label = stringResource(SharedRes.strings.raid_presence_offline_label.resourceId),
+            description = stringResource(SharedRes.strings.raid_presence_offline_support.resourceId),
             checked = presenceOnlineToOfflineEnabled,
             isPro = isPro,
             onUpgradeClick = onUpgradeClick,
             onToggle = onTogglePresenceOnlineToOffline,
         )
         Text(
-            text = stringResource(SharedRes.strings.raid_presence_monitoring_hint),
+            text = stringResource(SharedRes.strings.raid_presence_monitoring_hint.resourceId),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = spacing.xsmall),
@@ -655,7 +655,7 @@ private fun ProBadge() {
         shape = MaterialTheme.shapes.extraSmall,
     ) {
         Text(
-            text = stringResource(SharedRes.strings.pro_badge),
+            text = stringResource(SharedRes.strings.pro_badge.resourceId),
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = spacing.xsmall, vertical = 2.dp),
         )

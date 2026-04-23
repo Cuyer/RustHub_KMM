@@ -49,7 +49,7 @@ import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.CountryRegionMapper
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.Region
@@ -79,7 +79,7 @@ fun FilterBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
-        val header = stringResource(SharedRes.strings.filter_options)
+        val header = stringResource(SharedRes.strings.filter_options.resourceId)
         Text(
             text = header,
             style = MaterialTheme.typography.titleLargeEmphasized,
@@ -112,7 +112,7 @@ fun FilterBottomSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = stringResource(SharedRes.strings.no_filters_available),
+                            text = stringResource(SharedRes.strings.no_filters_available.resourceId),
                             modifier = Modifier.align(Alignment.Center)
                         )
                     }
@@ -477,7 +477,7 @@ fun ButtonsSection(
                 .fillMaxWidth(),
         ) {
             Text(
-                text = stringResource(SharedRes.strings.reset_filters),
+                text = stringResource(SharedRes.strings.reset_filters.resourceId),
             )
         }
     }

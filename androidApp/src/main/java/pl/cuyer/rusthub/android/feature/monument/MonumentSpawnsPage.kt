@@ -31,7 +31,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
 
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.MonumentSpawns
 import pl.cuyer.rusthub.domain.model.SpawnGroup
@@ -64,7 +64,7 @@ private fun LazyListScope.spawnSection(
         item {
             Text(
                 modifier = Modifier.padding(horizontal = spacing.xmedium),
-                text = stringResource(title),
+                text = stringResource(title.resourceId),
                 style = MaterialTheme.typography.titleLargeEmphasized
             )
         }
@@ -151,7 +151,7 @@ private fun SpawnOptionRow(option: SpawnOption) {
             )
             option.chance?.let { chance ->
                 val percent = if (chance <= 1) chance * 100 else chance
-                val label = stringResource(SharedRes.strings.chance)
+                val label = stringResource(SharedRes.strings.chance.resourceId)
                 Text(
                     text = "$label ${"%.1f".format(percent)}%",
                     style = MaterialTheme.typography.bodyMedium

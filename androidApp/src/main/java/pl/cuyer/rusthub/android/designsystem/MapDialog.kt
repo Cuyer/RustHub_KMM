@@ -39,7 +39,7 @@ import coil3.compose.SubcomposeAsyncImage
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun MapDialog(
@@ -69,7 +69,7 @@ fun MapDialog(
                 }
         ) {
 
-            val sd = stringResource(SharedRes.strings.map_gesture_hint)
+            val sd = stringResource(SharedRes.strings.map_gesture_hint.resourceId)
             SubcomposeAsyncImage(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -85,7 +85,7 @@ fun MapDialog(
                         transformOrigin = TransformOrigin(0f, 0f)
                     },
                 model = imageModel,
-                contentDescription = stringResource(SharedRes.strings.rust_map_image),
+                contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
                 loading = {
                     Box(
                         modifier = Modifier
@@ -101,13 +101,13 @@ fun MapDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = stringResource(SharedRes.strings.error_image_emote),
+                            text = stringResource(SharedRes.strings.error_image_emote.resourceId),
                             style = MaterialTheme.typography.headlineMedium
                         )
                     }
                 }
             )
-            val dismissLabel = stringResource(SharedRes.strings.dismiss)
+            val dismissLabel = stringResource(SharedRes.strings.dismiss.resourceId)
             IconButton(
                 onClick = onDismiss,
                 modifier = Modifier
@@ -123,7 +123,7 @@ fun MapDialog(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(SharedRes.strings.cancel),
+                    contentDescription = stringResource(SharedRes.strings.cancel.resourceId),
                     tint = Color.White
                 )
             }

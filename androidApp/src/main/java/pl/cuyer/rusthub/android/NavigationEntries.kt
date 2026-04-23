@@ -35,7 +35,7 @@ import pl.cuyer.rusthub.android.feature.settings.PrivacyPolicyScreen
 import pl.cuyer.rusthub.android.feature.settings.SettingsScreen
 import pl.cuyer.rusthub.android.feature.subscription.SubscriptionScreen
 import pl.cuyer.rusthub.android.navigation.Navigator
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.Urls
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
@@ -334,7 +334,7 @@ internal fun EntryProviderScope<NavKey>.registerLegalEntries(
     entry<Terms> {
         PrivacyPolicyScreen(
             url = Urls.TERMS_URL,
-            title = stringResource(SharedRes.strings.terms_conditions),
+            title = stringResource(SharedRes.strings.terms_conditions.resourceId),
             onNavigateUp = { navigator.goBack() }
         )
     }

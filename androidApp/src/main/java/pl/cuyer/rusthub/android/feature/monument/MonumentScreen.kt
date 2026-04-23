@@ -70,7 +70,7 @@ import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
@@ -264,7 +264,7 @@ private fun MonumentScreenScrollToTopFab(
         FloatingActionButton(onClick = onClick) {
             Icon(
                 imageVector = Icons.Default.ArrowUpward,
-                contentDescription = stringResource(SharedRes.strings.scroll_to_top),
+                contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
                 tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
             )
         }
@@ -374,7 +374,7 @@ private fun MonumentErrorContent() {
                         fontSize = 96.sp,
                     )
                     Text(
-                        text = stringResource(SharedRes.strings.error_oops),
+                        text = stringResource(SharedRes.strings.error_oops.resourceId),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -403,7 +403,7 @@ private fun MonumentEmptyContent() {
                         fontSize = 96.sp,
                     )
                     Text(
-                        text = stringResource(SharedRes.strings.no_monuments_available),
+                        text = stringResource(SharedRes.strings.no_monuments_available.resourceId),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -536,7 +536,7 @@ private fun MonumentTypeChips(
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelectedChange(null) },
-                label = { Text(stringResource(SharedRes.strings.all)) }
+                label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
         items(MonumentType.entries.size) { index ->

@@ -103,7 +103,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.android.util.prefersReducedMotion
 import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppOutlinedButton
@@ -364,7 +364,7 @@ private fun FeatureCarousel(pagerState: PagerState) {
                 ) {
                     repeat(features.size) { index ->
                         val cd = stringResource(
-                            SharedRes.strings.page_indicator,
+                            SharedRes.strings.page_indicator.resourceId,
                             index + 1,
                             features.size
                         )
@@ -449,7 +449,7 @@ private fun AuthSection(
 @Composable
 private fun EmailIntroText() {
     Text(
-        text = stringResource(SharedRes.strings.let_s_start_with_your_email),
+        text = stringResource(SharedRes.strings.let_s_start_with_your_email.resourceId),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -475,8 +475,8 @@ private fun EmailTextField(
 
     AppTextField(
         textFieldState = emailState,
-        labelText = stringResource(SharedRes.strings.e_mail),
-        placeholderText = stringResource(SharedRes.strings.enter_your_e_mail),
+        labelText = stringResource(SharedRes.strings.e_mail.resourceId),
+        placeholderText = stringResource(SharedRes.strings.enter_your_e_mail.resourceId),
         keyboardType = KeyboardType.Email,
         imeAction = if (emailState.text.isNotBlank()) ImeAction.Send else ImeAction.Done,
         isError = emailError() != null,
@@ -506,7 +506,7 @@ private fun ContinueWithEmailButton(
         modifier = Modifier.fillMaxWidth(),
         enabled = email().isNotBlank()
     ) {
-        Text(stringResource(SharedRes.strings.continue_with_e_mail))
+        Text(stringResource(SharedRes.strings.continue_with_e_mail.resourceId))
     }
 }
 
@@ -517,7 +517,7 @@ private fun OrDivider() {
         horizontalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
         HorizontalDivider(modifier = Modifier.weight(1f))
-        Text(stringResource(SharedRes.strings.or_str))
+        Text(stringResource(SharedRes.strings.or_str.resourceId))
         HorizontalDivider(modifier = Modifier.weight(1f))
     }
 }
@@ -546,11 +546,11 @@ private fun OtherOptionsToggle(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.small)
             ) {
-                Text(stringResource(SharedRes.strings.other_options))
+                Text(stringResource(SharedRes.strings.other_options.resourceId))
                 Icon(
                     modifier = Modifier.rotate(rotation),
                     imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = stringResource(SharedRes.strings.arrow_down)
+                    contentDescription = stringResource(SharedRes.strings.arrow_down.resourceId)
                 )
             }
         }
@@ -584,8 +584,8 @@ private fun GoogleButton(
 ) {
     SignProviderButton(
         image = getImageByFileName("ic_google").drawableResId,
-        contentDescription = stringResource(SharedRes.strings.google_logo),
-        text = stringResource(SharedRes.strings.continue_with_google),
+        contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
+        text = stringResource(SharedRes.strings.continue_with_google.resourceId),
         modifier = Modifier.fillMaxWidth(),
         isLoading = isLoading(),
         backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
@@ -599,17 +599,17 @@ private fun GoogleButton(
 private fun HeaderSection() {
     Image(
         painter = painterResource(id = getImageByFileName("rusthub_logo").drawableResId),
-        contentDescription = stringResource(SharedRes.strings.application_logo)
+        contentDescription = stringResource(SharedRes.strings.application_logo.resourceId)
     )
 
     Text(
-        text = stringResource(SharedRes.strings.welcome_to_rusthub),
+        text = stringResource(SharedRes.strings.welcome_to_rusthub.resourceId),
         style = MaterialTheme.typography.headlineLarge,
         textAlign = TextAlign.Center
     )
 
     Text(
-        text = stringResource(SharedRes.strings.your_gateway_to_the_rust_server_world),
+        text = stringResource(SharedRes.strings.your_gateway_to_the_rust_server_world.resourceId),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
@@ -626,7 +626,7 @@ private fun ActionButtons(
         onClick = { onAction(OnboardingAction.OnContinueAsGuest) },
         isLoading = continueAsGuestLoading()
     ) {
-        Text(stringResource(SharedRes.strings.continue_as_guest))
+        Text(stringResource(SharedRes.strings.continue_as_guest.resourceId))
     }
 }
 
@@ -641,16 +641,16 @@ private fun PoliciesDisclaimer(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = stringResource(SharedRes.strings.onboarding_disclaimer),
+            text = stringResource(SharedRes.strings.onboarding_disclaimer.resourceId),
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center
         )
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
             AppTextButton(onClick = onPrivacyPolicy) {
-                Text(stringResource(SharedRes.strings.privacy_policy))
+                Text(stringResource(SharedRes.strings.privacy_policy.resourceId))
             }
             AppTextButton(onClick = onTerms) {
-                Text(stringResource(SharedRes.strings.terms_conditions))
+                Text(stringResource(SharedRes.strings.terms_conditions.resourceId))
             }
         }
     }
@@ -670,7 +670,7 @@ private fun FeatureItem(icon: ImageVector, title: StringResource, description: S
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = stringResource(title),
+                contentDescription = stringResource(title.resourceId),
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -680,9 +680,9 @@ private fun FeatureItem(icon: ImageVector, title: StringResource, description: S
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(title.resourceId), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = stringResource(description),
+                text = stringResource(description.resourceId),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

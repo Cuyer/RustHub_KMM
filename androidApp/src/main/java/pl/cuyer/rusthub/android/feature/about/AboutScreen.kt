@@ -44,7 +44,7 @@ import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
@@ -78,13 +78,13 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(stringResource(SharedRes.strings.about), fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(SharedRes.strings.about.resourceId), fontWeight = FontWeight.SemiBold)
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateUp) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up),
+                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId),
                             tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor)
                         )
                     }
@@ -103,16 +103,16 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
         ) {
             Image(
                 painter = painterResource(id = getImageByFileName("rusthub_logo").drawableResId),
-                contentDescription = stringResource(SharedRes.strings.application_logo),
+                contentDescription = stringResource(SharedRes.strings.application_logo.resourceId),
                 modifier = Modifier.size(96.dp)
             )
             Text(
-                stringResource(SharedRes.strings.app_name),
+                stringResource(SharedRes.strings.app_name.resourceId),
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
                 text = stringResource(
-                    SharedRes.strings.app_version_build,
+                    SharedRes.strings.app_version_build.resourceId,
                     versionName,
                     versionCode
                 ),
@@ -124,10 +124,10 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(SharedRes.strings.website))
+                    Text(stringResource(SharedRes.strings.website.resourceId))
                     Icon(
                         imageVector = Icons.AutoMirrored.Default.ArrowRight,
-                        contentDescription = stringResource(SharedRes.strings.website)
+                        contentDescription = stringResource(SharedRes.strings.website.resourceId)
                     )
                 }
             }
@@ -139,10 +139,10 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(SharedRes.strings.report_bug))
+                    Text(stringResource(SharedRes.strings.report_bug.resourceId))
                     Icon(
                         imageVector = Icons.AutoMirrored.Default.ArrowRight,
-                        contentDescription = stringResource(SharedRes.strings.report_bug_button)
+                        contentDescription = stringResource(SharedRes.strings.report_bug_button.resourceId)
                     )
                 }
             }
@@ -154,14 +154,14 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(SharedRes.strings.suggest_feature))
+                    Text(stringResource(SharedRes.strings.suggest_feature.resourceId))
                     Icon(
                         imageVector = Icons.AutoMirrored.Default.ArrowRight,
-                        contentDescription = stringResource(SharedRes.strings.suggest_feature_button)
+                        contentDescription = stringResource(SharedRes.strings.suggest_feature_button.resourceId)
                     )
                 }
             }
-            val licensesTitle = stringResource(SharedRes.strings.licenses)
+            val licensesTitle = stringResource(SharedRes.strings.licenses.resourceId)
             AppTextButton(onClick = {
                 if (!openOssLicensesScreen(context, licensesTitle)) {
                     scope.launch {
@@ -178,17 +178,17 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(SharedRes.strings.open_source_licenses))
+                    Text(stringResource(SharedRes.strings.open_source_licenses.resourceId))
                     Icon(
                         imageVector = Icons.AutoMirrored.Default.ArrowRight,
-                        contentDescription = stringResource(SharedRes.strings.open_source_licenses_button)
+                        contentDescription = stringResource(SharedRes.strings.open_source_licenses_button.resourceId)
                     )
                 }
             }
 
-            val facepunch = stringResource(SharedRes.strings.facepunch)
+            val facepunch = stringResource(SharedRes.strings.facepunch.resourceId)
             Text(
-                text = stringResource(SharedRes.strings.disclaimer_facepunch, facepunch),
+                text = stringResource(SharedRes.strings.disclaimer_facepunch.resourceId, facepunch),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center

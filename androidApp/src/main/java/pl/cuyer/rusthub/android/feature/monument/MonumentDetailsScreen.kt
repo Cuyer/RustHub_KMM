@@ -24,7 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 
@@ -52,7 +52,7 @@ fun MonumentDetailsScreen(
                     IconButton(onClick = onNavigateUp) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.back),
+                            contentDescription = stringResource(SharedRes.strings.back.resourceId),
                         )
                     }
                 }
@@ -72,7 +72,7 @@ fun MonumentDetailsScreen(
                             Tab(
                                 selected = pagerState.currentPage == index,
                                 onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                                text = { Text(stringResource(page.title)) }
+                                text = { Text(stringResource(page.title.resourceId)) }
                             )
                         }
                     }
@@ -139,4 +139,3 @@ private fun MonumentPuzzlesSection(
         modifier = modifier
     )
 }
-

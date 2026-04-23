@@ -27,7 +27,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.Looting
@@ -78,7 +78,7 @@ fun LootingListItem(
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
                     looting.chance?.let {
                         val percent = if (it <= 1) it * 100 else it
-                        val label = stringResource(SharedRes.strings.chance)
+                        val label = stringResource(SharedRes.strings.chance.resourceId)
                         Text(
                             text = "$label ${"%.1f".format(percent)}%",
                             style = MaterialTheme.typography.bodyMedium
@@ -92,7 +92,7 @@ fun LootingListItem(
                             else -> null
                         }
                         amountText?.let { value ->
-                            val label = stringResource(SharedRes.strings.amount)
+                            val label = stringResource(SharedRes.strings.amount.resourceId)
                             Text(
                                 text = "$label $value",
                                 style = MaterialTheme.typography.bodyMedium

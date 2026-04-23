@@ -86,7 +86,7 @@ import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
@@ -293,7 +293,7 @@ private fun ServerScreenScrollToTopFab(
         FloatingActionButton(onClick = onClick) {
             Icon(
                 imageVector = Icons.Default.ArrowUpward,
-                contentDescription = stringResource(SharedRes.strings.scroll_to_top),
+                contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
                 tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
             )
         }
@@ -411,9 +411,9 @@ private fun ServerEmptyContent(isConnected: Boolean) {
                     verticalArrangement = Arrangement.Center
                 ) {
                     val message = if (!isConnected) {
-                        stringResource(SharedRes.strings.no_servers_available_offline)
+                        stringResource(SharedRes.strings.no_servers_available_offline.resourceId)
                     } else {
-                        stringResource(SharedRes.strings.no_servers_available)
+                        stringResource(SharedRes.strings.no_servers_available.resourceId)
                     }
                     Text(
                         text = "( •_•)?",
@@ -453,7 +453,7 @@ private fun ServerErrorContent() {
                         fontSize = 96.sp
                     )
                     Text(
-                        text = stringResource(SharedRes.strings.error_oops),
+                        text = stringResource(SharedRes.strings.error_oops.resourceId),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center
                     )
@@ -567,7 +567,7 @@ private fun ServerPagedListContent(
                                 item.name
                             )
                         },
-                        onClickLabel = stringResource(SharedRes.strings.view_details)
+                        onClickLabel = stringResource(SharedRes.strings.view_details.resourceId)
                     ),
                 serverName = item.name,
                 flag = item.flag,
@@ -611,7 +611,7 @@ private fun ServerOfflineBanner(isVisible: Boolean) {
     ) {
         Text(
             textAlign = TextAlign.Center,
-            text = stringResource(SharedRes.strings.offline_cached_servers_info),
+            text = stringResource(SharedRes.strings.offline_cached_servers_info.resourceId),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSecondary,
             modifier = Modifier
@@ -636,21 +636,21 @@ private fun ServerFilterChips(
             FilterChip(
                 selected = selected == ServerFilter.ALL,
                 onClick = { onSelectedChange(ServerFilter.ALL) },
-                label = { Text(stringResource(SharedRes.strings.all)) }
+                label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
         item {
             FilterChip(
                 selected = selected == ServerFilter.FAVOURITES,
                 onClick = { onSelectedChange(ServerFilter.FAVOURITES) },
-                label = { Text(stringResource(SharedRes.strings.favourites)) }
+                label = { Text(stringResource(SharedRes.strings.favourites.resourceId)) }
             )
         }
         item {
             FilterChip(
                 selected = selected == ServerFilter.SUBSCRIBED,
                 onClick = { onSelectedChange(ServerFilter.SUBSCRIBED) },
-                label = { Text(stringResource(SharedRes.strings.subscribed)) }
+                label = { Text(stringResource(SharedRes.strings.subscribed.resourceId)) }
             )
         }
     }

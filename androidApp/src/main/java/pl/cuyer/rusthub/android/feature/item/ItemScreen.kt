@@ -81,7 +81,7 @@ import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
@@ -276,7 +276,7 @@ private fun ItemScreenScrollToTopFab(
         FloatingActionButton(onClick = onClick) {
             Icon(
                 imageVector = Icons.Default.ArrowUpward,
-                contentDescription = stringResource(SharedRes.strings.scroll_to_top),
+                contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
                 tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
             )
         }
@@ -383,7 +383,7 @@ private fun ItemErrorContent() {
                         fontSize = 96.sp
                     )
                     Text(
-                        text = stringResource(SharedRes.strings.error_oops),
+                        text = stringResource(SharedRes.strings.error_oops.resourceId),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center
                     )
@@ -414,9 +414,9 @@ private fun ItemEmptyContent(isConnected: Boolean) {
                         fontSize = 96.sp
                     )
                     val message = if (!isConnected) {
-                        stringResource(SharedRes.strings.no_items_available_offline)
+                        stringResource(SharedRes.strings.no_items_available_offline.resourceId)
                     } else {
-                        stringResource(SharedRes.strings.no_items_available)
+                        stringResource(SharedRes.strings.no_items_available.resourceId)
                     }
                     Text(
                         text = message,
@@ -557,7 +557,7 @@ private fun ItemOfflineBanner(isVisible: Boolean) {
     ) {
         Text(
             textAlign = TextAlign.Center,
-            text = stringResource(SharedRes.strings.offline_cached_items_info),
+            text = stringResource(SharedRes.strings.offline_cached_items_info.resourceId),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSecondary,
             modifier = Modifier
@@ -584,7 +584,7 @@ private fun ItemCategoryChips(
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelectedChange(null) },
-                label = { Text(stringResource(SharedRes.strings.all)) }
+                label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
         items(ItemCategory.entries) { category ->

@@ -36,7 +36,7 @@ import pl.cuyer.rusthub.android.R
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
@@ -67,7 +67,7 @@ fun MonumentMapPage(
                     .padding(horizontal = spacing.xmedium)
             ) {
                 Text(
-                    text = stringResource(SharedRes.strings.map_legend),
+                    text = stringResource(SharedRes.strings.map_legend.resourceId),
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(bottom = spacing.medium)
                 )
@@ -78,7 +78,7 @@ fun MonumentMapPage(
                         .height(200.dp)
                         .clickable { showImage = legendRes },
                     painter = painterResource(id = legendRes),
-                    contentDescription = stringResource(SharedRes.strings.map_legend)
+                    contentDescription = stringResource(SharedRes.strings.map_legend.resourceId)
                 )
             }
         }
@@ -90,7 +90,7 @@ fun MonumentMapPage(
                     .padding(horizontal = spacing.xmedium)
             ) {
                 Text(
-                    text = stringResource(SharedRes.strings.maps),
+                    text = stringResource(SharedRes.strings.maps.resourceId),
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(bottom = spacing.medium)
                 )
@@ -105,7 +105,7 @@ fun MonumentMapPage(
                     .padding(horizontal = spacing.xmedium)
                     .clickable { showImage = mapUrl },
                 model = mapUrl,
-                contentDescription = stringResource(SharedRes.strings.rust_map_image),
+                contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
                 loading = {
                     Box(
                         modifier = Modifier
@@ -122,7 +122,7 @@ fun MonumentMapPage(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = stringResource(SharedRes.strings.error_image_emote),
+                            text = stringResource(SharedRes.strings.error_image_emote.resourceId),
                             style = MaterialTheme.typography.headlineMedium
                         )
                     }
@@ -133,7 +133,7 @@ fun MonumentMapPage(
             val scope = rememberCoroutineScope()
             val context = LocalContext.current
             Text(
-                text = stringResource(SharedRes.strings.map_creator_credit),
+                text = stringResource(SharedRes.strings.map_creator_credit.resourceId),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
                 textDecoration = TextDecoration.Underline,

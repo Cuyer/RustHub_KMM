@@ -87,7 +87,7 @@ import pl.cuyer.rusthub.android.designsystem.ServerWebsite
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.domain.model.Flag
@@ -191,7 +191,7 @@ private fun ServerDetailsTopBar(
             IconButton(onClick = onNavigateUp) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(SharedRes.strings.back)
+                    contentDescription = stringResource(SharedRes.strings.back.resourceId)
                 )
             }
         },
@@ -226,7 +226,7 @@ private fun ServerDetailsMoreActions(
         Icon(
             tint = contentColorFor(SearchBarDefaults.colors().containerColor),
             imageVector = Icons.Default.MoreVert,
-            contentDescription = stringResource(SharedRes.strings.other_options),
+            contentDescription = stringResource(SharedRes.strings.other_options.resourceId),
             modifier = Modifier.rotate(rotation)
         )
     }
@@ -235,9 +235,9 @@ private fun ServerDetailsMoreActions(
             text = {
                 Text(
                     if (isFavorite) {
-                        stringResource(SharedRes.strings.remove_from_favourites)
+                        stringResource(SharedRes.strings.remove_from_favourites.resourceId)
                     } else {
-                        stringResource(SharedRes.strings.add_to_favourites)
+                        stringResource(SharedRes.strings.add_to_favourites.resourceId)
                     }
                 )
             },
@@ -248,9 +248,9 @@ private fun ServerDetailsMoreActions(
             leadingIcon = {
                 val icon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
                 val cd = if (isFavorite) {
-                    stringResource(SharedRes.strings.remove_from_favourites)
+                    stringResource(SharedRes.strings.remove_from_favourites.resourceId)
                 } else {
-                    stringResource(SharedRes.strings.add_to_favourites)
+                    stringResource(SharedRes.strings.add_to_favourites.resourceId)
                 }
                 Icon(imageVector = icon, contentDescription = cd)
             }
@@ -259,9 +259,9 @@ private fun ServerDetailsMoreActions(
             text = {
                 Text(
                     if (isSubscribed) {
-                        stringResource(SharedRes.strings.turn_off_notifications)
+                        stringResource(SharedRes.strings.turn_off_notifications.resourceId)
                     } else {
-                        stringResource(SharedRes.strings.turn_on_notifications)
+                        stringResource(SharedRes.strings.turn_on_notifications.resourceId)
                     }
                 )
             },
@@ -276,15 +276,15 @@ private fun ServerDetailsMoreActions(
                     Icons.Outlined.NotificationsNone
                 }
                 val cd = if (isSubscribed) {
-                    stringResource(SharedRes.strings.turn_off_notifications)
+                    stringResource(SharedRes.strings.turn_off_notifications.resourceId)
                 } else {
-                    stringResource(SharedRes.strings.turn_on_notifications)
+                    stringResource(SharedRes.strings.turn_on_notifications.resourceId)
                 }
                 Icon(imageVector = icon, contentDescription = cd)
             }
         )
         DropdownMenuItem(
-            text = { Text(stringResource(SharedRes.strings.share)) },
+            text = { Text(stringResource(SharedRes.strings.share.resourceId)) },
             onClick = {
                 expanded = false
                 onShare()
@@ -292,7 +292,7 @@ private fun ServerDetailsMoreActions(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Share,
-                    contentDescription = stringResource(SharedRes.strings.share)
+                    contentDescription = stringResource(SharedRes.strings.share.resourceId)
                 )
             }
         )
@@ -345,7 +345,7 @@ private fun ServerDetailsOfflineBanner(isVisible: Boolean) {
     ) {
         Text(
             textAlign = TextAlign.Center,
-            text = stringResource(SharedRes.strings.no_connection),
+            text = stringResource(SharedRes.strings.no_connection.resourceId),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSecondary,
             modifier = Modifier
@@ -393,7 +393,7 @@ private fun ServerGeneralInfoSection(
     Text(
         modifier = Modifier.padding(spacing.medium),
         style = MaterialTheme.typography.titleLarge,
-        text = stringResource(SharedRes.strings.general_info)
+        text = stringResource(SharedRes.strings.general_info.resourceId)
     )
 
     details.headerImage?.let {
@@ -402,7 +402,7 @@ private fun ServerGeneralInfoSection(
                 .fillMaxWidth()
                 .padding(horizontal = spacing.medium),
             model = it,
-            contentDescription = stringResource(SharedRes.strings.server_header_image),
+            contentDescription = stringResource(SharedRes.strings.server_header_image.resourceId),
             loading = {
                 Box(
                     modifier = Modifier
@@ -419,7 +419,7 @@ private fun ServerGeneralInfoSection(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(SharedRes.strings.error_image_emote),
+                        text = stringResource(SharedRes.strings.error_image_emote.resourceId),
                         style = MaterialTheme.typography.headlineMedium
                     )
                 }
@@ -430,14 +430,14 @@ private fun ServerGeneralInfoSection(
     details.ranking?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.ranking),
+            label = stringResource(SharedRes.strings.ranking.resourceId),
             value = it.toInt()
         )
     }
     details.serverStatus?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.status),
+            label = stringResource(SharedRes.strings.status.resourceId),
             value = it.name,
             valueColor = if (it == ServerStatus.ONLINE) Color(0xFF008939) else Color(0xFFEA1B0C)
         )
@@ -449,7 +449,7 @@ private fun ServerGeneralInfoSection(
         ) {
             Text(
                 style = MaterialTheme.typography.bodyLarge,
-                text = stringResource(SharedRes.strings.ip) + ": "
+                text = stringResource(SharedRes.strings.ip.resourceId) + ": "
             )
             Text(
                 style = MaterialTheme.typography.bodyLarge.copy(
@@ -465,7 +465,7 @@ private fun ServerGeneralInfoSection(
                 Icon(
                     tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                     imageVector = Icons.Default.ContentCopy,
-                    contentDescription = stringResource(SharedRes.strings.icon_to_copy_ip_address)
+                    contentDescription = stringResource(SharedRes.strings.icon_to_copy_ip_address.resourceId)
                 )
             }
         }
@@ -478,7 +478,7 @@ private fun ServerGeneralInfoSection(
         ) {
             Text(
                 style = MaterialTheme.typography.bodyLarge,
-                text = stringResource(SharedRes.strings.country) + ":"
+                text = stringResource(SharedRes.strings.country.resourceId) + ":"
             )
             Flag.fromDisplayName(it.displayName)?.let { flag ->
                 Image(
@@ -493,7 +493,7 @@ private fun ServerGeneralInfoSection(
     details.averageFps?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.average_fps),
+            label = stringResource(SharedRes.strings.average_fps.resourceId),
             value = it.toString()
         )
     }
@@ -501,7 +501,7 @@ private fun ServerGeneralInfoSection(
     details.lastWipe?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.last_wipe),
+            label = stringResource(SharedRes.strings.last_wipe.resourceId),
             value = it
         )
     }
@@ -509,7 +509,7 @@ private fun ServerGeneralInfoSection(
     details.nextWipe?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.next_wipe),
+            label = stringResource(SharedRes.strings.next_wipe.resourceId),
             value = it
         )
     }
@@ -517,7 +517,7 @@ private fun ServerGeneralInfoSection(
     details.nextMapWipe?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.next_map_wipe),
+            label = stringResource(SharedRes.strings.next_map_wipe.resourceId),
             value = it
         )
     }
@@ -525,9 +525,9 @@ private fun ServerGeneralInfoSection(
     details.pve?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.pve),
-            value = if (it) stringResource(SharedRes.strings.true_str)
-            else stringResource(SharedRes.strings.no)
+            label = stringResource(SharedRes.strings.pve.resourceId),
+            value = if (it) stringResource(SharedRes.strings.true_str.resourceId)
+            else stringResource(SharedRes.strings.no.resourceId)
         )
     }
 
@@ -542,18 +542,18 @@ private fun ServerGeneralInfoSection(
     details.isOfficial?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.official),
-            value = if (it) stringResource(SharedRes.strings.true_str)
-            else stringResource(SharedRes.strings.false_str)
+            label = stringResource(SharedRes.strings.official.resourceId),
+            value = if (it) stringResource(SharedRes.strings.true_str.resourceId)
+            else stringResource(SharedRes.strings.false_str.resourceId)
         )
     }
 
     details.isPremium?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.premium),
-            value = if (it) stringResource(SharedRes.strings.true_str)
-            else stringResource(SharedRes.strings.false_str)
+            label = stringResource(SharedRes.strings.premium.resourceId),
+            value = if (it) stringResource(SharedRes.strings.true_str.resourceId)
+            else stringResource(SharedRes.strings.false_str.resourceId)
         )
     }
 }
@@ -564,39 +564,39 @@ private fun ServerSettingsSection(details: ServerInfoUi) {
     Text(
         modifier = Modifier.padding(spacing.medium),
         style = MaterialTheme.typography.titleLarge,
-        text = stringResource(SharedRes.strings.settings)
+        text = stringResource(SharedRes.strings.settings.resourceId)
     )
 
     details.maxGroup?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.group_limit),
-            value = if (it == 999999L) stringResource(SharedRes.strings.none) else it.toString()
+            label = stringResource(SharedRes.strings.group_limit.resourceId),
+            value = if (it == 999999L) stringResource(SharedRes.strings.none.resourceId) else it.toString()
         )
     }
 
     details.blueprints?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.blueprints),
-            value = if (it) stringResource(SharedRes.strings.enabled)
-            else stringResource(SharedRes.strings.disabled)
+            label = stringResource(SharedRes.strings.blueprints.resourceId),
+            value = if (it) stringResource(SharedRes.strings.enabled.resourceId)
+            else stringResource(SharedRes.strings.disabled.resourceId)
         )
     }
 
     details.kits?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.kits),
-            value = if (it) stringResource(SharedRes.strings.yes)
-            else stringResource(SharedRes.strings.no_kits)
+            label = stringResource(SharedRes.strings.kits.resourceId),
+            value = if (it) stringResource(SharedRes.strings.yes.resourceId)
+            else stringResource(SharedRes.strings.no_kits.resourceId)
         )
     }
 
     details.decay?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.decay),
+            label = stringResource(SharedRes.strings.decay.resourceId),
             value = it * 100L
         )
     }
@@ -604,7 +604,7 @@ private fun ServerSettingsSection(details: ServerInfoUi) {
     details.upkeep?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.upkeep),
+            label = stringResource(SharedRes.strings.upkeep.resourceId),
             value = it * 100L
         )
     }
@@ -612,7 +612,7 @@ private fun ServerSettingsSection(details: ServerInfoUi) {
     details.rates?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.rates),
+            label = stringResource(SharedRes.strings.rates.resourceId),
             value = it
         )
     }
@@ -624,7 +624,7 @@ private fun ServerDescriptionSection(details: ServerInfoUi) {
     Text(
         modifier = Modifier.padding(spacing.medium),
         style = MaterialTheme.typography.titleLarge,
-        text = stringResource(SharedRes.strings.description)
+        text = stringResource(SharedRes.strings.description.resourceId)
     )
     HtmlStyledText(
         modifier = Modifier.padding(spacing.medium),
@@ -641,41 +641,41 @@ private fun ServerMapInfoSection(
     Text(
         modifier = Modifier.padding(spacing.medium),
         style = MaterialTheme.typography.titleLarge,
-        text = stringResource(SharedRes.strings.map_information)
+        text = stringResource(SharedRes.strings.map_information.resourceId)
     )
     details.seed?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.seed),
+            label = stringResource(SharedRes.strings.seed.resourceId),
             value = it.toString()
         )
     }
     details.mapSize?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.map_size),
+            label = stringResource(SharedRes.strings.map_size.resourceId),
             value = it
         )
     }
     details.mapName?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.map_name),
+            label = stringResource(SharedRes.strings.map_name.resourceId),
             value = it.displayName
         )
     }
     details.monuments?.let {
         ServerDetail(
             modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.monuments),
+            label = stringResource(SharedRes.strings.monuments.resourceId),
             value = it
         )
     }
     details.mapUrl?.let {
         ServerWebsite(
-            label = stringResource(SharedRes.strings.additional_information_available_at),
+            label = stringResource(SharedRes.strings.additional_information_available_at.resourceId),
             website = it,
-            alias = stringResource(SharedRes.strings.rustmaps),
+            alias = stringResource(SharedRes.strings.rustmaps.resourceId),
             spacing = spacing,
             urlColor = Color(0xFF1779CE)
         )
@@ -691,7 +691,7 @@ private fun ServerMapInfoSection(
                 )
                 .clickable { onShowMap() },
             model = it,
-            contentDescription = stringResource(SharedRes.strings.rust_map_image),
+            contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
             loading = {
                 Box(
                     modifier = Modifier
@@ -708,7 +708,7 @@ private fun ServerMapInfoSection(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(SharedRes.strings.error_image_emote),
+                        text = stringResource(SharedRes.strings.error_image_emote.resourceId),
                         style = MaterialTheme.typography.headlineMedium
                     )
                 }

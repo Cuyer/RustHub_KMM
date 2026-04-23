@@ -31,7 +31,7 @@ import com.google.android.material.card.MaterialCardView
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.R
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 
 @Composable
@@ -52,9 +52,9 @@ fun NativeAdCard(
         return
     }
 
-    val adLabel = stringResource(SharedRes.strings.ad_label)
+    val adLabel = stringResource(SharedRes.strings.ad_label.resourceId)
     val ratedText = nativeAd.starRating?.let { rating ->
-        stringResource(SharedRes.strings.rated, rating)
+        stringResource(SharedRes.strings.rated.resourceId, rating)
     }
     val mediaHeightPx = with(LocalDensity.current) { mediaHeight.roundToPx() }
     val cardContainerColor = MaterialTheme.colorScheme.surfaceContainerLow.toArgb()

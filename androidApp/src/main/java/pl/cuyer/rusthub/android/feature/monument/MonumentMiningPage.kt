@@ -23,7 +23,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.Mining
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -60,7 +60,7 @@ fun MonumentMiningPage(
                             ItemTooltipImage(
                                 imageUrl = item.image ?: "",
                                 text = item.amount?.let { amount ->
-                                    stringResource(SharedRes.strings.multiplier_format, amount)
+                                    stringResource(SharedRes.strings.multiplier_format.resourceId, amount)
                                 }
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
@@ -71,7 +71,7 @@ fun MonumentMiningPage(
                                 mining.timePerFuelSeconds?.let { secs ->
                                     Text(
                                         text = stringResource(
-                                            SharedRes.strings.time_per_fuel,
+                                            SharedRes.strings.time_per_fuel.resourceId,
                                             secs
                                         ),
                                         style = MaterialTheme.typography.bodyMedium
@@ -82,7 +82,7 @@ fun MonumentMiningPage(
                     }
                     mining.productionItems?.takeIf { it.isNotEmpty() }?.let { outputs ->
                         Text(
-                            text = stringResource(SharedRes.strings.output),
+                            text = stringResource(SharedRes.strings.output.resourceId),
                             style = MaterialTheme.typography.titleMedium
                         )
                         FlowRow(
@@ -96,7 +96,7 @@ fun MonumentMiningPage(
                                     imageUrl = output.image ?: "",
                                     text = output.amount?.let { amount ->
                                         stringResource(
-                                            SharedRes.strings.multiplier_format,
+                                            SharedRes.strings.multiplier_format.resourceId,
                                             amount
                                         )
                                     },

@@ -29,7 +29,7 @@ import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -54,25 +54,25 @@ fun ThemeBottomSheet(
             Text(
                 modifier = Modifier
                     .padding(horizontal = spacing.medium),
-                text = stringResource(SharedRes.strings.select_theme),
+                text = stringResource(SharedRes.strings.select_theme.resourceId),
                 style = MaterialTheme.typography.titleLargeEmphasized,
                 fontWeight = FontWeight.SemiBold
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
             SwitchWithTextHorizontal(
-                text = stringResource(SharedRes.strings.system_colors),
+                text = stringResource(SharedRes.strings.system_colors.resourceId),
                 isChecked = { useSystemColors },
                 onCheckedChange = onUseSystemColorsChange
             )
             SwitchWithTextHorizontal(
-                text = stringResource(SharedRes.strings.dark_mode),
+                text = stringResource(SharedRes.strings.dark_mode.resourceId),
                 isChecked = { current == Theme.DARK },
                 onCheckedChange = { onThemeChange(if (it) Theme.DARK else Theme.LIGHT) },
                 enabled = { !useSystemColors }
             )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 SwitchWithTextHorizontal(
-                    text = stringResource(SharedRes.strings.dynamic_colors),
+                    text = stringResource(SharedRes.strings.dynamic_colors.resourceId),
                     isChecked = { dynamicColors },
                     onCheckedChange = onDynamicColorsChange
                 )

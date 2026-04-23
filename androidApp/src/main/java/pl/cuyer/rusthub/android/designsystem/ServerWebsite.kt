@@ -22,14 +22,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import pl.cuyer.rusthub.android.theme.Spacing
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun ServerWebsite(
     website: String,
     modifier: Modifier = Modifier,
     spacing: Spacing,
-    label: String = stringResource(SharedRes.strings.website),
+    label: String = stringResource(SharedRes.strings.website.resourceId),
     alias: String? = null,
     labelColor: Color = MaterialTheme.colorScheme.onSurface,
     urlColor: Color = MaterialTheme.colorScheme.primary

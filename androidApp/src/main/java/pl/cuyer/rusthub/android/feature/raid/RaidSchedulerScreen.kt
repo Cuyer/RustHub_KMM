@@ -98,7 +98,7 @@ import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerAction
@@ -142,7 +142,7 @@ fun RaidSchedulerScreen(
             Column {
                 TopAppBar(
                     title = {
-                        Text(stringResource(SharedRes.strings.raids), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(SharedRes.strings.raids.resourceId), fontWeight = FontWeight.SemiBold)
                     },
                     actions = {
                         AnimatedVisibility(
@@ -165,7 +165,7 @@ fun RaidSchedulerScreen(
                             )
                         ) {
                             Row {
-                                val delete = stringResource(SharedRes.strings.delete)
+                                val delete = stringResource(SharedRes.strings.delete.resourceId)
                                 IconButton(
                                     onClick = { onAction(RaidSchedulerAction.OnDeleteSelected) },
                                     modifier = Modifier.minimumInteractiveComponentSize(),
@@ -198,7 +198,7 @@ fun RaidSchedulerScreen(
                 ) {
                     Text(
                         textAlign = TextAlign.Center,
-                        text = stringResource(SharedRes.strings.offline_cached_raids_info),
+                        text = stringResource(SharedRes.strings.offline_cached_raids_info.resourceId),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondary,
                         modifier = Modifier
@@ -215,7 +215,7 @@ fun RaidSchedulerScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = stringResource(SharedRes.strings.raids_pro_banner),
+                            text = stringResource(SharedRes.strings.raids_pro_banner.resourceId),
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier
@@ -276,7 +276,7 @@ fun RaidSchedulerScreen(
                                         fontSize = 96.sp
                                     )
                                     Text(
-                                        text = stringResource(SharedRes.strings.error_oops),
+                                        text = stringResource(SharedRes.strings.error_oops.resourceId),
                                         style = MaterialTheme.typography.bodyLarge,
                                         textAlign = TextAlign.Center
                                     )
@@ -304,9 +304,9 @@ fun RaidSchedulerScreen(
                                         fontSize = 96.sp
                                     )
                                     val message = if (!state.value.isConnected) {
-                                        stringResource(SharedRes.strings.no_raids_available_offline)
+                                        stringResource(SharedRes.strings.no_raids_available_offline.resourceId)
                                     } else {
-                                        stringResource(SharedRes.strings.no_raids_available)
+                                        stringResource(SharedRes.strings.no_raids_available.resourceId)
                                     }
                                     Text(
                                         text = message,
@@ -382,7 +382,7 @@ private fun RaidItem(
                 Row {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = stringResource(SharedRes.strings.delete),
+                        contentDescription = stringResource(SharedRes.strings.delete.resourceId),
                         tint = MaterialTheme.colorScheme.onError
                     )
                     Spacer(modifier = Modifier.width(spacing.medium))
@@ -396,9 +396,9 @@ private fun RaidItem(
         },
         enableDismissFromStartToEnd = false,
         content = {
-            val daysShort = stringResource(SharedRes.strings.days_short)
-            val hoursShort = stringResource(SharedRes.strings.hours_short)
-            val minutesShort = stringResource(SharedRes.strings.minutes_short)
+            val daysShort = stringResource(SharedRes.strings.days_short.resourceId)
+            val hoursShort = stringResource(SharedRes.strings.hours_short.resourceId)
+            val minutesShort = stringResource(SharedRes.strings.minutes_short.resourceId)
             val timeLeft = remember(raid.dateTime, daysShort, hoursShort, minutesShort) {
                 val diff =
                     raid.dateTime.toInstant(TimeZone.currentSystemDefault()) - Clock.System.now()
@@ -467,8 +467,8 @@ private fun RaidItem(
                         )
                         Text(
                             text = timeLeft?.let {
-                                stringResource(SharedRes.strings.time_to_raid, it)
-                            } ?: stringResource(SharedRes.strings.its_time_to_raid),
+                                stringResource(SharedRes.strings.time_to_raid.resourceId, it)
+                            } ?: stringResource(SharedRes.strings.its_time_to_raid.resourceId),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -33,7 +33,7 @@ import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.displayName
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -58,7 +58,7 @@ fun LanguageBottomSheet(
             Text(
                 modifier = Modifier
                     .padding(horizontal = spacing.medium),
-                text = stringResource(SharedRes.strings.select_language),
+                text = stringResource(SharedRes.strings.select_language.resourceId),
                 style = MaterialTheme.typography.titleLargeEmphasized,
                 fontWeight = FontWeight.SemiBold
             )
@@ -81,7 +81,7 @@ fun LanguageBottomSheet(
                         if (language == current) {
                             Icon(
                                 imageVector = Icons.Default.Check,
-                                contentDescription = stringResource(SharedRes.strings.selected)
+                                contentDescription = stringResource(SharedRes.strings.selected.resourceId)
                             )
                         }
                     }
