@@ -52,13 +52,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -76,6 +76,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
@@ -90,7 +91,6 @@ import pl.cuyer.rusthub.android.theme.spacing
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
@@ -126,10 +126,15 @@ fun ServerScreen(
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
-    val isAtTop by remember {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
+    var showScrollToTopFab by remember { mutableStateOf(false) }
+
+    LaunchedEffect(lazyListState) {
+        snapshotFlow {
+            lazyListState.firstVisibleItemIndex > 0 ||
+                lazyListState.firstVisibleItemScrollOffset > 0
         }
+            .distinctUntilChanged()
+            .collect { showScrollToTopFab = it }
     }
 
     ObserveAsEvents(uiEvent) { event ->
@@ -158,7 +163,7 @@ fun ServerScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
             ServerScreenScrollToTopFab(
-                visible = !isAtTop,
+                visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
                         lazyListState.animateScrollToItem(0)
@@ -315,12 +320,6 @@ private fun ServerScreenContent(
         val loadState = pagedList.loadState
         val itemCount = pagedList.itemCount
         val refreshError = (loadState.refresh as? LoadState.Error)?.error
-        val canRenderInlineAd = showAds && inlineAdInsertIndex(itemCount, adInsertAfter) != null
-        val adSlotState = if (canRenderInlineAd) {
-            adState.value.ads[AdPlacement.SERVER_LIST]
-        } else {
-            null
-        }
         LaunchedEffect(refreshError) {
             refreshError?.let(onError)
         }
@@ -342,7 +341,7 @@ private fun ServerScreenContent(
                     lazyListState = lazyListState,
                     showAds = showAds,
                     adInsertAfter = adInsertAfter,
-                    adSlotState = adSlotState,
+                    adState = adState,
                     onAdAction = onAdAction,
                     onServerLongClick = onServerLongClick,
                     onServerClick = onServerClick
@@ -459,7 +458,7 @@ private fun ServerPagedListContent(
     lazyListState: LazyListState,
     showAds: Boolean,
     adInsertAfter: Int,
-    adSlotState: NativeAdSlotState?,
+    adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
@@ -467,19 +466,8 @@ private fun ServerPagedListContent(
     val itemCount = pagedList.itemCount
     val adInsertIndex = inlineAdInsertIndex(itemCount, adInsertAfter)
     val inlineAdIndex = adInsertIndex ?: -1
-    val showInlineAd = showAds &&
-        adInsertIndex != null &&
-        adSlotState?.hasFailed != true
-    val shouldAcquireAd = showInlineAd &&
-        adSlotState?.activeAd == null &&
-        adSlotState?.isLoading != true
+    val showInlineAd = showAds && adInsertIndex != null
     val totalCount = itemCount + if (showInlineAd) 1 else 0
-
-    LaunchedEffect(shouldAcquireAd) {
-        if (shouldAcquireAd) {
-            onAdAction(AdAction.Acquire(AdPlacement.SERVER_LIST))
-        }
-    }
 
     fun organicItemIndex(displayIndex: Int): Int {
         return if (showInlineAd && displayIndex > inlineAdIndex) {
@@ -531,27 +519,14 @@ private fun ServerPagedListContent(
             }
         ) { displayIndex ->
             if (showInlineAd && displayIndex == inlineAdIndex) {
-                NativeAdCard(
+                ServerInlineAdItem(
                     modifier = Modifier
                         .animateItem()
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ad = adSlotState?.activeAd,
-                    isLoading = adSlotState?.isLoading == true || adSlotState == null,
+                    adState = adState,
+                    onAdAction = onAdAction
                 )
-                DisposableEffect(adSlotState?.activeAdId) {
-                    onDispose {
-                        adSlotState?.activeAdId?.let { adId ->
-                            onAdAction(
-                                AdAction.Release(
-                                    placement = AdPlacement.SERVER_LIST,
-                                    adInstanceId = adId,
-                                    destroy = false,
-                                )
-                            )
-                        }
-                    }
-                }
                 return@items
             }
 
@@ -600,6 +575,51 @@ private fun ServerPagedListContent(
                         Modifier
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerInlineAdItem(
+    adState: State<NativeAdState>,
+    onAdAction: (AdAction) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val adSlotState = adState.value.ads[AdPlacement.SERVER_LIST]
+    val shouldAcquireAd = adSlotState?.hasFailed != true &&
+        adSlotState?.activeAd == null &&
+        adSlotState?.isLoading != true
+
+    LaunchedEffect(
+        adSlotState?.activeAdId,
+        adSlotState?.isLoading,
+        adSlotState?.hasFailed
+    ) {
+        if (shouldAcquireAd) {
+            onAdAction(AdAction.Acquire(AdPlacement.SERVER_LIST))
+        }
+    }
+
+    if (adSlotState?.hasFailed == true) {
+        return
+    }
+
+    NativeAdCard(
+        modifier = modifier,
+        ad = adSlotState?.activeAd,
+        isLoading = adSlotState?.isLoading == true || adSlotState == null,
+    )
+    DisposableEffect(adSlotState?.activeAdId) {
+        onDispose {
+            adSlotState?.activeAdId?.let { adId ->
+                onAdAction(
+                    AdAction.Release(
+                        placement = AdPlacement.SERVER_LIST,
+                        adInstanceId = adId,
+                        destroy = false,
+                    )
+                )
             }
         }
     }
