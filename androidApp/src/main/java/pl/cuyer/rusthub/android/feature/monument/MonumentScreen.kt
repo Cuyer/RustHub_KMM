@@ -43,6 +43,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -129,9 +130,11 @@ fun MonumentScreen(
                 adSlotState?.hasFailed != true
         }
     }
-    val shouldLoadAd by remember(shouldRenderInlineAd, adSlotState) {
+    val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
         derivedStateOf {
-            shouldRenderInlineAd && adSlotState == null
+            shouldRenderInlineAd &&
+                adSlotState?.activeAd == null &&
+                adSlotState?.isLoading != true
         }
     }
 
@@ -149,9 +152,15 @@ fun MonumentScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd) {
-        if (shouldLoadAd) {
-            onAdAction(AdAction.LoadAd(AdPlacement.MONUMENT_LIST))
+    LaunchedEffect(showAds) {
+        if (showAds) {
+            onAdAction(AdAction.WarmUp(AdPlacement.MONUMENT_LIST))
+        }
+    }
+
+    LaunchedEffect(shouldAcquireAd) {
+        if (shouldAcquireAd) {
+            onAdAction(AdAction.Acquire(AdPlacement.MONUMENT_LIST))
         }
     }
 
@@ -202,7 +211,8 @@ fun MonumentScreen(
                 pagedList.refresh()
             },
             onError = { onAction(MonumentAction.OnError(it)) },
-            onMonumentClick = { onAction(MonumentAction.OnMonumentClick(it)) }
+            onMonumentClick = { onAction(MonumentAction.OnMonumentClick(it)) },
+            onAdAction = onAdAction,
         )
     }
 }
@@ -284,7 +294,8 @@ private fun MonumentScreenContent(
     adSlotState: NativeAdSlotState?,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
-    onMonumentClick: (String) -> Unit
+    onMonumentClick: (String) -> Unit,
+    onAdAction: (AdAction) -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = false,
@@ -319,6 +330,7 @@ private fun MonumentScreenContent(
                         showAds = showAds,
                         adInsertAfter = adInsertAfter,
                         adSlotState = adSlotState,
+                        onAdAction = onAdAction,
                         onMonumentClick = onMonumentClick
                     )
                 }
@@ -419,6 +431,7 @@ private fun MonumentPagedListContent(
     showAds: Boolean,
     adInsertAfter: Int,
     adSlotState: NativeAdSlotState?,
+    onAdAction: (AdAction) -> Unit,
     onMonumentClick: (String) -> Unit
 ) {
     val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
@@ -484,9 +497,22 @@ private fun MonumentPagedListContent(
                         .fillMaxWidth()
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
-                    ad = adSlotState?.ad,
+                    ad = adSlotState?.activeAd,
                     isLoading = adSlotState?.isLoading == true || adSlotState == null,
                 )
+                DisposableEffect(adSlotState?.activeAdId) {
+                    onDispose {
+                        adSlotState?.activeAdId?.let { adId ->
+                            onAdAction(
+                                AdAction.Release(
+                                    placement = AdPlacement.MONUMENT_LIST,
+                                    adInstanceId = adId,
+                                    destroy = false,
+                                )
+                            )
+                        }
+                    }
+                }
                 return@items
             }
             val itemIndex = organicItemIndex(displayIndex)

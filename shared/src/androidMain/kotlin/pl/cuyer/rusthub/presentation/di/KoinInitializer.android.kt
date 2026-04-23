@@ -44,16 +44,18 @@ import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
 import pl.cuyer.rusthub.util.AdsConsentManager
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.data.ads.NativeAdPoolManager
 import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
-import pl.cuyer.rusthub.domain.usecase.ads.GetNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.ClearNativeAdsUseCase
+import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdViewModel
-import pl.cuyer.rusthub.util.ActivityProvider
+import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
+import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
+import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.UserSyncScheduler
 import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
@@ -67,12 +69,14 @@ import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.util.NextGenAdsInitializer
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
 import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.AppDestination
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 
 actual fun platformModule(passphrase: String): Module {
     val environmentConfig = AndroidEnvironmentConfigHolder.requireConfig()
@@ -93,11 +97,21 @@ actual fun platformModule(passphrase: String): Module {
         single { MonetizationAnalytics() }
         single { AdsConsentManager.getInstance(get()) }
         single { AdsSessionCoordinator() }
-        single<NativeAdRepository> { NativeAdRepositoryImpl(get(), get()) }
-        factory { GetNativeAdUseCase(get()) }
-        factory { ClearNativeAdsUseCase(get()) }
+        single { NextGenAdsInitializer() }
+        single { NativeAdPoolManager(get()) }
+        single<NativeAdRepository> { NativeAdRepositoryImpl(get()) }
+        factory { WarmUpNativeAdsUseCase(get()) }
+        factory { AcquireNativeAdUseCase(get()) }
+        factory { ReleaseNativeAdUseCase(get()) }
         factory { ClearAllNativeAdsUseCase(get()) }
-        viewModel { NativeAdViewModel(get(), get()) }
+        viewModel { (placement: AdPlacement) ->
+            NativeAdPlacementViewModel(
+                placement = placement,
+                warmUpNativeAdsUseCase = get(),
+                acquireNativeAdUseCase = get(),
+                releaseNativeAdUseCase = get(),
+            )
+        }
         single { SyncScheduler(get()) }
         single { SubscriptionSyncScheduler(get()) }
         single { MessagingTokenScheduler(get()) }

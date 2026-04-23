@@ -13,7 +13,7 @@ class NativeAdRepositoryImpl : NativeAdRepository {
     private val adsState = MutableStateFlow<Map<AdPlacement, NativeAdSlotState>>(emptyMap())
     override val ads: Flow<Map<AdPlacement, NativeAdSlotState>> = adsState.asStateFlow()
 
-    override suspend fun load(placement: AdPlacement, forceRefresh: Boolean) {
+    override suspend fun warmUp(placement: AdPlacement, forceRefresh: Boolean) {
         if (!forceRefresh && adsState.value.containsKey(placement)) {
             return
         }
@@ -21,6 +21,16 @@ class NativeAdRepositoryImpl : NativeAdRepository {
             current + (placement to NativeAdSlotState(hasFailed = true))
         }
     }
+
+    override suspend fun acquire(placement: AdPlacement, forceRefresh: Boolean) {
+        warmUp(placement, forceRefresh)
+    }
+
+    override suspend fun release(
+        placement: AdPlacement,
+        adInstanceId: String?,
+        destroy: Boolean,
+    ) = Unit
 
     override suspend fun clear(placement: AdPlacement) {
         adsState.update { current -> current - placement }

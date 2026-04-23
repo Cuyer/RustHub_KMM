@@ -17,6 +17,11 @@ actual class MonetizationAnalytics actual constructor() {
 
     actual fun logAdImpression(placement: AdPlacement) = Unit
     actual fun logAdClick(placement: AdPlacement) = Unit
+    actual fun logAdPaid(
+        placement: AdPlacement,
+        valueMicros: Long,
+        currencyCode: String,
+    ) = Unit
     actual fun logSubscriptionScreenView(source: String) = Unit
 
     actual fun logSubscriptionPurchaseStarted(

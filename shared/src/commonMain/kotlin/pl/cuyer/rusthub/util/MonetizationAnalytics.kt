@@ -17,6 +17,11 @@ expect class MonetizationAnalytics() {
 
     fun logAdImpression(placement: AdPlacement)
     fun logAdClick(placement: AdPlacement)
+    fun logAdPaid(
+        placement: AdPlacement,
+        valueMicros: Long,
+        currencyCode: String,
+    )
 
     fun logSubscriptionScreenView(source: String)
 

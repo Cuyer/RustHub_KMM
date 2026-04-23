@@ -49,6 +49,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -146,9 +147,11 @@ fun ServerScreen(
                 adSlotState?.hasFailed != true
         }
     }
-    val shouldLoadAd by remember(shouldRenderInlineAd, adSlotState) {
+    val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
         derivedStateOf {
-            shouldRenderInlineAd && adSlotState == null
+            shouldRenderInlineAd &&
+                adSlotState?.activeAd == null &&
+                adSlotState?.isLoading != true
         }
     }
 
@@ -167,9 +170,15 @@ fun ServerScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd) {
-        if (shouldLoadAd) {
-            onAdAction(AdAction.LoadAd(AdPlacement.SERVER_LIST))
+    LaunchedEffect(showAds) {
+        if (showAds) {
+            onAdAction(AdAction.WarmUp(AdPlacement.SERVER_LIST))
+        }
+    }
+
+    LaunchedEffect(shouldAcquireAd) {
+        if (shouldAcquireAd) {
+            onAdAction(AdAction.Acquire(AdPlacement.SERVER_LIST))
         }
     }
 
@@ -227,7 +236,8 @@ fun ServerScreen(
             onServerLongClick = { onAction(ServerAction.OnLongServerClick(it)) },
             onServerClick = { id, name -> onAction(ServerAction.OnServerClick(id, name)) },
             onDismissSheet = { showSheet = false },
-            onAction = onAction
+            onAction = onAction,
+            onAdAction = onAdAction,
         )
     }
 }
@@ -319,7 +329,8 @@ private fun ServerScreenContent(
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit,
     onDismissSheet: () -> Unit,
-    onAction: (ServerAction) -> Unit
+    onAction: (ServerAction) -> Unit,
+    onAdAction: (AdAction) -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = false,
@@ -354,6 +365,7 @@ private fun ServerScreenContent(
                     showAds = showAds,
                     adInsertAfter = adInsertAfter,
                     adSlotState = adSlotState,
+                    onAdAction = onAdAction,
                     onServerLongClick = onServerLongClick,
                     onServerClick = onServerClick
                 )
@@ -470,6 +482,7 @@ private fun ServerPagedListContent(
     showAds: Boolean,
     adInsertAfter: Int,
     adSlotState: NativeAdSlotState?,
+    onAdAction: (AdAction) -> Unit,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
@@ -536,9 +549,22 @@ private fun ServerPagedListContent(
                         .animateItem()
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ad = adSlotState?.ad,
+                    ad = adSlotState?.activeAd,
                     isLoading = adSlotState?.isLoading == true || adSlotState == null,
                 )
+                DisposableEffect(adSlotState?.activeAdId) {
+                    onDispose {
+                        adSlotState?.activeAdId?.let { adId ->
+                            onAdAction(
+                                AdAction.Release(
+                                    placement = AdPlacement.SERVER_LIST,
+                                    adInstanceId = adId,
+                                    destroy = false,
+                                )
+                            )
+                        }
+                    }
+                }
                 return@items
             }
 

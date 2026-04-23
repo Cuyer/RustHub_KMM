@@ -53,6 +53,21 @@ actual class MonetizationAnalytics actual constructor() : KoinComponent {
         )
     }
 
+    actual fun logAdPaid(
+        placement: AdPlacement,
+        valueMicros: Long,
+        currencyCode: String,
+    ) {
+        firebaseAnalytics.logEvent(
+            "ad_paid",
+            bundleOf(
+                "placement" to placement.analyticsName,
+                "value_micros" to valueMicros,
+                "currency_code" to currencyCode,
+            ),
+        )
+    }
+
     actual fun logSubscriptionScreenView(source: String) {
         firebaseAnalytics.logEvent(
             "subscription_screen_view",

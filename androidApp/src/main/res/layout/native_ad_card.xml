@@ -9,7 +9,7 @@
     app:cardUseCompatPadding="true"
     app:cardElevation="16dp">
 
-    <com.google.android.gms.ads.nativead.NativeAdView
+    <com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
         android:id="@+id/native_ad_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
@@ -93,7 +93,7 @@
                 android:layout_marginTop="4dp"
                 android:textAppearance="?attr/textAppearanceBody2" />
 
-            <com.google.android.gms.ads.nativead.MediaView
+            <com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
                 android:id="@+id/ad_media"
                 android:layout_width="match_parent"
                 android:layout_height="180dp"
@@ -131,5 +131,5 @@
                     android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
-    </com.google.android.gms.ads.nativead.NativeAdView>
+    </com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView>
 </com.google.android.material.card.MaterialCardView>

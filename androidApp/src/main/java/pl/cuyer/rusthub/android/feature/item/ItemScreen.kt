@@ -47,6 +47,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -141,9 +142,11 @@ fun ItemScreen(
                 adSlotState?.hasFailed != true
         }
     }
-    val shouldLoadAd by remember(shouldRenderInlineAd, adSlotState) {
+    val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
         derivedStateOf {
-            shouldRenderInlineAd && adSlotState == null
+            shouldRenderInlineAd &&
+                adSlotState?.activeAd == null &&
+                adSlotState?.isLoading != true
         }
     }
 
@@ -162,9 +165,15 @@ fun ItemScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd) {
-        if (shouldLoadAd) {
-            onAdAction(AdAction.LoadAd(AdPlacement.ITEM_LIST))
+    LaunchedEffect(showAds) {
+        if (showAds) {
+            onAdAction(AdAction.WarmUp(AdPlacement.ITEM_LIST))
+        }
+    }
+
+    LaunchedEffect(shouldAcquireAd) {
+        if (shouldAcquireAd) {
+            onAdAction(AdAction.Acquire(AdPlacement.ITEM_LIST))
         }
     }
     Scaffold(
@@ -212,7 +221,8 @@ fun ItemScreen(
             isConnected = uiState.isConnected,
             onRefresh = { onAction(ItemAction.OnRefresh) },
             onError = { onAction(ItemAction.OnError(it)) },
-            onItemClick = { id, name -> onAction(ItemAction.OnItemClick(id, name)) }
+            onItemClick = { id, name -> onAction(ItemAction.OnItemClick(id, name)) },
+            onAdAction = onAdAction,
         )
     }
 }
@@ -296,7 +306,8 @@ private fun ItemScreenContent(
     isConnected: Boolean,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
-    onItemClick: (Long, String) -> Unit
+    onItemClick: (Long, String) -> Unit,
+    onAdAction: (AdAction) -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = false,
@@ -328,6 +339,7 @@ private fun ItemScreenContent(
                     showAds = showAds,
                     adInsertAfter = adInsertAfter,
                     adSlotState = adSlotState,
+                    onAdAction = onAdAction,
                     onItemClick = onItemClick
                 )
             }
@@ -436,6 +448,7 @@ private fun ItemPagedListContent(
     showAds: Boolean,
     adInsertAfter: Int,
     adSlotState: NativeAdSlotState?,
+    onAdAction: (AdAction) -> Unit,
     onItemClick: (Long, String) -> Unit
 ) {
     val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
@@ -501,9 +514,22 @@ private fun ItemPagedListContent(
                         .fillMaxWidth()
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
-                    ad = adSlotState?.ad,
+                    ad = adSlotState?.activeAd,
                     isLoading = adSlotState?.isLoading == true || adSlotState == null,
                 )
+                DisposableEffect(adSlotState?.activeAdId) {
+                    onDispose {
+                        adSlotState?.activeAdId?.let { adId ->
+                            onAdAction(
+                                AdAction.Release(
+                                    placement = AdPlacement.ITEM_LIST,
+                                    adInstanceId = adId,
+                                    destroy = false,
+                                )
+                            )
+                        }
+                    }
+                }
                 return@items
             }
             val itemIndex = organicItemIndex(displayIndex)

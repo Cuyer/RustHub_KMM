@@ -17,13 +17,13 @@ firebase-bom = "34.12.0"
 crashlytics-gradle = "3.0.7"
 lifecycle = "2.10.0"
 android-lifecycle = "2.10.0"
-navigation3Core = "1.1.0"
+navigation3Core = "1.1.1"
 material3AdaptiveNav3 = "1.3.0-alpha10"
 activity-compose = "1.13.0"
-compose-material3 = "1.5.0-alpha17"
+compose-material3 = "1.5.0-alpha18"
 moko-resources = "0.26.3"
 moko-permissions = "0.20.1"
-paging = "3.5.0-beta01"
+paging = "3.5.0-rc01"
 work = "2.11.2"
 serialization = "1.11.0"
 coil = "3.4.0"
@@ -36,16 +36,16 @@ datastore = "1.2.1"
 security-crypto = "1.1.0"
 sqlcipher = "4.14.1"
 playcore = "2.1.0"
-play-services-ads = "25.2.0"
+ads-mobile-sdk = "1.0.0"
 play-review = "2.0.2"
 play-billing = "8.3.0"
 protobufPlugin = "0.10.0"
 protobuf = "4.34.1"
 userMessagingPlatform = "4.0.0"
-oss-licenses = "17.5.0"
+oss-licenses = "17.5.1"
 oss-license-plugin = "0.11.0"
 integrity = "1.6.0"
-composeBom = "2026.03.01"
+composeBom = "2026.04.01"
 material = "1.14.0-beta01"
 immutable-list = "0.4.0"
 
@@ -150,7 +150,7 @@ google-play-app-update = { module = "com.google.android.play:app-update", versio
 google-play-app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "playcore" }
 google-identity = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "identity" }
 google-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "google-auth" }
-play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "play-services-ads" }
+ads-mobile-sdk = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "ads-mobile-sdk" }
 play-services-oss-licenses = { module = "com.google.android.gms:play-services-oss-licenses", version.ref = "oss-licenses" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "play-review" }
 play-billing = { module = "com.android.billingclient:billing-ktx", version.ref = "play-billing" }

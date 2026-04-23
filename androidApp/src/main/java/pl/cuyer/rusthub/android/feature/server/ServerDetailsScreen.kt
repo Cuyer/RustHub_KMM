@@ -53,6 +53,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +86,7 @@ import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
 import pl.cuyer.rusthub.android.designsystem.ServerDetail
 import pl.cuyer.rusthub.android.designsystem.ServerWebsite
+import pl.cuyer.rusthub.android.ads.NativeAdDetailCard
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.SharedRes
@@ -94,6 +97,10 @@ import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.ServerStatus
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toDrawable
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
+import pl.cuyer.rusthub.presentation.features.ads.AdAction
+import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsAction
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsState
 import pl.cuyer.rusthub.presentation.model.ServerInfoUi
@@ -110,12 +117,34 @@ fun ServerDetailsScreen(
     state: State<ServerDetailsState>,
     onAction: (ServerDetailsAction) -> Unit,
     uiEvent: Flow<UiEvent>,
+    adState: State<NativeAdState>,
+    onAdAction: (AdAction) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val lazyListState = rememberLazyListState()
     val uiState = state.value
+    val adSlotState = adState.value.ads[AdPlacement.SERVER_DETAILS]
     ObserveAsEvents(uiEvent) { event ->
         if (event is UiEvent.Navigate) onNavigate(event.destination)
+    }
+
+    LaunchedEffect(Unit) {
+        onAdAction(AdAction.WarmUp(AdPlacement.SERVER_DETAILS))
+        onAdAction(AdAction.Acquire(AdPlacement.SERVER_DETAILS))
+    }
+
+    DisposableEffect(adSlotState?.activeAdId) {
+        onDispose {
+            adSlotState?.activeAdId?.let { adId ->
+                onAdAction(
+                    AdAction.Release(
+                        placement = AdPlacement.SERVER_DETAILS,
+                        adInstanceId = adId,
+                        destroy = true,
+                    )
+                )
+            }
+        }
     }
 
     val permissionsController = koinInject<PermissionsController>()
@@ -159,6 +188,7 @@ fun ServerDetailsScreen(
             details = uiState.details,
             isConnected = uiState.isConnected,
             lazyListState = lazyListState,
+            adSlotState = adSlotState,
             onSaveToClipboard = {
                 onAction(ServerDetailsAction.OnSaveToClipboard(it))
             },
@@ -305,6 +335,7 @@ private fun ServerDetailsContent(
     details: ServerInfoUi?,
     isConnected: Boolean,
     lazyListState: LazyListState,
+    adSlotState: NativeAdSlotState?,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit
 ) {
@@ -319,6 +350,7 @@ private fun ServerDetailsContent(
             ServerDetailsListContent(
                 details = it,
                 lazyListState = lazyListState,
+                adSlotState = adSlotState,
                 onSaveToClipboard = onSaveToClipboard,
                 onShowMap = onShowMap
             )
@@ -360,6 +392,7 @@ private fun ServerDetailsOfflineBanner(isVisible: Boolean) {
 private fun ServerDetailsListContent(
     details: ServerInfoUi,
     lazyListState: LazyListState,
+    adSlotState: NativeAdSlotState?,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit
 ) {
@@ -372,6 +405,15 @@ private fun ServerDetailsListContent(
                 details = details,
                 onSaveToClipboard = onSaveToClipboard
             )
+        }
+        if (adSlotState?.activeAd != null) {
+            item(key = "server_details_ad", contentType = "native_ad") {
+                NativeAdDetailCard(
+                    modifier = Modifier.padding(horizontal = spacing.medium),
+                    ad = adSlotState.activeAd,
+                    adId = adSlotState.activeAdId,
+                )
+            }
         }
         item(key = "settings", contentType = "settings") {
             ServerSettingsSection(details = details)
@@ -834,6 +876,8 @@ private fun ServerDetailsPrev() {
                 onNavigateUp = {},
                 state = remember { mutableStateOf(ServerDetailsState()) },
                 onAction = {},
+                adState = remember { mutableStateOf(NativeAdState()) },
+                onAdAction = {},
                 uiEvent = MutableStateFlow(
                     UiEvent.Navigate(
                         ServerDetails(

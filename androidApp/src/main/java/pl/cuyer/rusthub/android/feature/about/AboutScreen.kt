@@ -37,8 +37,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.google.android.gms.oss.licenses.OssLicensesMenuActivity as LegacyOssLicensesMenuActivity
-import com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity as V2OssLicensesMenuActivity
+import com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
@@ -201,19 +200,13 @@ private fun openOssLicensesScreen(
     context: Context,
     licensesTitle: String
 ): Boolean {
-   /* if (
-        startOssLicensesActivity(context, "v2") {
-            Intent(context, V2OssLicensesMenuActivity::class.java)
-                .putExtra(OSS_LICENSES_TITLE_EXTRA, licensesTitle)
-        }
-    ) {
-        return true
-    }*/
-    return startOssLicensesActivity(context, "legacy") {
-        LegacyOssLicensesMenuActivity.setActivityTitle(licensesTitle)
-        Intent(context, LegacyOssLicensesMenuActivity::class.java)
+    startOssLicensesActivity(context, "v2") {
+        Intent(context, OssLicensesMenuActivity::class.java)
+            .putExtra(OSS_LICENSES_TITLE_EXTRA, licensesTitle)
     }
+    return true
 }
+
 
 private inline fun startOssLicensesActivity(
     context: Context,

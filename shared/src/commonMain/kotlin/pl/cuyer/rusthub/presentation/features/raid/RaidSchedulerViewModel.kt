@@ -292,7 +292,7 @@ class RaidSchedulerViewModel(
                                         }
                                     }.awaitAll()
                                     recentlyDeleted = emptyList()
-                                    loadRaids()
+                                    loadRaids(initial = false)
                                 }.onFailure { e ->
                                     e.rethrowIfCancellation()
                                     coroutineScope.launch {
