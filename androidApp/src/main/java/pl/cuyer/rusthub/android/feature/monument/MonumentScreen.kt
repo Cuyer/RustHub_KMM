@@ -541,11 +541,10 @@ private fun MonumentTypeChips(
         }
         items(MonumentType.entries.size) { index ->
             val type = MonumentType.entries[index]
-            val text = remember(type, sp) { type.displayName(sp) }
             FilterChip(
                 selected = selected == type,
                 onClick = { onSelectedChange(type) },
-                label = { Text(text) }
+                label = { Text(type.displayName(sp)) }
             )
         }
     }

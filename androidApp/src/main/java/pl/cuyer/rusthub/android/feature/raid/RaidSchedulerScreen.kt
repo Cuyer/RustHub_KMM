@@ -228,7 +228,7 @@ fun RaidSchedulerScreen(
         }
     ) { innerPadding ->
         PullToRefreshBox(
-            isRefreshing = false,
+            isRefreshing = state.value.isRefreshing,
             onRefresh = { onAction(RaidSchedulerAction.OnRefresh) },
             state = pullToRefreshState,
             modifier = Modifier
@@ -237,7 +237,7 @@ fun RaidSchedulerScreen(
                 .fillMaxSize()
         ) {
             when {
-                state.value.isRefreshing -> {
+                state.value.isInitialLoading -> {
                     LazyColumn(
                         contentPadding = PaddingValues(
                             top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
@@ -258,7 +258,7 @@ fun RaidSchedulerScreen(
                     }
                 }
                 state.value.hasError -> {
-                    if (!state.value.isRefreshing) {
+                    if (!state.value.isInitialLoading) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -286,7 +286,7 @@ fun RaidSchedulerScreen(
                     }
                 }
                 raids.isEmpty() -> {
-                    if (!state.value.isRefreshing) {
+                    if (!state.value.isInitialLoading) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,

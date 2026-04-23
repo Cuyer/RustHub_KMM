@@ -588,11 +588,10 @@ private fun ItemCategoryChips(
             )
         }
         items(ItemCategory.entries) { category ->
-            val text = remember(category, sp) { category.displayName(sp) }
             FilterChip(
                 selected = selected == category,
                 onClick = { onSelectedChange(category) },
-                label = { Text(text) }
+                label = { Text(category.displayName(sp)) }
             )
         }
     }

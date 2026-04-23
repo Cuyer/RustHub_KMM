@@ -208,7 +208,7 @@ class RaidSchedulerViewModel(
     }
 
     private fun refreshData() {
-        loadRaids()
+        loadRaids(initial = _state.value.raids.isEmpty())
         refreshSubscription()
         refreshUser()
     }
@@ -327,10 +327,16 @@ class RaidSchedulerViewModel(
 
     // observeRaids() removed: view model uses single-shot `loadRaids()` invoked by UI (OnRefresh / ON_RESUME)
 
-    private fun loadRaids() {
+    private fun loadRaids(initial: Boolean) {
         loadJob?.cancel()
         loadJob = coroutineScope.launch {
-            _state.update { it.copy(isRefreshing = true, hasError = false) }
+            _state.update { state ->
+                state.copy(
+                    isInitialLoading = if (initial) true else state.isInitialLoading,
+                    isRefreshing = if (initial) false else true,
+                    hasError = false,
+                )
+            }
             try {
                 val result = try {
                     getRaidsUseCase().first()
@@ -341,8 +347,14 @@ class RaidSchedulerViewModel(
                 when (result) {
                     is Result.Success -> {
                         val raids = result.data
-                        // update raids first so UI can render placeholders
-                        _state.update { it.copy(raids = raids.toImmutableList(), isRefreshing = false, hasError = false) }
+                        _state.update {
+                            it.copy(
+                                raids = raids.toImmutableList(),
+                                isInitialLoading = false,
+                                isRefreshing = false,
+                                hasError = false,
+                            )
+                        }
 
                         val ids = raids.flatMap { it.steamIds }.distinct()
                         if (ids.isNotEmpty()) {
@@ -360,10 +372,8 @@ class RaidSchedulerViewModel(
                                         _state.update { it.copy(users = (it.users + fetched + notFound).toImmutableMap()) }
                                     }
                                     is Result.Error -> {
-                                        // network or other error while fetching users — keep existing users and add placeholders
                                         val notFound = ids.associateWith { null }
                                         _state.update { it.copy(users = (it.users + notFound).toImmutableMap()) }
-                                        // show snackbar only for non-connectivity errors
                                         if (usersRes.exception !is ConnectivityException && usersRes.exception !is ServiceUnavailableException) {
                                             snackbarController.sendEvent(
                                                 SnackbarEvent(
@@ -381,10 +391,21 @@ class RaidSchedulerViewModel(
 
                     is Result.Error -> {
                         if (result.exception is ConnectivityException || result.exception is ServiceUnavailableException) {
-                            // offline or temporary service issue — show cached raids if any, don't mark as error
-                            _state.update { it.copy(isRefreshing = false, hasError = false) }
+                            _state.update {
+                                it.copy(
+                                    isInitialLoading = false,
+                                    isRefreshing = false,
+                                    hasError = false,
+                                )
+                            }
                         } else {
-                            _state.update { it.copy(isRefreshing = false, hasError = true) }
+                            _state.update {
+                                it.copy(
+                                    isInitialLoading = false,
+                                    isRefreshing = false,
+                                    hasError = true,
+                                )
+                            }
                             snackbarController.sendEvent(
                                 SnackbarEvent(
                                     message = result.exception.toUserMessage(stringProvider)
@@ -396,10 +417,15 @@ class RaidSchedulerViewModel(
                     }
                 }
             } catch (e: CancellationException) {
-                // pass cancellation through
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isRefreshing = false, hasError = true) }
+                _state.update {
+                    it.copy(
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        hasError = true,
+                    )
+                }
                 coroutineScope.launch {
                     snackbarController.sendEvent(
                         SnackbarEvent(

@@ -179,13 +179,17 @@ actual class NotificationPresenter(private val context: Context) {
             NotificationType.MapWipe,
             NotificationType.Wipe -> ""
         }
-        val summary = context.getString(
-            SharedRes.strings.raid_presence_notification_status_summary.resourceId,
-            presenceSummary.onlineCount,
-            presenceSummary.offlineCount,
-            presenceSummary.totalCount,
-        )
-        return if (body.isBlank()) summary else "$body $summary"
+        val summary = presenceSummary
+            .toStatusSummaryOrNull(changedPlayersCount = playerNames.size)
+            ?.let {
+                context.getString(
+                    SharedRes.strings.raid_presence_notification_status_summary.resourceId,
+                    it.onlineCount,
+                    it.offlineCount,
+                    it.totalCount,
+                )
+            }
+        return listOfNotNull(body.takeIf { it.isNotBlank() }, summary).joinToString("\n")
     }
 
     fun parseAndFormatWipeTime(wipeTimeString: String): String {
@@ -251,4 +255,16 @@ actual class NotificationPresenter(private val context: Context) {
         private const val RAID_PRESENCE_CHANNEL_ID = "raid_presence_alerts"
         private const val PRESENCE_MONITORING_NOTIFICATION_ID = 8802
     }
+}
+
+private fun RaidPresenceSummary.toStatusSummaryOrNull(
+    changedPlayersCount: Int,
+): RaidPresenceSummary? {
+    if (totalCount <= 0) return null
+    if (onlineCount < 0 || offlineCount < 0) return null
+    val hasMeaningfulBreakdown = onlineCount + offlineCount > 0
+    if (!hasMeaningfulBreakdown) return null
+    if (totalCount == changedPlayersCount && onlineCount == 0) return null
+    if (totalCount == changedPlayersCount && offlineCount == 0) return null
+    return this
 }
