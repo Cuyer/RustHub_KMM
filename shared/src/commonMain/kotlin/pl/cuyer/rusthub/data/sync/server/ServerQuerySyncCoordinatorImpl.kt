@@ -40,8 +40,6 @@ class ServerQuerySyncCoordinatorImpl(
                 return@run ServerQuerySyncResult(endReached = metadata.endReached)
             }
 
-            cacheDataSource.markSyncing(cacheKey)
-
             when (val result = repository.getServers(
                 page = 0,
                 size = SERVER_PAGE_SIZE,
@@ -83,7 +81,6 @@ class ServerQuerySyncCoordinatorImpl(
                 return@run ServerQuerySyncResult(endReached = true)
             }
 
-            cacheDataSource.markSyncing(cacheKey)
             val page = metadata.nextPage.coerceAtLeast(1)
             val now = Clock.System.now()
 

@@ -300,7 +300,6 @@ class ServerViewModel(
 
     private fun refreshServers() {
         coroutineScope.launch {
-            refreshOptions()
             val filters = getFiltersUseCase().first()
                 ?: _state.value.filters?.toDomain(stringProvider)
             if (filters == null) return@launch

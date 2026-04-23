@@ -132,29 +132,6 @@ fun ServerScreen(
         }
     }
 
-    val adSlotState = adState.value.ads[AdPlacement.SERVER_LIST]
-    val shouldRenderInlineAd by remember(
-        showAds,
-        adInsertAfter,
-        pagedList.itemCount,
-        pagedList.loadState.refresh,
-        adSlotState,
-    ) {
-        derivedStateOf {
-            showAds &&
-                pagedList.loadState.refresh is LoadState.NotLoading &&
-                inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
-                adSlotState?.hasFailed != true
-        }
-    }
-    val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
-        derivedStateOf {
-            shouldRenderInlineAd &&
-                adSlotState?.activeAd == null &&
-                adSlotState?.isLoading != true
-        }
-    }
-
     ObserveAsEvents(uiEvent) { event ->
         when (event) {
             is UiEvent.Navigate -> onNavigate(event.destination)
@@ -173,12 +150,6 @@ fun ServerScreen(
     LaunchedEffect(showAds) {
         if (showAds) {
             onAdAction(AdAction.WarmUp(AdPlacement.SERVER_LIST))
-        }
-    }
-
-    LaunchedEffect(shouldAcquireAd) {
-        if (shouldAcquireAd) {
-            onAdAction(AdAction.Acquire(AdPlacement.SERVER_LIST))
         }
     }
 
@@ -226,7 +197,7 @@ fun ServerScreen(
             pullToRefreshState = pullToRefreshState,
             showAds = showAds,
             adInsertAfter = adInsertAfter,
-            adSlotState = adSlotState,
+            adState = adState,
             isConnected = uiState.isConnected,
             showSheet = showSheet,
             filters = uiState.filters,
@@ -319,7 +290,7 @@ private fun ServerScreenContent(
     pullToRefreshState: PullToRefreshState,
     showAds: Boolean,
     adInsertAfter: Int,
-    adSlotState: NativeAdSlotState?,
+    adState: State<NativeAdState>,
     isConnected: Boolean,
     showSheet: Boolean,
     filters: FilterUi?,
@@ -342,17 +313,24 @@ private fun ServerScreenContent(
             .fillMaxSize()
     ) {
         val loadState = pagedList.loadState
+        val itemCount = pagedList.itemCount
         val refreshError = (loadState.refresh as? LoadState.Error)?.error
+        val canRenderInlineAd = showAds && inlineAdInsertIndex(itemCount, adInsertAfter) != null
+        val adSlotState = if (canRenderInlineAd) {
+            adState.value.ads[AdPlacement.SERVER_LIST]
+        } else {
+            null
+        }
+        LaunchedEffect(refreshError) {
+            refreshError?.let(onError)
+        }
         when {
-            loadState.refresh is LoadState.Loading -> ServerLoadingContent()
-            refreshError != null -> {
+            itemCount == 0 && loadState.refresh is LoadState.Loading -> ServerLoadingContent()
+            itemCount == 0 && refreshError != null -> {
                 ServerErrorContent()
-                LaunchedEffect(refreshError) {
-                    onError(refreshError)
-                }
             }
 
-            pagedList.itemCount == 0 &&
+            itemCount == 0 &&
                     loadState.refresh is LoadState.NotLoading &&
                     loadState.append.endOfPaginationReached -> {
                 ServerEmptyContent(isConnected = isConnected)
@@ -486,13 +464,22 @@ private fun ServerPagedListContent(
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
-    val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
+    val itemCount = pagedList.itemCount
+    val adInsertIndex = inlineAdInsertIndex(itemCount, adInsertAfter)
     val inlineAdIndex = adInsertIndex ?: -1
     val showInlineAd = showAds &&
-        pagedList.loadState.refresh is LoadState.NotLoading &&
         adInsertIndex != null &&
         adSlotState?.hasFailed != true
-    val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
+    val shouldAcquireAd = showInlineAd &&
+        adSlotState?.activeAd == null &&
+        adSlotState?.isLoading != true
+    val totalCount = itemCount + if (showInlineAd) 1 else 0
+
+    LaunchedEffect(shouldAcquireAd) {
+        if (shouldAcquireAd) {
+            onAdAction(AdAction.Acquire(AdPlacement.SERVER_LIST))
+        }
+    }
 
     fun organicItemIndex(displayIndex: Int): Int {
         return if (showInlineAd && displayIndex > inlineAdIndex) {
@@ -507,7 +494,7 @@ private fun ServerPagedListContent(
         if (itemIndex !in 0 until pagedList.itemCount) {
             return null
         }
-        return pagedList.peek(itemIndex)
+        return runCatching { pagedList.peek(itemIndex) }.getOrNull()
     }
 
     LazyColumn(
@@ -572,7 +559,7 @@ private fun ServerPagedListContent(
             if (itemIndex !in 0 until pagedList.itemCount) {
                 return@items
             }
-            val item = pagedList[itemIndex]
+            val item = runCatching { pagedList[itemIndex] }.getOrNull()
             if (item == null) {
                 ServerListItemShimmer(
                     modifier = Modifier.padding(horizontal = spacing.xmedium)

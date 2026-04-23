@@ -33,22 +33,6 @@ class ServerQueryCacheDataSourceImpl(
         }
     }
 
-    override suspend fun markSyncing(cacheKey: String) {
-        withContext(Dispatchers.IO) {
-            safeExecute {
-                val existing = queries.getServerQueryCache(cache_key = cacheKey).executeAsOneOrNull()
-                queries.upsertServerQueryCache(
-                    cache_key = cacheKey,
-                    last_success_at = existing?.last_success_at,
-                    sync_state = DataSyncState.SYNCING.name,
-                    active_generation = existing?.active_generation ?: 0L,
-                    next_page = existing?.next_page ?: 0L,
-                    end_reached = existing?.end_reached == 1L
-                )
-            }
-        }
-    }
-
     override suspend fun markFailed(cacheKey: String) {
         withContext(Dispatchers.IO) {
             safeExecute {
