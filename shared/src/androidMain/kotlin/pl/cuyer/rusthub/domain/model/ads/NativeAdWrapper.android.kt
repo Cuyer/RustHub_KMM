@@ -1,8 +1,10 @@
 package pl.cuyer.rusthub.domain.model.ads
 
+import androidx.compose.runtime.Immutable
 import com.google.android.libraries.ads.mobile.sdk.nativead.MediaContent
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 
+@Immutable
 actual class NativeAdWrapper(
     val nativeAd: NativeAd,
 ) {
