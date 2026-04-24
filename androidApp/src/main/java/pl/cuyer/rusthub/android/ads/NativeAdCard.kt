@@ -37,8 +37,7 @@ fun NativeAdCard(
     ad: NativeAdWrapper?,
     isLoading: Boolean = false,
 ) {
-    val nativeAd = ad
-    if (nativeAd == null) {
+    if (ad == null) {
         if (isLoading) {
             NativeAdLoadingCard(modifier = modifier)
         }
@@ -46,7 +45,7 @@ fun NativeAdCard(
     }
 
     val adLabel = stringResource(SharedRes.strings.ad_label.resourceId)
-    val ratedText = nativeAd.starRating?.let { rating ->
+    val ratedText = ad.starRating?.let { rating ->
         stringResource(SharedRes.strings.rated.resourceId, rating)
     }
 
@@ -60,7 +59,7 @@ fun NativeAdCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
     ) {
         NativeAdComposeView(
-            nativeAd = nativeAd,
+            nativeAd = ad,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -82,7 +81,7 @@ fun NativeAdCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    nativeAd.icon?.drawable?.toBitmap()?.let { bitmap ->
+                    ad.icon?.drawable?.toBitmap()?.let { bitmap ->
                         NativeAdIconView(
                             modifier = Modifier
                                 .size(48.dp)
@@ -100,9 +99,9 @@ fun NativeAdCard(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(start = if (nativeAd.icon != null) 8.dp else 0.dp),
+                            .padding(start = if (ad.icon != null) 8.dp else 0.dp),
                     ) {
-                        nativeAd.headline?.let {
+                        ad.headline?.let {
                             NativeAdHeadlineView {
                                 Text(
                                     text = it,
@@ -118,7 +117,7 @@ fun NativeAdCard(
                                 )
                             }
                         }
-                        nativeAd.advertiser?.let {
+                        ad.advertiser?.let {
                             NativeAdAdvertiserView {
                                 Text(
                                     text = it,
@@ -129,7 +128,7 @@ fun NativeAdCard(
                     }
                 }
 
-                nativeAd.body?.let {
+                ad.body?.let {
                     NativeAdBodyView {
                         Text(
                             text = it,
@@ -143,7 +142,7 @@ fun NativeAdCard(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    nativeAd.price?.let {
+                    ad.price?.let {
                         NativeAdPriceView(modifier = Modifier.padding(end = 8.dp)) {
                             Text(
                                 text = it,
@@ -151,7 +150,7 @@ fun NativeAdCard(
                             )
                         }
                     }
-                    nativeAd.store?.let {
+                    ad.store?.let {
                         NativeAdStoreView(modifier = Modifier.padding(end = 8.dp)) {
                             Text(
                                 text = it,
@@ -159,7 +158,7 @@ fun NativeAdCard(
                             )
                         }
                     }
-                    nativeAd.callToAction?.let {
+                    ad.callToAction?.let {
                         NativeAdCallToActionView {
                             NativeAdButton(text = it)
                         }
