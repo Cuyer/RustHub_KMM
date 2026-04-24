@@ -2,6 +2,8 @@ package pl.cuyer.rusthub.android.ads
 
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -31,7 +34,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 
-data class NativeAdCardViews(
+private data class NativeAdCardViews(
     val nativeAdView: NativeAdView,
     val attributionView: TextView,
     val adChoicesView: AdChoicesView,
@@ -58,18 +61,30 @@ fun NativeAdCard(
         return
     }
 
-    val adLabel = androidx.compose.ui.res.stringResource(SharedRes.strings.ad_label.resourceId)
+    val adLabel = stringResource(SharedRes.strings.ad_label.resourceId)
     val ratedText = ad.starRating?.let { rating ->
-        androidx.compose.ui.res.stringResource(SharedRes.strings.rated.resourceId, rating)
+        stringResource(SharedRes.strings.rated.resourceId, rating)
     }
+    val context = LocalContext.current
 
     AndroidView(
         modifier = modifier,
-        factory = { ctx ->
-            LayoutInflater.from(ctx).inflate(R.layout.native_ad_card, null, false)
+        factory = {
+            LayoutInflater.from(context).inflate(
+                R.layout.native_ad_card,
+                FrameLayout(context),
+                false,
+            ).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+                tag = bindCardViews()
+            }
         },
-        update = { root ->
-            val views = root.bindCardViews()
+        update = { root: View ->
+            val views = root.tag as? NativeAdCardViews
+                ?: root.bindCardViews().also { root.tag = it }
             views.bind(
                 nativeAd = ad,
                 adLabel = adLabel,
@@ -81,8 +96,6 @@ fun NativeAdCard(
 
 private fun View.bindCardViews(): NativeAdCardViews {
     val nativeAdView = findViewById<NativeAdView>(R.id.native_ad_view)
-    val mediaView = findViewById<MediaView>(R.id.ad_media)
-    mediaView.isVisible = false
 
     return NativeAdCardViews(
         nativeAdView = nativeAdView,

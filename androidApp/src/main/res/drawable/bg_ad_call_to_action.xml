@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+
+    <!-- Kolor tła - czarny -->
+    <solid android:color="@android:color/black" />
+
+    <!-- Promień zaokrąglenia - 8dp lub np. 50dp dla efektu "pigułki" -->
+    <corners android:radius="8dp" />
+
+</shape>

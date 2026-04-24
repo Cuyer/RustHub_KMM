@@ -2,6 +2,8 @@ package pl.cuyer.rusthub.android.ads
 
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.compose.runtime.Composable
@@ -72,12 +74,22 @@ fun NativeAdDetailCard(
 
     AndroidView(
         modifier = modifier,
-        factory = { ctx ->
-            LayoutInflater.from(ctx)
-                .inflate(R.layout.native_ad_detail_card, null, false)
+        factory = {
+            LayoutInflater.from(context).inflate(
+                R.layout.native_ad_detail_card,
+                FrameLayout(context),
+                false,
+            ).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+                tag = bindDetailViews()
+            }
         },
-        update = { root ->
-            val views = root.bindDetailViews()
+        update = { root: View ->
+            val views = root.tag as? NativeAdDetailViews
+                ?: root.bindDetailViews().also { root.tag = it }
             views.bind(nativeAd, adLabel, ratedText)
         },
     )
@@ -85,8 +97,6 @@ fun NativeAdDetailCard(
 
 private fun View.bindDetailViews(): NativeAdDetailViews {
     val nativeAdView = findViewById<NativeAdView>(R.id.native_ad_view)
-    val mediaView = findViewById<MediaView>(R.id.ad_media)
-    mediaView.isVisible = false
 
     return NativeAdDetailViews(
         nativeAdView = nativeAdView,
