@@ -9,10 +9,8 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.runtime.ComposeRuntimeFlags
 import androidx.compose.runtime.ExperimentalComposeApi
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,15 +19,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.gms.ads.MobileAds
-import com.google.android.gms.ads.RequestConfiguration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 import pl.cuyer.rusthub.android.navigation.bottomNavItems
@@ -40,9 +35,8 @@ import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
-import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import kotlinx.collections.immutable.*
+import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 
 class MainActivity : AppCompatActivity() {
@@ -127,25 +121,11 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                // Heavy SDK init off the main thread to avoid ANR.
-                launch(Dispatchers.IO) {
-                    val adMobTestDeviceIds =
-                        app.environmentConfig.adMobTestDeviceIds
-                    if (adMobTestDeviceIds.isNotEmpty()) {
-                        MobileAds.setRequestConfiguration(
-                            RequestConfiguration.Builder()
-                                .setTestDeviceIds(adMobTestDeviceIds)
-                                .build()
-                        )
-                    }
-                    MobileAds.initialize(this@MainActivity)
-                    // Consent must run on the UI thread (UMP requirement).
-                    withContext(Dispatchers.Main.immediate) {
-                        get<AdsSessionCoordinator>().gatherConsent(
-                            activity = this@MainActivity,
-                            source = "app_launch"
-                        )
-                    }
+                launch(Dispatchers.Main.immediate) {
+                    get<AdsSessionCoordinator>().gatherConsent(
+                        activity = this@MainActivity,
+                        source = "app_launch"
+                    )
                 }
 
                 inAppUpdateManager.setLauncher(

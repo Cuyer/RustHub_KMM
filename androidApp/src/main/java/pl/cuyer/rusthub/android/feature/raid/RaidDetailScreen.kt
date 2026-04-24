@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -57,7 +58,7 @@ import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailAction
@@ -101,7 +102,7 @@ fun RaidDetailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = raid.name.ifBlank { stringResource(SharedRes.strings.raid_details) },
+                        text = raid.name.ifBlank { stringResource(SharedRes.strings.raid_details.resourceId) },
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -113,8 +114,8 @@ fun RaidDetailScreen(
                     }
                 },
                 actions = {
-                    val editDesc = stringResource(SharedRes.strings.edit)
-                    val deleteDesc = stringResource(SharedRes.strings.delete)
+                    val editDesc = stringResource(SharedRes.strings.edit.resourceId)
+                    val deleteDesc = stringResource(SharedRes.strings.delete.resourceId)
                     IconButton(onClick = { onAction(RaidDetailAction.OnEdit) }) {
                         Icon(Icons.Default.Edit, contentDescription = editDesc)
                     }
@@ -153,9 +154,23 @@ fun RaidDetailScreen(
                         description = raid.description,
                     )
                 }
+                if (!current.isConnected) {
+                    item("offlineInfo") {
+                        Text(
+                            textAlign = TextAlign.Center,
+                            text = stringResource(SharedRes.strings.offline_cached_raid_details_info.resourceId),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.secondary)
+                                .padding(spacing.xsmall),
+                        )
+                    }
+                }
                 item("playersHeader") {
                     Text(
-                        text = stringResource(SharedRes.strings.raid_players),
+                        text = stringResource(SharedRes.strings.raid_players.resourceId),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -163,12 +178,12 @@ fun RaidDetailScreen(
                 if (raid.steamIds.isEmpty()) {
                     item("empty") {
                         Text(
-                            text = stringResource(SharedRes.strings.no_players_added),
+                            text = stringResource(SharedRes.strings.no_players_added.resourceId),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                } else if (current.isInitialLoading && current.users.values.all { it == null }) {
+                } else if (current.isInitialLoading) {
                     items(count = raid.steamIds.size, key = { "shimmer-$it" }) {
                         PlayerRowShimmer()
                     }
@@ -208,7 +223,7 @@ fun RaidDetailScreen(
                     item("disclaimer") {
                         Text(
                             text = stringResource(
-                                SharedRes.strings.presence_tracking_disclaimer
+                                SharedRes.strings.presence_tracking_disclaimer.resourceId
                             ),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -237,7 +252,7 @@ private fun PresenceWindowChips(
                 selected = selectedHours == hours,
                 onClick = { onSelectedChange(hours) },
                 label = {
-                    Text(stringResource(SharedRes.strings.presence_window_chip, hours))
+                    Text(stringResource(SharedRes.strings.presence_window_chip.resourceId, hours))
                 },
             )
         }
@@ -249,18 +264,18 @@ private fun PresenceWindowChips(
 private fun PresenceLegend() {
     val unknownColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val entries = listOf(
-        1 to stringResource(SharedRes.strings.online),
-        0 to stringResource(SharedRes.strings.offline),
-        2 to stringResource(SharedRes.strings.busy),
-        3 to stringResource(SharedRes.strings.away),
-        4 to stringResource(SharedRes.strings.snooze),
-        5 to stringResource(SharedRes.strings.looking_to_trade),
-        6 to stringResource(SharedRes.strings.looking_to_play),
-        -1 to stringResource(SharedRes.strings.unknown),
+        1 to stringResource(SharedRes.strings.online.resourceId),
+        0 to stringResource(SharedRes.strings.offline.resourceId),
+        2 to stringResource(SharedRes.strings.busy.resourceId),
+        3 to stringResource(SharedRes.strings.away.resourceId),
+        4 to stringResource(SharedRes.strings.snooze.resourceId),
+        5 to stringResource(SharedRes.strings.looking_to_trade.resourceId),
+        6 to stringResource(SharedRes.strings.looking_to_play.resourceId),
+        -1 to stringResource(SharedRes.strings.unknown.resourceId),
     )
     Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
         Text(
-            text = stringResource(SharedRes.strings.presence_legend_title),
+            text = stringResource(SharedRes.strings.presence_legend_title.resourceId),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
         )
@@ -398,14 +413,14 @@ private fun PlayerRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val offline = stringResource(SharedRes.strings.offline)
-                    val online = stringResource(SharedRes.strings.online)
-                    val busy = stringResource(SharedRes.strings.busy)
-                    val away = stringResource(SharedRes.strings.away)
-                    val snooze = stringResource(SharedRes.strings.snooze)
-                    val lookingToTrade = stringResource(SharedRes.strings.looking_to_trade)
-                    val lookingToPlay = stringResource(SharedRes.strings.looking_to_play)
-                    val unknown = stringResource(SharedRes.strings.unknown)
+                    val offline = stringResource(SharedRes.strings.offline.resourceId)
+                    val online = stringResource(SharedRes.strings.online.resourceId)
+                    val busy = stringResource(SharedRes.strings.busy.resourceId)
+                    val away = stringResource(SharedRes.strings.away.resourceId)
+                    val snooze = stringResource(SharedRes.strings.snooze.resourceId)
+                    val lookingToTrade = stringResource(SharedRes.strings.looking_to_trade.resourceId)
+                    val lookingToPlay = stringResource(SharedRes.strings.looking_to_play.resourceId)
+                    val unknown = stringResource(SharedRes.strings.unknown.resourceId)
                     val stateText = when (user?.personaState) {
                         0 -> offline
                         1 -> online

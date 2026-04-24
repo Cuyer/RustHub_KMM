@@ -57,7 +57,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.flow.Flow
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.shimmer
@@ -109,7 +109,7 @@ fun ConfirmEmailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = stringResource(SharedRes.strings.confirm_your_email),
+                        text = stringResource(SharedRes.strings.confirm_your_email.resourceId),
                         fontWeight = FontWeight.SemiBold
                     )
                 },
@@ -121,7 +121,7 @@ fun ConfirmEmailScreen(
                         Icon(
                             tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up)
+                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
                     }
                 }
@@ -187,11 +187,11 @@ private fun ConfirmEmailScreenCompact(
             isLoading = isLoading(),
             modifier = Modifier
                 .fillMaxWidth()
-        ) { Text(stringResource(SharedRes.strings.confirmed)) }
+        ) { Text(stringResource(SharedRes.strings.confirmed.resourceId)) }
         AppTextButton(
             onClick = { onAction(ConfirmEmailAction.OnResend) },
         ) {
-            Text(stringResource(SharedRes.strings.resend_email))
+            Text(stringResource(SharedRes.strings.resend_email.resourceId))
         }
     }
 }
@@ -223,11 +223,11 @@ private fun ConfirmEmailScreenExpanded(
                 isLoading = isLoading(),
                 modifier = Modifier
                     .fillMaxWidth()
-            ) { Text(stringResource(SharedRes.strings.confirmed)) }
+            ) { Text(stringResource(SharedRes.strings.confirmed.resourceId)) }
             AppTextButton(
                 onClick = { onAction(ConfirmEmailAction.OnResend) }
             ) {
-                Text(stringResource(SharedRes.strings.resend_email))
+                Text(stringResource(SharedRes.strings.resend_email.resourceId))
             }
         }
     }
@@ -239,11 +239,11 @@ private fun ConfirmEmailStaticContent(email: () -> String, modifier: Modifier = 
         Image(
             modifier = Modifier.size(64.dp),
             painter = painterResource(getImageByFileName("ic_mail").drawableResId),
-            contentDescription = stringResource(SharedRes.strings.mail_icon),
+            contentDescription = stringResource(SharedRes.strings.mail_icon.resourceId),
         )
         Spacer(Modifier.size(spacing.small))
 
-        val template = stringResource(SharedRes.strings.confirmation_sent_message)
+        val template = stringResource(SharedRes.strings.confirmation_sent_message.resourceId)
         val parts = template.split("%s")
 
         val annotated = buildAnnotatedString {

@@ -34,7 +34,7 @@ import kotlinx.coroutines.delay
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.Theme
 

@@ -70,7 +70,7 @@ import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeAction
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeState
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class,
@@ -101,7 +101,7 @@ fun UpgradeAccountScreen(
         topBar = {
             TopAppBar(
                 title = { Text(
-                    text = stringResource(SharedRes.strings.upgrade_account),
+                    text = stringResource(SharedRes.strings.upgrade_account.resourceId),
                     fontWeight = FontWeight.SemiBold
                 ) },
                 navigationIcon = {
@@ -112,7 +112,7 @@ fun UpgradeAccountScreen(
                         Icon(
                             tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up)
+                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
                     }
                 }
@@ -213,14 +213,14 @@ private fun UpgradeScreenCompact(
             horizontalArrangement = Arrangement.spacedBy(spacing.small)
         ) {
             HorizontalDivider(modifier = Modifier.weight(1f))
-            Text(stringResource(SharedRes.strings.or_str))
+            Text(stringResource(SharedRes.strings.or_str.resourceId))
             HorizontalDivider(modifier = Modifier.weight(1f))
         }
 
         SignProviderButton(
             image = getImageByFileName("ic_google").drawableResId,
-            contentDescription = stringResource(SharedRes.strings.google_logo),
-            text = stringResource(SharedRes.strings.upgrade_with_google),
+            contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
+            text = stringResource(SharedRes.strings.upgrade_with_google.resourceId),
             modifier = Modifier.fillMaxWidth(),
             isLoading = googleLoading,
             backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
@@ -295,14 +295,14 @@ private fun UpgradeScreenExpanded(
                 horizontalArrangement = Arrangement.spacedBy(spacing.small)
             ) {
                 HorizontalDivider(modifier = Modifier.weight(1f))
-                Text(stringResource(SharedRes.strings.or_str))
+                Text(stringResource(SharedRes.strings.or_str.resourceId))
                 HorizontalDivider(modifier = Modifier.weight(1f))
             }
 
             SignProviderButton(
                 image = getImageByFileName("ic_google").drawableResId,
-                contentDescription = stringResource(SharedRes.strings.google_logo),
-                text = stringResource(SharedRes.strings.upgrade_with_google),
+                contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
+                text = stringResource(SharedRes.strings.upgrade_with_google.resourceId),
                 modifier = Modifier.fillMaxWidth(),
                 isLoading = googleLoading,
                 backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
@@ -318,11 +318,11 @@ private fun UpgradeStaticContent(modifier: Modifier = Modifier) {
         Icon(
             modifier = Modifier.size(64.dp),
             painter = painterResource(getImageByFileName("ic_rocket").drawableResId),
-            contentDescription = stringResource(SharedRes.strings.padlock_icon)
+            contentDescription = stringResource(SharedRes.strings.padlock_icon.resourceId)
         )
         Spacer(Modifier.size(spacing.small))
         Text(
-            text = stringResource(SharedRes.strings.provide_credentials_or_connect_google_account_to_upgrade),
+            text = stringResource(SharedRes.strings.provide_credentials_or_connect_google_account_to_upgrade.resourceId),
             style = MaterialTheme.typography.bodyMedium
         )
     }
@@ -347,8 +347,8 @@ private fun UpgradeFields(
         AppTextField(
             requestFocus = true,
             textFieldState = usernameState,
-            labelText = stringResource(SharedRes.strings.username),
-            placeholderText = stringResource(SharedRes.strings.enter_username),
+            labelText = stringResource(SharedRes.strings.username.resourceId),
+            placeholderText = stringResource(SharedRes.strings.enter_username.resourceId),
             isError = usernameError != null,
             errorText = usernameError,
             modifier = Modifier.fillMaxWidth(),
@@ -359,8 +359,8 @@ private fun UpgradeFields(
         )
         AppTextField(
             textFieldState = emailState,
-            labelText = stringResource(SharedRes.strings.e_mail),
-            placeholderText = stringResource(SharedRes.strings.enter_your_e_mail),
+            labelText = stringResource(SharedRes.strings.e_mail.resourceId),
+            placeholderText = stringResource(SharedRes.strings.enter_your_e_mail.resourceId),
             isError = emailError != null,
             errorText = emailError,
             modifier = Modifier.fillMaxWidth(),
@@ -371,8 +371,8 @@ private fun UpgradeFields(
         )
         AppSecureTextField(
             textFieldState = passwordState,
-            labelText = stringResource(SharedRes.strings.password),
-            placeholderText = stringResource(SharedRes.strings.enter_password),
+            labelText = stringResource(SharedRes.strings.password.resourceId),
+            placeholderText = stringResource(SharedRes.strings.enter_password.resourceId),
             onSubmit = onSubmit,
             isError = passwordError != null,
             errorText = passwordError,
@@ -410,7 +410,7 @@ private fun SubmitButton(
         enabled = buttonEnabled,
         modifier = Modifier
             .fillMaxWidth(),
-    ) { Text(stringResource(SharedRes.strings.upgrade)) }
+    ) { Text(stringResource(SharedRes.strings.upgrade.resourceId)) }
 }
 
 @Composable

@@ -26,11 +26,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.viewinterop.AndroidView
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PrivacyPolicyScreen(url: String, onNavigateUp: () -> Unit, title: String = stringResource(SharedRes.strings.privacy_policy)) {
+fun PrivacyPolicyScreen(url: String, onNavigateUp: () -> Unit, title: String = stringResource(SharedRes.strings.privacy_policy.resourceId)) {
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -48,7 +48,7 @@ fun PrivacyPolicyScreen(url: String, onNavigateUp: () -> Unit, title: String = s
                         Icon(
                             tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up)
+                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
                     }
                 }

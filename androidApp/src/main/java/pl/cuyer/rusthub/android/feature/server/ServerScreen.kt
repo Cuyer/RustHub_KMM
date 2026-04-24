@@ -49,15 +49,16 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -75,6 +76,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
@@ -86,10 +88,9 @@ import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
@@ -125,31 +126,15 @@ fun ServerScreen(
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
-    val isAtTop by remember {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
-        }
-    }
+    var showScrollToTopFab by remember { mutableStateOf(false) }
 
-    val adSlotState = adState.value.ads[AdPlacement.SERVER_LIST]
-    val shouldRenderInlineAd by remember(
-        showAds,
-        adInsertAfter,
-        pagedList.itemCount,
-        pagedList.loadState.refresh,
-        adSlotState,
-    ) {
-        derivedStateOf {
-            showAds &&
-                pagedList.loadState.refresh is LoadState.NotLoading &&
-                inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
-                adSlotState?.hasFailed != true
+    LaunchedEffect(lazyListState) {
+        snapshotFlow {
+            lazyListState.firstVisibleItemIndex > 0 ||
+                lazyListState.firstVisibleItemScrollOffset > 0
         }
-    }
-    val shouldLoadAd by remember(shouldRenderInlineAd, adSlotState) {
-        derivedStateOf {
-            shouldRenderInlineAd && adSlotState == null
-        }
+            .distinctUntilChanged()
+            .collect { showScrollToTopFab = it }
     }
 
     ObserveAsEvents(uiEvent) { event ->
@@ -167,9 +152,9 @@ fun ServerScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd) {
-        if (shouldLoadAd) {
-            onAdAction(AdAction.LoadAd(AdPlacement.SERVER_LIST))
+    LaunchedEffect(showAds) {
+        if (showAds) {
+            onAdAction(AdAction.WarmUp(AdPlacement.SERVER_LIST))
         }
     }
 
@@ -178,7 +163,7 @@ fun ServerScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
             ServerScreenScrollToTopFab(
-                visible = !isAtTop,
+                visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
                         lazyListState.animateScrollToItem(0)
@@ -217,7 +202,7 @@ fun ServerScreen(
             pullToRefreshState = pullToRefreshState,
             showAds = showAds,
             adInsertAfter = adInsertAfter,
-            adSlotState = adSlotState,
+            adState = adState,
             isConnected = uiState.isConnected,
             showSheet = showSheet,
             filters = uiState.filters,
@@ -227,7 +212,8 @@ fun ServerScreen(
             onServerLongClick = { onAction(ServerAction.OnLongServerClick(it)) },
             onServerClick = { id, name -> onAction(ServerAction.OnServerClick(id, name)) },
             onDismissSheet = { showSheet = false },
-            onAction = onAction
+            onAction = onAction,
+            onAdAction = onAdAction,
         )
     }
 }
@@ -293,7 +279,7 @@ private fun ServerScreenScrollToTopFab(
         FloatingActionButton(onClick = onClick) {
             Icon(
                 imageVector = Icons.Default.ArrowUpward,
-                contentDescription = stringResource(SharedRes.strings.scroll_to_top),
+                contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
                 tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
             )
         }
@@ -309,7 +295,7 @@ private fun ServerScreenContent(
     pullToRefreshState: PullToRefreshState,
     showAds: Boolean,
     adInsertAfter: Int,
-    adSlotState: NativeAdSlotState?,
+    adState: State<NativeAdState>,
     isConnected: Boolean,
     showSheet: Boolean,
     filters: FilterUi?,
@@ -319,7 +305,8 @@ private fun ServerScreenContent(
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit,
     onDismissSheet: () -> Unit,
-    onAction: (ServerAction) -> Unit
+    onAction: (ServerAction) -> Unit,
+    onAdAction: (AdAction) -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = false,
@@ -331,17 +318,18 @@ private fun ServerScreenContent(
             .fillMaxSize()
     ) {
         val loadState = pagedList.loadState
+        val itemCount = pagedList.itemCount
         val refreshError = (loadState.refresh as? LoadState.Error)?.error
+        LaunchedEffect(refreshError) {
+            refreshError?.let(onError)
+        }
         when {
-            loadState.refresh is LoadState.Loading -> ServerLoadingContent()
-            refreshError != null -> {
+            itemCount == 0 && loadState.refresh is LoadState.Loading -> ServerLoadingContent()
+            itemCount == 0 && refreshError != null -> {
                 ServerErrorContent()
-                LaunchedEffect(refreshError) {
-                    onError(refreshError)
-                }
             }
 
-            pagedList.itemCount == 0 &&
+            itemCount == 0 &&
                     loadState.refresh is LoadState.NotLoading &&
                     loadState.append.endOfPaginationReached -> {
                 ServerEmptyContent(isConnected = isConnected)
@@ -353,7 +341,8 @@ private fun ServerScreenContent(
                     lazyListState = lazyListState,
                     showAds = showAds,
                     adInsertAfter = adInsertAfter,
-                    adSlotState = adSlotState,
+                    adState = adState,
+                    onAdAction = onAdAction,
                     onServerLongClick = onServerLongClick,
                     onServerClick = onServerClick
                 )
@@ -411,9 +400,9 @@ private fun ServerEmptyContent(isConnected: Boolean) {
                     verticalArrangement = Arrangement.Center
                 ) {
                     val message = if (!isConnected) {
-                        stringResource(SharedRes.strings.no_servers_available_offline)
+                        stringResource(SharedRes.strings.no_servers_available_offline.resourceId)
                     } else {
-                        stringResource(SharedRes.strings.no_servers_available)
+                        stringResource(SharedRes.strings.no_servers_available.resourceId)
                     }
                     Text(
                         text = "( •_•)?",
@@ -453,7 +442,7 @@ private fun ServerErrorContent() {
                         fontSize = 96.sp
                     )
                     Text(
-                        text = stringResource(SharedRes.strings.error_oops),
+                        text = stringResource(SharedRes.strings.error_oops.resourceId),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center
                     )
@@ -469,17 +458,16 @@ private fun ServerPagedListContent(
     lazyListState: LazyListState,
     showAds: Boolean,
     adInsertAfter: Int,
-    adSlotState: NativeAdSlotState?,
+    adState: State<NativeAdState>,
+    onAdAction: (AdAction) -> Unit,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
-    val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
+    val itemCount = pagedList.itemCount
+    val adInsertIndex = inlineAdInsertIndex(itemCount, adInsertAfter)
     val inlineAdIndex = adInsertIndex ?: -1
-    val showInlineAd = showAds &&
-        pagedList.loadState.refresh is LoadState.NotLoading &&
-        adInsertIndex != null &&
-        adSlotState?.hasFailed != true
-    val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
+    val showInlineAd = showAds && adInsertIndex != null
+    val totalCount = itemCount + if (showInlineAd) 1 else 0
 
     fun organicItemIndex(displayIndex: Int): Int {
         return if (showInlineAd && displayIndex > inlineAdIndex) {
@@ -494,7 +482,7 @@ private fun ServerPagedListContent(
         if (itemIndex !in 0 until pagedList.itemCount) {
             return null
         }
-        return pagedList.peek(itemIndex)
+        return runCatching { pagedList.peek(itemIndex) }.getOrNull()
     }
 
     LazyColumn(
@@ -531,13 +519,13 @@ private fun ServerPagedListContent(
             }
         ) { displayIndex ->
             if (showInlineAd && displayIndex == inlineAdIndex) {
-                NativeAdCard(
+                ServerInlineAdItem(
                     modifier = Modifier
                         .animateItem()
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ad = adSlotState?.ad,
-                    isLoading = adSlotState?.isLoading == true || adSlotState == null,
+                    adState = adState,
+                    onAdAction = onAdAction
                 )
                 return@items
             }
@@ -546,7 +534,7 @@ private fun ServerPagedListContent(
             if (itemIndex !in 0 until pagedList.itemCount) {
                 return@items
             }
-            val item = pagedList[itemIndex]
+            val item = runCatching { pagedList[itemIndex] }.getOrNull()
             if (item == null) {
                 ServerListItemShimmer(
                     modifier = Modifier.padding(horizontal = spacing.xmedium)
@@ -567,7 +555,7 @@ private fun ServerPagedListContent(
                                 item.name
                             )
                         },
-                        onClickLabel = stringResource(SharedRes.strings.view_details)
+                        onClickLabel = stringResource(SharedRes.strings.view_details.resourceId)
                     ),
                 serverName = item.name,
                 flag = item.flag,
@@ -593,6 +581,51 @@ private fun ServerPagedListContent(
 }
 
 @Composable
+private fun ServerInlineAdItem(
+    adState: State<NativeAdState>,
+    onAdAction: (AdAction) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val adSlotState = adState.value.ads[AdPlacement.SERVER_LIST]
+    val shouldAcquireAd = adSlotState?.hasFailed != true &&
+        adSlotState?.activeAd == null &&
+        adSlotState?.isLoading != true
+
+    LaunchedEffect(
+        adSlotState?.activeAdId,
+        adSlotState?.isLoading,
+        adSlotState?.hasFailed
+    ) {
+        if (shouldAcquireAd) {
+            onAdAction(AdAction.Acquire(AdPlacement.SERVER_LIST))
+        }
+    }
+
+    if (adSlotState?.hasFailed == true) {
+        return
+    }
+
+    NativeAdCard(
+        modifier = modifier,
+        ad = adSlotState?.activeAd,
+        isLoading = adSlotState?.isLoading == true || adSlotState == null,
+    )
+    DisposableEffect(adSlotState?.activeAdId) {
+        onDispose {
+            adSlotState?.activeAdId?.let { adId ->
+                onAdAction(
+                    AdAction.Release(
+                        placement = AdPlacement.SERVER_LIST,
+                        adInstanceId = adId,
+                        destroy = false,
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ServerOfflineBanner(isVisible: Boolean) {
     AnimatedVisibility(
         visible = isVisible,
@@ -611,7 +644,7 @@ private fun ServerOfflineBanner(isVisible: Boolean) {
     ) {
         Text(
             textAlign = TextAlign.Center,
-            text = stringResource(SharedRes.strings.offline_cached_servers_info),
+            text = stringResource(SharedRes.strings.offline_cached_servers_info.resourceId),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSecondary,
             modifier = Modifier
@@ -636,21 +669,21 @@ private fun ServerFilterChips(
             FilterChip(
                 selected = selected == ServerFilter.ALL,
                 onClick = { onSelectedChange(ServerFilter.ALL) },
-                label = { Text(stringResource(SharedRes.strings.all)) }
+                label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
         item {
             FilterChip(
                 selected = selected == ServerFilter.FAVOURITES,
                 onClick = { onSelectedChange(ServerFilter.FAVOURITES) },
-                label = { Text(stringResource(SharedRes.strings.favourites)) }
+                label = { Text(stringResource(SharedRes.strings.favourites.resourceId)) }
             )
         }
         item {
             FilterChip(
                 selected = selected == ServerFilter.SUBSCRIBED,
                 onClick = { onSelectedChange(ServerFilter.SUBSCRIBED) },
-                label = { Text(stringResource(SharedRes.strings.subscribed)) }
+                label = { Text(stringResource(SharedRes.strings.subscribed.resourceId)) }
             )
         }
     }

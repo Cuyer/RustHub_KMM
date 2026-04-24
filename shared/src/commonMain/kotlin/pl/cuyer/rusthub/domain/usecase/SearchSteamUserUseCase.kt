@@ -1,30 +1,34 @@
 package pl.cuyer.rusthub.domain.usecase
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
+import pl.cuyer.rusthub.domain.repository.steam.SteamUserDataSource
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /**
- * Searches for Steam users using either a Steam ID or a vanity URL.
- *
- * A Steam ID is the numeric identifier for an account, while a vanity URL is
- * the custom profile address chosen by the user.
+ * Searches for Steam users through the RustHub backend.
  */
 class SearchSteamUserUseCase(
-    private val getSteamApiKeyUseCase: GetSteamApiKeyUseCase,
     private val steamRepository: SteamRepository,
+    private val dataSource: SteamUserDataSource,
 ) {
-    @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun invoke(queries: List<String>): Flow<Result<List<SteamUser>>> = flow {
-        when (val steamApiKey = getSteamApiKeyUseCase().first()) {
-            is Result.Success -> emitAll(steamRepository.searchUsers(steamApiKey.data, queries))
-            is Result.Error -> emit(Result.Error(steamApiKey.exception))
+    @OptIn(ExperimentalTime::class)
+    operator fun invoke(queries: List<String>): Flow<Result<List<SteamUser>>> =
+        steamRepository.searchUsers(queries).map { result ->
+            if (result is Result.Success) {
+                dataSource.upsertUsers(result.data)
+                dataSource.pruneOlderThan(
+                    Clock.System.now().epochSeconds - PRUNE_WINDOW_SECONDS
+                )
+            }
+            result
         }
+
+    private companion object {
+        const val PRUNE_WINDOW_SECONDS: Long = 30L * 24L * 3600L
     }
 }
-

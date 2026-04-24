@@ -36,7 +36,6 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
-import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
@@ -68,7 +67,6 @@ class RaidFormViewModel(
     private val updateRaidUseCase: UpdateRaidUseCase,
     private val searchSteamUserUseCase: SearchSteamUserUseCase,
     private val alarmScheduler: AlarmScheduler,
-    private val steamPresenceScheduler: SteamPresenceScheduler,
     private val permissionsController: PermissionsController,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
@@ -251,10 +249,6 @@ class RaidFormViewModel(
             return
         }
         requestNotificationPermission {
-            if (!requestExactAlarmPermissionIfNeeded(
-                    SharedRes.strings.raid_presence_exact_alarm_permission_required
-                )
-            ) return@requestNotificationPermission
             _state.update { it.copy(presenceOfflineToOnlineEnabled = true) }
         }
     }
@@ -270,10 +264,6 @@ class RaidFormViewModel(
             return
         }
         requestNotificationPermission {
-            if (!requestExactAlarmPermissionIfNeeded(
-                    SharedRes.strings.raid_presence_exact_alarm_permission_required
-                )
-            ) return@requestNotificationPermission
             _state.update { it.copy(presenceOnlineToOfflineEnabled = true) }
         }
     }
@@ -323,7 +313,7 @@ class RaidFormViewModel(
         }
     }
 
-    private suspend fun shouldShowMonitoringNotificationSettings(): Boolean {
+    private suspend fun shouldShowPresenceAlertNotificationSettings(): Boolean {
         return try {
             permissionsController.providePermission(Permission.REMOTE_NOTIFICATION)
             false
@@ -336,7 +326,7 @@ class RaidFormViewModel(
         }
     }
 
-    private suspend fun showMonitoringNotificationSettingsSnackbar() {
+    private suspend fun showPresenceAlertNotificationSettingsSnackbar() {
         snackbarController.sendEvent(
             SnackbarEvent(
                 message = stringProvider.get(
@@ -498,7 +488,11 @@ class RaidFormViewModel(
             }
             return
         }
-        if (!alarmScheduler.canScheduleExactAlarms()) {
+        if (
+            current.raidStartReminderEnabled &&
+            current.isPro &&
+            !alarmScheduler.canScheduleExactAlarms()
+        ) {
             coroutineScope.launch {
                 requestExactAlarmPermissionIfNeeded(
                     SharedRes.strings.exact_alarm_permission_required
@@ -545,16 +539,11 @@ class RaidFormViewModel(
                                 alarmScheduler.schedule(raid)
                             }
                             val showNotificationSettings =
-                                raid.hasTrackedPlayers() &&
-                                    shouldShowMonitoringNotificationSettings()
-                            if (raid.hasTrackedPlayers()) {
-                                steamPresenceScheduler.ensureMonitoringScheduled()
-                            } else {
-                                steamPresenceScheduler.startNow()
-                            }
+                                raid.hasPresenceAlertsEnabled() &&
+                                    shouldShowPresenceAlertNotificationSettings()
                             _uiEvent.send(UiEvent.NavigateUp)
                             if (showNotificationSettings) {
-                                showMonitoringNotificationSettingsSnackbar()
+                                showPresenceAlertNotificationSettingsSnackbar()
                             }
                         }
                         is Result.Error -> snackbarController.sendEvent(
@@ -570,5 +559,6 @@ class RaidFormViewModel(
         }
     }
 
-    private fun Raid.hasTrackedPlayers(): Boolean = steamIds.isNotEmpty()
+    private fun Raid.hasPresenceAlertsEnabled(): Boolean =
+        steamIds.isNotEmpty() && (presenceOfflineToOnlineEnabled || presenceOnlineToOfflineEnabled)
 }

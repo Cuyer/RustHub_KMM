@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun PulsatingCircle(
@@ -37,9 +37,9 @@ fun PulsatingCircle(
         if (isOnline) Color(0xFF008939) else Color(0xFFEA1B0C)
     }
     val cd =  if (isOnline) {
-        stringResource(SharedRes.strings.online)
+        stringResource(SharedRes.strings.online.resourceId)
     } else {
-        stringResource(SharedRes.strings.offline)
+        stringResource(SharedRes.strings.offline.resourceId)
     }
     Canvas(
         modifier = modifier

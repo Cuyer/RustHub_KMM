@@ -18,20 +18,7 @@ interface SteamPresenceDataSource {
 
     suspend fun getLatestPresence(steamId: String): SteamPresenceEntry?
 
-    suspend fun getRaidPresenceAlertAvailability(raidId: String, steamId: String): Int?
-
-    suspend fun upsertRaidPresenceAlertAvailability(
-        raidId: String,
-        steamId: String,
-        availability: Int,
-        recordedAtEpochSeconds: Long,
-    )
-
-    suspend fun recordPresence(
-        steamId: String,
-        personaState: Int,
-        recordedAtEpochSeconds: Long,
-    )
+    suspend fun upsertPresence(entries: List<SteamPresenceEntry>)
 
     suspend fun pruneOlderThan(thresholdEpochSeconds: Long)
 }

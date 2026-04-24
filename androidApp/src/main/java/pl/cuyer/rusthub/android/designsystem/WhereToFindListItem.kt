@@ -27,7 +27,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.WhereToFind
@@ -83,7 +83,7 @@ fun WhereToFindListItem(
                         else -> null
                     }
                     amountText?.let { value ->
-                        val label = stringResource(SharedRes.strings.amount)
+                        val label = stringResource(SharedRes.strings.amount.resourceId)
                         Text(
                             text = "$label $value",
                             style = MaterialTheme.typography.bodyMedium

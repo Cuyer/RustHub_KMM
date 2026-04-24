@@ -76,7 +76,7 @@ kotlin {
             implementation(libs.play.review.ktx)
             implementation(libs.play.billing)
             implementation(libs.androidx.appcompat)
-            implementation(libs.play.services.ads)
+            implementation(libs.ads.mobile.sdk)
             implementation(libs.user.messaging.platform)
             implementation(libs.play.integrity)
         }

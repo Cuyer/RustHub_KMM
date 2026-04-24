@@ -13,18 +13,20 @@ actual class AdsSessionCoordinator : KoinComponent {
         get() = get()
     private val monetizationAnalytics: MonetizationAnalytics
         get() = get()
+    private val nextGenAdsInitializer: NextGenAdsInitializer
+        get() = get()
 
     private val _state = MutableStateFlow(AdsEligibilityState())
     actual val state: StateFlow<AdsEligibilityState> = _state.asStateFlow()
 
     actual fun gatherConsent(activity: Any, source: String) {
         adsConsentManager.gatherConsent(activity) {
-            updateState(isInitialized = true, source = source)
+            updateState(isInitialized = true, source = source, activity = activity)
         }
     }
 
     actual fun refreshStatus(source: String) {
-        updateState(isInitialized = state.value.isInitialized, source = source)
+        updateState(isInitialized = state.value.isInitialized, source = source, activity = null)
     }
 
     actual fun showPrivacyOptionsForm(
@@ -33,7 +35,7 @@ actual class AdsSessionCoordinator : KoinComponent {
         onDismiss: (String?) -> Unit,
     ) {
         adsConsentManager.showPrivacyOptionsForm(activity) { error ->
-            updateState(isInitialized = true, source = source)
+            updateState(isInitialized = true, source = source, activity = activity)
             onDismiss(error)
         }
     }
@@ -41,17 +43,36 @@ actual class AdsSessionCoordinator : KoinComponent {
     private fun updateState(
         isInitialized: Boolean,
         source: String,
+        activity: Any?,
     ) {
-        val updated = AdsEligibilityState(
-            isInitialized = isInitialized,
-            canRequestAds = adsConsentManager.canRequestAds,
-            isPrivacyOptionsRequired = adsConsentManager.isPrivacyOptionsRequired,
-        )
-        _state.update { updated }
+        publishState(isInitialized = isInitialized)
+        val updated = state.value
+
+        (activity as? android.app.Activity)
+            ?.applicationContext
+            ?.takeIf { updated.canRequestAds }
+            ?.let { context ->
+                nextGenAdsInitializer.initializeIfNeeded(context) {
+                    publishState(isInitialized = true)
+                }
+            }
+
         monetizationAnalytics.logAdsConsentUpdated(
             source = source,
             canRequestAds = updated.canRequestAds,
             isPrivacyOptionsRequired = updated.isPrivacyOptionsRequired,
         )
+    }
+
+    private fun publishState(isInitialized: Boolean) {
+        val canRequestAds = adsConsentManager.canRequestAds
+        _state.update {
+            AdsEligibilityState(
+                isInitialized = isInitialized,
+                canRequestAds = canRequestAds,
+                isPrivacyOptionsRequired = adsConsentManager.isPrivacyOptionsRequired,
+                isSdkReady = canRequestAds && nextGenAdsInitializer.isInitialized,
+            )
+        }
     }
 }

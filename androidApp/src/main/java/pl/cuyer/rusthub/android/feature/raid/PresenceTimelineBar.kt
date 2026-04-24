@@ -25,7 +25,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -100,7 +100,7 @@ fun PresenceTimelineBar(
         if (!hasVisibleData) {
             Spacer(Modifier.height(spacing.xsmall))
             Text(
-                text = stringResource(SharedRes.strings.no_presence_data),
+                text = stringResource(SharedRes.strings.no_presence_data.resourceId),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

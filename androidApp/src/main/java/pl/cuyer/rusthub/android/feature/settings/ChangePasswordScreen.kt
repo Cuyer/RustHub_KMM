@@ -65,7 +65,7 @@ import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordAction
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordState
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class,
@@ -94,7 +94,7 @@ fun ChangePasswordScreen(
         topBar = {
             TopAppBar(
                 title = { Text(
-                    text = stringResource(SharedRes.strings.change_password),
+                    text = stringResource(SharedRes.strings.change_password.resourceId),
                     fontWeight = FontWeight.SemiBold
                 ) },
                 navigationIcon = {
@@ -105,7 +105,7 @@ fun ChangePasswordScreen(
                         Icon(
                             tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up)
+                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
                     }
                 }
@@ -197,7 +197,7 @@ private fun ChangePasswordScreenCompact(
             enabled = buttonEnabled,
             isLoading = isLoading(),
             onClick = submitAction
-        ) { Text(stringResource(SharedRes.strings.change_password)) }
+        ) { Text(stringResource(SharedRes.strings.change_password.resourceId)) }
     }
 }
 
@@ -257,7 +257,7 @@ private fun ChangePasswordScreenExpanded(
                 enabled = buttonEnabled,
                 isLoading = isLoading(),
                 onClick = submitAction
-            ) { Text(stringResource(SharedRes.strings.change_password)) }
+            ) { Text(stringResource(SharedRes.strings.change_password.resourceId)) }
         }
     }
 }
@@ -268,11 +268,11 @@ private fun ChangePasswordStaticContent(modifier: Modifier = Modifier) {
         Icon(
             modifier = Modifier.size(64.dp),
             painter = painterResource(getImageByFileName("ic_padlock").drawableResId),
-            contentDescription = stringResource(SharedRes.strings.padlock_icon)
+            contentDescription = stringResource(SharedRes.strings.padlock_icon.resourceId)
         )
         Spacer(modifier = Modifier.height(spacing.small))
         Text(
-            text = stringResource(SharedRes.strings.enter_your_current_password_and_pick_a_new_one),
+            text = stringResource(SharedRes.strings.enter_your_current_password_and_pick_a_new_one.resourceId),
             style = MaterialTheme.typography.bodyMedium
         )
     }
@@ -306,8 +306,8 @@ private fun ChangePasswordFields(
         AppSecureTextField(
             requestFocus = true,
             textFieldState = oldPasswordState,
-            labelText = stringResource(SharedRes.strings.old_password),
-            placeholderText = stringResource(SharedRes.strings.enter_old_password),
+            labelText = stringResource(SharedRes.strings.old_password.resourceId),
+            placeholderText = stringResource(SharedRes.strings.enter_old_password.resourceId),
             isError = oldPasswordError() != null,
             errorText = oldPasswordError(),
             modifier = Modifier.fillMaxWidth(),
@@ -318,8 +318,8 @@ private fun ChangePasswordFields(
         )
         AppSecureTextField(
             textFieldState = newPasswordState,
-            labelText = stringResource(SharedRes.strings.new_password),
-            placeholderText = stringResource(SharedRes.strings.enter_new_password),
+            labelText = stringResource(SharedRes.strings.new_password.resourceId),
+            placeholderText = stringResource(SharedRes.strings.enter_new_password.resourceId),
             onSubmit = {
                 focusManager.clearFocus()
                 onSubmit()

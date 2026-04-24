@@ -23,6 +23,8 @@ android {
         }
     }
 
+    val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
+    val productionAdMobAppId = "ca-app-pub-4286204280518303~8742406086"
     val testNativeAdUnitId = "ca-app-pub-3940256099942544/2247696110"
     val debugAdMobTestDeviceIds = providers.environmentVariable("ADMOB_TEST_DEVICE_IDS").orNull ?: ""
 
@@ -34,11 +36,14 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 164
+        versionCode = 168
         versionName = project.property("VERSION_NAME") as String
+        manifestPlaceholders["adMobAppId"] = testAdMobAppId
+        buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
         buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+        buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
     }
 
@@ -86,11 +91,13 @@ android {
     productFlavors {
         create("production") {
             dimension = "mode"
+            manifestPlaceholders["adMobAppId"] = productionAdMobAppId
             buildConfigField(
                 "String",
                 "BASE_URL",
                 "\"https://api.rusthub.me/\"",
             )
+            buildConfigField("String", "ADMOB_APP_ID", "\"$productionAdMobAppId\"")
             buildConfigField(
                 "String",
                 "PRIVACY_POLICY_URL",
@@ -116,17 +123,24 @@ android {
                 "MONUMENT_LIST_ADMOB_NATIVE_AD_ID",
                 "\"ca-app-pub-4286204280518303/8411157612\"",
             )
+            buildConfigField(
+                "String",
+                "SERVER_DETAILS_ADMOB_NATIVE_AD_ID",
+                "\"ca-app-pub-4286204280518303/3287007495\"",
+            )
             buildConfigField("Boolean", "USE_ENCRYPTED_DB", "true")
             signingConfig = signingConfigs.getByName("production")
         }
         create("development") {
             dimension = "mode"
             applicationIdSuffix = ".development"
+            manifestPlaceholders["adMobAppId"] = testAdMobAppId
             buildConfigField(
                 "String",
                 "BASE_URL",
                 "\"https://api.dev.rusthub.me/\"",
             )
+            buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
             buildConfigField(
                 "String",
                 "PRIVACY_POLICY_URL",
@@ -156,9 +170,12 @@ android {
 
         getByName("debug") {
             isMinifyEnabled = false
+            manifestPlaceholders["adMobAppId"] = testAdMobAppId
+            buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
             buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+            buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
         }
     }
@@ -209,10 +226,16 @@ dependencies {
     implementation(libs.google.play.app.update)
     implementation(libs.google.play.app.update.ktx)
     implementation(libs.androidx.appcompat)
-    implementation(libs.play.services.ads)
+    implementation(libs.ads.mobile.sdk)
+    implementation(libs.yandex.admob.adapter)
     implementation(libs.play.services.oss.licenses)
     implementation(libs.sqlcipher.android)
     debugImplementation(libs.compose.ui.tooling)
+}
+
+configurations.configureEach {
+    exclude(group = "com.google.android.gms", module = "play-services-ads")
+    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
 }
 
 /*tasks.register("printComposeMetrics") {

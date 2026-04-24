@@ -53,7 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.theme.spacing
@@ -90,16 +90,16 @@ fun DeleteAccountScreen(
     if (currentState.showSubscriptionDialog) {
         AlertDialog(
             onDismissRequest = { onAction(DeleteAccountAction.OnDismissDialog) },
-            title = { Text(text = stringResource(SharedRes.strings.delete_account)) },
-            text = { Text(text = stringResource(SharedRes.strings.delete_account_subscription_warning)) },
+            title = { Text(text = stringResource(SharedRes.strings.delete_account.resourceId)) },
+            text = { Text(text = stringResource(SharedRes.strings.delete_account_subscription_warning.resourceId)) },
             confirmButton = {
                 AppButton(onClick = { onAction(DeleteAccountAction.OnConfirmDelete) }) {
-                    Text(stringResource(SharedRes.strings.delete))
+                    Text(stringResource(SharedRes.strings.delete.resourceId))
                 }
             },
             dismissButton = {
                 AppTextButton(onClick = { onAction(DeleteAccountAction.OnDismissDialog) }) {
-                    Text(stringResource(SharedRes.strings.cancel))
+                    Text(stringResource(SharedRes.strings.cancel.resourceId))
                 }
             }
         )
@@ -111,7 +111,7 @@ fun DeleteAccountScreen(
         topBar = {
             TopAppBar(
                 title = { Text(
-                    text = stringResource(SharedRes.strings.delete_account),
+                    text = stringResource(SharedRes.strings.delete_account.resourceId),
                     fontWeight = FontWeight.SemiBold
                 ) },
                 navigationIcon = {
@@ -122,7 +122,7 @@ fun DeleteAccountScreen(
                         Icon(
                             tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up)
+                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
                     }
                 }
@@ -213,7 +213,7 @@ private fun DeleteAccountScreenCompact(
             enabled = buttonEnabled,
             isLoading = isLoading,
             onClick = onDelete
-        ) { Text(stringResource(SharedRes.strings.delete_account)) }
+        ) { Text(stringResource(SharedRes.strings.delete_account.resourceId)) }
     }
 }
 
@@ -265,7 +265,7 @@ private fun DeleteAccountScreenExpanded(
                 enabled = buttonEnabled,
                 isLoading = isLoading,
                 onClick = onDelete
-            ) { Text(stringResource(SharedRes.strings.delete_account)) }
+            ) { Text(stringResource(SharedRes.strings.delete_account.resourceId)) }
         }
     }
 }
@@ -276,11 +276,11 @@ private fun DeleteAccountStaticContent(modifier: Modifier = Modifier) {
         Icon(
             modifier = Modifier.size(64.dp),
             painter = painterResource(getImageByFileName("ic_bin").drawableResId),
-            contentDescription = stringResource(SharedRes.strings.delete_account_button)
+            contentDescription = stringResource(SharedRes.strings.delete_account_button.resourceId)
         )
         Spacer(modifier = Modifier.height(spacing.small))
         Text(
-            text = stringResource(SharedRes.strings.deleting_your_account_is_irreversible_all_your_data_will_be_removed),
+            text = stringResource(SharedRes.strings.deleting_your_account_is_irreversible_all_your_data_will_be_removed.resourceId),
             style = MaterialTheme.typography.bodyMedium
         )
     }
@@ -302,8 +302,8 @@ private fun DeleteAccountFields(
         if (provider != AuthProvider.GOOGLE) {
             AppSecureTextField(
                 textFieldState = passwordState,
-                labelText = stringResource(SharedRes.strings.password),
-                placeholderText = stringResource(SharedRes.strings.enter_your_password),
+                labelText = stringResource(SharedRes.strings.password.resourceId),
+                placeholderText = stringResource(SharedRes.strings.enter_your_password.resourceId),
                 onSubmit = onDelete,
                 isError = passwordError != null,
                 errorText = passwordError,

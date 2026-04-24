@@ -29,6 +29,7 @@ class AdsPolicyTest {
             eligibilityState = AdsEligibilityState(
                 isInitialized = true,
                 canRequestAds = true,
+                isSdkReady = true,
             ),
             entitlementState = AdsEntitlementState(
                 isResolved = true,
@@ -44,6 +45,7 @@ class AdsPolicyTest {
         val eligibilityState = AdsEligibilityState(
             isInitialized = true,
             canRequestAds = true,
+            isSdkReady = true,
         )
         val entitlementState = AdsEntitlementState(
             isResolved = true,
@@ -88,9 +90,30 @@ class AdsPolicyTest {
             eligibilityState = AdsEligibilityState(
                 isInitialized = true,
                 canRequestAds = true,
+                isSdkReady = true,
             ),
             entitlementState = AdsEntitlementState(
                 isResolved = false,
+                isSubscribed = false,
+            ),
+        )
+
+        assertFalse(showAds)
+    }
+
+    @Test
+    fun keepsAdsDisabledUntilSdkInitializationCompletes() {
+        val showAds = canShowAds(
+            cachedUserSubscribed = false,
+            placementEnabled = true,
+            adsEnabled = true,
+            eligibilityState = AdsEligibilityState(
+                isInitialized = true,
+                canRequestAds = true,
+                isSdkReady = false,
+            ),
+            entitlementState = AdsEntitlementState(
+                isResolved = true,
                 isSubscribed = false,
             ),
         )
@@ -111,4 +134,3 @@ class AdsPolicyTest {
         assertNull(inlineAdInsertIndex(organicItemCount = 8, insertAfter = 8))
     }
 }
-

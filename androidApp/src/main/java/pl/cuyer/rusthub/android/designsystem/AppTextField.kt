@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun AppTextField(
@@ -141,7 +141,7 @@ fun AppTextField(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Clear,
-                        contentDescription = stringResource(SharedRes.strings.clear)
+                        contentDescription = stringResource(SharedRes.strings.clear.resourceId)
                     )
                 }
             }

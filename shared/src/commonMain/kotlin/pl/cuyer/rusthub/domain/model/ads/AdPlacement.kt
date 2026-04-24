@@ -9,4 +9,5 @@ enum class AdPlacement(
     SERVER_LIST("server_list"),
     ITEM_LIST("item_list"),
     MONUMENT_LIST("monument_list"),
+    SERVER_DETAILS("server_details"),
 }

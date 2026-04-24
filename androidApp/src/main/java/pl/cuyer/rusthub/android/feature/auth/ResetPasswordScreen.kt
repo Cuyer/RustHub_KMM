@@ -65,7 +65,7 @@ import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordAction
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordState
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -95,7 +95,7 @@ fun ResetPasswordScreen(
         topBar = {
             TopAppBar(
                 title = { Text(
-                    text = stringResource(SharedRes.strings.reset_password),
+                    text = stringResource(SharedRes.strings.reset_password.resourceId),
                     fontWeight = FontWeight.SemiBold
                 ) },
                 navigationIcon = {
@@ -106,7 +106,7 @@ fun ResetPasswordScreen(
                         Icon(
                             tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up)
+                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
                     }
                 }
@@ -187,7 +187,7 @@ private fun ResetPasswordScreenCompact(
             enabled = buttonEnabled,
             isLoading = isLoading,
             onClick = sendAction
-        ) { Text(stringResource(SharedRes.strings.send_email)) }
+        ) { Text(stringResource(SharedRes.strings.send_email.resourceId)) }
     }
 }
 
@@ -235,7 +235,7 @@ private fun ResetPasswordScreenExpanded(
                 enabled = buttonEnabled,
                 isLoading = isLoading,
                 onClick = sendAction
-            ) { Text(stringResource(SharedRes.strings.send_email)) }
+            ) { Text(stringResource(SharedRes.strings.send_email.resourceId)) }
         }
     }
 }
@@ -246,11 +246,11 @@ private fun ResetPasswordStaticContent(modifier: Modifier = Modifier) {
         Icon(
             modifier = Modifier.size(64.dp),
             painter = painterResource(getImageByFileName("ic_padlock").drawableResId),
-            contentDescription = stringResource(SharedRes.strings.forgot_password_icon)
+            contentDescription = stringResource(SharedRes.strings.forgot_password_icon.resourceId)
         )
         Spacer(modifier = Modifier.height(spacing.small))
         Text(
-            text = stringResource(SharedRes.strings.enter_your_e_mail_to_receive_password_reset_link),
+            text = stringResource(SharedRes.strings.enter_your_e_mail_to_receive_password_reset_link.resourceId),
             style = MaterialTheme.typography.bodyMedium
         )
     }
@@ -267,8 +267,8 @@ private fun ResetPasswordField(
     AppTextField(
         requestFocus = true,
         textFieldState = emailState,
-        labelText = stringResource(SharedRes.strings.e_mail),
-        placeholderText = stringResource(SharedRes.strings.enter_your_e_mail),
+        labelText = stringResource(SharedRes.strings.e_mail.resourceId),
+        placeholderText = stringResource(SharedRes.strings.enter_your_e_mail.resourceId),
         keyboardType = KeyboardType.Email,
         imeAction = if (emailState.text.isNotBlank()) ImeAction.Send else ImeAction.Done,
         onSubmit = onSubmit,

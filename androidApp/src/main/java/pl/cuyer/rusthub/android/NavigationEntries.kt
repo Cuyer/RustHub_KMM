@@ -35,9 +35,10 @@ import pl.cuyer.rusthub.android.feature.settings.PrivacyPolicyScreen
 import pl.cuyer.rusthub.android.feature.settings.SettingsScreen
 import pl.cuyer.rusthub.android.feature.subscription.SubscriptionScreen
 import pl.cuyer.rusthub.android.navigation.Navigator
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.Urls
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdViewModel
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
@@ -150,7 +151,9 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
 ) {
     entry<ServerList>(metadata = ListDetailSceneStrategy.listPane()) {
         val viewModel = koinViewModel<ServerViewModel>()
-        val adViewModel = koinViewModel<NativeAdViewModel>()
+        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+            key = AdPlacement.SERVER_LIST.name
+        ) { parametersOf(AdPlacement.SERVER_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
         val showAds by viewModel.showAds.collectAsStateWithLifecycle()
@@ -172,12 +175,18 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             key = key.id.toString()
         ) { parametersOf(key.id, key.name) }
         val state = viewModel.state.collectAsStateWithLifecycle()
+        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+            key = AdPlacement.SERVER_DETAILS.name
+        ) { parametersOf(AdPlacement.SERVER_DETAILS) }
+        val adState = adViewModel.state.collectAsStateWithLifecycle()
         ServerDetailsScreen(
             state = state,
             uiEvent = viewModel.uiEvent,
             onAction = viewModel::onAction,
             onNavigate = navigator::navigate,
-            onNavigateUp = { navigator.goBack() }
+            onNavigateUp = { navigator.goBack() },
+            adState = adState,
+            onAdAction = adViewModel::onAction,
         )
     }
 }
@@ -187,7 +196,9 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
 ) {
     entry<ItemList>(metadata = ListDetailSceneStrategy.listPane()) {
         val viewModel = koinViewModel<ItemViewModel>()
-        val adViewModel = koinViewModel<NativeAdViewModel>()
+        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+            key = AdPlacement.ITEM_LIST.name
+        ) { parametersOf(AdPlacement.ITEM_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
         val showAds by viewModel.showAds.collectAsStateWithLifecycle()
@@ -222,7 +233,9 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
 ) {
     entry<MonumentList>(metadata = ListDetailSceneStrategy.listPane()) {
         val viewModel = koinViewModel<MonumentViewModel>()
-        val adViewModel = koinViewModel<NativeAdViewModel>()
+        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+            key = AdPlacement.MONUMENT_LIST.name
+        ) { parametersOf(AdPlacement.MONUMENT_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
         val showAds by viewModel.showAds.collectAsStateWithLifecycle()
@@ -334,7 +347,7 @@ internal fun EntryProviderScope<NavKey>.registerLegalEntries(
     entry<Terms> {
         PrivacyPolicyScreen(
             url = Urls.TERMS_URL,
-            title = stringResource(SharedRes.strings.terms_conditions),
+            title = stringResource(SharedRes.strings.terms_conditions.resourceId),
             onNavigateUp = { navigator.goBack() }
         )
     }

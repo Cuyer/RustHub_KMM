@@ -58,7 +58,7 @@ import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
 
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormState
@@ -93,16 +93,16 @@ fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Un
                         .collect { onAction(RaidFormAction.OnSearchQueryChange(it)) }
                 }
                 Text(
-                    text = stringResource(SharedRes.strings.search),
+                    text = stringResource(SharedRes.strings.search.resourceId),
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     fontWeight = FontWeight.SemiBold
                 )
-                Text(stringResource(SharedRes.strings.search_players_info))
+                Text(stringResource(SharedRes.strings.search_players_info.resourceId))
                 AppTextField(
                     modifier = Modifier.fillMaxWidth(),
                     textFieldState = queryState,
-                    labelText = stringResource(SharedRes.strings.steam_id),
-                    placeholderText = stringResource(SharedRes.strings.enter_steam_id_or_name),
+                    labelText = stringResource(SharedRes.strings.steam_id.resourceId),
+                    placeholderText = stringResource(SharedRes.strings.enter_steam_id_or_name.resourceId),
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Search,
                     onSubmit = { onAction(RaidFormAction.OnSearchUser) },
@@ -140,7 +140,7 @@ fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Un
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center
                         ) {
-                            Text(stringResource(SharedRes.strings.no_user_found))
+                            Text(stringResource(SharedRes.strings.no_user_found.resourceId))
                         }
                     }
                 }
@@ -159,7 +159,7 @@ fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Un
                             onAction(RaidFormAction.OnDismissSearch)
                         }
                     ) {
-                        Text(stringResource(SharedRes.strings.cancel))
+                        Text(stringResource(SharedRes.strings.cancel.resourceId))
                     }
                     if (state.foundUsers.isNotEmpty()) {
                         Button(
@@ -173,7 +173,7 @@ fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Un
                             ),
                             onClick = { onAction(RaidFormAction.OnAddFoundUsers) }
                         ) {
-                            Text(stringResource(SharedRes.strings.add))
+                            Text(stringResource(SharedRes.strings.add.resourceId))
                         }
                     }
                 }
@@ -217,14 +217,14 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
                 }
             )
             Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-                val offline = stringResource(SharedRes.strings.offline)
-                val online = stringResource(SharedRes.strings.online)
-                val busy = stringResource(SharedRes.strings.busy)
-                val away = stringResource(SharedRes.strings.away)
-                val snooze = stringResource(SharedRes.strings.snooze)
-                val lookingToTrade = stringResource(SharedRes.strings.looking_to_trade)
-                val lookingToPlay = stringResource(SharedRes.strings.looking_to_play)
-                val unknown = stringResource(SharedRes.strings.unknown)
+                val offline = stringResource(SharedRes.strings.offline.resourceId)
+                val online = stringResource(SharedRes.strings.online.resourceId)
+                val busy = stringResource(SharedRes.strings.busy.resourceId)
+                val away = stringResource(SharedRes.strings.away.resourceId)
+                val snooze = stringResource(SharedRes.strings.snooze.resourceId)
+                val lookingToTrade = stringResource(SharedRes.strings.looking_to_trade.resourceId)
+                val lookingToPlay = stringResource(SharedRes.strings.looking_to_play.resourceId)
+                val unknown = stringResource(SharedRes.strings.unknown.resourceId)
                 Text(user.personaName, style = MaterialTheme.typography.titleMedium)
                 Text(user.steamId, style = MaterialTheme.typography.bodyMedium)
                 Text(
@@ -246,13 +246,13 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
                         Instant.fromEpochSeconds(it).toLocalDateTime(TimeZone.currentSystemDefault())
                     )
                     Text(
-                        stringResource(SharedRes.strings.last_logoff, formatted),
+                        stringResource(SharedRes.strings.last_logoff.resourceId, formatted),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
                 user.gameId?.let {
                     Text(
-                        stringResource(SharedRes.strings.game, it),
+                        stringResource(SharedRes.strings.game.resourceId, it),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }

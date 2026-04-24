@@ -47,6 +47,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -54,6 +55,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -70,6 +73,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -81,7 +85,7 @@ import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
@@ -120,12 +124,17 @@ fun ItemScreen(
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val isAtTop by remember {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex == 0 &&
-                    lazyListState.firstVisibleItemScrollOffset == 0
+    var showScrollToTopFab by remember { mutableStateOf(false) }
+
+    LaunchedEffect(lazyListState) {
+        snapshotFlow {
+            lazyListState.firstVisibleItemIndex > 0 ||
+                lazyListState.firstVisibleItemScrollOffset > 0
         }
+            .distinctUntilChanged()
+            .collect { showScrollToTopFab = it }
     }
+
     val adSlotState = adState.value.ads[AdPlacement.ITEM_LIST]
     val shouldRenderInlineAd by remember(
         showAds,
@@ -141,9 +150,11 @@ fun ItemScreen(
                 adSlotState?.hasFailed != true
         }
     }
-    val shouldLoadAd by remember(shouldRenderInlineAd, adSlotState) {
+    val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
         derivedStateOf {
-            shouldRenderInlineAd && adSlotState == null
+            shouldRenderInlineAd &&
+                adSlotState?.activeAd == null &&
+                adSlotState?.isLoading != true
         }
     }
 
@@ -162,9 +173,15 @@ fun ItemScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd) {
-        if (shouldLoadAd) {
-            onAdAction(AdAction.LoadAd(AdPlacement.ITEM_LIST))
+    LaunchedEffect(showAds) {
+        if (showAds) {
+            onAdAction(AdAction.WarmUp(AdPlacement.ITEM_LIST))
+        }
+    }
+
+    LaunchedEffect(shouldAcquireAd) {
+        if (shouldAcquireAd) {
+            onAdAction(AdAction.Acquire(AdPlacement.ITEM_LIST))
         }
     }
     Scaffold(
@@ -172,7 +189,7 @@ fun ItemScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
             ItemScreenScrollToTopFab(
-                visible = !isAtTop,
+                visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
                         lazyListState.animateScrollToItem(0)
@@ -212,7 +229,8 @@ fun ItemScreen(
             isConnected = uiState.isConnected,
             onRefresh = { onAction(ItemAction.OnRefresh) },
             onError = { onAction(ItemAction.OnError(it)) },
-            onItemClick = { id, name -> onAction(ItemAction.OnItemClick(id, name)) }
+            onItemClick = { id, name -> onAction(ItemAction.OnItemClick(id, name)) },
+            onAdAction = onAdAction,
         )
     }
 }
@@ -276,7 +294,7 @@ private fun ItemScreenScrollToTopFab(
         FloatingActionButton(onClick = onClick) {
             Icon(
                 imageVector = Icons.Default.ArrowUpward,
-                contentDescription = stringResource(SharedRes.strings.scroll_to_top),
+                contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
                 tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
             )
         }
@@ -296,7 +314,8 @@ private fun ItemScreenContent(
     isConnected: Boolean,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
-    onItemClick: (Long, String) -> Unit
+    onItemClick: (Long, String) -> Unit,
+    onAdAction: (AdAction) -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = false,
@@ -328,6 +347,7 @@ private fun ItemScreenContent(
                     showAds = showAds,
                     adInsertAfter = adInsertAfter,
                     adSlotState = adSlotState,
+                    onAdAction = onAdAction,
                     onItemClick = onItemClick
                 )
             }
@@ -383,7 +403,7 @@ private fun ItemErrorContent() {
                         fontSize = 96.sp
                     )
                     Text(
-                        text = stringResource(SharedRes.strings.error_oops),
+                        text = stringResource(SharedRes.strings.error_oops.resourceId),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center
                     )
@@ -414,9 +434,9 @@ private fun ItemEmptyContent(isConnected: Boolean) {
                         fontSize = 96.sp
                     )
                     val message = if (!isConnected) {
-                        stringResource(SharedRes.strings.no_items_available_offline)
+                        stringResource(SharedRes.strings.no_items_available_offline.resourceId)
                     } else {
-                        stringResource(SharedRes.strings.no_items_available)
+                        stringResource(SharedRes.strings.no_items_available.resourceId)
                     }
                     Text(
                         text = message,
@@ -436,6 +456,7 @@ private fun ItemPagedListContent(
     showAds: Boolean,
     adInsertAfter: Int,
     adSlotState: NativeAdSlotState?,
+    onAdAction: (AdAction) -> Unit,
     onItemClick: (Long, String) -> Unit
 ) {
     val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
@@ -501,9 +522,22 @@ private fun ItemPagedListContent(
                         .fillMaxWidth()
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
-                    ad = adSlotState?.ad,
+                    ad = adSlotState?.activeAd,
                     isLoading = adSlotState?.isLoading == true || adSlotState == null,
                 )
+                DisposableEffect(adSlotState?.activeAdId) {
+                    onDispose {
+                        adSlotState?.activeAdId?.let { adId ->
+                            onAdAction(
+                                AdAction.Release(
+                                    placement = AdPlacement.ITEM_LIST,
+                                    adInstanceId = adId,
+                                    destroy = false,
+                                )
+                            )
+                        }
+                    }
+                }
                 return@items
             }
             val itemIndex = organicItemIndex(displayIndex)
@@ -557,7 +591,7 @@ private fun ItemOfflineBanner(isVisible: Boolean) {
     ) {
         Text(
             textAlign = TextAlign.Center,
-            text = stringResource(SharedRes.strings.offline_cached_items_info),
+            text = stringResource(SharedRes.strings.offline_cached_items_info.resourceId),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSecondary,
             modifier = Modifier
@@ -584,15 +618,14 @@ private fun ItemCategoryChips(
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelectedChange(null) },
-                label = { Text(stringResource(SharedRes.strings.all)) }
+                label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
         items(ItemCategory.entries) { category ->
-            val text = remember(category, sp) { category.displayName(sp) }
             FilterChip(
                 selected = selected == category,
                 onClick = { onSelectedChange(category) },
-                label = { Text(text) }
+                label = { Text(category.displayName(sp)) }
             )
         }
     }

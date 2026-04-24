@@ -21,8 +21,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.Raid
@@ -40,7 +38,6 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
@@ -55,11 +52,9 @@ import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
-import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -76,11 +71,9 @@ class RaidSchedulerViewModel(
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
-    private val steamPresenceScheduler: SteamPresenceScheduler,
 ) : BaseViewModel() {
 
     private var recentlyDeleted: List<Raid> = emptyList()
-    private var exactAlarmPermissionMessageShown = false
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -215,7 +208,7 @@ class RaidSchedulerViewModel(
     }
 
     private fun refreshData() {
-        loadRaids()
+        loadRaids(initial = _state.value.raids.isEmpty())
         refreshSubscription()
         refreshUser()
     }
@@ -280,7 +273,6 @@ class RaidSchedulerViewModel(
                         }
                     }
                 }.awaitAll()
-                steamPresenceScheduler.startNow()
                 _state.update { it.copy(selectedIds = persistentSetOf(), raids = it.raids.filterNot { raid -> raid.id in ids }.toImmutableList()) }
                 snackbarController.sendEvent(
                     SnackbarEvent(
@@ -297,13 +289,10 @@ class RaidSchedulerViewModel(
                                             if (raid.raidStartReminderEnabled && _state.value.isPro) {
                                                 alarmScheduler.schedule(raid)
                                             }
-                                            if (raid.hasTrackedPlayers()) {
-                                                steamPresenceScheduler.ensureMonitoringScheduled()
-                                            }
                                         }
                                     }.awaitAll()
                                     recentlyDeleted = emptyList()
-                                    loadRaids()
+                                    loadRaids(initial = false)
                                 }.onFailure { e ->
                                     e.rethrowIfCancellation()
                                     coroutineScope.launch {
@@ -338,10 +327,16 @@ class RaidSchedulerViewModel(
 
     // observeRaids() removed: view model uses single-shot `loadRaids()` invoked by UI (OnRefresh / ON_RESUME)
 
-    private fun loadRaids() {
+    private fun loadRaids(initial: Boolean) {
         loadJob?.cancel()
         loadJob = coroutineScope.launch {
-            _state.update { it.copy(isRefreshing = true, hasError = false) }
+            _state.update { state ->
+                state.copy(
+                    isInitialLoading = if (initial) true else state.isInitialLoading,
+                    isRefreshing = if (initial) false else true,
+                    hasError = false,
+                )
+            }
             try {
                 val result = try {
                     getRaidsUseCase().first()
@@ -352,9 +347,14 @@ class RaidSchedulerViewModel(
                 when (result) {
                     is Result.Success -> {
                         val raids = result.data
-                        // update raids first so UI can render placeholders
-                        _state.update { it.copy(raids = raids.toImmutableList(), isRefreshing = false, hasError = false) }
-                        syncPresenceMonitoring(raids)
+                        _state.update {
+                            it.copy(
+                                raids = raids.toImmutableList(),
+                                isInitialLoading = false,
+                                isRefreshing = false,
+                                hasError = false,
+                            )
+                        }
 
                         val ids = raids.flatMap { it.steamIds }.distinct()
                         if (ids.isNotEmpty()) {
@@ -372,10 +372,8 @@ class RaidSchedulerViewModel(
                                         _state.update { it.copy(users = (it.users + fetched + notFound).toImmutableMap()) }
                                     }
                                     is Result.Error -> {
-                                        // network or other error while fetching users — keep existing users and add placeholders
                                         val notFound = ids.associateWith { null }
                                         _state.update { it.copy(users = (it.users + notFound).toImmutableMap()) }
-                                        // show snackbar only for non-connectivity errors
                                         if (usersRes.exception !is ConnectivityException && usersRes.exception !is ServiceUnavailableException) {
                                             snackbarController.sendEvent(
                                                 SnackbarEvent(
@@ -393,10 +391,21 @@ class RaidSchedulerViewModel(
 
                     is Result.Error -> {
                         if (result.exception is ConnectivityException || result.exception is ServiceUnavailableException) {
-                            // offline or temporary service issue — show cached raids if any, don't mark as error
-                            _state.update { it.copy(isRefreshing = false, hasError = false) }
+                            _state.update {
+                                it.copy(
+                                    isInitialLoading = false,
+                                    isRefreshing = false,
+                                    hasError = false,
+                                )
+                            }
                         } else {
-                            _state.update { it.copy(isRefreshing = false, hasError = true) }
+                            _state.update {
+                                it.copy(
+                                    isInitialLoading = false,
+                                    isRefreshing = false,
+                                    hasError = true,
+                                )
+                            }
                             snackbarController.sendEvent(
                                 SnackbarEvent(
                                     message = result.exception.toUserMessage(stringProvider)
@@ -408,10 +417,15 @@ class RaidSchedulerViewModel(
                     }
                 }
             } catch (e: CancellationException) {
-                // pass cancellation through
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isRefreshing = false, hasError = true) }
+                _state.update {
+                    it.copy(
+                        isInitialLoading = false,
+                        isRefreshing = false,
+                        hasError = true,
+                    )
+                }
                 coroutineScope.launch {
                     snackbarController.sendEvent(
                         SnackbarEvent(
@@ -439,40 +453,4 @@ class RaidSchedulerViewModel(
             .launchIn(coroutineScope)
     }
 
-    private suspend fun syncPresenceMonitoring(raids: List<Raid>) {
-        val nowSeconds = Clock.System.now().epochSeconds
-        val hasTrackableRaid = raids.any { it.shouldTrackPresence(nowSeconds) }
-        if (hasTrackableRaid) {
-            steamPresenceScheduler.ensureMonitoringScheduled()
-            showMissingMonitoringPermissionMessages()
-        } else {
-            steamPresenceScheduler.startNow()
-        }
-    }
-
-    private suspend fun showMissingMonitoringPermissionMessages() {
-        if (!alarmScheduler.canScheduleExactAlarms() && !exactAlarmPermissionMessageShown) {
-            exactAlarmPermissionMessageShown = true
-            snackbarController.sendEvent(
-                SnackbarEvent(
-                    message = stringProvider.get(
-                        SharedRes.strings.raid_presence_exact_alarm_permission_required
-                    ),
-                    action = SnackbarAction(
-                        name = stringProvider.get(SharedRes.strings.settings),
-                        action = alarmScheduler::requestExactAlarmPermission,
-                    ),
-                    duration = Duration.LONG,
-                    type = SnackbarType.LongText,
-                )
-            )
-        }
-    }
-
-    private fun Raid.shouldTrackPresence(nowSeconds: Long): Boolean {
-        val raidSeconds = dateTime.toInstant(TimeZone.currentSystemDefault()).epochSeconds
-        return raidSeconds > nowSeconds && steamIds.isNotEmpty()
-    }
-
-    private fun Raid.hasTrackedPlayers(): Boolean = steamIds.isNotEmpty()
 }

@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.activeFiltersCount
@@ -116,7 +116,7 @@ fun RustSearchBarTopAppBar(
                 onSearchTriggered()
                 coroutineScope.launch { searchBarState.animateToCollapsed() }
             },
-            placeholder = { Text(stringResource(StringResource(resourceId))) },
+            placeholder = { Text(stringResource(resourceId)) },
             leadingIcon = {
                 if (searchBarState.currentValue == SearchBarValue.Expanded) {
                     IconButton(
@@ -130,13 +130,13 @@ fun RustSearchBarTopAppBar(
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.back)
+                            contentDescription = stringResource(SharedRes.strings.back.resourceId)
                         )
                     }
                 } else {
                     Icon(
                         Icons.Default.Search,
-                        contentDescription = stringResource(SharedRes.strings.search)
+                        contentDescription = stringResource(SharedRes.strings.search.resourceId)
                     )
                 }
             },
@@ -152,7 +152,7 @@ fun RustSearchBarTopAppBar(
                         ) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = stringResource(SharedRes.strings.clear)
+                                contentDescription = stringResource(SharedRes.strings.clear.resourceId)
                             )
                         }
                     }
@@ -195,7 +195,7 @@ fun RustSearchBarTopAppBar(
                                 Icon(
                                     tint = contentColorFor(SearchBarDefaults.colors().containerColor),
                                     imageVector = Icons.Default.FilterList,
-                                    contentDescription = stringResource(SharedRes.strings.open_filters)
+                                    contentDescription = stringResource(SharedRes.strings.open_filters.resourceId)
                                 )
                             }
                         }
@@ -258,7 +258,7 @@ private fun SearchHistorySuggestions(
                         modifier = Modifier
                             .animateItem()
                             .padding(spacing.medium),
-                        text = stringResource(SharedRes.strings.recent_searches)
+                        text = stringResource(SharedRes.strings.recent_searches.resourceId)
                     )
                 }
             }
@@ -281,7 +281,7 @@ private fun SearchHistorySuggestions(
                     ) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = stringResource(SharedRes.strings.delete),
+                            contentDescription = stringResource(SharedRes.strings.delete.resourceId),
                             tint = MaterialTheme.colorScheme.onError
                         )
                     }
@@ -325,7 +325,7 @@ private fun SearchHistorySuggestions(
                             contentColor = MaterialTheme.colorScheme.onBackground
                         ),
                     ) {
-                        Text(stringResource(SharedRes.strings.clear_search_history))
+                        Text(stringResource(SharedRes.strings.clear_search_history.resourceId))
                     }
                 }
             }

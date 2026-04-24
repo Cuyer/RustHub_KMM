@@ -7,8 +7,6 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
 
     <application
@@ -25,7 +23,7 @@
 
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-4286204280518303~8742406086"/>
+            android:value="${adMobAppId}"/>
 
         <provider
             android:name="androidx.startup.InitializationProvider"
@@ -73,23 +71,11 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
-        <service
-            android:name="pl.cuyer.rusthub.work.SteamPresenceForegroundService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
         <activity
             android:name="com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity"
             android:exported="false"
             android:theme="@style/Theme.RustHub.Oss"
             tools:replace="android:theme" />
-        <activity
-            android:name="com.google.android.gms.oss.licenses.OssLicensesMenuActivity"
-            android:exported="false"
-            android:theme="@style/Theme.RustHub.Oss" />
-        <activity
-            android:name="com.google.android.gms.oss.licenses.OssLicensesActivity"
-            android:exported="false"
-            android:theme="@style/Theme.RustHub.Oss" />
         <receiver
             android:name="pl.cuyer.rusthub.util.RaidAlarmReceiver"
             android:exported="false" />

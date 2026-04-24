@@ -1,6 +1,5 @@
 package pl.cuyer.rusthub.util
 
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -39,46 +38,13 @@ actual class NotificationPresenter(private val context: Context) {
 
     fun createDefaultChannels() {
         createDefaultChannel()
-        createPresenceMonitoringChannel()
         NotificationType.entries.forEach { type ->
             createNotificationChannel(type, NotificationManager.IMPORTANCE_DEFAULT)
         }
     }
 
-    fun showPresenceMonitoring(
-        lastCheckEpochSeconds: Long? = null,
-        nextCheckEpochSeconds: Long? = null,
-    ) {
-        rusthubNotificationManager().notify(
-            PRESENCE_MONITORING_NOTIFICATION_ID,
-            presenceMonitoringNotification(lastCheckEpochSeconds, nextCheckEpochSeconds)
-        )
-    }
-
     fun cancelPresenceMonitoring() {
         rusthubNotificationManager().cancel(PRESENCE_MONITORING_NOTIFICATION_ID)
-    }
-
-    fun presenceMonitoringNotification(
-        lastCheckEpochSeconds: Long? = null,
-        nextCheckEpochSeconds: Long? = null,
-    ): Notification {
-        return NotificationCompat.Builder(context, PRESENCE_MONITORING_CHANNEL_ID)
-            .setSmallIcon(getImageByFileName("rusthub_notification_icon").drawableResId)
-            .setContentTitle(
-                SharedRes.strings.raid_presence_monitoring_title.getString(context)
-            )
-            .setContentText(createPresenceMonitoringBody(lastCheckEpochSeconds, nextCheckEpochSeconds))
-            .setContentIntent(createPendingIntent())
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .addAction(
-                getImageByFileName("rusthub_notification_icon").drawableResId,
-                SharedRes.strings.raid_presence_monitoring_stop.getString(context),
-                createStopMonitoringPendingIntent(),
-            )
-            .build()
     }
 
     private fun createDefaultChannel() {
@@ -91,23 +57,6 @@ actual class NotificationPresenter(private val context: Context) {
                 ).apply {
                     description =
                         SharedRes.strings.notification_channel_description.getString(context)
-                }
-            )
-        }
-    }
-
-    private fun createPresenceMonitoringChannel() {
-        with(rusthubNotificationManager()) {
-            this.createNotificationChannel(
-                NotificationChannel(
-                    PRESENCE_MONITORING_CHANNEL_ID,
-                    SharedRes.strings.raid_presence_monitoring_channel_name.getString(context),
-                    NotificationManager.IMPORTANCE_LOW,
-                ).apply {
-                    description =
-                        SharedRes.strings.raid_presence_monitoring_channel_description
-                            .getString(context)
-                    setShowBadge(false)
                 }
             )
         }
@@ -230,39 +179,22 @@ actual class NotificationPresenter(private val context: Context) {
             NotificationType.MapWipe,
             NotificationType.Wipe -> ""
         }
-        val summary = context.getString(
-            SharedRes.strings.raid_presence_notification_status_summary.resourceId,
-            presenceSummary.onlineCount,
-            presenceSummary.offlineCount,
-            presenceSummary.totalCount,
-        )
-        return if (body.isBlank()) summary else "$body $summary"
-    }
-
-    private fun createPresenceMonitoringBody(
-        lastCheckEpochSeconds: Long?,
-        nextCheckEpochSeconds: Long?,
-    ): String {
-        return if (lastCheckEpochSeconds != null && nextCheckEpochSeconds != null) {
-            context.getString(
-                SharedRes.strings.raid_presence_monitoring_body_with_times.resourceId,
-                formatEpochTime(lastCheckEpochSeconds),
-                formatEpochTime(nextCheckEpochSeconds),
-            )
-        } else {
-            SharedRes.strings.raid_presence_monitoring_body.getString(context)
-        }
+        val summary = presenceSummary
+            .toStatusSummaryOrNull(changedPlayersCount = playerNames.size)
+            ?.let {
+                context.getString(
+                    SharedRes.strings.raid_presence_notification_status_summary.resourceId,
+                    it.onlineCount,
+                    it.offlineCount,
+                    it.totalCount,
+                )
+            }
+        return listOfNotNull(body.takeIf { it.isNotBlank() }, summary).joinToString("\n")
     }
 
     fun parseAndFormatWipeTime(wipeTimeString: String): String {
         val instant = Instant.parse(wipeTimeString)
         val localDateTime = instant.toLocalDateTime(TimeZone.currentSystemDefault())
-        return "%02d:%02d".format(localDateTime.hour, localDateTime.minute)
-    }
-
-    private fun formatEpochTime(epochSeconds: Long): String {
-        val localDateTime = Instant.fromEpochSeconds(epochSeconds)
-            .toLocalDateTime(TimeZone.currentSystemDefault())
         return "%02d:%02d".format(localDateTime.hour, localDateTime.minute)
     }
 
@@ -318,21 +250,21 @@ actual class NotificationPresenter(private val context: Context) {
         )
     }
 
-    private fun createStopMonitoringPendingIntent(): PendingIntent {
-        return PendingIntent.getBroadcast(
-            context,
-            PRESENCE_MONITORING_STOP_REQUEST_CODE,
-            Intent(context, PresenceAlarmReceiver::class.java)
-                .setAction(PresenceAlarmReceiver.ACTION_STOP_MONITORING),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-    }
-
     companion object {
         const val DEFAULT_CHANNEL_ID = "notification_channel_name"
-        const val PRESENCE_MONITORING_NOTIFICATION_ID = 8802
         private const val RAID_PRESENCE_CHANNEL_ID = "raid_presence_alerts"
-        private const val PRESENCE_MONITORING_CHANNEL_ID = "presence_monitoring"
-        private const val PRESENCE_MONITORING_STOP_REQUEST_CODE = 8803
+        private const val PRESENCE_MONITORING_NOTIFICATION_ID = 8802
     }
+}
+
+private fun RaidPresenceSummary.toStatusSummaryOrNull(
+    changedPlayersCount: Int,
+): RaidPresenceSummary? {
+    if (totalCount <= 0) return null
+    if (onlineCount < 0 || offlineCount < 0) return null
+    val hasMeaningfulBreakdown = onlineCount + offlineCount > 0
+    if (!hasMeaningfulBreakdown) return null
+    if (totalCount == changedPlayersCount && onlineCount == 0) return null
+    if (totalCount == changedPlayersCount && offlineCount == 0) return null
+    return this
 }

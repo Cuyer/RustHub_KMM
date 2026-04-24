@@ -1,6 +1,41 @@
 package pl.cuyer.rusthub.domain.model.ads
 
-import com.google.android.gms.ads.nativead.NativeAd
+import androidx.compose.runtime.Immutable
+import com.google.android.libraries.ads.mobile.sdk.nativead.MediaContent
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 
-actual typealias NativeAdWrapper = NativeAd
+@Immutable
+actual class NativeAdWrapper(
+    val nativeAd: NativeAd,
+) {
+    val headline: String?
+        get() = nativeAd.headline
 
+    val body: String?
+        get() = nativeAd.body
+
+    val advertiser: String?
+        get() = nativeAd.advertiser
+
+    val starRating: Double?
+        get() = nativeAd.starRating
+
+    val price: String?
+        get() = nativeAd.price
+
+    val store: String?
+        get() = nativeAd.store
+
+    val callToAction: String?
+        get() = nativeAd.callToAction
+
+    val icon
+        get() = nativeAd.icon
+
+    val mediaContent: MediaContent
+        get() = nativeAd.mediaContent
+
+    fun destroy() {
+        nativeAd.destroy()
+    }
+}

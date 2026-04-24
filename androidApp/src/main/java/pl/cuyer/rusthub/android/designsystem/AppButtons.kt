@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -180,13 +180,13 @@ fun PreviewAppButton() {
                 onClick = { /* noop */ },
                 isLoading = false
             ) {
-                Text(stringResource(SharedRes.strings.submit))
+                Text(stringResource(SharedRes.strings.submit.resourceId))
             }
             AppButton(
                 onClick = { /* noop */ },
                 isLoading = true
             ) {
-                Text(stringResource(SharedRes.strings.submit))
+                Text(stringResource(SharedRes.strings.submit.resourceId))
             }
         }
     }
@@ -206,15 +206,14 @@ fun PreviewAppOutlinedButton() {
                 onClick = { /* noop */ },
                 isLoading = false
             ) {
-                Text(stringResource(SharedRes.strings.delete))
+                Text(stringResource(SharedRes.strings.delete.resourceId))
             }
             AppOutlinedButton(
                 onClick = { /* noop */ },
                 isLoading = true
             ) {
-                Text(stringResource(SharedRes.strings.delete))
+                Text(stringResource(SharedRes.strings.delete.resourceId))
             }
         }
     }
 }
-

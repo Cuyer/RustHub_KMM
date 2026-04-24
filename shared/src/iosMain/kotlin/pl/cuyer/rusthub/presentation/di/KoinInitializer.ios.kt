@@ -33,7 +33,6 @@ import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
 import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.util.SteamPresenceScheduler
 import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
@@ -58,11 +57,13 @@ import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
-import pl.cuyer.rusthub.domain.usecase.ads.GetNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.ClearNativeAdsUseCase
+import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdViewModel
+import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
+import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
+import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
 
@@ -78,7 +79,6 @@ actual fun platformModule(passphrase: String): Module = module {
     single { SubscriptionSyncScheduler() }
     single { MessagingTokenScheduler() }
     single { MonumentsScheduler() }
-    single { SteamPresenceScheduler() }
     single { PurchaseSyncScheduler() }
     single { UserSyncScheduler() }
     single { AlarmScheduler() }
@@ -99,10 +99,18 @@ actual fun platformModule(passphrase: String): Module = module {
     single { StringProvider() }
     single { AdsConsentManager() }
     single<NativeAdRepository> { NativeAdRepositoryImpl() }
-    factory { GetNativeAdUseCase(get()) }
-    factory { ClearNativeAdsUseCase(get()) }
+    factory { WarmUpNativeAdsUseCase(get()) }
+    factory { AcquireNativeAdUseCase(get()) }
+    factory { ReleaseNativeAdUseCase(get()) }
     factory { ClearAllNativeAdsUseCase(get()) }
-    factory { NativeAdViewModel(get(), get()) }
+    factory { (placement: AdPlacement) ->
+        NativeAdPlacementViewModel(
+            placement = placement,
+            warmUpNativeAdsUseCase = get(),
+            acquireNativeAdUseCase = get(),
+            releaseNativeAdUseCase = get(),
+        )
+    }
     factory {
         StartupViewModel(
             snackbarController = get(),
@@ -113,7 +121,6 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             getUserPreferencesUseCase = get(),
             monumentsScheduler = get(),
-            steamPresenceScheduler = get(),
             monumentDataSource = get(),
             monumentSyncDataSource = get(),
             purchaseSyncDataSource = get(),

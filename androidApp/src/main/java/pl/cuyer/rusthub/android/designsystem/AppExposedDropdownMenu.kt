@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.toDrawable
 
@@ -80,8 +80,8 @@ fun AppExposedDropdownMenu(
             lineLimits = TextFieldLineLimits.SingleLine,
             label = { Text(label) },
             trailingIcon = {
-                val description = if (expanded) stringResource(SharedRes.strings.expanded)
-                else stringResource(SharedRes.strings.collapsed)
+                val description = if (expanded) stringResource(SharedRes.strings.expanded.resourceId)
+                else stringResource(SharedRes.strings.collapsed.resourceId)
                 Box(Modifier.semantics { contentDescription = description }) {
                     ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
                 }
@@ -130,7 +130,7 @@ fun AppExposedDropdownMenu(
                         contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                         trailingIcon = {
                             flagsByOption[option]?.let { flag ->
-                                if (label != stringResource(SharedRes.strings.region)) {
+                                if (label != stringResource(SharedRes.strings.region.resourceId)) {
                                     Image(
                                         painter = painterResource(flag.toDrawable()),
                                         contentDescription = null,

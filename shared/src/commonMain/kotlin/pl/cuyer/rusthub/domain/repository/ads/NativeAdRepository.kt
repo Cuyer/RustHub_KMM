@@ -7,7 +7,13 @@ import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 
 interface NativeAdRepository {
     val ads: Flow<Map<AdPlacement, NativeAdSlotState>>
-    suspend fun load(placement: AdPlacement, forceRefresh: Boolean = false)
+    suspend fun warmUp(placement: AdPlacement, forceRefresh: Boolean = false)
+    suspend fun acquire(placement: AdPlacement, forceRefresh: Boolean = false)
+    suspend fun release(
+        placement: AdPlacement,
+        adInstanceId: String?,
+        destroy: Boolean,
+    )
     suspend fun clear(placement: AdPlacement)
     fun clearAll()
 }

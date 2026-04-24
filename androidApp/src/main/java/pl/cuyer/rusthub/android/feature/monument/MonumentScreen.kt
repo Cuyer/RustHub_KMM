@@ -43,12 +43,16 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -61,6 +65,7 @@ import androidx.paging.compose.LazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
@@ -70,7 +75,7 @@ import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
@@ -108,12 +113,17 @@ fun MonumentScreen(
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val isAtTop by remember {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex == 0 &&
-                    lazyListState.firstVisibleItemScrollOffset == 0
+    var showScrollToTopFab by remember { mutableStateOf(false) }
+
+    LaunchedEffect(lazyListState) {
+        snapshotFlow {
+            lazyListState.firstVisibleItemIndex > 0 ||
+                lazyListState.firstVisibleItemScrollOffset > 0
         }
+            .distinctUntilChanged()
+            .collect { showScrollToTopFab = it }
     }
+
     val adSlotState = adState.value.ads[AdPlacement.MONUMENT_LIST]
     val shouldRenderInlineAd by remember(
         showAds,
@@ -129,9 +139,11 @@ fun MonumentScreen(
                 adSlotState?.hasFailed != true
         }
     }
-    val shouldLoadAd by remember(shouldRenderInlineAd, adSlotState) {
+    val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
         derivedStateOf {
-            shouldRenderInlineAd && adSlotState == null
+            shouldRenderInlineAd &&
+                adSlotState?.activeAd == null &&
+                adSlotState?.isLoading != true
         }
     }
 
@@ -149,9 +161,15 @@ fun MonumentScreen(
         }
     }
 
-    LaunchedEffect(shouldLoadAd) {
-        if (shouldLoadAd) {
-            onAdAction(AdAction.LoadAd(AdPlacement.MONUMENT_LIST))
+    LaunchedEffect(showAds) {
+        if (showAds) {
+            onAdAction(AdAction.WarmUp(AdPlacement.MONUMENT_LIST))
+        }
+    }
+
+    LaunchedEffect(shouldAcquireAd) {
+        if (shouldAcquireAd) {
+            onAdAction(AdAction.Acquire(AdPlacement.MONUMENT_LIST))
         }
     }
 
@@ -160,7 +178,7 @@ fun MonumentScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
             MonumentScreenScrollToTopFab(
-                visible = !isAtTop,
+                visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
                         lazyListState.animateScrollToItem(0)
@@ -202,7 +220,8 @@ fun MonumentScreen(
                 pagedList.refresh()
             },
             onError = { onAction(MonumentAction.OnError(it)) },
-            onMonumentClick = { onAction(MonumentAction.OnMonumentClick(it)) }
+            onMonumentClick = { onAction(MonumentAction.OnMonumentClick(it)) },
+            onAdAction = onAdAction,
         )
     }
 }
@@ -264,7 +283,7 @@ private fun MonumentScreenScrollToTopFab(
         FloatingActionButton(onClick = onClick) {
             Icon(
                 imageVector = Icons.Default.ArrowUpward,
-                contentDescription = stringResource(SharedRes.strings.scroll_to_top),
+                contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
                 tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
             )
         }
@@ -284,7 +303,8 @@ private fun MonumentScreenContent(
     adSlotState: NativeAdSlotState?,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
-    onMonumentClick: (String) -> Unit
+    onMonumentClick: (String) -> Unit,
+    onAdAction: (AdAction) -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = false,
@@ -319,6 +339,7 @@ private fun MonumentScreenContent(
                         showAds = showAds,
                         adInsertAfter = adInsertAfter,
                         adSlotState = adSlotState,
+                        onAdAction = onAdAction,
                         onMonumentClick = onMonumentClick
                     )
                 }
@@ -374,7 +395,7 @@ private fun MonumentErrorContent() {
                         fontSize = 96.sp,
                     )
                     Text(
-                        text = stringResource(SharedRes.strings.error_oops),
+                        text = stringResource(SharedRes.strings.error_oops.resourceId),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -403,7 +424,7 @@ private fun MonumentEmptyContent() {
                         fontSize = 96.sp,
                     )
                     Text(
-                        text = stringResource(SharedRes.strings.no_monuments_available),
+                        text = stringResource(SharedRes.strings.no_monuments_available.resourceId),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -419,6 +440,7 @@ private fun MonumentPagedListContent(
     showAds: Boolean,
     adInsertAfter: Int,
     adSlotState: NativeAdSlotState?,
+    onAdAction: (AdAction) -> Unit,
     onMonumentClick: (String) -> Unit
 ) {
     val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
@@ -484,9 +506,22 @@ private fun MonumentPagedListContent(
                         .fillMaxWidth()
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
-                    ad = adSlotState?.ad,
+                    ad = adSlotState?.activeAd,
                     isLoading = adSlotState?.isLoading == true || adSlotState == null,
                 )
+                DisposableEffect(adSlotState?.activeAdId) {
+                    onDispose {
+                        adSlotState?.activeAdId?.let { adId ->
+                            onAdAction(
+                                AdAction.Release(
+                                    placement = AdPlacement.MONUMENT_LIST,
+                                    adInstanceId = adId,
+                                    destroy = false,
+                                )
+                            )
+                        }
+                    }
+                }
                 return@items
             }
             val itemIndex = organicItemIndex(displayIndex)
@@ -536,16 +571,15 @@ private fun MonumentTypeChips(
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelectedChange(null) },
-                label = { Text(stringResource(SharedRes.strings.all)) }
+                label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
         items(MonumentType.entries.size) { index ->
             val type = MonumentType.entries[index]
-            val text = remember(type, sp) { type.displayName(sp) }
             FilterChip(
                 selected = selected == type,
                 onClick = { onSelectedChange(type) },
-                label = { Text(text) }
+                label = { Text(type.displayName(sp)) }
             )
         }
     }

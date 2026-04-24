@@ -6,8 +6,10 @@ data class EnvironmentConfig(
     val termsUrl: String,
     val useEncryptedDb: Boolean,
     val isDebug: Boolean,
+    val adMobAppId: String,
     val adMobTestDeviceIds: List<String>,
     val serverListNativeAdUnitId: String,
     val itemListNativeAdUnitId: String,
     val monumentListNativeAdUnitId: String,
+    val serverDetailsNativeAdUnitId: String,
 )

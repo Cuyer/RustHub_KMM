@@ -14,7 +14,8 @@ fun canShowAds(
         entitlementState.isResolved &&
         !entitlementState.isSubscribed &&
         !cachedUserSubscribed &&
-        eligibilityState.canRequestAds
+        eligibilityState.canRequestAds &&
+        eligibilityState.isSdkReady
 }
 
 fun inlineAdInsertIndex(
@@ -24,7 +25,7 @@ fun inlineAdInsertIndex(
     if (organicItemCount < MIN_INLINE_AD_ORGANIC_ITEMS) {
         return null
     }
-    if (insertAfter < 1 || insertAfter >= organicItemCount) {
+    if (insertAfter !in 1..<organicItemCount) {
         return null
     }
     return insertAfter

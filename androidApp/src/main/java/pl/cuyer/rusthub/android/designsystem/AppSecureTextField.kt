@@ -32,7 +32,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
-import pl.cuyer.rusthub.android.util.composeUtil.stringResource
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun AppSecureTextField(
@@ -118,14 +118,14 @@ fun AppSecureTextField(
                     ) {
                         Crossfade(
                             targetState = passwordVisible,
-                            label = stringResource(SharedRes.strings.show_or_hide_password)
+                            label = stringResource(SharedRes.strings.show_or_hide_password.resourceId)
                         ) { isVisible ->
                             Icon(
                                 imageVector = if (isVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
                                 contentDescription = if (isVisible) {
-                                    stringResource(SharedRes.strings.hide_password)
+                                    stringResource(SharedRes.strings.hide_password.resourceId)
                                 } else {
-                                    stringResource(SharedRes.strings.show_password)
+                                    stringResource(SharedRes.strings.show_password.resourceId)
                                 }
                             )
                         }
