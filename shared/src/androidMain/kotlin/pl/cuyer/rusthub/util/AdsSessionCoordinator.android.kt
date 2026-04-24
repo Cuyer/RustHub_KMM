@@ -49,7 +49,6 @@ actual class AdsSessionCoordinator : KoinComponent {
         val updated = state.value
 
         (activity as? android.app.Activity)
-            ?.applicationContext
             ?.takeIf { updated.canRequestAds }
             ?.let { context ->
                 adsSdkInitializer.initializeIfNeeded(context) {

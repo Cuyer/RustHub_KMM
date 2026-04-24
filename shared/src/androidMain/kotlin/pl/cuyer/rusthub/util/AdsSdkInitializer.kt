@@ -47,7 +47,7 @@ class AdsSdkInitializer {
         }
 
         scope.launch {
-            MobileAds.initialize(context.applicationContext) {
+            MobileAds.initialize(context) {
                 hasCompleted.set(true)
                 val callbacks = synchronized(callbackLock) {
                     completionCallbacks.toList().also { completionCallbacks.clear() }

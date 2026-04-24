@@ -32,7 +32,7 @@ actual class NativeAdWrapper(
     val icon
         get() = nativeAd.icon
 
-    val mediaContent: MediaContent
+    val mediaContent: MediaContent?
         get() = nativeAd.mediaContent
 
     fun destroy() {

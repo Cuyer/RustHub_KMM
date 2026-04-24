@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.isVisible
+import com.google.android.gms.ads.nativead.AdChoicesView
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAdView
 import pl.cuyer.rusthub.android.R
@@ -33,7 +34,7 @@ import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 data class NativeAdCardViews(
     val nativeAdView: NativeAdView,
     val attributionView: TextView,
-    val adChoicesView: View,
+    val adChoicesView: AdChoicesView,
     val iconView: ImageView,
     val headlineView: TextView,
     val ratingView: TextView,
@@ -61,15 +62,14 @@ fun NativeAdCard(
     val ratedText = ad.starRating?.let { rating ->
         androidx.compose.ui.res.stringResource(SharedRes.strings.rated.resourceId, rating)
     }
-    val context = LocalContext.current
 
     AndroidView(
         modifier = modifier,
-        factory = {
-            val root = LayoutInflater.from(context).inflate(R.layout.native_ad_card, null, false)
-            root.bindCardViews()
+        factory = { ctx ->
+            LayoutInflater.from(ctx).inflate(R.layout.native_ad_card, null, false)
         },
-        update = { views ->
+        update = { root ->
+            val views = root.bindCardViews()
             views.bind(
                 nativeAd = ad,
                 adLabel = adLabel,

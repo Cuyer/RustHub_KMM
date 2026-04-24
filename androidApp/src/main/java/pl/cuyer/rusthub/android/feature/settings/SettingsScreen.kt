@@ -508,14 +508,17 @@ private fun OtherSection(
     )
 
     if (BuildConfig.DEBUG) {
+        val localActivity = LocalActivity.current
         SettingsButton(
             text = stringResource(SharedRes.strings.ad_inspector.resourceId),
             icon = Icons.Default.BugReport,
             contentDescription = stringResource(SharedRes.strings.ad_inspector_button.resourceId),
             onClick = {
-                MobileAds.openAdInspector(activity) { error: AdInspectorError? ->
-                    if (error != null) {
-                        Log.d("SettingsScreen", "Failed to open Ad Inspector: ${error.message}")
+                localActivity?.let {
+                    MobileAds.openAdInspector(it) { error: AdInspectorError? ->
+                        if (error != null) {
+                            Log.d("SettingsScreen", "Failed to open Ad Inspector: ${error.message}")
+                        }
                     }
                 }
             }
