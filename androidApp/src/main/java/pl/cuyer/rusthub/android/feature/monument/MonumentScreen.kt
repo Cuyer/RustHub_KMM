@@ -101,8 +101,6 @@ fun MonumentScreen(
     pagedList: LazyPagingItems<Monument>,
     uiEvent: Flow<UiEvent>,
     onNavigate: (NavKey) -> Unit,
-    showAds: Boolean,
-    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
 ) {
@@ -124,19 +122,20 @@ fun MonumentScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val adSlotState = adState.value.ads[AdPlacement.MONUMENT_LIST]
+    val adSlotState = adState.value.adSlotState
     val shouldRenderInlineAd by remember(
-        showAds,
-        adInsertAfter,
+        adState.value.showAds,
+        adState.value.adInsertAfter,
         pagedList.itemCount,
         pagedList.loadState.refresh,
         adSlotState,
     ) {
         derivedStateOf {
-            showAds &&
+            val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
+            adState.value.showAds &&
                 pagedList.loadState.refresh is LoadState.NotLoading &&
-                inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
-                adSlotState?.hasFailed != true
+                inlineAdInsertIndex(pagedList.itemCount, adState.value.adInsertAfter) != null &&
+                !hasNoRenderableAd
         }
     }
     val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
@@ -161,8 +160,8 @@ fun MonumentScreen(
         }
     }
 
-    LaunchedEffect(showAds) {
-        if (showAds) {
+    LaunchedEffect(adState.value.showAds) {
+        if (adState.value.showAds) {
             onAdAction(AdAction.WarmUp(AdPlacement.MONUMENT_LIST))
         }
     }
@@ -212,8 +211,8 @@ fun MonumentScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             syncState = uiState.syncState,
-            showAds = showAds,
-            adInsertAfter = adInsertAfter,
+            showAds = adState.value.showAds,
+            adInsertAfter = adState.value.adInsertAfter,
             adSlotState = adSlotState,
             onRefresh = {
                 onAction(MonumentAction.OnRefresh)
@@ -444,7 +443,7 @@ private fun MonumentPagedListContent(
     val showInlineAd = showAds &&
         pagedList.loadState.refresh is LoadState.NotLoading &&
         adInsertIndex != null &&
-        adSlotState?.hasFailed != true
+        !(adSlotState?.hasFailed == true && adSlotState.activeAd == null)
     val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
 
     fun organicItemIndex(displayIndex: Int): Int {

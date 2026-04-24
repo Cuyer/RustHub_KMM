@@ -113,8 +113,6 @@ fun ServerScreen(
     onAction: (ServerAction) -> Unit,
     pagedList: LazyPagingItems<ServerListItemUi>,
     uiEvent: Flow<UiEvent>,
-    showAds: Boolean,
-    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
@@ -152,8 +150,8 @@ fun ServerScreen(
         }
     }
 
-    LaunchedEffect(showAds) {
-        if (showAds) {
+    LaunchedEffect(adState.value.showAds) {
+        if (adState.value.showAds) {
             onAdAction(AdAction.WarmUp(AdPlacement.SERVER_LIST))
         }
     }
@@ -200,8 +198,6 @@ fun ServerScreen(
             pagedList = pagedList,
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            showAds = showAds,
-            adInsertAfter = adInsertAfter,
             adState = adState,
             isConnected = uiState.isConnected,
             showSheet = showSheet,
@@ -293,8 +289,6 @@ private fun ServerScreenContent(
     pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
-    showAds: Boolean,
-    adInsertAfter: Int,
     adState: State<NativeAdState>,
     isConnected: Boolean,
     showSheet: Boolean,
@@ -339,8 +333,6 @@ private fun ServerScreenContent(
                 ServerPagedListContent(
                     pagedList = pagedList,
                     lazyListState = lazyListState,
-                    showAds = showAds,
-                    adInsertAfter = adInsertAfter,
                     adState = adState,
                     onAdAction = onAdAction,
                     onServerLongClick = onServerLongClick,
@@ -452,17 +444,15 @@ private fun ServerErrorContent() {
 private fun ServerPagedListContent(
     pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
-    showAds: Boolean,
-    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
     val itemCount = pagedList.itemCount
-    val adInsertIndex = inlineAdInsertIndex(itemCount, adInsertAfter)
+    val adInsertIndex = inlineAdInsertIndex(itemCount, adState.value.adInsertAfter)
     val inlineAdIndex = adInsertIndex ?: -1
-    val showInlineAd = showAds && adInsertIndex != null
+    val showInlineAd = adState.value.showAds && adInsertIndex != null
     val totalCount = itemCount + if (showInlineAd) 1 else 0
 
     fun organicItemIndex(displayIndex: Int): Int {
@@ -581,7 +571,7 @@ private fun ServerInlineAdItem(
     onAdAction: (AdAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val adSlotState = adState.value.ads[AdPlacement.SERVER_LIST]
+    val adSlotState = adState.value.adSlotState
     val shouldAcquireAd = adSlotState?.hasFailed != true &&
         adSlotState?.activeAd == null &&
         adSlotState?.isLoading != true
@@ -596,7 +586,7 @@ private fun ServerInlineAdItem(
         }
     }
 
-    if (adSlotState?.hasFailed == true) {
+    if (adSlotState?.hasFailed == true && adSlotState.activeAd == null) {
         return
     }
 
@@ -707,8 +697,6 @@ private fun ServerScreenPreview() {
                 ),
                 pagedList = flowOf(PagingData.from(emptyList<ServerListItemUi>()))
                     .collectAsLazyPagingItems(),
-                showAds = true,
-                adInsertAfter = 5,
                 adState = remember { mutableStateOf(NativeAdState()) },
                 onAdAction = {}
             )

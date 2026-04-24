@@ -156,7 +156,6 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
         ) { parametersOf(AdPlacement.SERVER_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
-        val showAds by viewModel.showAds.collectAsStateWithLifecycle()
         val adState = adViewModel.state.collectAsStateWithLifecycle()
         ServerScreen(
             state = state,
@@ -164,8 +163,6 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             onAction = viewModel::onAction,
             pagedList = paging,
             onNavigate = navigator::navigate,
-            showAds = showAds,
-            adInsertAfter = viewModel.inlineAdInsertAfter,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -201,7 +198,6 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
         ) { parametersOf(AdPlacement.ITEM_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
-        val showAds by viewModel.showAds.collectAsStateWithLifecycle()
         val adState = adViewModel.state.collectAsStateWithLifecycle()
         ItemScreen(
             state = state,
@@ -209,8 +205,6 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
             uiEvent = viewModel.uiEvent,
             onAction = viewModel::onAction,
             onNavigate = navigator::navigate,
-            showAds = showAds,
-            adInsertAfter = viewModel.inlineAdInsertAfter,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -238,7 +232,6 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
         ) { parametersOf(AdPlacement.MONUMENT_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
-        val showAds by viewModel.showAds.collectAsStateWithLifecycle()
         val adState = adViewModel.state.collectAsStateWithLifecycle()
         MonumentScreen(
             state = state,
@@ -246,8 +239,6 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
             onAction = viewModel::onAction,
             pagedList = paging,
             onNavigate = navigator::navigate,
-            showAds = showAds,
-            adInsertAfter = viewModel.inlineAdInsertAfter,
             adState = adState,
             onAdAction = adViewModel::onAction
         )

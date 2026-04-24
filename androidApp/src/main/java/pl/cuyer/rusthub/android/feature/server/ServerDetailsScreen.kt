@@ -123,7 +123,7 @@ fun ServerDetailsScreen(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val lazyListState = rememberLazyListState()
     val uiState = state.value
-    val adSlotState = adState.value.ads[AdPlacement.SERVER_DETAILS]
+    val adSlotState = adState.value.adSlotState
     ObserveAsEvents(uiEvent) { event ->
         if (event is UiEvent.Navigate) onNavigate(event.destination)
     }

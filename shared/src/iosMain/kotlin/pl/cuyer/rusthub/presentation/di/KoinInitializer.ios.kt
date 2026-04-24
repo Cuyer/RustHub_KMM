@@ -109,6 +109,10 @@ actual fun platformModule(passphrase: String): Module = module {
             warmUpNativeAdsUseCase = get(),
             acquireNativeAdUseCase = get(),
             releaseNativeAdUseCase = get(),
+            getUserUseCase = get(),
+            remoteConfig = get(),
+            adsSessionCoordinator = get(),
+            adsEntitlementCoordinator = get(),
         )
     }
     factory {
@@ -138,10 +142,6 @@ actual fun platformModule(passphrase: String): Module = module {
             saveSearchQueryUseCase = get(),
             getSearchQueriesUseCase = get(),
             deleteSearchQueriesUseCase = get(),
-            getUserUseCase = get(),
-            remoteConfig = get(),
-            adsSessionCoordinator = get(),
-            adsEntitlementCoordinator = get(),
             connectivityObserver = get()
         )
     }
@@ -155,10 +155,6 @@ actual fun platformModule(passphrase: String): Module = module {
             saveSearchQueryUseCase = get(),
             getSearchQueriesUseCase = get(),
             deleteSearchQueriesUseCase = get(),
-            getUserUseCase = get(),
-            remoteConfig = get(),
-            adsSessionCoordinator = get(),
-            adsEntitlementCoordinator = get(),
         )
     }
     factory { (id: Long, name: String?) ->

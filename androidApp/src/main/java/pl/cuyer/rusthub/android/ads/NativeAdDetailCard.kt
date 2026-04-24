@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android.ads
 
+import android.content.Context
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
@@ -71,10 +72,6 @@ fun NativeAdDetailCard(
         }
     }
 
-    val adLabel = stringResource(SharedRes.strings.ad_label.resourceId)
-    val ratedText = nativeAd.starRating?.let { rating ->
-        stringResource(SharedRes.strings.rated.resourceId, rating)
-    }
     val colorScheme = MaterialTheme.colorScheme
     val palette = NativeAdPalette(
         cardBackground = colorScheme.surfaceContainer,
@@ -104,7 +101,7 @@ fun NativeAdDetailCard(
         update = { root: View ->
             val views = root.tag as? NativeAdDetailViews
                 ?: root.bindDetailViews().also { root.tag = it }
-            views.bind(nativeAd, adLabel, ratedText, palette)
+            views.bind(nativeAd, palette, context)
         },
     )
 }
@@ -131,10 +128,13 @@ private fun View.bindDetailViews(): NativeAdDetailViews {
 
 private fun NativeAdDetailViews.bind(
     nativeAd: NativeAdWrapper,
-    adLabel: String,
-    ratedText: String?,
     palette: NativeAdPalette,
+    context: Context
 ) {
+    val adLabel = context.getString(SharedRes.strings.ad_label.resourceId)
+    val ratedText = nativeAd.starRating?.let { rating ->
+        context.getString(SharedRes.strings.rated.resourceId, rating)
+    }
     cardView.setCardBackgroundColor(palette.cardBackground.toArgb())
 
     listOf(headlineView, bodyView, callToActionView).forEach { it.setTextColor(palette.primaryText.toArgb()) }

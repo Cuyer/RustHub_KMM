@@ -69,6 +69,7 @@ class NativeAdPoolManager(
 
             val currentActive = pool.active
             if (!forceRefresh && currentActive != null && !currentActive.isExpired()) {
+                pool.hasFailed = false
                 pool.publish(placement)
                 return
             }
@@ -163,7 +164,12 @@ class NativeAdPoolManager(
             val loaded = loadPooledAd(placement, retryOnVideoMismatch = true)
             pool.isLoading = false
             if (loaded == null) {
-                pool.hasFailed = true
+                if (pool.active == null) {
+                    Napier.d(
+                        tag = "native_ads",
+                        message = "Warm-up degraded for ${placement.analyticsName}; keeping existing slot state",
+                    )
+                }
                 monetizationAnalytics.logAdLoadResult(placement, "failed")
                 break
             }
