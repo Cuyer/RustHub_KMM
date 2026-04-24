@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android.ads
 
+import android.util.Log
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.compose.foundation.background
@@ -42,6 +43,10 @@ fun NativeAdComposeView(
     content: @Composable () -> Unit,
 ) {
     val refs = remember { NativeAdComposeRefs() }
+    val currentAd by rememberUpdatedState(nativeAd)
+    val lastRegisteredAd = remember { mutableStateOf<Any?>(null) }
+    val lastRegisteredMediaView = remember { mutableStateOf<MediaView?>(null) }
+
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -71,8 +76,15 @@ fun NativeAdComposeView(
         },
     )
 
-    val currentAd by rememberUpdatedState(nativeAd)
-    SideEffect { refs.adView?.register(currentAd.nativeAd, refs.mediaView) }
+    SideEffect {
+        val ad = currentAd.nativeAd
+        val mediaView = refs.mediaView
+        if (lastRegisteredAd.value !== ad || lastRegisteredMediaView.value !== mediaView) {
+            refs.adView?.register(ad, mediaView)
+            lastRegisteredAd.value = ad
+            lastRegisteredMediaView.value = mediaView
+        }
+    }
 }
 
 @Composable
@@ -211,17 +223,25 @@ fun NativeAdMediaView(
     val refs = LocalNativeAdRefs.current ?: error("NativeAdComposeView missing")
     AndroidView(
         factory = { context ->
-            MediaView(context).also { refs.mediaView = it }
+            if (refs.mediaView == null) {
+                refs.mediaView = MediaView(context)
+            }
+            refs.mediaView!!
         },
         modifier = modifier,
         update = { view ->
-            refs.mediaView = view
+            // Nie przypisuj ponownie jeśli już jest ten sam obiekt
+            if (refs.mediaView !== view) {
+                refs.mediaView = view
+            }
             scaleType?.let { type -> view.imageScaleType = type }
         },
     )
 
     DisposableEffect(Unit) {
-        onDispose { refs.mediaView = null }
+        onDispose {
+            refs.mediaView = null
+        }
     }
 }
 
