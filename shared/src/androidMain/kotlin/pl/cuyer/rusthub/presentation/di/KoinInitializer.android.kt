@@ -110,6 +110,10 @@ actual fun platformModule(passphrase: String): Module {
                 warmUpNativeAdsUseCase = get(),
                 acquireNativeAdUseCase = get(),
                 releaseNativeAdUseCase = get(),
+                getUserUseCase = get(),
+                remoteConfig = get(),
+                adsSessionCoordinator = get(),
+                adsEntitlementCoordinator = get(),
             )
         }
         single { SyncScheduler(get()) }
@@ -201,9 +205,6 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 connectivityObserver = get(),
                 getUserUseCase = get(),
-                remoteConfig = get(),
-                adsSessionCoordinator = get(),
-                adsEntitlementCoordinator = get(),
             )
         }
         viewModel {
@@ -215,10 +216,6 @@ actual fun platformModule(passphrase: String): Module {
                 saveSearchQueryUseCase = get(),
                 getSearchQueriesUseCase = get(),
                 deleteSearchQueriesUseCase = get(),
-                getUserUseCase = get(),
-                remoteConfig = get(),
-                adsSessionCoordinator = get(),
-                adsEntitlementCoordinator = get(),
                 connectivityObserver = get(),
             )
         }
@@ -232,10 +229,6 @@ actual fun platformModule(passphrase: String): Module {
                 saveSearchQueryUseCase = get(),
                 getSearchQueriesUseCase = get(),
                 deleteSearchQueriesUseCase = get(),
-                getUserUseCase = get(),
-                remoteConfig = get(),
-                adsSessionCoordinator = get(),
-                adsEntitlementCoordinator = get(),
             )
         }
         viewModel { (id: Long, name: String?) ->

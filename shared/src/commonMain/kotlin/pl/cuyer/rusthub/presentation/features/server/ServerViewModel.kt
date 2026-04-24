@@ -42,6 +42,7 @@ import pl.cuyer.rusthub.domain.usecase.GetFiltersOptionsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedServersUseCase
 import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.EnsureDefaultFiltersUseCase
@@ -61,14 +62,8 @@ import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import kotlin.time.Clock.System
 import pl.cuyer.rusthub.util.toUserMessage
-import pl.cuyer.rusthub.domain.model.ads.canShowAds
-import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -86,11 +81,8 @@ class ServerViewModel(
     private val deleteSearchQueriesUseCase: DeleteSearchQueriesUseCase,
     private val ensureDefaultFiltersUseCase: EnsureDefaultFiltersUseCase,
     private val stringProvider: StringProvider,
-    private val connectivityObserver: ConnectivityObserver,
     private val getUserUseCase: GetUserUseCase,
-    private val remoteConfig: RemoteConfig,
-    private val adsSessionCoordinator: AdsSessionCoordinator,
-    private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
+    private val connectivityObserver: ConnectivityObserver,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -116,29 +108,6 @@ class ServerViewModel(
             ensureDefaultFiltersUseCase()
         }
     }
-
-    val inlineAdInsertAfter = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INSERT_AFTER)
-        .toInt()
-        .coerceAtLeast(1)
-
-    val showAds = combine(
-        getUserUseCase(),
-        adsSessionCoordinator.state,
-        adsEntitlementCoordinator.state,
-    ) { user, eligibilityState, entitlementState ->
-        canShowAds(
-            cachedUserSubscribed = user?.subscribed == true,
-            placementEnabled = remoteConfig.getBoolean(RemoteConfigKeys.ADS_SERVER_LIST_ENABLED),
-            adsEnabled = remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_ADS_ENABLED),
-            eligibilityState = eligibilityState,
-            entitlementState = entitlementState,
-        )
-    }
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = false
-        )
 
     private var filtersJob: Job? = null
     private var searchQueriesJob: Job? = null

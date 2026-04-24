@@ -41,17 +41,11 @@ import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.domain.usecase.SaveItemSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteItemSearchQueriesUseCase
-import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.model.SearchQuery
-import pl.cuyer.rusthub.domain.model.ads.canShowAds
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.toUi
 import kotlin.time.Clock
-import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -63,10 +57,6 @@ class ItemViewModel(
     private val saveSearchQueryUseCase: SaveItemSearchQueryUseCase,
     private val getSearchQueriesUseCase: GetItemSearchQueriesUseCase,
     private val deleteSearchQueriesUseCase: DeleteItemSearchQueriesUseCase,
-    private val getUserUseCase: GetUserUseCase,
-    private val remoteConfig: RemoteConfig,
-    private val adsSessionCoordinator: AdsSessionCoordinator,
-    private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val connectivityObserver: ConnectivityObserver,
 ) : BaseViewModel() {
 
@@ -88,29 +78,6 @@ class ItemViewModel(
     private val categoryFlow = state
         .map { it.selectedCategory }
         .distinctUntilChanged()
-
-    val inlineAdInsertAfter = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INSERT_AFTER)
-        .toInt()
-        .coerceAtLeast(1)
-
-    val showAds = combine(
-        getUserUseCase(),
-        adsSessionCoordinator.state,
-        adsEntitlementCoordinator.state,
-    ) { user, eligibilityState, entitlementState ->
-        canShowAds(
-            cachedUserSubscribed = user?.subscribed == true,
-            placementEnabled = remoteConfig.getBoolean(RemoteConfigKeys.ADS_ITEM_LIST_ENABLED),
-            adsEnabled = remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_ADS_ENABLED),
-            eligibilityState = eligibilityState,
-            entitlementState = entitlementState,
-        )
-    }
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = false
-        )
 
     private var searchQueriesJob: Job? = null
     private var connectivityJob: Job? = null

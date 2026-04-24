@@ -112,8 +112,6 @@ fun ItemScreen(
     onAction: (ItemAction) -> Unit,
     pagedList: LazyPagingItems<ItemSummary>,
     uiEvent: Flow<UiEvent>,
-    showAds: Boolean,
-    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
@@ -135,19 +133,19 @@ fun ItemScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val adSlotState = adState.value.ads[AdPlacement.ITEM_LIST]
+    val adSlotState = adState.value.adSlotState
     val shouldRenderInlineAd by remember(
-        showAds,
-        adInsertAfter,
+        adState.value.showAds,
+        adState.value.adInsertAfter,
         pagedList.itemCount,
         pagedList.loadState.refresh,
         adSlotState,
     ) {
         derivedStateOf {
             val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
-            showAds &&
+            adState.value.showAds &&
                 pagedList.loadState.refresh is LoadState.NotLoading &&
-                inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
+                inlineAdInsertIndex(pagedList.itemCount, adState.value.adInsertAfter) != null &&
                 !hasNoRenderableAd
         }
     }
@@ -174,8 +172,8 @@ fun ItemScreen(
         }
     }
 
-    LaunchedEffect(showAds) {
-        if (showAds) {
+    LaunchedEffect(adState.value.showAds) {
+        if (adState.value.showAds) {
             onAdAction(AdAction.WarmUp(AdPlacement.ITEM_LIST))
         }
     }
@@ -224,8 +222,8 @@ fun ItemScreen(
             pagedList = pagedList,
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            showAds = showAds,
-            adInsertAfter = adInsertAfter,
+            showAds = adState.value.showAds,
+            adInsertAfter = adState.value.adInsertAfter,
             adSlotState = adSlotState,
             isConnected = uiState.isConnected,
             onRefresh = { onAction(ItemAction.OnRefresh) },
@@ -642,8 +640,6 @@ private fun ItemScreenPreview() {
             onNavigate = {},
             uiEvent = flowOf(UiEvent.Navigate(ItemList)),
             pagedList = flowOf(PagingData.from(emptyList<ItemSummary>())).collectAsLazyPagingItems(),
-            showAds = true,
-            adInsertAfter = 5,
             adState = remember { mutableStateOf(NativeAdState()) },
             onAdAction = {}
         )
