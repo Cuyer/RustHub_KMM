@@ -22,7 +22,7 @@ data class SettingsState(
     val isLoggingOut: Boolean = false,
     val isPrivacyOptionsRequired: Boolean = false,
     val theme: Theme = Theme.SYSTEM,
-    val dynamicColors: Boolean = false,
+    val dynamicColors: Boolean = true,
     val useSystemColors: Boolean = true,
     val currentSubscription: ActiveSubscription? = null,
     val currentUser: User? = null,

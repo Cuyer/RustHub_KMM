@@ -5,6 +5,6 @@ import androidx.compose.runtime.Immutable
 @Immutable
 data class UserPreferences(
     val themeConfig: Theme = Theme.SYSTEM,
-    val useDynamicColor: Boolean = false,
+    val useDynamicColor: Boolean = true,
     val useSystemColors: Boolean = true,
 )

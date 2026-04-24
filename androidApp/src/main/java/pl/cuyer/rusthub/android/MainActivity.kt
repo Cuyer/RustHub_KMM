@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
                 var themeSettings by mutableStateOf(
                     ThemeSettings(
                         darkTheme = false,
-                        dynamicColor = false
+                        dynamicColor = true
                     )
                 )
 
