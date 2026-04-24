@@ -82,6 +82,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.rememberInlineAdStableGate
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.ServerListItem
@@ -138,18 +139,28 @@ fun ServerScreen(
     }
 
     val adSlotState = adState.value.adSlotState
-    val shouldRenderInlineAd by remember(
+    val hasInlineAdSlot by remember(adState.value.adInsertAfter, pagedList.itemCount) {
+        derivedStateOf {
+            inlineAdInsertIndex(pagedList.itemCount, adState.value.adInsertAfter) != null
+        }
+    }
+    val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
+    val shouldRenderInlineAd = rememberInlineAdStableGate(
+        showAds = adState.value.showAds,
+        hasEnoughOrganicItems = hasInlineAdSlot,
+        refreshState = pagedList.loadState.refresh,
+        hasFailed = hasNoRenderableAd
+    )
+    val shouldWarmUpAd by remember(
         adState.value.showAds,
-        adState.value.adInsertAfter,
-        pagedList.itemCount,
+        hasInlineAdSlot,
         pagedList.loadState.refresh,
-        adSlotState,
+        hasNoRenderableAd,
     ) {
         derivedStateOf {
-            val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
             adState.value.showAds &&
+                hasInlineAdSlot &&
                 pagedList.loadState.refresh is LoadState.NotLoading &&
-                inlineAdInsertIndex(pagedList.itemCount, adState.value.adInsertAfter) != null &&
                 !hasNoRenderableAd
         }
     }
@@ -176,8 +187,8 @@ fun ServerScreen(
         }
     }
 
-    LaunchedEffect(adState.value.showAds) {
-        if (adState.value.showAds) {
+    LaunchedEffect(shouldWarmUpAd) {
+        if (shouldWarmUpAd) {
             onAdAction(AdAction.WarmUp(AdPlacement.SERVER_LIST))
         }
     }
@@ -234,6 +245,7 @@ fun ServerScreen(
             adInsertAfter = adState.value.adInsertAfter,
             adSlotState = adSlotState,
             isConnected = uiState.isConnected,
+            isRefreshing = uiState.isRefreshing,
             showSheet = showSheet,
             filters = uiState.filters,
             isLoadingFilters = uiState.isLoadingFilters,
@@ -327,6 +339,7 @@ private fun ServerScreenContent(
     adInsertAfter: Int,
     adSlotState: NativeAdSlotState?,
     isConnected: Boolean,
+    isRefreshing: Boolean,
     showSheet: Boolean,
     filters: FilterUi?,
     isLoadingFilters: Boolean,
@@ -339,7 +352,7 @@ private fun ServerScreenContent(
     onAdAction: (AdAction) -> Unit,
 ) {
     PullToRefreshBox(
-        isRefreshing = false,
+        isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         state = pullToRefreshState,
         modifier = Modifier

@@ -79,6 +79,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.rememberInlineAdStableGate
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -134,18 +135,28 @@ fun ItemScreen(
     }
 
     val adSlotState = adState.value.adSlotState
-    val shouldRenderInlineAd by remember(
+    val hasInlineAdSlot by remember(adState.value.adInsertAfter, pagedList.itemCount) {
+        derivedStateOf {
+            inlineAdInsertIndex(pagedList.itemCount, adState.value.adInsertAfter) != null
+        }
+    }
+    val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
+    val shouldRenderInlineAd = rememberInlineAdStableGate(
+        showAds = adState.value.showAds,
+        hasEnoughOrganicItems = hasInlineAdSlot,
+        refreshState = pagedList.loadState.refresh,
+        hasFailed = hasNoRenderableAd
+    )
+    val shouldWarmUpAd by remember(
         adState.value.showAds,
-        adState.value.adInsertAfter,
-        pagedList.itemCount,
+        hasInlineAdSlot,
         pagedList.loadState.refresh,
-        adSlotState,
+        hasNoRenderableAd,
     ) {
         derivedStateOf {
-            val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
             adState.value.showAds &&
+                hasInlineAdSlot &&
                 pagedList.loadState.refresh is LoadState.NotLoading &&
-                inlineAdInsertIndex(pagedList.itemCount, adState.value.adInsertAfter) != null &&
                 !hasNoRenderableAd
         }
     }
@@ -172,8 +183,8 @@ fun ItemScreen(
         }
     }
 
-    LaunchedEffect(adState.value.showAds) {
-        if (adState.value.showAds) {
+    LaunchedEffect(shouldWarmUpAd) {
+        if (shouldWarmUpAd) {
             onAdAction(AdAction.WarmUp(AdPlacement.ITEM_LIST))
         }
     }
@@ -222,7 +233,7 @@ fun ItemScreen(
             pagedList = pagedList,
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            showAds = adState.value.showAds,
+            showInlineAd = shouldRenderInlineAd,
             adInsertAfter = adState.value.adInsertAfter,
             adSlotState = adSlotState,
             isConnected = uiState.isConnected,
@@ -307,7 +318,7 @@ private fun ItemScreenContent(
     pagedList: LazyPagingItems<ItemSummary>,
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
-    showAds: Boolean,
+    showInlineAd: Boolean,
     adInsertAfter: Int,
     adSlotState: NativeAdSlotState?,
     isConnected: Boolean,
@@ -347,7 +358,7 @@ private fun ItemScreenContent(
                 ItemPagedListContent(
                     pagedList = pagedList,
                     lazyListState = lazyListState,
-                    showAds = showAds,
+                    showInlineAd = showInlineAd,
                     adInsertAfter = adInsertAfter,
                     adSlotState = adSlotState,
                     onAdAction = onAdAction,
@@ -452,7 +463,7 @@ private fun ItemEmptyContent(isConnected: Boolean) {
 private fun ItemPagedListContent(
     pagedList: LazyPagingItems<ItemSummary>,
     lazyListState: LazyListState,
-    showAds: Boolean,
+    showInlineAd: Boolean,
     adInsertAfter: Int,
     adSlotState: NativeAdSlotState?,
     onAdAction: (AdAction) -> Unit,
@@ -460,14 +471,11 @@ private fun ItemPagedListContent(
 ) {
     val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
     val inlineAdIndex = adInsertIndex ?: -1
-    val showInlineAd = showAds &&
-        pagedList.loadState.refresh is LoadState.NotLoading &&
-        adInsertIndex != null &&
-        !(adSlotState?.hasFailed == true && adSlotState.activeAd == null)
-    val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
+    val shouldShowInlineAd = showInlineAd && adInsertIndex != null
+    val totalCount = pagedList.itemCount + if (shouldShowInlineAd) 1 else 0
 
     fun organicItemIndex(displayIndex: Int): Int {
-        return if (showInlineAd && displayIndex > inlineAdIndex) {
+        return if (shouldShowInlineAd && displayIndex > inlineAdIndex) {
             displayIndex - 1
         } else {
             displayIndex
@@ -496,7 +504,7 @@ private fun ItemPagedListContent(
         items(
             count = totalCount,
             key = { displayIndex ->
-                if (showInlineAd && displayIndex == inlineAdIndex) {
+                if (shouldShowInlineAd && displayIndex == inlineAdIndex) {
                     "item-inline-ad"
                 } else {
                     val itemIndex = organicItemIndex(displayIndex)
@@ -506,7 +514,7 @@ private fun ItemPagedListContent(
                 }
             },
             contentType = { displayIndex ->
-                if (showInlineAd && displayIndex == inlineAdIndex) {
+                if (shouldShowInlineAd && displayIndex == inlineAdIndex) {
                     "ad"
                 } else if (peekOrganicItem(displayIndex) == null) {
                     "placeholder"
@@ -515,7 +523,7 @@ private fun ItemPagedListContent(
                 }
             }
         ) { displayIndex ->
-            if (showInlineAd && displayIndex == inlineAdIndex) {
+            if (shouldShowInlineAd && displayIndex == inlineAdIndex) {
                 NativeAdCard(
                     modifier = Modifier
                         .fillMaxWidth()

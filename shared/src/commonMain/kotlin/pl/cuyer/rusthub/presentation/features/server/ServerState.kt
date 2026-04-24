@@ -9,6 +9,7 @@ data class ServerState(
     val filters: FilterUi? = null,
     val searchQuery: List<SearchQueryUi> = emptyList(),
     val isLoadingFilters: Boolean = true,
+    val isRefreshing: Boolean = false,
     val query: String = "",
     val isConnected: Boolean = true,
 )

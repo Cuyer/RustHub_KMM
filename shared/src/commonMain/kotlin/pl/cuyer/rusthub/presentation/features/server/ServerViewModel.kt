@@ -62,6 +62,7 @@ import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.ServerQuery
 import kotlin.time.Clock.System
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.ExperimentalTime
@@ -100,6 +101,9 @@ class ServerViewModel(
         .map { it.query }
         .distinctUntilChanged()
 
+    private val filtersFlow = getFiltersUseCase()
+        .distinctUntilChanged()
+
     init {
         observeSession()
         observeSearchQueries()
@@ -113,10 +117,11 @@ class ServerViewModel(
     private var searchQueriesJob: Job? = null
     private var connectivityJob: Job? = null
     private var sessionJob: Job? = null
+    private var pendingFilterSave: ServerQuery? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val paging: Flow<PagingData<ServerListItemUi>> =
-        combine(queryFlow, getFiltersUseCase()) { query, filters -> query to filters }
+        combine(queryFlow, filtersFlow) { query, filters -> query to filters }
             .flatMapLatest { (query, filters) ->
                 filters?.let {
                     getPagedServersUseCase(
@@ -184,7 +189,7 @@ class ServerViewModel(
         updateIsLoadingFilters(true)
         filtersJob = combine(
             getFiltersOptions.invoke(),
-            getFiltersUseCase.invoke()
+            filtersFlow
         ) { filtersOptions, filters ->
             val areFiltersUnset = filters?.playerCount == null &&
                     filters?.groupLimit == null &&
@@ -269,10 +274,12 @@ class ServerViewModel(
 
     private fun refreshServers() {
         coroutineScope.launch {
-            val filters = getFiltersUseCase().first()
+            if (_state.value.isRefreshing) return@launch
+            val filters = filtersFlow.first()
                 ?: _state.value.filters?.toDomain(stringProvider)
             if (filters == null) return@launch
             val searchQuery = _state.value.query.takeIf { it.isNotBlank() }
+            updateIsRefreshing(true)
             runCatching {
                 serverQuerySyncCoordinator.refresh(
                     cacheKey = filters.toCacheKey(searchQuery),
@@ -286,6 +293,8 @@ class ServerViewModel(
                     throwable.toUserMessage(stringProvider)
                         ?: stringProvider.get(SharedRes.strings.error_fetching_servers)
                 )
+            }.also {
+                updateIsRefreshing(false)
             }
         }
     }
@@ -442,14 +451,25 @@ class ServerViewModel(
         }
     }
 
+    private fun updateIsRefreshing(refreshing: Boolean) {
+        _state.update {
+            it.copy(
+                isRefreshing = refreshing
+            )
+        }
+    }
+
     private fun updateDropdown(index: Int, selectedIndex: Int?) {
+        var didChange = false
         _state.update { state ->
             val current = state.filters ?: return@update state
             val updatedLists = current.lists.toMutableList()
             val option = updatedLists.getOrNull(index) ?: return@update state
             if (index == 1) {
                 val regionOpt = updatedLists.getOrNull(2)
-                val newFlag = selectedIndex?.let { Flag.fromDisplayName(option.options[it]) }
+                val newFlag = selectedIndex
+                    ?.let { option.options.getOrNull(it) }
+                    ?.let { Flag.fromDisplayName(it) }
                 val region = regionOpt?.selectedIndex?.let { idx ->
                     regionOpt.options.getOrNull(idx)?.let {
                         Region.fromDisplayName(it, stringProvider)
@@ -462,9 +482,9 @@ class ServerViewModel(
             }
             if (index == 2) {
                 val countryOpt = updatedLists.getOrNull(1)
-                val newRegion = selectedIndex?.let {
-                    Region.fromDisplayName(option.options[it], stringProvider)
-                }
+                val newRegion = selectedIndex
+                    ?.let { option.options.getOrNull(it) }
+                    ?.let { Region.fromDisplayName(it, stringProvider) }
                 val flag = countryOpt?.selectedIndex?.let { idx ->
                     countryOpt.options.getOrNull(idx)?.let { Flag.fromDisplayName(it) }
                 }
@@ -474,54 +494,92 @@ class ServerViewModel(
                 }
             }
             updatedLists[index] = option.copy(selectedIndex = selectedIndex)
+            if (updatedLists == current.lists) {
+                return@update state
+            }
+            didChange = true
             state.copy(filters = current.copy(lists = updatedLists))
         }
+        if (!didChange) return
         saveFilters()
         scrollToTop()
     }
 
     private fun updateCheckbox(index: Int, isChecked: Boolean) {
+        var didChange = false
         _state.update { state ->
             val current = state.filters ?: return@update state
             val updated = current.checkboxes.toMutableList()
             val option = updated.getOrNull(index) ?: return@update state
+            if (option.isChecked == isChecked) {
+                return@update state
+            }
             updated[index] = option.copy(isChecked = isChecked)
+            didChange = true
             state.copy(filters = current.copy(checkboxes = updated))
         }
+        if (!didChange) return
         saveFilters()
         scrollToTop()
     }
 
     private fun updateRange(index: Int, value: Int?) {
+        var didChange = false
         _state.update { state ->
             val current = state.filters ?: return@update state
             val updated = current.ranges.toMutableList()
             val option = updated.getOrNull(index) ?: return@update state
+            val currentValue = option.value.normalizedRangeFilterValue()
+            val newValue = value.normalizedRangeFilterValue()
+            if (currentValue == newValue) {
+                return@update state
+            }
             updated[index] = option.copy(value = value)
+            didChange = true
             state.copy(filters = current.copy(ranges = updated))
         }
+        if (!didChange) return
         saveFilters()
         scrollToTop()
     }
 
+    private fun Int?.normalizedRangeFilterValue(): Int? = this?.takeIf { it != 0 }
+
     private fun saveFilters() {
         coroutineScope.launch {
             val current = state.value.filters?.toDomain(stringProvider) ?: return@launch
+            if (pendingFilterSave == current || filtersFlow.first() == current) {
+                return@launch
+            }
+            pendingFilterSave = current
             runCatching {
                 saveFiltersUseCase(current)
             }.onFailure {
+                if (pendingFilterSave == current) {
+                    pendingFilterSave = null
+                }
                 it.rethrowIfCancellation()
                 CrashReporter.recordException(it)
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_filters))
+            }.onSuccess {
+                if (pendingFilterSave == current) {
+                    pendingFilterSave = null
+                }
             }
         }
     }
 
     private fun updateFilter(filter: ServerFilter) {
+        var didChange = false
         _state.update { state ->
             val current = state.filters ?: return@update state
+            if (current.filter == filter) {
+                return@update state
+            }
+            didChange = true
             state.copy(filters = current.copy(filter = filter))
         }
+        if (!didChange) return
         saveFilters()
         scrollToTop()
     }

@@ -54,11 +54,20 @@ class GetPagedItemsUseCase(
             language
         }
         return channelFlow {
-            launch {
+            val isLocalCatalogEmpty = dataSource.isEmpty(updatedLanguage)
+            if (isLocalCatalogEmpty) {
                 runCatching {
                     syncCoordinator.refresh(updatedLanguage, force = false)
                 }.onFailure {
                     it.rethrowIfCancellation()
+                }
+            } else {
+                launch {
+                    runCatching {
+                        syncCoordinator.refresh(updatedLanguage, force = false)
+                    }.onFailure {
+                        it.rethrowIfCancellation()
+                    }
                 }
             }
             val pager = Pager(

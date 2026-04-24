@@ -18,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,9 +25,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,11 +62,9 @@ import pl.cuyer.rusthub.presentation.model.FilterDropdownOption
 import pl.cuyer.rusthub.presentation.model.FilterRangeOption
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.util.StringProvider
-import kotlin.div
 import kotlin.math.roundToInt
-import kotlin.text.toFloat
-import kotlin.text.toInt
-import kotlin.toString
+
+private const val RANGE_SLIDER_DEBOUNCE_MS = 1_000L
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -325,21 +326,37 @@ private fun SingleRangeSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     steps: Int,
     formatValue: (Float) -> String,
-    onValueChange: (Float) -> Unit,
+    valueForChange: (Float) -> Int?,
+    onValueChange: (Int?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val coercedInitialValue = initialValue.coerceIn(valueRange.start, valueRange.endInclusive)
     val sliderState = rememberSliderState(
-        value = initialValue,
+        value = coercedInitialValue,
         valueRange = valueRange,
         steps = steps
     )
+    val currentValueForChange by rememberUpdatedState(valueForChange)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    var lastSyncedValue by remember { mutableStateOf(currentValueForChange(coercedInitialValue)) }
+
+    LaunchedEffect(coercedInitialValue, valueRange, steps) {
+        if (sliderState.value != coercedInitialValue) {
+            sliderState.value = coercedInitialValue
+        }
+        lastSyncedValue = currentValueForChange(coercedInitialValue)
+    }
 
     LaunchedEffect(sliderState) {
-        snapshotFlow { sliderState.value }
-            .debounce { 1000 }
+        snapshotFlow { currentValueForChange(sliderState.value) }
             .distinctUntilChanged()
+            .debounce(RANGE_SLIDER_DEBOUNCE_MS)
             .collect { value ->
-                onValueChange(value)
+                if (value == lastSyncedValue) {
+                    return@collect
+                }
+                lastSyncedValue = value
+                currentOnValueChange(value)
             }
     }
 
@@ -385,9 +402,10 @@ private fun RangeFilters(
                             formatValue = { virtualValue ->
                                 getRealValueForPlayerCount(virtualValue, maxIntValue).toString()
                             },
-                            onValueChange = { virtualValue ->
-                                onOptionsChange(index, getRealValueForPlayerCount(virtualValue, maxIntValue))
-                            }
+                            valueForChange = { virtualValue ->
+                                getRealValueForPlayerCount(virtualValue, maxIntValue)
+                            },
+                            onValueChange = { value -> onOptionsChange(index, value) }
                         )
                     }
                     2 -> { // Ranking slider
@@ -406,9 +424,10 @@ private fun RangeFilters(
                             formatValue = { virtualValue ->
                                 getRealValueForRanking(virtualValue, maxIntValue).toString()
                             },
-                            onValueChange = { virtualValue ->
-                                onOptionsChange(index, getRealValueForRanking(virtualValue, maxIntValue))
-                            }
+                            valueForChange = { virtualValue ->
+                                getRealValueForRanking(virtualValue, maxIntValue)
+                            },
+                            onValueChange = { value -> onOptionsChange(index, value) }
                         )
                     }
                     1 -> { // Group limit slider
@@ -426,9 +445,10 @@ private fun RangeFilters(
                             formatValue = { virtualValue ->
                                 getRealValueForIndex1(virtualValue, maxIntValue).toString()
                             },
-                            onValueChange = { virtualValue ->
-                                onOptionsChange(index, getRealValueForIndex1(virtualValue, maxIntValue))
-                            }
+                            valueForChange = { virtualValue ->
+                                getRealValueForIndex1(virtualValue, maxIntValue)
+                            },
+                            onValueChange = { value -> onOptionsChange(index, value) }
                         )
                     }
                     else -> {
@@ -443,9 +463,8 @@ private fun RangeFilters(
                             formatValue = { realValue ->
                                 realValue.toInt().toString()
                             },
-                            onValueChange = { realValue ->
-                                onOptionsChange(index, realValue.toInt())
-                            }
+                            valueForChange = { realValue -> realValue.toInt() },
+                            onValueChange = { value -> onOptionsChange(index, value) }
                         )
                     }
                 }
@@ -529,4 +548,3 @@ private fun FilterBottomSheetPreview() {
         }
     }
 }
-
