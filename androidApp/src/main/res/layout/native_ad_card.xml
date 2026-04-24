@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/Widget.Material3.CardView.Elevated"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="0dp"
-    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-    app:cardUseCompatPadding="true"
-    app:cardElevation="16dp">
+    style="@style/Widget.Material3.CardView.Elevated"
+    app:cardElevation="16dp"
+    app:cardCornerRadius="4dp">
 
-    <com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
+    <com.google.android.gms.ads.nativead.NativeAdView
         android:id="@+id/native_ad_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
+        <!-- Główny kontener z paddingiem 16dp -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="16dp">
 
+            <!-- 1. Górny pasek (Attribution & AdChoices) - odpowiednik SpaceBetween -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -30,22 +30,26 @@
                     android:id="@+id/ad_attribution"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@android:color/darker_gray"
+                    android:background="@drawable/bg_ad_attribution"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="4dp"
-                    android:textColor="@android:color/white"
-                    android:textSize="12sp" />
+                    android:text="Ad"
+                    android:textAppearance="?attr/textAppearanceLabelSmall"
+                    android:textColor="@android:color/white" />
 
+                <!-- Pusta przestrzeń wypychająca AdChoices na prawą stronę -->
                 <Space
                     android:layout_width="0dp"
                     android:layout_height="1dp"
                     android:layout_weight="1" />
 
-                <Space
-                    android:layout_width="32dp"
-                    android:layout_height="1dp" />
+                <com.google.android.gms.ads.nativead.AdChoicesView
+                    android:id="@+id/ad_choices"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp" />
             </LinearLayout>
 
+            <!-- 2. Środkowa sekcja (Ikona i teksty) - marginTop odpowiada spacedBy(8.dp) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -70,40 +74,40 @@
                         android:id="@+id/ad_headline"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceHeadline6" />
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
 
+                    <!-- Dodany margines 8dp dla odwzorowania wewnętrznego spacedBy(8.dp) -->
                     <com.google.android.material.textview.MaterialTextView
                         android:id="@+id/ad_star_rating"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceCaption" />
+                        android:layout_marginTop="8dp"
+                        android:textAppearance="?attr/textAppearanceLabelMedium" />
 
+                    <!-- Dodany margines 8dp -->
                     <com.google.android.material.textview.MaterialTextView
                         android:id="@+id/ad_advertiser"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceCaption" />
+                        android:layout_marginTop="8dp"
+                        android:textAppearance="?attr/textAppearanceLabelMedium" />
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- 3. Opis (Body) - marginTop zmodyfikowany z 4dp na 8dp, by trzymać rytm spacedBy(8.dp) -->
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/ad_body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textAppearance="?attr/textAppearanceBody2" />
+                android:layout_marginTop="8dp"
+                android:textAppearance="?attr/textAppearanceBodyMedium" />
 
-            <com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
-                android:id="@+id/ad_media"
-                android:layout_width="match_parent"
-                android:layout_height="180dp"
-                android:layout_marginTop="8dp" />
-
+            <!-- 4. Dolny pasek (Cena, Sklep, CTA) - z zachowanymi marginesami 8dp -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:gravity="end"
+                android:gravity="end|center_vertical"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -111,25 +115,28 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="8dp"
-                    android:textAppearance="?attr/textAppearanceButton" />
+                    android:textAppearance="?attr/textAppearanceLabelLarge" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/ad_store"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="8dp"
-                    android:textAppearance="?attr/textAppearanceButton" />
+                    android:textAppearance="?attr/textAppearanceLabelLarge" />
 
+                <!-- Dodane minHeight 36dp oraz gravity aby zgadzało się z rozmiarem placeholdera -->
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/ad_call_to_action"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@android:color/black"
+                    android:background="@drawable/bg_ad_call_to_action"
+                    android:gravity="center"
+                    android:minHeight="36dp"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
-                    android:textColor="@android:color/white"
-                    android:textSize="14sp" />
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="@android:color/white" />
             </LinearLayout>
         </LinearLayout>
-    </com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView>
+    </com.google.android.gms.ads.nativead.NativeAdView>
 </com.google.android.material.card.MaterialCardView>

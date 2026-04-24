@@ -500,7 +500,6 @@ private fun MonumentPagedListContent(
                 NativeAdCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem()
                         .padding(horizontal = spacing.xmedium),
                     ad = adSlotState?.activeAd,
                     isLoading = adSlotState?.isLoading == true || adSlotState == null,

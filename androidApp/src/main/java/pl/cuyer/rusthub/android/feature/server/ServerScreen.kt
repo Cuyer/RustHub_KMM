@@ -517,7 +517,6 @@ private fun ServerPagedListContent(
             if (showInlineAd && displayIndex == inlineAdIndex) {
                 ServerInlineAdItem(
                     modifier = Modifier
-                        .animateItem()
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
                     adState = adState,

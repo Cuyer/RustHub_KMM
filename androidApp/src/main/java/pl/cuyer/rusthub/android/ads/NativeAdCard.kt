@@ -1,7 +1,14 @@
 package pl.cuyer.rusthub.android.ads
 
-import androidx.compose.foundation.Image
-// ...background import removed
+
+import android.content.res.ColorStateList
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.cardview.widget.CardView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,24 +19,50 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.isVisible
+import com.google.android.gms.ads.nativead.AdChoicesView
+import com.google.android.gms.ads.nativead.MediaView
+import com.google.android.gms.ads.nativead.NativeAdView
+import pl.cuyer.rusthub.android.R
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
+
+private data class NativeAdCardViews(
+    val cardView: CardView,
+    val nativeAdView: NativeAdView,
+    val attributionView: TextView,
+    val adChoicesView: AdChoicesView,
+    val iconView: ImageView?,
+    val headlineView: TextView,
+    val ratingView: TextView,
+    val advertiserView: TextView,
+    val bodyView: TextView,
+    val priceView: TextView,
+    val storeView: TextView,
+    val callToActionView: TextView,
+)
+
+data class NativeAdPalette(
+    val cardBackground: Color,
+    val primaryText: Color,
+    val secondaryText: Color,
+    val attributionBackground: Color,
+    val attributionText: Color,
+    val ctaBackground: Color,
+    val ctaText: Color,
+)
 
 @Composable
 fun NativeAdCard(
@@ -48,125 +81,114 @@ fun NativeAdCard(
     val ratedText = ad.starRating?.let { rating ->
         stringResource(SharedRes.strings.rated.resourceId, rating)
     }
+    val context = LocalContext.current
+    val colorScheme = MaterialTheme.colorScheme
 
-    Card(
+    val palette = NativeAdPalette(
+        cardBackground = colorScheme.surfaceContainerLow,
+        primaryText = colorScheme.onSurface,
+        secondaryText = colorScheme.onSurfaceVariant,
+        attributionBackground = colorScheme.secondaryContainer,
+        attributionText = colorScheme.onSecondaryContainer,
+        ctaBackground = colorScheme.primary,
+        ctaText = colorScheme.onPrimary,
+    )
+
+    AndroidView(
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-    ) {
-        NativeAdComposeView(
-            nativeAd = ad,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    NativeAdAttribution(text = adLabel)
-                    Spacer(modifier = Modifier.weight(1f))
-                    NativeAdChoicesView()
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ad.icon?.drawable?.toBitmap()?.let { bitmap ->
-                        NativeAdIconView(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(MaterialTheme.shapes.medium),
-                        ) {
-                            Image(
-                                bitmap = bitmap.asImageBitmap(),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxWidth(),
-                                contentScale = ContentScale.Crop,
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = if (ad.icon != null) 8.dp else 0.dp),
-                    ) {
-                        ad.headline?.let {
-                            NativeAdHeadlineView {
-                                Text(
-                                    text = it,
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                            }
-                        }
-                        ratedText?.let {
-                            NativeAdStarRatingView {
-                                Text(
-                                    text = it,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
-                        }
-                        ad.advertiser?.let {
-                            NativeAdAdvertiserView {
-                                Text(
-                                    text = it,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                ad.body?.let {
-                    NativeAdBodyView {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ad.price?.let {
-                        NativeAdPriceView(modifier = Modifier.padding(end = 8.dp)) {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
-                    }
-                    ad.store?.let {
-                        NativeAdStoreView(modifier = Modifier.padding(end = 8.dp)) {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
-                    }
-                    ad.callToAction?.let {
-                        NativeAdCallToActionView {
-                            NativeAdButton(text = it)
-                        }
-                    }
-                }
+        factory = {
+            LayoutInflater.from(context).inflate(
+                R.layout.native_ad_card,
+                FrameLayout(context),
+                false,
+            ).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+                tag = bindCardViews()
             }
-        }
+        },
+        update = { root: View ->
+            val views = root.tag as? NativeAdCardViews
+                ?: root.bindCardViews().also { root.tag = it }
+            views.bind(
+                nativeAd = ad,
+                adLabel = adLabel,
+                ratedText = ratedText,
+                palette = palette,
+            )
+        },
+    )
+}
+
+private fun View.bindCardViews(): NativeAdCardViews {
+    val cardView = this as CardView
+    val nativeAdView = findViewById<NativeAdView>(R.id.native_ad_view)
+
+    return NativeAdCardViews(
+        cardView = cardView,
+        nativeAdView = nativeAdView,
+        attributionView = findViewById(R.id.ad_attribution),
+        adChoicesView = findViewById(R.id.ad_choices),
+        iconView = findViewById(R.id.ad_icon),
+        headlineView = findViewById(R.id.ad_headline),
+        ratingView = findViewById(R.id.ad_star_rating),
+        advertiserView = findViewById(R.id.ad_advertiser),
+        bodyView = findViewById(R.id.ad_body),
+        priceView = findViewById(R.id.ad_price),
+        storeView = findViewById(R.id.ad_store),
+        callToActionView = findViewById(R.id.ad_call_to_action),
+    )
+}
+
+private fun NativeAdCardViews.bind(
+    nativeAd: NativeAdWrapper,
+    adLabel: String,
+    ratedText: String?,
+    palette: NativeAdPalette,
+) {
+    cardView.setCardBackgroundColor(palette.cardBackground.toArgb())
+
+    listOf(headlineView, bodyView, callToActionView).forEach { it.setTextColor(palette.primaryText.toArgb()) }
+    listOf(ratingView, advertiserView, priceView, storeView).forEach {
+        it.setTextColor(palette.secondaryText.toArgb())
     }
+
+    attributionView.text = adLabel
+    attributionView.setTextColor(palette.attributionText.toArgb())
+    attributionView.backgroundTintList = ColorStateList.valueOf(palette.attributionBackground.toArgb())
+
+    callToActionView.backgroundTintList = ColorStateList.valueOf(palette.ctaBackground.toArgb())
+    callToActionView.setTextColor(palette.ctaText.toArgb())
+
+    iconView?.isVisible = nativeAd.icon != null
+    iconView?.setImageDrawable(nativeAd.icon?.drawable)
+
+    bindText(headlineView, nativeAd.headline)
+    bindText(ratingView, ratedText)
+    bindText(advertiserView, nativeAd.advertiser)
+    bindText(bodyView, nativeAd.body)
+    bindText(priceView, nativeAd.price)
+    bindText(storeView, nativeAd.store)
+    bindText(callToActionView, nativeAd.callToAction)
+
+    nativeAdView.iconView = iconView.takeIf { it?.isVisible == true }
+    nativeAdView.headlineView = headlineView.takeIf { it.isVisible }
+    nativeAdView.starRatingView = ratingView.takeIf { it.isVisible }
+    nativeAdView.advertiserView = advertiserView.takeIf { it.isVisible }
+    nativeAdView.bodyView = bodyView.takeIf { it.isVisible }
+    nativeAdView.priceView = priceView.takeIf { it.isVisible }
+    nativeAdView.storeView = storeView.takeIf { it.isVisible }
+    nativeAdView.callToActionView = callToActionView.takeIf { it.isVisible }
+    nativeAdView.adChoicesView = adChoicesView
+
+    nativeAdView.setNativeAd(nativeAd.nativeAd)
+}
+
+private fun bindText(textView: TextView, value: String?) {
+    textView.isVisible = !value.isNullOrBlank()
+    textView.text = value.orEmpty()
 }
 
 @Composable
@@ -179,7 +201,7 @@ private fun NativeAdLoadingCard(
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 8.dp,
         tonalElevation = 2.dp,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.small,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -189,39 +211,32 @@ private fun NativeAdLoadingCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                // attribution placeholder (left)
                 Box(
                     modifier = Modifier
                         .width(40.dp)
                         .height(20.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .shimmer()
+                        .shimmer(),
                 )
                 Spacer(modifier = Modifier.size(24.dp))
             }
 
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    // icon placeholder
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                            .shimmer()
-                    )
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .shimmer(),
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                        // headline
-                        PlaceholderLine(widthFraction = 0.7f, height = 18.dp)
-                        // rating / advertiser
-                        PlaceholderLine(widthFraction = 0.4f, height = 14.dp)
-                        PlaceholderLine(widthFraction = 0.5f, height = 14.dp)
+                    PlaceholderLine(widthFraction = 0.7f, height = 18.dp)
+                    PlaceholderLine(widthFraction = 0.4f, height = 14.dp)
+                    PlaceholderLine(widthFraction = 0.5f, height = 14.dp)
                 }
             }
 
-            // body placeholder
             PlaceholderLine(widthFraction = 1f, height = 14.dp)
             PlaceholderLine(widthFraction = 0.8f, height = 14.dp)
 
@@ -248,8 +263,7 @@ private fun PlaceholderLine(
         modifier = Modifier
             .fillMaxWidth(widthFraction)
             .height(height)
-            .clip(MaterialTheme.shapes.small)
-            .shimmer()
+            .shimmer(),
     )
 }
 
@@ -262,7 +276,6 @@ private fun PlaceholderBox(
         modifier = Modifier
             .width(width)
             .height(height)
-            .clip(MaterialTheme.shapes.small)
-            .shimmer()
+            .shimmer(),
     )
 }
