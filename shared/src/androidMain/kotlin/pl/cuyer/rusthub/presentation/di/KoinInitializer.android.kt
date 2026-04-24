@@ -69,7 +69,7 @@ import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.util.NextGenAdsInitializer
+import pl.cuyer.rusthub.util.AdsSdkInitializer
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
@@ -97,8 +97,8 @@ actual fun platformModule(passphrase: String): Module {
         single { MonetizationAnalytics() }
         single { AdsConsentManager.getInstance(get()) }
         single { AdsSessionCoordinator() }
-        single { NextGenAdsInitializer() }
-        single { NativeAdPoolManager(get()) }
+        single { AdsSdkInitializer() }
+        single { NativeAdPoolManager(androidContext(), get()) }
         single<NativeAdRepository> { NativeAdRepositoryImpl(get()) }
         factory { WarmUpNativeAdsUseCase(get()) }
         factory { AcquireNativeAdUseCase(get()) }

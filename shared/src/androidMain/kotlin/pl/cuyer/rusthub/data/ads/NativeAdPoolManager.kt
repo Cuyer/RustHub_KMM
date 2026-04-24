@@ -1,13 +1,14 @@
 package pl.cuyer.rusthub.data.ads
 
-import com.google.android.libraries.ads.mobile.sdk.common.AdValue
-import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
-import com.google.android.libraries.ads.mobile.sdk.common.VideoOptions
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
+import android.content.Context
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdLoader
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdValue
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.VideoOptions
+import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.gms.ads.nativead.NativeAdOptions
 import io.github.aakira.napier.Napier
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +30,7 @@ import pl.cuyer.rusthub.util.MonetizationAnalytics
 import kotlin.coroutines.resume
 
 class NativeAdPoolManager(
+    private val context: Context,
     private val monetizationAnalytics: MonetizationAnalytics,
 ) {
     private val mutex = Mutex()
@@ -208,44 +210,37 @@ class NativeAdPoolManager(
             return@suspendCancellableCoroutine
         }
 
-        val request = NativeAdRequest.Builder(adUnitId, listOf(NativeAd.NativeAdType.NATIVE))
-            .setVideoOptions(VideoOptions.Builder().setStartMuted(startMuted).build())
-            .build()
-
         runCatching {
-            NativeAdLoader.load(
-                request,
-                object : NativeAdLoaderCallback {
-                    override fun onNativeAdLoaded(nativeAd: NativeAd) {
-                        nativeAd.adEventCallback = object : NativeAdEventCallback {
-                            override fun onAdImpression() {
-                                monetizationAnalytics.logAdImpression(placement)
-                            }
+            val adLoader = AdLoader.Builder(context, adUnitId)
+                .forNativeAd { nativeAd ->
+                    nativeAd.setOnPaidEventListener { value: AdValue ->
+                        monetizationAnalytics.logAdPaid(
+                            placement = placement,
+                            valueMicros = value.valueMicros,
+                            currencyCode = value.currencyCode,
+                        )
+                    }
 
-                            override fun onAdClicked() {
-                                monetizationAnalytics.logAdClick(placement)
-                            }
+                    if (cont.isActive) {
+                        cont.resume(
+                            PooledNativeAd(
+                                id = UUID.randomUUID().toString(),
+                                ad = NativeAdWrapper(nativeAd),
+                                loadedAtMs = System.currentTimeMillis(),
+                                containsVideo = nativeAd.mediaContent?.hasVideoContent() == true,
+                            ),
+                        )
+                    } else {
+                        nativeAd.destroy()
+                    }
+                }
+                .withAdListener(object : AdListener() {
+                    override fun onAdClicked() {
+                        monetizationAnalytics.logAdClick(placement)
+                    }
 
-                            override fun onAdPaid(value: AdValue) {
-                                monetizationAnalytics.logAdPaid(
-                                    placement = placement,
-                                    valueMicros = value.valueMicros,
-                                    currencyCode = value.currencyCode,
-                                )
-                            }
-                        }
-                        if (cont.isActive) {
-                            cont.resume(
-                                PooledNativeAd(
-                                    id = UUID.randomUUID().toString(),
-                                    ad = NativeAdWrapper(nativeAd),
-                                    loadedAtMs = System.currentTimeMillis(),
-                                    containsVideo = nativeAd.mediaContent.hasVideoContent,
-                                )
-                            )
-                        } else {
-                            nativeAd.destroy()
-                        }
+                    override fun onAdImpression() {
+                        monetizationAnalytics.logAdImpression(placement)
                     }
 
                     override fun onAdFailedToLoad(adError: LoadAdError) {
@@ -257,8 +252,19 @@ class NativeAdPoolManager(
                             cont.resume(null)
                         }
                     }
-                },
-            )
+                })
+                .withNativeAdOptions(
+                    NativeAdOptions.Builder()
+                        .setVideoOptions(
+                            VideoOptions.Builder()
+                                .setStartMuted(startMuted)
+                                .build(),
+                        )
+                        .build(),
+                )
+                .build()
+
+            adLoader.loadAd(AdRequest.Builder().build())
         }.onFailure { throwable ->
             Napier.w(
                 tag = "native_ads",

@@ -1,8 +1,8 @@
 package pl.cuyer.rusthub.domain.model.ads
 
 import androidx.compose.runtime.Immutable
-import com.google.android.libraries.ads.mobile.sdk.nativead.MediaContent
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
+import com.google.android.gms.ads.MediaContent
+import com.google.android.gms.ads.nativead.NativeAd
 
 @Immutable
 actual class NativeAdWrapper(
