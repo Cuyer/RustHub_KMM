@@ -596,7 +596,7 @@ private fun ServerInlineAdItem(
         }
     }
 
-    if (adSlotState?.hasFailed == true) {
+    if (adSlotState?.hasFailed == true && adSlotState.activeAd == null) {
         return
     }
 
