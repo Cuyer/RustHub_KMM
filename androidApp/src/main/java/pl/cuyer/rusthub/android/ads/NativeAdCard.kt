@@ -1,11 +1,14 @@
 package pl.cuyer.rusthub.android.ads
 
+
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.cardview.widget.CardView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +23,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -35,6 +40,7 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 
 private data class NativeAdCardViews(
+    val cardView: CardView,
     val nativeAdView: NativeAdView,
     val attributionView: TextView,
     val adChoicesView: AdChoicesView,
@@ -46,6 +52,16 @@ private data class NativeAdCardViews(
     val priceView: TextView,
     val storeView: TextView,
     val callToActionView: TextView,
+)
+
+data class NativeAdPalette(
+    val cardBackground: Color,
+    val primaryText: Color,
+    val secondaryText: Color,
+    val attributionBackground: Color,
+    val attributionText: Color,
+    val ctaBackground: Color,
+    val ctaText: Color,
 )
 
 @Composable
@@ -66,6 +82,17 @@ fun NativeAdCard(
         stringResource(SharedRes.strings.rated.resourceId, rating)
     }
     val context = LocalContext.current
+    val colorScheme = MaterialTheme.colorScheme
+
+    val palette = NativeAdPalette(
+        cardBackground = colorScheme.surfaceContainerLow,
+        primaryText = colorScheme.onSurface,
+        secondaryText = colorScheme.onSurfaceVariant,
+        attributionBackground = colorScheme.secondaryContainer,
+        attributionText = colorScheme.onSecondaryContainer,
+        ctaBackground = colorScheme.primary,
+        ctaText = colorScheme.onPrimary,
+    )
 
     AndroidView(
         modifier = modifier,
@@ -89,15 +116,18 @@ fun NativeAdCard(
                 nativeAd = ad,
                 adLabel = adLabel,
                 ratedText = ratedText,
+                palette = palette,
             )
         },
     )
 }
 
 private fun View.bindCardViews(): NativeAdCardViews {
+    val cardView = this as CardView
     val nativeAdView = findViewById<NativeAdView>(R.id.native_ad_view)
 
     return NativeAdCardViews(
+        cardView = cardView,
         nativeAdView = nativeAdView,
         attributionView = findViewById(R.id.ad_attribution),
         adChoicesView = findViewById(R.id.ad_choices),
@@ -116,8 +146,21 @@ private fun NativeAdCardViews.bind(
     nativeAd: NativeAdWrapper,
     adLabel: String,
     ratedText: String?,
+    palette: NativeAdPalette,
 ) {
+    cardView.setCardBackgroundColor(palette.cardBackground.toArgb())
+
+    listOf(headlineView, bodyView, callToActionView).forEach { it.setTextColor(palette.primaryText.toArgb()) }
+    listOf(ratingView, advertiserView, priceView, storeView).forEach {
+        it.setTextColor(palette.secondaryText.toArgb())
+    }
+
     attributionView.text = adLabel
+    attributionView.setTextColor(palette.attributionText.toArgb())
+    attributionView.backgroundTintList = ColorStateList.valueOf(palette.attributionBackground.toArgb())
+
+    callToActionView.backgroundTintList = ColorStateList.valueOf(palette.ctaBackground.toArgb())
+    callToActionView.setTextColor(palette.ctaText.toArgb())
 
     iconView?.isVisible = nativeAd.icon != null
     iconView?.setImageDrawable(nativeAd.icon?.drawable)
