@@ -15,3 +15,9 @@
 -keep class pl.cuyer.rusthub.SharedRes$images { *; }
 
 -keep class com.google.android.gms.oss.licenses.** { *; }
+
+# Temporary mitigation for Crashlytics StackOverflowError in
+# com.yandex.mobile.ads.nativeads.YandexNativeAdMapper.setMediaView.
+-keep class com.yandex.mobile.ads.nativeads.** { *; }
+-keep class com.yandex.mobile.ads.mediation.** { *; }
+-keep class com.admob.mobileads.** { *; }
