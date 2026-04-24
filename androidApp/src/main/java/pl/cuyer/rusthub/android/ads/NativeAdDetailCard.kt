@@ -144,12 +144,6 @@ fun NativeAdDetailCard(
                     }
                 }
 
-                NativeAdMediaView(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(240.dp),
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

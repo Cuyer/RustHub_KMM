@@ -327,14 +327,18 @@ private fun ItemScreenContent(
             .fillMaxSize(),
     ) {
         val loadState = pagedList.loadState
+        val itemCount = pagedList.itemCount
+        val refreshError = (loadState.refresh as? LoadState.Error)?.error
+        LaunchedEffect(refreshError) {
+            refreshError?.let(onError)
+        }
         when {
-            loadState.refresh is LoadState.Loading -> ItemLoadingContent()
-            loadState.refresh is LoadState.Error -> {
+            itemCount == 0 && loadState.refresh is LoadState.Loading -> ItemLoadingContent()
+            itemCount == 0 && refreshError != null -> {
                 ItemErrorContent()
-                onError((loadState.refresh as LoadState.Error).error)
             }
 
-            pagedList.itemCount == 0 &&
+            itemCount == 0 &&
                     loadState.refresh is LoadState.NotLoading &&
                     loadState.append.endOfPaginationReached -> {
                 ItemEmptyContent(isConnected = isConnected)

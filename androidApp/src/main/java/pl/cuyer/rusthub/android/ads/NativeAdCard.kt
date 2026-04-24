@@ -1,7 +1,7 @@
 package pl.cuyer.rusthub.android.ads
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+// ...background import removed
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,21 +36,16 @@ fun NativeAdCard(
     modifier: Modifier = Modifier,
     ad: NativeAdWrapper?,
     isLoading: Boolean = false,
-    mediaHeight: Dp = 180.dp,
 ) {
-    val nativeAd = ad
-    if (nativeAd == null) {
+    if (ad == null) {
         if (isLoading) {
-            NativeAdLoadingCard(
-                modifier = modifier,
-                mediaHeight = mediaHeight,
-            )
+            NativeAdLoadingCard(modifier = modifier)
         }
         return
     }
 
     val adLabel = stringResource(SharedRes.strings.ad_label.resourceId)
-    val ratedText = nativeAd.starRating?.let { rating ->
+    val ratedText = ad.starRating?.let { rating ->
         stringResource(SharedRes.strings.rated.resourceId, rating)
     }
 
@@ -64,7 +59,7 @@ fun NativeAdCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
     ) {
         NativeAdComposeView(
-            nativeAd = nativeAd,
+            nativeAd = ad,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -86,7 +81,7 @@ fun NativeAdCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    nativeAd.icon?.drawable?.toBitmap()?.let { bitmap ->
+                    ad.icon?.drawable?.toBitmap()?.let { bitmap ->
                         NativeAdIconView(
                             modifier = Modifier
                                 .size(48.dp)
@@ -104,9 +99,9 @@ fun NativeAdCard(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(start = if (nativeAd.icon != null) 8.dp else 0.dp),
+                            .padding(start = if (ad.icon != null) 8.dp else 0.dp),
                     ) {
-                        nativeAd.headline?.let {
+                        ad.headline?.let {
                             NativeAdHeadlineView {
                                 Text(
                                     text = it,
@@ -122,7 +117,7 @@ fun NativeAdCard(
                                 )
                             }
                         }
-                        nativeAd.advertiser?.let {
+                        ad.advertiser?.let {
                             NativeAdAdvertiserView {
                                 Text(
                                     text = it,
@@ -133,7 +128,7 @@ fun NativeAdCard(
                     }
                 }
 
-                nativeAd.body?.let {
+                ad.body?.let {
                     NativeAdBodyView {
                         Text(
                             text = it,
@@ -142,18 +137,12 @@ fun NativeAdCard(
                     }
                 }
 
-                NativeAdMediaView(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(mediaHeight),
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    nativeAd.price?.let {
+                    ad.price?.let {
                         NativeAdPriceView(modifier = Modifier.padding(end = 8.dp)) {
                             Text(
                                 text = it,
@@ -161,7 +150,7 @@ fun NativeAdCard(
                             )
                         }
                     }
-                    nativeAd.store?.let {
+                    ad.store?.let {
                         NativeAdStoreView(modifier = Modifier.padding(end = 8.dp)) {
                             Text(
                                 text = it,
@@ -169,7 +158,7 @@ fun NativeAdCard(
                             )
                         }
                     }
-                    nativeAd.callToAction?.let {
+                    ad.callToAction?.let {
                         NativeAdCallToActionView {
                             NativeAdButton(text = it)
                         }
@@ -183,7 +172,6 @@ fun NativeAdCard(
 @Composable
 private fun NativeAdLoadingCard(
     modifier: Modifier = Modifier,
-    mediaHeight: Dp,
 ) {
     Surface(
         modifier = modifier,
@@ -201,47 +189,41 @@ private fun NativeAdLoadingCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                // attribution placeholder (left)
                 Box(
                     modifier = Modifier
                         .width(40.dp)
                         .height(20.dp)
                         .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .shimmer()
                 )
                 Spacer(modifier = Modifier.size(24.dp))
             }
 
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .shimmer()
-                )
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    // icon placeholder
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .shimmer()
+                    )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    PlaceholderLine(widthFraction = 0.7f, height = 18.dp)
-                    PlaceholderLine(widthFraction = 0.4f, height = 14.dp)
-                    PlaceholderLine(widthFraction = 0.5f, height = 14.dp)
+                        // headline
+                        PlaceholderLine(widthFraction = 0.7f, height = 18.dp)
+                        // rating / advertiser
+                        PlaceholderLine(widthFraction = 0.4f, height = 14.dp)
+                        PlaceholderLine(widthFraction = 0.5f, height = 14.dp)
                 }
             }
 
+            // body placeholder
             PlaceholderLine(widthFraction = 1f, height = 14.dp)
             PlaceholderLine(widthFraction = 0.8f, height = 14.dp)
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(mediaHeight)
-                    .clip(MaterialTheme.shapes.large)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .shimmer()
-            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -267,7 +249,6 @@ private fun PlaceholderLine(
             .fillMaxWidth(widthFraction)
             .height(height)
             .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
             .shimmer()
     )
 }
@@ -282,7 +263,6 @@ private fun PlaceholderBox(
             .width(width)
             .height(height)
             .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
             .shimmer()
     )
 }
