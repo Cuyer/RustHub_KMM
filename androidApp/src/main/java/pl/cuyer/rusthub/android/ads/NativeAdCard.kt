@@ -1,7 +1,7 @@
 package pl.cuyer.rusthub.android.ads
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+// ...background import removed
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,15 +36,11 @@ fun NativeAdCard(
     modifier: Modifier = Modifier,
     ad: NativeAdWrapper?,
     isLoading: Boolean = false,
-    mediaHeight: Dp = 180.dp,
 ) {
     val nativeAd = ad
     if (nativeAd == null) {
         if (isLoading) {
-            NativeAdLoadingCard(
-                modifier = modifier,
-                mediaHeight = mediaHeight,
-            )
+            NativeAdLoadingCard(modifier = modifier)
         }
         return
     }
@@ -142,12 +138,6 @@ fun NativeAdCard(
                     }
                 }
 
-                NativeAdMediaView(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(mediaHeight),
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
@@ -183,7 +173,6 @@ fun NativeAdCard(
 @Composable
 private fun NativeAdLoadingCard(
     modifier: Modifier = Modifier,
-    mediaHeight: Dp,
 ) {
     Surface(
         modifier = modifier,
@@ -201,47 +190,41 @@ private fun NativeAdLoadingCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                // attribution placeholder (left)
                 Box(
                     modifier = Modifier
                         .width(40.dp)
                         .height(20.dp)
                         .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .shimmer()
                 )
                 Spacer(modifier = Modifier.size(24.dp))
             }
 
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .shimmer()
-                )
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    // icon placeholder
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .shimmer()
+                    )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    PlaceholderLine(widthFraction = 0.7f, height = 18.dp)
-                    PlaceholderLine(widthFraction = 0.4f, height = 14.dp)
-                    PlaceholderLine(widthFraction = 0.5f, height = 14.dp)
+                        // headline
+                        PlaceholderLine(widthFraction = 0.7f, height = 18.dp)
+                        // rating / advertiser
+                        PlaceholderLine(widthFraction = 0.4f, height = 14.dp)
+                        PlaceholderLine(widthFraction = 0.5f, height = 14.dp)
                 }
             }
 
+            // body placeholder
             PlaceholderLine(widthFraction = 1f, height = 14.dp)
             PlaceholderLine(widthFraction = 0.8f, height = 14.dp)
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(mediaHeight)
-                    .clip(MaterialTheme.shapes.large)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .shimmer()
-            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -267,7 +250,6 @@ private fun PlaceholderLine(
             .fillMaxWidth(widthFraction)
             .height(height)
             .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
             .shimmer()
     )
 }
@@ -282,7 +264,6 @@ private fun PlaceholderBox(
             .width(width)
             .height(height)
             .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
             .shimmer()
     )
 }

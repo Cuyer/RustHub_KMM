@@ -1,6 +1,5 @@
 package pl.cuyer.rusthub.android.ads
 
-import android.util.Log
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.compose.foundation.background
@@ -25,13 +24,11 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.libraries.ads.mobile.sdk.common.AdChoicesView
-import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 
 private class NativeAdComposeRefs {
     var adView: NativeAdView? = null
-    var mediaView: MediaView? = null
 }
 
 private val LocalNativeAdRefs = staticCompositionLocalOf<NativeAdComposeRefs?> { null }
@@ -45,7 +42,6 @@ fun NativeAdComposeView(
     val refs = remember { NativeAdComposeRefs() }
     val currentAd by rememberUpdatedState(nativeAd)
     val lastRegisteredAd = remember { mutableStateOf<Any?>(null) }
-    val lastRegisteredMediaView = remember { mutableStateOf<MediaView?>(null) }
 
     AndroidView(
         modifier = modifier,
@@ -76,13 +72,12 @@ fun NativeAdComposeView(
         },
     )
 
+    // Rejestruj reklamę tylko jeśli ad się zmienił
     SideEffect {
         val ad = currentAd.nativeAd
-        val mediaView = refs.mediaView
-        if (lastRegisteredAd.value !== ad || lastRegisteredMediaView.value !== mediaView) {
-            refs.adView?.register(ad, mediaView)
+        if (lastRegisteredAd.value !== ad) {
+            refs.adView?.register(ad)
             lastRegisteredAd.value = ad
-            lastRegisteredMediaView.value = mediaView
         }
     }
 }
@@ -216,36 +211,6 @@ fun NativeAdIconView(
 }
 
 @Composable
-fun NativeAdMediaView(
-    modifier: Modifier = Modifier,
-    scaleType: ImageView.ScaleType? = null,
-) {
-    val refs = LocalNativeAdRefs.current ?: error("NativeAdComposeView missing")
-    AndroidView(
-        factory = { context ->
-            if (refs.mediaView == null) {
-                refs.mediaView = MediaView(context)
-            }
-            refs.mediaView!!
-        },
-        modifier = modifier,
-        update = { view ->
-            // Nie przypisuj ponownie jeśli już jest ten sam obiekt
-            if (refs.mediaView !== view) {
-                refs.mediaView = view
-            }
-            scaleType?.let { type -> view.imageScaleType = type }
-        },
-    )
-
-    DisposableEffect(Unit) {
-        onDispose {
-            refs.mediaView = null
-        }
-    }
-}
-
-@Composable
 fun NativeAdChoicesView(
     modifier: Modifier = Modifier,
 ) {
@@ -306,11 +271,6 @@ fun NativeAdButton(
 
 private fun NativeAdView.register(
     nativeAd: com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd,
-    mediaView: MediaView?,
 ) {
-    if (mediaView != null) {
-        mediaView.post { registerNativeAd(nativeAd, mediaView) }
-    } else {
-        registerNativeAd(nativeAd, null)
-    }
+    registerNativeAd(nativeAd, null)
 }
