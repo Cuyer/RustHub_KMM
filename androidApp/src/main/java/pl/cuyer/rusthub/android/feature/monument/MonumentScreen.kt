@@ -377,28 +377,26 @@ private fun MonumentPendingSyncContent() {
 
 @Composable
 private fun MonumentErrorContent() {
-    LazyColumn(
+    Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        item(key = "error", contentType = "error") {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "(×_×)",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontSize = 96.sp,
-                    )
-                    Text(
-                        text = stringResource(SharedRes.strings.error_oops.resourceId),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "(×_×)",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontSize = 96.sp,
+                )
+                Text(
+                    text = stringResource(SharedRes.strings.error_oops.resourceId),
+                    style = MaterialTheme.typography.bodyLarge
+                )
             }
         }
     }
@@ -406,28 +404,26 @@ private fun MonumentErrorContent() {
 
 @Composable
 private fun MonumentEmptyContent() {
-    LazyColumn(
+    Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        item(key = "empty", contentType = "empty") {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "( •_•)?",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontSize = 96.sp,
-                    )
-                    Text(
-                        text = stringResource(SharedRes.strings.no_monuments_available.resourceId),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "( •_•)?",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontSize = 96.sp,
+                )
+                Text(
+                    text = stringResource(SharedRes.strings.no_monuments_available.resourceId),
+                    style = MaterialTheme.typography.bodyLarge
+                )
             }
         }
     }
