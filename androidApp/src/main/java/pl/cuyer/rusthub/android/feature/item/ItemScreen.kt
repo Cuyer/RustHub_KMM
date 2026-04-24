@@ -144,10 +144,11 @@ fun ItemScreen(
         adSlotState,
     ) {
         derivedStateOf {
+            val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
             showAds &&
                 pagedList.loadState.refresh is LoadState.NotLoading &&
                 inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
-                adSlotState?.hasFailed != true
+                !hasNoRenderableAd
         }
     }
     val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
@@ -464,7 +465,7 @@ private fun ItemPagedListContent(
     val showInlineAd = showAds &&
         pagedList.loadState.refresh is LoadState.NotLoading &&
         adInsertIndex != null &&
-        adSlotState?.hasFailed != true
+        !(adSlotState?.hasFailed == true && adSlotState.activeAd == null)
     val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
 
     fun organicItemIndex(displayIndex: Int): Int {
