@@ -6,5 +6,8 @@ import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 
 @Immutable
 data class NativeAdState(
-    val ads: Map<AdPlacement, NativeAdSlotState> = emptyMap()
+    val showAds: Boolean = false,
+    val adInsertAfter: Int = 1,
+    val adSlotState: NativeAdSlotState? = null,
+    val ads: Map<AdPlacement, NativeAdSlotState> = emptyMap(),
 )

@@ -42,15 +42,9 @@ import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
-import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.domain.model.ads.canShowAds
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.toUi
-import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -64,10 +58,6 @@ class MonumentViewModel(
     private val saveSearchQueryUseCase: SaveMonumentSearchQueryUseCase,
     private val getSearchQueriesUseCase: GetMonumentSearchQueriesUseCase,
     private val deleteSearchQueriesUseCase: DeleteMonumentSearchQueriesUseCase,
-    private val getUserUseCase: GetUserUseCase,
-    private val remoteConfig: RemoteConfig,
-    private val adsSessionCoordinator: AdsSessionCoordinator,
-    private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -87,29 +77,6 @@ class MonumentViewModel(
     private val typeFlow = state
         .map { it.selectedType }
         .distinctUntilChanged()
-
-    val inlineAdInsertAfter = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INSERT_AFTER)
-        .toInt()
-        .coerceAtLeast(1)
-
-    val showAds = combine(
-        getUserUseCase(),
-        adsSessionCoordinator.state,
-        adsEntitlementCoordinator.state,
-    ) { user, eligibilityState, entitlementState ->
-        canShowAds(
-            cachedUserSubscribed = user?.subscribed == true,
-            placementEnabled = remoteConfig.getBoolean(RemoteConfigKeys.ADS_MONUMENT_LIST_ENABLED),
-            adsEnabled = remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_ADS_ENABLED),
-            eligibilityState = eligibilityState,
-            entitlementState = entitlementState,
-        )
-    }
-        .stateIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = false,
-        )
 
     init {
         observeSyncState()
