@@ -259,12 +259,12 @@ fun RaidSchedulerScreen(
                 }
                 state.value.hasError -> {
                     if (!state.value.isInitialLoading) {
-                        LazyColumn(
+                        Column(
                             modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            item("error") {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
@@ -287,12 +287,12 @@ fun RaidSchedulerScreen(
                 }
                 raids.isEmpty() -> {
                     if (!state.value.isInitialLoading) {
-                        LazyColumn(
+                        Column(
                             modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            item("empty") {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
