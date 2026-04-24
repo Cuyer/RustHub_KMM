@@ -10,4 +10,6 @@ data class ItemState(
     val selectedCategory: ItemCategory? = null,
     val isConnected: Boolean = true,
     val query: String = "",
+    val showAds: Boolean = false,
+    val inlineAdInsertAfter: Int = 1,
 )

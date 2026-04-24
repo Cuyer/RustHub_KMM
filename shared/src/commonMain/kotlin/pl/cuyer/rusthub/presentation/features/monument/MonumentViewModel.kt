@@ -70,10 +70,16 @@ class MonumentViewModel(
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
 ) : BaseViewModel() {
 
+    private val inlineAdInsertAfter = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INSERT_AFTER)
+        .toInt()
+        .coerceAtLeast(1)
+
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(MonumentState())
+    private val _state = MutableStateFlow(
+        MonumentState(inlineAdInsertAfter = inlineAdInsertAfter)
+    )
     val state = _state.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(5_000L),
@@ -88,11 +94,7 @@ class MonumentViewModel(
         .map { it.selectedType }
         .distinctUntilChanged()
 
-    val inlineAdInsertAfter = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INSERT_AFTER)
-        .toInt()
-        .coerceAtLeast(1)
-
-    val showAds = combine(
+    private val showAds = combine(
         getUserUseCase(),
         adsSessionCoordinator.state,
         adsEntitlementCoordinator.state,
@@ -114,6 +116,7 @@ class MonumentViewModel(
     init {
         observeSyncState()
         observeSearchQueries()
+        observeAdsConfig()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -141,6 +144,16 @@ class MonumentViewModel(
                     ?: stringProvider.get(SharedRes.strings.error_unknown)
             )
         }
+    }
+
+    private fun observeAdsConfig() {
+        showAds
+            .onEach { adsEnabled ->
+                _state.update { current ->
+                    current.copy(showAds = adsEnabled)
+                }
+            }
+            .launchIn(coroutineScope)
     }
 
     private fun handleSearch(query: String) {

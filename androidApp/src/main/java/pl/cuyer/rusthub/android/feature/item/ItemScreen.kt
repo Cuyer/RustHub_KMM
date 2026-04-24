@@ -112,8 +112,6 @@ fun ItemScreen(
     onAction: (ItemAction) -> Unit,
     pagedList: LazyPagingItems<ItemSummary>,
     uiEvent: Flow<UiEvent>,
-    showAds: Boolean,
-    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
@@ -137,16 +135,16 @@ fun ItemScreen(
 
     val adSlotState = adState.value.ads[AdPlacement.ITEM_LIST]
     val shouldRenderInlineAd by remember(
-        showAds,
-        adInsertAfter,
+        uiState.showAds,
+        uiState.inlineAdInsertAfter,
         pagedList.itemCount,
         pagedList.loadState.refresh,
         adSlotState,
     ) {
         derivedStateOf {
-            showAds &&
+            uiState.showAds &&
                 pagedList.loadState.refresh is LoadState.NotLoading &&
-                inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
+                inlineAdInsertIndex(pagedList.itemCount, uiState.inlineAdInsertAfter) != null &&
                 adSlotState?.hasFailed != true
         }
     }
@@ -173,8 +171,8 @@ fun ItemScreen(
         }
     }
 
-    LaunchedEffect(showAds) {
-        if (showAds) {
+    LaunchedEffect(uiState.showAds) {
+        if (uiState.showAds) {
             onAdAction(AdAction.WarmUp(AdPlacement.ITEM_LIST))
         }
     }
@@ -223,8 +221,8 @@ fun ItemScreen(
             pagedList = pagedList,
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            showAds = showAds,
-            adInsertAfter = adInsertAfter,
+            showAds = uiState.showAds,
+            adInsertAfter = uiState.inlineAdInsertAfter,
             adSlotState = adSlotState,
             isConnected = uiState.isConnected,
             onRefresh = { onAction(ItemAction.OnRefresh) },
@@ -475,14 +473,6 @@ private fun ItemPagedListContent(
         }
     }
 
-    fun peekOrganicItem(displayIndex: Int): ItemSummary? {
-        val itemIndex = organicItemIndex(displayIndex)
-        if (itemIndex !in 0 until pagedList.itemCount) {
-            return null
-        }
-        return pagedList.peek(itemIndex)
-    }
-
     LazyColumn(
         contentPadding = PaddingValues(
             top = 0.dp,
@@ -501,7 +491,8 @@ private fun ItemPagedListContent(
                     "item-inline-ad"
                 } else {
                     val itemIndex = organicItemIndex(displayIndex)
-                    peekOrganicItem(displayIndex)?.id?.let { id ->
+                    val item = runCatching { pagedList.itemSnapshotList[itemIndex] }.getOrNull()
+                    item?.id?.let { id ->
                         "item-$id"
                     } ?: "item-placeholder-$itemIndex"
                 }
@@ -509,8 +500,6 @@ private fun ItemPagedListContent(
             contentType = { displayIndex ->
                 if (showInlineAd && displayIndex == inlineAdIndex) {
                     "ad"
-                } else if (peekOrganicItem(displayIndex) == null) {
-                    "placeholder"
                 } else {
                     "item"
                 }
@@ -641,8 +630,6 @@ private fun ItemScreenPreview() {
             onNavigate = {},
             uiEvent = flowOf(UiEvent.Navigate(ItemList)),
             pagedList = flowOf(PagingData.from(emptyList<ItemSummary>())).collectAsLazyPagingItems(),
-            showAds = true,
-            adInsertAfter = 5,
             adState = remember { mutableStateOf(NativeAdState()) },
             onAdAction = {}
         )

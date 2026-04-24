@@ -113,8 +113,6 @@ fun ServerScreen(
     onAction: (ServerAction) -> Unit,
     pagedList: LazyPagingItems<ServerListItemUi>,
     uiEvent: Flow<UiEvent>,
-    showAds: Boolean,
-    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
@@ -152,8 +150,8 @@ fun ServerScreen(
         }
     }
 
-    LaunchedEffect(showAds) {
-        if (showAds) {
+    LaunchedEffect(uiState.showAds) {
+        if (uiState.showAds) {
             onAdAction(AdAction.WarmUp(AdPlacement.SERVER_LIST))
         }
     }
@@ -200,8 +198,8 @@ fun ServerScreen(
             pagedList = pagedList,
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            showAds = showAds,
-            adInsertAfter = adInsertAfter,
+            showAds = uiState.showAds,
+            adInsertAfter = uiState.inlineAdInsertAfter,
             adState = adState,
             isConnected = uiState.isConnected,
             showSheet = showSheet,
@@ -473,14 +471,6 @@ private fun ServerPagedListContent(
         }
     }
 
-    fun peekOrganicItem(displayIndex: Int): ServerListItemUi? {
-        val itemIndex = organicItemIndex(displayIndex)
-        if (itemIndex !in 0 until pagedList.itemCount) {
-            return null
-        }
-        return runCatching { pagedList.peek(itemIndex) }.getOrNull()
-    }
-
     LazyColumn(
         state = lazyListState,
         contentPadding = PaddingValues(
@@ -499,7 +489,8 @@ private fun ServerPagedListContent(
                     "server-inline-ad"
                 } else {
                     val itemIndex = organicItemIndex(displayIndex)
-                    peekOrganicItem(displayIndex)?.id?.let { id ->
+                    val item = runCatching { pagedList.itemSnapshotList[itemIndex] }.getOrNull()
+                    item?.id?.let { id ->
                         "server-$id"
                     } ?: "server-placeholder-$itemIndex"
                 }
@@ -507,8 +498,6 @@ private fun ServerPagedListContent(
             contentType = { displayIndex ->
                 if (showInlineAd && displayIndex == inlineAdIndex) {
                     "ad"
-                } else if (peekOrganicItem(displayIndex) == null) {
-                    "placeholder"
                 } else {
                     "item"
                 }
@@ -707,8 +696,6 @@ private fun ServerScreenPreview() {
                 ),
                 pagedList = flowOf(PagingData.from(emptyList<ServerListItemUi>()))
                     .collectAsLazyPagingItems(),
-                showAds = true,
-                adInsertAfter = 5,
                 adState = remember { mutableStateOf(NativeAdState()) },
                 onAdAction = {}
             )

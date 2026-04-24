@@ -12,4 +12,6 @@ data class MonumentState(
     val selectedType: MonumentType? = null,
     val syncState: MonumentSyncState = MonumentSyncState.DONE,
     val query: String = "",
+    val showAds: Boolean = false,
+    val inlineAdInsertAfter: Int = 1,
 )

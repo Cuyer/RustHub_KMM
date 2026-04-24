@@ -93,10 +93,16 @@ class ServerViewModel(
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
 ) : BaseViewModel() {
 
+    private val inlineAdInsertAfter = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INSERT_AFTER)
+        .toInt()
+        .coerceAtLeast(1)
+
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(ServerState())
+    private val _state = MutableStateFlow(
+        ServerState(inlineAdInsertAfter = inlineAdInsertAfter)
+    )
     val state = _state
         .stateIn(
             scope = coroutineScope,
@@ -112,16 +118,13 @@ class ServerViewModel(
         observeSession()
         observeSearchQueries()
         observeConnectivity()
+        observeAdsConfig()
         coroutineScope.launch {
             ensureDefaultFiltersUseCase()
         }
     }
 
-    val inlineAdInsertAfter = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INSERT_AFTER)
-        .toInt()
-        .coerceAtLeast(1)
-
-    val showAds = combine(
+    private val showAds = combine(
         getUserUseCase(),
         adsSessionCoordinator.state,
         adsEntitlementCoordinator.state,
@@ -162,6 +165,16 @@ class ServerViewModel(
             .catchAndLog {
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_fetching_servers))
             }
+
+    private fun observeAdsConfig() {
+        showAds
+            .onEach { adsEnabled ->
+                _state.update { current ->
+                    current.copy(showAds = adsEnabled)
+                }
+            }
+            .launchIn(coroutineScope)
+    }
 
     private fun observeSearchQueries() {
         searchQueriesJob?.cancel()

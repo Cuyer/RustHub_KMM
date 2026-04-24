@@ -101,8 +101,6 @@ fun MonumentScreen(
     pagedList: LazyPagingItems<Monument>,
     uiEvent: Flow<UiEvent>,
     onNavigate: (NavKey) -> Unit,
-    showAds: Boolean,
-    adInsertAfter: Int,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
 ) {
@@ -126,16 +124,16 @@ fun MonumentScreen(
 
     val adSlotState = adState.value.ads[AdPlacement.MONUMENT_LIST]
     val shouldRenderInlineAd by remember(
-        showAds,
-        adInsertAfter,
+        uiState.showAds,
+        uiState.inlineAdInsertAfter,
         pagedList.itemCount,
         pagedList.loadState.refresh,
         adSlotState,
     ) {
         derivedStateOf {
-            showAds &&
+            uiState.showAds &&
                 pagedList.loadState.refresh is LoadState.NotLoading &&
-                inlineAdInsertIndex(pagedList.itemCount, adInsertAfter) != null &&
+                inlineAdInsertIndex(pagedList.itemCount, uiState.inlineAdInsertAfter) != null &&
                 adSlotState?.hasFailed != true
         }
     }
@@ -161,8 +159,8 @@ fun MonumentScreen(
         }
     }
 
-    LaunchedEffect(showAds) {
-        if (showAds) {
+    LaunchedEffect(uiState.showAds) {
+        if (uiState.showAds) {
             onAdAction(AdAction.WarmUp(AdPlacement.MONUMENT_LIST))
         }
     }
@@ -212,8 +210,8 @@ fun MonumentScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             syncState = uiState.syncState,
-            showAds = showAds,
-            adInsertAfter = adInsertAfter,
+            showAds = uiState.showAds,
+            adInsertAfter = uiState.inlineAdInsertAfter,
             adSlotState = adSlotState,
             onRefresh = {
                 onAction(MonumentAction.OnRefresh)
@@ -455,14 +453,6 @@ private fun MonumentPagedListContent(
         }
     }
 
-    fun peekOrganicItem(displayIndex: Int): Monument? {
-        val itemIndex = organicItemIndex(displayIndex)
-        if (itemIndex !in 0 until pagedList.itemCount) {
-            return null
-        }
-        return pagedList.peek(itemIndex)
-    }
-
     LazyColumn(
         contentPadding = PaddingValues(
             top = 0.dp,
@@ -481,7 +471,8 @@ private fun MonumentPagedListContent(
                     "monument-inline-ad"
                 } else {
                     val itemIndex = organicItemIndex(displayIndex)
-                    peekOrganicItem(displayIndex)?.let { monument ->
+                    val monument = runCatching { pagedList.itemSnapshotList[itemIndex] }.getOrNull()
+                    monument?.let {
                         monument.slug ?: "${monument.name.orEmpty()}|${monument.iconUrl.orEmpty()}"
                     } ?: "monument-placeholder-$itemIndex"
                 }
@@ -489,8 +480,6 @@ private fun MonumentPagedListContent(
             contentType = { displayIndex ->
                 if (showInlineAd && displayIndex == inlineAdIndex) {
                     "ad"
-                } else if (peekOrganicItem(displayIndex) == null) {
-                    "placeholder"
                 } else {
                     "item"
                 }
