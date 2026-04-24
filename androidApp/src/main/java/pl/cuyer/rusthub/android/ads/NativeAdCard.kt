@@ -158,7 +158,7 @@ private fun NativeAdLoadingCard(
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 8.dp,
         tonalElevation = 2.dp,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.small,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
