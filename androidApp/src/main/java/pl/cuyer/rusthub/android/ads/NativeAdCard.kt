@@ -38,7 +38,7 @@ private data class NativeAdCardViews(
     val nativeAdView: NativeAdView,
     val attributionView: TextView,
     val adChoicesView: AdChoicesView,
-    val iconView: ImageView,
+    val iconView: ImageView?,
     val headlineView: TextView,
     val ratingView: TextView,
     val advertiserView: TextView,
@@ -119,8 +119,8 @@ private fun NativeAdCardViews.bind(
 ) {
     attributionView.text = adLabel
 
-    iconView.isVisible = nativeAd.icon != null
-    iconView.setImageDrawable(nativeAd.icon?.drawable)
+    iconView?.isVisible = nativeAd.icon != null
+    iconView?.setImageDrawable(nativeAd.icon?.drawable)
 
     bindText(headlineView, nativeAd.headline)
     bindText(ratingView, ratedText)
@@ -130,7 +130,7 @@ private fun NativeAdCardViews.bind(
     bindText(storeView, nativeAd.store)
     bindText(callToActionView, nativeAd.callToAction)
 
-    nativeAdView.iconView = iconView.takeIf { it.isVisible }
+    nativeAdView.iconView = iconView.takeIf { it?.isVisible == true }
     nativeAdView.headlineView = headlineView.takeIf { it.isVisible }
     nativeAdView.starRatingView = ratingView.takeIf { it.isVisible }
     nativeAdView.advertiserView = advertiserView.takeIf { it.isVisible }
