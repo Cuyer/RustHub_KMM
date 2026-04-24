@@ -233,10 +233,6 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 }
 
-configurations.configureEach {
-    exclude(group = "com.google.android.gms", module = "play-services-ads")
-    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
-}
 
 /*tasks.register("printComposeMetrics") {
     group = "compose"

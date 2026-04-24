@@ -82,8 +82,8 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
 import androidx.compose.ui.res.stringResource
-import com.google.android.libraries.ads.mobile.sdk.MobileAds
-import com.google.android.libraries.ads.mobile.sdk.common.AdInspectorError
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.AdInspectorError
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
@@ -513,7 +513,7 @@ private fun OtherSection(
             icon = Icons.Default.BugReport,
             contentDescription = stringResource(SharedRes.strings.ad_inspector_button.resourceId),
             onClick = {
-                MobileAds.openAdInspector { error: AdInspectorError? ->
+                MobileAds.openAdInspector(activity) { error: AdInspectorError? ->
                     if (error != null) {
                         Log.d("SettingsScreen", "Failed to open Ad Inspector: ${error.message}")
                     }

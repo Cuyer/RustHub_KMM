@@ -13,7 +13,7 @@ actual class AdsSessionCoordinator : KoinComponent {
         get() = get()
     private val monetizationAnalytics: MonetizationAnalytics
         get() = get()
-    private val nextGenAdsInitializer: NextGenAdsInitializer
+    private val adsSdkInitializer: AdsSdkInitializer
         get() = get()
 
     private val _state = MutableStateFlow(AdsEligibilityState())
@@ -52,7 +52,7 @@ actual class AdsSessionCoordinator : KoinComponent {
             ?.applicationContext
             ?.takeIf { updated.canRequestAds }
             ?.let { context ->
-                nextGenAdsInitializer.initializeIfNeeded(context) {
+                adsSdkInitializer.initializeIfNeeded(context) {
                     publishState(isInitialized = true)
                 }
             }
@@ -71,7 +71,7 @@ actual class AdsSessionCoordinator : KoinComponent {
                 isInitialized = isInitialized,
                 canRequestAds = canRequestAds,
                 isPrivacyOptionsRequired = adsConsentManager.isPrivacyOptionsRequired,
-                isSdkReady = canRequestAds && nextGenAdsInitializer.isInitialized,
+                isSdkReady = canRequestAds && adsSdkInitializer.isInitialized,
             )
         }
     }
