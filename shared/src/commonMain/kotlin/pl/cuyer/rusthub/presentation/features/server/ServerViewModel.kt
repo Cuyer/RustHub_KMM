@@ -10,6 +10,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -70,6 +71,8 @@ import kotlin.time.Clock.System
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.ExperimentalTime
 
+private const val FILTER_SAVE_DEBOUNCE_MS = 150L
+
 @OptIn(ExperimentalTime::class)
 class ServerViewModel(
     private val clipboardHandler: ClipboardHandler,
@@ -120,7 +123,7 @@ class ServerViewModel(
     private var searchQueriesJob: Job? = null
     private var connectivityJob: Job? = null
     private var sessionJob: Job? = null
-    private var pendingFilterSave: ServerQuery? = null
+    private var filterSaveJob: Job? = null
 
     private data class ServerFiltersUiState(
         val filters: FilterUi?,
@@ -417,6 +420,7 @@ class ServerViewModel(
     }
 
     private fun clearFilters() {
+        filterSaveJob?.cancel()
         coroutineScope.launch {
             runCatching {
                 clearFiltersUseCase()
@@ -535,7 +539,6 @@ class ServerViewModel(
         }
         if (!didChange) return
         saveFilters()
-        scrollToTop()
     }
 
     private fun updateCheckbox(index: Int, isChecked: Boolean) {
@@ -553,7 +556,6 @@ class ServerViewModel(
         }
         if (!didChange) return
         saveFilters()
-        scrollToTop()
     }
 
     private fun updateRange(index: Int, value: Int?) {
@@ -573,30 +575,28 @@ class ServerViewModel(
         }
         if (!didChange) return
         saveFilters()
-        scrollToTop()
     }
 
     private fun Int?.normalizedRangeFilterValue(): Int? = this?.takeIf { it != 0 }
 
     private fun saveFilters() {
-        coroutineScope.launch {
-            val current = state.value.filters?.toDomain(stringProvider) ?: return@launch
-            if (pendingFilterSave == current || filtersFlow.first() == current) {
-                return@launch
-            }
-            pendingFilterSave = current
+        val current = _state.value.filters?.toDomain(stringProvider) ?: return
+        filterSaveJob?.cancel()
+        filterSaveJob = coroutineScope.launch {
+            delay(FILTER_SAVE_DEBOUNCE_MS)
+            var didSave = false
             runCatching {
-                saveFiltersUseCase(current)
-            }.onFailure {
-                if (pendingFilterSave == current) {
-                    pendingFilterSave = null
+                if (filtersFlow.first() != current) {
+                    saveFiltersUseCase(current)
+                    didSave = true
                 }
+            }.onFailure {
                 it.rethrowIfCancellation()
                 CrashReporter.recordException(it)
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_filters))
             }.onSuccess {
-                if (pendingFilterSave == current) {
-                    pendingFilterSave = null
+                if (didSave) {
+                    scrollToTop()
                 }
             }
         }
@@ -614,7 +614,6 @@ class ServerViewModel(
         }
         if (!didChange) return
         saveFilters()
-        scrollToTop()
     }
 
     private fun observeConnectivity() {

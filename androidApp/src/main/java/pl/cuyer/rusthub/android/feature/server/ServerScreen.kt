@@ -155,7 +155,7 @@ fun ServerScreen(
             is UiEvent.OnScrollToIndex -> {
                 coroutineScope.launch {
                     val targetIndex = event.index.coerceAtLeast(0)
-                    lazyListState.animateScrollToItem(targetIndex)
+                    lazyListState.scrollToItem(targetIndex)
                     scrollBehavior.scrollOffset = 1f
                 }
             }

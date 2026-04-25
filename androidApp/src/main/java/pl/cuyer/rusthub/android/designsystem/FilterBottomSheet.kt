@@ -123,19 +123,37 @@ fun FilterBottomSheet(
                             .fillMaxHeight(0.85f)
                             .verticalScroll(scrollState)
                     ) {
-                        FilterBottomSheetContent(
-                            lists = filters.lists.toImmutableList(),
-                            onListChange = { index, selected ->
+                        val listOptions = remember(filters.lists) {
+                            filters.lists.toImmutableList()
+                        }
+                        val checkboxOptions = remember(filters.checkboxes) {
+                            filters.checkboxes.toImmutableList()
+                        }
+                        val rangeOptions = remember(filters.ranges) {
+                            filters.ranges.toImmutableList()
+                        }
+                        val onListChange: (Int, Int?) -> Unit = remember(onAction) {
+                            { index, selected ->
                                 onAction(ServerAction.OnDropdownChange(index, selected))
-                            },
-                            checkboxes = filters.checkboxes.toImmutableList(),
-                            onCheckboxChange = { index, checked ->
+                            }
+                        }
+                        val onCheckboxChange: (Int, Boolean) -> Unit = remember(onAction) {
+                            { index, checked ->
                                 onAction(ServerAction.OnCheckboxChange(index, checked))
-                            },
-                            ranges = filters.ranges.toImmutableList(),
-                            onRangeChange = { index, value ->
+                            }
+                        }
+                        val onRangeChange: (Int, Int?) -> Unit = remember(onAction) {
+                            { index, value ->
                                 onAction(ServerAction.OnRangeChange(index, value))
                             }
+                        }
+                        FilterBottomSheetContent(
+                            lists = listOptions,
+                            onListChange = onListChange,
+                            checkboxes = checkboxOptions,
+                            onCheckboxChange = onCheckboxChange,
+                            ranges = rangeOptions,
+                            onRangeChange = onRangeChange
                         )
                         Spacer(Modifier.height(spacing.medium))
                         ButtonsSection(
@@ -218,7 +236,7 @@ private fun DropdownFilters(
             }
             AppExposedDropdownMenu(
                 label = option.label,
-                options = option.options.toImmutableList(),
+                options = remember(option.options) { option.options.toImmutableList() },
                 selectedValue = option.selectedIndex,
                 onSelectionChanged = { selected ->
                     onOptionChange(index, selected)
