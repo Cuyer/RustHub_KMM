@@ -52,7 +52,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,7 +73,6 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -82,7 +80,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
-import pl.cuyer.rusthub.android.ads.rememberInlineAdStableGate
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.ServerListItem
@@ -94,8 +91,8 @@ import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
-import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
+import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.presentation.features.server.ServerState
@@ -122,7 +119,6 @@ fun ServerScreen(
     val uiState = state.value
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState()
-    val searchQueryUi = remember(uiState.searchQuery) { uiState.searchQuery.toImmutableList() }
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
@@ -139,37 +135,18 @@ fun ServerScreen(
     }
 
     val adSlotState = adState.value.adSlotState
-    val hasInlineAdSlot by remember(adState.value.adInsertAfter, pagedList.itemCount) {
-        derivedStateOf {
-            inlineAdInsertIndex(pagedList.itemCount, adState.value.adInsertAfter) != null
-        }
-    }
-    val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
-    val shouldRenderInlineAd = rememberInlineAdStableGate(
-        showAds = adState.value.showAds,
-        hasEnoughOrganicItems = hasInlineAdSlot,
-        refreshState = pagedList.loadState.refresh,
-        hasFailed = hasNoRenderableAd
-    )
-    val shouldWarmUpAd by remember(
-        adState.value.showAds,
-        hasInlineAdSlot,
-        pagedList.loadState.refresh,
-        hasNoRenderableAd,
-    ) {
-        derivedStateOf {
-            adState.value.showAds &&
-                hasInlineAdSlot &&
-                pagedList.loadState.refresh is LoadState.NotLoading &&
-                !hasNoRenderableAd
-        }
-    }
-    val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
-        derivedStateOf {
-            shouldRenderInlineAd &&
-                adSlotState?.activeAd == null &&
-                adSlotState?.isLoading != true
-        }
+    val inlineAdState = adState.value.inlineFeedAd
+    val itemCount = pagedList.itemCount
+    val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
+
+    LaunchedEffect(itemCount, refreshNotLoading) {
+        onAdAction(
+            AdAction.OnInlineFeedSnapshot(
+                placement = AdPlacement.SERVER_LIST,
+                organicItemCount = itemCount,
+                refreshNotLoading = refreshNotLoading,
+            )
+        )
     }
 
     ObserveAsEvents(uiEvent) { event ->
@@ -184,18 +161,6 @@ fun ServerScreen(
             }
 
             UiEvent.NavigateUp -> Unit
-        }
-    }
-
-    LaunchedEffect(shouldWarmUpAd) {
-        if (shouldWarmUpAd) {
-            onAdAction(AdAction.WarmUp(AdPlacement.SERVER_LIST))
-        }
-    }
-
-    LaunchedEffect(shouldAcquireAd) {
-        if (shouldAcquireAd) {
-            onAdAction(AdAction.Acquire(AdPlacement.SERVER_LIST))
         }
     }
 
@@ -217,9 +182,9 @@ fun ServerScreen(
             ServerScreenTopBar(
                 modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() },
                 textFieldState = textFieldState,
-                searchQueryUi = searchQueryUi,
-                filters = uiState.filters,
-                selectedFilter = uiState.filters?.filter ?: ServerFilter.ALL,
+                searchQueryUi = uiState.searchQueries,
+                selectedFilter = uiState.selectedFilter,
+                activeFiltersCount = uiState.activeFiltersCount,
                 isConnected = uiState.isConnected,
                 onSearchTriggered = {
                     onAction(ServerAction.OnSearch(textFieldState.text.toString()))
@@ -241,8 +206,7 @@ fun ServerScreen(
             pagedList = pagedList,
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            showInlineAd = shouldRenderInlineAd,
-            adInsertAfter = adState.value.adInsertAfter,
+            inlineAdState = inlineAdState,
             adSlotState = adSlotState,
             isConnected = uiState.isConnected,
             isRefreshing = uiState.isRefreshing,
@@ -264,8 +228,8 @@ fun ServerScreen(
 private fun ServerScreenTopBar(
     textFieldState: TextFieldState,
     searchQueryUi: ImmutableList<SearchQueryUi>,
-    filters: FilterUi?,
     selectedFilter: ServerFilter,
+    activeFiltersCount: Int,
     isConnected: Boolean,
     onSearchTriggered: () -> Unit,
     onOpenFilters: () -> Unit,
@@ -283,7 +247,7 @@ private fun ServerScreenTopBar(
             onDelete = onDelete,
             onClearSearchQuery = onClearSearchQuery,
             showFiltersIcon = true,
-            filterUi = { filters },
+            activeFiltersCount = { activeFiltersCount },
         )
         ServerFilterChips(
             selected = selectedFilter,
@@ -335,8 +299,7 @@ private fun ServerScreenContent(
     pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
-    showInlineAd: Boolean,
-    adInsertAfter: Int,
+    inlineAdState: InlineFeedAdUiState,
     adSlotState: NativeAdSlotState?,
     isConnected: Boolean,
     isRefreshing: Boolean,
@@ -363,27 +326,23 @@ private fun ServerScreenContent(
         val loadState = pagedList.loadState
         val itemCount = pagedList.itemCount
         val refreshError = (loadState.refresh as? LoadState.Error)?.error
+        val contentState = resolveServerListContentState(
+            itemCount = itemCount,
+            refresh = loadState.refresh,
+            append = loadState.append,
+        )
         LaunchedEffect(refreshError) {
             refreshError?.let(onError)
         }
-        when {
-            itemCount == 0 && loadState.refresh is LoadState.Loading -> ServerLoadingContent()
-            itemCount == 0 && refreshError != null -> {
-                ServerErrorContent()
-            }
-
-            itemCount == 0 &&
-                    loadState.refresh is LoadState.NotLoading &&
-                    loadState.append.endOfPaginationReached -> {
-                ServerEmptyContent(isConnected = isConnected)
-            }
-
-            else -> {
+        when (contentState) {
+            ServerListContentState.Loading -> ServerLoadingContent()
+            ServerListContentState.Error -> ServerErrorContent()
+            ServerListContentState.Empty -> ServerEmptyContent(isConnected = isConnected)
+            ServerListContentState.Content -> {
                 ServerPagedListContent(
                     pagedList = pagedList,
                     lazyListState = lazyListState,
-                    showInlineAd = showInlineAd,
-                    adInsertAfter = adInsertAfter,
+                    inlineAdState = inlineAdState,
                     adSlotState = adSlotState,
                     onAdAction = onAdAction,
                     onServerLongClick = onServerLongClick,
@@ -400,6 +359,28 @@ private fun ServerScreenContent(
                 onAction = onAction
             )
         }
+    }
+}
+
+private enum class ServerListContentState {
+    Loading,
+    Error,
+    Empty,
+    Content
+}
+
+private fun resolveServerListContentState(
+    itemCount: Int,
+    refresh: LoadState,
+    append: LoadState,
+): ServerListContentState {
+    return when {
+        itemCount == 0 && refresh is LoadState.Loading -> ServerListContentState.Loading
+        itemCount == 0 && refresh is LoadState.Error -> ServerListContentState.Error
+        itemCount == 0 &&
+            refresh is LoadState.NotLoading &&
+            append.endOfPaginationReached -> ServerListContentState.Empty
+        else -> ServerListContentState.Content
     }
 }
 
@@ -495,17 +476,15 @@ private fun ServerErrorContent() {
 private fun ServerPagedListContent(
     pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
-    showInlineAd: Boolean,
-    adInsertAfter: Int,
+    inlineAdState: InlineFeedAdUiState,
     adSlotState: NativeAdSlotState?,
     onAdAction: (AdAction) -> Unit,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
     val itemCount = pagedList.itemCount
-    val adInsertIndex = inlineAdInsertIndex(itemCount, adInsertAfter)
-    val inlineAdIndex = adInsertIndex ?: -1
-    val shouldShowInlineAd = showInlineAd && adInsertIndex != null
+    val inlineAdIndex = inlineAdState.insertIndex ?: -1
+    val shouldShowInlineAd = inlineAdState.shouldRender && inlineAdState.insertIndex != null
     val totalCount = itemCount + if (shouldShowInlineAd) 1 else 0
 
     fun organicItemIndex(displayIndex: Int): Int {

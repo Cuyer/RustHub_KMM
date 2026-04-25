@@ -1,12 +1,22 @@
 package pl.cuyer.rusthub.presentation.features.ads
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
+import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
@@ -15,6 +25,9 @@ import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
+import kotlin.time.Duration.Companion.milliseconds
+
+private const val INLINE_AD_STABILIZATION_DELAY_MS = 300L
 
 class NativeAdPlacementViewModel(
     private val placement: AdPlacement,
@@ -38,6 +51,8 @@ class NativeAdPlacementViewModel(
         AdPlacement.SERVER_DETAILS -> null
     }
 
+    private val inlineFeedSnapshot = MutableStateFlow(InlineFeedSnapshot())
+
     private val showAds = combine(
         getUserUseCase(),
         adsSessionCoordinator.state,
@@ -51,20 +66,67 @@ class NativeAdPlacementViewModel(
             entitlementState = entitlementState,
         )
     }
+        .stateIn(
+            scope = coroutineScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = false,
+        )
 
-    val state = combine(showAds, warmUpNativeAdsUseCase.ads) { canShow, ads ->
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val inlineFeedRenderGate = combine(
+        showAds,
+        warmUpNativeAdsUseCase.ads,
+        inlineFeedSnapshot,
+    ) { canShow, ads, snapshot ->
+        inlineFeedGate(canShow, ads, snapshot).canRequest
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { canRequest ->
+            flow {
+                emit(false)
+                if (canRequest) {
+                    delay(INLINE_AD_STABILIZATION_DELAY_MS.milliseconds)
+                    emit(true)
+                }
+            }
+        }
+        .stateIn(
+            scope = coroutineScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = false,
+        )
+
+    val state = combine(
+        showAds,
+        warmUpNativeAdsUseCase.ads,
+        inlineFeedSnapshot,
+        inlineFeedRenderGate,
+    ) { canShow, ads, snapshot, shouldRender ->
+        val gate = inlineFeedGate(canShow, ads, snapshot)
+        val shouldRenderInlineAd = shouldRender && gate.canRequest
         NativeAdState(
             showAds = canShow,
             adInsertAfter = adInsertAfter,
             adSlotState = ads[placement],
             ads = ads,
+            inlineFeedAd = InlineFeedAdUiState(
+                insertIndex = gate.insertIndex,
+                shouldRender = shouldRenderInlineAd,
+                totalDisplayCount = snapshot.organicItemCount +
+                    if (shouldRenderInlineAd) 1 else 0,
+            ),
         )
     }
         .stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = NativeAdState(),
+            initialValue = NativeAdState(adInsertAfter = adInsertAfter),
         )
+
+    init {
+        observeInlineFeedWarmUp()
+        observeInlineFeedAcquire()
+    }
 
     fun onAction(action: AdAction) {
         when (action) {
@@ -109,6 +171,71 @@ class NativeAdPlacementViewModel(
                     }
                 }
             }
+
+            is AdAction.OnInlineFeedSnapshot -> {
+                if (action.placement == placement) {
+                    inlineFeedSnapshot.value = InlineFeedSnapshot(
+                        organicItemCount = action.organicItemCount.coerceAtLeast(0),
+                        refreshNotLoading = action.refreshNotLoading,
+                    )
+                }
+            }
         }
     }
+
+    private fun observeInlineFeedWarmUp() {
+        combine(showAds, warmUpNativeAdsUseCase.ads, inlineFeedSnapshot) { canShow, ads, snapshot ->
+            inlineFeedGate(canShow, ads, snapshot).canRequest
+        }
+            .distinctUntilChanged()
+            .onEach { shouldWarmUp ->
+                if (shouldWarmUp) {
+                    warmUpNativeAdsUseCase(placement)
+                }
+            }
+            .launchIn(coroutineScope)
+    }
+
+    private fun observeInlineFeedAcquire() {
+        combine(warmUpNativeAdsUseCase.ads, inlineFeedRenderGate) { ads, shouldRender ->
+            val adSlotState = ads[placement]
+            shouldRender &&
+                adSlotState?.activeAd == null &&
+                adSlotState?.isLoading != true
+        }
+            .distinctUntilChanged()
+            .onEach { shouldAcquire ->
+                if (shouldAcquire) {
+                    acquireNativeAdUseCase(placement)
+                }
+            }
+            .launchIn(coroutineScope)
+    }
+
+    private fun inlineFeedGate(
+        canShow: Boolean,
+        ads: Map<AdPlacement, NativeAdSlotState>,
+        snapshot: InlineFeedSnapshot,
+    ): InlineFeedGate {
+        val adSlotState = ads[placement]
+        val insertIndex = inlineAdInsertIndex(snapshot.organicItemCount, adInsertAfter)
+        val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
+        return InlineFeedGate(
+            insertIndex = insertIndex,
+            canRequest = canShow &&
+                insertIndex != null &&
+                snapshot.refreshNotLoading &&
+                !hasNoRenderableAd,
+        )
+    }
+
+    private data class InlineFeedSnapshot(
+        val organicItemCount: Int = 0,
+        val refreshNotLoading: Boolean = false,
+    )
+
+    private data class InlineFeedGate(
+        val insertIndex: Int?,
+        val canRequest: Boolean,
+    )
 }

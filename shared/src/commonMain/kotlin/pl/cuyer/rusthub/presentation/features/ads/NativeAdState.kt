@@ -10,4 +10,12 @@ data class NativeAdState(
     val adInsertAfter: Int = 1,
     val adSlotState: NativeAdSlotState? = null,
     val ads: Map<AdPlacement, NativeAdSlotState> = emptyMap(),
+    val inlineFeedAd: InlineFeedAdUiState = InlineFeedAdUiState(),
+)
+
+@Immutable
+data class InlineFeedAdUiState(
+    val insertIndex: Int? = null,
+    val shouldRender: Boolean = false,
+    val totalDisplayCount: Int = 0,
 )

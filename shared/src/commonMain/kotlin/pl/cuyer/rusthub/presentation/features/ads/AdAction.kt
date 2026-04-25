@@ -28,4 +28,11 @@ sealed interface AdAction {
     data class Refresh(
         val placement: AdPlacement,
     ) : AdAction
+
+    @Immutable
+    data class OnInlineFeedSnapshot(
+        val placement: AdPlacement,
+        val organicItemCount: Int,
+        val refreshNotLoading: Boolean,
+    ) : AdAction
 }

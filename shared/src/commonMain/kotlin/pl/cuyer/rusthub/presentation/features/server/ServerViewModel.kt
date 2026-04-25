@@ -3,6 +3,8 @@ package pl.cuyer.rusthub.presentation.features.server
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -49,6 +51,7 @@ import pl.cuyer.rusthub.domain.usecase.EnsureDefaultFiltersUseCase
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.ServerListItemUi
+import pl.cuyer.rusthub.presentation.model.activeFiltersCount
 import pl.cuyer.rusthub.presentation.model.toDomain
 import pl.cuyer.rusthub.presentation.model.toUi
 import pl.cuyer.rusthub.domain.model.toServerListItemUi
@@ -119,6 +122,12 @@ class ServerViewModel(
     private var sessionJob: Job? = null
     private var pendingFilterSave: ServerQuery? = null
 
+    private data class ServerFiltersUiState(
+        val filters: FilterUi?,
+        val selectedFilter: ServerFilter,
+        val activeFiltersCount: Int
+    )
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val paging: Flow<PagingData<ServerListItemUi>> =
         combine(queryFlow, filtersFlow) { query, filters -> query to filters }
@@ -143,7 +152,7 @@ class ServerViewModel(
         searchQueriesJob = getSearchQueriesUseCase()
             .distinctUntilChanged()
             .map { searchQuery ->
-                searchQuery.map { it.toUi() }
+                searchQuery.map { it.toUi() }.toImmutableList()
             }
             .flowOn(Dispatchers.Default)
             .onEach { mappedQuery ->
@@ -174,10 +183,10 @@ class ServerViewModel(
             .launchIn(coroutineScope)
     }
 
-    private fun updateSearchQuery(mappedQuery: List<SearchQueryUi>) {
+    private fun updateSearchQuery(mappedQuery: ImmutableList<SearchQueryUi>) {
         _state.update {
             it.copy(
-                searchQuery = mappedQuery
+                searchQueries = mappedQuery
             )
         }
     }
@@ -222,10 +231,13 @@ class ServerViewModel(
                 ranking = filtersOptions.maxRanking
             )
         }
+            .map { filters ->
+                filters.toServerFiltersUiState()
+            }
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
-            .onEach { mappedFilters ->
-                updateFilters(mappedFilters)
+            .onEach { mappedFiltersState ->
+                updateFilters(mappedFiltersState)
                 updateIsLoadingFilters(false)
             }
             .catchAndLog {
@@ -235,12 +247,34 @@ class ServerViewModel(
             .launchIn(coroutineScope)
     }
 
-    private fun updateFilters(filters: FilterUi?) {
+    private fun FilterUi?.toServerFiltersUiState(): ServerFiltersUiState {
+        return ServerFiltersUiState(
+            filters = this,
+            selectedFilter = this?.filter ?: ServerFilter.ALL,
+            activeFiltersCount = this?.activeFiltersCount() ?: 0
+        )
+    }
+
+    private fun ServerState.copyWithFilters(filters: FilterUi?): ServerState {
+        return copy(
+            filters = filters,
+            selectedFilter = filters?.filter ?: ServerFilter.ALL,
+            activeFiltersCount = filters?.activeFiltersCount() ?: 0
+        )
+    }
+
+    private fun updateFilters(filtersState: ServerFiltersUiState) {
         _state.update {
             it.copy(
-                filters = filters
+                filters = filtersState.filters,
+                selectedFilter = filtersState.selectedFilter,
+                activeFiltersCount = filtersState.activeFiltersCount
             )
         }
+    }
+
+    private fun updateFilters(filters: FilterUi?) {
+        updateFilters(filters.toServerFiltersUiState())
     }
 
     private fun refreshOptions() {
@@ -403,14 +437,13 @@ class ServerViewModel(
             val clearedLists = current.lists.map { it.copy(selectedIndex = null) }
             val clearedCheckboxes = current.checkboxes.map { it.copy(isChecked = false) }
             val clearedRanges = current.ranges.map { it.copy(value = 0) }
-            state.copy(
-                filters = current.copy(
-                    lists = clearedLists,
-                    checkboxes = clearedCheckboxes,
-                    ranges = clearedRanges,
-                    filter = ServerFilter.ALL
-                )
+            val clearedFilters = current.copy(
+                lists = clearedLists,
+                checkboxes = clearedCheckboxes,
+                ranges = clearedRanges,
+                filter = ServerFilter.ALL
             )
+            state.copyWithFilters(clearedFilters)
         }
     }
 
@@ -498,7 +531,7 @@ class ServerViewModel(
                 return@update state
             }
             didChange = true
-            state.copy(filters = current.copy(lists = updatedLists))
+            state.copyWithFilters(current.copy(lists = updatedLists))
         }
         if (!didChange) return
         saveFilters()
@@ -516,7 +549,7 @@ class ServerViewModel(
             }
             updated[index] = option.copy(isChecked = isChecked)
             didChange = true
-            state.copy(filters = current.copy(checkboxes = updated))
+            state.copyWithFilters(current.copy(checkboxes = updated))
         }
         if (!didChange) return
         saveFilters()
@@ -536,7 +569,7 @@ class ServerViewModel(
             }
             updated[index] = option.copy(value = value)
             didChange = true
-            state.copy(filters = current.copy(ranges = updated))
+            state.copyWithFilters(current.copy(ranges = updated))
         }
         if (!didChange) return
         saveFilters()
@@ -577,7 +610,7 @@ class ServerViewModel(
                 return@update state
             }
             didChange = true
-            state.copy(filters = current.copy(filter = filter))
+            state.copyWithFilters(current.copy(filter = filter))
         }
         if (!didChange) return
         saveFilters()
