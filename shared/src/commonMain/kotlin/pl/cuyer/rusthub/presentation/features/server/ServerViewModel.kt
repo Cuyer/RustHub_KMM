@@ -540,7 +540,6 @@ class ServerViewModel(
         }
         if (!didChange) return
         saveFilters()
-        scrollToTop()
     }
 
     private fun updateCheckbox(index: Int, isChecked: Boolean) {
