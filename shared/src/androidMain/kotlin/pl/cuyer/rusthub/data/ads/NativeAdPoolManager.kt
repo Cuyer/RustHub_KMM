@@ -126,7 +126,7 @@ class NativeAdPoolManager(
                 pool.hasFailed = false
                 pool.activeSlots[slotKey] = loaded.first()
                 loaded.drop(1).forEach { pool.queue.addLast(it) }
-                loaded.forEach { monetizationAnalytics.logAdLoadResult(placement, "loaded") }
+                loaded.forEach { _ -> monetizationAnalytics.logAdLoadResult(placement, "loaded") }
             }
             pool.publish(placement)
         }
