@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android.designsystem
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -24,7 +26,7 @@ fun PulsatingCircle(
     modifier: Modifier = Modifier,
     isOnline: Boolean
 ) {
-    val pulse = rememberInfiniteTransition().animateFloat(
+    val pulse by rememberInfiniteTransition().animateFloat(
         initialValue = 1f,
         targetValue = 1.5f,
         animationSpec = infiniteRepeatable(
@@ -33,27 +35,18 @@ fun PulsatingCircle(
         )
     )
 
-    val coreColor = remember(isOnline) {
-        if (isOnline) Color(0xFF008939) else Color(0xFFEA1B0C)
-    }
-    val cd =  if (isOnline) {
-        stringResource(SharedRes.strings.online.resourceId)
-    } else {
-        stringResource(SharedRes.strings.offline.resourceId)
-    }
+    val coreColor by animateColorAsState(if (isOnline) Color(0xFF008939) else Color(0xFFEA1B0C))
+
     Canvas(
         modifier = modifier
             .size(12.dp)
-            .semantics {
-                contentDescription =cd
-            }
     ) {
         val center = this.center
         val radius = size.minDimension / 2f
 
         drawCircle(
             color = coreColor.copy(alpha = 0.3f),
-            radius = radius * pulse.value,
+            radius = radius * pulse,
             center = center
         )
 
