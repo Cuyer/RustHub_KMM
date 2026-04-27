@@ -31,10 +31,6 @@ class NativeAdRepositoryImpl(
         poolManager.release(placement, slotKey, adInstanceId, destroy)
     }
 
-    override suspend fun clear(placement: AdPlacement) {
-        poolManager.clear(placement)
-    }
-
     override fun clearAll() {
         poolManager.clearAll()
     }

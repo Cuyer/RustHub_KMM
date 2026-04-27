@@ -159,13 +159,6 @@ class NativeAdPoolManager(
         }
     }
 
-    suspend fun clear(placement: AdPlacement) {
-        mutex.withLock {
-            pools.remove(placement)?.destroyAll()
-            poolState.update { current -> current - placement }
-        }
-    }
-
     fun clearAll() {
         pools.values.forEach { it.destroyAll() }
         pools.clear()

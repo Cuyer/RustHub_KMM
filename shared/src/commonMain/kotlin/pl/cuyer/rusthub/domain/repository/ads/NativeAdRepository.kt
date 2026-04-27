@@ -22,7 +22,5 @@ interface NativeAdRepository {
         adInstanceId: String?,
         destroy: Boolean,
     )
-
-    suspend fun clear(placement: AdPlacement)
     fun clearAll()
 }
