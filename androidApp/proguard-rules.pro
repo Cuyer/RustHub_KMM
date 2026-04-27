@@ -21,3 +21,12 @@
 -keep class com.yandex.mobile.ads.nativeads.** { *; }
 -keep class com.yandex.mobile.ads.mediation.** { *; }
 -keep class com.admob.mobileads.** { *; }
+
+# AdMob mediation adapters (consumer rules usually cover these, but keep
+# the SDK entry points to be safe under aggressive shrinking).
+-keep class com.facebook.ads.** { *; }
+-keep class com.google.ads.mediation.facebook.** { *; }
+-keep class com.inmobi.** { *; }
+-keep class com.google.ads.mediation.inmobi.** { *; }
+-dontwarn com.facebook.ads.**
+-dontwarn com.inmobi.**

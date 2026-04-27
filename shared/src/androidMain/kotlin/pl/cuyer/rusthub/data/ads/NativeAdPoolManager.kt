@@ -14,6 +14,7 @@ import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,8 +24,10 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.NativeAdActiveSlot
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
+import pl.cuyer.rusthub.domain.model.ads.PRIMARY_AD_SLOT
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 import pl.cuyer.rusthub.util.MonetizationAnalytics
 import kotlin.coroutines.resume
@@ -39,7 +42,9 @@ class NativeAdPoolManager(
     val state: StateFlow<Map<AdPlacement, NativeAdSlotState>> = poolState.asStateFlow()
 
     private val pools = mutableMapOf<AdPlacement, PlacementPool>()
-    private val adTtlMs = 20 * 60 * 1000L
+
+    /** Aligned with AdMob recommendation (≤ 60 minutes). */
+    private val adTtlMs = 50 * 60 * 1000L
 
     suspend fun warmUp(
         placement: AdPlacement,
@@ -58,6 +63,7 @@ class NativeAdPoolManager(
 
     suspend fun acquire(
         placement: AdPlacement,
+        slotKey: String = PRIMARY_AD_SLOT,
         forceRefresh: Boolean = false,
     ) {
         mutex.withLock {
@@ -67,43 +73,48 @@ class NativeAdPoolManager(
             }
             pool.pruneExpired()
 
-            val currentActive = pool.active
-            if (!forceRefresh && currentActive != null && !currentActive.isExpired()) {
+            val current = pool.activeSlots[slotKey]
+            if (!forceRefresh && current != null && !current.isExpired()) {
                 pool.hasFailed = false
                 pool.publish(placement)
                 return
             }
-            if (currentActive != null) {
-                destroyPooledAd(currentActive)
-                pool.active = null
+            if (current != null) {
+                destroyPooledAd(current)
+                pool.activeSlots.remove(slotKey)
             }
 
+            // Take from the queue if there's anything fresh available.
             while (pool.queue.isNotEmpty()) {
                 val candidate = pool.queue.removeFirst()
                 if (candidate.isExpired()) {
                     destroyPooledAd(candidate)
                     continue
                 }
-                pool.active = candidate
+                pool.activeSlots[slotKey] = candidate
                 pool.hasFailed = false
                 pool.publish(placement)
                 scope.launch { warmUp(placement) }
                 return
             }
 
+            // Pool was empty — kick off a fresh batch.
             pool.isLoading = true
             pool.publish(placement)
-            val loaded = loadPooledAd(placement, retryOnVideoMismatch = true)
+            val loaded = loadAdsBatch(
+                placement = placement,
+                count = placement.policy().targetPoolSize,
+                retryOnVideoMismatch = true,
+            )
             pool.isLoading = false
-            if (loaded == null) {
-                pool.active = null
+            if (loaded.isEmpty()) {
                 pool.hasFailed = true
                 monetizationAnalytics.logAdLoadResult(placement, "failed")
             } else {
-                pool.active = loaded
                 pool.hasFailed = false
-                monetizationAnalytics.logAdLoadResult(placement, "loaded")
-                scope.launch { warmUp(placement) }
+                pool.activeSlots[slotKey] = loaded.first()
+                loaded.drop(1).forEach { pool.queue.addLast(it) }
+                loaded.forEach { monetizationAnalytics.logAdLoadResult(placement, "loaded") }
             }
             pool.publish(placement)
         }
@@ -111,17 +122,18 @@ class NativeAdPoolManager(
 
     suspend fun release(
         placement: AdPlacement,
+        slotKey: String = PRIMARY_AD_SLOT,
         adInstanceId: String?,
         destroy: Boolean,
     ) {
         mutex.withLock {
             val pool = pools[placement] ?: return
-            val active = pool.active ?: return
+            val active = pool.activeSlots[slotKey] ?: return
             if (active.id != adInstanceId) {
                 return
             }
 
-            pool.active = null
+            pool.activeSlots.remove(slotKey)
             if (destroy || active.isExpired()) {
                 destroyPooledAd(active)
             } else {
@@ -153,67 +165,92 @@ class NativeAdPoolManager(
         pool: PlacementPool,
     ) {
         val policy = placement.policy()
-        val desiredQueued = (policy.targetPoolSize - if (pool.active != null) 1 else 0).coerceAtLeast(0)
+        val activeCount = pool.activeSlots.size
+        val desiredQueued = (policy.targetPoolSize - activeCount).coerceAtLeast(0)
         if (pool.queue.size >= desiredQueued || pool.isLoading) {
             return
         }
 
-        while (pool.queue.size < desiredQueued) {
-            pool.isLoading = true
-            pool.publish(placement)
-            val loaded = loadPooledAd(placement, retryOnVideoMismatch = true)
-            pool.isLoading = false
-            if (loaded == null) {
-                if (pool.active == null) {
-                    Napier.d(
-                        tag = "native_ads",
-                        message = "Warm-up degraded for ${placement.analyticsName}; keeping existing slot state",
-                    )
-                }
-                monetizationAnalytics.logAdLoadResult(placement, "failed")
-                break
-            }
-            pool.queue.addLast(loaded)
-            pool.hasFailed = false
-            monetizationAnalytics.logAdLoadResult(placement, "loaded")
-            pool.publish(placement)
+        val missing = (desiredQueued - pool.queue.size)
+            .coerceAtMost(policy.maxAdsPerLoad)
+        if (missing <= 0) return
 
-            if (pool.queue.size > policy.warmThreshold) {
-                break
+        pool.isLoading = true
+        pool.publish(placement)
+        val loaded = loadAdsBatch(
+            placement = placement,
+            count = missing,
+            retryOnVideoMismatch = true,
+        )
+        pool.isLoading = false
+        if (loaded.isEmpty()) {
+            if (pool.activeSlots.isEmpty()) {
+                Napier.d(
+                    tag = "native_ads",
+                    message = "Warm-up degraded for ${placement.analyticsName}; keeping existing slot state",
+                )
             }
+            monetizationAnalytics.logAdLoadResult(placement, "failed")
+            return
         }
+
+        loaded.forEach { pool.queue.addLast(it) }
+        pool.hasFailed = false
+        loaded.forEach { monetizationAnalytics.logAdLoadResult(placement, "loaded") }
+        pool.publish(placement)
     }
 
-    private suspend fun loadPooledAd(
+    private suspend fun loadAdsBatch(
         placement: AdPlacement,
+        count: Int,
         retryOnVideoMismatch: Boolean,
-    ): PooledNativeAd? {
+    ): List<PooledNativeAd> {
+        if (count <= 0) return emptyList()
         val policy = placement.policy()
-        val loaded = loadAd(
+        val rawLoaded = loadAds(
             placement = placement,
             adUnitId = placement.resolveAdUnitId(),
+            count = count,
             startMuted = policy.startMuted,
-        ) ?: return null
+        )
+        if (rawLoaded.isEmpty()) return emptyList()
 
-        if (!policy.allowVideo && loaded.containsVideo) {
-            destroyPooledAd(loaded)
-            return if (retryOnVideoMismatch) {
-                loadPooledAd(placement, retryOnVideoMismatch = false)
-            } else {
-                null
-            }
+        if (policy.allowVideo) {
+            return rawLoaded
         }
-        return loaded
+
+        // Video forbidden for this placement — drop video ads, retry once for a
+        // top-up if needed.
+        val (videoFree, videoBacked) = rawLoaded.partition { !it.containsVideo }
+        videoBacked.forEach { destroyPooledAd(it) }
+        if (videoFree.size >= count || !retryOnVideoMismatch) {
+            return videoFree
+        }
+        val topUp = loadAdsBatch(
+            placement = placement,
+            count = count - videoFree.size,
+            retryOnVideoMismatch = false,
+        )
+        return videoFree + topUp.filter { !it.containsVideo }
     }
 
-    private suspend fun loadAd(
+    private suspend fun loadAds(
         placement: AdPlacement,
         adUnitId: String,
+        count: Int,
         startMuted: Boolean,
-    ): PooledNativeAd? = suspendCancellableCoroutine { cont ->
+    ): List<PooledNativeAd> = suspendCancellableCoroutine { cont ->
         if (adUnitId.isBlank()) {
-            cont.resume(null)
+            cont.resume(emptyList())
             return@suspendCancellableCoroutine
+        }
+
+        val collected = mutableListOf<PooledNativeAd>()
+        var finished = false
+        fun finish(result: List<PooledNativeAd>) {
+            if (finished) return
+            finished = true
+            if (cont.isActive) cont.resume(result)
         }
 
         runCatching {
@@ -226,15 +263,12 @@ class NativeAdPoolManager(
                             currencyCode = value.currencyCode,
                         )
                     }
-
-                    if (cont.isActive) {
-                        cont.resume(
-                            PooledNativeAd(
-                                id = UUID.randomUUID().toString(),
-                                ad = NativeAdWrapper(nativeAd),
-                                loadedAtMs = System.currentTimeMillis(),
-                                containsVideo = nativeAd.mediaContent?.hasVideoContent() == true,
-                            ),
+                    if (cont.isActive && !finished) {
+                        collected += PooledNativeAd(
+                            id = UUID.randomUUID().toString(),
+                            ad = NativeAdWrapper(nativeAd),
+                            loadedAtMs = System.currentTimeMillis(),
+                            containsVideo = nativeAd.mediaContent?.hasVideoContent() == true,
                         )
                     } else {
                         nativeAd.destroy()
@@ -254,11 +288,13 @@ class NativeAdPoolManager(
                             tag = "native_ads",
                             message = "Failed to load native ad for ${placement.analyticsName}: $adError",
                         )
-                        if (cont.isActive) {
-                            cont.resume(null)
-                        }
+                        finish(collected.toList())
                     }
                 })
+                // Generic native ad options shared with the AdLoader. The
+                // builder API is named `withAdLoaderOptions` in some SDK
+                // revisions and `withNativeAdOptions` in others — both target
+                // `NativeAdOptions`.
                 .withNativeAdOptions(
                     NativeAdOptions.Builder()
                         .setVideoOptions(
@@ -270,28 +306,61 @@ class NativeAdPoolManager(
                 )
                 .build()
 
-            adLoader.loadAd(AdRequest.Builder().build())
+            // Load up to [count] ads in a single AdLoader request — capped at
+            // 5 by AdMob policy.
+            adLoader.loadAds(AdRequest.Builder().build(), count.coerceAtMost(MAX_ADS_PER_LOAD_REQUEST))
+
+            // The AdMob `loadAds(...)` API does not provide a single completion
+            // callback. We poll the loader's `isLoading` flag and resume once
+            // it goes false (or after the timeout), with whatever we collected.
+            scope.launch {
+                val deadline = System.currentTimeMillis() + LOAD_ADS_TIMEOUT_MS
+                while (cont.isActive && !finished) {
+                    delay(POLL_INTERVAL_MS)
+                    if (!adLoader.isLoading) {
+                        finish(collected.toList())
+                        return@launch
+                    }
+                    if (System.currentTimeMillis() >= deadline) {
+                        Napier.w(
+                            tag = "native_ads",
+                            message = "loadAds timeout for ${placement.analyticsName} " +
+                                "(collected=${collected.size}/${count})",
+                        )
+                        finish(collected.toList())
+                        return@launch
+                    }
+                }
+            }
         }.onFailure { throwable ->
             Napier.w(
                 tag = "native_ads",
                 message = "Native ad loader threw for ${placement.analyticsName}: ${throwable.message}",
             )
-            if (cont.isActive) {
-                cont.resume(null)
-            }
+            finish(collected.toList())
         }
     }
 
     private fun PlacementPool.publish(placement: AdPlacement) {
+        val activeSlotsSnapshot: Map<String, NativeAdActiveSlot> = activeSlots
+            .mapValues { (_, pooled) ->
+                NativeAdActiveSlot(
+                    ad = pooled.ad,
+                    adId = pooled.id,
+                    containsVideo = pooled.containsVideo,
+                )
+            }
+        val primary = activeSlots[PRIMARY_AD_SLOT] ?: activeSlots.values.firstOrNull()
         poolState.update { current ->
             current + (
                 placement to NativeAdSlotState(
-                    activeAd = active?.ad,
-                    activeAdId = active?.id,
+                    activeAd = primary?.ad,
+                    activeAdId = primary?.id,
                     availableCount = queue.size,
                     isLoading = isLoading,
                     hasFailed = hasFailed,
-                    containsVideo = active?.containsVideo == true,
+                    containsVideo = primary?.containsVideo == true,
+                    slots = activeSlotsSnapshot,
                 )
                 )
         }
@@ -307,9 +376,10 @@ class NativeAdPoolManager(
             }
         }
 
-        if (active?.isExpired() == true) {
-            active?.ad?.destroy()
-            active = null
+        val expiredSlots = activeSlots.filterValues { it.isExpired() }
+        for ((slotKey, expired) in expiredSlots) {
+            expired.ad.destroy()
+            activeSlots.remove(slotKey)
         }
     }
 
@@ -320,8 +390,8 @@ class NativeAdPoolManager(
     }
 
     private fun PlacementPool.destroyAll() {
-        active?.ad?.destroy()
-        active = null
+        activeSlots.values.forEach { it.ad.destroy() }
+        activeSlots.clear()
         queue.forEach { it.ad.destroy() }
         queue.clear()
         isLoading = false
@@ -343,6 +413,8 @@ class NativeAdPoolManager(
             AdPlacement.ITEM_LIST -> config.itemListNativeAdUnitId
             AdPlacement.MONUMENT_LIST -> config.monumentListNativeAdUnitId
             AdPlacement.SERVER_DETAILS -> config.serverDetailsNativeAdUnitId
+            AdPlacement.ITEM_DETAILS -> config.itemDetailsNativeAdUnitId
+            AdPlacement.MONUMENT_DETAILS -> config.monumentDetailsNativeAdUnitId
         }
     }
 
@@ -351,15 +423,17 @@ class NativeAdPoolManager(
             AdPlacement.SERVER_LIST,
             AdPlacement.ITEM_LIST,
             AdPlacement.MONUMENT_LIST -> PlacementPolicy(
-                targetPoolSize = 2,
-                warmThreshold = 1,
+                targetPoolSize = 5,
+                maxAdsPerLoad = MAX_ADS_PER_LOAD_REQUEST,
                 allowVideo = false,
                 startMuted = true,
             )
 
-            AdPlacement.SERVER_DETAILS -> PlacementPolicy(
+            AdPlacement.SERVER_DETAILS,
+            AdPlacement.ITEM_DETAILS,
+            AdPlacement.MONUMENT_DETAILS -> PlacementPolicy(
                 targetPoolSize = 1,
-                warmThreshold = 0,
+                maxAdsPerLoad = 1,
                 allowVideo = true,
                 startMuted = true,
             )
@@ -368,7 +442,7 @@ class NativeAdPoolManager(
 
     private data class PlacementPolicy(
         val targetPoolSize: Int,
-        val warmThreshold: Int,
+        val maxAdsPerLoad: Int,
         val allowVideo: Boolean,
         val startMuted: Boolean,
     )
@@ -382,8 +456,14 @@ class NativeAdPoolManager(
 
     private class PlacementPool {
         val queue = ArrayDeque<PooledNativeAd>()
-        var active: PooledNativeAd? = null
+        val activeSlots = mutableMapOf<String, PooledNativeAd>()
         var isLoading: Boolean = false
         var hasFailed: Boolean = false
+    }
+
+    private companion object {
+        const val MAX_ADS_PER_LOAD_REQUEST = 5
+        const val POLL_INTERVAL_MS = 150L
+        const val LOAD_ADS_TIMEOUT_MS = 12_000L
     }
 }

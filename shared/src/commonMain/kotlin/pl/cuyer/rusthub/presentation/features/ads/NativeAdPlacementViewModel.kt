@@ -1,5 +1,11 @@
 package pl.cuyer.rusthub.presentation.features.ads
 
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,9 +20,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.DEFAULT_INLINE_AD_INTERVAL
+import pl.cuyer.rusthub.domain.model.ads.DEFAULT_INLINE_AD_MAX_COUNT
+import pl.cuyer.rusthub.domain.model.ads.NativeAdActiveSlot
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
-import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
+import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndices
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
@@ -28,6 +37,7 @@ import pl.cuyer.rusthub.util.RemoteConfigKeys
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val INLINE_AD_STABILIZATION_DELAY_MS = 300L
+private const val INLINE_SLOT_KEY_PREFIX = "inline_"
 
 class NativeAdPlacementViewModel(
     private val placement: AdPlacement,
@@ -44,10 +54,20 @@ class NativeAdPlacementViewModel(
         .toInt()
         .coerceAtLeast(1)
 
+    private val adInterval = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INTERVAL)
+        .toInt()
+        .let { if (it <= 0) DEFAULT_INLINE_AD_INTERVAL else it }
+
+    private val adMaxCount = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_MAX_COUNT)
+        .toInt()
+        .let { if (it <= 0) DEFAULT_INLINE_AD_MAX_COUNT else it }
+
     private val placementEnabledKey = when (placement) {
         AdPlacement.SERVER_LIST -> RemoteConfigKeys.ADS_SERVER_LIST_ENABLED
         AdPlacement.ITEM_LIST -> RemoteConfigKeys.ADS_ITEM_LIST_ENABLED
         AdPlacement.MONUMENT_LIST -> RemoteConfigKeys.ADS_MONUMENT_LIST_ENABLED
+        AdPlacement.ITEM_DETAILS -> RemoteConfigKeys.ADS_ITEM_DETAILS_ENABLED
+        AdPlacement.MONUMENT_DETAILS -> RemoteConfigKeys.ADS_MONUMENT_DETAILS_ENABLED
         AdPlacement.SERVER_DETAILS -> null
     }
 
@@ -104,23 +124,32 @@ class NativeAdPlacementViewModel(
     ) { canShow, ads, snapshot, shouldRender ->
         val gate = inlineFeedGate(canShow, ads, snapshot)
         val shouldRenderInlineAd = shouldRender && gate.canRequest
+        val placementSlotState = ads[placement]
+        val slotsByOrdinal = mapInlineSlots(placementSlotState, gate.insertIndices)
         NativeAdState(
             showAds = canShow,
             adInsertAfter = adInsertAfter,
-            adSlotState = ads[placement],
+            adInterval = adInterval,
+            adMaxCount = adMaxCount,
+            adSlotState = placementSlotState,
             ads = ads,
             inlineFeedAd = InlineFeedAdUiState(
-                insertIndex = gate.insertIndex,
+                insertIndices = if (shouldRenderInlineAd) gate.insertIndices else persistentListOf(),
+                slots = if (shouldRenderInlineAd) slotsByOrdinal else persistentMapOf(),
                 shouldRender = shouldRenderInlineAd,
                 totalDisplayCount = snapshot.organicItemCount +
-                    if (shouldRenderInlineAd) 1 else 0,
+                    if (shouldRenderInlineAd) gate.insertIndices.size else 0,
             ),
         )
     }
         .stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = NativeAdState(adInsertAfter = adInsertAfter),
+            initialValue = NativeAdState(
+                adInsertAfter = adInsertAfter,
+                adInterval = adInterval,
+                adMaxCount = adMaxCount,
+            ),
         )
 
     init {
@@ -141,7 +170,11 @@ class NativeAdPlacementViewModel(
             is AdAction.Acquire -> {
                 if (action.placement == placement) {
                     coroutineScope.launch {
-                        acquireNativeAdUseCase(placement, action.forceRefresh)
+                        acquireNativeAdUseCase(
+                            placement = placement,
+                            slotKey = action.slotKey,
+                            forceRefresh = action.forceRefresh,
+                        )
                     }
                 }
             }
@@ -151,6 +184,7 @@ class NativeAdPlacementViewModel(
                     coroutineScope.launch {
                         releaseNativeAdUseCase(
                             placement = placement,
+                            slotKey = action.slotKey,
                             adInstanceId = action.adInstanceId,
                             destroy = action.destroy,
                         )
@@ -197,19 +231,66 @@ class NativeAdPlacementViewModel(
     }
 
     private fun observeInlineFeedAcquire() {
-        combine(warmUpNativeAdsUseCase.ads, inlineFeedRenderGate) { ads, shouldRender ->
-            val adSlotState = ads[placement]
-            shouldRender &&
-                adSlotState?.activeAd == null &&
-                adSlotState?.isLoading != true
+        combine(
+            warmUpNativeAdsUseCase.ads,
+            inlineFeedRenderGate,
+            inlineFeedSnapshot,
+        ) { ads, shouldRender, snapshot ->
+            Triple(ads, shouldRender, snapshot)
         }
             .distinctUntilChanged()
-            .onEach { shouldAcquire ->
-                if (shouldAcquire) {
-                    acquireNativeAdUseCase(placement)
-                }
+            .onEach { (ads, shouldRender, snapshot) ->
+                if (!shouldRender) return@onEach
+                val gate = inlineFeedGate(showAds.value, ads, snapshot)
+                val placementSlotState = ads[placement]
+                acquireMissingInlineSlots(gate.insertIndices, placementSlotState)
             }
             .launchIn(coroutineScope)
+    }
+
+    private suspend fun acquireMissingInlineSlots(
+        insertIndices: ImmutableList<Int>,
+        slotState: NativeAdSlotState?,
+    ) {
+        if (insertIndices.isEmpty()) return
+        val ordinalCount = insertIndices.size
+        val existingSlots = slotState?.slots.orEmpty()
+        val isLoading = slotState?.isLoading == true
+        for (ordinal in 0 until ordinalCount) {
+            val key = inlineSlotKey(ordinal)
+            if (existingSlots.containsKey(key)) continue
+            if (isLoading) break
+            acquireNativeAdUseCase(placement, slotKey = key)
+        }
+        // Release ordinals that are no longer used (e.g. list shrunk).
+        val staleKeys = existingSlots.keys.filter { key ->
+            key.startsWith(INLINE_SLOT_KEY_PREFIX) &&
+                ordinalFromSlotKey(key)?.let { it >= ordinalCount } == true
+        }
+        staleKeys.forEach { key ->
+            val activeId = existingSlots[key]?.adId
+            releaseNativeAdUseCase(
+                placement = placement,
+                slotKey = key,
+                adInstanceId = activeId,
+                destroy = true,
+            )
+        }
+    }
+
+    private fun mapInlineSlots(
+        slotState: NativeAdSlotState?,
+        insertIndices: ImmutableList<Int>,
+    ): ImmutableMap<Int, NativeAdActiveSlot> {
+        if (slotState == null || insertIndices.isEmpty()) return persistentMapOf()
+        val slots = slotState.slots
+        val builder = HashMap<Int, NativeAdActiveSlot>(insertIndices.size)
+        for (ordinal in insertIndices.indices) {
+            slots[inlineSlotKey(ordinal)]?.let { active ->
+                builder[ordinal] = active
+            }
+        }
+        return builder.toImmutableMap()
     }
 
     private fun inlineFeedGate(
@@ -217,16 +298,28 @@ class NativeAdPlacementViewModel(
         ads: Map<AdPlacement, NativeAdSlotState>,
         snapshot: InlineFeedSnapshot,
     ): InlineFeedGate {
-        val adSlotState = ads[placement]
-        val insertIndex = inlineAdInsertIndex(snapshot.organicItemCount, adInsertAfter)
-        val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
+        val insertIndices = inlineAdInsertIndices(
+            organicItemCount = snapshot.organicItemCount,
+            firstAfter = adInsertAfter,
+            intervalN = adInterval,
+            maxAds = adMaxCount,
+        ).toImmutableList()
+        val slotState = ads[placement]
+        val hasNoRenderableAd = slotState?.hasFailed == true && slotState.slots.isEmpty()
         return InlineFeedGate(
-            insertIndex = insertIndex,
+            insertIndices = insertIndices,
             canRequest = canShow &&
-                insertIndex != null &&
+                insertIndices.isNotEmpty() &&
                 snapshot.refreshNotLoading &&
                 !hasNoRenderableAd,
         )
+    }
+
+    private fun inlineSlotKey(ordinal: Int): String = "$INLINE_SLOT_KEY_PREFIX$ordinal"
+
+    private fun ordinalFromSlotKey(key: String): Int? {
+        if (!key.startsWith(INLINE_SLOT_KEY_PREFIX)) return null
+        return key.removePrefix(INLINE_SLOT_KEY_PREFIX).toIntOrNull()
     }
 
     private data class InlineFeedSnapshot(
@@ -235,7 +328,7 @@ class NativeAdPlacementViewModel(
     )
 
     private data class InlineFeedGate(
-        val insertIndex: Int?,
+        val insertIndices: ImmutableList<Int>,
         val canRequest: Boolean,
     )
 }

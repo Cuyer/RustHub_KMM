@@ -22,6 +22,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.android.gms.ads.nativead.AdChoicesView
+import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAdView
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.R
@@ -32,6 +33,7 @@ private data class NativeAdDetailViews(
     val nativeAdView: NativeAdView,
     val attributionView: TextView,
     val adChoicesView: AdChoicesView,
+    val mediaView: MediaView,
     val iconView: ImageView?,
     val headlineView: TextView,
     val advertiserView: TextView,
@@ -115,6 +117,7 @@ private fun View.bindDetailViews(): NativeAdDetailViews {
         nativeAdView = nativeAdView,
         attributionView = findViewById(R.id.ad_attribution),
         adChoicesView = findViewById(R.id.ad_choices),
+        mediaView = findViewById(R.id.ad_media),
         iconView = findViewById(R.id.ad_icon),
         headlineView = findViewById(R.id.ad_headline),
         advertiserView = findViewById(R.id.ad_advertiser),
@@ -160,6 +163,10 @@ private fun NativeAdDetailViews.bind(
     bindText(priceView, nativeAd.price)
     bindText(callToActionView, nativeAd.callToAction)
 
+    val mediaContent = nativeAd.mediaContent
+    mediaView.isVisible = mediaContent != null
+    mediaView.mediaContent = mediaContent
+
     nativeAdView.iconView = iconView.takeIf { it?.isVisible == true }
     nativeAdView.headlineView = headlineView.takeIf { it.isVisible }
     nativeAdView.advertiserView = advertiserView.takeIf { it.isVisible }
@@ -169,6 +176,7 @@ private fun NativeAdDetailViews.bind(
     nativeAdView.priceView = priceView.takeIf { it.isVisible }
     nativeAdView.callToActionView = callToActionView.takeIf { it.isVisible }
     nativeAdView.adChoicesView = adChoicesView
+    nativeAdView.mediaView = mediaView.takeIf { it.isVisible }
 
     nativeAdView.setNativeAd(nativeAd.nativeAd)
 }

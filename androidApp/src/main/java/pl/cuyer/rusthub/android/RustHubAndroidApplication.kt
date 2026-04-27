@@ -20,6 +20,8 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
         itemListNativeAdUnitId = BuildConfig.ITEM_LIST_ADMOB_NATIVE_AD_ID,
         monumentListNativeAdUnitId = BuildConfig.MONUMENT_LIST_ADMOB_NATIVE_AD_ID,
         serverDetailsNativeAdUnitId = BuildConfig.SERVER_DETAILS_ADMOB_NATIVE_AD_ID,
+        itemDetailsNativeAdUnitId = BuildConfig.ITEM_DETAILS_ADMOB_NATIVE_AD_ID,
+        monumentDetailsNativeAdUnitId = BuildConfig.MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID,
     )
 
     override fun getWorkManagerConfiguration(): Configuration = super.resolvedWorkManagerConfiguration

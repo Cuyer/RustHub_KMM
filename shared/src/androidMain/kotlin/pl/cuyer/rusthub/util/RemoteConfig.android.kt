@@ -17,7 +17,11 @@ actual class RemoteConfig actual constructor() {
                 RemoteConfigKeys.ADS_SERVER_LIST_ENABLED to true,
                 RemoteConfigKeys.ADS_ITEM_LIST_ENABLED to true,
                 RemoteConfigKeys.ADS_MONUMENT_LIST_ENABLED to true,
-                RemoteConfigKeys.ADS_INLINE_INSERT_AFTER to 5L,
+                RemoteConfigKeys.ADS_ITEM_DETAILS_ENABLED to true,
+                RemoteConfigKeys.ADS_MONUMENT_DETAILS_ENABLED to true,
+                RemoteConfigKeys.ADS_INLINE_INSERT_AFTER to 8L,
+                RemoteConfigKeys.ADS_INLINE_INTERVAL to 12L,
+                RemoteConfigKeys.ADS_INLINE_MAX_COUNT to 3L,
             )
         )
         fetchAndActivate()

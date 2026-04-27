@@ -94,7 +94,16 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 3. Treść reklamy (Body) -->
+            <!-- 3. Media (obraz lub wideo reklamy) -->
+            <com.google.android.gms.ads.nativead.MediaView
+                android:id="@+id/ad_media"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:adjustViewBounds="true"
+                android:maxHeight="220dp" />
+
+            <!-- 4. Treść reklamy (Body) -->
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/ad_body"
                 android:layout_width="match_parent"
@@ -102,7 +111,7 @@
                 android:layout_marginTop="12dp"
                 android:textAppearance="?attr/textAppearanceBodyLarge" />
 
-            <!-- 4. Sekcja dolna ze sklepem, ceną i przyciskiem CTA -->
+            <!-- 5. Sekcja dolna ze sklepem, ceną i przyciskiem CTA -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

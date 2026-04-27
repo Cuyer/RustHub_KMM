@@ -44,6 +44,8 @@ android {
         buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+        buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+        buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
     }
 
@@ -128,6 +130,16 @@ android {
                 "SERVER_DETAILS_ADMOB_NATIVE_AD_ID",
                 "\"ca-app-pub-4286204280518303/3287007495\"",
             )
+            buildConfigField(
+                "String",
+                "ITEM_DETAILS_ADMOB_NATIVE_AD_ID",
+                "\"ca-app-pub-4286204280518303/7712265838\"",
+            )
+            buildConfigField(
+                "String",
+                "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID",
+                "\"ca-app-pub-4286204280518303/4846204006\"",
+            )
             buildConfigField("Boolean", "USE_ENCRYPTED_DB", "true")
             signingConfig = signingConfigs.getByName("production")
         }
@@ -176,6 +188,8 @@ android {
             buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+            buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+            buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
         }
     }
@@ -228,6 +242,8 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.ads.mobile.sdk)
     implementation(libs.yandex.admob.adapter)
+    implementation(libs.inmobi.admob.adapter)
+    implementation(libs.meta.admob.adapter)
     implementation(libs.play.services.oss.licenses)
     implementation(libs.sqlcipher.android)
     debugImplementation(libs.compose.ui.tooling)

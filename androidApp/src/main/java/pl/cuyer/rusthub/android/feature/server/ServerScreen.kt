@@ -90,7 +90,6 @@ import pl.cuyer.rusthub.android.theme.spacing
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
@@ -134,7 +133,6 @@ fun ServerScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val adSlotState = adState.value.adSlotState
     val inlineAdState = adState.value.inlineFeedAd
     val itemCount = pagedList.itemCount
     val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
@@ -207,7 +205,6 @@ fun ServerScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             inlineAdState = inlineAdState,
-            adSlotState = adSlotState,
             isConnected = uiState.isConnected,
             isRefreshing = uiState.isRefreshing,
             showSheet = showSheet,
@@ -300,7 +297,6 @@ private fun ServerScreenContent(
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
     inlineAdState: InlineFeedAdUiState,
-    adSlotState: NativeAdSlotState?,
     isConnected: Boolean,
     isRefreshing: Boolean,
     showSheet: Boolean,
@@ -343,7 +339,6 @@ private fun ServerScreenContent(
                     pagedList = pagedList,
                     lazyListState = lazyListState,
                     inlineAdState = inlineAdState,
-                    adSlotState = adSlotState,
                     onAdAction = onAdAction,
                     onServerLongClick = onServerLongClick,
                     onServerClick = onServerClick
@@ -477,22 +472,33 @@ private fun ServerPagedListContent(
     pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
     inlineAdState: InlineFeedAdUiState,
-    adSlotState: NativeAdSlotState?,
     onAdAction: (AdAction) -> Unit,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
     val itemCount = pagedList.itemCount
-    val inlineAdIndex = inlineAdState.insertIndex ?: -1
-    val shouldShowInlineAd = inlineAdState.shouldRender && inlineAdState.insertIndex != null
-    val totalCount = itemCount + if (shouldShowInlineAd) 1 else 0
+    val showInlineAds = inlineAdState.shouldRender && inlineAdState.insertIndices.isNotEmpty()
+    val insertIndices = if (showInlineAds) inlineAdState.insertIndices else null
+    val adsBeforeCount = insertIndices?.size ?: 0
+    val totalCount = itemCount + adsBeforeCount
 
     fun organicItemIndex(displayIndex: Int): Int {
-        return if (shouldShowInlineAd && displayIndex > inlineAdIndex) {
-            displayIndex - 1
-        } else {
-            displayIndex
+        if (insertIndices == null) return displayIndex
+        var shift = 0
+        for (idx in insertIndices) {
+            if (idx < displayIndex) shift++ else break
         }
+        return displayIndex - shift
+    }
+
+    fun isAdRow(displayIndex: Int): Boolean {
+        if (insertIndices == null) return false
+        return insertIndices.contains(displayIndex)
+    }
+
+    fun adOrdinal(displayIndex: Int): Int {
+        if (insertIndices == null) return -1
+        return insertIndices.indexOf(displayIndex)
     }
 
     fun peekOrganicItem(displayIndex: Int): ServerListItemUi? {
@@ -517,8 +523,8 @@ private fun ServerPagedListContent(
         items(
             count = totalCount,
             key = { displayIndex ->
-                if (shouldShowInlineAd && displayIndex == inlineAdIndex) {
-                    "server-inline-ad"
+                if (isAdRow(displayIndex)) {
+                    "server-inline-ad-${adOrdinal(displayIndex)}"
                 } else {
                     val itemIndex = organicItemIndex(displayIndex)
                     peekOrganicItem(displayIndex)?.id?.let { id ->
@@ -527,7 +533,7 @@ private fun ServerPagedListContent(
                 }
             },
             contentType = { displayIndex ->
-                if (shouldShowInlineAd && displayIndex == inlineAdIndex) {
+                if (isAdRow(displayIndex)) {
                     "ad"
                 } else if (peekOrganicItem(displayIndex) == null) {
                     "placeholder"
@@ -536,13 +542,17 @@ private fun ServerPagedListContent(
                 }
             }
         ) { displayIndex ->
-            if (shouldShowInlineAd && displayIndex == inlineAdIndex) {
+            if (isAdRow(displayIndex)) {
+                val ordinal = adOrdinal(displayIndex)
+                val activeSlot = inlineAdState.slots[ordinal]
                 ServerInlineAdItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    adSlotState = adSlotState,
-                    onAdAction = onAdAction
+                    ordinal = ordinal,
+                    activeAd = activeSlot?.ad,
+                    activeAdId = activeSlot?.adId,
+                    onAdAction = onAdAction,
                 )
                 return@items
             }
@@ -599,21 +609,24 @@ private fun ServerPagedListContent(
 
 @Composable
 private fun ServerInlineAdItem(
-    adSlotState: NativeAdSlotState?,
+    ordinal: Int,
+    activeAd: pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper?,
+    activeAdId: String?,
     onAdAction: (AdAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     NativeAdCard(
         modifier = modifier,
-        ad = adSlotState?.activeAd,
-        isLoading = adSlotState?.isLoading == true || adSlotState == null,
+        ad = activeAd,
+        isLoading = activeAd == null,
     )
-    DisposableEffect(adSlotState?.activeAdId) {
+    DisposableEffect(ordinal, activeAdId) {
         onDispose {
-            adSlotState?.activeAdId?.let { adId ->
+            activeAdId?.let { adId ->
                 onAdAction(
                     AdAction.Release(
                         placement = AdPlacement.SERVER_LIST,
+                        slotKey = "inline_$ordinal",
                         adInstanceId = adId,
                         destroy = false,
                     )

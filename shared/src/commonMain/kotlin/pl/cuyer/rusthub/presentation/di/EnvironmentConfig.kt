@@ -12,4 +12,6 @@ data class EnvironmentConfig(
     val itemListNativeAdUnitId: String,
     val monumentListNativeAdUnitId: String,
     val serverDetailsNativeAdUnitId: String,
+    val itemDetailsNativeAdUnitId: String,
+    val monumentDetailsNativeAdUnitId: String,
 )

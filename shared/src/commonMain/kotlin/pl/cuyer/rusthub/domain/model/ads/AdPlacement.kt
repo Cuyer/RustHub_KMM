@@ -10,4 +10,6 @@ enum class AdPlacement(
     ITEM_LIST("item_list"),
     MONUMENT_LIST("monument_list"),
     SERVER_DETAILS("server_details"),
+    ITEM_DETAILS("item_details"),
+    MONUMENT_DETAILS("monument_details"),
 }
