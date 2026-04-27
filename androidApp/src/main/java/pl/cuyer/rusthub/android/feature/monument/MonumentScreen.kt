@@ -46,7 +46,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,7 +69,6 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
-import pl.cuyer.rusthub.android.ads.rememberInlineAdStableGate
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
 import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -81,10 +79,10 @@ import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
+import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.domain.model.displayName
-import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
+import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentAction
 import pl.cuyer.rusthub.presentation.features.monument.MonumentState
@@ -123,38 +121,18 @@ fun MonumentScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val adSlotState = adState.value.adSlotState
-    val hasInlineAdSlot by remember(adState.value.adInsertAfter, pagedList.itemCount) {
-        derivedStateOf {
-            inlineAdInsertIndex(pagedList.itemCount, adState.value.adInsertAfter) != null
-        }
-    }
-    val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
-    val shouldRenderInlineAd = rememberInlineAdStableGate(
-        showAds = adState.value.showAds,
-        hasEnoughOrganicItems = hasInlineAdSlot,
-        refreshState = pagedList.loadState.refresh,
-        hasFailed = hasNoRenderableAd
-    )
-    val shouldWarmUpAd by remember(
-        adState.value.showAds,
-        hasInlineAdSlot,
-        pagedList.loadState.refresh,
-        hasNoRenderableAd,
-    ) {
-        derivedStateOf {
-            adState.value.showAds &&
-                hasInlineAdSlot &&
-                pagedList.loadState.refresh is LoadState.NotLoading &&
-                !hasNoRenderableAd
-        }
-    }
-    val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
-        derivedStateOf {
-            shouldRenderInlineAd &&
-                adSlotState?.activeAd == null &&
-                adSlotState?.isLoading != true
-        }
+    val inlineAdState = adState.value.inlineFeedAd
+    val itemCount = pagedList.itemCount
+    val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
+
+    LaunchedEffect(itemCount, refreshNotLoading) {
+        onAdAction(
+            AdAction.OnInlineFeedSnapshot(
+                placement = AdPlacement.MONUMENT_LIST,
+                organicItemCount = itemCount,
+                refreshNotLoading = refreshNotLoading,
+            )
+        )
     }
 
     ObserveAsEvents(uiEvent) { event ->
@@ -168,18 +146,6 @@ fun MonumentScreen(
                 }
             }
             UiEvent.NavigateUp -> Unit
-        }
-    }
-
-    LaunchedEffect(shouldWarmUpAd) {
-        if (shouldWarmUpAd) {
-            onAdAction(AdAction.WarmUp(AdPlacement.MONUMENT_LIST))
-        }
-    }
-
-    LaunchedEffect(shouldAcquireAd) {
-        if (shouldAcquireAd) {
-            onAdAction(AdAction.Acquire(AdPlacement.MONUMENT_LIST))
         }
     }
 
@@ -222,9 +188,7 @@ fun MonumentScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             syncState = uiState.syncState,
-            showInlineAd = shouldRenderInlineAd,
-            adInsertAfter = adState.value.adInsertAfter,
-            adSlotState = adSlotState,
+            inlineAdState = inlineAdState,
             onRefresh = {
                 onAction(MonumentAction.OnRefresh)
                 pagedList.refresh()
@@ -308,9 +272,7 @@ private fun MonumentScreenContent(
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
     syncState: MonumentSyncState,
-    showInlineAd: Boolean,
-    adInsertAfter: Int,
-    adSlotState: NativeAdSlotState?,
+    inlineAdState: InlineFeedAdUiState,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
     onMonumentClick: (String) -> Unit,
@@ -346,9 +308,7 @@ private fun MonumentScreenContent(
                     MonumentPagedListContent(
                         pagedList = pagedList,
                         lazyListState = lazyListState,
-                        showInlineAd = showInlineAd,
-                        adInsertAfter = adInsertAfter,
-                        adSlotState = adSlotState,
+                        inlineAdState = inlineAdState,
                         onAdAction = onAdAction,
                         onMonumentClick = onMonumentClick
                     )
@@ -443,23 +403,32 @@ private fun MonumentEmptyContent() {
 private fun MonumentPagedListContent(
     pagedList: LazyPagingItems<Monument>,
     lazyListState: LazyListState,
-    showInlineAd: Boolean,
-    adInsertAfter: Int,
-    adSlotState: NativeAdSlotState?,
+    inlineAdState: InlineFeedAdUiState,
     onAdAction: (AdAction) -> Unit,
     onMonumentClick: (String) -> Unit
 ) {
-    val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
-    val inlineAdIndex = adInsertIndex ?: -1
-    val shouldShowInlineAd = showInlineAd && adInsertIndex != null
-    val totalCount = pagedList.itemCount + if (shouldShowInlineAd) 1 else 0
+    val showInlineAds = inlineAdState.shouldRender && inlineAdState.insertIndices.isNotEmpty()
+    val insertIndices = if (showInlineAds) inlineAdState.insertIndices else null
+    val adsBeforeCount = insertIndices?.size ?: 0
+    val totalCount = pagedList.itemCount + adsBeforeCount
 
     fun organicItemIndex(displayIndex: Int): Int {
-        return if (shouldShowInlineAd && displayIndex > inlineAdIndex) {
-            displayIndex - 1
-        } else {
-            displayIndex
+        if (insertIndices == null) return displayIndex
+        var shift = 0
+        for (idx in insertIndices) {
+            if (idx < displayIndex) shift++ else break
         }
+        return displayIndex - shift
+    }
+
+    fun isAdRow(displayIndex: Int): Boolean {
+        if (insertIndices == null) return false
+        return insertIndices.contains(displayIndex)
+    }
+
+    fun adOrdinal(displayIndex: Int): Int {
+        if (insertIndices == null) return -1
+        return insertIndices.indexOf(displayIndex)
     }
 
     fun peekOrganicItem(displayIndex: Int): Monument? {
@@ -484,8 +453,8 @@ private fun MonumentPagedListContent(
         items(
             count = totalCount,
             key = { displayIndex ->
-                if (shouldShowInlineAd && displayIndex == inlineAdIndex) {
-                    "monument-inline-ad"
+                if (isAdRow(displayIndex)) {
+                    "monument-inline-ad-${adOrdinal(displayIndex)}"
                 } else {
                     val itemIndex = organicItemIndex(displayIndex)
                     peekOrganicItem(displayIndex)?.let { monument ->
@@ -494,7 +463,7 @@ private fun MonumentPagedListContent(
                 }
             },
             contentType = { displayIndex ->
-                if (shouldShowInlineAd && displayIndex == inlineAdIndex) {
+                if (isAdRow(displayIndex)) {
                     "ad"
                 } else if (peekOrganicItem(displayIndex) == null) {
                     "placeholder"
@@ -503,27 +472,18 @@ private fun MonumentPagedListContent(
                 }
             }
         ) { displayIndex ->
-            if (shouldShowInlineAd && displayIndex == inlineAdIndex) {
-                NativeAdCard(
+            if (isAdRow(displayIndex)) {
+                val ordinal = adOrdinal(displayIndex)
+                val activeSlot = inlineAdState.slots[ordinal]
+                MonumentInlineAdItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ad = adSlotState?.activeAd,
-                    isLoading = adSlotState?.isLoading == true || adSlotState == null,
+                    ordinal = ordinal,
+                    activeAd = activeSlot?.ad,
+                    activeAdId = activeSlot?.adId,
+                    onAdAction = onAdAction,
                 )
-                DisposableEffect(adSlotState?.activeAdId) {
-                    onDispose {
-                        adSlotState?.activeAdId?.let { adId ->
-                            onAdAction(
-                                AdAction.Release(
-                                    placement = AdPlacement.MONUMENT_LIST,
-                                    adInstanceId = adId,
-                                    destroy = false,
-                                )
-                            )
-                        }
-                    }
-                }
                 return@items
             }
             val itemIndex = organicItemIndex(displayIndex)
@@ -553,6 +513,35 @@ private fun MonumentPagedListContent(
                         Modifier
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonumentInlineAdItem(
+    ordinal: Int,
+    activeAd: NativeAdWrapper?,
+    activeAdId: String?,
+    onAdAction: (AdAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NativeAdCard(
+        modifier = modifier,
+        ad = activeAd,
+        isLoading = activeAd == null,
+    )
+    DisposableEffect(ordinal, activeAdId) {
+        onDispose {
+            activeAdId?.let { adId ->
+                onAdAction(
+                    AdAction.Release(
+                        placement = AdPlacement.MONUMENT_LIST,
+                        slotKey = "inline_$ordinal",
+                        adInstanceId = adId,
+                        destroy = false,
+                    )
+                )
             }
         }
     }

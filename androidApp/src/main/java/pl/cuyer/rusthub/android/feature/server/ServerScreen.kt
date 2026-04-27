@@ -90,6 +90,7 @@ import pl.cuyer.rusthub.android.theme.spacing
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
@@ -610,7 +611,7 @@ private fun ServerPagedListContent(
 @Composable
 private fun ServerInlineAdItem(
     ordinal: Int,
-    activeAd: pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper?,
+    activeAd: NativeAdWrapper?,
     activeAdId: String?,
     onAdAction: (AdAction) -> Unit,
     modifier: Modifier = Modifier,

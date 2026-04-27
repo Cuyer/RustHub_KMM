@@ -43,6 +43,8 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,6 +60,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.ads.NativeAdCard
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.LootContentListItem
 import pl.cuyer.rusthub.android.designsystem.LootingListItem
@@ -77,6 +80,10 @@ import pl.cuyer.rusthub.domain.model.ResearchTableCost
 import pl.cuyer.rusthub.domain.model.TechTreeCost
 import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
 import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
+import pl.cuyer.rusthub.presentation.features.ads.AdAction
+import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
 import pl.cuyer.rusthub.presentation.model.DetailUi
@@ -91,11 +98,33 @@ fun ItemDetailsScreen(
     state: State<ItemDetailsState>,
     onNavigateUp: () -> Unit,
     onRefresh: () -> Unit,
+    adState: State<NativeAdState>,
+    onAdAction: (AdAction) -> Unit,
 ) {
     val availablePages = state.value.pages
     val pagerState = rememberPagerState { availablePages.size }
     val scope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
+    val adSlotState = adState.value.adSlotState
+
+    LaunchedEffect(Unit) {
+        onAdAction(AdAction.WarmUp(AdPlacement.ITEM_DETAILS))
+        onAdAction(AdAction.Acquire(AdPlacement.ITEM_DETAILS))
+    }
+
+    DisposableEffect(adSlotState?.activeAdId) {
+        onDispose {
+            adSlotState?.activeAdId?.let { adId ->
+                onAdAction(
+                    AdAction.Release(
+                        placement = AdPlacement.ITEM_DETAILS,
+                        adInstanceId = adId,
+                        destroy = true,
+                    )
+                )
+            }
+        }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -204,7 +233,10 @@ fun ItemDetailsScreen(
                                 onRefresh = onRefresh,
                                 state = pullToRefreshState
                             ) {
-                                DetailsContent(availablePages[page])
+                                DetailsContent(
+                                    data = availablePages[page],
+                                    adSlotState = adSlotState.takeIf { page == 0 },
+                                )
                             }
                         }
                     }
@@ -248,7 +280,10 @@ fun ItemDetailsScreen(
 }
 
 @Composable
-private fun DetailsContent(data: ItemDetailsPageUi) {
+private fun DetailsContent(
+    data: ItemDetailsPageUi,
+    adSlotState: NativeAdSlotState? = null,
+) {
     when (data) {
         is ItemDetailsPageUi.Looting -> {
             val looting = data.looting
@@ -263,7 +298,7 @@ private fun DetailsContent(data: ItemDetailsPageUi) {
                         item.from?.let { "$index-$it" } ?: "$index-${item.hashCode()}"
                     },
                     contentType = { _, _ -> "looting" }
-                ) { _, item ->
+                ) { index, item ->
                     LootingListItem(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -271,6 +306,14 @@ private fun DetailsContent(data: ItemDetailsPageUi) {
                             .padding(horizontal = spacing.xmedium),
                         looting = item
                     )
+                    if (index == 0) {
+                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                    }
+                }
+                if (looting.isEmpty()) {
+                    item(key = "item-details-ad", contentType = "native_ad") {
+                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                    }
                 }
             }
         }
@@ -288,7 +331,7 @@ private fun DetailsContent(data: ItemDetailsPageUi) {
                         item.place?.let { "$index-$it" } ?: "$index-${item.hashCode()}"
                     },
                     contentType = { _, _ -> "where_to_find" }
-                ) { _, item ->
+                ) { index, item ->
                     WhereToFindListItem(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -296,6 +339,14 @@ private fun DetailsContent(data: ItemDetailsPageUi) {
                             .padding(horizontal = spacing.xmedium),
                         item = item
                     )
+                    if (index == 0) {
+                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                    }
+                }
+                if (places.isEmpty()) {
+                    item(key = "item-details-ad", contentType = "native_ad") {
+                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                    }
                 }
             }
         }
@@ -313,7 +364,7 @@ private fun DetailsContent(data: ItemDetailsPageUi) {
                         item.spawn?.let { "$index-$it" } ?: "$index-${item.hashCode()}"
                     },
                     contentType = { _, _ -> "contents" }
-                ) { _, item ->
+                ) { index, item ->
                     LootContentListItem(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -321,11 +372,19 @@ private fun DetailsContent(data: ItemDetailsPageUi) {
                             .padding(horizontal = spacing.xmedium),
                         content = item
                     )
+                    if (index == 0) {
+                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                    }
+                }
+                if (contents.isEmpty()) {
+                    item(key = "item-details-ad", contentType = "native_ad") {
+                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                    }
                 }
             }
         }
 
-        is ItemDetailsPageUi.Crafting -> CraftingContent(data.crafting)
+        is ItemDetailsPageUi.Crafting -> CraftingContent(data.crafting, adSlotState)
 
         is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe, data.details)
 
@@ -342,7 +401,27 @@ private fun DetailsContent(data: ItemDetailsPageUi) {
 }
 
 @Composable
-private fun CraftingContent(crafting: CraftingModel) {
+private fun ItemDetailsInlineAd(adSlotState: NativeAdSlotState?) {
+    val active = adSlotState?.activeAd ?: return
+    NativeAdCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = spacing.xmedium,
+                end = spacing.xmedium,
+                top = spacing.medium,
+                bottom = spacing.xsmall,
+            ),
+        ad = active,
+        isLoading = false,
+    )
+}
+
+@Composable
+private fun CraftingContent(
+    crafting: CraftingModel,
+    adSlotState: NativeAdSlotState? = null,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
@@ -357,6 +436,11 @@ private fun CraftingContent(crafting: CraftingModel) {
                         .padding(horizontal = spacing.xmedium),
                     recipe = recipe
                 )
+            }
+            if (adSlotState?.activeAd != null) {
+                item(key = "item-details-ad", contentType = "native_ad") {
+                    ItemDetailsInlineAd(adSlotState = adSlotState)
+                }
             }
         }
 

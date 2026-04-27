@@ -214,10 +214,16 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
             parametersOf(key.id, key.name)
         }
         val state = viewModel.state.collectAsStateWithLifecycle()
+        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+            key = AdPlacement.ITEM_DETAILS.name
+        ) { parametersOf(AdPlacement.ITEM_DETAILS) }
+        val adState = adViewModel.state.collectAsStateWithLifecycle()
         ItemDetailsScreen(
             state = state,
             onNavigateUp = { navigator.goBack() },
-            onRefresh = viewModel::refresh
+            onRefresh = viewModel::refresh,
+            adState = adState,
+            onAdAction = adViewModel::onAction,
         )
     }
 }
@@ -247,9 +253,15 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
         val viewModel: MonumentDetailsViewModel =
             koinViewModel(key = key.slug) { parametersOf(key.slug) }
         val state = viewModel.state.collectAsStateWithLifecycle()
+        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+            key = AdPlacement.MONUMENT_DETAILS.name
+        ) { parametersOf(AdPlacement.MONUMENT_DETAILS) }
+        val adState = adViewModel.state.collectAsStateWithLifecycle()
         MonumentDetailsScreen(
             state = state,
             onNavigateUp = { navigator.goBack() },
+            adState = adState,
+            onAdAction = adViewModel::onAction,
         )
     }
 }

@@ -463,7 +463,7 @@ class NativeAdPoolManager(
 
     private companion object {
         const val MAX_ADS_PER_LOAD_REQUEST = 5
-        const val POLL_INTERVAL_MS = 150L
-        const val LOAD_ADS_TIMEOUT_MS = 12_000L
+        const val POLL_INTERVAL_MS = 100L
+        const val LOAD_ADS_TIMEOUT_MS = 8_000L
     }
 }

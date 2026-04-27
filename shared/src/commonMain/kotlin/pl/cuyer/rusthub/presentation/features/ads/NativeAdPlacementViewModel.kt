@@ -36,7 +36,6 @@ import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import kotlin.time.Duration.Companion.milliseconds
 
-private const val INLINE_AD_STABILIZATION_DELAY_MS = 300L
 private const val INLINE_SLOT_KEY_PREFIX = "inline_"
 
 class NativeAdPlacementViewModel(
@@ -105,7 +104,6 @@ class NativeAdPlacementViewModel(
             flow {
                 emit(false)
                 if (canRequest) {
-                    delay(INLINE_AD_STABILIZATION_DELAY_MS.milliseconds)
                     emit(true)
                 }
             }
@@ -153,8 +151,25 @@ class NativeAdPlacementViewModel(
         )
 
     init {
+        observeEagerWarmUp()
         observeInlineFeedWarmUp()
         observeInlineFeedAcquire()
+    }
+
+    /**
+     * Kick off a single warm-up call as soon as the user is eligible to see
+     * ads — before the list snapshot has stabilised. This shaves seconds off
+     * "time to first ad" because the mediation waterfall runs in parallel
+     * with paging/data hydration instead of after it.
+     */
+    private fun observeEagerWarmUp() {
+        showAds
+            .onEach { canShow ->
+                if (canShow) {
+                    warmUpNativeAdsUseCase(placement)
+                }
+            }
+            .launchIn(coroutineScope)
     }
 
     fun onAction(action: AdAction) {

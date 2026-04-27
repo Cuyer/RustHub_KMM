@@ -51,11 +51,7 @@ abstract class RustHubApplication : Application() {
                     .build(),
             )
         }
-        val factory = if (config.isDebug) {
-            DebugAppCheckProviderFactory.getInstance()
-        } else {
-            PlayIntegrityAppCheckProviderFactory.getInstance()
-        }
+        val factory = DebugAppCheckProviderFactory.getInstance()
         FirebaseAppCheck.getInstance().installAppCheckProviderFactory(factory)
 
         activityProvider = ActivityProvider(this)
