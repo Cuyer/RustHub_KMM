@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import io.github.aakira.napier.Napier
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.DEFAULT_INLINE_AD_INTERVAL
@@ -32,6 +33,7 @@ import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 
 private const val INLINE_SLOT_KEY_PREFIX = "inline_"
+private const val TAG = "ads_diag_vm"
 
 class NativeAdPlacementViewModel(
     private val placement: AdPlacement,
@@ -72,13 +74,25 @@ class NativeAdPlacementViewModel(
         adsSessionCoordinator.state,
         adsEntitlementCoordinator.state,
     ) { user, eligibilityState, entitlementState ->
-        canShowAds(
-            cachedUserSubscribed = user?.subscribed == true,
-            placementEnabled = placementEnabledKey?.let(remoteConfig::getBoolean) ?: true,
-            adsEnabled = remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_ADS_ENABLED),
+        val adsEnabled = remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_ADS_ENABLED)
+        val placementEnabled = placementEnabledKey?.let(remoteConfig::getBoolean) ?: true
+        val isSubscribed = user?.subscribed == true
+        val result = canShowAds(
+            cachedUserSubscribed = isSubscribed,
+            placementEnabled = placementEnabled,
+            adsEnabled = adsEnabled,
             eligibilityState = eligibilityState,
             entitlementState = entitlementState,
         )
+        Napier.d(
+            tag = TAG,
+            message = "[${placement.analyticsName}] canShowAds=$result | " +
+                "adsEnabled=$adsEnabled, placementEnabled=$placementEnabled, " +
+                "entitlementResolved=${entitlementState.isResolved}, entitlementSubscribed=${entitlementState.isSubscribed}, " +
+                "userSubscribed=$isSubscribed, canRequestAds=${eligibilityState.canRequestAds}, " +
+                "isSdkReady=${eligibilityState.isSdkReady}, isInitialized=${eligibilityState.isInitialized}",
+        )
+        result
     }
         .stateIn(
             scope = coroutineScope,
@@ -151,6 +165,7 @@ class NativeAdPlacementViewModel(
     private fun observeEagerWarmUp() {
         showAds
             .onEach { canShow ->
+                Napier.d(tag = TAG, message = "[${placement.analyticsName}] observeEagerWarmUp: canShow=$canShow")
                 if (canShow) {
                     warmUpNativeAdsUseCase(placement)
                 }
@@ -159,6 +174,7 @@ class NativeAdPlacementViewModel(
     }
 
     fun onAction(action: AdAction) {
+        Napier.d(tag = TAG, message = "[${placement.analyticsName}] onAction: $action")
         when (action) {
             is AdAction.WarmUp -> {
                 if (action.placement == placement) {
@@ -209,6 +225,7 @@ class NativeAdPlacementViewModel(
 
             is AdAction.OnInlineFeedSnapshot -> {
                 if (action.placement == placement) {
+                    Napier.d(tag = TAG, message = "[${placement.analyticsName}] OnInlineFeedSnapshot: organicItemCount=${action.organicItemCount}, refreshNotLoading=${action.refreshNotLoading}")
                     inlineFeedSnapshot.value = InlineFeedSnapshot(
                         organicItemCount = action.organicItemCount.coerceAtLeast(0),
                         refreshNotLoading = action.refreshNotLoading,
@@ -224,6 +241,7 @@ class NativeAdPlacementViewModel(
         }
             .distinctUntilChanged()
             .onEach { shouldWarmUp ->
+                Napier.d(tag = TAG, message = "[${placement.analyticsName}] observeInlineFeedWarmUp: shouldWarmUp=$shouldWarmUp")
                 if (shouldWarmUp) {
                     warmUpNativeAdsUseCase(placement)
                 }
@@ -241,6 +259,7 @@ class NativeAdPlacementViewModel(
         }
             .distinctUntilChanged()
             .onEach { (ads, shouldRender, snapshot) ->
+                Napier.d(tag = TAG, message = "[${placement.analyticsName}] observeInlineFeedAcquire: shouldRender=$shouldRender, organicItems=${snapshot.organicItemCount}, refreshNotLoading=${snapshot.refreshNotLoading}")
                 if (!shouldRender) return@onEach
                 val gate = inlineFeedGate(showAds.value, ads, snapshot)
                 val placementSlotState = ads[placement]
@@ -263,10 +282,15 @@ class NativeAdPlacementViewModel(
         // The pool will recover on the next user-initiated refresh / screen
         // re-entry / TTL expiry.
         val hasFailed = slotState?.hasFailed == true && existingSlots.isEmpty()
+        Napier.d(tag = TAG, message = "[${placement.analyticsName}] acquireMissingInlineSlots: ordinals=$ordinalCount, existing=${existingSlots.size}, isLoading=$isLoading, hasFailed=$hasFailed")
         for (ordinal in 0 until ordinalCount) {
             val key = inlineSlotKey(ordinal)
             if (existingSlots.containsKey(key)) continue
-            if (isLoading || hasFailed) break
+            if (isLoading || hasFailed) {
+                Napier.d(tag = TAG, message = "[${placement.analyticsName}] acquireMissingInlineSlots: BREAK at ordinal=$ordinal (isLoading=$isLoading, hasFailed=$hasFailed)")
+                break
+            }
+            Napier.d(tag = TAG, message = "[${placement.analyticsName}] acquireMissingInlineSlots: acquiring ordinal=$ordinal ($key)")
             acquireNativeAdUseCase(placement, slotKey = key)
         }
         // Release ordinals that are no longer used (e.g. list shrunk).
@@ -317,11 +341,18 @@ class NativeAdPlacementViewModel(
         // the user reported. The shimmer in `NativeAdCard` is a much better
         // signal that an ad is on the way; a single waterfall failure should
         // keep showing it (the pool retry path is rate-limited separately).
+        val canRequest = canShow &&
+            insertIndices.isNotEmpty() &&
+            snapshot.refreshNotLoading
+        Napier.d(
+            tag = TAG,
+            message = "[${placement.analyticsName}] inlineFeedGate: canRequest=$canRequest " +
+                "(canShow=$canShow, indices=${insertIndices.size}, refreshNotLoading=${snapshot.refreshNotLoading}, " +
+                "organicItems=${snapshot.organicItemCount})",
+        )
         return InlineFeedGate(
             insertIndices = insertIndices,
-            canRequest = canShow &&
-                insertIndices.isNotEmpty() &&
-                snapshot.refreshNotLoading,
+            canRequest = canRequest,
         )
     }
 

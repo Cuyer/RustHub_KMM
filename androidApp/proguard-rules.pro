@@ -16,20 +16,7 @@
 
 -keep class com.google.android.gms.oss.licenses.** { *; }
 
-# Temporary mitigation for Crashlytics StackOverflowError in
-# com.yandex.mobile.ads.nativeads.YandexNativeAdMapper.setMediaView.
--keep class com.yandex.mobile.ads.nativeads.** { *; }
--keep class com.yandex.mobile.ads.mediation.** { *; }
--keep class com.admob.mobileads.** { *; }
+-dontwarn com.facebook.infer.annotation.Nullsafe
+-dontwarn com.facebook.infer.annotation.Nullsafe$Mode
 
-# AdMob mediation adapters (consumer rules usually cover these, but keep
-# the SDK entry points to be safe under aggressive shrinking).
 -keep class com.facebook.ads.** { *; }
--keep class com.google.ads.mediation.facebook.** { *; }
--keep class com.inmobi.** { *; }
--keep class com.google.ads.mediation.inmobi.** { *; }
--keep class com.vungle.** { *; }
--keep class com.google.ads.mediation.vungle.** { *; }
--dontwarn com.facebook.ads.**
--dontwarn com.inmobi.**
--dontwarn com.vungle.**

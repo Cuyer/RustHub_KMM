@@ -7,7 +7,7 @@
     app:cardElevation="16dp"
     app:cardCornerRadius="4dp">
 
-    <com.google.android.gms.ads.nativead.NativeAdView
+    <com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
         android:id="@+id/native_ad_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
@@ -37,16 +37,13 @@
                     android:textAppearance="?attr/textAppearanceLabelSmall"
                     android:textColor="@android:color/white" />
 
-                <!-- Pusta przestrzeń wypychająca AdChoices na prawą stronę -->
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <com.google.android.gms.ads.nativead.AdChoicesView
-                    android:id="@+id/ad_choices"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp" />
+                <!--
+                    AdChoices is auto-rendered by the GMA Next-Gen SDK at the
+                    placement chosen via NativeAdRequest.AdChoicesPlacement
+                    (top-right by default). The next-gen public SDK does not
+                    ship AdChoicesView; the limited-access custom view feature
+                    requires explicit allowlisting from the AdMob team.
+                -->
             </LinearLayout>
 
             <!-- 2. Środkowa sekcja (Ikona i teksty) - marginTop odpowiada spacedBy(8.dp) -->
@@ -138,5 +135,5 @@
                     android:textColor="@android:color/white" />
             </LinearLayout>
         </LinearLayout>
-    </com.google.android.gms.ads.nativead.NativeAdView>
+    </com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView>
 </com.google.android.material.card.MaterialCardView>

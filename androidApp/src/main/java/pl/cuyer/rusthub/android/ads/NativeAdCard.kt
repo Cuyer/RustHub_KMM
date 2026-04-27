@@ -32,9 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.isVisible
-import com.google.android.gms.ads.nativead.AdChoicesView
-import com.google.android.gms.ads.nativead.MediaView
-import com.google.android.gms.ads.nativead.NativeAdView
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 import pl.cuyer.rusthub.android.R
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
@@ -44,7 +42,6 @@ private data class NativeAdCardViews(
     val cardView: CardView,
     val nativeAdView: NativeAdView,
     val attributionView: TextView,
-    val adChoicesView: AdChoicesView,
     val iconView: ImageView?,
     val headlineView: TextView,
     val ratingView: TextView,
@@ -126,7 +123,6 @@ private fun View.bindCardViews(): NativeAdCardViews {
         cardView = cardView,
         nativeAdView = nativeAdView,
         attributionView = findViewById(R.id.ad_attribution),
-        adChoicesView = findViewById(R.id.ad_choices),
         iconView = findViewById(R.id.ad_icon),
         headlineView = findViewById(R.id.ad_headline),
         ratingView = findViewById(R.id.ad_star_rating),
@@ -172,6 +168,10 @@ private fun NativeAdCardViews.bind(
     bindText(storeView, nativeAd.store)
     bindText(callToActionView, nativeAd.callToAction)
 
+    // Register asset sub-views so the next-gen SDK can wire clicks /
+    // impressions and AdChoices automatically. NativeAdView resolves the
+    // associated NativeAd through the loader callback that produced it; no
+    // explicit setNativeAd(...) call is required.
     nativeAdView.iconView = iconView.takeIf { it?.isVisible == true }
     nativeAdView.headlineView = headlineView.takeIf { it.isVisible }
     nativeAdView.starRatingView = ratingView.takeIf { it.isVisible }
@@ -180,9 +180,6 @@ private fun NativeAdCardViews.bind(
     nativeAdView.priceView = priceView.takeIf { it.isVisible }
     nativeAdView.storeView = storeView.takeIf { it.isVisible }
     nativeAdView.callToActionView = callToActionView.takeIf { it.isVisible }
-    nativeAdView.adChoicesView = adChoicesView
-
-    nativeAdView.setNativeAd(nativeAd.nativeAd)
 }
 
 private fun bindText(textView: TextView, value: String?) {

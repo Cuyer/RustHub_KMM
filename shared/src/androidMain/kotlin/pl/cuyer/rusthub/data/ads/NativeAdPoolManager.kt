@@ -1,20 +1,20 @@
 package pl.cuyer.rusthub.data.ads
 
-import android.content.Context
-import com.google.android.gms.ads.AdListener
-import com.google.android.gms.ads.AdLoader
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdValue
-import com.google.android.gms.ads.LoadAdError
-import com.google.android.gms.ads.VideoOptions
-import com.google.android.gms.ads.nativead.NativeAd
-import com.google.android.gms.ads.nativead.NativeAdOptions
+import com.google.android.libraries.ads.mobile.sdk.common.AdValue
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.libraries.ads.mobile.sdk.common.VideoOptions
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdEventCallback
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
 import io.github.aakira.napier.Napier
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdActiveSlot
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
@@ -31,9 +32,21 @@ import pl.cuyer.rusthub.domain.model.ads.PRIMARY_AD_SLOT
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 import pl.cuyer.rusthub.util.MonetizationAnalytics
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * Pools native ads loaded with the GMA Next-Gen SDK.
+ *
+ * The next-gen migration replaces the old `AdLoader` + `AdRequest` flow with
+ * [NativeAdLoader.load], a [NativeAdRequest] that carries the ad unit ID and
+ * the desired [NativeAd.NativeAdType] list, plus a [NativeAdLoaderCallback].
+ *
+ * References:
+ *  - https://developers.google.com/admob/android/next-gen/native
+ *  - https://developers.google.com/admob/android/next-gen/migration/migrate-native
+ *  - https://developers.google.com/admob/android/next-gen/migration/migrate-ad-requests
+ */
 class NativeAdPoolManager(
-    private val context: Context,
     private val monetizationAnalytics: MonetizationAnalytics,
 ) {
     private val mutex = Mutex()
@@ -98,13 +111,12 @@ class NativeAdPoolManager(
                 return
             }
 
-            // Pool was empty — kick off a fresh batch.
+            // Pool was empty — load a fresh batch.
             pool.isLoading = true
             pool.publish(placement)
             val loaded = loadAdsBatch(
                 placement = placement,
                 count = placement.policy().targetPoolSize,
-                retryOnVideoMismatch = true,
             )
             pool.isLoading = false
             if (loaded.isEmpty()) {
@@ -180,13 +192,12 @@ class NativeAdPoolManager(
         val loaded = loadAdsBatch(
             placement = placement,
             count = missing,
-            retryOnVideoMismatch = true,
         )
         pool.isLoading = false
         if (loaded.isEmpty()) {
             if (pool.activeSlots.isEmpty()) {
                 Napier.d(
-                    tag = "native_ads",
+                    tag = TAG,
                     message = "Warm-up degraded for ${placement.analyticsName}; keeping existing slot state",
                 )
             }
@@ -200,144 +211,101 @@ class NativeAdPoolManager(
         pool.publish(placement)
     }
 
+    /**
+     * Loads [count] ads in parallel using individual [NativeAdLoader.load] calls.
+     *
+     * AdMob documentation recommends loading one ad at a time when using
+     * mediation (multi-ad requests are not supported with mediation), so we
+     * fan out [count] independent next-gen requests instead.
+     */
     private suspend fun loadAdsBatch(
         placement: AdPlacement,
         count: Int,
-        retryOnVideoMismatch: Boolean,
     ): List<PooledNativeAd> {
         if (count <= 0) return emptyList()
         val policy = placement.policy()
-        val rawLoaded = loadAds(
-            placement = placement,
-            adUnitId = placement.resolveAdUnitId(),
-            count = count,
-            startMuted = policy.startMuted,
-        )
-        if (rawLoaded.isEmpty()) return emptyList()
-
-        if (policy.allowVideo) {
-            return rawLoaded
-        }
-
-        // Video forbidden for this placement — drop video ads, retry once for a
-        // top-up if needed.
-        val (videoFree, videoBacked) = rawLoaded.partition { !it.containsVideo }
-        videoBacked.forEach { destroyPooledAd(it) }
-        if (videoFree.size >= count || !retryOnVideoMismatch) {
-            return videoFree
-        }
-        val topUp = loadAdsBatch(
-            placement = placement,
-            count = count - videoFree.size,
-            retryOnVideoMismatch = false,
-        )
-        return videoFree + topUp.filter { !it.containsVideo }
+        val results = (0 until count).map {
+            scope.async {
+                loadSingleAd(
+                    placement = placement,
+                    adUnitId = placement.resolveAdUnitId(),
+                    startMuted = policy.startMuted,
+                )
+            }
+        }.awaitAll()
+        return results.filterNotNull()
     }
 
-    private suspend fun loadAds(
+    /**
+     * Loads a single native ad via the GMA Next-Gen [NativeAdLoader].
+     *
+     * The next-gen SDK builds the request with a [NativeAdRequest.Builder]
+     * that takes both the ad unit ID and the list of [NativeAd.NativeAdType]
+     * formats up front. Video options also moved onto the request builder.
+     */
+    private suspend fun loadSingleAd(
         placement: AdPlacement,
         adUnitId: String,
-        count: Int,
         startMuted: Boolean,
-    ): List<PooledNativeAd> = suspendCancellableCoroutine { cont ->
-        if (adUnitId.isBlank()) {
-            cont.resume(emptyList())
-            return@suspendCancellableCoroutine
-        }
+    ): PooledNativeAd? {
+        if (adUnitId.isBlank()) return null
 
-        val collected = mutableListOf<PooledNativeAd>()
-        var finished = false
-        fun finish(result: List<PooledNativeAd>) {
-            if (finished) return
-            finished = true
-            if (cont.isActive) cont.resume(result)
-        }
+        val adTypes = listOf(NativeAd.NativeAdType.NATIVE)
+        val request = NativeAdRequest.Builder(adUnitId, adTypes)
+            .setVideoOptions(
+                VideoOptions.Builder()
+                    .setStartMuted(startMuted)
+                    .build(),
+            )
+            .build()
 
-        runCatching {
-            val adLoader = AdLoader.Builder(context, adUnitId)
-                .forNativeAd { nativeAd ->
-                    nativeAd.setOnPaidEventListener { value: AdValue ->
-                        monetizationAnalytics.logAdPaid(
-                            placement = placement,
-                            valueMicros = value.valueMicros,
-                            currencyCode = value.currencyCode,
-                        )
-                    }
-                    if (cont.isActive && !finished) {
-                        collected += PooledNativeAd(
-                            id = UUID.randomUUID().toString(),
-                            ad = NativeAdWrapper(nativeAd),
-                            loadedAtMs = System.currentTimeMillis(),
-                            containsVideo = nativeAd.mediaContent?.hasVideoContent() == true,
-                        )
-                    } else {
-                        nativeAd.destroy()
-                    }
-                }
-                .withAdListener(object : AdListener() {
-                    override fun onAdClicked() {
-                        monetizationAnalytics.logAdClick(placement)
-                    }
+        return withTimeoutOrNull(LOAD_AD_TIMEOUT_MS.milliseconds) {
+            suspendCancellableCoroutine { cont ->
+                val callback = object : NativeAdLoaderCallback {
+                    override fun onNativeAdLoaded(nativeAd: NativeAd) {
+                        // Wire impression-level revenue + click/impression analytics.
+                        nativeAd.adEventCallback = object : NativeAdEventCallback {
+                            override fun onAdClicked() {
+                                monetizationAnalytics.logAdClick(placement)
+                            }
 
-                    override fun onAdImpression() {
-                        monetizationAnalytics.logAdImpression(placement)
+                            override fun onAdImpression() {
+                                monetizationAnalytics.logAdImpression(placement)
+                            }
+
+                            override fun onAdPaid(adValue: AdValue) {
+                                monetizationAnalytics.logAdPaid(
+                                    placement = placement,
+                                    valueMicros = adValue.valueMicros,
+                                    currencyCode = adValue.currencyCode,
+                                )
+                            }
+                        }
+
+                        if (cont.isActive) {
+                            cont.resume(
+                                PooledNativeAd(
+                                    id = UUID.randomUUID().toString(),
+                                    ad = NativeAdWrapper(nativeAd),
+                                    loadedAtMs = System.currentTimeMillis(),
+                                ),
+                            )
+                        } else {
+                            nativeAd.destroy()
+                        }
                     }
 
                     override fun onAdFailedToLoad(adError: LoadAdError) {
                         Napier.w(
-                            tag = "native_ads",
+                            tag = TAG,
                             message = "Failed to load native ad for ${placement.analyticsName}: $adError",
                         )
-                        finish(collected.toList())
-                    }
-                })
-                // Generic native ad options shared with the AdLoader. The
-                // builder API is named `withAdLoaderOptions` in some SDK
-                // revisions and `withNativeAdOptions` in others — both target
-                // `NativeAdOptions`.
-                .withNativeAdOptions(
-                    NativeAdOptions.Builder()
-                        .setVideoOptions(
-                            VideoOptions.Builder()
-                                .setStartMuted(startMuted)
-                                .build(),
-                        )
-                        .build(),
-                )
-                .build()
-
-            // Load up to [count] ads in a single AdLoader request — capped at
-            // 5 by AdMob policy.
-            adLoader.loadAds(AdRequest.Builder().build(), count.coerceAtMost(MAX_ADS_PER_LOAD_REQUEST))
-
-            // The AdMob `loadAds(...)` API does not provide a single completion
-            // callback. We poll the loader's `isLoading` flag and resume once
-            // it goes false (or after the timeout), with whatever we collected.
-            scope.launch {
-                val deadline = System.currentTimeMillis() + LOAD_ADS_TIMEOUT_MS
-                while (cont.isActive && !finished) {
-                    delay(POLL_INTERVAL_MS)
-                    if (!adLoader.isLoading) {
-                        finish(collected.toList())
-                        return@launch
-                    }
-                    if (System.currentTimeMillis() >= deadline) {
-                        Napier.w(
-                            tag = "native_ads",
-                            message = "loadAds timeout for ${placement.analyticsName} " +
-                                "(collected=${collected.size}/${count})",
-                        )
-                        finish(collected.toList())
-                        return@launch
+                        if (cont.isActive) cont.resume(null)
                     }
                 }
+
+                NativeAdLoader.load(request, callback)
             }
-        }.onFailure { throwable ->
-            Napier.w(
-                tag = "native_ads",
-                message = "Native ad loader threw for ${placement.analyticsName}: ${throwable.message}",
-            )
-            finish(collected.toList())
         }
     }
 
@@ -347,7 +315,6 @@ class NativeAdPoolManager(
                 NativeAdActiveSlot(
                     ad = pooled.ad,
                     adId = pooled.id,
-                    containsVideo = pooled.containsVideo,
                 )
             }
         val primary = activeSlots[PRIMARY_AD_SLOT] ?: activeSlots.values.firstOrNull()
@@ -359,7 +326,6 @@ class NativeAdPoolManager(
                     availableCount = queue.size,
                     isLoading = isLoading,
                     hasFailed = hasFailed,
-                    containsVideo = primary?.containsVideo == true,
                     slots = activeSlotsSnapshot,
                 )
                 )
@@ -424,8 +390,7 @@ class NativeAdPoolManager(
             AdPlacement.ITEM_LIST,
             AdPlacement.MONUMENT_LIST -> PlacementPolicy(
                 targetPoolSize = 5,
-                maxAdsPerLoad = MAX_ADS_PER_LOAD_REQUEST,
-                allowVideo = false,
+                maxAdsPerLoad = MAX_ADS_PER_LOAD,
                 startMuted = true,
             )
 
@@ -434,7 +399,6 @@ class NativeAdPoolManager(
             AdPlacement.MONUMENT_DETAILS -> PlacementPolicy(
                 targetPoolSize = 1,
                 maxAdsPerLoad = 1,
-                allowVideo = true,
                 startMuted = true,
             )
         }
@@ -443,7 +407,6 @@ class NativeAdPoolManager(
     private data class PlacementPolicy(
         val targetPoolSize: Int,
         val maxAdsPerLoad: Int,
-        val allowVideo: Boolean,
         val startMuted: Boolean,
     )
 
@@ -451,7 +414,6 @@ class NativeAdPoolManager(
         val id: String,
         val ad: NativeAdWrapper,
         val loadedAtMs: Long,
-        val containsVideo: Boolean,
     )
 
     private class PlacementPool {
@@ -462,8 +424,8 @@ class NativeAdPoolManager(
     }
 
     private companion object {
-        const val MAX_ADS_PER_LOAD_REQUEST = 5
-        const val POLL_INTERVAL_MS = 100L
-        const val LOAD_ADS_TIMEOUT_MS = 8_000L
+        const val TAG = "native_ads"
+        const val MAX_ADS_PER_LOAD = 5
+        const val LOAD_AD_TIMEOUT_MS = 10_000L
     }
 }

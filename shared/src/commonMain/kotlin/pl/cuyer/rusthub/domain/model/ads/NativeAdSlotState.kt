@@ -8,7 +8,6 @@ const val PRIMARY_AD_SLOT = "primary"
 data class NativeAdActiveSlot(
     val ad: NativeAdWrapper,
     val adId: String,
-    val containsVideo: Boolean = false,
 )
 
 @Immutable
@@ -22,7 +21,6 @@ data class NativeAdSlotState(
     val availableCount: Int = 0,
     val isLoading: Boolean = false,
     val hasFailed: Boolean = false,
-    val containsVideo: Boolean = false,
     /**
      * Active ads keyed by `slotKey`. Used by feed screens that show multiple
      * inline ads simultaneously.

@@ -21,9 +21,8 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.android.gms.ads.nativead.AdChoicesView
-import com.google.android.gms.ads.nativead.MediaView
-import com.google.android.gms.ads.nativead.NativeAdView
+import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.R
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
@@ -32,7 +31,6 @@ private data class NativeAdDetailViews(
     val cardView: CardView,
     val nativeAdView: NativeAdView,
     val attributionView: TextView,
-    val adChoicesView: AdChoicesView,
     val mediaView: MediaView,
     val iconView: ImageView?,
     val headlineView: TextView,
@@ -58,7 +56,8 @@ fun NativeAdDetailCard(
         val observer = LifecycleEventObserver { _, event ->
             val mediaContent = nativeAd.mediaContent
             val videoController = mediaContent?.videoController
-            if (mediaContent?.hasVideoContent() == false || videoController == null) {
+            // `hasVideoContent` is a property in the next-gen MediaContent.
+            if (mediaContent == null || !mediaContent.hasVideoContent || videoController == null) {
                 return@LifecycleEventObserver
             }
             when (event) {
@@ -116,7 +115,6 @@ private fun View.bindDetailViews(): NativeAdDetailViews {
         cardView = cardView,
         nativeAdView = nativeAdView,
         attributionView = findViewById(R.id.ad_attribution),
-        adChoicesView = findViewById(R.id.ad_choices),
         mediaView = findViewById(R.id.ad_media),
         iconView = findViewById(R.id.ad_icon),
         headlineView = findViewById(R.id.ad_headline),
@@ -163,10 +161,6 @@ private fun NativeAdDetailViews.bind(
     bindText(priceView, nativeAd.price)
     bindText(callToActionView, nativeAd.callToAction)
 
-    val mediaContent = nativeAd.mediaContent
-    mediaView.isVisible = mediaContent != null
-    mediaView.mediaContent = mediaContent
-
     nativeAdView.iconView = iconView.takeIf { it?.isVisible == true }
     nativeAdView.headlineView = headlineView.takeIf { it.isVisible }
     nativeAdView.advertiserView = advertiserView.takeIf { it.isVisible }
@@ -175,10 +169,7 @@ private fun NativeAdDetailViews.bind(
     nativeAdView.storeView = storeView.takeIf { it.isVisible }
     nativeAdView.priceView = priceView.takeIf { it.isVisible }
     nativeAdView.callToActionView = callToActionView.takeIf { it.isVisible }
-    nativeAdView.adChoicesView = adChoicesView
-    nativeAdView.mediaView = mediaView.takeIf { it.isVisible }
-
-    nativeAdView.setNativeAd(nativeAd.nativeAd)
+    nativeAdView.registerNativeAd(nativeAd.nativeAd, mediaView)
 }
 
 private fun bindText(textView: TextView, value: String?) {
