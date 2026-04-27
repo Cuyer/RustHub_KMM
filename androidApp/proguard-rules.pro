@@ -28,5 +28,8 @@
 -keep class com.google.ads.mediation.facebook.** { *; }
 -keep class com.inmobi.** { *; }
 -keep class com.google.ads.mediation.inmobi.** { *; }
+-keep class com.vungle.** { *; }
+-keep class com.google.ads.mediation.vungle.** { *; }
 -dontwarn com.facebook.ads.**
 -dontwarn com.inmobi.**
+-dontwarn com.vungle.**

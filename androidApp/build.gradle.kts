@@ -244,6 +244,7 @@ dependencies {
     implementation(libs.yandex.admob.adapter)
     implementation(libs.inmobi.admob.adapter)
     implementation(libs.meta.admob.adapter)
+    implementation(libs.vungle.admob.adapter)
     implementation(libs.play.services.oss.licenses)
     implementation(libs.sqlcipher.android)
     debugImplementation(libs.compose.ui.tooling)

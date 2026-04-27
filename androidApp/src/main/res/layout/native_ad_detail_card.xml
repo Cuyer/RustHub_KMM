@@ -101,7 +101,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:adjustViewBounds="true"
-                android:maxHeight="220dp" />
+                android:maxHeight="200dp" />
 
             <!-- 4. Treść reklamy (Body) -->
             <com.google.android.material.textview.MaterialTextView
