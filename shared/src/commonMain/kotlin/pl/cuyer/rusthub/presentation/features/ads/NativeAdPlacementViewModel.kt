@@ -6,14 +6,10 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -34,7 +30,6 @@ import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val INLINE_SLOT_KEY_PREFIX = "inline_"
 
@@ -91,7 +86,6 @@ class NativeAdPlacementViewModel(
             initialValue = false,
         )
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     private val inlineFeedRenderGate = combine(
         showAds,
         warmUpNativeAdsUseCase.ads,
@@ -100,14 +94,6 @@ class NativeAdPlacementViewModel(
         inlineFeedGate(canShow, ads, snapshot).canRequest
     }
         .distinctUntilChanged()
-        .flatMapLatest { canRequest ->
-            flow {
-                emit(false)
-                if (canRequest) {
-                    emit(true)
-                }
-            }
-        }
         .stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000L),
@@ -271,10 +257,16 @@ class NativeAdPlacementViewModel(
         val ordinalCount = insertIndices.size
         val existingSlots = slotState?.slots.orEmpty()
         val isLoading = slotState?.isLoading == true
+        // Once the pool reports `hasFailed`, back off the inline acquire path.
+        // Otherwise every state emission would re-trigger `acquire`, which
+        // re-runs the (already failing) mediation waterfall in a tight loop.
+        // The pool will recover on the next user-initiated refresh / screen
+        // re-entry / TTL expiry.
+        val hasFailed = slotState?.hasFailed == true && existingSlots.isEmpty()
         for (ordinal in 0 until ordinalCount) {
             val key = inlineSlotKey(ordinal)
             if (existingSlots.containsKey(key)) continue
-            if (isLoading) break
+            if (isLoading || hasFailed) break
             acquireNativeAdUseCase(placement, slotKey = key)
         }
         // Release ordinals that are no longer used (e.g. list shrunk).
@@ -310,7 +302,7 @@ class NativeAdPlacementViewModel(
 
     private fun inlineFeedGate(
         canShow: Boolean,
-        ads: Map<AdPlacement, NativeAdSlotState>,
+        @Suppress("UNUSED_PARAMETER") ads: Map<AdPlacement, NativeAdSlotState>,
         snapshot: InlineFeedSnapshot,
     ): InlineFeedGate {
         val insertIndices = inlineAdInsertIndices(
@@ -319,14 +311,17 @@ class NativeAdPlacementViewModel(
             intervalN = adInterval,
             maxAds = adMaxCount,
         ).toImmutableList()
-        val slotState = ads[placement]
-        val hasNoRenderableAd = slotState?.hasFailed == true && slotState.slots.isEmpty()
+        // Note: we deliberately don't gate on `slotState.hasFailed`. Hiding the
+        // row when the pool reports a failure makes the loading shimmer
+        // disappear mid-load and produces the "nothing happens for 30 s" feel
+        // the user reported. The shimmer in `NativeAdCard` is a much better
+        // signal that an ad is on the way; a single waterfall failure should
+        // keep showing it (the pool retry path is rate-limited separately).
         return InlineFeedGate(
             insertIndices = insertIndices,
             canRequest = canShow &&
                 insertIndices.isNotEmpty() &&
-                snapshot.refreshNotLoading &&
-                !hasNoRenderableAd,
+                snapshot.refreshNotLoading,
         )
     }
 
