@@ -180,6 +180,7 @@ private fun NativeAdCardViews.bind(
     nativeAdView.priceView = priceView.takeIf { it.isVisible }
     nativeAdView.storeView = storeView.takeIf { it.isVisible }
     nativeAdView.callToActionView = callToActionView.takeIf { it.isVisible }
+    nativeAdView.registerNativeAd(nativeAd.nativeAd, null)
 }
 
 private fun bindText(textView: TextView, value: String?) {
