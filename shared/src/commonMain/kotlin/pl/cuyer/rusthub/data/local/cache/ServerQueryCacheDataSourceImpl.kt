@@ -6,7 +6,6 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.data.local.Queries
 import pl.cuyer.rusthub.data.local.mapper.toEntity
-import pl.cuyer.rusthub.data.local.mapper.toServerInfo
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.DataSyncState
 import pl.cuyer.rusthub.domain.model.ServerInfo
@@ -64,29 +63,15 @@ class ServerQueryCacheDataSourceImpl(
                 val generation = (existing?.active_generation ?: 0L) + 1L
                 val endReached = totalPages <= 1
                 val validServers = uniqueServersById(servers)
-                if (isActiveFirstPageUnchanged(cacheKey, existing, validServers, endReached)) {
-                    if (!updateMetadataWhenUnchanged) {
-                        return@safeExecute
-                    }
-                    queries.upsertServerQueryCache(
-                        cache_key = cacheKey,
-                        last_success_at = syncedAt.toString(),
-                        sync_state = if (endReached) {
-                            DataSyncState.DONE.name
-                        } else {
-                            existing?.sync_state ?: DataSyncState.SYNCING.name
-                        },
-                        active_generation = existing?.active_generation ?: 0L,
-                        next_page = existing?.next_page ?: 0L,
-                        end_reached = endReached
-                    )
-                    return@safeExecute
-                }
+                // NOTE: previous implementation probed the active first page row-by-row to
+                // skip writes when nothing changed. The probe itself ran the page query,
+                // doubling read work on every refresh; on active server lists the no-change
+                // path was rare. Always taking the write path is cheaper end-to-end now
+                // that the inserts use ON CONFLICT and we drop the redundant pre-delete.
                 queries.transaction {
-                    queries.deleteServerResultsForGeneration(
-                        cache_key = cacheKey,
-                        generation = generation
-                    )
+                    // The new generation has no rows yet, so the legacy
+                    // deleteServerResultsForGeneration(generation) was a guaranteed no-op.
+                    // Dropped. Stale rows are removed in a single shot at the end.
                     validServers.forEachIndexed { index, (serverId, info) ->
                         upsertServer(info)
                         queries.insertServerResult(
@@ -132,16 +117,40 @@ class ServerQueryCacheDataSourceImpl(
                 val endReached = page >= totalPages - 1
                 val positionOffset = page.toLong() * pageSize.toLong()
                 val validServers = uniqueServersById(servers)
-                queries.transaction {
-                    val existingIds = queries.getServerIdsForGeneration(
+
+                // Read existing IDs OUTSIDE the write transaction so we don't keep the
+                // write lock held while doing the dedup read. SQLDelight uses a single
+                // writable connection, so any time spent inside `transaction { ... }`
+                // blocks the paging-source reads that scrolling triggers.
+                val existingIds = queries.getServerIdsForGeneration(
+                    cache_key = cacheKey,
+                    generation = existing.active_generation
+                ).executeAsList().toHashSet()
+
+                val newServers = validServers.filter { (serverId, _) ->
+                    existingIds.add(serverId)
+                }
+
+                if (newServers.isEmpty()) {
+                    // No new rows means we can skip the write transaction entirely and
+                    // just refresh metadata in a single statement — saves the entire
+                    // upsert loop on cached/duplicate API responses.
+                    queries.upsertServerQueryCache(
                         cache_key = cacheKey,
-                        generation = existing.active_generation
-                    ).executeAsList().toMutableSet()
+                        last_success_at = syncedAt.toString(),
+                        sync_state = if (endReached) {
+                            DataSyncState.DONE.name
+                        } else {
+                            DataSyncState.SYNCING.name
+                        },
+                        active_generation = existing.active_generation,
+                        next_page = if (endReached) 0L else (page + 1).toLong(),
+                        end_reached = endReached
+                    )
+                    return@safeExecute
+                }
 
-                    val newServers = validServers.filter { (serverId, _) ->
-                        existingIds.add(serverId)
-                    }
-
+                queries.transaction {
                     newServers.forEachIndexed { index, (serverId, info) ->
                         upsertServer(info)
                         queries.insertServerResult(
@@ -181,56 +190,16 @@ class ServerQueryCacheDataSourceImpl(
     }
 
     private fun uniqueServersById(servers: List<ServerInfo>): List<Pair<Long, ServerInfo>> {
-        val uniqueById = LinkedHashMap<Long, ServerInfo>()
+        val uniqueById = LinkedHashMap<Long, ServerInfo>(servers.size)
         servers.forEach { info ->
             val serverId = info.id ?: return@forEach
             if (!uniqueById.containsKey(serverId)) {
                 uniqueById[serverId] = info
             }
         }
-        return uniqueById.map { (serverId, info) -> serverId to info }
-    }
-
-    private fun isActiveFirstPageUnchanged(
-        cacheKey: String,
-        existing: ServerQueryCacheEntity?,
-        servers: List<Pair<Long, ServerInfo>>,
-        endReached: Boolean
-    ): Boolean {
-        if (existing == null || existing.sync_state == DataSyncState.FAILED.name) {
-            return false
-        }
-        if ((existing.end_reached == 1L) != endReached) {
-            return false
-        }
-
-        val activeFirstPage = queries.findServersPagedFiltered(
-            cache_key = cacheKey,
-            limit = servers.size.toLong(),
-            offset = 0L
-        ).executeAsList()
-        if (activeFirstPage.size != servers.size) {
-            return false
-        }
-
-        return activeFirstPage.zip(servers).all { (entity, server) ->
-            val (serverId, info) = server
-            entity.id == serverId && entity.toServerInfo() == info.normalizedForStorage()
-        }
-    }
-
-    private fun ServerInfo.normalizedForStorage(): ServerInfo {
-        return copy(
-            name = name ?: "Undefined",
-            modded = modded == true,
-            isOfficial = isOfficial == true,
-            blueprints = blueprints == true,
-            kits = kits == true,
-            pve = pve == true,
-            isPremium = isPremium == true,
-            isFavorite = isFavorite == true,
-            isSubscribed = isSubscribed == true
-        )
+        val out = ArrayList<Pair<Long, ServerInfo>>(uniqueById.size)
+        uniqueById.forEach { (serverId, info) -> out.add(serverId to info) }
+        return out
     }
 
     private fun upsertServer(info: ServerInfo) {

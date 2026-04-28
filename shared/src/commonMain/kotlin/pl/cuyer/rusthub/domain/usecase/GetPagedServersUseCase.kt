@@ -29,7 +29,18 @@ class GetPagedServersUseCase(
         val cacheKey = filters.toCacheKey(searchQuery)
         return Pager(
             config = PagingConfig(
-                pageSize = 25,
+                pageSize = PAGE_SIZE,
+                // Match the API page size so the very first fetch returns exactly one
+                // network page — without this the default initialLoadSize (3 * pageSize)
+                // forces Paging to immediately trigger 2 chained APPENDs on cold start.
+                initialLoadSize = PAGE_SIZE,
+                // Pull the next page slightly earlier so the upsert transaction has time
+                // to land before the user reaches the bottom of the buffer.
+                prefetchDistance = PAGE_SIZE * 2,
+                // Cap the in-memory window. Without this the Paging library never drops
+                // pages — RAM grows linearly with scroll depth and so does the cost of
+                // every PagingData diff.
+                maxSize = PAGE_SIZE * 8,
                 enablePlaceholders = true,
             ),
             remoteMediator = ServerRemoteMediator(
@@ -47,5 +58,10 @@ class GetPagedServersUseCase(
         ).flow.map { pagingData ->
             pagingData.map { it.toServerInfo() }
         }
+    }
+
+    private companion object {
+        // Must stay in sync with SERVER_PAGE_SIZE in ServerQuerySyncCoordinatorImpl.
+        const val PAGE_SIZE = 25
     }
 }

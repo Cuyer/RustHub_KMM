@@ -53,13 +53,13 @@ CREATE TABLE serverEntity (
     subscribed     INTEGER    NOT NULL DEFAULT 0
 );
 
-CREATE INDEX serverEntity_name_index ON serverEntity(name);
-CREATE INDEX serverEntity_favourite_index ON serverEntity(favourite);
-CREATE INDEX serverEntity_subscribed_index ON serverEntity(subscribed);
-CREATE INDEX serverEntity_ranking_index ON serverEntity(ranking);
-CREATE INDEX serverEntity_player_count_index ON serverEntity(player_count);
-CREATE INDEX serverEntity_server_flag_index ON serverEntity(server_flag);
-CREATE INDEX serverEntity_region_index ON serverEntity(region);
+-- NOTE: Previously this table carried indexes on name, favourite, subscribed, ranking,
+-- player_count, server_flag and region. None of them were referenced by any query in
+-- this schema (filtering happens server-side; favourite/subscribed are touched via
+-- PK lookups; the paged query orders by serverResultEntity.position via the join).
+-- Each unused index added per-row cost to every upsert during paging without ever
+-- speeding a read. They've been dropped from the schema for fresh installs; existing
+-- installs keep them harmlessly until the database is recreated.
 
 CREATE TABLE serverQueryCacheEntity (
     cache_key TEXT NOT NULL PRIMARY KEY,

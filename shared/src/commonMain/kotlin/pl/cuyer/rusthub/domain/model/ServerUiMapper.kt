@@ -59,104 +59,131 @@ fun ServerInfo.toUiModel(stringProvider: StringProvider): ServerInfoUi {
     )
 }
 
-fun ServerInfo.toServerListItemUi(stringProvider: StringProvider): ServerListItemUi {
+/**
+ * Pre-resolved localized strings used by [toServerListItemUi]. Constructing a single
+ * instance per ViewModel and reusing it for every server row removes ~14 resource
+ * lookups per row — those lookups go through the moko-resources pipeline (which on
+ * Android dispatches into the system Resources lookup) and are not free.
+ *
+ * It also pre-computes the sort order for the detail list, replacing the per-row
+ * `sortedBy(DetailUi::title)` (string comparison sort) with a fixed ordering computed
+ * once per locale.
+ */
+class ServerListLocalizedStrings(stringProvider: StringProvider) {
+    val stringProvider: StringProvider = stringProvider
+    val weekly: String = stringProvider.get(SharedRes.strings.weekly)
+    val biweekly: String = stringProvider.get(SharedRes.strings.biweekly)
+    val monthly: String = stringProvider.get(SharedRes.strings.monthly)
+    val official: String = stringProvider.get(SharedRes.strings.official)
+    /** Suffix used in labels like "FORCED wipe". */
+    val wipeLabelSuffix: String = stringProvider.get(SharedRes.strings.wipe)
+
+    /** Detail titles indexed by [DetailKey.ordinal]. */
+    val detailTitles: Array<String> = arrayOf(
+        stringProvider.get(SharedRes.strings.wipe).trim(),
+        stringProvider.get(SharedRes.strings.ranking),
+        stringProvider.get(SharedRes.strings.cycle),
+        stringProvider.get(SharedRes.strings.players),
+        stringProvider.get(SharedRes.strings.map),
+        stringProvider.get(SharedRes.strings.modded)
+    )
+
+    val daysSuffix: String = stringProvider.get(SharedRes.strings.days).trim()
+    val yes: String = stringProvider.get(SharedRes.strings.yes)
+    val no: String = stringProvider.get(SharedRes.strings.no)
+
+    /**
+     * Order in which detail slots should be emitted, computed once by sorting
+     * [detailTitles] alphabetically. Used to preserve the previous "sorted by
+     * localized title" UX without paying the sort cost per row.
+     */
+    val detailKeyOrder: IntArray = detailTitles
+        .withIndex()
+        .sortedBy { it.value }
+        .map { it.index }
+        .toIntArray()
+}
+
+private enum class DetailKey { WIPE, RANKING, CYCLE, PLAYERS, MAP, MODDED }
+
+fun ServerInfo.toServerListItemUi(strings: ServerListLocalizedStrings): ServerListItemUi {
+    val slots: Array<DetailUi?> = arrayOfNulls(strings.detailTitles.size)
+
+    wipe?.let { wipeInstant ->
+        slots[DetailKey.WIPE.ordinal] = DetailUi(
+            title = strings.detailTitles[DetailKey.WIPE.ordinal],
+            value = wipeInstant.toRelativeWipeText(strings.stringProvider)
+        )
+    }
+    ranking?.let {
+        slots[DetailKey.RANKING.ordinal] = DetailUi(
+            title = strings.detailTitles[DetailKey.RANKING.ordinal],
+            value = it.toInt().toString()
+        )
+    }
+    cycle?.let {
+        slots[DetailKey.CYCLE.ordinal] = DetailUi(
+            title = strings.detailTitles[DetailKey.CYCLE.ordinal],
+            value = "~ ${it.asTwoDecimalString()} ${strings.daysSuffix}"
+        )
+    }
+    serverCapacity?.let {
+        slots[DetailKey.PLAYERS.ordinal] = DetailUi(
+            title = strings.detailTitles[DetailKey.PLAYERS.ordinal],
+            value = "${playerCount ?: 0}/$it"
+        )
+    }
+    mapName?.let {
+        slots[DetailKey.MAP.ordinal] = DetailUi(
+            title = strings.detailTitles[DetailKey.MAP.ordinal],
+            value = it.name
+        )
+    }
+    modded?.let {
+        slots[DetailKey.MODDED.ordinal] = DetailUi(
+            title = strings.detailTitles[DetailKey.MODDED.ordinal],
+            value = if (it) strings.yes else strings.no
+        )
+    }
+
+    val orderedDetails = buildList(slots.size) {
+        for (idx in strings.detailKeyOrder) {
+            slots[idx]?.let { add(it) }
+        }
+    }.toImmutableList()
+
+    val labels = buildList {
+        wipeSchedule?.let {
+            add(when (it) {
+                WipeSchedule.WEEKLY -> strings.weekly
+                WipeSchedule.BIWEEKLY -> strings.biweekly
+                WipeSchedule.MONTHLY -> strings.monthly
+            })
+        }
+        difficulty?.let { add(it.name) }
+        if (isOfficial == true) add(strings.official)
+        wipeType?.takeIf { it != WipeType.UNKNOWN }?.let {
+            add("${it.name} ${strings.wipeLabelSuffix}")
+        }
+    }.toImmutableList()
+
     return ServerListItemUi(
         id = id,
         name = name.orEmpty(),
         serverIp = serverIp,
         flag = serverFlag,
         isOnline = serverStatus == ServerStatus.ONLINE,
-        labels = createListLabels(stringProvider).toImmutableList(),
-        details = createListDetails(stringProvider)
-            .sortedBy(DetailUi::title)
-            .toImmutableList()
+        labels = labels,
+        details = orderedDetails
     )
 }
 
-private fun ServerInfo.createListLabels(stringProvider: StringProvider): List<String> {
-    return buildList {
-        wipeSchedule?.let {
-            val text = when (it) {
-                WipeSchedule.WEEKLY -> stringProvider.get(SharedRes.strings.weekly)
-                WipeSchedule.BIWEEKLY -> stringProvider.get(SharedRes.strings.biweekly)
-                WipeSchedule.MONTHLY -> stringProvider.get(SharedRes.strings.monthly)
-            }
-            add(text)
-        }
-
-        difficulty?.let { add(it.name) }
-
-        if (isOfficial == true) {
-            add(stringProvider.get(SharedRes.strings.official))
-        }
-
-        wipeType?.takeIf { it != WipeType.UNKNOWN }?.let {
-            add("${it.name} ${stringProvider.get(SharedRes.strings.wipe)}")
-        }
-    }
-}
-
-private fun ServerInfo.createListDetails(stringProvider: StringProvider): List<DetailUi> {
-    return buildList {
-        wipe?.let { wipeInstant ->
-            add(
-                DetailUi(
-                    title = stringProvider.get(SharedRes.strings.wipe).trim(),
-                    value = wipeInstant.toRelativeWipeText(stringProvider)
-                )
-            )
-        }
-
-        ranking?.let {
-            add(
-                DetailUi(
-                    title = stringProvider.get(SharedRes.strings.ranking),
-                    value = it.toInt().toString()
-                )
-            )
-        }
-
-        cycle?.let {
-            add(
-                DetailUi(
-                    title = stringProvider.get(SharedRes.strings.cycle),
-                    value = "~ ${it.asTwoDecimalString()} ${stringProvider.get(SharedRes.strings.days).trim()}"
-                )
-            )
-        }
-
-        serverCapacity?.let {
-            add(
-                DetailUi(
-                    title = stringProvider.get(SharedRes.strings.players),
-                    value = "${playerCount ?: 0}/$it"
-                )
-            )
-        }
-
-        mapName?.let {
-            add(
-                DetailUi(
-                    title = stringProvider.get(SharedRes.strings.map),
-                    value = it.name
-                )
-            )
-        }
-
-        modded?.let {
-            add(
-                DetailUi(
-                    title = stringProvider.get(SharedRes.strings.modded),
-                    value = if (it) {
-                        stringProvider.get(SharedRes.strings.yes)
-                    } else {
-                        stringProvider.get(SharedRes.strings.no)
-                    }
-                )
-            )
-        }
-    }
-}
+/**
+ * Backwards-compatible overload — creates a fresh [ServerListLocalizedStrings] per
+ * call. Hot paths (paging) should use the cached overload directly.
+ */
+fun ServerInfo.toServerListItemUi(stringProvider: StringProvider): ServerListItemUi =
+    toServerListItemUi(ServerListLocalizedStrings(stringProvider))
 
 private fun Instant.toRelativeWipeText(stringProvider: StringProvider): String {
     val now = Clock.System.now()
