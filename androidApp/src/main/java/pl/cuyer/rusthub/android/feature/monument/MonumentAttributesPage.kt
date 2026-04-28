@@ -35,7 +35,7 @@ fun MonumentAttributesPage(
     val scrollState = rememberScrollState()
     Column(
         modifier = modifier
-            .padding(WindowInsets.safeDrawing.asPaddingValues())
+            .padding(vertical = spacing.xxmedium)
             .verticalScroll(scrollState)
             .fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)

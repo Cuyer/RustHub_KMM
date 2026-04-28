@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.res.stringResource
+import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
@@ -89,7 +90,6 @@ fun MonumentDetailsScreen(
         Column(
             modifier = Modifier
                 .padding(inner)
-                .consumeWindowInsets(inner)
                 .fillMaxSize()
         ) {
             if (pages.isNotEmpty()) {
@@ -105,7 +105,8 @@ fun MonumentDetailsScreen(
                     }
                 }
                 HorizontalPager(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize(),
                     state = pagerState
                 ) { page ->
                     when (val data = pages[page]) {
