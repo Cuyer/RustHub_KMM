@@ -252,7 +252,7 @@ dependencies {
     // the adapter must be re-released against the new mediation API. Re-enable
     // once Yandex publishes a build that targets either NativeAdMapper (new)
     // or no longer overrides setMediaView(View).
-    // implementation(libs.yandex.admob.adapter)
+    implementation(libs.yandex.admob.adapter)
     implementation(libs.inmobi.admob.adapter)
     implementation(libs.meta.admob.adapter)
     implementation(libs.vungle.admob.adapter)
