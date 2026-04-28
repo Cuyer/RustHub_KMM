@@ -1,65 +1,29 @@
-import pl.cuyer.rusthub.data.local.model.DifficultyEntity;
 import pl.cuyer.rusthub.data.local.model.FlagEntity;
-import pl.cuyer.rusthub.data.local.model.MapsEntity;
 import pl.cuyer.rusthub.data.local.model.OrderEntity;
-import pl.cuyer.rusthub.data.local.model.RegionEntity;
 import pl.cuyer.rusthub.data.local.model.ServerFilterEntity;
 import pl.cuyer.rusthub.data.local.model.ServerStatusEntity;
-import pl.cuyer.rusthub.data.local.model.WipeScheduleEntity;
-import pl.cuyer.rusthub.data.local.model.WipeTypeEntity;
 import pl.cuyer.rusthub.data.local.model.LanguageEntity;
 
 -- =============================================================================
--- Table Definition
+-- serverEntity (Wariant B: 9 chudych kolumn + dwa bloby JSON)
 -- =============================================================================
+-- Cała reszta pól (description, decay, upkeep, ranking, cycle, etc.) trafia do
+-- list_payload / detail_payload (kotlinx.serialization JSON). Filtrowanie i tak
+-- odbywa się serwerowo i jest mapowane na klienta przez serverResultEntity, więc
+-- żadna z kolumn poza id/favourite/subscribed/server_status nie była używana w
+-- WHERE/ORDER BY. Patrz docs/refactor-server-storage.md.
 CREATE TABLE serverEntity (
-    id             INTEGER    NOT NULL PRIMARY KEY,
-    name           TEXT       NOT NULL,
-    wipe           TEXT,                              -- ISO-8601 timestamp string, e.g. "2025-06-06T21:03:40.00+02:00"
-    ranking        INTEGER,
-    modded         INTEGER,
-    player_count   INTEGER,
-    capacity       INTEGER,
-    map_name       TEXT       AS MapsEntity,
-    cycle          REAL,                              -- the “cycle” float value
-    server_flag    TEXT       AS FlagEntity,                -- e.g. "US"
-    region         TEXT       AS RegionEntity,
-    max_group      INTEGER,
-    difficulty     TEXT       AS DifficultyEntity,          -- nullable
-    wipe_schedule  TEXT       AS WipeScheduleEntity,
-    is_official    INTEGER,
-    ip             TEXT,
-    map_image      TEXT,                              -- nullable URL/path
-    description    TEXT,                               -- nullable long text
-    server_status  TEXT       AS ServerStatusEntity,
-    wipe_type      TEXT       AS WipeTypeEntity,
-    blueprints     INTEGER,
-    kits           INTEGER,
-    decay          REAL,
-    upkeep         REAL,
-    rates          INTEGER,
-    seed           INTEGER,
-    map_size       INTEGER,
-    monuments      INTEGER,
-    average_fps    INTEGER,
-    pve            INTEGER,
-    website        TEXT,
-    is_premium     INTEGER,
-    map_url        TEXT,
-    header_image   TEXT,
-    rust_next_wipe TEXT,
-    rust_next_map_wipe TEXT,
-    favourite      INTEGER    NOT NULL DEFAULT 0,
-    subscribed     INTEGER    NOT NULL DEFAULT 0
+    id              INTEGER NOT NULL PRIMARY KEY,
+    favourite       INTEGER NOT NULL DEFAULT 0,
+    subscribed      INTEGER NOT NULL DEFAULT 0,
+    cached_at       INTEGER NOT NULL,
+    name            TEXT    NOT NULL,
+    server_ip       TEXT,
+    server_status   TEXT    AS ServerStatusEntity,
+    server_flag     TEXT    AS FlagEntity,
+    list_payload    TEXT    NOT NULL,
+    detail_payload  TEXT
 );
-
--- NOTE: Previously this table carried indexes on name, favourite, subscribed, ranking,
--- player_count, server_flag and region. None of them were referenced by any query in
--- this schema (filtering happens server-side; favourite/subscribed are touched via
--- PK lookups; the paged query orders by serverResultEntity.position via the join).
--- Each unused index added per-row cost to every upsert during paging without ever
--- speeding a read. They've been dropped from the schema for fresh installs; existing
--- installs keep them harmlessly until the database is recreated.
 
 CREATE TABLE serverQueryCacheEntity (
     cache_key TEXT NOT NULL PRIMARY KEY,
@@ -155,9 +119,10 @@ clearServerQueryCaches:
 DELETE FROM serverQueryCacheEntity;
 
 -- =============================================================================
--- Paged SELECT
+-- Paged SELECT — zwracamy se.*, ale przy mapowaniu do ServerInfo czytamy tylko
+-- list_payload. Detail_payload zostaje TEXT i nie jest deserializowany — to
+-- jednorazowy odczyt kolumny, akceptowalny koszt względem 25 wierszy/strona.
 -- =============================================================================
--- Returns a page of servers
 findServersPagedFiltered:
 SELECT se.*
 FROM serverResultEntity result
@@ -183,120 +148,36 @@ WHERE cache.cache_key = :cache_key;
 upsertServers:
 INSERT INTO serverEntity (
     id,
-    name,
-    wipe,
-    ranking,
-    modded,
-    player_count,
-    capacity,
-    map_name,
-    cycle,
-    server_flag,
-    region,
-    max_group,
-    difficulty,
-    wipe_schedule,
-    is_official,
-    ip,
-    description,
-    server_status,
-    wipe_type,
-    blueprints,
-    kits,
-    decay,
-    upkeep,
-    rates,
-    seed,
-    map_size,
-    map_image,
-    average_fps,
-    pve,
-    website,
-    is_premium,
-    map_url,
-    header_image,
-    monuments,
-    rust_next_wipe,
-    rust_next_map_wipe,
     favourite,
-    subscribed
+    subscribed,
+    cached_at,
+    name,
+    server_ip,
+    server_status,
+    server_flag,
+    list_payload,
+    detail_payload
 ) VALUES (
     :id,
-    :name,
-    :wipe,                                -- ISO-8601 timestamp string
-    :ranking,
-    CASE WHEN :modded THEN 1 ELSE 0 END,  -- bind a boolean
-    :playerCount,
-    :capacity,
-    :mapName,
-    :cycle,
-    :serverFlag,
-    :region,
-    :maxGroup,
-    :difficulty,
-    :wipeSchedule,
-    CASE WHEN :isOfficial THEN 1 ELSE 0 END,
-    :ip,
-    :description,
-    :server_status,
-    :wipe_type,
-    CASE WHEN :blueprints THEN 1 ELSE 0 END,
-    CASE WHEN :kits THEN 1 ELSE 0 END,
-    :decay,
-    :upkeep,
-    :rates,
-    :seed,
-    :mapSize,
-    :mapImage,
-    :averageFps,
-    CASE WHEN :pve THEN 1 ELSE 0 END,
-    :website,
-    CASE WHEN :isPremium THEN 1 ELSE 0 END,
-    :mapUrl,
-    :headerImage,
-    :monuments,
-    :nextWipe,
-    :nextMapWipe,
     CASE WHEN :favourite THEN 1 ELSE 0 END,
-    CASE WHEN :subscribed THEN 1 ELSE 0 END
+    CASE WHEN :subscribed THEN 1 ELSE 0 END,
+    :cached_at,
+    :name,
+    :server_ip,
+    :server_status,
+    :server_flag,
+    :list_payload,
+    :detail_payload
 ) ON CONFLICT(id) DO UPDATE SET
-    name           = excluded.name,
-    wipe           = excluded.wipe,
-    ranking        = excluded.ranking,
-    modded         = excluded.modded,
-    player_count   = excluded.player_count,
-    capacity       = excluded.capacity,
-    map_name       = excluded.map_name,
-    cycle          = excluded.cycle,
-    server_flag    = excluded.server_flag,
-    region         = excluded.region,
-    max_group      = excluded.max_group,
-    difficulty     = excluded.difficulty,
-    wipe_schedule  = excluded.wipe_schedule,
-    is_official    = excluded.is_official,
-    ip             = excluded.ip,
-    description    = excluded.description,
-    server_status  = excluded.server_status,
-    wipe_type      = excluded.wipe_type,
-    blueprints     = excluded.blueprints,
-    kits           = excluded.kits,
-    decay          = excluded.decay,
-    upkeep         = excluded.upkeep,
-    rates          = excluded.rates,
-    seed           = excluded.seed,
-    map_size       = excluded.map_size,
-    map_image      = excluded.map_image,
-    monuments      = excluded.monuments,
-    average_fps    = excluded.average_fps,
-    pve            = excluded.pve,
-    website        = excluded.website,
-    is_premium     = excluded.is_premium,
-    map_url        = excluded.map_url,
-    header_image   = excluded.header_image,
-    rust_next_wipe = excluded.rust_next_wipe,
-    rust_next_map_wipe = excluded.rust_next_map_wipe,
     favourite      = excluded.favourite,
-    subscribed     = excluded.subscribed;
+    subscribed     = excluded.subscribed,
+    cached_at      = excluded.cached_at,
+    name           = excluded.name,
+    server_ip      = excluded.server_ip,
+    server_status  = excluded.server_status,
+    server_flag    = excluded.server_flag,
+    list_payload   = excluded.list_payload,
+    detail_payload = excluded.detail_payload;
 
 clearServers:
 DELETE FROM serverEntity;
@@ -304,9 +185,8 @@ DELETE FROM serverEntity;
 countServers:
 SELECT COUNT(*) FROM serverEntity;
 
-
 getServerById:
-SELECT * FROM serverEntity WHERE id == :id;
+SELECT * FROM serverEntity WHERE id = :id;
 
 updateFavourite:
 UPDATE serverEntity SET favourite = CASE WHEN :favourite THEN 1 ELSE 0 END WHERE id = :id;
@@ -314,70 +194,19 @@ UPDATE serverEntity SET favourite = CASE WHEN :favourite THEN 1 ELSE 0 END WHERE
 updateSubscription:
 UPDATE serverEntity SET subscribed = CASE WHEN :subscribed THEN 1 ELSE 0 END WHERE id = :id;
 
-
+-- =============================================================================
+-- filtersEntity (id, payload) — ServerQuery jako blob JSON
+-- =============================================================================
 CREATE TABLE filtersEntity (
-    id             TEXT    NOT NULL PRIMARY KEY,
-    wipe           TEXT,                              -- ISO-8601 timestamp string, e.g. "2025-06-06T21:03:40.00+02:00"
-    ranking        INTEGER,
-    modded         INTEGER,     -- store booleans as 0/1
-    player_count   INTEGER,
-    map_name       TEXT       AS MapsEntity,                       -- the “cycle” float value
-    server_flag    TEXT       AS FlagEntity,                -- e.g. "US"
-    region         TEXT       AS RegionEntity,
-    group_limit    INTEGER,
-    difficulty     TEXT       AS DifficultyEntity,          -- nullable
-    wipe_schedule  TEXT       AS WipeScheduleEntity,
-    is_official    INTEGER,
-    filter         TEXT       AS ServerFilterEntity,
-    sort_order     TEXT       AS OrderEntity
+    id      TEXT NOT NULL PRIMARY KEY,
+    payload TEXT NOT NULL
 );
 
 upsertFilters:
-INSERT INTO filtersEntity (
-    id,
-    wipe,
-    ranking,
-    player_count,
-    map_name,
-    server_flag,
-    region,
-    group_limit,
-    difficulty,
-    wipe_schedule,
-    modded,
-    is_official,
-    filter,
-    sort_order
-) VALUES (
-        :id,
-        :wipe,
-        :ranking,
-        :player_count,
-        :map_name,
-        :server_flag,
-        :region,
-        :group_limit,
-        :difficulty,
-    :wipe_schedule,
-    :modded,
-    :is_official,
-    :filter,
-    :sort_order
-) ON CONFLICT(id) DO UPDATE SET
-    id = excluded.id,
-    wipe = excluded.wipe,
-    ranking = excluded.ranking,
-    player_count = excluded.player_count,
-    map_name = excluded.map_name,
-    server_flag = excluded.server_flag,
-    region = excluded.region,
-    group_limit = excluded.group_limit,
-    difficulty = excluded.difficulty,
-    wipe_schedule = excluded.wipe_schedule,
-    modded = excluded.modded,
-    is_official = excluded.is_official,
-    filter = excluded.filter,
-    sort_order = excluded.sort_order;
+INSERT INTO filtersEntity (id, payload)
+VALUES (:id, :payload)
+ON CONFLICT(id) DO UPDATE SET
+    payload = excluded.payload;
 
 clearFilters:
 DELETE FROM filtersEntity;
@@ -538,13 +367,13 @@ DELETE FROM purchaseSyncEntity WHERE token = :token;
 clearPurchaseSync:
 DELETE FROM purchaseSyncEntity;
 
+-- =============================================================================
+-- userEntity (bez kolumn tokenowych — tokeny w SecureTokenStorage)
+-- =============================================================================
 CREATE TABLE userEntity (
   id TEXT NOT NULL PRIMARY KEY,
   email         TEXT,
   username      TEXT   NOT NULL,
-  access_token  TEXT   NOT NULL,
-  refresh_token TEXT,
-  obfuscated_id TEXT,
   provider TEXT NOT NULL DEFAULT 'LOCAL',
   subscribed INTEGER NOT NULL DEFAULT 0,
   email_confirmed INTEGER NOT NULL DEFAULT 0
@@ -552,16 +381,13 @@ CREATE TABLE userEntity (
 
 insertUser:
 INSERT INTO userEntity (
-id, email, username, access_token, refresh_token, obfuscated_id, provider, subscribed, email_confirmed
+id, email, username, provider, subscribed, email_confirmed
 ) VALUES (
-  :id, :email, :username, :accessToken, :refreshToken, :obfuscatedId, :provider, :subscribed, :emailConfirmed
+  :id, :email, :username, :provider, :subscribed, :emailConfirmed
 )
 ON CONFLICT(id) DO UPDATE SET
   email = excluded.email,
   username = excluded.username,
-  access_token  = excluded.access_token,
-  refresh_token = excluded.refresh_token,
-  obfuscated_id = excluded.obfuscated_id,
   provider = excluded.provider,
   subscribed = excluded.subscribed,
   email_confirmed = excluded.email_confirmed;
@@ -577,6 +403,25 @@ UPDATE userEntity SET email_confirmed = CASE WHEN :confirmed THEN 1 ELSE 0 END W
 
 updateSubscribed:
 UPDATE userEntity SET subscribed = CASE WHEN :subscribed THEN 1 ELSE 0 END WHERE id = :id;
+
+-- =============================================================================
+-- userTokenMigrationEntity — staging dla migracji 22
+-- =============================================================================
+-- Po migracji 22.sqm tokeny ze starej tabeli userEntity są w tej tabeli; przy
+-- pierwszym starcie nowej wersji aplikacja je odczyta, zapisze do
+-- SecureTokenStorage i wyczyści tę tabelę (consumeLegacyTokens).
+CREATE TABLE userTokenMigrationEntity (
+    id            TEXT NOT NULL PRIMARY KEY,
+    access_token  TEXT,
+    refresh_token TEXT,
+    obfuscated_id TEXT
+);
+
+selectLegacyTokens:
+SELECT * FROM userTokenMigrationEntity LIMIT 1;
+
+clearLegacyTokens:
+DELETE FROM userTokenMigrationEntity;
 
 CREATE TABLE itemEntity (
     id INTEGER NOT NULL,

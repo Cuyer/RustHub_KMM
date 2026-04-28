@@ -140,7 +140,6 @@ android {
                 "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID",
                 "\"ca-app-pub-4286204280518303/4846204006\"",
             )
-            buildConfigField("Boolean", "USE_ENCRYPTED_DB", "true")
             signingConfig = signingConfigs.getByName("production")
         }
         create("development") {
@@ -163,7 +162,6 @@ android {
                 "TERMS_URL",
                 "\"http://localhost:5173/terms\"",
             )
-            buildConfigField("Boolean", "USE_ENCRYPTED_DB", "false")
             signingConfig = signingConfigs.getByName("development")
         }
     }
@@ -257,7 +255,6 @@ dependencies {
     implementation(libs.meta.admob.adapter)
     implementation(libs.vungle.admob.adapter)
     implementation(libs.play.services.oss.licenses)
-    implementation(libs.sqlcipher.android)
     debugImplementation(libs.compose.ui.tooling)
 }
 

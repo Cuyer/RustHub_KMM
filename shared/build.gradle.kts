@@ -51,7 +51,6 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(libs.sql.delight.android.driver)
-            implementation(libs.sqlcipher.android)
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.androidx.datastore)
             implementation(libs.androidx.security.crypto)

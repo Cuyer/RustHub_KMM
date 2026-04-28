@@ -12,14 +12,19 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
 import pl.cuyer.rusthub.data.local.Queries
+import pl.cuyer.rusthub.data.local.mapper.PayloadJson
+import pl.cuyer.rusthub.data.local.mapper.toDetailPayload
 import pl.cuyer.rusthub.data.local.mapper.toEntity
+import pl.cuyer.rusthub.data.local.mapper.toListPayload
 import pl.cuyer.rusthub.data.local.mapper.toServerInfo
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.ServerInfo
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.rethrowIfCancellation
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -32,47 +37,23 @@ class ServerDataSourceImpl(
     ) {
         withContext(Dispatchers.IO) {
             safeExecute {
+                val cachedAt = Clock.System.now().toEpochMilliseconds()
                 queries.transaction {
                     servers.forEach { info ->
+                        val id = info.id ?: return@forEach
+                        val listPayload = PayloadJson.encodeToString(info.toListPayload())
+                        val detailPayload = PayloadJson.encodeToString(info.toDetailPayload())
                         queries.upsertServers(
-                            id = info.id,
-                            name = info.name ?: "Undefined",
-                            wipe = info.wipe?.toString(),
-                            ranking = info.ranking,
-                            modded = info.modded == true,
-                            playerCount = info.playerCount,
-                            capacity = info.serverCapacity,
-                            mapName = info.mapName.toEntity(),
-                            cycle = info.cycle,
-                            serverFlag = info.serverFlag.toEntity(),
-                            region = info.region.toEntity(),
-                            maxGroup = info.maxGroup,
-                            difficulty = info.difficulty.toEntity(),
-                            wipeSchedule = info.wipeSchedule.toEntity(),
-                            isOfficial = info.isOfficial == true,
-                            ip = info.serverIp,
-                            description = info.description,
-                            server_status = info.serverStatus.toEntity(),
-                            wipe_type = info.wipeType.toEntity(),
-                            blueprints = info.blueprints == true,
-                            kits = info.kits == true,
-                            decay = info.decay?.toDouble(),
-                            upkeep = info.upkeep?.toDouble(),
-                            rates = info.rates?.toLong(),
-                            seed = info.seed,
-                            mapSize = info.mapSize?.toLong(),
-                            mapImage = info.mapImage,
-                            averageFps = info.averageFps,
-                            pve = info.pve == true,
-                            website = info.website,
-                            isPremium = info.isPremium == true,
-                            monuments = info.monuments?.toLong(),
-                            mapUrl = info.mapUrl,
-                            headerImage = info.headerImage,
+                            id = id,
                             favourite = info.isFavorite == true,
                             subscribed = info.isSubscribed == true,
-                            nextWipe = info.nextWipe?.toString(),
-                            nextMapWipe = info.nextMapWipe?.toString()
+                            cached_at = cachedAt,
+                            name = info.name ?: "Undefined",
+                            server_ip = info.serverIp,
+                            server_status = info.serverStatus.toEntity(),
+                            server_flag = info.serverFlag.toEntity(),
+                            list_payload = listPayload,
+                            detail_payload = detailPayload,
                         )
                     }
                 }
@@ -104,7 +85,7 @@ class ServerDataSourceImpl(
         return queries.getServerById(serverId)
             .asFlow()
             .mapToOneOrNull(Dispatchers.IO)
-            .map {  it?.toServerInfo() }
+            .map { it?.toServerInfo() }
             .flowOn(Dispatchers.Default)
             .catch { e ->
                 e.rethrowIfCancellation()

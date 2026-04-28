@@ -2,7 +2,6 @@ package pl.cuyer.rusthub.data.local
 
 import app.cash.sqldelight.EnumColumnAdapter
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
-import database.FiltersEntity
 import database.ItemEntity
 import database.ItemSyncEntity
 import database.MonumentEntity
@@ -18,22 +17,8 @@ actual class DatabaseDriverFactory {
         return RustHubDatabase.Companion(
             driver = driver,
             serverEntityAdapter = ServerEntity.Adapter(
-                map_nameAdapter = EnumColumnAdapter(),
+                server_statusAdapter = EnumColumnAdapter(),
                 server_flagAdapter = EnumColumnAdapter(),
-                regionAdapter = EnumColumnAdapter(),
-                difficultyAdapter = EnumColumnAdapter(),
-                wipe_scheduleAdapter = EnumColumnAdapter(),
-                wipe_typeAdapter = EnumColumnAdapter(),
-                server_statusAdapter = EnumColumnAdapter()
-            ),
-            filtersEntityAdapter = FiltersEntity.Adapter(
-                map_nameAdapter = EnumColumnAdapter(),
-                server_flagAdapter = EnumColumnAdapter(),
-                regionAdapter = EnumColumnAdapter(),
-                difficultyAdapter = EnumColumnAdapter(),
-                wipe_scheduleAdapter = EnumColumnAdapter(),
-                sort_orderAdapter = EnumColumnAdapter(),
-                filterAdapter = EnumColumnAdapter()
             ),
             itemEntityAdapter = ItemEntity.Adapter(
                 languageAdapter = EnumColumnAdapter()

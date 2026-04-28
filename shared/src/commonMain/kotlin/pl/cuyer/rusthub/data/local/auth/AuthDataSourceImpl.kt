@@ -12,6 +12,8 @@ import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.common.Constants
 import pl.cuyer.rusthub.data.local.Queries
 import pl.cuyer.rusthub.data.local.mapper.toUser
+import pl.cuyer.rusthub.data.local.secure.SecureTokenStorage
+import pl.cuyer.rusthub.data.local.secure.SecureTokens
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.User
@@ -31,6 +33,7 @@ import pl.cuyer.rusthub.util.rethrowIfCancellation
 class AuthDataSourceImpl(
     private val db: RustHubDatabase,
     val tokenRefresher: TokenRefresher,
+    private val secureTokenStorage: SecureTokenStorage,
     private val serverDataSource: ServerDataSource,
     private val filtersDataSource: FiltersDataSource,
     private val filtersOptionsDataSource: FiltersOptionsDataSource,
@@ -52,17 +55,25 @@ class AuthDataSourceImpl(
         emailConfirmed: Boolean,
     ) {
         withContext(Dispatchers.IO) {
+            // 1. Tożsamość — do bazy.
             safeExecute {
                 queries.insertUser(
                     id = Constants.DEFAULT_KEY,
                     email = email,
                     username = username,
-                    accessToken = accessToken,
-                    refreshToken = refreshToken,
-                    obfuscatedId = obfuscatedId,
                     provider = provider.name,
                     subscribed = if (subscribed) 1L else 0L,
                     emailConfirmed = if (emailConfirmed) 1L else 0L
+                )
+            }
+            // 2. Tokeny — do platformowo-natywnego skarbca.
+            safeExecuteAsync {
+                secureTokenStorage.save(
+                    SecureTokens(
+                        accessToken = accessToken,
+                        refreshToken = refreshToken,
+                        obfuscatedId = obfuscatedId,
+                    )
                 )
             }
             filtersDataSource.ensureDefaultFilters()
@@ -73,6 +84,7 @@ class AuthDataSourceImpl(
     override suspend fun deleteUser() {
         withContext(Dispatchers.IO) {
             safeExecute { queries.deleteUser() }
+            safeExecuteAsync { secureTokenStorage.clear() }
             serverDataSource.deleteServers()
             filtersDataSource.clearFilters()
             filtersOptionsDataSource.clearFiltersOptions()
@@ -90,7 +102,19 @@ class AuthDataSourceImpl(
         return queries.getUser()
             .asFlow()
             .mapToOneOrNull(Dispatchers.IO)
-            .map { it?.toUser() }
+            .map { entity ->
+                if (entity == null) return@map null
+                val tokens = secureTokenStorage.load()
+                if (tokens == null) {
+                    // Wiersz w userEntity jest, ale tokenów brak — niespójny
+                    // stan (np. po reinstalacji aplikacji albo skasowaniu
+                    // wpisu w Keychain). Czyścimy resztę i zwracamy null —
+                    // UI potraktuje to jak brak zalogowanego użytkownika.
+                    safeExecute { queries.deleteUser() }
+                    return@map null
+                }
+                entity.toUser(tokens)
+            }
             .flowOn(Dispatchers.Default)
             .catch { e ->
                 e.rethrowIfCancellation()
@@ -100,7 +124,20 @@ class AuthDataSourceImpl(
     }
 
     override suspend fun getUserOnce(): User? {
-        return withContext(Dispatchers.IO) { safeQuery(null) { queries.getUser().executeAsOneOrNull()?.toUser() } }
+        return withContext(Dispatchers.IO) {
+            val entity = safeQuery(null) { queries.getUser().executeAsOneOrNull() } ?: return@withContext null
+            val tokens = try {
+                secureTokenStorage.load()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                CrashReporter.recordException(e)
+                null
+            } ?: run {
+                safeExecute { queries.deleteUser() }
+                return@withContext null
+            }
+            entity.toUser(tokens)
+        }
     }
 
     override suspend fun updateEmailConfirmed(confirmed: Boolean) {
@@ -125,4 +162,17 @@ class AuthDataSourceImpl(
         }
     }
 
+    /**
+     * Wariant [safeExecute] dla bloków zawierających suspend (skarbiec). Stary
+     * `safeExecute` jest inline + non-suspend, więc nie da się go użyć
+     * bezpośrednio z `secureTokenStorage.save(...)`.
+     */
+    private suspend inline fun safeExecuteAsync(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            CrashReporter.recordException(e)
+        }
+    }
 }

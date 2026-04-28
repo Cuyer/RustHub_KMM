@@ -9,7 +9,6 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
         baseUrl = BuildConfig.BASE_URL,
         privacyPolicyUrl = BuildConfig.PRIVACY_POLICY_URL,
         termsUrl = BuildConfig.TERMS_URL,
-        useEncryptedDb = BuildConfig.USE_ENCRYPTED_DB,
         isDebug = BuildConfig.DEBUG,
         adMobAppId = BuildConfig.ADMOB_APP_ID,
         adMobTestDeviceIds = BuildConfig.DEBUG_ADMOB_TEST_DEVICE_IDS

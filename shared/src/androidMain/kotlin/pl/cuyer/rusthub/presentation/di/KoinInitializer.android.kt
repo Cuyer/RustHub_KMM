@@ -78,16 +78,17 @@ import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.AppDestination
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 
+@Suppress("UNUSED_PARAMETER")
 actual fun platformModule(passphrase: String): Module {
-    val environmentConfig = AndroidEnvironmentConfigHolder.requireConfig()
+    // `passphrase` jest tu nadal akceptowany dla zachowania ABI z poziomu
+    // Swift/iOS, ale Android nie używa go już od czasu wyłączenia SQLCipher
+    // (Phase 2 — patrz docs/refactor-server-storage.md). Wrażliwe dane
+    // (tokeny) trafiają do SecureTokenStorage zamiast do bazy.
+    AndroidEnvironmentConfigHolder.requireConfig()
 
     return module {
         single<RustHubDatabase>(createdAtStart = true) {
-            if (environmentConfig.useEncryptedDb) {
-                DatabaseDriverFactory(androidContext(), passphrase).create()
-            } else {
-                DatabaseDriverFactory(androidContext()).create()
-            }
+            DatabaseDriverFactory(androidContext()).create()
         }
         single { AppCheckTokenProvider(get(), get()) }
         single { HttpClientFactory(get(), get(), get(), get(), get()).create() }

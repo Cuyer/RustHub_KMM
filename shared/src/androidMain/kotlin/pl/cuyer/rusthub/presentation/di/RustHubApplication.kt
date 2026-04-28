@@ -17,7 +17,6 @@ import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.dsl.module
-import pl.cuyer.rusthub.data.local.DatabasePassphraseProvider
 import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.work.CustomWorkerFactory
@@ -60,8 +59,7 @@ abstract class RustHubApplication : Application() {
 
         activityProvider = ActivityProvider(this)
         applicationScope.launch {
-            val passphrase = DatabasePassphraseProvider(this@RustHubApplication).loadPassphrase()
-            initKoin(passphrase) {
+            initKoin {
                 androidContext(this@RustHubApplication)
                 if (config.isDebug) {
                     androidLogger()
