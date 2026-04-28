@@ -157,7 +157,7 @@ fun NativeAdDetailCard(
                     NativeAdMediaView(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 150.dp, max = 250.dp),
+                            .height(220.dp),
                         mediaContent = mediaContent
                     )
                 }
