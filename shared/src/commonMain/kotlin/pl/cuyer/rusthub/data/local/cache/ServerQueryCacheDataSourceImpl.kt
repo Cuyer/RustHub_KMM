@@ -6,6 +6,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.data.local.Queries
 import pl.cuyer.rusthub.data.local.mapper.toEntity
+import pl.cuyer.rusthub.data.local.mapper.toServerInfo
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.DataSyncState
 import pl.cuyer.rusthub.domain.model.ServerInfo
@@ -54,7 +55,8 @@ class ServerQueryCacheDataSourceImpl(
         servers: List<ServerInfo>,
         pageSize: Int,
         totalPages: Int,
-        syncedAt: Instant
+        syncedAt: Instant,
+        updateMetadataWhenUnchanged: Boolean
     ) {
         withContext(Dispatchers.IO) {
             safeExecute {
@@ -62,6 +64,24 @@ class ServerQueryCacheDataSourceImpl(
                 val generation = (existing?.active_generation ?: 0L) + 1L
                 val endReached = totalPages <= 1
                 val validServers = uniqueServersById(servers)
+                if (isActiveFirstPageUnchanged(cacheKey, existing, validServers, endReached)) {
+                    if (!updateMetadataWhenUnchanged) {
+                        return@safeExecute
+                    }
+                    queries.upsertServerQueryCache(
+                        cache_key = cacheKey,
+                        last_success_at = syncedAt.toString(),
+                        sync_state = if (endReached) {
+                            DataSyncState.DONE.name
+                        } else {
+                            existing?.sync_state ?: DataSyncState.SYNCING.name
+                        },
+                        active_generation = existing?.active_generation ?: 0L,
+                        next_page = existing?.next_page ?: 0L,
+                        end_reached = endReached
+                    )
+                    return@safeExecute
+                }
                 queries.transaction {
                     queries.deleteServerResultsForGeneration(
                         cache_key = cacheKey,
@@ -169,6 +189,48 @@ class ServerQueryCacheDataSourceImpl(
             }
         }
         return uniqueById.map { (serverId, info) -> serverId to info }
+    }
+
+    private fun isActiveFirstPageUnchanged(
+        cacheKey: String,
+        existing: ServerQueryCacheEntity?,
+        servers: List<Pair<Long, ServerInfo>>,
+        endReached: Boolean
+    ): Boolean {
+        if (existing == null || existing.sync_state == DataSyncState.FAILED.name) {
+            return false
+        }
+        if ((existing.end_reached == 1L) != endReached) {
+            return false
+        }
+
+        val activeFirstPage = queries.findServersPagedFiltered(
+            cache_key = cacheKey,
+            limit = servers.size.toLong(),
+            offset = 0L
+        ).executeAsList()
+        if (activeFirstPage.size != servers.size) {
+            return false
+        }
+
+        return activeFirstPage.zip(servers).all { (entity, server) ->
+            val (serverId, info) = server
+            entity.id == serverId && entity.toServerInfo() == info.normalizedForStorage()
+        }
+    }
+
+    private fun ServerInfo.normalizedForStorage(): ServerInfo {
+        return copy(
+            name = name ?: "Undefined",
+            modded = modded == true,
+            isOfficial = isOfficial == true,
+            blueprints = blueprints == true,
+            kits = kits == true,
+            pve = pve == true,
+            isPremium = isPremium == true,
+            isFavorite = isFavorite == true,
+            isSubscribed = isSubscribed == true
+        )
     }
 
     private fun upsertServer(info: ServerInfo) {

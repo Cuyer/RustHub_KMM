@@ -36,7 +36,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 172
+        versionCode = 182
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
@@ -44,6 +44,8 @@ android {
         buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+        buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+        buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
     }
 
@@ -128,6 +130,16 @@ android {
                 "SERVER_DETAILS_ADMOB_NATIVE_AD_ID",
                 "\"ca-app-pub-4286204280518303/3287007495\"",
             )
+            buildConfigField(
+                "String",
+                "ITEM_DETAILS_ADMOB_NATIVE_AD_ID",
+                "\"ca-app-pub-4286204280518303/7712265838\"",
+            )
+            buildConfigField(
+                "String",
+                "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID",
+                "\"ca-app-pub-4286204280518303/4846204006\"",
+            )
             buildConfigField("Boolean", "USE_ENCRYPTED_DB", "true")
             signingConfig = signingConfigs.getByName("production")
         }
@@ -176,6 +188,8 @@ android {
             buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+            buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+            buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
         }
     }
@@ -227,12 +241,30 @@ dependencies {
     implementation(libs.google.play.app.update.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.ads.mobile.sdk)
-    implementation(libs.yandex.admob.adapter)
+    // NOTE: Yandex AdMob adapter is intentionally disabled. Up to and
+    // including com.yandex.ads.adapter:admob-mobileads:8.0.0.0 (Apr 2026),
+    // YandexNativeAdMapper still `extends UnifiedNativeAdMapper` and overrides
+    // `setMediaView(android.view.View)`. In ads-mobile-sdk:1.0.0 (the GMA
+    // Next-Gen SDK we migrated to) that method is final on the bundled compat
+    // copy of UnifiedNativeAdMapper, so loading the class throws
+    // `LinkageError` (or, with R8 minify, a self-referential override that
+    // blows the stack on first ad load). There is no workaround on our side —
+    // the adapter must be re-released against the new mediation API. Re-enable
+    // once Yandex publishes a build that targets either NativeAdMapper (new)
+    // or no longer overrides setMediaView(View).
+    // implementation(libs.yandex.admob.adapter)
+    implementation(libs.inmobi.admob.adapter)
+    implementation(libs.meta.admob.adapter)
+    implementation(libs.vungle.admob.adapter)
     implementation(libs.play.services.oss.licenses)
     implementation(libs.sqlcipher.android)
     debugImplementation(libs.compose.ui.tooling)
 }
 
+configurations.configureEach {
+    exclude(group = "com.google.android.gms", module = "play-services-ads")
+    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
+}
 
 /*tasks.register("printComposeMetrics") {
     group = "compose"

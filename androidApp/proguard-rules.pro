@@ -16,8 +16,64 @@
 
 -keep class com.google.android.gms.oss.licenses.** { *; }
 
-# Temporary mitigation for Crashlytics StackOverflowError in
-# com.yandex.mobile.ads.nativeads.YandexNativeAdMapper.setMediaView.
--keep class com.yandex.mobile.ads.nativeads.** { *; }
--keep class com.yandex.mobile.ads.mediation.** { *; }
--keep class com.admob.mobileads.** { *; }
+-dontwarn com.facebook.infer.annotation.Nullsafe
+-dontwarn com.facebook.infer.annotation.Nullsafe$Mode
+
+-keep class com.facebook.ads.** { *; }
+
+# ---------------------------------------------------------------------------
+# Google Mobile Ads (Next-Gen + legacy compat shim used by mediation adapters)
+# ---------------------------------------------------------------------------
+# The Next-Gen SDK (com.google.android.libraries.ads.mobile.sdk) ships its own
+# copy of the legacy `com.google.android.gms.ads.mediation.*` API for backward
+# compatibility with third-party adapters. Mediation mappers (e.g. Yandex,
+# Meta, InMobi, Vungle) extend abstract classes from that compat layer and are
+# instantiated reflectively by the SDK. R8 must not rewrite these or any of
+# their methods, otherwise it can produce self-referential overrides that
+# blow the stack on the first ad load (StackOverflowError on
+# YandexNativeAdMapper.setMediaView observed in the field).
+-keep class com.google.android.libraries.ads.mobile.sdk.** { *; }
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.android.gms.ads.mediation.** { *; }
+-keep public class * extends com.google.android.gms.ads.mediation.Adapter { *; }
+-keep public class * extends com.google.android.gms.ads.mediation.UnifiedNativeAdMapper { *; }
+-keep public class * extends com.google.android.gms.ads.mediation.NativeAdMapper { *; }
+-keep public class * extends com.google.android.gms.ads.mediation.MediationAdapter { *; }
+-keep public class * extends com.google.android.gms.ads.mediation.rtb.RtbAdapter { *; }
+-keepclassmembers class * extends com.google.android.gms.ads.mediation.UnifiedNativeAdMapper {
+    public *** setMediaView(...);
+    public *** getMediaView(...);
+}
+-keepclassmembers class * extends com.google.android.gms.ads.mediation.NativeAdMapper {
+    public *** setMediaView(...);
+    public *** getMediaView(...);
+}
+-dontwarn com.google.android.gms.ads.**
+-dontwarn com.google.android.libraries.ads.mobile.sdk.**
+
+# ---------------------------------------------------------------------------
+# Yandex Mobile Ads SDK + AdMob adapter
+# ---------------------------------------------------------------------------
+# Keep the entire public surface and internal mediation entry points. The
+# Yandex AdMob adapter (com.yandex.ads.adapter:admob-mobileads) wires through
+# YandexNativeAdMapper / YandexNativeAdMappersFactory which the AdMob SDK
+# instantiates by reflection. The internal monetization.ads.* package
+# contains the Kotlin coroutine/handler glue called from the mediation
+# callback path.
+-keep class com.yandex.mobile.ads.** { *; }
+-keep class com.yandex.ads.** { *; }
+-keep class com.yandex.android.** { *; }
+-keep class com.monetization.ads.** { *; }
+-keepclassmembers class com.yandex.mobile.ads.nativeads.** { *; }
+-dontwarn com.yandex.**
+-dontwarn com.monetization.**
+
+# ---------------------------------------------------------------------------
+# Other AdMob mediation adapters in use (InMobi / Meta / Vungle)
+# ---------------------------------------------------------------------------
+-keep class com.google.ads.mediation.** { *; }
+-keep class com.inmobi.** { *; }
+-keep class com.vungle.** { *; }
+-dontwarn com.google.ads.mediation.**
+-dontwarn com.inmobi.**
+-dontwarn com.vungle.**

@@ -4,9 +4,9 @@ android-compileSdk = "37"
 android-minSdk = "30"
 android-targetSdk = "37"
 androidx-appcompat = "1.7.1"
-kotlin = "2.3.20"
+kotlin = "2.3.21"
 koin = "4.2.1"
-ktor = "3.4.2"
+ktor = "3.4.3"
 sql-delight-version = "2.3.2"
 coroutines-core = "1.10.2"
 datetime = "0.7.1-0.6.x-compat"
@@ -36,8 +36,11 @@ datastore = "1.2.1"
 security-crypto = "1.1.0"
 sqlcipher = "4.14.1"
 playcore = "2.1.0"
-ads-mobile-sdk = "25.2.0"
-yandex-admob-adapter = "7.18.1.0"
+ads-mobile-sdk = "1.0.0"
+yandex-admob-adapter = "8.0.0.0"
+inmobi-admob-adapter = "11.2.0.0"
+meta-admob-adapter = "6.21.0.2"
+vungle-admob-adapter = "7.7.2.0"
 play-review = "2.0.2"
 play-billing = "8.3.0"
 protobufPlugin = "0.10.0"
@@ -151,8 +154,11 @@ google-play-app-update = { module = "com.google.android.play:app-update", versio
 google-play-app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "playcore" }
 google-identity = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "identity" }
 google-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "google-auth" }
-ads-mobile-sdk = { module = "com.google.android.gms:play-services-ads", version.ref = "ads-mobile-sdk" }
+ads-mobile-sdk = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "ads-mobile-sdk" }
 yandex-admob-adapter = { module = "com.yandex.ads.adapter:admob-mobileads", version.ref = "yandex-admob-adapter" }
+inmobi-admob-adapter = { module = "com.google.ads.mediation:inmobi", version.ref = "inmobi-admob-adapter" }
+meta-admob-adapter = { module = "com.google.ads.mediation:facebook", version.ref = "meta-admob-adapter" }
+vungle-admob-adapter = { module = "com.google.ads.mediation:vungle", version.ref = "vungle-admob-adapter" }
 play-services-oss-licenses = { module = "com.google.android.gms:play-services-oss-licenses", version.ref = "oss-licenses" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "play-review" }
 play-billing = { module = "com.android.billingclient:billing-ktx", version.ref = "play-billing" }

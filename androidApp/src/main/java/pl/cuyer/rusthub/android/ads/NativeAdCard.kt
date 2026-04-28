@@ -1,15 +1,7 @@
 package pl.cuyer.rusthub.android.ads
 
-
-import android.content.Context
-import android.content.res.ColorStateList
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.ImageView
-import android.widget.TextView
-import androidx.cardview.widget.CardView
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,48 +14,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.view.isVisible
-import com.google.android.gms.ads.nativead.AdChoicesView
-import com.google.android.gms.ads.nativead.MediaView
-import com.google.android.gms.ads.nativead.NativeAdView
-import pl.cuyer.rusthub.android.R
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
-
-private data class NativeAdCardViews(
-    val cardView: CardView,
-    val nativeAdView: NativeAdView,
-    val attributionView: TextView,
-    val adChoicesView: AdChoicesView,
-    val iconView: ImageView?,
-    val headlineView: TextView,
-    val ratingView: TextView,
-    val advertiserView: TextView,
-    val bodyView: TextView,
-    val priceView: TextView,
-    val storeView: TextView,
-    val callToActionView: TextView,
-)
-
-data class NativeAdPalette(
-    val cardBackground: Color,
-    val primaryText: Color,
-    val secondaryText: Color,
-    val attributionBackground: Color,
-    val attributionText: Color,
-    val ctaBackground: Color,
-    val ctaText: Color,
-)
 
 @Composable
 fun NativeAdCard(
@@ -78,116 +39,141 @@ fun NativeAdCard(
         return
     }
 
-    val context = LocalContext.current
-    val colorScheme = MaterialTheme.colorScheme
-
-    val palette = NativeAdPalette(
-        cardBackground = colorScheme.surfaceContainerLow,
-        primaryText = colorScheme.onSurface,
-        secondaryText = colorScheme.onSurfaceVariant,
-        attributionBackground = colorScheme.secondaryContainer,
-        attributionText = colorScheme.onSecondaryContainer,
-        ctaBackground = colorScheme.primary,
-        ctaText = colorScheme.onPrimary,
-    )
-
-    AndroidView(
+    Surface(
         modifier = modifier,
-        factory = {
-            LayoutInflater.from(context).inflate(
-                R.layout.native_ad_card,
-                FrameLayout(context),
-                false,
-            ).apply {
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                )
-                tag = bindCardViews()
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 8.dp,
+        tonalElevation = 2.dp,
+        shape = MaterialTheme.shapes.small,
+    ) {
+        // Główny wrapper, który automatycznie zajmie się m.in. rysowaniem AdChoices
+        NativeAdView(nativeAd = ad) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                // Górny wiersz: tylko plakietka "Reklama"
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Start,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    NativeAdAttribution(
+                        text = stringResource(id = SharedRes.strings.ad_label.resourceId),
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+
+                // Wiersz główny: Ikona, Nagłówek i Ocena / Reklamodawca
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (ad.icon != null) {
+                        NativeAdIconView(modifier = Modifier.size(48.dp)) {
+                            // Renderowanie Drawable za pomocą Coil AsyncImage
+                            AsyncImage(
+                                model = ad.icon?.drawable,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(48.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (!ad.headline.isNullOrBlank()) {
+                            NativeAdHeadlineView {
+                                Text(
+                                    text = ad.headline.orEmpty(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (ad.starRating != null) {
+                                NativeAdStarRatingView {
+                                    Text(
+                                        text = stringResource(id = SharedRes.strings.rated.resourceId, ad.starRating ?: ""),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            } else if (!ad.advertiser.isNullOrBlank()) {
+                                NativeAdAdvertiserView {
+                                    Text(
+                                        text = ad.advertiser.orEmpty(),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Tekst reklamowy (Body)
+                if (!ad.body.isNullOrBlank()) {
+                    NativeAdBodyView {
+                        Text(
+                            text = ad.body.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+
+                // Dolny wiersz: Cena, Sklep i Przycisk akcji (CTA)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!ad.price.isNullOrBlank()) {
+                        NativeAdPriceView {
+                            Text(
+                                text = ad.price.orEmpty(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+
+                    if (!ad.store.isNullOrBlank()) {
+                        NativeAdStoreView {
+                            Text(
+                                text = ad.store.orEmpty(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+
+                    if (!ad.callToAction.isNullOrBlank()) {
+                        NativeAdCallToActionView {
+                            NativeAdButton(
+                                text = ad.callToAction.orEmpty(),
+                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            )
+                        }
+                    }
+                }
             }
-        },
-        update = { root: View ->
-            val views = root.tag as? NativeAdCardViews
-                ?: root.bindCardViews().also { root.tag = it }
-            views.bind(
-                nativeAd = ad,
-                palette = palette,
-                context = context,
-            )
-        },
-    )
-}
-
-private fun View.bindCardViews(): NativeAdCardViews {
-    val cardView = this as CardView
-    val nativeAdView = findViewById<NativeAdView>(R.id.native_ad_view)
-
-    return NativeAdCardViews(
-        cardView = cardView,
-        nativeAdView = nativeAdView,
-        attributionView = findViewById(R.id.ad_attribution),
-        adChoicesView = findViewById(R.id.ad_choices),
-        iconView = findViewById(R.id.ad_icon),
-        headlineView = findViewById(R.id.ad_headline),
-        ratingView = findViewById(R.id.ad_star_rating),
-        advertiserView = findViewById(R.id.ad_advertiser),
-        bodyView = findViewById(R.id.ad_body),
-        priceView = findViewById(R.id.ad_price),
-        storeView = findViewById(R.id.ad_store),
-        callToActionView = findViewById(R.id.ad_call_to_action),
-    )
-}
-
-private fun NativeAdCardViews.bind(
-    nativeAd: NativeAdWrapper,
-    palette: NativeAdPalette,
-    context: Context
-) {
-    val adLabel = context.getString(SharedRes.strings.ad_label.resourceId)
-    val ratedText = nativeAd.starRating?.let { rating ->
-        context.getString(SharedRes.strings.rated.resourceId, rating)
+        }
     }
-    cardView.setCardBackgroundColor(palette.cardBackground.toArgb())
-
-    listOf(headlineView, bodyView, callToActionView).forEach { it.setTextColor(palette.primaryText.toArgb()) }
-    listOf(ratingView, advertiserView, priceView, storeView).forEach {
-        it.setTextColor(palette.secondaryText.toArgb())
-    }
-
-    attributionView.text = adLabel
-    attributionView.setTextColor(palette.attributionText.toArgb())
-    attributionView.backgroundTintList = ColorStateList.valueOf(palette.attributionBackground.toArgb())
-
-    callToActionView.backgroundTintList = ColorStateList.valueOf(palette.ctaBackground.toArgb())
-    callToActionView.setTextColor(palette.ctaText.toArgb())
-
-    iconView?.isVisible = nativeAd.icon != null
-    iconView?.setImageDrawable(nativeAd.icon?.drawable)
-
-    bindText(headlineView, nativeAd.headline)
-    bindText(ratingView, ratedText)
-    bindText(advertiserView, nativeAd.advertiser)
-    bindText(bodyView, nativeAd.body)
-    bindText(priceView, nativeAd.price)
-    bindText(storeView, nativeAd.store)
-    bindText(callToActionView, nativeAd.callToAction)
-
-    nativeAdView.iconView = iconView.takeIf { it?.isVisible == true }
-    nativeAdView.headlineView = headlineView.takeIf { it.isVisible }
-    nativeAdView.starRatingView = ratingView.takeIf { it.isVisible }
-    nativeAdView.advertiserView = advertiserView.takeIf { it.isVisible }
-    nativeAdView.bodyView = bodyView.takeIf { it.isVisible }
-    nativeAdView.priceView = priceView.takeIf { it.isVisible }
-    nativeAdView.storeView = storeView.takeIf { it.isVisible }
-    nativeAdView.callToActionView = callToActionView.takeIf { it.isVisible }
-    nativeAdView.adChoicesView = adChoicesView
-
-    nativeAdView.setNativeAd(nativeAd.nativeAd)
-}
-
-private fun bindText(textView: TextView, value: String?) {
-    textView.isVisible = !value.isNullOrBlank()
-    textView.text = value.orEmpty()
 }
 
 @Composable

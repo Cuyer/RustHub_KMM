@@ -13,7 +13,8 @@ interface ServerQueryCacheDataSource {
         servers: List<ServerInfo>,
         pageSize: Int,
         totalPages: Int,
-        syncedAt: Instant
+        syncedAt: Instant,
+        updateMetadataWhenUnchanged: Boolean = true
     )
     suspend fun appendResults(
         cacheKey: String,

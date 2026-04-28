@@ -50,7 +50,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,10 +88,10 @@ import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
+import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.domain.model.displayName
-import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndex
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
+import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.item.ItemAction
 import pl.cuyer.rusthub.presentation.features.item.ItemState
@@ -133,28 +132,18 @@ fun ItemScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val adSlotState = adState.value.adSlotState
-    val shouldRenderInlineAd by remember(
-        adState.value.showAds,
-        adState.value.adInsertAfter,
-        pagedList.itemCount,
-        pagedList.loadState.refresh,
-        adSlotState,
-    ) {
-        derivedStateOf {
-            val hasNoRenderableAd = adSlotState?.hasFailed == true && adSlotState.activeAd == null
-            adState.value.showAds &&
-                pagedList.loadState.refresh is LoadState.NotLoading &&
-                inlineAdInsertIndex(pagedList.itemCount, adState.value.adInsertAfter) != null &&
-                !hasNoRenderableAd
-        }
-    }
-    val shouldAcquireAd by remember(shouldRenderInlineAd, adSlotState) {
-        derivedStateOf {
-            shouldRenderInlineAd &&
-                adSlotState?.activeAd == null &&
-                adSlotState?.isLoading != true
-        }
+    val inlineAdState = adState.value.inlineFeedAd
+    val itemCount = pagedList.itemCount
+    val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
+
+    LaunchedEffect(itemCount, refreshNotLoading) {
+        onAdAction(
+            AdAction.OnInlineFeedSnapshot(
+                placement = AdPlacement.ITEM_LIST,
+                organicItemCount = itemCount,
+                refreshNotLoading = refreshNotLoading,
+            )
+        )
     }
 
     ObserveAsEvents(uiEvent) { event ->
@@ -172,17 +161,6 @@ fun ItemScreen(
         }
     }
 
-    LaunchedEffect(adState.value.showAds) {
-        if (adState.value.showAds) {
-            onAdAction(AdAction.WarmUp(AdPlacement.ITEM_LIST))
-        }
-    }
-
-    LaunchedEffect(shouldAcquireAd) {
-        if (shouldAcquireAd) {
-            onAdAction(AdAction.Acquire(AdPlacement.ITEM_LIST))
-        }
-    }
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -222,9 +200,7 @@ fun ItemScreen(
             pagedList = pagedList,
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            showAds = adState.value.showAds,
-            adInsertAfter = adState.value.adInsertAfter,
-            adSlotState = adSlotState,
+            inlineAdState = inlineAdState,
             isConnected = uiState.isConnected,
             onRefresh = { onAction(ItemAction.OnRefresh) },
             onError = { onAction(ItemAction.OnError(it)) },
@@ -307,9 +283,7 @@ private fun ItemScreenContent(
     pagedList: LazyPagingItems<ItemSummary>,
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
-    showAds: Boolean,
-    adInsertAfter: Int,
-    adSlotState: NativeAdSlotState?,
+    inlineAdState: InlineFeedAdUiState,
     isConnected: Boolean,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
@@ -347,9 +321,7 @@ private fun ItemScreenContent(
                 ItemPagedListContent(
                     pagedList = pagedList,
                     lazyListState = lazyListState,
-                    showAds = showAds,
-                    adInsertAfter = adInsertAfter,
-                    adSlotState = adSlotState,
+                    inlineAdState = inlineAdState,
                     onAdAction = onAdAction,
                     onItemClick = onItemClick
                 )
@@ -452,26 +424,32 @@ private fun ItemEmptyContent(isConnected: Boolean) {
 private fun ItemPagedListContent(
     pagedList: LazyPagingItems<ItemSummary>,
     lazyListState: LazyListState,
-    showAds: Boolean,
-    adInsertAfter: Int,
-    adSlotState: NativeAdSlotState?,
+    inlineAdState: InlineFeedAdUiState,
     onAdAction: (AdAction) -> Unit,
     onItemClick: (Long, String) -> Unit
 ) {
-    val adInsertIndex = inlineAdInsertIndex(pagedList.itemCount, adInsertAfter)
-    val inlineAdIndex = adInsertIndex ?: -1
-    val showInlineAd = showAds &&
-        pagedList.loadState.refresh is LoadState.NotLoading &&
-        adInsertIndex != null &&
-        !(adSlotState?.hasFailed == true && adSlotState.activeAd == null)
-    val totalCount = pagedList.itemCount + if (showInlineAd) 1 else 0
+    val showInlineAds = inlineAdState.shouldRender && inlineAdState.insertIndices.isNotEmpty()
+    val insertIndices = if (showInlineAds) inlineAdState.insertIndices else null
+    val adsBeforeCount = insertIndices?.size ?: 0
+    val totalCount = pagedList.itemCount + adsBeforeCount
 
     fun organicItemIndex(displayIndex: Int): Int {
-        return if (showInlineAd && displayIndex > inlineAdIndex) {
-            displayIndex - 1
-        } else {
-            displayIndex
+        if (insertIndices == null) return displayIndex
+        var shift = 0
+        for (idx in insertIndices) {
+            if (idx < displayIndex) shift++ else break
         }
+        return displayIndex - shift
+    }
+
+    fun isAdRow(displayIndex: Int): Boolean {
+        if (insertIndices == null) return false
+        return insertIndices.contains(displayIndex)
+    }
+
+    fun adOrdinal(displayIndex: Int): Int {
+        if (insertIndices == null) return -1
+        return insertIndices.indexOf(displayIndex)
     }
 
     fun peekOrganicItem(displayIndex: Int): ItemSummary? {
@@ -496,8 +474,8 @@ private fun ItemPagedListContent(
         items(
             count = totalCount,
             key = { displayIndex ->
-                if (showInlineAd && displayIndex == inlineAdIndex) {
-                    "item-inline-ad"
+                if (isAdRow(displayIndex)) {
+                    "item-inline-ad-${adOrdinal(displayIndex)}"
                 } else {
                     val itemIndex = organicItemIndex(displayIndex)
                     peekOrganicItem(displayIndex)?.id?.let { id ->
@@ -506,7 +484,7 @@ private fun ItemPagedListContent(
                 }
             },
             contentType = { displayIndex ->
-                if (showInlineAd && displayIndex == inlineAdIndex) {
+                if (isAdRow(displayIndex)) {
                     "ad"
                 } else if (peekOrganicItem(displayIndex) == null) {
                     "placeholder"
@@ -515,27 +493,18 @@ private fun ItemPagedListContent(
                 }
             }
         ) { displayIndex ->
-            if (showInlineAd && displayIndex == inlineAdIndex) {
-                NativeAdCard(
+            if (isAdRow(displayIndex)) {
+                val ordinal = adOrdinal(displayIndex)
+                val activeSlot = inlineAdState.slots[ordinal]
+                ItemInlineAdItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ad = adSlotState?.activeAd,
-                    isLoading = adSlotState?.isLoading == true || adSlotState == null,
+                    ordinal = ordinal,
+                    activeAd = activeSlot?.ad,
+                    activeAdId = activeSlot?.adId,
+                    onAdAction = onAdAction,
                 )
-                DisposableEffect(adSlotState?.activeAdId) {
-                    onDispose {
-                        adSlotState?.activeAdId?.let { adId ->
-                            onAdAction(
-                                AdAction.Release(
-                                    placement = AdPlacement.ITEM_LIST,
-                                    adInstanceId = adId,
-                                    destroy = false,
-                                )
-                            )
-                        }
-                    }
-                }
                 return@items
             }
             val itemIndex = organicItemIndex(displayIndex)
@@ -600,6 +569,35 @@ private fun ItemOfflineBanner(isVisible: Boolean) {
     }
 }
 
+
+@Composable
+private fun ItemInlineAdItem(
+    ordinal: Int,
+    activeAd: NativeAdWrapper?,
+    activeAdId: String?,
+    onAdAction: (AdAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NativeAdCard(
+        modifier = modifier,
+        ad = activeAd,
+        isLoading = activeAd == null,
+    )
+    DisposableEffect(ordinal, activeAdId) {
+        onDispose {
+            activeAdId?.let { adId ->
+                onAdAction(
+                    AdAction.Release(
+                        placement = AdPlacement.ITEM_LIST,
+                        slotKey = "inline_$ordinal",
+                        adInstanceId = adId,
+                        destroy = false,
+                    )
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun ItemCategoryChips(

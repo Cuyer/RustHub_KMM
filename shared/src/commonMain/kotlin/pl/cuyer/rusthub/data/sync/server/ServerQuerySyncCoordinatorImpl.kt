@@ -52,7 +52,8 @@ class ServerQuerySyncCoordinatorImpl(
                         servers = result.data.servers,
                         pageSize = SERVER_PAGE_SIZE,
                         totalPages = result.data.totalPages,
-                        syncedAt = now
+                        syncedAt = now,
+                        updateMetadataWhenUnchanged = !force
                     )
                     ServerQuerySyncResult(endReached = result.data.totalPages <= 1)
                 }

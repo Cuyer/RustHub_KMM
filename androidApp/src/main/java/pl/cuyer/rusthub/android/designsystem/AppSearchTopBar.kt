@@ -93,6 +93,7 @@ fun RustSearchBarTopAppBar(
     onClearSearchQuery: () -> Unit,
     showFiltersIcon: Boolean = true,
     filterUi: () -> FilterUi? = { null },
+    activeFiltersCount: () -> Int = { filterUi()?.activeFiltersCount() ?: 0 },
     resourceId: Int = SharedRes.strings.search_servers.resourceId,
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -183,8 +184,8 @@ fun RustSearchBarTopAppBar(
                         ) {
                             BadgedBox(
                                 badge = {
-                                    Crossfade(filterUi()?.activeFiltersCount()) { count ->
-                                        if ((count ?: 0) > 0) {
+                                    Crossfade(activeFiltersCount()) { count ->
+                                        if (count > 0) {
                                             Badge(modifier = Modifier.offset(y = (-3).dp)) {
                                                 Text(text = count.toString())
                                             }
@@ -195,7 +196,9 @@ fun RustSearchBarTopAppBar(
                                 Icon(
                                     tint = contentColorFor(SearchBarDefaults.colors().containerColor),
                                     imageVector = Icons.Default.FilterList,
-                                    contentDescription = stringResource(SharedRes.strings.open_filters.resourceId)
+                                    contentDescription = stringResource(
+                                        SharedRes.strings.open_filters.resourceId
+                                    )
                                 )
                             }
                         }

@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.util
 
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -7,6 +8,8 @@ import kotlinx.coroutines.flow.update
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import pl.cuyer.rusthub.domain.model.ads.AdsEligibilityState
+
+private const val TAG = "ads_diag_session"
 
 actual class AdsSessionCoordinator : KoinComponent {
     private val adsConsentManager: AdsConsentManager
@@ -20,13 +23,17 @@ actual class AdsSessionCoordinator : KoinComponent {
     actual val state: StateFlow<AdsEligibilityState> = _state.asStateFlow()
 
     actual fun gatherConsent(activity: Any, source: String) {
+        Napier.d(tag = TAG, message = "[$source] gatherConsent START")
+        val t0 = System.currentTimeMillis()
         adsConsentManager.gatherConsent(activity) {
-            updateState(isInitialized = true, source = source, activity = activity)
+            Napier.d(tag = TAG, message = "[$source] gatherConsent DONE in ${System.currentTimeMillis() - t0}ms")
+            updateState(isInitialized = true, source = source)
         }
     }
 
     actual fun refreshStatus(source: String) {
-        updateState(isInitialized = state.value.isInitialized, source = source, activity = null)
+        Napier.d(tag = TAG, message = "[$source] refreshStatus")
+        updateState(isInitialized = state.value.isInitialized, source = source)
     }
 
     actual fun showPrivacyOptionsForm(
@@ -35,7 +42,7 @@ actual class AdsSessionCoordinator : KoinComponent {
         onDismiss: (String?) -> Unit,
     ) {
         adsConsentManager.showPrivacyOptionsForm(activity) { error ->
-            updateState(isInitialized = true, source = source, activity = activity)
+            updateState(isInitialized = true, source = source)
             onDismiss(error)
         }
     }
@@ -43,18 +50,24 @@ actual class AdsSessionCoordinator : KoinComponent {
     private fun updateState(
         isInitialized: Boolean,
         source: String,
-        activity: Any?,
     ) {
         publishState(isInitialized = isInitialized)
         val updated = state.value
+        Napier.d(
+            tag = TAG,
+            message = "[$source] updateState: canRequestAds=${updated.canRequestAds}, " +
+                "isSdkReady=${updated.isSdkReady}, isInitialized=${updated.isInitialized}",
+        )
 
-        (activity as? android.app.Activity)
-            ?.takeIf { updated.canRequestAds }
-            ?.let { context ->
-                adsSdkInitializer.initializeIfNeeded(context) {
-                    publishState(isInitialized = true)
-                }
+        // SDK initialization now starts eagerly in AdsSdkInitializer's init block
+        // (Application.onCreate → Koin). We only need to listen for completion to
+        // flip isSdkReady once consent is also resolved.
+        if (updated.canRequestAds && !updated.isSdkReady) {
+            adsSdkInitializer.onReady {
+                Napier.d(tag = TAG, message = "[$source] adsSdkInitializer.onReady callback fired")
+                publishState(isInitialized = true)
             }
+        }
 
         monetizationAnalytics.logAdsConsentUpdated(
             source = source,
@@ -65,12 +78,18 @@ actual class AdsSessionCoordinator : KoinComponent {
 
     private fun publishState(isInitialized: Boolean) {
         val canRequestAds = adsConsentManager.canRequestAds
+        val isSdkReady = canRequestAds && adsSdkInitializer.isInitialized
+        Napier.d(
+            tag = TAG,
+            message = "publishState: isInitialized=$isInitialized, canRequestAds=$canRequestAds, " +
+                "isSdkReady=$isSdkReady, sdkInitialized=${adsSdkInitializer.isInitialized}",
+        )
         _state.update {
             AdsEligibilityState(
                 isInitialized = isInitialized,
                 canRequestAds = canRequestAds,
                 isPrivacyOptionsRequired = adsConsentManager.isPrivacyOptionsRequired,
-                isSdkReady = canRequestAds && adsSdkInitializer.isInitialized,
+                isSdkReady = isSdkReady,
             )
         }
     }

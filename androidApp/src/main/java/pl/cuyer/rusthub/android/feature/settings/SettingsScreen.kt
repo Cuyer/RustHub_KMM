@@ -82,8 +82,8 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
 import androidx.compose.ui.res.stringResource
-import com.google.android.gms.ads.MobileAds
-import com.google.android.gms.ads.AdInspectorError
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.common.AdInspectorError
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
@@ -508,17 +508,16 @@ private fun OtherSection(
     )
 
     if (BuildConfig.DEBUG) {
-        val localActivity = LocalActivity.current
         SettingsButton(
             text = stringResource(SharedRes.strings.ad_inspector.resourceId),
             icon = Icons.Default.BugReport,
             contentDescription = stringResource(SharedRes.strings.ad_inspector_button.resourceId),
             onClick = {
-                localActivity?.let {
-                    MobileAds.openAdInspector(it) { error: AdInspectorError? ->
-                        if (error != null) {
-                            Log.d("SettingsScreen", "Failed to open Ad Inspector: ${error.message}")
-                        }
+                // GMA Next-Gen SDK: openAdInspector no longer takes an
+                // Activity — it uses the application context internally.
+                MobileAds.openAdInspector { error: AdInspectorError? ->
+                    if (error != null) {
+                        Log.d("SettingsScreen", "Failed to open Ad Inspector: ${error.message}")
                     }
                 }
             }

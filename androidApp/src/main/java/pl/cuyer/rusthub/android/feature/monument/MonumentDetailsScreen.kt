@@ -17,6 +17,8 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,6 +27,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.res.stringResource
+import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.presentation.features.ads.AdAction
+import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 
@@ -33,10 +39,32 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 fun MonumentDetailsScreen(
     state: State<MonumentDetailsState>,
     onNavigateUp: () -> Unit,
+    adState: State<NativeAdState>,
+    onAdAction: (AdAction) -> Unit,
 ) {
     val pages = state.value.pages
     val pagerState = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
+    val adSlotState = adState.value.adSlotState
+
+    LaunchedEffect(Unit) {
+        onAdAction(AdAction.WarmUp(AdPlacement.MONUMENT_DETAILS))
+        onAdAction(AdAction.Acquire(AdPlacement.MONUMENT_DETAILS))
+    }
+
+    DisposableEffect(adSlotState?.activeAdId) {
+        onDispose {
+            adSlotState?.activeAdId?.let { adId ->
+                onAdAction(
+                    AdAction.Release(
+                        placement = AdPlacement.MONUMENT_DETAILS,
+                        adInstanceId = adId,
+                        destroy = true,
+                    )
+                )
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -62,7 +90,6 @@ fun MonumentDetailsScreen(
         Column(
             modifier = Modifier
                 .padding(inner)
-                .consumeWindowInsets(inner)
                 .fillMaxSize()
         ) {
             if (pages.isNotEmpty()) {
@@ -78,13 +105,15 @@ fun MonumentDetailsScreen(
                     }
                 }
                 HorizontalPager(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize(),
                     state = pagerState
                 ) { page ->
                     when (val data = pages[page]) {
                         is MonumentDetailsPageUi.Attributes -> MonumentAttributesPage(
                             details = data.details,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
+                            adSlotState = adSlotState,
                         )
 
                         is MonumentDetailsPageUi.Spawns -> MonumentSpawnsPage(

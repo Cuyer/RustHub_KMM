@@ -14,20 +14,21 @@ class NativeAdRepositoryImpl(
         poolManager.warmUp(placement, forceRefresh)
     }
 
-    override suspend fun acquire(placement: AdPlacement, forceRefresh: Boolean) {
-        poolManager.acquire(placement, forceRefresh)
+    override suspend fun acquire(
+        placement: AdPlacement,
+        slotKey: String,
+        forceRefresh: Boolean,
+    ) {
+        poolManager.acquire(placement, slotKey, forceRefresh)
     }
 
     override suspend fun release(
         placement: AdPlacement,
+        slotKey: String,
         adInstanceId: String?,
         destroy: Boolean,
     ) {
-        poolManager.release(placement, adInstanceId, destroy)
-    }
-
-    override suspend fun clear(placement: AdPlacement) {
-        poolManager.clear(placement)
+        poolManager.release(placement, slotKey, adInstanceId, destroy)
     }
 
     override fun clearAll() {

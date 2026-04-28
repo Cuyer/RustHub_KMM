@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
+import pl.cuyer.rusthub.domain.model.ads.PRIMARY_AD_SLOT
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
 
 class NativeAdRepositoryImpl : NativeAdRepository {
@@ -22,12 +22,17 @@ class NativeAdRepositoryImpl : NativeAdRepository {
         }
     }
 
-    override suspend fun acquire(placement: AdPlacement, forceRefresh: Boolean) {
+    override suspend fun acquire(
+        placement: AdPlacement,
+        slotKey: String,
+        forceRefresh: Boolean,
+    ) {
         warmUp(placement, forceRefresh)
     }
 
     override suspend fun release(
         placement: AdPlacement,
+        slotKey: String,
         adInstanceId: String?,
         destroy: Boolean,
     ) = Unit
