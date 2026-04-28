@@ -61,7 +61,7 @@ class ServerClientImpl(
 
     override fun getServer(serverId: Long): Flow<Result<ServerInfo>> {
         return safeApiCall<ServerInfoDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "servers/id=$serverId")
+            httpClient.get(NetworkConstants.BASE_URL + "servers?id=$serverId")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(result.data.toDomain())
