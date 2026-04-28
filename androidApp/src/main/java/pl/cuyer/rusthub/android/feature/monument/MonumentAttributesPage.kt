@@ -46,13 +46,14 @@ fun MonumentAttributesPage(
                 .fillMaxWidth()
                 .padding(horizontal = spacing.xmedium)
         )
-        if (adSlotState?.activeAd != null) {
+        if (adSlotState != null && (adSlotState.activeAd != null || adSlotState.isLoading)) {
             NativeAdDetailCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.medium),
                 ad = adSlotState.activeAd,
                 adId = adSlotState.activeAdId,
+                isLoading = adSlotState.isLoading,
             )
         }
     }

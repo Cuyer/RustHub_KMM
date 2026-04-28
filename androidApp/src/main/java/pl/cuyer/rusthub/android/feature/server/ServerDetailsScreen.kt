@@ -407,11 +407,12 @@ private fun ServerDetailsListContent(
             details = details,
             onSaveToClipboard = onSaveToClipboard
         )
-        if (adSlotState?.activeAd != null) {
+        if (adSlotState != null && (adSlotState.activeAd != null || adSlotState.isLoading)) {
             NativeAdDetailCard(
                 modifier = Modifier.padding(horizontal = spacing.medium),
                 ad = adSlotState.activeAd,
                 adId = adSlotState.activeAdId,
+                isLoading = adSlotState.isLoading,
             )
         }
         ServerSettingsSection(details = details)

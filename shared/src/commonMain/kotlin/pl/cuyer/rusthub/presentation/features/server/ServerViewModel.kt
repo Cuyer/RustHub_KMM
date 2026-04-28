@@ -55,6 +55,7 @@ import pl.cuyer.rusthub.presentation.model.ServerListItemUi
 import pl.cuyer.rusthub.presentation.model.activeFiltersCount
 import pl.cuyer.rusthub.presentation.model.toDomain
 import pl.cuyer.rusthub.presentation.model.toUi
+import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
 import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -132,6 +133,12 @@ class ServerViewModel(
         val activeFiltersCount: Int
     )
 
+    // Resolved-once-per-locale localized strings used by every row mapping. Constructing
+    // this in the ViewModel (instead of per-row inside the mapper) saves ~14 resource
+    // lookups per server and pre-computes the detail sort order — both used to be on
+    // the hot path during scroll.
+    private val listStrings = ServerListLocalizedStrings(stringProvider)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val paging: Flow<PagingData<ServerListItemUi>> =
         combine(queryFlow, filtersFlow) { query, filters -> query to filters }
@@ -141,7 +148,7 @@ class ServerViewModel(
                         searchQuery = query,
                         filters = it
                     ).map { pagingData ->
-                        pagingData.map { it.toServerListItemUi(stringProvider) }
+                        pagingData.map { it.toServerListItemUi(listStrings) }
                     }.flowOn(Dispatchers.Default)
                 } ?: flowOf(PagingData.empty())
             }
