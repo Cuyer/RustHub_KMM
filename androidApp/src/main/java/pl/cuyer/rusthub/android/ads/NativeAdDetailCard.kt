@@ -169,7 +169,22 @@ private fun NativeAdDetailViews.bind(
     nativeAdView.storeView = storeView.takeIf { it.isVisible }
     nativeAdView.priceView = priceView.takeIf { it.isVisible }
     nativeAdView.callToActionView = callToActionView.takeIf { it.isVisible }
-    nativeAdView.registerNativeAd(nativeAd.nativeAd, mediaView)
+
+    // MediaView binding. `registerNativeAd(nativeAd, mediaView)` should bind
+    // MediaContent automatically, but mediation responses sometimes don't
+    // propagate it to the compat layer in time for the first frame, so we
+    // also assign `mediaContent` explicitly. When the ad has no media at all
+    // (some mediation responses, including bidding/native fallbacks), we
+    // collapse the MediaView so we don't reserve empty space — this fixes
+    // the "card with a blank rectangle where the video should be" symptom.
+    val mediaContent = nativeAd.mediaContent
+    val hasMedia = mediaContent != null &&
+        (mediaContent.hasVideoContent || mediaContent.mainImage != null)
+    mediaView.isVisible = hasMedia
+    if (hasMedia) {
+        mediaView.mediaContent = mediaContent
+    }
+    nativeAdView.registerNativeAd(nativeAd.nativeAd, mediaView.takeIf { hasMedia })
 }
 
 private fun bindText(textView: TextView, value: String?) {

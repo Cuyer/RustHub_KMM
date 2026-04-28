@@ -36,7 +36,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 181
+        versionCode = 182
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
@@ -241,7 +241,18 @@ dependencies {
     implementation(libs.google.play.app.update.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.ads.mobile.sdk)
-    implementation(libs.yandex.admob.adapter)
+    // NOTE: Yandex AdMob adapter is intentionally disabled. Up to and
+    // including com.yandex.ads.adapter:admob-mobileads:8.0.0.0 (Apr 2026),
+    // YandexNativeAdMapper still `extends UnifiedNativeAdMapper` and overrides
+    // `setMediaView(android.view.View)`. In ads-mobile-sdk:1.0.0 (the GMA
+    // Next-Gen SDK we migrated to) that method is final on the bundled compat
+    // copy of UnifiedNativeAdMapper, so loading the class throws
+    // `LinkageError` (or, with R8 minify, a self-referential override that
+    // blows the stack on first ad load). There is no workaround on our side —
+    // the adapter must be re-released against the new mediation API. Re-enable
+    // once Yandex publishes a build that targets either NativeAdMapper (new)
+    // or no longer overrides setMediaView(View).
+    // implementation(libs.yandex.admob.adapter)
     implementation(libs.inmobi.admob.adapter)
     implementation(libs.meta.admob.adapter)
     implementation(libs.vungle.admob.adapter)
