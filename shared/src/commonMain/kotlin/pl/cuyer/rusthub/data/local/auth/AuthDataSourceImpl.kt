@@ -76,6 +76,7 @@ class AuthDataSourceImpl(
                     )
                 )
             }
+            safeExecute { queries.clearLegacyTokens() }
             filtersDataSource.ensureDefaultFilters()
             CrashReporter.setUserId(username)
         }
@@ -84,6 +85,7 @@ class AuthDataSourceImpl(
     override suspend fun deleteUser() {
         withContext(Dispatchers.IO) {
             safeExecute { queries.deleteUser() }
+            safeExecute { queries.clearLegacyTokens() }
             safeExecuteAsync { secureTokenStorage.clear() }
             serverDataSource.deleteServers()
             filtersDataSource.clearFilters()
@@ -104,7 +106,7 @@ class AuthDataSourceImpl(
             .mapToOneOrNull(Dispatchers.IO)
             .map { entity ->
                 if (entity == null) return@map null
-                val tokens = secureTokenStorage.load()
+                val tokens = loadTokensWithLegacyFallback()
                 if (tokens == null) {
                     // Wiersz w userEntity jest, ale tokenów brak — niespójny
                     // stan (np. po reinstalacji aplikacji albo skasowaniu
@@ -127,11 +129,11 @@ class AuthDataSourceImpl(
         return withContext(Dispatchers.IO) {
             val entity = safeQuery(null) { queries.getUser().executeAsOneOrNull() } ?: return@withContext null
             val tokens = try {
-                secureTokenStorage.load()
+                loadTokensWithLegacyFallback()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 CrashReporter.recordException(e)
-                null
+                throw e
             } ?: run {
                 safeExecute { queries.deleteUser() }
                 return@withContext null
@@ -162,12 +164,36 @@ class AuthDataSourceImpl(
         }
     }
 
+    private suspend fun loadTokensWithLegacyFallback(): SecureTokens? {
+        secureTokenStorage.load()?.let {
+            safeExecute { queries.clearLegacyTokens() }
+            return it
+        }
+
+        val legacy = safeQuery(null) { queries.selectLegacyTokens().executeAsOneOrNull() }
+            ?: return null
+        val accessToken = legacy.access_token
+        if (accessToken.isNullOrBlank()) {
+            safeExecute { queries.clearLegacyTokens() }
+            return null
+        }
+
+        val tokens = SecureTokens(
+            accessToken = accessToken,
+            refreshToken = legacy.refresh_token,
+            obfuscatedId = legacy.obfuscated_id,
+        )
+        secureTokenStorage.save(tokens)
+        safeExecute { queries.clearLegacyTokens() }
+        return tokens
+    }
+
     /**
      * Wariant [safeExecute] dla bloków zawierających suspend (skarbiec). Stary
      * `safeExecute` jest inline + non-suspend, więc nie da się go użyć
      * bezpośrednio z `secureTokenStorage.save(...)`.
      */
-    private suspend inline fun safeExecuteAsync(block: () -> Unit) {
+    private suspend inline fun safeExecuteAsync(block: suspend () -> Unit) {
         try {
             block()
         } catch (e: Exception) {

@@ -3,6 +3,8 @@ package pl.cuyer.rusthub.presentation.di
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.protobuf.ProtoBuf
 import pl.cuyer.rusthub.UserPreferencesProto
@@ -23,6 +25,8 @@ class UserPreferencesSerializer : Serializer<UserPreferencesProto> {
 
     @OptIn(ExperimentalSerializationApi::class)
     override suspend fun writeTo(t: UserPreferencesProto, output: OutputStream) {
-        output.write(ProtoBuf.encodeToByteArray(UserPreferencesProto.serializer(), t))
+        withContext(Dispatchers.IO) {
+            output.write(ProtoBuf.encodeToByteArray(UserPreferencesProto.serializer(), t))
+        }
     }
 }

@@ -5,7 +5,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.data.local.Queries
+import kotlinx.serialization.encodeToString
+import pl.cuyer.rusthub.data.local.mapper.PayloadJson
+import pl.cuyer.rusthub.data.local.mapper.toDetailPayload
 import pl.cuyer.rusthub.data.local.mapper.toEntity
+import pl.cuyer.rusthub.data.local.mapper.toListPayload
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.DataSyncState
 import pl.cuyer.rusthub.domain.model.ServerInfo
@@ -73,7 +77,7 @@ class ServerQueryCacheDataSourceImpl(
                     // deleteServerResultsForGeneration(generation) was a guaranteed no-op.
                     // Dropped. Stale rows are removed in a single shot at the end.
                     validServers.forEachIndexed { index, (serverId, info) ->
-                        upsertServer(info)
+                        upsertServer(info, syncedAt)
                         queries.insertServerResult(
                             cache_key = cacheKey,
                             generation = generation,
@@ -152,7 +156,7 @@ class ServerQueryCacheDataSourceImpl(
 
                 queries.transaction {
                     newServers.forEachIndexed { index, (serverId, info) ->
-                        upsertServer(info)
+                        upsertServer(info, syncedAt)
                         queries.insertServerResult(
                             cache_key = cacheKey,
                             generation = existing.active_generation,
@@ -202,47 +206,19 @@ class ServerQueryCacheDataSourceImpl(
         return out
     }
 
-    private fun upsertServer(info: ServerInfo) {
+    private fun upsertServer(info: ServerInfo, syncedAt: Instant) {
         val serverId = info.id ?: return
         queries.upsertServers(
             id = serverId,
-            name = info.name ?: "Undefined",
-            wipe = info.wipe?.toString(),
-            ranking = info.ranking,
-            modded = info.modded == true,
-            playerCount = info.playerCount,
-            capacity = info.serverCapacity,
-            mapName = info.mapName.toEntity(),
-            cycle = info.cycle,
-            serverFlag = info.serverFlag.toEntity(),
-            region = info.region.toEntity(),
-            maxGroup = info.maxGroup,
-            difficulty = info.difficulty.toEntity(),
-            wipeSchedule = info.wipeSchedule.toEntity(),
-            isOfficial = info.isOfficial == true,
-            ip = info.serverIp,
-            description = info.description,
-            server_status = info.serverStatus.toEntity(),
-            wipe_type = info.wipeType.toEntity(),
-            blueprints = info.blueprints == true,
-            kits = info.kits == true,
-            decay = info.decay?.toDouble(),
-            upkeep = info.upkeep?.toDouble(),
-            rates = info.rates?.toLong(),
-            seed = info.seed,
-            mapSize = info.mapSize?.toLong(),
-            mapImage = info.mapImage,
-            averageFps = info.averageFps,
-            pve = info.pve == true,
-            website = info.website,
-            isPremium = info.isPremium == true,
-            monuments = info.monuments?.toLong(),
-            mapUrl = info.mapUrl,
-            headerImage = info.headerImage,
             favourite = info.isFavorite == true,
             subscribed = info.isSubscribed == true,
-            nextWipe = info.nextWipe?.toString(),
-            nextMapWipe = info.nextMapWipe?.toString()
+            cached_at = syncedAt.toEpochMilliseconds(),
+            name = info.name ?: "Undefined",
+            server_ip = info.serverIp,
+            server_status = info.serverStatus.toEntity(),
+            server_flag = info.serverFlag.toEntity(),
+            list_payload = PayloadJson.encodeToString(info.toListPayload()),
+            detail_payload = PayloadJson.encodeToString(info.toDetailPayload()),
         )
     }
 }

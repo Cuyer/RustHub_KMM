@@ -34,7 +34,6 @@ credential = "1.6.0"
 identity = "1.2.0"
 datastore = "1.2.1"
 security-crypto = "1.1.0"
-sqlcipher = "4.14.1"
 playcore = "2.1.0"
 ads-mobile-sdk = "1.0.0"
 yandex-admob-adapter = "8.0.0.0"
@@ -172,7 +171,6 @@ moko-permissions-compose = { module = "dev.icerock.moko:permissions-compose", ve
 moko-permissions-notifications = { module = "dev.icerock.moko:permissions-notifications", version.ref = "moko-permissions" }
 
 #OTHER
-sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipher" }
 napier = { module = "io.github.aakira:napier", version.ref = "napier" }
 immutable-list = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "immutable-list" }
 

@@ -13,6 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -65,14 +66,18 @@ class AndroidSecureTokenStorage(
 
         override suspend fun writeTo(t: ByteArray, output: OutputStream) {
             if (t.isEmpty()) {
-                output.write(ByteArray(0))
+                withContext(Dispatchers.IO) {
+                    output.write(ByteArray(0))
+                }
                 return
             }
             val cipher = Cipher.getInstance(AES_MODE)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val iv = cipher.iv
             val encrypted = cipher.doFinal(t)
-            output.write(iv + encrypted)
+            withContext(Dispatchers.IO) {
+                output.write(iv + encrypted)
+            }
         }
     }
 

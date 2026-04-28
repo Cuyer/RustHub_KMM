@@ -4,6 +4,8 @@ import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
+import pl.cuyer.rusthub.data.local.secure.IosSecureTokenStorage
+import pl.cuyer.rusthub.data.local.secure.SecureTokenStorage
 import pl.cuyer.rusthub.data.network.HttpClientFactory
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.AuthProvider
@@ -70,6 +72,7 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
 @Suppress("UNUSED_PARAMETER")
 actual fun platformModule(passphrase: String): Module = module {
     single<RustHubDatabase> { DatabaseDriverFactory().create() }
+    single<SecureTokenStorage> { IosSecureTokenStorage(json = get()) }
     single { AppCheckTokenProvider(get(), get()) }
     single { HttpClientFactory(get(), get(), get(), get(), get()).create() }
     single { TokenRefresher() }

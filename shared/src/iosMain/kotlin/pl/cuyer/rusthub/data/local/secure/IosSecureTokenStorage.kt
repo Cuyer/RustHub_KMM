@@ -3,18 +3,19 @@
 package pl.cuyer.rusthub.data.local.secure
 
 import kotlinx.cinterop.BetaInteropApi
-import kotlinx.cinterop.CValuesRef
+import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.value
-import kotlinx.cinterop.CPointerVar
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import platform.CoreFoundation.CFDictionaryRef
-import platform.CoreFoundation.CFTypeRef
 import platform.CoreFoundation.CFTypeRefVar
+import platform.Foundation.NSCopyingProtocol
 import platform.Foundation.NSData
 import platform.Foundation.NSMutableDictionary
 import platform.Foundation.NSString
@@ -67,31 +68,28 @@ class IosSecureTokenStorage(
         //    przy refreshu tokenu).
         val matchQuery = baseQuery()
         val updateAttrs = NSMutableDictionary.dictionaryWithCapacity(1u).apply {
-            setObject(data, forKey = kSecValueData as Any)
+            setSecurityValue(data, kSecValueData)
         }
-        val updateStatus = SecItemUpdate(matchQuery.bridged(), updateAttrs.bridged())
+        val updateStatus = SecItemUpdate(matchQuery.asCFDictionary(), updateAttrs.asCFDictionary())
 
         if (updateStatus == errSecItemNotFound) {
             // 2. Brak wpisu — dodaj świeży, z atrybutem dostępności.
             val addQuery = baseQuery().apply {
-                setObject(data, forKey = kSecValueData as Any)
-                setObject(
-                    kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as Any,
-                    forKey = kSecAttrAccessible as Any,
-                )
+                setSecurityValue(data, kSecValueData)
+                setSecurityValue(kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, kSecAttrAccessible)
             }
-            SecItemAdd(addQuery.bridged(), null)
+            SecItemAdd(addQuery.asCFDictionary(), null)
         }
     }
 
     override suspend fun load(): SecureTokens? = memScoped {
         val query = baseQuery().apply {
-            setObject(true, forKey = kSecReturnData as Any)
-            setObject(kSecMatchLimitOne as Any, forKey = kSecMatchLimit as Any)
+            setSecurityValue(true, kSecReturnData)
+            setSecurityValue(kSecMatchLimitOne, kSecMatchLimit)
         }
 
         val resultRef = alloc<CFTypeRefVar>()
-        val status: OSStatus = SecItemCopyMatching(query.bridged(), resultRef.ptr)
+        val status: OSStatus = SecItemCopyMatching(query.asCFDictionary(), resultRef.ptr)
         if (status == errSecItemNotFound) return@memScoped null
         if (status != errSecSuccess) return@memScoped null
 
@@ -102,14 +100,14 @@ class IosSecureTokenStorage(
     }
 
     override suspend fun clear() {
-        SecItemDelete(baseQuery().bridged())
+        SecItemDelete(baseQuery().asCFDictionary())
     }
 
     private fun baseQuery(): NSMutableDictionary {
         return NSMutableDictionary.dictionaryWithCapacity(4u).apply {
-            setObject(kSecClassGenericPassword as Any, forKey = kSecClass as Any)
-            setObject(service.toNSString(), forKey = kSecAttrService as Any)
-            setObject(account.toNSString(), forKey = kSecAttrAccount as Any)
+            setSecurityValue(kSecClassGenericPassword, kSecClass)
+            setSecurityValue(service.toNSString(), kSecAttrService)
+            setSecurityValue(account.toNSString(), kSecAttrAccount)
         }
     }
 
@@ -121,9 +119,13 @@ class IosSecureTokenStorage(
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun NSMutableDictionary.bridged(): CValuesRef<CFDictionaryRef?>? {
+private fun NSMutableDictionary.asCFDictionary(): CFDictionaryRef? {
     @Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST")
-    return this as CValuesRef<CFDictionaryRef?>?
+    return this as CFDictionaryRef?
+}
+
+private fun NSMutableDictionary.setSecurityValue(value: Any?, key: Any?) {
+    setObject(value as Any, forKey = key as NSCopyingProtocol)
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
@@ -139,7 +141,7 @@ private fun NSData.toByteArray(): ByteArray {
     if (length == 0) return ByteArray(0)
     val out = ByteArray(length)
     val source = this.bytes ?: return ByteArray(0)
-    val byteSource = source.reinterpret<kotlinx.cinterop.ByteVar>()
+    val byteSource = source.reinterpret<ByteVar>()
     for (i in 0 until length) {
         out[i] = byteSource[i]
     }
