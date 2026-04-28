@@ -23,9 +23,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
@@ -121,7 +120,6 @@ fun ServerDetailsScreen(
     onAdAction: (AdAction) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val lazyListState = rememberLazyListState()
     val uiState = state.value
     val adSlotState = adState.value.adSlotState
     ObserveAsEvents(uiEvent) { event ->
@@ -187,7 +185,6 @@ fun ServerDetailsScreen(
             innerPadding = innerPadding,
             details = uiState.details,
             isConnected = uiState.isConnected,
-            lazyListState = lazyListState,
             adSlotState = adSlotState,
             onSaveToClipboard = {
                 onAction(ServerDetailsAction.OnSaveToClipboard(it))
@@ -334,7 +331,6 @@ private fun ServerDetailsContent(
     innerPadding: PaddingValues,
     details: ServerInfoUi?,
     isConnected: Boolean,
-    lazyListState: LazyListState,
     adSlotState: NativeAdSlotState?,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit
@@ -349,7 +345,6 @@ private fun ServerDetailsContent(
         details?.let {
             ServerDetailsListContent(
                 details = it,
-                lazyListState = lazyListState,
                 adSlotState = adSlotState,
                 onSaveToClipboard = onSaveToClipboard,
                 onShowMap = onShowMap
@@ -391,39 +386,37 @@ private fun ServerDetailsOfflineBanner(isVisible: Boolean) {
 @Composable
 private fun ServerDetailsListContent(
     details: ServerInfoUi,
-    lazyListState: LazyListState,
     adSlotState: NativeAdSlotState?,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit
 ) {
-    LazyColumn(
-        state = lazyListState,
-        modifier = Modifier.fillMaxSize()
+    // NOTE: We deliberately use Column + verticalScroll here instead of
+    // LazyColumn. The native ad with a MediaView (NativeAdDetailCard) cannot
+    // tolerate having its NativeAdView/MediaView destroyed and re-created
+    // when scrolled out of the viewport — many mediation networks bind their
+    // video player to the original MediaView and won't re-bind to a fresh
+    // one on `registerNativeAd`, so the video disappears for the rest of the
+    // screen's lifetime. With Column + verticalScroll, all sections stay
+    // composed and the AndroidView hierarchy is retained across scroll.
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
     ) {
-        item(key = "general_info", contentType = "general_info") {
-            ServerGeneralInfoSection(
-                details = details,
-                onSaveToClipboard = onSaveToClipboard
+        ServerGeneralInfoSection(
+            details = details,
+            onSaveToClipboard = onSaveToClipboard
+        )
+        if (adSlotState?.activeAd != null) {
+            NativeAdDetailCard(
+                modifier = Modifier.padding(horizontal = spacing.medium),
+                ad = adSlotState.activeAd,
+                adId = adSlotState.activeAdId,
             )
         }
-        if (adSlotState?.activeAd != null) {
-            item(key = "server_details_ad", contentType = "native_ad") {
-                NativeAdDetailCard(
-                    modifier = Modifier.padding(horizontal = spacing.medium),
-                    ad = adSlotState.activeAd,
-                    adId = adSlotState.activeAdId,
-                )
-            }
-        }
-        item(key = "settings", contentType = "settings") {
-            ServerSettingsSection(details = details)
-        }
-        item(key = "description", contentType = "description") {
-            ServerDescriptionSection(details = details)
-        }
-        item(key = "map_info", contentType = "map_info") {
-            ServerMapInfoSection(details = details, onShowMap = onShowMap)
-        }
+        ServerSettingsSection(details = details)
+        ServerDescriptionSection(details = details)
+        ServerMapInfoSection(details = details, onShowMap = onShowMap)
     }
 }
 
