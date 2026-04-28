@@ -74,7 +74,7 @@ abstract class RustHubApplication : Application() {
                         favouriteSyncDataSource = get(),
                         subscriptionRepository = get(),
                         subscriptionSyncDataSource = get(),
-                        serverDataSource = get(),
+                        refreshServerUseCase = get(),
                         tokenManager = get(),
                         monumentRepository = get(),
                         monumentDataSource = get(),

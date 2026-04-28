@@ -10,8 +10,8 @@ import pl.cuyer.rusthub.data.local.model.LanguageEntity;
 -- Cała reszta pól (description, decay, upkeep, ranking, cycle, etc.) trafia do
 -- list_payload / detail_payload (kotlinx.serialization JSON). Filtrowanie i tak
 -- odbywa się serwerowo i jest mapowane na klienta przez serverResultEntity, więc
--- żadna z kolumn poza id/favourite/subscribed/server_status nie była używana w
--- WHERE/ORDER BY. Patrz docs/refactor-server-storage.md.
+-- lokalne query potrzebują głównie id + cache wyników. favourite/subscribed są
+-- przepisywane z API przy upsercie całego rekordu. Patrz docs/refactor-server-storage.md.
 CREATE TABLE serverEntity (
     id              INTEGER NOT NULL PRIMARY KEY,
     favourite       INTEGER NOT NULL DEFAULT 0,
@@ -187,12 +187,6 @@ SELECT COUNT(*) FROM serverEntity;
 
 getServerById:
 SELECT * FROM serverEntity WHERE id = :id;
-
-updateFavourite:
-UPDATE serverEntity SET favourite = CASE WHEN :favourite THEN 1 ELSE 0 END WHERE id = :id;
-
-updateSubscription:
-UPDATE serverEntity SET subscribed = CASE WHEN :subscribed THEN 1 ELSE 0 END WHERE id = :id;
 
 -- =============================================================================
 -- filtersEntity (id, payload) — ServerQuery jako blob JSON

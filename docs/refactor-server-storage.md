@@ -28,7 +28,7 @@ trzyma tylko mapę "cache_key → posortowana lista server_id" w
 `WHERE` ani `ORDER BY`. W praktyce po stronie SQL używane są tylko:
 
 - `id` (PK, JOIN, lookup po szczegółach)
-- `favourite`, `subscribed` (UPDATE per-id, nie w WHERE list)
+- `favourite`, `subscribed` (flagi z API, nie w WHERE list)
 - `name` (jest w SELECT, ale nie w żadnym WHERE/ORDER BY)
 
 Innymi słowy: cała reszta to **dane przeznaczone tylko do odczytu i wyświetlenia**
@@ -114,7 +114,7 @@ CREATE TABLE serverEntity (
 
 Plusy:
 - 9 kolumn zamiast 39, ale nadal mam:
-  - twardo typowane `favourite/subscribed` do `UPDATE`,
+  - twardo typowane `favourite/subscribed` przepisywane przy upsercie z API,
   - `name` (gdyby kiedyś przyszło lokalne sortowanie/`LIKE`),
   - flagę i status do szybkiego renderingu listy bez deserializacji JSON,
 - `detail_payload` może być `NULL` dopóki użytkownik nie wejdzie w detal
