@@ -117,6 +117,12 @@ DELETE FROM serverResultEntity
 WHERE server_id = :server_id
   AND cache_key LIKE :cache_key_pattern;
 
+updateFavourite:
+UPDATE serverEntity SET favourite = CASE WHEN :favourite THEN 1 ELSE 0 END WHERE id = :id;
+
+updateSubscription:
+UPDATE serverEntity SET subscribed = CASE WHEN :subscribed THEN 1 ELSE 0 END WHERE id = :id;
+
 clearServerResults:
 DELETE FROM serverResultEntity;
 

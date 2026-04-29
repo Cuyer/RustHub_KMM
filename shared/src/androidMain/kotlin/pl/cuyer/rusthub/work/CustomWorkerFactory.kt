@@ -6,9 +6,10 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
+import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
+import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
-import pl.cuyer.rusthub.domain.usecase.RefreshServerUseCase
 import pl.cuyer.rusthub.util.MessagingTokenManager
 import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
@@ -23,7 +24,8 @@ class CustomWorkerFactory(
     private val favouriteSyncDataSource: FavouriteSyncDataSource,
     private val subscriptionRepository: SubscriptionRepository,
     private val subscriptionSyncDataSource: SubscriptionSyncDataSource,
-    private val refreshServerUseCase: RefreshServerUseCase,
+    private val serverDataSource: ServerDataSource,
+    private val cacheDataSource: ServerQueryCacheDataSource,
     private val tokenManager: MessagingTokenManager,
     private val monumentRepository: MonumentRepository,
     private val monumentDataSource: MonumentDataSource,
@@ -46,7 +48,8 @@ class CustomWorkerFactory(
                     workerParameters,
                     favouriteRepository,
                     favouriteSyncDataSource,
-                    refreshServerUseCase
+                    serverDataSource,
+                    cacheDataSource,
                 )
             }
             SubscriptionSyncWorker::class.qualifiedName -> {
@@ -55,7 +58,8 @@ class CustomWorkerFactory(
                     workerParameters,
                     subscriptionRepository,
                     subscriptionSyncDataSource,
-                    refreshServerUseCase
+                    serverDataSource,
+                    cacheDataSource,
                 )
             }
             MonumentsWorker::class.qualifiedName -> {
