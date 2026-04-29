@@ -220,7 +220,7 @@ val appModule = module {
     single { DeleteItemSearchQueriesUseCase(get()) }
     single { DeleteMonumentSearchQueriesUseCase(get()) }
     single { GetServerDetailsUseCase(get()) }
-    single { RefreshServerUseCase(get(), get()) }
+    single { RefreshServerUseCase(get(), get(), get()) }
     single { GetItemDetailsUseCase(get()) }
     single { GetMonumentDetailsUseCase(get()) }
     single { RegisterUserUseCase(get(), get(), get(), get()) }

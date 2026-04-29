@@ -8,6 +8,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
+import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
 import pl.cuyer.rusthub.domain.usecase.RefreshServerUseCase
@@ -36,7 +37,10 @@ class SubscriptionSyncWorker(
                 }.collectLatest { result ->
                     when (result) {
                         is DomainResult.Success -> {
-                            when (val refreshResult = refreshServerUseCase(operation.serverId)) {
+                            when (val refreshResult = refreshServerUseCase(
+                                operation.serverId,
+                                filterToRemove = if (!operation.isAdd) ServerFilter.SUBSCRIBED else null
+                            )) {
                                 is DomainResult.Success -> {
                                     syncDataSource.deleteOperation(operation.serverId)
                                     success = true

@@ -8,6 +8,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
+import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
 import pl.cuyer.rusthub.domain.usecase.RefreshServerUseCase
@@ -36,7 +37,10 @@ class FavouriteSyncWorker(
                 }.collectLatest { result ->
                     when (result) {
                         is DomainResult.Success -> {
-                            when (val refreshResult = refreshServerUseCase(operation.serverId)) {
+                            when (val refreshResult = refreshServerUseCase(
+                                operation.serverId,
+                                filterToRemove = if (!operation.isAdd) ServerFilter.FAVOURITES else null
+                            )) {
                                 is DomainResult.Success -> {
                                     syncDataSource.deleteOperation(operation.serverId)
                                     success = true

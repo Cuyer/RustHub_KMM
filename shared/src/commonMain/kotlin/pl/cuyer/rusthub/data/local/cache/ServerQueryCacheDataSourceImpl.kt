@@ -193,6 +193,17 @@ class ServerQueryCacheDataSourceImpl(
         }
     }
 
+    override suspend fun removeServerFromCachesWithFilter(serverId: Long, filterName: String) {
+        withContext(Dispatchers.IO) {
+            safeExecute {
+                queries.removeServerFromCachesWithFilter(
+                    server_id = serverId,
+                    cache_key_pattern = "%|filter=$filterName"
+                )
+            }
+        }
+    }
+
     private fun uniqueServersById(servers: List<ServerInfo>): List<Pair<Long, ServerInfo>> {
         val uniqueById = LinkedHashMap<Long, ServerInfo>(servers.size)
         servers.forEach { info ->

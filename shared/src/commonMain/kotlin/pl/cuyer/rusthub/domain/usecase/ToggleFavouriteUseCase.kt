@@ -8,6 +8,7 @@ import pl.cuyer.rusthub.domain.exception.NetworkUnavailableException
 import pl.cuyer.rusthub.domain.exception.TimeoutException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.model.FavouriteSyncOperation
+import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.SyncState
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
@@ -26,7 +27,10 @@ class ToggleFavouriteUseCase(
         flow.collectLatest { result ->
             when (result) {
                 is Result.Success -> {
-                    when (val refreshResult = refreshServerUseCase(serverId)) {
+                    when (val refreshResult = refreshServerUseCase(
+                        serverId,
+                        filterToRemove = if (!add) ServerFilter.FAVOURITES else null
+                    )) {
                         is Result.Success -> {
                             syncDataSource.deleteOperation(serverId)
                             send(ToggleActionResult.Success)

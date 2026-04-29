@@ -25,4 +25,5 @@ interface ServerQueryCacheDataSource {
         syncedAt: Instant
     )
     suspend fun clearAll()
+    suspend fun removeServerFromCachesWithFilter(serverId: Long, filterName: String)
 }
