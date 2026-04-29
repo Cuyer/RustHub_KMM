@@ -152,6 +152,7 @@
     <string name="monument_medium">Średnie</string>
     <string name="monument_roadside">Przydrożne</string>
     <string name="monument_offshore">Morskie</string>
+    <string name="monument_deep_sea">Głębokie morze</string>
     <string name="monument_large">Duże</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Zawęź wyniki za pomocą filtrów.</string>
     <string name="navigate_up">Do góry</string>

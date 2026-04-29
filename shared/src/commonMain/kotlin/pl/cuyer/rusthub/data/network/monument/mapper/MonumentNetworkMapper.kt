@@ -42,6 +42,7 @@ private fun String.toMonumentType(): MonumentType? = when (this) {
     "Medium" -> MonumentType.MEDIUM
     "Roadside" -> MonumentType.ROADSIDE
     "Offshore" -> MonumentType.OFFSHORE
+    "Deep Sea" -> MonumentType.DEEP_SEA
     "Large" -> MonumentType.LARGE
     else -> null
 }

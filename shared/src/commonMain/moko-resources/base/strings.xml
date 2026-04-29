@@ -153,6 +153,7 @@
     <string name="monument_medium">Medium</string>
     <string name="monument_roadside">Roadside</string>
     <string name="monument_offshore">Offshore</string>
+    <string name="monument_deep_sea">Deep Sea</string>
     <string name="monument_large">Large</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Narrow your search using advanced filtering options.</string>
     <string name="navigate_up">Navigate up</string>

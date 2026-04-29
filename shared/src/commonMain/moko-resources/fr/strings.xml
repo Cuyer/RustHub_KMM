@@ -152,6 +152,7 @@
     <string name="monument_medium">Moyens</string>
     <string name="monument_roadside">Bord de route</string>
     <string name="monument_offshore">Offshore</string>
+    <string name="monument_deep_sea">Mer profonde</string>
     <string name="monument_large">Grands</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Affinez votre recherche grâce aux filtres avancés.</string>
     <string name="navigate_up">Remonter</string>

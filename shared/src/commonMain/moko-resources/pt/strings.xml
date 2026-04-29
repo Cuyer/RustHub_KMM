@@ -151,6 +151,7 @@
     <string name="monument_medium">Médio</string>
     <string name="monument_roadside">Beira da estrada</string>
     <string name="monument_offshore">Offshore</string>
+    <string name="monument_deep_sea">Mar profundo</string>
     <string name="monument_large">Grande</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Restringir sua pesquisa usando opções avançadas de filtragem.</string>
     <string name="navigate_up">Navegue para cima</string>

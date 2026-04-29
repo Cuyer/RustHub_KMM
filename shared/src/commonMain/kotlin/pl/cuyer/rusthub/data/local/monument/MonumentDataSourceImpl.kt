@@ -120,6 +120,7 @@ class MonumentDataSourceImpl(
         MonumentType.MEDIUM -> "Medium"
         MonumentType.ROADSIDE -> "Roadside"
         MonumentType.OFFSHORE -> "Offshore"
+        MonumentType.DEEP_SEA -> "Deep Sea"
         MonumentType.LARGE -> "Large"
     }
 

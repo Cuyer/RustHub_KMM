@@ -152,6 +152,7 @@
     <string name="monument_medium">Середній</string>
     <string name="monument_roadside">На узбіччі</string>
     <string name="monument_offshore">Офшорний</string>
+    <string name="monument_deep_sea">Глибоке море</string>
     <string name="monument_large">Великий</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Звужте пошук за допомогою розширених параметрів фільтрації.</string>
     <string name="navigate_up">Навігація вгору</string>

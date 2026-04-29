@@ -152,6 +152,7 @@
     <string name="monument_medium">Средние</string>
     <string name="monument_roadside">Придорожные</string>
     <string name="monument_offshore">Морские</string>
+    <string name="monument_deep_sea">Глубокое море</string>
     <string name="monument_large">Большие</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Сужайте поиск с помощью фильтров.</string>
     <string name="navigate_up">Наверх</string>

@@ -118,6 +118,7 @@ enum class MonumentType {
     @SerialName("Medium") MEDIUM,
     @SerialName("Roadside") ROADSIDE,
     @SerialName("Offshore") OFFSHORE,
+    @SerialName("Deep Sea") DEEP_SEA,
     @SerialName("Large") LARGE
 }
 
