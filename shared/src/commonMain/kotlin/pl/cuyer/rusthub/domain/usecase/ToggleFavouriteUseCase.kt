@@ -31,6 +31,12 @@ class ToggleFavouriteUseCase(
             when (result) {
                 is Result.Success -> {
                     serverDataSource.updateFavourite(serverId, add)
+                    if (add) {
+                        cacheDataSource.addServerToCachesWithFilter(
+                            serverId,
+                            ServerFilter.FAVOURITES.name
+                        )
+                    }
                     if (!add) {
                         cacheDataSource.removeServerFromCachesWithFilter(
                             serverId,
@@ -46,6 +52,12 @@ class ToggleFavouriteUseCase(
                         is NetworkUnavailableException, is TimeoutException,
                         is ServiceUnavailableException -> {
                             serverDataSource.updateFavourite(serverId, add)
+                            if (add) {
+                                cacheDataSource.addServerToCachesWithFilter(
+                                    serverId,
+                                    ServerFilter.FAVOURITES.name
+                                )
+                            }
                             if (!add) {
                                 cacheDataSource.removeServerFromCachesWithFilter(
                                     serverId,

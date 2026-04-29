@@ -179,7 +179,14 @@ android {
         }
 
         getByName("debug") {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            isDebuggable = false
+            isJniDebuggable = false
             manifestPlaceholders["adMobAppId"] = testAdMobAppId
             buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
             buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")

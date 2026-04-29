@@ -26,4 +26,5 @@ interface ServerQueryCacheDataSource {
     )
     suspend fun clearAll()
     suspend fun removeServerFromCachesWithFilter(serverId: Long, filterName: String)
+    suspend fun addServerToCachesWithFilter(serverId: Long, filterName: String)
 }

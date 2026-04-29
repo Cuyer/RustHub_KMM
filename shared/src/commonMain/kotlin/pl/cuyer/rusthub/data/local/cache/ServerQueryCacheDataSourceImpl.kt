@@ -204,6 +204,38 @@ class ServerQueryCacheDataSourceImpl(
         }
     }
 
+    override suspend fun addServerToCachesWithFilter(serverId: Long, filterName: String) {
+        withContext(Dispatchers.IO) {
+            safeExecute {
+                val pattern = "%|filter=$filterName"
+                val caches = queries.getServerQueryCachesByPattern(cache_key_pattern = pattern).executeAsList()
+                if (caches.isEmpty()) return@safeExecute
+
+                queries.transaction {
+                    caches.forEach { cache ->
+                        // Read existing IDs for the active generation and skip if already present
+                        val existingIds = queries.getServerIdsForGeneration(
+                            cache_key = cache.cache_key,
+                            generation = cache.active_generation
+                        ).executeAsList().toHashSet()
+
+                        // If server already present, skip
+                        if (!existingIds.add(serverId)) return@forEach
+
+                        // position is the previous count (append at the end)
+                        val position = existingIds.size - 1
+                        queries.insertServerResult(
+                            cache_key = cache.cache_key,
+                            generation = cache.active_generation,
+                            position = position.toLong(),
+                            server_id = serverId
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     private fun uniqueServersById(servers: List<ServerInfo>): List<Pair<Long, ServerInfo>> {
         val uniqueById = LinkedHashMap<Long, ServerInfo>(servers.size)
         servers.forEach { info ->

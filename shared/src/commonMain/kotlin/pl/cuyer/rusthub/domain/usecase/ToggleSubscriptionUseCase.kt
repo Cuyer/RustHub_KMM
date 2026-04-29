@@ -31,6 +31,12 @@ class ToggleSubscriptionUseCase(
             when (result) {
                 is Result.Success -> {
                     serverDataSource.updateSubscription(serverId, add)
+                    if (add) {
+                        cacheDataSource.addServerToCachesWithFilter(
+                            serverId,
+                            ServerFilter.SUBSCRIBED.name
+                        )
+                    }
                     if (!add) {
                         cacheDataSource.removeServerFromCachesWithFilter(
                             serverId,
@@ -46,6 +52,12 @@ class ToggleSubscriptionUseCase(
                         is NetworkUnavailableException, is TimeoutException,
                         is ServiceUnavailableException -> {
                             serverDataSource.updateSubscription(serverId, add)
+                            if (add) {
+                                cacheDataSource.addServerToCachesWithFilter(
+                                    serverId,
+                                    ServerFilter.SUBSCRIBED.name
+                                )
+                            }
                             if (!add) {
                                 cacheDataSource.removeServerFromCachesWithFilter(
                                     serverId,

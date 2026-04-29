@@ -382,7 +382,7 @@ class NativeAdPoolManager(
             AdPlacement.SERVER_LIST,
             AdPlacement.ITEM_LIST,
             AdPlacement.MONUMENT_LIST -> PlacementPolicy(
-                targetPoolSize = 3,
+                targetPoolSize = 2,
                 maxAdsPerLoad = MAX_ADS_PER_LOAD,
                 startMuted = true,
             )
@@ -418,7 +418,7 @@ class NativeAdPoolManager(
 
     private companion object {
         const val TAG = "native_ads"
-        const val MAX_ADS_PER_LOAD = 3
+        const val MAX_ADS_PER_LOAD = 2
         const val LOAD_AD_TIMEOUT_MS = 10_000L
     }
 }
