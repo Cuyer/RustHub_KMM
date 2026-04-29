@@ -36,7 +36,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 189
+        versionCode = 190
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
@@ -179,14 +179,7 @@ android {
         }
 
         getByName("debug") {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-            isDebuggable = false
-            isJniDebuggable = false
+            isMinifyEnabled = false
             manifestPlaceholders["adMobAppId"] = testAdMobAppId
             buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
             buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
