@@ -50,6 +50,7 @@ import pl.cuyer.rusthub.domain.model.WipeType
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.Monument
+import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.domain.model.MonumentAttributes
 import pl.cuyer.rusthub.domain.model.MonumentSpawns
 import pl.cuyer.rusthub.domain.model.Raid
@@ -301,6 +302,9 @@ fun MonumentEntity.toMonument(json: Json): Monument {
         },
         attributes = attributes?.let { json.decodeFromString(MonumentAttributes.serializer(), it) },
         spawns = spawns?.let { json.decodeFromString(MonumentSpawns.serializer(), it) },
+        cctvCameras = cctv_cameras?.let {
+            json.decodeFromString(ListSerializer(CctvCamera.serializer()), it)
+        },
         usableEntities = usable_entities?.let {
             json.decodeFromString(ListSerializer(UsableEntity.serializer()), it)
         },

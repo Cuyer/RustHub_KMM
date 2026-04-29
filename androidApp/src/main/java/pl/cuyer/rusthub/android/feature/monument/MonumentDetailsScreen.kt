@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
@@ -73,6 +74,7 @@ fun MonumentDetailsScreen(
                     Text(
                         text = state.value.monument?.name.orEmpty(),
                         maxLines = 1,
+                        fontWeight = FontWeight.SemiBold,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
@@ -118,6 +120,11 @@ fun MonumentDetailsScreen(
 
                         is MonumentDetailsPageUi.Spawns -> MonumentSpawnsPage(
                             spawns = data.spawns,
+                            modifier = Modifier.fillMaxSize()
+                        )
+
+                        is MonumentDetailsPageUi.CctvCameras -> MonumentCctvPage(
+                            cameras = data.cameras,
                             modifier = Modifier.fillMaxSize()
                         )
 

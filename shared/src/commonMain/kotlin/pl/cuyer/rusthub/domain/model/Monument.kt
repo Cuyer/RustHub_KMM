@@ -13,6 +13,7 @@ data class Monument(
     @SerialName("mapUrl") val mapUrls: List<String>? = null,
     val attributes: MonumentAttributes? = null,
     val spawns: MonumentSpawns? = null,
+    @SerialName("cctvCameras") val cctvCameras: List<CctvCamera>? = null,
     @SerialName("usableEntities") val usableEntities: List<UsableEntity>? = null,
     val mining: Mining? = null,
     val puzzles: List<MonumentPuzzle>? = null,
@@ -49,7 +50,8 @@ data class MonumentSpawns(
 @Immutable
 data class SpawnGroup(
     val options: List<SpawnOption>? = null,
-    val amount: Int? = null
+    val amount: Int? = null,
+    val randomized: Boolean? = null
 )
 
 @Serializable
@@ -57,6 +59,14 @@ data class SpawnGroup(
 data class SpawnOption(
     val name: String? = null,
     val chance: Double? = null,
+    val image: String? = null,
+    val randomized: Boolean? = null
+)
+
+@Serializable
+@Immutable
+data class CctvCamera(
+    val identifier: String? = null,
     val image: String? = null
 )
 

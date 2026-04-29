@@ -142,6 +142,7 @@
     <string name="map_information">Map information</string>
     <string name="map_legend">Legend</string>
     <string name="map_creator_credit">Huge thanks to the creator of these maps</string>
+    <string name="monument_map_preview_notice">After the Meta Shift update, these maps are preview only. The real placement and amount of scientists and crates can differ significantly.</string>
     <string name="map_name">Map name</string>
     <string name="map_size">Map size</string>
     <string name="modded">Modded</string>
@@ -154,6 +155,10 @@
     <string name="monument_roadside">Roadside</string>
     <string name="monument_offshore">Offshore</string>
     <string name="monument_deep_sea">Deep Sea</string>
+    <string name="cctv_cameras">CCTV Cameras</string>
+    <string name="cctv_camera">CCTV camera</string>
+    <string name="copy_code">Copy code</string>
+    <string name="monument_spawns_randomized_notice">This monument uses randomized spawns. Amounts are approximate.</string>
     <string name="monument_large">Large</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Narrow your search using advanced filtering options.</string>
     <string name="navigate_up">Navigate up</string>

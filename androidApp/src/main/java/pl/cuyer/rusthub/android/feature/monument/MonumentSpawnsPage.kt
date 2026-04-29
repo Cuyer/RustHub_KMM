@@ -43,11 +43,37 @@ fun MonumentSpawnsPage(
     spawns: MonumentSpawns,
     modifier: Modifier = Modifier
 ) {
+    val hasRandomized = listOfNotNull(
+        spawns.container,
+        spawns.collectable,
+        spawns.scientist,
+        spawns.vehicle
+    ).flatten().any { it.randomized == true }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
+        if (hasRandomized) {
+            item {
+                ElevatedCard(
+                    elevation = appElevatedCardElevation(),
+                    shape = MaterialTheme.shapes.extraSmall,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium)
+                ) {
+                    Text(
+                        modifier = Modifier.padding(spacing.xmedium),
+                        text = stringResource(
+                            SharedRes.strings.monument_spawns_randomized_notice.resourceId
+                        ),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
         spawnSection(spawns.container, SharedRes.strings.container)
         spawnSection(spawns.collectable, SharedRes.strings.collectable)
         spawnSection(spawns.vehicle, SharedRes.strings.vehicle)
@@ -107,7 +133,7 @@ private fun SpawnGroupCard(
             }
             group.amount?.let { amount ->
                 Text(
-                    text = "x$amount",
+                    text = "${if (group.randomized == true) "~ " else ""}x$amount",
                     style = MaterialTheme.typography.bodyLarge
                 )
             }

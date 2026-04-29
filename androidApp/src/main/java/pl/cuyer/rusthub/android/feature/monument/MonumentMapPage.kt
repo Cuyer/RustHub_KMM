@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +36,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.R
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
@@ -51,7 +53,10 @@ fun MonumentMapPage(
     val uriHandler = LocalUriHandler.current
 
     showImage?.let { model ->
-        MapDialog(imageModel = model) { showImage = null }
+        MapDialog(
+            imageModel = model,
+            contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
+        ) { showImage = null }
     }
 
     LazyColumn(
@@ -59,6 +64,23 @@ fun MonumentMapPage(
         contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
+        item(key = "warning", contentType = "warning") {
+            ElevatedCard(
+                elevation = appElevatedCardElevation(),
+                shape = MaterialTheme.shapes.extraSmall,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium)
+            ) {
+                Text(
+                    text = stringResource(SharedRes.strings.monument_map_preview_notice.resourceId),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(spacing.xmedium)
+                )
+            }
+        }
         item(key = "legend", contentType = "legend") {
             Column(
                 modifier = Modifier

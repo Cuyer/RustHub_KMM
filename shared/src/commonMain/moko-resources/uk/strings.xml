@@ -141,6 +141,7 @@
     <string name="map_information">Інформація про карту</string>
     <string name="map_legend">Легенда</string>
     <string name="map_creator_credit">Велика подяка творцю цих карт</string>
+    <string name="monument_map_preview_notice">Після оновлення Meta Shift ці карти доступні лише для попереднього перегляду. Реальне розташування та кількість науковців і ящиків можуть суттєво відрізнятися.</string>
     <string name="map_name">Назва карти</string>
     <string name="map_size">Розмір карти</string>
     <string name="modded">Модифікований</string>
@@ -153,6 +154,10 @@
     <string name="monument_roadside">На узбіччі</string>
     <string name="monument_offshore">Офшорний</string>
     <string name="monument_deep_sea">Глибоке море</string>
+    <string name="cctv_cameras">Камери CCTV</string>
+    <string name="cctv_camera">Камера CCTV</string>
+    <string name="copy_code">Скопіювати код</string>
+    <string name="monument_spawns_randomized_notice">Цей монумент має випадкові спавни. Кількості приблизні.</string>
     <string name="monument_large">Великий</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Звужте пошук за допомогою розширених параметрів фільтрації.</string>
     <string name="navigate_up">Навігація вгору</string>

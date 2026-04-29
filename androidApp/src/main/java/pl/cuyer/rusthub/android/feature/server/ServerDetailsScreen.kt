@@ -158,7 +158,10 @@ fun ServerDetailsScreen(
 
     uiState.details?.mapImage?.let { mapUrl ->
         if (uiState.showMap) {
-            MapDialog(imageModel = mapUrl) {
+            MapDialog(
+                imageModel = mapUrl,
+                contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
+            ) {
                 onAction(ServerDetailsAction.OnDismissMap)
             }
         }

@@ -21,6 +21,7 @@ import pl.cuyer.rusthub.data.local.mapper.toEntity
 import pl.cuyer.rusthub.data.local.mapper.toMonument
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentPuzzle
 import pl.cuyer.rusthub.domain.model.MonumentType
@@ -47,6 +48,9 @@ class MonumentDataSourceImpl(
                             },
                             attributes = monument.attributes?.let { json.encodeToString(it) },
                             spawns = monument.spawns?.let { json.encodeToString(it) },
+                            cctvCameras = monument.cctvCameras?.let {
+                                json.encodeToString(ListSerializer(CctvCamera.serializer()), it)
+                            },
                             usableEntities = monument.usableEntities?.let {
                                 json.encodeToString(ListSerializer(UsableEntity.serializer()), it)
                             },

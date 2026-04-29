@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentPuzzle
 import pl.cuyer.rusthub.domain.model.MonumentSpawns
@@ -35,6 +36,9 @@ sealed class MonumentDetailsPageUi(val title: StringResource) {
     data class Spawns(val spawns: MonumentSpawns) :
         MonumentDetailsPageUi(SharedRes.strings.spawns)
 
+    data class CctvCameras(val cameras: ImmutableList<CctvCamera>) :
+        MonumentDetailsPageUi(SharedRes.strings.cctv_cameras)
+
     data class UsableEntities(val entities: List<UsableEntity>) :
         MonumentDetailsPageUi(SharedRes.strings.usable_entities)
 
@@ -59,6 +63,8 @@ internal fun Monument.toMonumentDetailsPages(
         attributeDetails.takeIf { it.isNotEmpty() }
             ?.let { add(MonumentDetailsPageUi.Attributes(it)) }
         spawns?.takeIf { it.hasContent() }?.let { add(MonumentDetailsPageUi.Spawns(it)) }
+        cctvCameras?.takeIf { it.isNotEmpty() }
+            ?.let { add(MonumentDetailsPageUi.CctvCameras(it.toImmutableList())) }
         usableEntities?.takeIf { it.isNotEmpty() }
             ?.let { add(MonumentDetailsPageUi.UsableEntities(it)) }
         mining?.takeIf { it.hasContent() }?.let { add(MonumentDetailsPageUi.MiningSection(it)) }
@@ -85,4 +91,3 @@ private fun MonumentSpawns.hasContent(): Boolean {
 private fun MonumentMiningModel.hasContent(): Boolean {
     return item != null || !productionItems.isNullOrEmpty() || timePerFuelSeconds != null
 }
-

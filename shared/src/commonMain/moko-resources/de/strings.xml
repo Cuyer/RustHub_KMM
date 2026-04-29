@@ -141,6 +141,7 @@
     <string name="map_information">Karteninformation</string>
     <string name="map_legend">Legende</string>
     <string name="map_creator_credit">Großer Dank an den Ersteller dieser Karten</string>
+    <string name="monument_map_preview_notice">Nach dem Meta-Shift-Update dienen diese Karten nur zur Vorschau. Die tatsächliche Position und Anzahl von Wissenschaftlern und Kisten kann sich deutlich unterscheiden.</string>
     <string name="map_name">Kartenname</string>
     <string name="map_size">Kartengröße</string>
     <string name="modded">Gemoddet</string>
@@ -153,6 +154,10 @@
     <string name="monument_roadside">Straßenrand</string>
     <string name="monument_offshore">Offshore</string>
     <string name="monument_deep_sea">Tiefsee</string>
+    <string name="cctv_cameras">CCTV-Kameras</string>
+    <string name="cctv_camera">CCTV-Kamera</string>
+    <string name="copy_code">Code kopieren</string>
+    <string name="monument_spawns_randomized_notice">Dieses Monument verwendet zufällige Spawns. Die Mengen sind ungefähr.</string>
     <string name="monument_large">Groß</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Verfeinere die Suche mit Filtern.</string>
     <string name="navigate_up">Nach oben</string>

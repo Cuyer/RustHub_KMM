@@ -11,6 +11,7 @@ fun MonumentDto.toDomain(): Monument {
         mapUrls = mapUrls,
         attributes = attributes?.toDomain(),
         spawns = spawns?.toDomain(),
+        cctvCameras = cctvCameras?.map { it.toDomain() },
         usableEntities = usableEntities?.map { it.toDomain() },
         mining = mining?.toDomain(),
         puzzles = puzzles?.map { it.toDomain() },
@@ -59,12 +60,17 @@ fun MonumentSpawnsDto.toDomain(): MonumentSpawns {
 fun SpawnGroupDto.toDomain(): SpawnGroup {
     return SpawnGroup(
         options = options?.map { it.toDomain() },
-        amount = amount
+        amount = amount,
+        randomized = randomized
     )
 }
 
 fun SpawnOptionDto.toDomain(): SpawnOption {
-    return SpawnOption(name = name, chance = chance, image = image)
+    return SpawnOption(name = name, chance = chance, image = image, randomized = randomized)
+}
+
+fun CctvCameraDto.toDomain(): CctvCamera {
+    return CctvCamera(identifier = identifier, image = image)
 }
 
 fun UsableEntityDto.toDomain(): UsableEntity {

@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun MapDialog(
     imageModel: Any,
+    contentDescription: String,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -85,7 +86,7 @@ fun MapDialog(
                         transformOrigin = TransformOrigin(0f, 0f)
                     },
                 model = imageModel,
-                contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
+                contentDescription = contentDescription,
                 loading = {
                     Box(
                         modifier = Modifier

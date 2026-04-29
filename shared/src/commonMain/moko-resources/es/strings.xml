@@ -141,6 +141,7 @@
     <string name="map_information">Información sobre el mapa</string>
     <string name="map_legend">Leyenda</string>
     <string name="map_creator_credit">Muchas gracias al creador de estos mapas</string>
+    <string name="monument_map_preview_notice">Después de la actualización Meta Shift, estos mapas son solo de vista previa. La ubicación real y la cantidad de científicos y cajas pueden variar significativamente.</string>
     <string name="map_name">Nombre del mapa</string>
     <string name="map_size">Tamaño del mapa</string>
     <string name="modded">Modificado</string>
@@ -153,6 +154,10 @@
     <string name="monument_roadside">Borde del camino</string>
     <string name="monument_offshore">Costa afuera</string>
     <string name="monument_deep_sea">Mar profundo</string>
+    <string name="cctv_cameras">Cámaras CCTV</string>
+    <string name="cctv_camera">Cámara CCTV</string>
+    <string name="copy_code">Copiar código</string>
+    <string name="monument_spawns_randomized_notice">Este monumento usa apariciones aleatorias. Las cantidades son aproximadas.</string>
     <string name="monument_large">Grande</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Limite su búsqueda utilizando opciones de filtrado avanzado.</string>
     <string name="navigate_up">Navegar</string>
