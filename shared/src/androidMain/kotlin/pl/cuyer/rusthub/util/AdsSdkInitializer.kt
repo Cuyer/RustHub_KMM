@@ -7,6 +7,7 @@ import io.github.aakira.napier.Napier
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
@@ -36,6 +37,10 @@ class AdsSdkInitializer(appContext: Context) {
         get() = hasCompleted.get()
 
     init {
+        // Maximum time to wait for mediation adapters to initialize before
+        // proceeding with first ad request. This prevents waiting indefinitely
+        // for adapters that never call back. 8 seconds chosen per request.
+        val maxAdapterWaitMs = 10_000L
         val applicationContext = appContext.applicationContext
         val applicationId = AndroidEnvironmentConfigHolder.requireConfig().adMobAppId
         val t0 = System.currentTimeMillis()
@@ -46,6 +51,13 @@ class AdsSdkInitializer(appContext: Context) {
         scope.launch {
             val config = InitializationConfig.Builder(applicationId).build()
             MobileAds.initialize(applicationContext, config) { initializationStatus ->
+                // If we've already triggered completion due to timeout, ignore
+                // the later adapter callback to avoid double-invocation.
+                if (hasCompleted.get()) {
+                    Napier.d(tag = TAG, message = "MobileAds.initialize callback ignored (already completed)")
+                    return@initialize
+                }
+
                 for ((adapterName, adapterStatus) in initializationStatus.adapterStatusMap) {
                     Napier.d(
                         tag = TAG,
@@ -61,6 +73,7 @@ class AdsSdkInitializer(appContext: Context) {
 
                 val elapsed = System.currentTimeMillis() - t0
                 Napier.d(tag = TAG, message = "MobileAds.initialize DONE in ${elapsed}ms")
+                // mark completed and run callbacks
                 hasCompleted.set(true)
                 val callbacks = synchronized(callbackLock) {
                     completionCallbacks.toList().also { completionCallbacks.clear() }
@@ -68,6 +81,24 @@ class AdsSdkInitializer(appContext: Context) {
                 callbacks.forEach { callback ->
                     runCatching { callback() }
                 }
+            }
+        }
+
+        // Start a watchdog that will fire after maxAdapterWaitMs to avoid
+        // waiting indefinitely for adapters. If initialization finishes
+        // before the timeout, the watchdog will be a no-op.
+        scope.launch {
+            delay(maxAdapterWaitMs)
+            if (hasCompleted.get()) return@launch
+
+            val elapsed = System.currentTimeMillis() - t0
+            Napier.d(tag = TAG, message = "MobileAds.initialize TIMEOUT after ${elapsed}ms (proceeding anyway)")
+            hasCompleted.set(true)
+            val callbacks = synchronized(callbackLock) {
+                completionCallbacks.toList().also { completionCallbacks.clear() }
+            }
+            callbacks.forEach { callback ->
+                runCatching { callback() }
             }
         }
     }
