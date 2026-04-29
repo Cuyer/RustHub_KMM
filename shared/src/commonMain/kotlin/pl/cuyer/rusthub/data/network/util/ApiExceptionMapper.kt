@@ -26,7 +26,12 @@ import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 object ApiExceptionMapper {
     fun fromErrorResponse(errorResponse: ErrorResponse): Throwable {
-        return when (errorResponse.cause) {
+        // Normalize cause so API variations (fully-qualified names or British/American
+        // spelling differences like "FavouriteLimitException") are handled.
+        val simpleCause = errorResponse.cause?.substringAfterLast('.')
+        val normalizedCause = simpleCause?.replace("Favourite", "Favorite")
+
+        return when (normalizedCause) {
             UserAlreadyExistsException::class.simpleName -> UserAlreadyExistsException(
                 errorResponse.message ?: "User already exists"
             )
