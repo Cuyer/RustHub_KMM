@@ -111,4 +111,20 @@ class ServerDataSourceImpl(
             safeQuery(false) { queries.countServers().executeAsOne() > 0L }
         }
     }
+
+    override suspend fun updateFavourite(serverId: Long, isFavourite: Boolean) {
+        withContext(Dispatchers.IO) {
+            safeExecute {
+                queries.updateFavourite(id = serverId, favourite = isFavourite)
+            }
+        }
+    }
+
+    override suspend fun updateSubscription(serverId: Long, isSubscribed: Boolean) {
+        withContext(Dispatchers.IO) {
+            safeExecute {
+                queries.updateSubscription(id = serverId, subscribed = isSubscribed)
+            }
+        }
+    }
 }

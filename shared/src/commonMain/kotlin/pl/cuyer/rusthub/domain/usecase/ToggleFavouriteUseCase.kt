@@ -8,16 +8,20 @@ import pl.cuyer.rusthub.domain.exception.NetworkUnavailableException
 import pl.cuyer.rusthub.domain.exception.TimeoutException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.model.FavouriteSyncOperation
+import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.SyncState
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
+import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
+import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 import pl.cuyer.rusthub.util.SyncScheduler
 
 class ToggleFavouriteUseCase(
+    private val serverDataSource: ServerDataSource,
+    private val cacheDataSource: ServerQueryCacheDataSource,
     private val repository: FavouriteRepository,
     private val syncDataSource: FavouriteSyncDataSource,
-    private val scheduler: SyncScheduler,
-    private val refreshServerUseCase: RefreshServerUseCase
+    private val scheduler: SyncScheduler
 ) {
     operator fun invoke(serverId: Long, add: Boolean): Flow<ToggleActionResult> = channelFlow {
         val flow =
@@ -26,19 +30,40 @@ class ToggleFavouriteUseCase(
         flow.collectLatest { result ->
             when (result) {
                 is Result.Success -> {
-                    when (val refreshResult = refreshServerUseCase(serverId)) {
-                        is Result.Success -> {
-                            syncDataSource.deleteOperation(serverId)
-                            send(ToggleActionResult.Success)
-                        }
-                        is Result.Error -> send(ToggleActionResult.Error(refreshResult.exception))
+                    serverDataSource.updateFavourite(serverId, add)
+                    if (add) {
+                        cacheDataSource.addServerToCachesWithFilter(
+                            serverId,
+                            ServerFilter.FAVOURITES.name
+                        )
                     }
+                    if (!add) {
+                        cacheDataSource.removeServerFromCachesWithFilter(
+                            serverId,
+                            ServerFilter.FAVOURITES.name
+                        )
+                    }
+                    syncDataSource.deleteOperation(serverId)
+                    send(ToggleActionResult.Success)
                 }
 
                 is Result.Error -> {
                     when (result.exception) {
                         is NetworkUnavailableException, is TimeoutException,
                         is ServiceUnavailableException -> {
+                            serverDataSource.updateFavourite(serverId, add)
+                            if (add) {
+                                cacheDataSource.addServerToCachesWithFilter(
+                                    serverId,
+                                    ServerFilter.FAVOURITES.name
+                                )
+                            }
+                            if (!add) {
+                                cacheDataSource.removeServerFromCachesWithFilter(
+                                    serverId,
+                                    ServerFilter.FAVOURITES.name
+                                )
+                            }
                             syncDataSource.upsertOperation(
                                 FavouriteSyncOperation(
                                     serverId,
@@ -53,7 +78,6 @@ class ToggleFavouriteUseCase(
                         else -> send(ToggleActionResult.Error(result.exception))
                     }
                 }
-
             }
         }
     }

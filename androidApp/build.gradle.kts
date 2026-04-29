@@ -36,7 +36,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 188
+        versionCode = 190
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
@@ -254,6 +254,7 @@ dependencies {
     implementation(libs.inmobi.admob.adapter)
     implementation(libs.meta.admob.adapter)
     implementation(libs.vungle.admob.adapter)
+    implementation(libs.mintegral.admob.adapter)
     implementation(libs.play.services.oss.licenses)
     debugImplementation(libs.compose.ui.tooling)
 }

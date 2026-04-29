@@ -103,7 +103,6 @@ import pl.cuyer.rusthub.domain.usecase.SaveMonumentSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
-import pl.cuyer.rusthub.domain.usecase.RefreshServerUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
@@ -220,7 +219,6 @@ val appModule = module {
     single { DeleteItemSearchQueriesUseCase(get()) }
     single { DeleteMonumentSearchQueriesUseCase(get()) }
     single { GetServerDetailsUseCase(get()) }
-    single { RefreshServerUseCase(get(), get()) }
     single { GetItemDetailsUseCase(get()) }
     single { GetMonumentDetailsUseCase(get()) }
     single { RegisterUserUseCase(get(), get(), get(), get()) }
@@ -244,8 +242,8 @@ val appModule = module {
     single { RequestPasswordResetUseCase(get()) }
     single { UpgradeAccountUseCase(get(), get(), get(), get()) }
     single { UpgradeWithGoogleUseCase(get(), get(), get(), get()) }
-    single { ToggleFavouriteUseCase(get(), get(), get(), get()) }
-    single { ToggleSubscriptionUseCase(get(), get(), get(), get()) }
+    single { ToggleFavouriteUseCase(get(), get(), get(), get(), get()) }
+    single { ToggleSubscriptionUseCase(get(), get(), get(), get(), get()) }
     singleOf(::PurchaseRepositoryImpl) bind PurchaseRepository::class
     single { ConfirmPurchaseUseCase(get(), get(), get()) }
     single { GetActiveSubscriptionUseCase(get(), get()) }

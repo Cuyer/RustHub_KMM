@@ -8,9 +8,11 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
+import pl.cuyer.rusthub.domain.model.ServerFilter
+import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
+import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
-import pl.cuyer.rusthub.domain.usecase.RefreshServerUseCase
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.common.Result as DomainResult
 
@@ -19,7 +21,8 @@ class SubscriptionSyncWorker(
     params: WorkerParameters,
     private val repository: SubscriptionRepository,
     private val syncDataSource: SubscriptionSyncDataSource,
-    private val refreshServerUseCase: RefreshServerUseCase
+    private val serverDataSource: ServerDataSource,
+    private val cacheDataSource: ServerQueryCacheDataSource,
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = coroutineScope {
@@ -36,16 +39,15 @@ class SubscriptionSyncWorker(
                 }.collectLatest { result ->
                     when (result) {
                         is DomainResult.Success -> {
-                            when (val refreshResult = refreshServerUseCase(operation.serverId)) {
-                                is DomainResult.Success -> {
-                                    syncDataSource.deleteOperation(operation.serverId)
-                                    success = true
-                                }
-                                is DomainResult.Error -> {
-                                    throwable = refreshResult.exception
-                                    success = false
-                                }
+                            serverDataSource.updateSubscription(operation.serverId, operation.isAdd)
+                            if (!operation.isAdd) {
+                                cacheDataSource.removeServerFromCachesWithFilter(
+                                    operation.serverId,
+                                    ServerFilter.SUBSCRIBED.name
+                                )
                             }
+                            syncDataSource.deleteOperation(operation.serverId)
+                            success = true
                         }
                         is DomainResult.Error -> {
                             when (result.exception) {

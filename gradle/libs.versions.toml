@@ -40,6 +40,7 @@ yandex-admob-adapter = "8.0.0.0"
 inmobi-admob-adapter = "11.2.0.0"
 meta-admob-adapter = "6.21.0.2"
 vungle-admob-adapter = "7.7.2.0"
+mintegral-admob-adapter = "17.1.41.0"
 play-review = "2.0.2"
 play-billing = "8.3.0"
 protobufPlugin = "0.10.0"
@@ -158,6 +159,7 @@ yandex-admob-adapter = { module = "com.yandex.ads.adapter:admob-mobileads", vers
 inmobi-admob-adapter = { module = "com.google.ads.mediation:inmobi", version.ref = "inmobi-admob-adapter" }
 meta-admob-adapter = { module = "com.google.ads.mediation:facebook", version.ref = "meta-admob-adapter" }
 vungle-admob-adapter = { module = "com.google.ads.mediation:vungle", version.ref = "vungle-admob-adapter" }
+mintegral-admob-adapter = { module = "com.google.ads.mediation:mintegral", version.ref = "mintegral-admob-adapter" }
 play-services-oss-licenses = { module = "com.google.android.gms:play-services-oss-licenses", version.ref = "oss-licenses" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "play-review" }
 play-billing = { module = "com.android.billingclient:billing-ktx", version.ref = "play-billing" }

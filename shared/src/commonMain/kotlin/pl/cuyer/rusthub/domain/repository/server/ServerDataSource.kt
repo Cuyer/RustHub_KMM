@@ -13,4 +13,6 @@ interface ServerDataSource {
     fun getServerById(serverId: Long): Flow<ServerInfo?>
     suspend fun deleteServers()
     suspend fun hasServers(): Boolean
+    suspend fun updateFavourite(serverId: Long, isFavourite: Boolean)
+    suspend fun updateSubscription(serverId: Long, isSubscribed: Boolean)
 }
