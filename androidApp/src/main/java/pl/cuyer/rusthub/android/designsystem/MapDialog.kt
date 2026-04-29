@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.android.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -53,17 +55,34 @@ fun MapDialog(
     ) {
         var zoom by remember { mutableFloatStateOf(1f) }
         var offset by remember { mutableStateOf(Offset.Zero) }
+        fun updateZoom(targetZoom: Float, focus: Offset? = null) {
+            val oldZoom = zoom
+            val newZoom = targetZoom.coerceIn(1f, 5f)
+            if (focus != null) {
+                offset = (offset + focus / oldZoom) - (focus / newZoom)
+            }
+            zoom = newZoom
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black)
                 .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = { tapPosition ->
+                            if (zoom > 1f) {
+                                zoom = 1f
+                                offset = Offset.Zero
+                            } else {
+                                updateZoom(2.5f, tapPosition)
+                            }
+                        }
+                    )
+                }
+                .pointerInput(Unit) {
                     detectTransformGestures { centroid, pan, gestureZoom, _ ->
-                        // Clamp zoom
                         val oldZoom = zoom
                         val newZoom = (zoom * gestureZoom).coerceIn(1f, 5f)
-                        // Offset update logic to keep centroid under the fingers
-                        // This will make the zoom "feel natural"
                         offset = (offset + centroid / oldZoom) - (centroid / newZoom + pan / oldZoom)
                         zoom = newZoom
                     }
@@ -74,19 +93,19 @@ fun MapDialog(
             SubcomposeAsyncImage(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .semantics {
-                        stateDescription = sd
-                    }
                     .graphicsLayer {
-                        // Center image on screen, then apply pan/zoom
                         translationX = -offset.x * zoom
                         translationY = -offset.y * zoom
                         scaleX = zoom
                         scaleY = zoom
                         transformOrigin = TransformOrigin(0f, 0f)
+                    }
+                    .semantics {
+                        stateDescription = sd
                     },
                 model = imageModel,
                 contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
                 loading = {
                     Box(
                         modifier = Modifier
