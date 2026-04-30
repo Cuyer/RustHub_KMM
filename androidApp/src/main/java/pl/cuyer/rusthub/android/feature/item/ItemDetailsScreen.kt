@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.android.feature.item
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -41,12 +43,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -739,6 +744,7 @@ private fun TechTreeCostRow(
         }
     }
 }
+
 @Composable
 private fun TableRecipeContent(
     tableRecipe: TableRecipeModel,
@@ -1099,35 +1105,43 @@ private fun RaidingContent(
     data: ItemDetailsPageUi.Raiding,
     onAction: (ItemDetailsAction) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(WindowInsets.safeDrawing.asPaddingValues()),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
-        RaidTargetControls(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.xmedium),
-            data = data,
-            onTargetQuantityChange = {
-                onAction(ItemDetailsAction.OnRaidTargetQuantityChange(it))
-            },
-            onHpChange = {
-                onAction(ItemDetailsAction.OnRaidHpChange(it))
-            }
-        )
-
-        if (data.raidCalculator.isNotEmpty()) {
-            SectionTitle(
+        // Controls at the top
+        item(key = "raid-target-controls") {
+            RaidTargetControls(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.xmedium),
-                title = stringResource(SharedRes.strings.most_efficient.resourceId)
+                data = data,
+                onTargetQuantityChange = {
+                    onAction(ItemDetailsAction.OnRaidTargetQuantityChange(it))
+                },
+                onHpChange = {
+                    onAction(ItemDetailsAction.OnRaidHpChange(it))
+                }
             )
+        }
 
-            data.raidCalculator.forEach { item ->
+        // Most efficient section
+        if (data.raidCalculator.isNotEmpty()) {
+            item(key = "most-efficient-title") {
+                SectionTitle(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium),
+                    title = stringResource(SharedRes.strings.most_efficient.resourceId)
+                )
+            }
+
+            itemsIndexed(
+                data.raidCalculator,
+                key = { _, entry -> entry.id },
+                contentType = { _, _ -> "raid_calculator" }
+            ) { _, item ->
                 RaidCalculatorCard(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1142,19 +1156,27 @@ private fun RaidingContent(
             }
         }
 
+        // Filter chips
         if (data.hasRaidCosts) {
-            RaidCostFilterChips(
-                selected = data.selectedFilter,
-                onSelectedChange = {
-                    onAction(ItemDetailsAction.OnRaidCostFilterChange(it))
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.xmedium)
-            )
+            item(key = "raid-cost-filters") {
+                RaidCostFilterChips(
+                    selected = data.selectedFilter,
+                    onSelectedChange = {
+                        onAction(ItemDetailsAction.OnRaidCostFilterChange(it))
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium)
+                )
+            }
         }
 
-        data.raidCosts.forEach { item ->
+        // Raid costs list
+        itemsIndexed(
+            data.raidCosts,
+            key = { _, entry -> entry.id },
+            contentType = { _, _ -> "raid_cost" }
+        ) { _, item ->
             RaidCostCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1168,7 +1190,10 @@ private fun RaidingContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalMaterial3Api::class
+)
 @Composable
 private fun RaidTargetControls(
     data: ItemDetailsPageUi.Raiding,
@@ -1209,8 +1234,12 @@ private fun RaidTargetControls(
                         )
                     )
                 }
+                val animatedTargetQuantity by animateIntAsState(
+                    targetValue = data.targetQuantity,
+                    label = "target_qty"
+                )
                 Text(
-                    text = "x${data.targetQuantity}",
+                    text = "x$animatedTargetQuantity",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -1224,20 +1253,46 @@ private fun RaidTargetControls(
                 }
             }
             AnimatedVisibility(visible = data.showHpSlider) {
+                // Use a slider state similar to SingleRangeSlider so the thumb and
+                // displayed value stay in sync with incoming data and emit changes
+                // with a small debounce.
                 val sliderMax = data.maxHealth.coerceAtLeast(1).toFloat()
-                val sliderValue = data.hp.coerceIn(0, data.maxHealth).toFloat()
+                val coercedInitial = data.hp.coerceIn(0, data.maxHealth).toFloat()
+                val sliderState = rememberSliderState(
+                    value = coercedInitial,
+                    valueRange = 0f..sliderMax,
+                    steps = 0
+                )
+
+                // Keep slider in sync when external hp changes
+                LaunchedEffect(data.hp, data.maxHealth) {
+                    val target = data.hp.coerceIn(0, data.maxHealth).toFloat()
+                    if (sliderState.value != target) sliderState.value = target
+                }
+
+                // Debounced emitter for user changes
+                LaunchedEffect(sliderState) {
+                    snapshotFlow { sliderState.value }
+                        .distinctUntilChanged()
+                        .collect { value ->
+                            onHpChange(value.roundToInt())
+                        }
+                }
+
+                // Animate displayed numbers for smoother UI
+                val animatedHp by animateIntAsState(targetValue = data.hp, label = "hp")
+                val animatedMax by animateIntAsState(targetValue = data.maxHealth, label = "max_hp")
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(spacing.small)
                 ) {
                     Slider(
-                        value = sliderValue,
-                        onValueChange = { onHpChange(it.roundToInt()) },
-                        valueRange = 0f..sliderMax
+                        state = sliderState
                     )
                     Text(
-                        text = "${data.hp} / ${data.maxHealth} " +
+                        text = "$animatedHp / $animatedMax " +
                                 stringResource(SharedRes.strings.hp.resourceId),
                         style = MaterialTheme.typography.bodyMedium
                     )
