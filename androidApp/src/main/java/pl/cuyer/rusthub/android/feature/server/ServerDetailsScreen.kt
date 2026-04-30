@@ -36,9 +36,9 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -83,30 +83,38 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
-import pl.cuyer.rusthub.android.designsystem.ServerDetail
 import pl.cuyer.rusthub.android.designsystem.ServerWebsite
 import pl.cuyer.rusthub.android.ads.NativeAdDetailCard
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.res.stringResource
+import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
-import pl.cuyer.rusthub.domain.model.Flag
-import pl.cuyer.rusthub.domain.model.ServerStatus
-import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toDrawable
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
+import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsAction
+import pl.cuyer.rusthub.presentation.features.server.ServerDetailCellUi
+import pl.cuyer.rusthub.presentation.features.server.ServerDetailSectionUi
+import pl.cuyer.rusthub.presentation.features.server.ServerDetailValueTone
+import pl.cuyer.rusthub.presentation.features.server.ServerDescriptionSectionUi
+import pl.cuyer.rusthub.presentation.features.server.ServerDetailsSectionsUi
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsState
+import pl.cuyer.rusthub.presentation.features.server.ServerGeneralInfoSectionUi
+import pl.cuyer.rusthub.presentation.features.server.ServerLinkUi
+import pl.cuyer.rusthub.presentation.features.server.ServerMapInfoSectionUi
 import pl.cuyer.rusthub.presentation.model.ServerInfoUi
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
+@OptIn(
+    ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class
 )
 @Composable
@@ -187,6 +195,7 @@ fun ServerDetailsScreen(
         ServerDetailsContent(
             innerPadding = innerPadding,
             details = uiState.details,
+            sections = uiState.sections,
             isConnected = uiState.isConnected,
             adSlotState = adSlotState,
             onSaveToClipboard = {
@@ -333,6 +342,7 @@ private fun ServerDetailsMoreActions(
 private fun ServerDetailsContent(
     innerPadding: PaddingValues,
     details: ServerInfoUi?,
+    sections: ServerDetailsSectionsUi,
     isConnected: Boolean,
     adSlotState: NativeAdSlotState?,
     onSaveToClipboard: (String) -> Unit,
@@ -347,7 +357,7 @@ private fun ServerDetailsContent(
         ServerDetailsOfflineBanner(isVisible = !isConnected)
         details?.let {
             ServerDetailsListContent(
-                details = it,
+                sections = sections,
                 adSlotState = adSlotState,
                 onSaveToClipboard = onSaveToClipboard,
                 onShowMap = onShowMap
@@ -388,7 +398,7 @@ private fun ServerDetailsOfflineBanner(isVisible: Boolean) {
 
 @Composable
 private fun ServerDetailsListContent(
-    details: ServerInfoUi,
+    sections: ServerDetailsSectionsUi,
     adSlotState: NativeAdSlotState?,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit
@@ -406,10 +416,12 @@ private fun ServerDetailsListContent(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        ServerGeneralInfoSection(
-            details = details,
-            onSaveToClipboard = onSaveToClipboard
-        )
+        sections.generalInfo?.let {
+            ServerGeneralInfoSection(
+                section = it,
+                onSaveToClipboard = onSaveToClipboard
+            )
+        }
         if (adSlotState != null && (adSlotState.activeAd != null || adSlotState.isLoading)) {
             NativeAdDetailCard(
                 modifier = Modifier.padding(horizontal = spacing.medium),
@@ -418,342 +430,316 @@ private fun ServerDetailsListContent(
                 isLoading = adSlotState.isLoading,
             )
         }
-        ServerSettingsSection(details = details)
-        ServerDescriptionSection(details = details)
-        ServerMapInfoSection(details = details, onShowMap = onShowMap)
+        sections.settings?.let { ServerSettingsSection(section = it) }
+        sections.description?.let { ServerDescriptionSection(section = it) }
+        sections.mapInfo?.let {
+            ServerMapInfoSection(section = it, onShowMap = onShowMap)
+        }
     }
 }
 
 @Composable
 private fun ServerGeneralInfoSection(
-    details: ServerInfoUi,
+    section: ServerGeneralInfoSectionUi,
     onSaveToClipboard: (String) -> Unit
 ) {
-    Text(
-        modifier = Modifier.padding(spacing.medium),
-        style = MaterialTheme.typography.titleLarge,
-        text = stringResource(SharedRes.strings.general_info.resourceId)
-    )
-
-    details.headerImage?.let {
-        SubcomposeAsyncImage(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.medium),
-            model = it,
-            contentDescription = stringResource(SharedRes.strings.server_header_image.resourceId),
-            loading = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                        .shimmer()
+    ServerSectionCard(
+        title = section.title,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(spacing.medium)
+    ) {
+        section.headerImage?.let {
+            ServerImage(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp),
+                model = it,
+                contentDescription = stringResource(
+                    SharedRes.strings.server_header_image.resourceId
                 )
-            },
-            error = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(SharedRes.strings.error_image_emote.resourceId),
-                        style = MaterialTheme.typography.headlineMedium
-                    )
-                }
-            }
-        )
-    }
-
-    details.ranking?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.ranking.resourceId),
-            value = it.toInt()
-        )
-    }
-    details.serverStatus?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.status.resourceId),
-            value = it.name,
-            valueColor = if (it == ServerStatus.ONLINE) Color(0xFF008939) else Color(0xFFEA1B0C)
-        )
-    }
-    details.serverIp?.let { ip ->
-        Row(
-            modifier = Modifier.padding(horizontal = spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                style = MaterialTheme.typography.bodyLarge,
-                text = stringResource(SharedRes.strings.ip.resourceId) + ": "
             )
-            Text(
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    color = MaterialTheme.colorScheme.primary
-                ),
-                text = ip
-            )
-            Spacer(modifier = Modifier.width(spacing.small))
-            IconButton(
-                onClick = { onSaveToClipboard(ip) },
-                modifier = Modifier.minimumInteractiveComponentSize()
-            ) {
-                Icon(
-                    tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
-                    imageVector = Icons.Default.ContentCopy,
-                    contentDescription = stringResource(SharedRes.strings.icon_to_copy_ip_address.resourceId)
-                )
-            }
         }
-    }
-    details.serverFlag?.let {
-        Row(
-            modifier = Modifier.padding(spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.small)
-        ) {
-            Text(
-                style = MaterialTheme.typography.bodyLarge,
-                text = stringResource(SharedRes.strings.country.resourceId) + ":"
+
+        ServerDetailGrid(items = section.cells)
+        section.ipAddress?.let { ip ->
+            ServerIpRow(
+                ip = ip,
+                onSaveToClipboard = onSaveToClipboard,
+                modifier = Modifier.fillMaxWidth()
             )
-            Flag.fromDisplayName(it.displayName)?.let { flag ->
-                Image(
-                    painter = painterResource(flag.toDrawable()),
-                    contentDescription = flag.displayName,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
         }
-    }
-
-    details.averageFps?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.average_fps.resourceId),
-            value = it.toString()
-        )
-    }
-
-    details.lastWipe?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.last_wipe.resourceId),
-            value = it
-        )
-    }
-
-    details.nextWipe?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.next_wipe.resourceId),
-            value = it
-        )
-    }
-
-    details.nextMapWipe?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.next_map_wipe.resourceId),
-            value = it
-        )
-    }
-
-    details.pve?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.pve.resourceId),
-            value = if (it) stringResource(SharedRes.strings.true_str.resourceId)
-            else stringResource(SharedRes.strings.no.resourceId)
-        )
-    }
-
-    details.website?.let { url ->
-        ServerWebsite(
-            website = url,
-            spacing = spacing,
-            urlColor = Color(0xFF1779CE)
-        )
-    }
-
-    details.isOfficial?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.official.resourceId),
-            value = if (it) stringResource(SharedRes.strings.true_str.resourceId)
-            else stringResource(SharedRes.strings.false_str.resourceId)
-        )
-    }
-
-    details.isPremium?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.premium.resourceId),
-            value = if (it) stringResource(SharedRes.strings.true_str.resourceId)
-            else stringResource(SharedRes.strings.false_str.resourceId)
-        )
+        section.website?.let {
+            ServerLink(
+                link = it, modifier = Modifier
+                    .padding(spacing.xmedium)
+                    .fillMaxWidth()
+            )
+        }
     }
 }
 
 @Composable
-private fun ServerSettingsSection(details: ServerInfoUi) {
-    HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
-    Text(
-        modifier = Modifier.padding(spacing.medium),
-        style = MaterialTheme.typography.titleLarge,
-        text = stringResource(SharedRes.strings.settings.resourceId)
-    )
-
-    details.maxGroup?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.group_limit.resourceId),
-            value = if (it == 999999L) stringResource(SharedRes.strings.none.resourceId) else it.toString()
-        )
-    }
-
-    details.blueprints?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.blueprints.resourceId),
-            value = if (it) stringResource(SharedRes.strings.enabled.resourceId)
-            else stringResource(SharedRes.strings.disabled.resourceId)
-        )
-    }
-
-    details.kits?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.kits.resourceId),
-            value = if (it) stringResource(SharedRes.strings.yes.resourceId)
-            else stringResource(SharedRes.strings.no_kits.resourceId)
-        )
-    }
-
-    details.decay?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.decay.resourceId),
-            value = it * 100L
-        )
-    }
-
-    details.upkeep?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.upkeep.resourceId),
-            value = it * 100L
-        )
-    }
-
-    details.rates?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.rates.resourceId),
-            value = it
-        )
+private fun ServerSettingsSection(section: ServerDetailSectionUi) {
+    ServerSectionCard(
+        title = section.title,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.medium, vertical = spacing.small)
+    ) {
+        ServerDetailGrid(items = section.cells)
     }
 }
 
 @Composable
-private fun ServerDescriptionSection(details: ServerInfoUi) {
-    HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
-    Text(
-        modifier = Modifier.padding(spacing.medium),
-        style = MaterialTheme.typography.titleLarge,
-        text = stringResource(SharedRes.strings.description.resourceId)
-    )
-    HtmlStyledText(
-        modifier = Modifier.padding(spacing.medium),
-        html = details.description.orEmpty()
-    )
+private fun ServerDescriptionSection(section: ServerDescriptionSectionUi) {
+    ServerSectionCard(
+        title = section.title,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.medium, vertical = spacing.small)
+    ) {
+        HtmlStyledText(
+            modifier = Modifier.padding(spacing.xmedium),
+            html = section.html
+        )
+    }
 }
 
 @Composable
 private fun ServerMapInfoSection(
-    details: ServerInfoUi,
+    section: ServerMapInfoSectionUi,
     onShowMap: () -> Unit
 ) {
-    HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
-    Text(
-        modifier = Modifier.padding(spacing.medium),
-        style = MaterialTheme.typography.titleLarge,
-        text = stringResource(SharedRes.strings.map_information.resourceId)
-    )
-    details.seed?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.seed.resourceId),
-            value = it.toString()
-        )
-    }
-    details.mapSize?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.map_size.resourceId),
-            value = it
-        )
-    }
-    details.mapName?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.map_name.resourceId),
-            value = it.displayName
-        )
-    }
-    details.monuments?.let {
-        ServerDetail(
-            modifier = Modifier.padding(spacing.medium),
-            label = stringResource(SharedRes.strings.monuments.resourceId),
-            value = it
-        )
-    }
-    details.mapUrl?.let {
-        ServerWebsite(
-            label = stringResource(SharedRes.strings.additional_information_available_at.resourceId),
-            website = it,
-            alias = stringResource(SharedRes.strings.rustmaps.resourceId),
-            spacing = spacing,
-            urlColor = Color(0xFF1779CE)
-        )
-    }
+    ServerSectionCard(
+        title = section.title,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.medium, vertical = spacing.small)
+    ) {
+        ServerDetailGrid(items = section.cells)
+        section.mapUrl?.let {
+            ServerLink(
+                link = it, modifier = Modifier
+                    .padding(spacing.xmedium)
+                    .fillMaxWidth()
+            )
+        }
 
-    details.mapImage?.let {
-        SubcomposeAsyncImage(
-            modifier = Modifier
-                .padding(
-                    start = spacing.medium,
-                    end = spacing.medium,
-                    bottom = spacing.medium
-                )
-                .clickable { onShowMap() },
-            model = it,
-            contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
-            loading = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                        .shimmer()
-                )
-            },
-            error = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(SharedRes.strings.error_image_emote.resourceId),
-                        style = MaterialTheme.typography.headlineMedium
+        section.mapImage?.let {
+            ServerImage(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .padding(
+                        start = spacing.xmedium,
+                        end = spacing.xmedium,
+                        bottom = spacing.xmedium
+                    )
+                    .clickable { onShowMap() },
+                model = it,
+                contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ServerSectionCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column {
+            Text(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        shape = MaterialTheme.shapes.extraSmall
+                    )
+                    .padding(vertical = spacing.medium),
+                textAlign = TextAlign.Center,
+                text = title,
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                fontWeight = FontWeight.SemiBold
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing.small)
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerDetailGrid(
+    items: ImmutableList<ServerDetailCellUi>,
+    modifier: Modifier = Modifier,
+) {
+    if (items.isEmpty()) return
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(spacing.xmedium),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    ) {
+        items.chunked(2).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.medium)
+            ) {
+                rowItems.forEach { item ->
+                    ServerDetailCell(
+                        item = item,
+                        modifier = Modifier.weight(1f)
                     )
                 }
+                if (rowItems.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
             }
-        )
+        }
     }
+}
+
+@Composable
+private fun ServerDetailCell(
+    item: ServerDetailCellUi,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
+    ) {
+        Text(
+            text = item.label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            item.flag?.let { flag ->
+                Image(
+                    painter = painterResource(flag.toDrawable()),
+                    contentDescription = flag.displayName,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Text(
+                text = item.value,
+                style = MaterialTheme.typography.bodyLarge,
+                color = item.tone.toColor(),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun ServerDetailValueTone.toColor(): Color {
+    return when (this) {
+        ServerDetailValueTone.DEFAULT -> MaterialTheme.colorScheme.primary
+        ServerDetailValueTone.SUCCESS -> Color(0xFF008939)
+        ServerDetailValueTone.ERROR -> Color(0xFFEA1B0C)
+    }
+}
+
+@Composable
+private fun ServerLink(
+    link: ServerLinkUi,
+    modifier: Modifier = Modifier,
+) {
+    ServerWebsite(
+        modifier = modifier,
+        label = link.label,
+        website = link.website,
+        alias = link.alias,
+        urlColor = Color(0xFF1779CE)
+    )
+}
+
+@Composable
+private fun ServerIpRow(
+    ip: String,
+    onSaveToClipboard: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.padding(horizontal = spacing.xmedium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            style = MaterialTheme.typography.bodyLarge,
+            text = stringResource(SharedRes.strings.ip.resourceId) + ": "
+        )
+        Text(
+            style = MaterialTheme.typography.bodyLarge.copy(
+                color = MaterialTheme.colorScheme.primary
+            ),
+            text = ip,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        Spacer(modifier = Modifier.width(spacing.small))
+        IconButton(
+            onClick = { onSaveToClipboard(ip) },
+            modifier = Modifier.minimumInteractiveComponentSize()
+        ) {
+            Icon(
+                tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
+                imageVector = Icons.Default.ContentCopy,
+                contentDescription = stringResource(
+                    SharedRes.strings.icon_to_copy_ip_address.resourceId
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun ServerImage(
+    model: String,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    SubcomposeAsyncImage(
+        modifier = modifier,
+        model = model,
+        contentDescription = contentDescription,
+        loading = {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .shimmer()
+            )
+        },
+        error = {
+            Box(
+                modifier = Modifier.matchParentSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(SharedRes.strings.error_image_emote.resourceId),
+                    style = MaterialTheme.typography.headlineMedium
+                )
+            }
+        }
+    )
 }
 
 @Composable

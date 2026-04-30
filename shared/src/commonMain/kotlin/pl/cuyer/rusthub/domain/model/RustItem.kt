@@ -3,16 +3,7 @@ package pl.cuyer.rusthub.domain.model
 import kotlinx.serialization.Serializable
 import androidx.compose.runtime.Immutable
 
-// Nested item details
-import pl.cuyer.rusthub.domain.model.Looting
-import pl.cuyer.rusthub.domain.model.Crafting
-import pl.cuyer.rusthub.domain.model.Recycling
-import pl.cuyer.rusthub.domain.model.Raiding
-import pl.cuyer.rusthub.domain.model.LootContent
-import pl.cuyer.rusthub.domain.model.WhereToFind
-
 @Serializable
-
 @Immutable
 data class RustItem(
     val slug: String? = null,
@@ -30,7 +21,7 @@ data class RustItem(
     val crafting: Crafting? = null,
     val tableRecipe: TableRecipe? = null,
     val recycling: Recycling? = null,
-    val raiding: List<Raiding>? = null,
+    val raiding: Raiding? = null,
     val shortName: String? = null,
     val id: Long? = null,
     val iconUrl: String? = null,

@@ -468,6 +468,15 @@
     <string name="table_recipe">Table Recipe</string>
     <string name="recycling">Recycling</string>
     <string name="raiding">Raiding</string>
+    <string name="most_efficient">Most efficient</string>
+    <string name="target_amount">Target amount</string>
+    <string name="increase_target_amount">Increase target amount</string>
+    <string name="decrease_target_amount">Decrease target amount</string>
+    <string name="raid_tool">Raid Tool</string>
+    <string name="raid_cost">Raid Cost</string>
+    <string name="explosive">Explosive</string>
+    <string name="bullet">Bullet</string>
+    <string name="melee">Melee</string>
     <string name="crafting_recipe">Crafting Recipe</string>
     <string name="recipe">Recipe</string>
     <string name="total_cost">Total Cost</string>
@@ -480,8 +489,9 @@
     <string name="multiplier_format">x%1$d</string>
     <string name="percentage_format">%1$d%%</string>
     <string name="time_per_fuel">Time per fuel: %1$d s</string>
-    <string name="raw_material_cost">Raw Material Cost</string>
+    <string name="raw_material_cost">Raw Material Costs</string>
     <string name="using_mixing_table">Using mixing table x%1$d</string>
+    <string name="time_to_raid_label">Time to Raid</string>
     <string name="time_to_raid">Time to Raid: %1$s</string>
     <string name="hp">HP</string>
     <string name="update_ready">Update ready to install</string>

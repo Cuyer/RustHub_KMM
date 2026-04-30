@@ -463,6 +463,15 @@
     <string name="table_recipe">Рецепт стола</string>
     <string name="recycling">Переработка</string>
     <string name="raiding">Рейды</string>
+    <string name="most_efficient">Самое эффективное</string>
+    <string name="target_amount">Количество целей</string>
+    <string name="increase_target_amount">Увеличить количество целей</string>
+    <string name="decrease_target_amount">Уменьшить количество целей</string>
+    <string name="raid_tool">Инструмент рейда</string>
+    <string name="raid_cost">Стоимость рейда</string>
+    <string name="explosive">Взрывчатка</string>
+    <string name="bullet">Пули</string>
+    <string name="melee">Ближний бой</string>
     <string name="crafting_recipe">Рецепт крафта</string>
     <string name="recipe">Рецепт</string>
     <string name="total_cost">Общая стоимость</string>
@@ -475,8 +484,9 @@
     <string name="multiplier_format">x%1$d</string>
     <string name="percentage_format">%1$d%%</string>
     <string name="time_per_fuel">Время на единицу топлива: %1$d с</string>
-    <string name="raw_material_cost">Стоимость сырья</string>
+    <string name="raw_material_cost">Затраты сырья</string>
     <string name="using_mixing_table">Используя смесительный стол x%1$d</string>
+    <string name="time_to_raid_label">Время рейда</string>
     <string name="time_to_raid">Время рейда: %1$s</string>
     <string name="hp">HP</string>
     <string name="update_ready">Обновление готово к установке</string>

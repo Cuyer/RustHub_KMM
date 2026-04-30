@@ -15,9 +15,15 @@ import pl.cuyer.rusthub.data.network.item.model.RecyclingDto
 import pl.cuyer.rusthub.data.network.item.model.RecyclerDto
 import pl.cuyer.rusthub.data.network.item.model.RecyclerOutputDto
 import pl.cuyer.rusthub.data.network.item.model.RaidingDto
+import pl.cuyer.rusthub.data.network.item.model.RaidBulletDto
+import pl.cuyer.rusthub.data.network.item.model.RaidCalculatorEntryDto
+import pl.cuyer.rusthub.data.network.item.model.RaidCostResourceDto
 import pl.cuyer.rusthub.data.network.item.model.StartingItemDto
 import pl.cuyer.rusthub.data.network.item.model.RaidItemDto
 import pl.cuyer.rusthub.data.network.item.model.RaidResourceDto
+import pl.cuyer.rusthub.data.network.item.model.RaidToolDto
+import pl.cuyer.rusthub.data.network.item.model.RaidingCostEntryDto
+import pl.cuyer.rusthub.data.network.item.model.RaidingCostsDto
 import pl.cuyer.rusthub.data.network.item.model.LootContentDto
 import pl.cuyer.rusthub.data.network.item.model.WhereToFindDto
 import pl.cuyer.rusthub.data.network.item.model.TableRecipeDto
@@ -38,9 +44,15 @@ import pl.cuyer.rusthub.domain.model.Recycling
 import pl.cuyer.rusthub.domain.model.Recycler
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.Raiding
+import pl.cuyer.rusthub.domain.model.RaidBullet
+import pl.cuyer.rusthub.domain.model.RaidCalculatorEntry
+import pl.cuyer.rusthub.domain.model.RaidCalculatorItem
+import pl.cuyer.rusthub.domain.model.RaidCalculatorResource
+import pl.cuyer.rusthub.domain.model.RaidCostResource
 import pl.cuyer.rusthub.domain.model.StartingItem
-import pl.cuyer.rusthub.domain.model.RaidItem
-import pl.cuyer.rusthub.domain.model.RaidResource
+import pl.cuyer.rusthub.domain.model.RaidTool
+import pl.cuyer.rusthub.domain.model.RaidingCostEntry
+import pl.cuyer.rusthub.domain.model.RaidingCosts
 import pl.cuyer.rusthub.domain.model.LootContent
 import pl.cuyer.rusthub.domain.model.WhereToFind
 import pl.cuyer.rusthub.domain.model.TableRecipe
@@ -68,7 +80,7 @@ fun RustItemDto.toDomain(): RustItem {
         crafting = crafting?.toDomain(),
         tableRecipe = tableRecipe?.toDomain(),
         recycling = recycling?.toDomain(),
-        raiding = raiding?.map { it.toDomain() },
+        raiding = raiding?.toDomain(),
         shortName = shortName,
         id = id,
         iconUrl = iconUrl,
@@ -225,6 +237,13 @@ fun RecyclerOutputDto.toDomain(): RecyclerOutput {
 
 fun RaidingDto.toDomain(): Raiding {
     return Raiding(
+        raidCalculator = raidCalculator?.map { it.toDomain() },
+        raidingCosts = raidingCosts?.toDomain()
+    )
+}
+
+fun RaidCalculatorEntryDto.toDomain(): RaidCalculatorEntry {
+    return RaidCalculatorEntry(
         startingItem = startingItem?.toDomain(),
         timeToRaid = timeToRaid,
         amount = amount?.map { it.toDomain() },
@@ -234,11 +253,53 @@ fun RaidingDto.toDomain(): Raiding {
 
 fun StartingItemDto.toDomain(): StartingItem = StartingItem(icon = icon, name = name)
 
-fun RaidItemDto.toDomain(): RaidItem = RaidItem(icon = icon, name = name, amount = amount)
-
-fun RaidResourceDto.toDomain(): RaidResource = RaidResource(
+fun RaidItemDto.toDomain(): RaidCalculatorItem = RaidCalculatorItem(
     icon = icon,
     name = name,
+    amount = amount
+)
+
+fun RaidResourceDto.toDomain(): RaidCalculatorResource = RaidCalculatorResource(
+    icon = icon,
+    name = name,
+    amount = amount,
+    mixingTableAmount = mixingTableAmount
+)
+
+fun RaidingCostsDto.toDomain(): RaidingCosts = RaidingCosts(
+    explosive = explosive?.map { it.toDomain() },
+    bullet = bullet?.map { it.toDomain() },
+    melee = melee?.map { it.toDomain() },
+)
+
+fun RaidingCostEntryDto.toDomain(): RaidingCostEntry = RaidingCostEntry(
+    raidTool = raidTool?.toDomain(),
+    bullet = bullet?.toDomain(),
+    amount = amount,
+    timeToRaid = timeToRaid,
+    damageType = damageType,
+    extraInfoKey = extraInfoKey,
+    raidCost = raidCost?.map { it.toDomain() },
+    rawMaterialCost = rawMaterialCost?.map { it.toDomain() },
+)
+
+fun RaidToolDto.toDomain(): RaidTool = RaidTool(
+    icon = icon,
+    name = name,
+    slug = slug,
+    id = id,
+)
+
+fun RaidBulletDto.toDomain(): RaidBullet = RaidBullet(
+    id = id,
+    name = name,
+    slug = slug,
+)
+
+fun RaidCostResourceDto.toDomain(): RaidCostResource = RaidCostResource(
+    icon = icon,
+    name = name,
+    slug = slug,
     amount = amount,
     mixingTableAmount = mixingTableAmount
 )

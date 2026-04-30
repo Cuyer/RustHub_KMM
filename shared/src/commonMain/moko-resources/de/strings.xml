@@ -463,6 +463,15 @@
     <string name="table_recipe">Tischrezept</string>
     <string name="recycling">Recycling</string>
     <string name="raiding">Raiden</string>
+    <string name="most_efficient">Am effizientesten</string>
+    <string name="target_amount">Zielanzahl</string>
+    <string name="increase_target_amount">Zielanzahl erhöhen</string>
+    <string name="decrease_target_amount">Zielanzahl verringern</string>
+    <string name="raid_tool">Raid-Werkzeug</string>
+    <string name="raid_cost">Raid-Kosten</string>
+    <string name="explosive">Explosiv</string>
+    <string name="bullet">Geschosse</string>
+    <string name="melee">Nahkampf</string>
     <string name="crafting_recipe">Herstellungsrezept</string>
     <string name="recipe">Rezept</string>
     <string name="total_cost">Gesamtkosten</string>
@@ -477,6 +486,7 @@
     <string name="time_per_fuel">Zeit pro Brennstoffeinheit: %1$d s</string>
     <string name="raw_material_cost">Rohmaterialkosten</string>
     <string name="using_mixing_table">Mit Mischtisch x%1$d</string>
+    <string name="time_to_raid_label">Raid-Zeit</string>
     <string name="time_to_raid">Raidzeit: %1$s</string>
     <string name="hp">HP</string>
     <string name="update_ready">Update bereit zur Installation</string>

@@ -221,7 +221,7 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
         ItemDetailsScreen(
             state = state,
             onNavigateUp = { navigator.goBack() },
-            onRefresh = viewModel::refresh,
+            onAction = viewModel::onAction,
             adState = adState,
             onAdAction = adViewModel::onAction,
         )

@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.android.feature.item
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -27,9 +28,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +44,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -72,8 +76,6 @@ import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
-import pl.cuyer.rusthub.domain.model.RaidItem
-import pl.cuyer.rusthub.domain.model.RaidResource
 import pl.cuyer.rusthub.domain.model.Recycler
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.ResearchTableCost
@@ -84,12 +86,16 @@ import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
+import pl.cuyer.rusthub.presentation.features.item.ItemDetailsAction
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
+import pl.cuyer.rusthub.presentation.features.item.RaidCalculatorEntryUi
+import pl.cuyer.rusthub.presentation.features.item.RaidCostEntryUi
+import pl.cuyer.rusthub.presentation.features.item.RaidCostFilterUi
+import pl.cuyer.rusthub.presentation.features.item.RaidResourceUi
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
-import pl.cuyer.rusthub.domain.model.Raiding as RaidingModel
 import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
@@ -97,7 +103,7 @@ import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
 fun ItemDetailsScreen(
     state: State<ItemDetailsState>,
     onNavigateUp: () -> Unit,
-    onRefresh: () -> Unit,
+    onAction: (ItemDetailsAction) -> Unit,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
 ) {
@@ -172,7 +178,7 @@ fun ItemDetailsScreen(
                 state.value.item == null -> {
                     PullToRefreshBox(
                         isRefreshing = false,
-                        onRefresh = onRefresh,
+                        onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
                         state = pullToRefreshState
                     ) {
                         Box(
@@ -230,12 +236,13 @@ fun ItemDetailsScreen(
                         ) { page ->
                             PullToRefreshBox(
                                 isRefreshing = false,
-                                onRefresh = onRefresh,
+                                onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
                                 state = pullToRefreshState
                             ) {
                                 DetailsContent(
                                     data = availablePages[page],
                                     adSlotState = adSlotState.takeIf { page == 0 },
+                                    onAction = onAction,
                                 )
                             }
                         }
@@ -245,7 +252,7 @@ fun ItemDetailsScreen(
                 else -> {
                     PullToRefreshBox(
                         isRefreshing = false,
-                        onRefresh = onRefresh,
+                        onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
                         state = pullToRefreshState
                     ) {
                         Box(
@@ -266,7 +273,9 @@ fun ItemDetailsScreen(
                                     fontSize = 96.sp
                                 )
                                 Text(
-                                    text = stringResource(SharedRes.strings.error_item_unavailable.resourceId),
+                                    text = stringResource(
+                                        SharedRes.strings.error_item_unavailable.resourceId
+                                    ),
                                     style = MaterialTheme.typography.bodyLarge,
                                     textAlign = TextAlign.Center
                                 )
@@ -283,6 +292,7 @@ fun ItemDetailsScreen(
 private fun DetailsContent(
     data: ItemDetailsPageUi,
     adSlotState: NativeAdSlotState? = null,
+    onAction: (ItemDetailsAction) -> Unit,
 ) {
     when (data) {
         is ItemDetailsPageUi.Looting -> {
@@ -392,9 +402,8 @@ private fun DetailsContent(
 
         is ItemDetailsPageUi.Raiding -> {
             RaidingContent(
-                iconUrl = data.iconUrl,
-                health = data.health,
-                raiding = data.raiding
+                data = data,
+                onAction = onAction
             )
         }
     }
@@ -1087,65 +1096,85 @@ private fun RecyclerOutputRow(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RaidingContent(
-    iconUrl: String?,
-    health: Int?,
-    raiding: ImmutableList<RaidingModel>
+    data: ItemDetailsPageUi.Raiding,
+    onAction: (ItemDetailsAction) -> Unit,
 ) {
-    val maxHealth = health?.toFloat() ?: 0f
-    val sliderState =
-        rememberSliderState(value = health?.toFloat() ?: 0f, valueRange = 0f..maxHealth)
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(WindowInsets.safeDrawing.asPaddingValues()),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
-        item(key = "slider", contentType = "slider") {
-            Column(
+        RaidTargetControls(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.xmedium),
+            data = data,
+            onTargetQuantityChange = {
+                onAction(ItemDetailsAction.OnRaidTargetQuantityChange(it))
+            },
+            onHpChange = {
+                onAction(ItemDetailsAction.OnRaidHpChange(it))
+            }
+        )
+
+        if (data.raidCalculator.isNotEmpty()) {
+            SectionTitle(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateItem()
                     .padding(horizontal = spacing.xmedium),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(spacing.small)
-            ) {
-                iconUrl?.let { ItemTooltipImage(imageUrl = it, size = 128) }
-                Slider(
-                    state = sliderState
-                )
-                Text(
-                    text = "${sliderState.value.roundToInt()} / ${maxHealth.roundToInt()} " +
-                            stringResource(SharedRes.strings.hp.resourceId),
-                    style = MaterialTheme.typography.bodyMedium
+                title = stringResource(SharedRes.strings.most_efficient.resourceId)
+            )
+
+            data.raidCalculator.forEach { item ->
+                RaidCalculatorCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium),
+                    entry = item,
+                    onExpandedChange = {
+                        onAction(
+                            ItemDetailsAction.OnRaidCalculatorExpandedChange(item.id, it)
+                        )
+                    }
                 )
             }
         }
 
-        items(
-            raiding,
-            key = { it.hashCode() },
-            contentType = { "raiding" }
-        ) { raid ->
-            RaidingItem(
+        if (data.hasRaidCosts) {
+            RaidCostFilterChips(
+                selected = data.selectedFilter,
+                onSelectedChange = {
+                    onAction(ItemDetailsAction.OnRaidCostFilterChange(it))
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateItem()
+                    .padding(horizontal = spacing.xmedium)
+            )
+        }
+
+        data.raidCosts.forEach { item ->
+            RaidCostCard(
+                modifier = Modifier
+                    .fillMaxWidth()
                     .padding(horizontal = spacing.xmedium),
-                raiding = raid,
-                fraction = {
-                    if (maxHealth > 0f) sliderState.value / maxHealth else 1f
+                entry = item,
+                onExpandedChange = {
+                    onAction(ItemDetailsAction.OnRaidCostExpandedChange(item.id, it))
                 }
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun RaidingItem(
+private fun RaidTargetControls(
+    data: ItemDetailsPageUi.Raiding,
+    onTargetQuantityChange: (Int) -> Unit,
+    onHpChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    raiding: RaidingModel,
-    fraction: () -> Float
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
@@ -1153,70 +1182,272 @@ private fun RaidingItem(
         modifier = modifier
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.xmedium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.small)
         ) {
-            raiding.startingItem?.let { start ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            shape = MaterialTheme.shapes.extraSmall
-                        )
-                        .padding(vertical = spacing.xmedium),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        spacing.small,
-                        Alignment.CenterHorizontally
-                    ),
-                    verticalAlignment = Alignment.CenterVertically
+            data.iconUrl?.let { ItemTooltipImage(imageUrl = it, size = 96) }
+            Text(
+                text = stringResource(SharedRes.strings.target_amount.resourceId),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    enabled = data.targetQuantity > 1,
+                    onClick = { onTargetQuantityChange(data.targetQuantity - 1) }
                 ) {
-                    start.icon?.let { ItemTooltipImage(imageUrl = it) }
-                    Text(
-                        textAlign = TextAlign.Center,
-                        text = start.name.orEmpty(),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                        fontWeight = FontWeight.SemiBold
+                    Icon(
+                        imageVector = Icons.Default.Remove,
+                        contentDescription = stringResource(
+                            SharedRes.strings.decrease_target_amount.resourceId
+                        )
                     )
                 }
-            }
-
-            raiding.timeToRaid?.let {
                 Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = spacing.medium),
-                    textAlign = TextAlign.Center,
-                    text = stringResource(
-                        SharedRes.strings.time_to_raid.resourceId,
-                        formatRaidDuration((it * fraction()).toInt())
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "x${data.targetQuantity}",
+                    style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
+                IconButton(onClick = { onTargetQuantityChange(data.targetQuantity + 1) }) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(
+                            SharedRes.strings.increase_target_amount.resourceId
+                        )
+                    )
+                }
             }
+            AnimatedVisibility(visible = data.showHpSlider) {
+                val sliderMax = data.maxHealth.coerceAtLeast(1).toFloat()
+                val sliderValue = data.hp.coerceIn(0, data.maxHealth).toFloat()
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(spacing.small)
+                ) {
+                    Slider(
+                        value = sliderValue,
+                        onValueChange = { onHpChange(it.roundToInt()) },
+                        valueRange = 0f..sliderMax
+                    )
+                    Text(
+                        text = "${data.hp} / ${data.maxHealth} " +
+                                stringResource(SharedRes.strings.hp.resourceId),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+    }
+}
 
-            raiding.amount?.let {
-                RaidingOutputRow(
-                    modifier = Modifier
-                        .padding(vertical = spacing.medium)
-                        .fillMaxWidth(),
-                    items = it.toImmutableList(),
-                    label = stringResource(SharedRes.strings.amount.resourceId),
-                    fraction = fraction
+@Composable
+private fun SectionTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        modifier = modifier,
+        text = title,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RaidCostFilterChips(
+    selected: RaidCostFilterUi,
+    onSelectedChange: (RaidCostFilterUi) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalArrangement = Arrangement.spacedBy(spacing.small)
+    ) {
+        RaidCostFilterUi.entries.forEach { filter ->
+            FilterChip(
+                selected = selected == filter,
+                onClick = { onSelectedChange(filter) },
+                label = { Text(stringResource(filter.title.resourceId)) }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RaidCalculatorCard(
+    entry: RaidCalculatorEntryUi,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    RaidExpandableCard(
+        modifier = modifier,
+        expanded = entry.expanded,
+        onExpandedChange = onExpandedChange,
+        icon = entry.icon,
+        title = entry.title,
+        subtitle = entry.timeToRaidText?.let {
+            stringResource(SharedRes.strings.time_to_raid.resourceId, it)
+        },
+        trailing = entry.amountText
+    ) {
+        entry.amount.takeIf { it.isNotEmpty() }?.let { amount ->
+            RaidResourceRow(
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(SharedRes.strings.amount.resourceId),
+                resources = amount
+            )
+        }
+        entry.rawMaterialCost.takeIf { it.isNotEmpty() }?.let { cost ->
+            RaidResourceRow(
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(SharedRes.strings.raw_material_cost.resourceId),
+                resources = cost
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RaidCostCard(
+    entry: RaidCostEntryUi,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    RaidExpandableCard(
+        modifier = modifier,
+        expanded = entry.expanded,
+        onExpandedChange = onExpandedChange,
+        icon = entry.icon,
+        title = entry.title,
+        subtitle = entry.subtitle,
+        trailing = entry.amountText
+    ) {
+        entry.amountText?.let {
+            RaidInfoRow(
+                label = stringResource(SharedRes.strings.amount.resourceId),
+                value = it
+            )
+        }
+        entry.timeToRaidText?.let {
+            RaidInfoRow(
+                label = stringResource(SharedRes.strings.time_to_raid_label.resourceId),
+                value = it
+            )
+        }
+        entry.raidCost.takeIf { it.isNotEmpty() }?.let { cost ->
+            RaidResourceRow(
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(SharedRes.strings.raid_cost.resourceId),
+                resources = cost
+            )
+        }
+        entry.rawMaterialCost.takeIf { it.isNotEmpty() }?.let { cost ->
+            RaidResourceRow(
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(SharedRes.strings.raw_material_cost.resourceId),
+                resources = cost
+            )
+        }
+    }
+}
+
+@Composable
+private fun RaidExpandableCard(
+    icon: String?,
+    title: String,
+    subtitle: String?,
+    trailing: String?,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onExpandedChange(!expanded) }
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        shape = MaterialTheme.shapes.extraSmall
+                    )
+                    .padding(spacing.xmedium),
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                icon?.let {
+                    ItemTooltipImage(
+                        imageUrl = it,
+                        tooltipText = title,
+                        size = 44
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    subtitle?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                trailing?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) {
+                        Icons.Default.KeyboardArrowUp
+                    } else {
+                        Icons.Default.KeyboardArrowDown
+                    },
+                    contentDescription = if (expanded) {
+                        stringResource(SharedRes.strings.expanded.resourceId)
+                    } else {
+                        stringResource(SharedRes.strings.collapsed.resourceId)
+                    }
                 )
             }
-
-            raiding.rawMaterialCost?.let {
-                if (it.isNotEmpty()) {
-                    RaidingResourceRow(
-                        modifier = Modifier
-                            .padding(vertical = spacing.medium)
-                            .fillMaxWidth(),
-                        resources = it.toImmutableList(),
-                        label = stringResource(SharedRes.strings.raw_material_cost.resourceId),
-                        fraction = fraction
-                    )
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(spacing.xmedium),
+                    verticalArrangement = Arrangement.spacedBy(spacing.medium)
+                ) {
+                    content()
                 }
             }
         }
@@ -1224,60 +1455,37 @@ private fun RaidingItem(
 }
 
 @Composable
-private fun RaidingOutputRow(
-    modifier: Modifier = Modifier,
-    items: ImmutableList<RaidItem>,
+private fun RaidInfoRow(
     label: String,
-    fraction: () -> Float
+    value: String,
+    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(
-            modifier = Modifier.fillMaxWidth(),
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
+            text = label.trim().removeSuffix(":"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold
         )
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(
-                spacing.medium,
-                Alignment.CenterHorizontally
-            ),
-            verticalArrangement = Arrangement.spacedBy(spacing.small),
-            itemVerticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEach { output ->
-                output.icon?.let { image ->
-                    ItemTooltipImage(
-                        imageUrl = image,
-                        text = output.amount?.let { (it * fraction()).roundToInt() }
-                            ?.let { "x$it" },
-                        tooltipText = output.name
-                    )
-                }
-            }
-        }
     }
 }
 
 @Composable
-private fun RaidingResourceRow(
+private fun RaidResourceRow(
     modifier: Modifier = Modifier,
-    resources: ImmutableList<RaidResource>,
     label: String,
-    fraction: () -> Float
+    resources: ImmutableList<RaidResourceUi>,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-        Text(
-            modifier = Modifier.fillMaxWidth(),
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.SemiBold
-        )
-
+        RaidRowLabel(label)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(
@@ -1289,18 +1497,10 @@ private fun RaidingResourceRow(
         ) {
             resources.forEach { res ->
                 res.icon?.let { image ->
-                    val tooltip = res.mixingTableAmount?.let {
-                        res.name?.let { name ->
-                            "$name\n" + stringResource(
-                                SharedRes.strings.using_mixing_table.resourceId,
-                                it
-                            )
-                        }
-                    } ?: res.name
                     ItemTooltipImage(
                         imageUrl = image,
-                        text = res.amount?.let { (it * fraction()).roundToInt() }?.let { "x$it" },
-                        tooltipText = tooltip
+                        text = res.amountText,
+                        tooltipText = res.tooltipText
                     )
                 }
             }
@@ -1308,15 +1508,13 @@ private fun RaidingResourceRow(
     }
 }
 
-private fun formatRaidDuration(seconds: Int): String {
-    val totalMinutes = seconds / 60
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    val remainingSeconds = seconds % 60
-
-    return when {
-        hours > 0 -> "${hours}h ${minutes}m"
-        totalMinutes > 0 -> "${minutes}m ${remainingSeconds}s"
-        else -> "${seconds}s"
-    }
+@Composable
+private fun RaidRowLabel(label: String) {
+    Text(
+        modifier = Modifier.fillMaxWidth(),
+        text = label,
+        style = MaterialTheme.typography.titleMedium,
+        textAlign = TextAlign.Center,
+        fontWeight = FontWeight.SemiBold
+    )
 }

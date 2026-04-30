@@ -29,7 +29,7 @@ data class RustItemDto(
     val crafting: CraftingDto? = null,
     @SerialName("table_recipe") val tableRecipe: TableRecipeDto? = null,
     val recycling: RecyclingDto? = null,
-    val raiding: List<RaidingDto>? = null,
+    val raiding: RaidingDto? = null,
     @SerialName("short_name") val shortName: String? = null,
     val id: Long? = null,
     @SerialName("icon_url") val iconUrl: String? = null,

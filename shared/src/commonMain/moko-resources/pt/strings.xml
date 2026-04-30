@@ -463,6 +463,15 @@
     <string name="table_recipe">Receita de tabela</string>
     <string name="recycling">Reciclagem</string>
     <string name="raiding">Invasão</string>
+    <string name="most_efficient">Mais eficiente</string>
+    <string name="target_amount">Quantidade de alvos</string>
+    <string name="increase_target_amount">Aumentar quantidade de alvos</string>
+    <string name="decrease_target_amount">Reduzir quantidade de alvos</string>
+    <string name="raid_tool">Ferramenta de raid</string>
+    <string name="raid_cost">Custo do raid</string>
+    <string name="explosive">Explosivo</string>
+    <string name="bullet">Balas</string>
+    <string name="melee">Corpo a corpo</string>
     <string name="crafting_recipe">Receita de criação</string>
     <string name="recipe">Receita</string>
     <string name="total_cost">Custo total</string>
@@ -475,8 +484,9 @@
     <string name="multiplier_format">x%1$d</string>
     <string name="percentage_format">%1$d%%</string>
     <string name="time_per_fuel">Tempo por combustível: %1$d s</string>
-    <string name="raw_material_cost">Custo da matéria -prima</string>
+    <string name="raw_material_cost">Custos de matérias-primas</string>
     <string name="using_mixing_table">Usando a tabela de mistura X%1$d</string>
+    <string name="time_to_raid_label">Tempo de raid</string>
     <string name="time_to_raid">Hora de invadir: %1$s</string>
     <string name="hp">HP</string>
     <string name="update_ready">Atualizar pronto para instalar</string>

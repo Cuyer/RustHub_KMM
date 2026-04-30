@@ -463,6 +463,15 @@
     <string name="table_recipe">Przepis stołu</string>
     <string name="recycling">Recykling</string>
     <string name="raiding">Rajdowanie</string>
+    <string name="most_efficient">Najbardziej efektywne</string>
+    <string name="target_amount">Ilość celu</string>
+    <string name="increase_target_amount">Zwiększ ilość celu</string>
+    <string name="decrease_target_amount">Zmniejsz ilość celu</string>
+    <string name="raid_tool">Narzędzie rajdu</string>
+    <string name="raid_cost">Koszt rajdu</string>
+    <string name="explosive">Wybuchowe</string>
+    <string name="bullet">Pociski</string>
+    <string name="melee">Wręcz</string>
     <string name="crafting_recipe">Przepis do craftowania</string>
     <string name="recipe">Przepis</string>
     <string name="total_cost">Całkowity koszt</string>
@@ -475,8 +484,9 @@
     <string name="multiplier_format">x%1$d</string>
     <string name="percentage_format">%1$d%%</string>
     <string name="time_per_fuel">Czas na jednostkę paliwa: %1$d s</string>
-    <string name="raw_material_cost">Koszt surowców</string>
+    <string name="raw_material_cost">Koszty surowców</string>
     <string name="using_mixing_table">Używając stołu mieszającego x%1$d</string>
+    <string name="time_to_raid_label">Czas rajdu</string>
     <string name="time_to_raid">Czas do rajdu: %1$s</string>
     <string name="hp">HP</string>
     <string name="update_ready">Aktualizacja gotowa do instalacji</string>

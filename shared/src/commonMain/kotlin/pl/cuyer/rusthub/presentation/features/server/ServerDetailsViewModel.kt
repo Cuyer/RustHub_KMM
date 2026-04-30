@@ -5,6 +5,7 @@ import dev.icerock.moko.permissions.DeniedException
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.common.BaseViewModel
-import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.usecase.ToggleActionResult
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
@@ -50,8 +50,12 @@ import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.User
+import pl.cuyer.rusthub.domain.model.ServerStatus
+import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
+import kotlin.math.roundToInt
 
 class ServerDetailsViewModel(
     private val clipboardHandler: ClipboardHandler,
@@ -398,6 +402,7 @@ class ServerDetailsViewModel(
         _state.update {
             it.copy(
                 details = details,
+                sections = details.toSections()
             )
         }
     }
@@ -414,5 +419,280 @@ class ServerDetailsViewModel(
         if (reviewRequested) return
         reviewRequested = true
         reviewRequester.requestReview()
+    }
+
+    private fun ServerInfoUi?.toSections(): ServerDetailsSectionsUi {
+        this ?: return ServerDetailsSectionsUi()
+        val generalInfo = toGeneralInfoSection()
+        val settings = toSettingsSection()
+        val mapInfo = toMapInfoSection()
+        return ServerDetailsSectionsUi(
+            generalInfo = generalInfo.takeIf { it.hasContent() },
+            settings = settings.takeIf { it.cells.isNotEmpty() },
+            description = toDescriptionSection(),
+            mapInfo = mapInfo.takeIf { it.hasContent() }
+        )
+    }
+
+    private fun ServerInfoUi.toGeneralInfoSection(): ServerGeneralInfoSectionUi {
+        val cells = buildList {
+            ranking?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.ranking),
+                        value = it.toString()
+                    )
+                )
+            }
+            serverStatus?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.status),
+                        value = it.name,
+                        tone = if (it == ServerStatus.ONLINE) {
+                            ServerDetailValueTone.SUCCESS
+                        } else {
+                            ServerDetailValueTone.ERROR
+                        }
+                    )
+                )
+            }
+            serverFlag?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.country),
+                        value = it.displayName,
+                        flag = Flag.fromDisplayName(it.displayName)
+                    )
+                )
+            }
+            averageFps?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.average_fps),
+                        value = it.toString()
+                    )
+                )
+            }
+            lastWipe?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.last_wipe),
+                        value = it
+                    )
+                )
+            }
+            nextWipe?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.next_wipe),
+                        value = it
+                    )
+                )
+            }
+            nextMapWipe?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.next_map_wipe),
+                        value = it
+                    )
+                )
+            }
+            pve?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.pve),
+                        value = if (it) {
+                            stringProvider.get(SharedRes.strings.true_str)
+                        } else {
+                            stringProvider.get(SharedRes.strings.no)
+                        }
+                    )
+                )
+            }
+            isOfficial?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.official),
+                        value = if (it) {
+                            stringProvider.get(SharedRes.strings.true_str)
+                        } else {
+                            stringProvider.get(SharedRes.strings.false_str)
+                        }
+                    )
+                )
+            }
+            isPremium?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.premium),
+                        value = if (it) {
+                            stringProvider.get(SharedRes.strings.true_str)
+                        } else {
+                            stringProvider.get(SharedRes.strings.false_str)
+                        }
+                    )
+                )
+            }
+        }
+
+        return ServerGeneralInfoSectionUi(
+            title = stringProvider.get(SharedRes.strings.general_info),
+            headerImage = headerImage,
+            cells = cells.toImmutableList(),
+            ipAddress = serverIp,
+            website = website?.takeIf { it.isNotBlank() }?.let {
+                ServerLinkUi(
+                    label = stringProvider.get(SharedRes.strings.website),
+                    website = it
+                )
+            }
+        )
+    }
+
+    private fun ServerInfoUi.toSettingsSection(): ServerDetailSectionUi {
+        val cells = buildList {
+            maxGroup?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.group_limit),
+                        value = if (it == 999999L) {
+                            stringProvider.get(SharedRes.strings.none)
+                        } else {
+                            it.toString()
+                        }
+                    )
+                )
+            }
+            blueprints?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.blueprints),
+                        value = if (it) {
+                            stringProvider.get(SharedRes.strings.enabled)
+                        } else {
+                            stringProvider.get(SharedRes.strings.disabled)
+                        }
+                    )
+                )
+            }
+            kits?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.kits),
+                        value = if (it) {
+                            stringProvider.get(SharedRes.strings.yes)
+                        } else {
+                            stringProvider.get(SharedRes.strings.no_kits)
+                        }
+                    )
+                )
+            }
+            decay?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.decay),
+                        value = formatServerPercent(it)
+                    )
+                )
+            }
+            upkeep?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.upkeep),
+                        value = formatServerPercent(it)
+                    )
+                )
+            }
+            rates?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.rates),
+                        value = it.toString()
+                    )
+                )
+            }
+        }
+        return ServerDetailSectionUi(
+            title = stringProvider.get(SharedRes.strings.settings),
+            cells = cells.toImmutableList()
+        )
+    }
+
+    private fun ServerInfoUi.toDescriptionSection(): ServerDescriptionSectionUi? {
+        val html = description?.takeIf { it.isNotBlank() } ?: return null
+        return ServerDescriptionSectionUi(
+            title = stringProvider.get(SharedRes.strings.description),
+            html = html
+        )
+    }
+
+    private fun ServerInfoUi.toMapInfoSection(): ServerMapInfoSectionUi {
+        val cells = buildList {
+            seed?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.seed),
+                        value = it.toString()
+                    )
+                )
+            }
+            mapSize?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.map_size),
+                        value = it.toString()
+                    )
+                )
+            }
+            mapName?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.map_name),
+                        value = it.displayName
+                    )
+                )
+            }
+            monuments?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.monuments),
+                        value = it.toString()
+                    )
+                )
+            }
+        }
+        return ServerMapInfoSectionUi(
+            title = stringProvider.get(SharedRes.strings.map_information),
+            cells = cells.toImmutableList(),
+            mapUrl = mapUrl?.takeIf { it.isNotBlank() }?.let {
+                val label = stringProvider.get(
+                    SharedRes.strings.additional_information_available_at
+                )
+                ServerLinkUi(
+                    label = label,
+                    website = it,
+                    alias = stringProvider.get(SharedRes.strings.rustmaps)
+                )
+            },
+            mapImage = mapImage
+        )
+    }
+
+    private fun formatServerPercent(value: Float): String {
+        return "${(value * 100f).roundToInt()}%"
+    }
+
+    private fun ServerGeneralInfoSectionUi.hasContent(): Boolean {
+        return headerImage != null ||
+            cells.isNotEmpty() ||
+            ipAddress != null ||
+            website != null
+    }
+
+    private fun ServerMapInfoSectionUi.hasContent(): Boolean {
+        return cells.isNotEmpty() ||
+            mapUrl != null ||
+            mapImage != null
     }
 }
