@@ -57,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -92,7 +93,6 @@ import androidx.compose.ui.res.stringResource
 import com.skydoves.compose.stability.runtime.TraceRecomposition
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
@@ -148,7 +148,10 @@ fun ServerScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val inlineAdState by remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
+    // Keep inline ad state as a State wrapper to avoid dereferencing the whole object here.
+    // This allows downstream composables to pick only the fragments they need and
+    // prevents whole-list recompositions when individual ad slots update.
+    val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
     val itemCount = pagedList.itemCount
     val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
 
@@ -219,7 +222,7 @@ fun ServerScreen(
             pagedList = pagedList,
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            inlineAdState = inlineAdState,
+            inlineAdState = inlineAdStateState,
             isConnected = isConnected,
             isRefreshing = isRefreshing,
             showSheet = showSheet,
@@ -311,7 +314,7 @@ private fun ServerScreenContent(
     pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
-    inlineAdState: InlineFeedAdUiState,
+    inlineAdState: State<InlineFeedAdUiState>,
     isConnected: Boolean,
     isRefreshing: Boolean,
     showSheet: Boolean,
@@ -353,7 +356,7 @@ private fun ServerScreenContent(
                 ServerPagedListContent(
                     pagedList = pagedList,
                     lazyListState = lazyListState,
-                    inlineAdState = inlineAdState,
+                        inlineAdState = inlineAdState,
                     onAdAction = onAdAction,
                     onServerLongClick = onServerLongClick,
                     onServerClick = onServerClick
@@ -487,19 +490,20 @@ private fun ServerErrorContent() {
 private fun ServerPagedListContent(
     pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
-    inlineAdState: InlineFeedAdUiState,
+    inlineAdState: State<InlineFeedAdUiState>,
     onAdAction: (AdAction) -> Unit,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
     val itemCount = pagedList.itemCount
-    val showInlineAds = inlineAdState.shouldRender && inlineAdState.insertIndices.isNotEmpty()
-    val insertIndices = if (showInlineAds) inlineAdState.insertIndices else null
-    val adsBeforeCount = insertIndices?.size ?: 0
+    // Only observe the minimal, layout-affecting parts of the ad state at the list level.
+    val insertIndices by remember(inlineAdState) {
+        derivedStateOf { inlineAdState.value.insertIndices }
+    }
+    val adsBeforeCount = insertIndices.size
     val totalCount = itemCount + adsBeforeCount
 
     fun organicItemIndex(displayIndex: Int): Int {
-        if (insertIndices == null) return displayIndex
         var shift = 0
         for (idx in insertIndices) {
             if (idx < displayIndex) shift++ else break
@@ -508,12 +512,10 @@ private fun ServerPagedListContent(
     }
 
     fun isAdRow(displayIndex: Int): Boolean {
-        if (insertIndices == null) return false
         return insertIndices.contains(displayIndex)
     }
 
     fun adOrdinal(displayIndex: Int): Int {
-        if (insertIndices == null) return -1
         return insertIndices.indexOf(displayIndex)
     }
 
@@ -560,14 +562,14 @@ private fun ServerPagedListContent(
         ) { displayIndex ->
             if (isAdRow(displayIndex)) {
                 val ordinal = adOrdinal(displayIndex)
-                val activeSlot = inlineAdState.slots[ordinal]
+                // Delegate slot-specific reads into the ad row composable so that only
+                // that row recomposes when its slot changes.
                 ServerInlineAdItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
                     ordinal = ordinal,
-                    activeAd = activeSlot?.ad,
-                    activeAdId = activeSlot?.adId,
+                    adState = inlineAdState,
                     onAdAction = onAdAction,
                 )
                 return@items
@@ -623,23 +625,36 @@ private fun ServerPagedListContent(
     }
 }
 
+@TraceRecomposition("ServerInlineAdItem")
 @Composable
 private fun ServerInlineAdItem(
     ordinal: Int,
-    activeAd: NativeAdWrapper?,
-    activeAdId: String?,
+    adState: State<InlineFeedAdUiState>,
     onAdAction: (AdAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Only observe the specific slot for this ordinal. This keeps recomposition
+    // granularity to the single ad row when its slot updates.
+    val activeSlot by remember(adState, ordinal) {
+        derivedStateOf {
+            val slots = adState.value.slots
+            if (ordinal in 0 until slots.size) slots[ordinal] else null
+        }
+    }
+    val activeAd = activeSlot?.ad
+    val activeAdId = activeSlot?.adId
+
     NativeAdCard(
         modifier = modifier,
         ad = activeAd,
         isLoading = activeAd == null,
     )
+
+    val currentOnAdAction by rememberUpdatedState(onAdAction)
     DisposableEffect(ordinal, activeAdId) {
         onDispose {
             activeAdId?.let { adId ->
-                onAdAction(
+                currentOnAdAction(
                     AdAction.Release(
                         placement = AdPlacement.SERVER_LIST,
                         slotKey = "inline_$ordinal",

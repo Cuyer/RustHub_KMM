@@ -55,6 +55,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import com.skydoves.compose.stability.runtime.TraceRecomposition
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -88,7 +90,7 @@ import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
+import androidx.compose.runtime.rememberUpdatedState
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
@@ -138,7 +140,8 @@ fun ItemScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val inlineAdState by remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
+    // Keep inline ad state as a State wrapper to avoid dereferencing the whole object here.
+    val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
     val itemCount = pagedList.itemCount
     val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
 
@@ -201,12 +204,12 @@ fun ItemScreen(
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
-        ItemScreenContent(
+            ItemScreenContent(
             innerPadding = innerPadding,
             pagedList = pagedList,
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            inlineAdState = inlineAdState,
+                inlineAdState = inlineAdStateState,
             isConnected = isConnected,
             onRefresh = { onAction(ItemAction.OnRefresh) },
             onError = { onAction(ItemAction.OnError(it)) },
@@ -289,7 +292,7 @@ private fun ItemScreenContent(
     pagedList: LazyPagingItems<ItemSummary>,
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
-    inlineAdState: InlineFeedAdUiState,
+    inlineAdState: State<InlineFeedAdUiState>,
     isConnected: Boolean,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
@@ -430,17 +433,15 @@ private fun ItemEmptyContent(isConnected: Boolean) {
 private fun ItemPagedListContent(
     pagedList: LazyPagingItems<ItemSummary>,
     lazyListState: LazyListState,
-    inlineAdState: InlineFeedAdUiState,
+    inlineAdState: State<InlineFeedAdUiState>,
     onAdAction: (AdAction) -> Unit,
     onItemClick: (Long, String) -> Unit
 ) {
-    val showInlineAds = inlineAdState.shouldRender && inlineAdState.insertIndices.isNotEmpty()
-    val insertIndices = if (showInlineAds) inlineAdState.insertIndices else null
-    val adsBeforeCount = insertIndices?.size ?: 0
+    val insertIndices by remember(inlineAdState) { derivedStateOf { inlineAdState.value.insertIndices } }
+    val adsBeforeCount = insertIndices.size
     val totalCount = pagedList.itemCount + adsBeforeCount
 
     fun organicItemIndex(displayIndex: Int): Int {
-        if (insertIndices == null) return displayIndex
         var shift = 0
         for (idx in insertIndices) {
             if (idx < displayIndex) shift++ else break
@@ -449,12 +450,10 @@ private fun ItemPagedListContent(
     }
 
     fun isAdRow(displayIndex: Int): Boolean {
-        if (insertIndices == null) return false
         return insertIndices.contains(displayIndex)
     }
 
     fun adOrdinal(displayIndex: Int): Int {
-        if (insertIndices == null) return -1
         return insertIndices.indexOf(displayIndex)
     }
 
@@ -501,14 +500,12 @@ private fun ItemPagedListContent(
         ) { displayIndex ->
             if (isAdRow(displayIndex)) {
                 val ordinal = adOrdinal(displayIndex)
-                val activeSlot = inlineAdState.slots[ordinal]
                 ItemInlineAdItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
                     ordinal = ordinal,
-                    activeAd = activeSlot?.ad,
-                    activeAdId = activeSlot?.adId,
+                    adState = inlineAdState,
                     onAdAction = onAdAction,
                 )
                 return@items
@@ -576,23 +573,34 @@ private fun ItemOfflineBanner(isVisible: Boolean) {
 }
 
 
+@TraceRecomposition("ItemInlineAdItem")
 @Composable
 private fun ItemInlineAdItem(
     ordinal: Int,
-    activeAd: NativeAdWrapper?,
-    activeAdId: String?,
+    adState: State<InlineFeedAdUiState>,
     onAdAction: (AdAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val activeSlot by remember(adState, ordinal) {
+        derivedStateOf {
+            val slots = adState.value.slots
+            if (ordinal in 0 until slots.size) slots[ordinal] else null
+        }
+    }
+    val activeAd = activeSlot?.ad
+    val activeAdId = activeSlot?.adId
+
     NativeAdCard(
         modifier = modifier,
         ad = activeAd,
         isLoading = activeAd == null,
     )
+
+    val currentOnAdAction by rememberUpdatedState(onAdAction)
     DisposableEffect(ordinal, activeAdId) {
         onDispose {
             activeAdId?.let { adId ->
-                onAdAction(
+                currentOnAdAction(
                     AdAction.Release(
                         placement = AdPlacement.ITEM_LIST,
                         slotKey = "inline_$ordinal",

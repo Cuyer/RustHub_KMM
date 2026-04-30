@@ -52,6 +52,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import com.skydoves.compose.stability.runtime.TraceRecomposition
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -80,7 +82,7 @@ import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
+import androidx.compose.runtime.rememberUpdatedState
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
@@ -129,7 +131,8 @@ fun MonumentScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val inlineAdState by remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
+    // Keep inline ad state as State wrapper to avoid dereferencing the whole object here.
+    val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
     val itemCount = pagedList.itemCount
     val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
 
@@ -196,7 +199,7 @@ fun MonumentScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             syncState = syncState,
-            inlineAdState = inlineAdState,
+            inlineAdState = inlineAdStateState,
             onRefresh = {
                 onAction(MonumentAction.OnRefresh)
                 pagedList.refresh()
@@ -280,7 +283,7 @@ private fun MonumentScreenContent(
     lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
     syncState: MonumentSyncState,
-    inlineAdState: InlineFeedAdUiState,
+    inlineAdState: State<InlineFeedAdUiState>,
     onRefresh: () -> Unit,
     onError: (Throwable) -> Unit,
     onMonumentClick: (String) -> Unit,
@@ -412,17 +415,16 @@ private fun MonumentEmptyContent() {
 private fun MonumentPagedListContent(
     pagedList: LazyPagingItems<Monument>,
     lazyListState: LazyListState,
-    inlineAdState: InlineFeedAdUiState,
+    inlineAdState: State<InlineFeedAdUiState>,
     onAdAction: (AdAction) -> Unit,
     onMonumentClick: (String) -> Unit
 ) {
-    val showInlineAds = inlineAdState.shouldRender && inlineAdState.insertIndices.isNotEmpty()
-    val insertIndices = if (showInlineAds) inlineAdState.insertIndices else null
-    val adsBeforeCount = insertIndices?.size ?: 0
+    // Observe only layout-affecting parts of ad state here.
+    val insertIndices by remember(inlineAdState) { derivedStateOf { inlineAdState.value.insertIndices } }
+    val adsBeforeCount = insertIndices.size
     val totalCount = pagedList.itemCount + adsBeforeCount
 
     fun organicItemIndex(displayIndex: Int): Int {
-        if (insertIndices == null) return displayIndex
         var shift = 0
         for (idx in insertIndices) {
             if (idx < displayIndex) shift++ else break
@@ -431,12 +433,10 @@ private fun MonumentPagedListContent(
     }
 
     fun isAdRow(displayIndex: Int): Boolean {
-        if (insertIndices == null) return false
         return insertIndices.contains(displayIndex)
     }
 
     fun adOrdinal(displayIndex: Int): Int {
-        if (insertIndices == null) return -1
         return insertIndices.indexOf(displayIndex)
     }
 
@@ -483,14 +483,13 @@ private fun MonumentPagedListContent(
         ) { displayIndex ->
             if (isAdRow(displayIndex)) {
                 val ordinal = adOrdinal(displayIndex)
-                val activeSlot = inlineAdState.slots[ordinal]
+                // Pass the State wrapper and ordinal; the row will read its own slot.
                 MonumentInlineAdItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
                     ordinal = ordinal,
-                    activeAd = activeSlot?.ad,
-                    activeAdId = activeSlot?.adId,
+                    adState = inlineAdState,
                     onAdAction = onAdAction,
                 )
                 return@items
@@ -527,23 +526,34 @@ private fun MonumentPagedListContent(
     }
 }
 
+@TraceRecomposition("MonumentInlineAdItem")
 @Composable
 private fun MonumentInlineAdItem(
     ordinal: Int,
-    activeAd: NativeAdWrapper?,
-    activeAdId: String?,
+    adState: State<InlineFeedAdUiState>,
     onAdAction: (AdAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val activeSlot by remember(adState, ordinal) {
+        derivedStateOf {
+            val slots = adState.value.slots
+            if (ordinal in 0 until slots.size) slots[ordinal] else null
+        }
+    }
+    val activeAd = activeSlot?.ad
+    val activeAdId = activeSlot?.adId
+
     NativeAdCard(
         modifier = modifier,
         ad = activeAd,
         isLoading = activeAd == null,
     )
+
+    val currentOnAdAction by rememberUpdatedState(onAdAction)
     DisposableEffect(ordinal, activeAdId) {
         onDispose {
             activeAdId?.let { adId ->
-                onAdAction(
+                currentOnAdAction(
                     AdAction.Release(
                         placement = AdPlacement.MONUMENT_LIST,
                         slotKey = "inline_$ordinal",
