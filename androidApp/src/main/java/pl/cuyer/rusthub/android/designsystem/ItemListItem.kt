@@ -16,13 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 
 import pl.cuyer.rusthub.android.theme.spacing
@@ -51,10 +48,7 @@ fun ItemListItem(
         ) {
             SubcomposeAsyncImage(
                 modifier = Modifier.size(48.dp),
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(item.image)
-                    .crossfade(true)
-                    .build(),
+                model = rememberImageRequest(item.image),
                 contentDescription = item.name,
                 loading = {
                     Box(

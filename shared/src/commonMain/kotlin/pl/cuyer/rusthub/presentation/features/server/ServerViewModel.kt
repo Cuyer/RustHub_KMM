@@ -195,10 +195,12 @@ class ServerViewModel(
     }
 
     private fun updateSearchQuery(mappedQuery: ImmutableList<SearchQueryUi>) {
-        _state.update {
-            it.copy(
-                searchQueries = mappedQuery
-            )
+        _state.update { state ->
+            if (state.searchQueries == mappedQuery) {
+                state
+            } else {
+                state.copy(searchQueries = mappedQuery)
+            }
         }
     }
 

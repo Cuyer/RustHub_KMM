@@ -2,6 +2,8 @@ package pl.cuyer.rusthub.presentation.features.monument
 
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -122,7 +124,9 @@ class MonumentViewModel(
                     sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_search))
                 }.onSuccess {
                     val shouldScroll = _state.value.query != query
-                    _state.update { it.copy(query = query) }
+                    _state.update { current ->
+                        if (current.query == query) current else current.copy(query = query)
+                    }
                     if (shouldScroll) scrollToTop()
                 }
             }
@@ -163,7 +167,7 @@ class MonumentViewModel(
     private fun observeSearchQueries() {
         getSearchQueriesUseCase()
             .distinctUntilChanged()
-            .map { queries -> queries.map { it.toUi() } }
+            .map { queries -> queries.map { it.toUi() }.toImmutableList() }
             .flowOn(Dispatchers.Default)
             .onEach { mappedQueries ->
                 updateSearchQueries(mappedQueries)
@@ -174,8 +178,14 @@ class MonumentViewModel(
             .launchIn(coroutineScope)
     }
 
-    private fun updateSearchQueries(mappedQueries: List<SearchQueryUi>) {
-        _state.update { it.copy(searchQueries = mappedQueries) }
+    private fun updateSearchQueries(mappedQueries: ImmutableList<SearchQueryUi>) {
+        _state.update { state ->
+            if (state.searchQueries == mappedQueries) {
+                state
+            } else {
+                state.copy(searchQueries = mappedQueries)
+            }
+        }
     }
 
     private fun navigateToMonument(slug: String) {
@@ -189,7 +199,11 @@ class MonumentViewModel(
             monumentSyncDataSource.observeState().collect { stateValue ->
                 stateValue ?: return@collect
                 _state.update { current ->
-                    current.copy(syncState = stateValue)
+                    if (current.syncState == stateValue) {
+                        current
+                    } else {
+                        current.copy(syncState = stateValue)
+                    }
                 }
             }
         }

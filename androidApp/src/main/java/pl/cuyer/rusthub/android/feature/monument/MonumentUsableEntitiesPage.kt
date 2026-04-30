@@ -23,12 +23,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import kotlinx.collections.immutable.ImmutableList
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 
 import pl.cuyer.rusthub.android.theme.spacing
@@ -38,7 +37,7 @@ import pl.cuyer.rusthub.domain.model.UsableEntity
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MonumentUsableEntitiesPage(
-    entities: List<UsableEntity>,
+    entities: ImmutableList<UsableEntity>,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -46,7 +45,11 @@ fun MonumentUsableEntitiesPage(
         contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        items(entities) { entity ->
+        items(
+            items = entities,
+            key = { "${it.name.orEmpty()}-${it.image.orEmpty()}-${it.amount}" },
+            contentType = { "usable_entity" }
+        ) { entity ->
             UsableEntityCard(
                 entity = entity,
                 modifier = Modifier
@@ -64,6 +67,7 @@ private fun UsableEntityCard(
     entity: UsableEntity,
     modifier: Modifier = Modifier
 ) {
+    val imageRequest = rememberImageRequest(entity.image)
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
@@ -84,10 +88,7 @@ private fun UsableEntityCard(
                 if (entity.image != null) {
                     SubcomposeAsyncImage(
                         modifier = Modifier.matchParentSize(),
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(entity.image)
-                            .crossfade(true)
-                            .build(),
+                        model = imageRequest,
                         contentDescription = entity.name,
                         loading = {
                             Box(

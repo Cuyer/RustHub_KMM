@@ -5,15 +5,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.ElevatedCard
@@ -30,18 +34,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.MapDialog
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
@@ -66,18 +68,27 @@ fun MonumentCctvPage(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(vertical = spacing.medium),
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = spacing.medium,
+            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() +
+                spacing.medium,
+            start = 0.dp,
+            end = 0.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        cameras.forEach { camera ->
+        items(
+            items = cameras,
+            key = { "${it.identifier.orEmpty()}-${it.image.orEmpty()}" },
+            contentType = { "cctv_camera" }
+        ) { camera ->
             CctvCameraCard(
                 camera = camera,
                 onImageClick = { camera.image?.let { showImage = it } },
                 modifier = Modifier
+                    .animateItem()
                     .padding(horizontal = spacing.xmedium)
             )
         }
@@ -94,6 +105,7 @@ private fun CctvCameraCard(
     val clipboardHandler = koinInject<ClipboardHandler>()
     val copyLabel = stringResource(SharedRes.strings.copy_code.resourceId)
     val identifier = camera.identifier.orEmpty()
+    val imageRequest = rememberImageRequest(camera.image)
 
     ElevatedCard(
         elevation = appElevatedCardElevation(),
@@ -134,10 +146,7 @@ private fun CctvCameraCard(
                     .fillMaxWidth()
                     .height(240.dp)
                     .clickable(enabled = camera.image != null) { onImageClick() },
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(camera.image)
-                    .crossfade(true)
-                    .build(),
+                model = imageRequest,
                 contentScale = ContentScale.Fit,
                 contentDescription = stringResource(SharedRes.strings.cctv_camera.resourceId),
                 loading = {

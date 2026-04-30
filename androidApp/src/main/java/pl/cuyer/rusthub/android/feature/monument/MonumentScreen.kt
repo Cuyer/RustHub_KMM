@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -46,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +64,6 @@ import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -103,9 +104,10 @@ fun MonumentScreen(
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
 ) {
-    val uiState = state.value
+    val searchQueryUi by remember(state) { derivedStateOf { state.value.searchQueries } }
+    val selectedType by remember(state) { derivedStateOf { state.value.selectedType } }
+    val syncState by remember(state) { derivedStateOf { state.value.syncState } }
     val textFieldState = rememberTextFieldState("")
-    val searchQueryUi = remember(uiState.searchQueries) { uiState.searchQueries.toImmutableList() }
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -121,7 +123,7 @@ fun MonumentScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val inlineAdState = adState.value.inlineFeedAd
+    val inlineAdState by remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
     val itemCount = pagedList.itemCount
     val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
 
@@ -168,7 +170,7 @@ fun MonumentScreen(
                 modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() },
                 textFieldState = textFieldState,
                 searchQueryUi = searchQueryUi,
-                selectedType = uiState.selectedType,
+                selectedType = selectedType,
                 onSearchTriggered = {
                     onAction(MonumentAction.OnSearch(textFieldState.text.toString()))
                 },
@@ -187,7 +189,7 @@ fun MonumentScreen(
             pagedList = pagedList,
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            syncState = uiState.syncState,
+            syncState = syncState,
             inlineAdState = inlineAdState,
             onRefresh = {
                 onAction(MonumentAction.OnRefresh)
@@ -291,12 +293,13 @@ private fun MonumentScreenContent(
             MonumentPendingSyncContent()
         } else {
             val loadState = pagedList.loadState
+            val refreshError = (loadState.refresh as? LoadState.Error)?.error
+            LaunchedEffect(refreshError) {
+                refreshError?.let(onError)
+            }
             when {
                 loadState.refresh is LoadState.Loading -> MonumentPendingSyncContent()
-                loadState.refresh is LoadState.Error -> {
-                    MonumentErrorContent()
-                    onError((loadState.refresh as LoadState.Error).error)
-                }
+                refreshError != null -> MonumentErrorContent()
 
                 pagedList.itemCount == 0 &&
                         loadState.refresh is LoadState.NotLoading &&
@@ -558,15 +561,18 @@ private fun MonumentTypeChips(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
-        item {
+        item(key = "monument-type-all", contentType = "type_chip") {
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelectedChange(null) },
                 label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
-        items(MonumentType.entries.size) { index ->
-            val type = MonumentType.entries[index]
+        items(
+            items = MonumentType.entries,
+            key = { it.name },
+            contentType = { "type_chip" }
+        ) { type ->
             FilterChip(
                 selected = selected == type,
                 onClick = { onSelectedChange(type) },

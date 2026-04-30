@@ -31,10 +31,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.R
 import pl.cuyer.rusthub.android.designsystem.MapDialog
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
@@ -46,7 +47,7 @@ import pl.cuyer.rusthub.util.CrashReporter
 
 @Composable
 fun MonumentMapPage(
-    mapUrls: List<String>,
+    mapUrls: ImmutableList<String>,
     modifier: Modifier = Modifier
 ) {
     var showImage by remember { mutableStateOf<Any?>(null) }
@@ -104,7 +105,7 @@ fun MonumentMapPage(
                 )
             }
         }
-        item {
+        item(key = "maps-title", contentType = "section_title") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -118,7 +119,12 @@ fun MonumentMapPage(
                 )
             }
         }
-        items(mapUrls, key = { it }) { mapUrl ->
+        items(
+            items = mapUrls,
+            key = { it },
+            contentType = { "map_image" }
+        ) { mapUrl ->
+            val imageRequest = rememberImageRequest(mapUrl)
             SubcomposeAsyncImage(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -126,7 +132,7 @@ fun MonumentMapPage(
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
                     .clickable { showImage = mapUrl },
-                model = mapUrl,
+                model = imageRequest,
                 contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
                 loading = {
                     Box(

@@ -2,6 +2,8 @@ package pl.cuyer.rusthub.presentation.features.item
 
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -149,7 +151,7 @@ class ItemViewModel(
 
         searchQueriesJob = getSearchQueriesUseCase()
             .distinctUntilChanged()
-            .map { queries -> queries.map { it.toUi() } }
+            .map { queries -> queries.map { it.toUi() }.toImmutableList() }
             .flowOn(Dispatchers.Default)
             .onEach { mappedQueries ->
                 updateSearchQueries(mappedQueries)
@@ -172,7 +174,9 @@ class ItemViewModel(
                     sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_search))
                 }.onSuccess {
                     val shouldScroll = _state.value.query != query
-                    _state.update { it.copy(query = query) }
+                    _state.update { current ->
+                        if (current.query == query) current else current.copy(query = query)
+                    }
                     if (shouldScroll) scrollToTop()
                 }
             }
@@ -203,8 +207,14 @@ class ItemViewModel(
         scrollToTop()
     }
 
-    private fun updateSearchQueries(mappedQueries: List<SearchQueryUi>) {
-        _state.update { it.copy(searchQueries = mappedQueries) }
+    private fun updateSearchQueries(mappedQueries: ImmutableList<SearchQueryUi>) {
+        _state.update { state ->
+            if (state.searchQueries == mappedQueries) {
+                state
+            } else {
+                state.copy(searchQueries = mappedQueries)
+            }
+        }
     }
 
     private fun observeConnectivity() {
@@ -212,7 +222,13 @@ class ItemViewModel(
 
         connectivityJob = connectivityObserver.isConnected
             .onEach { connected ->
-                _state.update { it.copy(isConnected = connected) }
+                _state.update { state ->
+                    if (state.isConnected == connected) {
+                        state
+                    } else {
+                        state.copy(isConnected = connected)
+                    }
+                }
             }
             .launchIn(coroutineScope)
     }

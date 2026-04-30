@@ -21,42 +21,35 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 
 import pl.cuyer.rusthub.android.theme.spacing
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
-import pl.cuyer.rusthub.domain.model.MonumentSpawns
-import pl.cuyer.rusthub.domain.model.SpawnGroup
-import pl.cuyer.rusthub.domain.model.SpawnOption
+import pl.cuyer.rusthub.presentation.features.monument.MonumentSpawnsUi
+import pl.cuyer.rusthub.presentation.features.monument.SpawnGroupUi
+import pl.cuyer.rusthub.presentation.features.monument.SpawnOptionUi
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MonumentSpawnsPage(
-    spawns: MonumentSpawns,
+    spawns: MonumentSpawnsUi,
     modifier: Modifier = Modifier
 ) {
-    val hasRandomized = listOfNotNull(
-        spawns.container,
-        spawns.collectable,
-        spawns.scientist,
-        spawns.vehicle
-    ).flatten().any { it.randomized == true }
-
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        if (hasRandomized) {
-            item {
+        if (spawns.hasRandomized) {
+            item(key = "spawn-randomized-notice", contentType = "notice") {
                 ElevatedCard(
                     elevation = appElevatedCardElevation(),
                     shape = MaterialTheme.shapes.extraSmall,
@@ -83,18 +76,22 @@ fun MonumentSpawnsPage(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun LazyListScope.spawnSection(
-    groups: List<SpawnGroup>?,
-    title: dev.icerock.moko.resources.StringResource
+    groups: ImmutableList<SpawnGroupUi>,
+    title: StringResource
 ) {
-    groups?.takeIf { it.isNotEmpty() }?.let { list ->
-        item {
+    groups.takeIf { it.isNotEmpty() }?.let { list ->
+        item(key = "spawn-section-${title.resourceId}", contentType = "section_title") {
             Text(
                 modifier = Modifier.padding(horizontal = spacing.xmedium),
                 text = stringResource(title.resourceId),
                 style = MaterialTheme.typography.titleLargeEmphasized
             )
         }
-        items(list) { group ->
+        items(
+            items = list,
+            key = { it.key },
+            contentType = { "spawn_group" }
+        ) { group ->
             SpawnGroupCard(
                 group = group,
                 modifier = Modifier
@@ -108,7 +105,7 @@ private fun LazyListScope.spawnSection(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SpawnGroupCard(
-    group: SpawnGroup,
+    group: SpawnGroupUi,
     modifier: Modifier = Modifier
 ) {
     ElevatedCard(
@@ -127,7 +124,7 @@ private fun SpawnGroupCard(
                 modifier = Modifier.weight(0.8f),
                 verticalArrangement = Arrangement.spacedBy(spacing.small)
             ) {
-                group.options?.forEach { option ->
+                group.options.forEach { option ->
                     SpawnOptionRow(option)
                 }
             }
@@ -143,17 +140,15 @@ private fun SpawnGroupCard(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SpawnOptionRow(option: SpawnOption) {
+private fun SpawnOptionRow(option: SpawnOptionUi) {
+    val imageRequest = rememberImageRequest(option.image)
     Row(
         horizontalArrangement = Arrangement.spacedBy(spacing.medium),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SubcomposeAsyncImage(
             modifier = Modifier.size(48.dp),
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(option.image)
-                .crossfade(true)
-                .build(),
+            model = imageRequest,
             contentDescription = option.name,
             loading = {
                 Box(

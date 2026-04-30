@@ -55,14 +55,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
@@ -85,6 +86,7 @@ import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
 import pl.cuyer.rusthub.android.designsystem.ServerWebsite
 import pl.cuyer.rusthub.android.ads.NativeAdDetailCard
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
@@ -109,7 +111,6 @@ import pl.cuyer.rusthub.presentation.features.server.ServerDetailsState
 import pl.cuyer.rusthub.presentation.features.server.ServerGeneralInfoSectionUi
 import pl.cuyer.rusthub.presentation.features.server.ServerLinkUi
 import pl.cuyer.rusthub.presentation.features.server.ServerMapInfoSectionUi
-import pl.cuyer.rusthub.presentation.model.ServerInfoUi
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 
@@ -128,8 +129,22 @@ fun ServerDetailsScreen(
     onAdAction: (AdAction) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val uiState = state.value
-    val adSlotState = adState.value.adSlotState
+    val serverName by remember(state) { derivedStateOf { state.value.serverName.orEmpty() } }
+    val hasDetails by remember(state) { derivedStateOf { state.value.details != null } }
+    val mapImage by remember(state) { derivedStateOf { state.value.details?.mapImage } }
+    val isFavorite by remember(state) {
+        derivedStateOf { state.value.details?.isFavorite == true }
+    }
+    val isSubscribed by remember(state) {
+        derivedStateOf { state.value.details?.isSubscribed == true }
+    }
+    val sections by remember(state) { derivedStateOf { state.value.sections } }
+    val showNotificationInfo by remember(state) {
+        derivedStateOf { state.value.showNotificationInfo }
+    }
+    val showMap by remember(state) { derivedStateOf { state.value.showMap } }
+    val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
+    val adSlotState by remember(adState) { derivedStateOf { adState.value.adSlotState } }
     ObserveAsEvents(uiEvent) { event ->
         if (event is UiEvent.Navigate) onNavigate(event.destination)
     }
@@ -156,7 +171,7 @@ fun ServerDetailsScreen(
     val permissionsController = koinInject<PermissionsController>()
     BindEffect(permissionsController)
 
-    if (uiState.showNotificationInfo) {
+    if (showNotificationInfo) {
         NotificationInfoDialog(
             showDialog = true,
             onConfirm = { onAction(ServerDetailsAction.OnSubscribe) },
@@ -164,8 +179,8 @@ fun ServerDetailsScreen(
         )
     }
 
-    uiState.details?.mapImage?.let { mapUrl ->
-        if (uiState.showMap) {
+    mapImage?.let { mapUrl ->
+        if (showMap) {
             MapDialog(
                 imageModel = mapUrl,
                 contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
@@ -182,8 +197,9 @@ fun ServerDetailsScreen(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             ServerDetailsTopBar(
-                serverName = uiState.serverName.orEmpty(),
-                details = uiState.details,
+                serverName = serverName,
+                isFavorite = isFavorite,
+                isSubscribed = isSubscribed,
                 onNavigateUp = onNavigateUp,
                 onToggleFavourite = { onAction(ServerDetailsAction.OnToggleFavourite) },
                 onSubscribe = { onAction(ServerDetailsAction.OnSubscribe) },
@@ -194,9 +210,9 @@ fun ServerDetailsScreen(
     ) { innerPadding ->
         ServerDetailsContent(
             innerPadding = innerPadding,
-            details = uiState.details,
-            sections = uiState.sections,
-            isConnected = uiState.isConnected,
+            hasDetails = hasDetails,
+            sections = sections,
+            isConnected = isConnected,
             adSlotState = adSlotState,
             onSaveToClipboard = {
                 onAction(ServerDetailsAction.OnSaveToClipboard(it))
@@ -210,7 +226,8 @@ fun ServerDetailsScreen(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 private fun ServerDetailsTopBar(
     serverName: String,
-    details: ServerInfoUi?,
+    isFavorite: Boolean,
+    isSubscribed: Boolean,
     onNavigateUp: () -> Unit,
     onToggleFavourite: () -> Unit,
     onSubscribe: () -> Unit,
@@ -236,8 +253,8 @@ private fun ServerDetailsTopBar(
         },
         actions = {
             ServerDetailsMoreActions(
-                isFavorite = details?.isFavorite == true,
-                isSubscribed = details?.isSubscribed == true,
+                isFavorite = isFavorite,
+                isSubscribed = isSubscribed,
                 onToggleFavourite = onToggleFavourite,
                 onSubscribe = onSubscribe,
                 onShare = onShare
@@ -266,7 +283,7 @@ private fun ServerDetailsMoreActions(
             tint = contentColorFor(SearchBarDefaults.colors().containerColor),
             imageVector = Icons.Default.MoreVert,
             contentDescription = stringResource(SharedRes.strings.other_options.resourceId),
-            modifier = Modifier.rotate(rotation)
+            modifier = Modifier.graphicsLayer { rotationZ = rotation }
         )
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -341,7 +358,7 @@ private fun ServerDetailsMoreActions(
 @Composable
 private fun ServerDetailsContent(
     innerPadding: PaddingValues,
-    details: ServerInfoUi?,
+    hasDetails: Boolean,
     sections: ServerDetailsSectionsUi,
     isConnected: Boolean,
     adSlotState: NativeAdSlotState?,
@@ -355,7 +372,7 @@ private fun ServerDetailsContent(
             .fillMaxSize()
     ) {
         ServerDetailsOfflineBanner(isVisible = !isConnected)
-        details?.let {
+        if (hasDetails) {
             ServerDetailsListContent(
                 sections = sections,
                 adSlotState = adSlotState,
@@ -586,13 +603,14 @@ private fun ServerDetailGrid(
     modifier: Modifier = Modifier,
 ) {
     if (items.isEmpty()) return
+    val rows = remember(items) { items.chunked(2) }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(spacing.xmedium),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        items.chunked(2).forEach { rowItems ->
+        rows.forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.medium)
@@ -717,9 +735,10 @@ private fun ServerImage(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
+    val imageRequest = rememberImageRequest(model)
     SubcomposeAsyncImage(
         modifier = modifier,
-        model = model,
+        model = imageRequest,
         contentDescription = contentDescription,
         loading = {
             Box(

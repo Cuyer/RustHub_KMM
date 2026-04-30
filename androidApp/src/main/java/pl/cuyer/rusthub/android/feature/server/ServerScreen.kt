@@ -52,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,7 +117,13 @@ fun ServerScreen(
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
-    val uiState = state.value
+    val searchQueries by remember(state) { derivedStateOf { state.value.searchQueries } }
+    val selectedFilter by remember(state) { derivedStateOf { state.value.selectedFilter } }
+    val activeFiltersCount by remember(state) { derivedStateOf { state.value.activeFiltersCount } }
+    val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
+    val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
+    val filters by remember(state) { derivedStateOf { state.value.filters } }
+    val isLoadingFilters by remember(state) { derivedStateOf { state.value.isLoadingFilters } }
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState()
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
@@ -134,7 +141,7 @@ fun ServerScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val inlineAdState = adState.value.inlineFeedAd
+    val inlineAdState by remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
     val itemCount = pagedList.itemCount
     val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
 
@@ -181,10 +188,10 @@ fun ServerScreen(
             ServerScreenTopBar(
                 modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() },
                 textFieldState = textFieldState,
-                searchQueryUi = uiState.searchQueries,
-                selectedFilter = uiState.selectedFilter,
-                activeFiltersCount = uiState.activeFiltersCount,
-                isConnected = uiState.isConnected,
+                searchQueryUi = searchQueries,
+                selectedFilter = selectedFilter,
+                activeFiltersCount = activeFiltersCount,
+                isConnected = isConnected,
                 onSearchTriggered = {
                     onAction(ServerAction.OnSearch(textFieldState.text.toString()))
                 },
@@ -206,11 +213,11 @@ fun ServerScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             inlineAdState = inlineAdState,
-            isConnected = uiState.isConnected,
-            isRefreshing = uiState.isRefreshing,
+            isConnected = isConnected,
+            isRefreshing = isRefreshing,
             showSheet = showSheet,
-            filters = uiState.filters,
-            isLoadingFilters = uiState.isLoadingFilters,
+            filters = filters,
+            isLoadingFilters = isLoadingFilters,
             onRefresh = { onAction(ServerAction.OnRefresh) },
             onError = { onAction(ServerAction.OnError(it)) },
             onServerLongClick = { onAction(ServerAction.OnLongServerClick(it)) },
@@ -677,21 +684,21 @@ private fun ServerFilterChips(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
-        item {
+        item(key = "server-filter-all", contentType = "filter_chip") {
             FilterChip(
                 selected = selected == ServerFilter.ALL,
                 onClick = { onSelectedChange(ServerFilter.ALL) },
                 label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
-        item {
+        item(key = "server-filter-favourites", contentType = "filter_chip") {
             FilterChip(
                 selected = selected == ServerFilter.FAVOURITES,
                 onClick = { onSelectedChange(ServerFilter.FAVOURITES) },
                 label = { Text(stringResource(SharedRes.strings.favourites.resourceId)) }
             )
         }
-        item {
+        item(key = "server-filter-subscribed", contentType = "filter_chip") {
             FilterChip(
                 selected = selected == ServerFilter.SUBSCRIBED,
                 onClick = { onSelectedChange(ServerFilter.SUBSCRIBED) },

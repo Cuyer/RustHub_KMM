@@ -126,7 +126,9 @@ fun ItemDetailsScreen(
     val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
     val hasItem by remember(state) { derivedStateOf { state.value.item != null } }
     val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
-    val pageTitles by remember(state) { derivedStateOf { state.value.pages.map { it.title } } }
+    val pageTitles by remember(state) {
+        derivedStateOf { state.value.pages.map { it.title }.toImmutableList() }
+    }
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
@@ -340,7 +342,8 @@ private fun DetailsContent(
                 itemsIndexed(
                     looting,
                     key = { index, item ->
-                        item.from?.let { "$index-$it" } ?: "$index-${item.hashCode()}"
+                        "looting-${item.from.orEmpty()}-${item.image.orEmpty()}-" +
+                            "${item.chance}-${item.amount?.min}-${item.amount?.max}-$index"
                     },
                     contentType = { _, _ -> "looting" }
                 ) { index, item ->
@@ -373,7 +376,8 @@ private fun DetailsContent(
                 itemsIndexed(
                     places,
                     key = { index, item ->
-                        item.place?.let { "$index-$it" } ?: "$index-${item.hashCode()}"
+                        "where-${item.place.orEmpty()}-${item.image.orEmpty()}-" +
+                            "${item.amount?.min}-${item.amount?.max}-$index"
                     },
                     contentType = { _, _ -> "where_to_find" }
                 ) { index, item ->
@@ -406,7 +410,9 @@ private fun DetailsContent(
                 itemsIndexed(
                     contents,
                     key = { index, item ->
-                        item.spawn?.let { "$index-$it" } ?: "$index-${item.hashCode()}"
+                        "contents-${item.spawn.orEmpty()}-${item.image.orEmpty()}-" +
+                            "${item.stack?.min}-${item.stack?.max}-${item.chance}-" +
+                            "${item.amount?.min}-${item.amount?.max}-$index"
                     },
                     contentType = { _, _ -> "contents" }
                 ) { index, item ->

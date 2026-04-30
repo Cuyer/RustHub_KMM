@@ -50,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,7 +71,6 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -114,9 +114,10 @@ fun ItemScreen(
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
-    val uiState = state.value
+    val searchQueryUi by remember(state) { derivedStateOf { state.value.searchQueries } }
+    val selectedCategory by remember(state) { derivedStateOf { state.value.selectedCategory } }
+    val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
     val textFieldState = rememberTextFieldState()
-    val searchQueryUi = remember(uiState.searchQueries) { uiState.searchQueries.toImmutableList() }
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -132,7 +133,7 @@ fun ItemScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val inlineAdState = adState.value.inlineFeedAd
+    val inlineAdState by remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
     val itemCount = pagedList.itemCount
     val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
 
@@ -180,8 +181,8 @@ fun ItemScreen(
                 modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() },
                 textFieldState = textFieldState,
                 searchQueryUi = searchQueryUi,
-                selectedCategory = uiState.selectedCategory,
-                isConnected = uiState.isConnected,
+                selectedCategory = selectedCategory,
+                isConnected = isConnected,
                 onSearchTriggered = {
                     onAction(ItemAction.OnSearch(textFieldState.text.toString()))
                 },
@@ -201,7 +202,7 @@ fun ItemScreen(
             lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
             inlineAdState = inlineAdState,
-            isConnected = uiState.isConnected,
+            isConnected = isConnected,
             onRefresh = { onAction(ItemAction.OnRefresh) },
             onError = { onAction(ItemAction.OnError(it)) },
             onItemClick = { id, name -> onAction(ItemAction.OnItemClick(id, name)) },
@@ -610,14 +611,18 @@ private fun ItemCategoryChips(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
-        item {
+        item(key = "item-category-all", contentType = "category_chip") {
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelectedChange(null) },
                 label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
-        items(ItemCategory.entries) { category ->
+        items(
+            items = ItemCategory.entries,
+            key = { it.name },
+            contentType = { "category_chip" }
+        ) { category ->
             FilterChip(
                 selected = selected == category,
                 onClick = { onSelectedChange(category) },
