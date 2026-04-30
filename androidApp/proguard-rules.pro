@@ -69,11 +69,13 @@
 -dontwarn com.monetization.**
 
 # ---------------------------------------------------------------------------
-# Other AdMob mediation adapters in use (InMobi / Meta / Vungle)
+# Other AdMob mediation adapters in use (InMobi / Meta / Vungle / myTarget)
 # ---------------------------------------------------------------------------
 -keep class com.google.ads.mediation.** { *; }
 -keep class com.inmobi.** { *; }
 -keep class com.vungle.** { *; }
+-keep class com.my.target.** { *; }
 -dontwarn com.google.ads.mediation.**
 -dontwarn com.inmobi.**
 -dontwarn com.vungle.**
+-dontwarn com.my.target.**

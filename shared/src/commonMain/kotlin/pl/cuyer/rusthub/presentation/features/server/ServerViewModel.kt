@@ -561,6 +561,12 @@ class ServerViewModel(
                 return@update state
             }
             updated[index] = option.copy(isChecked = isChecked)
+            if (isChecked) {
+                when (index) {
+                    0 -> updated.getOrNull(1)?.let { updated[1] = it.copy(isChecked = false) }
+                    1 -> updated.getOrNull(0)?.let { updated[0] = it.copy(isChecked = false) }
+                }
+            }
             didChange = true
             state.copyWithFilters(current.copy(checkboxes = updated))
         }

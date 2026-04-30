@@ -122,6 +122,42 @@ class AdsPolicyTest {
     }
 
     @Test
+    fun rendersInlineAdSlotWhileRequestIsLoading() {
+        assertTrue(
+            shouldRenderInlineAdSlot(
+                canRequest = true,
+                hasFailed = true,
+                isLoading = true,
+                hasActiveSlots = false,
+            ),
+        )
+    }
+
+    @Test
+    fun hidesInlineAdSlotAfterTerminalFailureWithoutActiveAds() {
+        assertFalse(
+            shouldRenderInlineAdSlot(
+                canRequest = true,
+                hasFailed = true,
+                isLoading = false,
+                hasActiveSlots = false,
+            ),
+        )
+    }
+
+    @Test
+    fun keepsInlineAdSlotVisibleWhenFailedWarmupHasActiveAd() {
+        assertTrue(
+            shouldRenderInlineAdSlot(
+                canRequest = true,
+                hasFailed = true,
+                isLoading = false,
+                hasActiveSlots = true,
+            ),
+        )
+    }
+
+    @Test
     fun insertsInlineAdAfterTheFifthOrganicItemWhenListIsEligible() {
         assertEquals(5, inlineAdInsertIndex(organicItemCount = 8, insertAfter = 5))
         assertEquals(5, inlineAdInsertIndex(organicItemCount = 25, insertAfter = 5))

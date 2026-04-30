@@ -188,13 +188,15 @@ class NativeAdPoolManager(
         )
         pool.isLoading = false
         if (loaded.isEmpty()) {
+            pool.hasFailed = true
             if (pool.activeSlots.isEmpty()) {
                 Napier.d(
                     tag = TAG,
-                    message = "Warm-up degraded for ${placement.analyticsName}; keeping existing slot state",
+                    message = "Warm-up failed for ${placement.analyticsName}; publishing terminal failure",
                 )
             }
             monetizationAnalytics.logAdLoadResult(placement, "failed")
+            pool.publish(placement)
             return
         }
 

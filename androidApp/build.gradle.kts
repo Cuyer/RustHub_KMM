@@ -256,6 +256,7 @@ dependencies {
     implementation(libs.meta.admob.adapter)
     implementation(libs.vungle.admob.adapter)
     implementation(libs.mintegral.admob.adapter)
+    implementation(libs.mytarget.admob.adapter)
     implementation(libs.play.services.oss.licenses)
     debugImplementation(libs.compose.ui.tooling)
 }

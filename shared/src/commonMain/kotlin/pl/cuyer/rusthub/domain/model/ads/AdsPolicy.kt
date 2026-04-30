@@ -20,6 +20,27 @@ fun canShowAds(
         eligibilityState.isSdkReady
 }
 
+internal fun hasTerminalInlineAdFailure(
+    hasFailed: Boolean,
+    isLoading: Boolean,
+    hasActiveSlots: Boolean,
+): Boolean {
+    return hasFailed && !isLoading && !hasActiveSlots
+}
+
+internal fun shouldRenderInlineAdSlot(
+    canRequest: Boolean,
+    hasFailed: Boolean,
+    isLoading: Boolean,
+    hasActiveSlots: Boolean,
+): Boolean {
+    return canRequest && !hasTerminalInlineAdFailure(
+        hasFailed = hasFailed,
+        isLoading = isLoading,
+        hasActiveSlots = hasActiveSlots,
+    )
+}
+
 /**
  * Returns the single inline-ad insertion index for a feed.
  *

@@ -23,6 +23,7 @@ import pl.cuyer.rusthub.domain.model.ads.NativeAdActiveSlot
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
 import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndices
+import pl.cuyer.rusthub.domain.model.ads.shouldRenderInlineAdSlot
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
@@ -121,8 +122,10 @@ class NativeAdPlacementViewModel(
         inlineFeedRenderGate,
     ) { canShow, ads, snapshot, shouldRender ->
         val gate = inlineFeedGate(canShow, ads, snapshot)
-        val shouldRenderInlineAd = shouldRender && gate.canRequest
         val placementSlotState = ads[placement]
+        val shouldRenderInlineAd = shouldRender && placementSlotState.shouldRenderInlineAd(
+            canRequest = gate.canRequest,
+        )
         val slotsByOrdinal = mapInlineSlots(placementSlotState, gate.insertIndices)
         NativeAdState(
             showAds = canShow,
@@ -335,12 +338,6 @@ class NativeAdPlacementViewModel(
             intervalN = adInterval,
             maxAds = adMaxCount,
         ).toImmutableList()
-        // Note: we deliberately don't gate on `slotState.hasFailed`. Hiding the
-        // row when the pool reports a failure makes the loading shimmer
-        // disappear mid-load and produces the "nothing happens for 30 s" feel
-        // the user reported. The shimmer in `NativeAdCard` is a much better
-        // signal that an ad is on the way; a single waterfall failure should
-        // keep showing it (the pool retry path is rate-limited separately).
         val canRequest = canShow &&
             insertIndices.isNotEmpty() &&
             snapshot.refreshNotLoading
@@ -357,6 +354,15 @@ class NativeAdPlacementViewModel(
     }
 
     private fun inlineSlotKey(ordinal: Int): String = "$INLINE_SLOT_KEY_PREFIX$ordinal"
+
+    private fun NativeAdSlotState?.shouldRenderInlineAd(canRequest: Boolean): Boolean {
+        return shouldRenderInlineAdSlot(
+            canRequest = canRequest,
+            hasFailed = this?.hasFailed == true,
+            isLoading = this?.isLoading == true,
+            hasActiveSlots = this?.slots?.isNotEmpty() == true,
+        )
+    }
 
     private fun ordinalFromSlotKey(key: String): Int? {
         if (!key.startsWith(INLINE_SLOT_KEY_PREFIX)) return null

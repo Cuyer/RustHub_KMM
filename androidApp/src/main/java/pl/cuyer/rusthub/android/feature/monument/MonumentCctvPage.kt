@@ -122,7 +122,7 @@ private fun CctvCameraCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.size(48.dp))
                 Text(
                     modifier = Modifier.weight(1f),
                     text = identifier,
@@ -130,7 +130,7 @@ private fun CctvCameraCard(
                     textAlign = TextAlign.Center
                 )
                 IconButton(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.size(48.dp),
                     onClick = {
                         clipboardHandler.copyToClipboard(copyLabel, identifier)
                     }
