@@ -471,6 +471,14 @@
     <string name="raid_cost">Koszt rajdu</string>
     <string name="explosive">Wybuchowe</string>
     <string name="bullet">Pociski</string>
+    <string name="torch_lit">Zapalona pochodnia</string>
+    <string name="jackhammer_workbench_refill">Uzupełnienie jackhammera</string>
+    <string name="grenade_thrown_left_click">Granat rzucony lewym kliknięciem</string>
+    <string name="deployed">Rozstawione</string>
+    <string name="launched_from_catapult">Wystrzelone z katapulty</string>
+    <string name="cost_to_repair_head">Naprawa głowicy tarana</string>
+    <string name="using_semi_automatic_rifle">Używając karabinu półautomatycznego</string>
+    <string name="grenade_stuck_right_click">Granat przyczepiony prawym kliknięciem</string>
     <string name="melee">Wręcz</string>
     <string name="crafting_recipe">Przepis do craftowania</string>
     <string name="recipe">Przepis</string>

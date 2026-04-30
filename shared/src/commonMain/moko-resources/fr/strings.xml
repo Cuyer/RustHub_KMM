@@ -470,6 +470,14 @@
     <string name="raid_cost">Coût du raid</string>
     <string name="explosive">Explosif</string>
     <string name="bullet">Balles</string>
+    <string name="torch_lit">Torche allumée</string>
+    <string name="jackhammer_workbench_refill">Recharge de l'établi du jackhammer</string>
+    <string name="grenade_thrown_left_click">Grenade lancée au clic gauche</string>
+    <string name="deployed">Déployé</string>
+    <string name="launched_from_catapult">Lancé depuis la catapulte</string>
+    <string name="cost_to_repair_head">Réparation de la tête du bélier</string>
+    <string name="using_semi_automatic_rifle">Avec fusil semi-automatique</string>
+    <string name="grenade_stuck_right_click">Grenade fixée au clic droit</string>
     <string name="melee">Mêlée</string>
     <string name="crafting_recipe">Recette d'artisanat</string>
     <string name="recipe">Recette</string>

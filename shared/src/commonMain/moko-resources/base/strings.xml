@@ -476,6 +476,14 @@
     <string name="raid_cost">Raid Cost</string>
     <string name="explosive">Explosive</string>
     <string name="bullet">Bullet</string>
+    <string name="torch_lit">Torch Lit</string>
+    <string name="jackhammer_workbench_refill">Jackhammer Workbench Refill</string>
+    <string name="grenade_thrown_left_click">Grenade Thrown Left Click</string>
+    <string name="deployed">Deployed</string>
+    <string name="launched_from_catapult">Launched From Catapult</string>
+    <string name="cost_to_repair_head">Battering Ram Head Repair</string>
+    <string name="using_semi_automatic_rifle">Using Semi-Automatic Rifle</string>
+    <string name="grenade_stuck_right_click">Grenade Stuck Right Click</string>
     <string name="melee">Melee</string>
     <string name="crafting_recipe">Crafting Recipe</string>
     <string name="recipe">Recipe</string>

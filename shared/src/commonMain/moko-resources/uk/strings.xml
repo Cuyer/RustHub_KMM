@@ -472,6 +472,14 @@
     <string name="raid_cost">Вартість рейду</string>
     <string name="explosive">Вибухове</string>
     <string name="bullet">Кулі</string>
+    <string name="torch_lit">Запалений факел</string>
+    <string name="jackhammer_workbench_refill">Дозаправка jackhammer на верстаку</string>
+    <string name="grenade_thrown_left_click">Граната кинута лівою кнопкою</string>
+    <string name="deployed">Розміщено</string>
+    <string name="launched_from_catapult">Запущено з катапульти</string>
+    <string name="cost_to_repair_head">Ремонт голови тарана</string>
+    <string name="using_semi_automatic_rifle">З напівавтоматичною гвинтівкою</string>
+    <string name="grenade_stuck_right_click">Граната зафіксована правою кнопкою</string>
     <string name="melee">Ближній бій</string>
     <string name="crafting_recipe">Рецепт</string>
     <string name="recipe">Рецепт</string>

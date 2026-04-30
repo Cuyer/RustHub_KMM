@@ -251,7 +251,7 @@ class ItemDetailsViewModel(
             id = id,
             icon = raidTool?.icon,
             title = raidTool?.name.orEmpty(),
-            subtitle = bullet?.name,
+            subtitle = bullet?.name ?: extraInfoKey?.toExtraInfoSubtitle(),
             amountText = amount?.takeIf { it > 0.0 }?.let { formatRaidAmount(it, multiplier) },
             timeToRaidText = timeToRaid?.let {
                 formatRaidDuration((it * multiplier).roundToInt())
@@ -266,6 +266,30 @@ class ItemDetailsViewModel(
                 .toImmutableList(),
             expanded = expanded
         )
+    }
+
+    private fun String.toExtraInfoSubtitle(): String? {
+        return when (this) {
+            "TorchLit" -> stringProvider.get(SharedRes.strings.torch_lit)
+            "JackhammerRefill" -> stringProvider.get(
+                SharedRes.strings.jackhammer_workbench_refill
+            )
+            "GrenadeThrownLeftClick" -> stringProvider.get(
+                SharedRes.strings.grenade_thrown_left_click
+            )
+            "Deployed" -> stringProvider.get(SharedRes.strings.deployed)
+            "LaunchedFromCatapult" -> stringProvider.get(
+                SharedRes.strings.launched_from_catapult
+            )
+            "CostToRepairHead" -> stringProvider.get(SharedRes.strings.cost_to_repair_head)
+            "GunUsedSemiRifle" -> stringProvider.get(
+                SharedRes.strings.using_semi_automatic_rifle
+            )
+            "GrenadeStuckRightClick" -> stringProvider.get(
+                SharedRes.strings.grenade_stuck_right_click
+            )
+            else -> null
+        }
     }
 
     private fun RaidCalculatorItem.toUi(multiplier: Float): RaidResourceUi {

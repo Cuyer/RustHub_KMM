@@ -471,6 +471,14 @@
     <string name="raid_cost">Raid-Kosten</string>
     <string name="explosive">Explosiv</string>
     <string name="bullet">Geschosse</string>
+    <string name="torch_lit">Brennende Fackel</string>
+    <string name="jackhammer_workbench_refill">Jackhammer-Werkbank-Nachfüllung</string>
+    <string name="grenade_thrown_left_click">Granate per Linksklick geworfen</string>
+    <string name="deployed">Platziert</string>
+    <string name="launched_from_catapult">Vom Katapult abgeschossen</string>
+    <string name="cost_to_repair_head">Rammbockkopf reparieren</string>
+    <string name="using_semi_automatic_rifle">Mit Halbautomatikgewehr</string>
+    <string name="grenade_stuck_right_click">Granate per Rechtsklick festgesetzt</string>
     <string name="melee">Nahkampf</string>
     <string name="crafting_recipe">Herstellungsrezept</string>
     <string name="recipe">Rezept</string>
