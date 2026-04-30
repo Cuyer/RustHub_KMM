@@ -42,11 +42,16 @@ class ItemDataSourceImpl(
         }
     }
 
-    override suspend fun replaceItems(items: List<ItemSummary>, language: Language, syncedAt: Instant) {
+    override suspend fun replaceItems(
+        items: List<ItemSummary>,
+        language: Language,
+        syncedAt: Instant
+    ) {
         withContext(Dispatchers.IO) {
             safeExecute {
                 queries.transaction {
-                    queries.deleteItemsForLanguage(language = language.toEntity())
+                    queries.deleteItems()
+                    queries.clearItemSync()
                     items.forEach { item ->
                         queries.upsertItem(
                             id = item.id,
@@ -82,12 +87,7 @@ class ItemDataSourceImpl(
     override suspend fun isEmpty(language: Language): Boolean {
         return withContext(Dispatchers.IO) {
             safeQuery(true) {
-                val updatedLanguage = if (language == Language.POLISH) {
-                    Language.ENGLISH
-                } else {
-                    language
-                }
-                queries.countItems(language = updatedLanguage.toEntity()).executeAsOne() == 0L
+                queries.countItems(language = language.toEntity()).executeAsOne() == 0L
             }
         }
     }
@@ -95,7 +95,9 @@ class ItemDataSourceImpl(
     override suspend fun getSyncMetadata(language: Language): ItemSyncMetadata? {
         return withContext(Dispatchers.IO) {
             safeQuery(null) {
-                queries.getItemSync(language = language.toEntity()).executeAsOneOrNull()?.toMetadata()
+                queries.getItemSync(language = language.toEntity())
+                    .executeAsOneOrNull()
+                    ?.toMetadata()
             }
         }
     }
@@ -103,12 +105,15 @@ class ItemDataSourceImpl(
     override suspend fun markSyncing(language: Language) {
         withContext(Dispatchers.IO) {
             safeExecute {
-                val existing = queries.getItemSync(language = language.toEntity()).executeAsOneOrNull()
-                queries.upsertItemSync(
-                    language = language.toEntity(),
-                    last_success_at = existing?.last_success_at,
-                    sync_state = DataSyncState.SYNCING.name
-                )
+                queries.transaction {
+                    queries.deleteItems()
+                    queries.clearItemSync()
+                    queries.upsertItemSync(
+                        language = language.toEntity(),
+                        last_success_at = null,
+                        sync_state = DataSyncState.SYNCING.name
+                    )
+                }
             }
         }
     }
@@ -116,7 +121,8 @@ class ItemDataSourceImpl(
     override suspend fun markFailed(language: Language) {
         withContext(Dispatchers.IO) {
             safeExecute {
-                val existing = queries.getItemSync(language = language.toEntity()).executeAsOneOrNull()
+                val existing = queries.getItemSync(language = language.toEntity())
+                    .executeAsOneOrNull()
                 queries.upsertItemSync(
                     language = language.toEntity(),
                     last_success_at = existing?.last_success_at,
@@ -132,41 +138,22 @@ class ItemDataSourceImpl(
         language: Language,
     ): PagingSource<Int, ItemEntity> {
         val query = name.orEmpty()
-        val isMultiLanguage = query.isNotBlank() && language != Language.ENGLISH
         return QueryPagingSource(
-            countQuery = if (isMultiLanguage) {
-                queries.countPagedItemsFilteredMultiLanguage(
-                    name = query,
-                    category = category?.name,
-                    language = language.toEntity()
-                )
-            } else {
-                queries.countPagedItemsFiltered(
-                    name = query,
-                    category = category?.name,
-                    language = language.toEntity()
-                )
-            },
+            countQuery = queries.countPagedItemsFiltered(
+                name = query,
+                category = category?.name,
+                language = language.toEntity()
+            ),
             transacter = queries,
             context = Dispatchers.IO,
             queryProvider = { limit, offset ->
-                if (isMultiLanguage) {
-                    queries.findItemsPagedFilteredMultiLanguage(
-                        name = query,
-                        category = category?.name,
-                        language = language.toEntity(),
-                        limit = limit,
-                        offset = offset
-                    )
-                } else {
-                    queries.findItemsPagedFiltered(
-                        name = query,
-                        category = category?.name,
-                        language = language.toEntity(),
-                        limit = limit,
-                        offset = offset
-                    )
-                }
+                queries.findItemsPagedFiltered(
+                    name = query,
+                    category = category?.name,
+                    language = language.toEntity(),
+                    limit = limit,
+                    offset = offset
+                )
             }
         )
     }

@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.item
 
+import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
@@ -176,7 +177,9 @@ class ItemDetailsViewModel(
             RaidCostFilterUi.EXPLOSIVE -> raiding?.raidingCosts?.explosive.orEmpty()
             RaidCostFilterUi.BULLET -> raiding?.raidingCosts?.bullet.orEmpty()
             RaidCostFilterUi.MELEE -> raiding?.raidingCosts?.melee.orEmpty()
-        }
+        }.distinctBy { it.identityKey() }
+        val calculatorRows = raiding?.raidCalculator.orEmpty()
+            .distinctBy { it.identityKey() }
 
         return ItemDetailsPageUi.Raiding(
             iconUrl = item.iconUrl ?: item.image,
@@ -186,27 +189,23 @@ class ItemDetailsViewModel(
             showHpSlider = targetQuantity == 1,
             selectedFilter = state.selectedRaidCostFilter,
             hasRaidCosts = raiding?.raidingCosts?.hasContent() == true,
-            raidCalculator = raiding?.raidCalculator.orEmpty()
-                .mapIndexed { index, entry ->
+            raidCalculator = calculatorRows
+                .map { entry ->
+                    val id = "calculator-${entry.identityKey()}"
                     entry.toUi(
-                        id = "calculator-$index-${entry.startingItem?.name.orEmpty()}",
+                        id = id,
                         multiplier = multiplier,
-                        expanded = state.expandedRaidCalculatorIds.contains(
-                            "calculator-$index-${entry.startingItem?.name.orEmpty()}"
-                        )
+                        expanded = state.expandedRaidCalculatorIds.contains(id)
                     )
                 }
                 .toImmutableList(),
             raidCosts = detailedRows
-                .mapIndexed { index, entry ->
+                .map { entry ->
+                    val id = "cost-${entry.identityKey()}"
                     entry.toUi(
-                        id = "cost-$index-${entry.raidTool?.id.orEmpty()}-" +
-                            entry.extraInfoKey.orEmpty(),
+                        id = id,
                         multiplier = multiplier,
-                        expanded = state.expandedRaidCostIds.contains(
-                            "cost-$index-${entry.raidTool?.id.orEmpty()}-" +
-                                entry.extraInfoKey.orEmpty()
-                        )
+                        expanded = state.expandedRaidCostIds.contains(id)
                     )
                 }
                 .toImmutableList()
@@ -251,7 +250,10 @@ class ItemDetailsViewModel(
             id = id,
             icon = raidTool?.icon,
             title = raidTool?.name.orEmpty(),
-            subtitle = bullet?.name ?: extraInfoKey?.toExtraInfoSubtitle(),
+            subtitle = bullet?.name,
+            subtitleResource = extraInfoKey
+                ?.takeIf { bullet == null }
+                ?.toExtraInfoSubtitleResource(),
             amountText = amount?.takeIf { it > 0.0 }?.let { formatRaidAmount(it, multiplier) },
             timeToRaidText = timeToRaid?.let {
                 formatRaidDuration((it * multiplier).roundToInt())
@@ -268,26 +270,16 @@ class ItemDetailsViewModel(
         )
     }
 
-    private fun String.toExtraInfoSubtitle(): String? {
+    private fun String.toExtraInfoSubtitleResource(): StringResource? {
         return when (this) {
-            "TorchLit" -> stringProvider.get(SharedRes.strings.torch_lit)
-            "JackhammerRefill" -> stringProvider.get(
-                SharedRes.strings.jackhammer_workbench_refill
-            )
-            "GrenadeThrownLeftClick" -> stringProvider.get(
-                SharedRes.strings.grenade_thrown_left_click
-            )
-            "Deployed" -> stringProvider.get(SharedRes.strings.deployed)
-            "LaunchedFromCatapult" -> stringProvider.get(
-                SharedRes.strings.launched_from_catapult
-            )
-            "CostToRepairHead" -> stringProvider.get(SharedRes.strings.cost_to_repair_head)
-            "GunUsedSemiRifle" -> stringProvider.get(
-                SharedRes.strings.using_semi_automatic_rifle
-            )
-            "GrenadeStuckRightClick" -> stringProvider.get(
-                SharedRes.strings.grenade_stuck_right_click
-            )
+            "TorchLit" -> SharedRes.strings.torch_lit
+            "JackhammerRefill" -> SharedRes.strings.jackhammer_workbench_refill
+            "GrenadeThrownLeftClick" -> SharedRes.strings.grenade_thrown_left_click
+            "Deployed" -> SharedRes.strings.deployed
+            "LaunchedFromCatapult" -> SharedRes.strings.launched_from_catapult
+            "CostToRepairHead" -> SharedRes.strings.cost_to_repair_head
+            "GunUsedSemiRifle" -> SharedRes.strings.using_semi_automatic_rifle
+            "GrenadeStuckRightClick" -> SharedRes.strings.grenade_stuck_right_click
             else -> null
         }
     }
@@ -359,6 +351,44 @@ class ItemDetailsViewModel(
 
     private fun RaidingCosts.allEntries(): List<RaidingCostEntry> {
         return explosive.orEmpty() + bullet.orEmpty() + melee.orEmpty()
+    }
+
+    private fun RaidCalculatorEntry.identityKey(): String {
+        return listOf(
+            startingItem?.icon.orEmpty(),
+            timeToRaid?.toString().orEmpty(),
+            amount.orEmpty().joinToString(";") {
+                listOf(it.icon.orEmpty(), it.amount?.toString().orEmpty()).joinToString(":")
+            },
+            rawMaterialCost.orEmpty().joinToString(";") {
+                listOf(
+                    it.icon.orEmpty(),
+                    it.amount?.toString().orEmpty(),
+                    it.mixingTableAmount?.toString().orEmpty()
+                ).joinToString(":")
+            }
+        ).joinToString("|")
+    }
+
+    private fun RaidingCostEntry.identityKey(): String {
+        return listOf(
+            raidTool?.id ?: raidTool?.slug ?: raidTool?.icon ?: raidTool?.name.orEmpty(),
+            bullet?.id ?: bullet?.slug ?: bullet?.name.orEmpty(),
+            amount?.toString().orEmpty(),
+            timeToRaid?.toString().orEmpty(),
+            damageType.orEmpty(),
+            extraInfoKey.orEmpty(),
+            raidCost.orEmpty().joinToString(";") { it.identityKey() },
+            rawMaterialCost.orEmpty().joinToString(";") { it.identityKey() }
+        ).joinToString("|")
+    }
+
+    private fun RaidCostResource.identityKey(): String {
+        return listOf(
+            slug ?: icon ?: name.orEmpty(),
+            amount?.toString().orEmpty(),
+            mixingTableAmount?.toString().orEmpty()
+        ).joinToString(":")
     }
 
     private fun Set<String>.withExpanded(id: String, expanded: Boolean): Set<String> {

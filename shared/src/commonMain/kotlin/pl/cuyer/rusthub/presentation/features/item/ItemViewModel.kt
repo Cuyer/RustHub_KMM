@@ -29,6 +29,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.presentation.navigation.ItemDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
@@ -65,7 +66,7 @@ class ItemViewModel(
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(ItemState())
+    private val _state = MutableStateFlow(ItemState(language = getCurrentAppLanguage()))
     val state = _state
         .stateIn(
             scope = coroutineScope,
@@ -81,6 +82,10 @@ class ItemViewModel(
         .map { it.selectedCategory }
         .distinctUntilChanged()
 
+    private val languageFlow = state
+        .map { it.language }
+        .distinctUntilChanged()
+
     private var searchQueriesJob: Job? = null
     private var connectivityJob: Job? = null
 
@@ -91,10 +96,10 @@ class ItemViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val paging: Flow<PagingData<ItemSummary>> =
-        combine(query, categoryFlow) { query, category ->
-            Pair(query, category)
-        }.flatMapLatest { (query, category) ->
-            getPagedItemsUseCase(query, category, getCurrentAppLanguage())
+        combine(query, categoryFlow, languageFlow) { query, category, language ->
+            Triple(query, category, language)
+        }.flatMapLatest { (query, category, language) ->
+            getPagedItemsUseCase(query, category, language)
         }
             .cachedIn(coroutineScope)
             .catchAndLog { }
@@ -104,6 +109,7 @@ class ItemViewModel(
             is ItemAction.OnItemClick -> navigateToItem(action.id, action.name)
             is ItemAction.OnSearch -> handleSearch(action.query)
             is ItemAction.OnCategoryChange -> changeCategory(action.category)
+            is ItemAction.OnLanguageChange -> changeLanguage(action.language)
             ItemAction.OnRefresh -> refreshItems()
             ItemAction.OnClearSearchQuery -> clearSearchQuery()
             ItemAction.DeleteSearchQueries -> deleteSearchQueries(null)
@@ -119,7 +125,7 @@ class ItemViewModel(
     private fun refreshItems() {
         coroutineScope.launch {
             runCatching {
-                itemCatalogSyncCoordinator.refresh(getCurrentAppLanguage(), force = true)
+                itemCatalogSyncCoordinator.refresh(_state.value.language, force = true)
             }.onFailure { throwable ->
                 throwable.rethrowIfCancellation()
                 sendSnackbarEvent(
@@ -128,6 +134,12 @@ class ItemViewModel(
                 )
             }
         }
+    }
+
+    private fun changeLanguage(language: Language) {
+        if (_state.value.language == language) return
+        _state.update { it.copy(language = language) }
+        scrollToTop()
     }
 
     private fun changeCategory(category: ItemCategory?) {

@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.presentation.features.item
 
 import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.domain.model.ItemCategory
+import pl.cuyer.rusthub.domain.model.Language
 
 @Immutable
 sealed interface ItemAction {
@@ -11,6 +12,8 @@ sealed interface ItemAction {
     data class OnSearch(val query: String) : ItemAction
     @Immutable
     data class OnCategoryChange(val category: ItemCategory?) : ItemAction
+    @Immutable
+    data class OnLanguageChange(val language: Language) : ItemAction
     @Immutable
     data object OnRefresh : ItemAction
     @Immutable

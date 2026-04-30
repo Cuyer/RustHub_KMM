@@ -56,6 +56,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -87,6 +88,7 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -1433,11 +1435,13 @@ private fun RaidCostFilterChips(
         verticalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
         RaidCostFilterUi.entries.forEach { filter ->
-            FilterChip(
-                selected = selected == filter,
-                onClick = { onSelectedChange(filter) },
-                label = { Text(stringResource(filter.title.resourceId)) }
-            )
+            key(filter) {
+                FilterChip(
+                    selected = selected == filter,
+                    onClick = { onSelectedChange(filter) },
+                    label = { Text(stringResource(filter.title.resourceId)) }
+                )
+            }
         }
     }
 }
@@ -1484,13 +1488,16 @@ private fun RaidCostCard(
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val subtitle = entry.subtitle
+        ?: entry.subtitleResource?.let { stringResource(it.resourceId) }
+
     RaidExpandableCard(
         modifier = modifier,
         expanded = entry.expanded,
         onExpandedChange = onExpandedChange,
         icon = entry.icon,
         title = entry.title,
-        subtitle = entry.subtitle,
+        subtitle = subtitle,
         trailing = entry.amountText
     ) {
         entry.amountText?.let {

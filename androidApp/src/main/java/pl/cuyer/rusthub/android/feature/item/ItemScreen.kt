@@ -86,6 +86,7 @@ import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
@@ -124,6 +125,8 @@ fun ItemScreen(
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
+    val currentLanguage by rememberCurrentLanguage()
+    var observedLanguage by remember { mutableStateOf(currentLanguage) }
     var showScrollToTopFab by remember { mutableStateOf(false) }
     // Create the search bar behavior modifier once per scrollBehavior to avoid recreating
     // a new Modifier on every composition which would force ItemScreenTopBar to recompose.
@@ -138,6 +141,13 @@ fun ItemScreen(
         }
             .distinctUntilChanged()
             .collect { showScrollToTopFab = it }
+    }
+
+    LaunchedEffect(currentLanguage) {
+        if (observedLanguage != currentLanguage) {
+            observedLanguage = currentLanguage
+            onAction(ItemAction.OnLanguageChange(currentLanguage))
+        }
     }
 
     // Keep inline ad state as a State wrapper to avoid dereferencing the whole object here.

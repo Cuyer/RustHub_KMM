@@ -90,6 +90,7 @@ data class RaidCostEntryUi(
     val icon: String?,
     val title: String,
     val subtitle: String?,
+    val subtitleResource: StringResource?,
     val amountText: String?,
     val timeToRaidText: String?,
     val raidCost: ImmutableList<RaidResourceUi>,

@@ -439,7 +439,7 @@ CREATE TABLE itemEntity (
     categories TEXT,
     language TEXT AS LanguageEntity NOT NULL,
     description TEXT,
-    PRIMARY KEY(id, language)
+    PRIMARY KEY(id)
 );
 
 CREATE INDEX itemEntity_language_name_index
@@ -490,7 +490,7 @@ INSERT INTO itemEntity (
     :categories,
     :language,
     :description
-) ON CONFLICT(id, language) DO UPDATE SET
+) ON CONFLICT(id) DO UPDATE SET
     name = excluded.name,
     short_name = excluded.short_name,
     image = excluded.image,
@@ -498,20 +498,11 @@ INSERT INTO itemEntity (
     language = excluded.language,
     description = excluded.description;
 
-getItems:
-SELECT * FROM itemEntity WHERE language = :language;
-
 deleteItems:
 DELETE FROM itemEntity;
 
-deleteItemsForLanguage:
-DELETE FROM itemEntity WHERE language = :language;
-
 countItems:
 SELECT COUNT(*) FROM itemEntity WHERE language = :language;
-
-getItemById:
-SELECT * FROM itemEntity WHERE id = :id AND language = :language;
 
 -- Returns a page of items filtered by query and category
 findItemsPagedFiltered:
@@ -523,35 +514,12 @@ WHERE (:category IS NULL OR categories LIKE '%' || :category || '%')
 ORDER BY name
 LIMIT :limit OFFSET :offset;
 
--- Returns a page of items filtered by query and category across English and selected language
-findItemsPagedFilteredMultiLanguage:
-SELECT *
-FROM itemEntity
-WHERE language = :language
-  AND (:category IS NULL OR categories LIKE '%' || :category || '%')
-  AND (
-        name       LIKE '%' || :name || '%' COLLATE NOCASE
-     OR short_name LIKE '%' || :name || '%' COLLATE NOCASE
-  )
-ORDER BY name COLLATE NOCASE
-LIMIT :limit OFFSET :offset;
-
 countPagedItemsFiltered:
 SELECT COUNT(*)
 FROM itemEntity
 WHERE (:category IS NULL OR categories LIKE '%' || :category || '%')
   AND (name LIKE '%' || :name || '%' COLLATE NOCASE)
   AND language = :language;
-
-countPagedItemsFilteredMultiLanguage:
-SELECT COUNT(*)
-FROM itemEntity
-WHERE language = :language
-  AND (:category IS NULL OR categories LIKE '%' || :category || '%')
-  AND (
-        name       LIKE '%' || :name || '%' COLLATE NOCASE
-     OR short_name LIKE '%' || :name || '%' COLLATE NOCASE
-  );
 
 CREATE TABLE monumentEntity (
     slug TEXT NOT NULL,
