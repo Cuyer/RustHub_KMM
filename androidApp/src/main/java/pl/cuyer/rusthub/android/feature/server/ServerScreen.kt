@@ -132,6 +132,12 @@ fun ServerScreen(
     val lazyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
     var showScrollToTopFab by remember { mutableStateOf(false) }
+    // Create the search bar behavior modifier once per scrollBehavior to avoid recreating
+    // a new Modifier on every composition which would force ServerScreenTopBar to
+    // recompose unnecessarily.
+    val topBarModifier = remember(scrollBehavior) {
+        with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
+    }
 
     LaunchedEffect(lazyListState) {
         snapshotFlow {
@@ -187,7 +193,7 @@ fun ServerScreen(
         },
         topBar = {
             ServerScreenTopBar(
-                modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() },
+                modifier = topBarModifier,
                 textFieldState = textFieldState,
                 searchQueryUi = searchQueries,
                 selectedFilter = selectedFilter,
@@ -231,7 +237,6 @@ fun ServerScreen(
 }
 
 @Composable
-@TraceRecomposition("ServerScreenTopBar")
 private fun ServerScreenTopBar(
     textFieldState: TextFieldState,
     searchQueryUi: ImmutableList<SearchQueryUi>,
@@ -478,6 +483,7 @@ private fun ServerErrorContent() {
 }
 
 @Composable
+@TraceRecomposition("ServerPagedListContent")
 private fun ServerPagedListContent(
     pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,

@@ -113,6 +113,12 @@ fun MonumentScreen(
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
     var showScrollToTopFab by remember { mutableStateOf(false) }
+    // Create the search bar behavior modifier once per scrollBehavior to avoid recreating
+    // a new Modifier on every composition which would force MonumentScreenTopBar to
+    // recompose unnecessarily.
+    val topBarModifier = remember(scrollBehavior) {
+        with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
+    }
 
     LaunchedEffect(lazyListState) {
         snapshotFlow {
@@ -167,7 +173,7 @@ fun MonumentScreen(
         },
         topBar = {
             MonumentScreenTopBar(
-                modifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() },
+                modifier = topBarModifier,
                 textFieldState = textFieldState,
                 searchQueryUi = searchQueryUi,
                 selectedType = selectedType,
