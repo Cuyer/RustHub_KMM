@@ -121,7 +121,14 @@ class ItemDetailsViewModel(
     }
 
     private fun updateRaidingState(transform: (ItemDetailsState) -> ItemDetailsState) {
-        _state.update { transform(it).withBuiltPages() }
+        _state.update { current ->
+            val updated = transform(current)
+            if (updated == current) {
+                current
+            } else {
+                updated.withBuiltPages()
+            }
+        }
     }
 
     private fun ItemDetailsState.withBuiltPages(): ItemDetailsState {

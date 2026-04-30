@@ -50,13 +50,17 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +71,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
@@ -103,6 +111,8 @@ import kotlin.math.roundToInt
 import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
 import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
 
+private const val RAID_HP_SLIDER_DEBOUNCE_MS = 150L
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun ItemDetailsScreen(
@@ -112,11 +122,15 @@ fun ItemDetailsScreen(
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
 ) {
-    val availablePages = state.value.pages
-    val pagerState = rememberPagerState { availablePages.size }
+    val title by remember(state) { derivedStateOf { state.value.item?.name ?: state.value.name } }
+    val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
+    val hasItem by remember(state) { derivedStateOf { state.value.item != null } }
+    val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
+    val pageTitles by remember(state) { derivedStateOf { state.value.pages.map { it.title } } }
+    val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val adSlotState = adState.value.adSlotState
+    val adSlotState by remember(adState) { derivedStateOf { adState.value.adSlotState } }
 
     LaunchedEffect(Unit) {
         onAdAction(AdAction.WarmUp(AdPlacement.ITEM_DETAILS))
@@ -140,8 +154,8 @@ fun ItemDetailsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    val title = state.value.item?.name ?: state.value.name
-                    if (title == null) {
+                    val currentTitle = title
+                    if (currentTitle == null) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(0.5f)
@@ -151,7 +165,7 @@ fun ItemDetailsScreen(
                         )
                     } else {
                         Text(
-                            text = title,
+                            text = currentTitle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = FontWeight.SemiBold
@@ -176,11 +190,11 @@ fun ItemDetailsScreen(
                 .fillMaxSize()
         ) {
             when {
-                state.value.isLoading -> {
+                isLoading -> {
                     ItemDetailsShimmer()
                 }
 
-                state.value.item == null -> {
+                !hasItem -> {
                     PullToRefreshBox(
                         isRefreshing = false,
                         onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
@@ -213,15 +227,15 @@ fun ItemDetailsScreen(
                     }
                 }
 
-                availablePages.isNotEmpty() -> {
+                pageCount > 0 -> {
                     Column(
                         modifier = Modifier.fillMaxSize()
                     ) {
                         PrimaryScrollableTabRow(
                             selectedTabIndex = pagerState.currentPage
                         ) {
-                            availablePages.forEachIndexed { index, data ->
-                                key(data.title) {
+                            pageTitles.forEachIndexed { index, title ->
+                                key(title) {
                                     Tab(
                                         selected = pagerState.currentPage == index,
                                         onClick = {
@@ -229,7 +243,7 @@ fun ItemDetailsScreen(
                                                 pagerState.animateScrollToPage(index)
                                             }
                                         },
-                                        text = { Text(stringResource(data.title.resourceId)) }
+                                        text = { Text(stringResource(title.resourceId)) }
                                     )
                                 }
                             }
@@ -244,8 +258,9 @@ fun ItemDetailsScreen(
                                 onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
                                 state = pullToRefreshState
                             ) {
-                                DetailsContent(
-                                    data = availablePages[page],
+                                CurrentDetailsContent(
+                                    state = state,
+                                    page = page,
                                     adSlotState = adSlotState.takeIf { page == 0 },
                                     onAction = onAction,
                                 )
@@ -291,6 +306,21 @@ fun ItemDetailsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun CurrentDetailsContent(
+    state: State<ItemDetailsState>,
+    page: Int,
+    adSlotState: NativeAdSlotState? = null,
+    onAction: (ItemDetailsAction) -> Unit,
+) {
+    val data = state.value.pages.getOrNull(page) ?: return
+    DetailsContent(
+        data = data,
+        adSlotState = adSlotState,
+        onAction = onAction,
+    )
 }
 
 @Composable
@@ -1111,12 +1141,16 @@ private fun RaidingContent(
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
         // Controls at the top
-        item(key = "raid-target-controls") {
+        item(key = "raid-target-controls", contentType = "raid_target_controls") {
             RaidTargetControls(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.xmedium),
-                data = data,
+                iconUrl = data.iconUrl,
+                maxHealth = data.maxHealth,
+                hp = data.hp,
+                targetQuantity = data.targetQuantity,
+                showHpSlider = data.showHpSlider,
                 onTargetQuantityChange = {
                     onAction(ItemDetailsAction.OnRaidTargetQuantityChange(it))
                 },
@@ -1128,7 +1162,7 @@ private fun RaidingContent(
 
         // Most efficient section
         if (data.raidCalculator.isNotEmpty()) {
-            item(key = "most-efficient-title") {
+            item(key = "most-efficient-title", contentType = "section_title") {
                 SectionTitle(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1158,7 +1192,7 @@ private fun RaidingContent(
 
         // Filter chips
         if (data.hasRaidCosts) {
-            item(key = "raid-cost-filters") {
+            item(key = "raid-cost-filters", contentType = "raid_cost_filters") {
                 RaidCostFilterChips(
                     selected = data.selectedFilter,
                     onSelectedChange = {
@@ -1196,7 +1230,11 @@ private fun RaidingContent(
 )
 @Composable
 private fun RaidTargetControls(
-    data: ItemDetailsPageUi.Raiding,
+    iconUrl: String?,
+    maxHealth: Int,
+    hp: Int,
+    targetQuantity: Int,
+    showHpSlider: Boolean,
     onTargetQuantityChange: (Int) -> Unit,
     onHpChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -1213,7 +1251,7 @@ private fun RaidTargetControls(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(spacing.small)
         ) {
-            data.iconUrl?.let { ItemTooltipImage(imageUrl = it, size = 96) }
+            iconUrl?.let { ItemTooltipImage(imageUrl = it, size = 96) }
             Text(
                 text = stringResource(SharedRes.strings.target_amount.resourceId),
                 style = MaterialTheme.typography.titleMedium,
@@ -1224,8 +1262,8 @@ private fun RaidTargetControls(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
-                    enabled = data.targetQuantity > 1,
-                    onClick = { onTargetQuantityChange(data.targetQuantity - 1) }
+                    enabled = targetQuantity > 1,
+                    onClick = { onTargetQuantityChange(targetQuantity - 1) }
                 ) {
                     Icon(
                         imageVector = Icons.Default.Remove,
@@ -1235,7 +1273,7 @@ private fun RaidTargetControls(
                     )
                 }
                 val animatedTargetQuantity by animateIntAsState(
-                    targetValue = data.targetQuantity,
+                    targetValue = targetQuantity,
                     label = "target_qty"
                 )
                 Text(
@@ -1243,7 +1281,7 @@ private fun RaidTargetControls(
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                IconButton(onClick = { onTargetQuantityChange(data.targetQuantity + 1) }) {
+                IconButton(onClick = { onTargetQuantityChange(targetQuantity + 1) }) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = stringResource(
@@ -1252,53 +1290,70 @@ private fun RaidTargetControls(
                     )
                 }
             }
-            AnimatedVisibility(visible = data.showHpSlider) {
-                // Use a slider state similar to SingleRangeSlider so the thumb and
-                // displayed value stay in sync with incoming data and emit changes
-                // with a small debounce.
-                val sliderMax = data.maxHealth.coerceAtLeast(1).toFloat()
-                val coercedInitial = data.hp.coerceIn(0, data.maxHealth).toFloat()
-                val sliderState = rememberSliderState(
-                    value = coercedInitial,
-                    valueRange = 0f..sliderMax,
-                    steps = 0
-                )
-
-                // Keep slider in sync when external hp changes
-                LaunchedEffect(data.hp, data.maxHealth) {
-                    val target = data.hp.coerceIn(0, data.maxHealth).toFloat()
-                    if (sliderState.value != target) sliderState.value = target
-                }
-
-                // Debounced emitter for user changes
-                LaunchedEffect(sliderState) {
-                    snapshotFlow { sliderState.value }
-                        .distinctUntilChanged()
-                        .collect { value ->
-                            onHpChange(value.roundToInt())
-                        }
-                }
-
-                // Animate displayed numbers for smoother UI
-                val animatedHp by animateIntAsState(targetValue = data.hp, label = "hp")
-                val animatedMax by animateIntAsState(targetValue = data.maxHealth, label = "max_hp")
-
-                Column(
+            AnimatedVisibility(visible = showHpSlider) {
+                RaidHpSlider(
+                    hp = hp,
+                    maxHealth = maxHealth,
+                    onHpChange = onHpChange,
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(spacing.small)
-                ) {
-                    Slider(
-                        state = sliderState
-                    )
-                    Text(
-                        text = "$animatedHp / $animatedMax " +
-                                stringResource(SharedRes.strings.hp.resourceId),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+                )
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+@Composable
+private fun RaidHpSlider(
+    hp: Int,
+    maxHealth: Int,
+    onHpChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val sliderMax = maxHealth.coerceAtLeast(1)
+    val coercedHp = hp.coerceIn(0, maxHealth)
+    val currentOnHpChange by rememberUpdatedState(onHpChange)
+    var localHp by remember(sliderMax) { mutableIntStateOf(coercedHp) }
+    val sliderState = rememberSliderState(
+        value = coercedHp.toFloat(),
+        valueRange = 0f..sliderMax.toFloat(),
+        steps = 0
+    )
+
+    sliderState.onValueChangeFinished = {
+        val value = sliderState.value.roundToInt().coerceIn(0, maxHealth)
+        localHp = value
+        currentOnHpChange(value)
+    }
+
+    LaunchedEffect(coercedHp, sliderMax) {
+        val target = coercedHp.toFloat()
+        if (sliderState.value != target) {
+            sliderState.value = target
+        }
+        if (localHp != coercedHp) {
+            localHp = coercedHp
+        }
+    }
+
+    LaunchedEffect(sliderState, maxHealth) {
+        snapshotFlow { sliderState.value.roundToInt().coerceIn(0, maxHealth) }
+            .distinctUntilChanged()
+            .onEach { localHp = it }
+            .debounce(RAID_HP_SLIDER_DEBOUNCE_MS)
+            .collect { currentOnHpChange(it) }
+    }
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.small)
+    ) {
+        Slider(state = sliderState)
+        Text(
+            text = "$localHp / $maxHealth " + stringResource(SharedRes.strings.hp.resourceId),
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
 
