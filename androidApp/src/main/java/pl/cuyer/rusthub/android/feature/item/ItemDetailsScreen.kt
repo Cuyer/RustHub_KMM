@@ -131,6 +131,14 @@ fun ItemDetailsScreen(
     val pageTitles by remember(state) {
         derivedStateOf { state.value.pages.map { it.title }.toImmutableList() }
     }
+    val adPageIndex by remember(state) {
+        derivedStateOf {
+            val pages = state.value.pages
+            pages.indexOfFirst { page ->
+                page is ItemDetailsPageUi.Raiding && page.raidCalculator.isNotEmpty()
+            }.takeIf { it >= 0 } ?: 0
+        }
+    }
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
@@ -273,7 +281,7 @@ fun ItemDetailsScreen(
                                 CurrentDetailsContent(
                                     state = state,
                                     page = page,
-                                    adSlotState = adSlotState.takeIf { page == 0 },
+                                    adSlotState = adSlotState.takeIf { page == adPageIndex },
                                     onAction = onAction,
                                 )
                             }
@@ -454,6 +462,7 @@ private fun DetailsContent(
         is ItemDetailsPageUi.Raiding -> {
             RaidingContent(
                 data = data,
+                adSlotState = adSlotState,
                 onAction = onAction
             )
         }
@@ -461,8 +470,18 @@ private fun DetailsContent(
 }
 
 @Composable
-private fun ItemDetailsInlineAd(adSlotState: NativeAdSlotState?) {
-    val active = adSlotState?.activeAd ?: return
+private fun ItemDetailsInlineAd(
+    adSlotState: NativeAdSlotState?,
+    matchRaidCards: Boolean = false,
+) {
+    val slotState = adSlotState ?: return
+    if (!slotState.shouldRenderItemDetailsAd()) return
+    val shape = if (matchRaidCards) {
+        MaterialTheme.shapes.extraSmall
+    } else {
+        MaterialTheme.shapes.small
+    }
+    val shadowElevation = if (matchRaidCards) 16.dp else 8.dp
     NativeAdCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -472,8 +491,11 @@ private fun ItemDetailsInlineAd(adSlotState: NativeAdSlotState?) {
                 top = spacing.medium,
                 bottom = spacing.xsmall,
             ),
-        ad = active,
-        isLoading = false,
+        ad = slotState.activeAd,
+        isLoading = slotState.isLoading,
+        shape = shape,
+        shadowElevation = shadowElevation,
+        tonalElevation = 2.dp,
     )
 }
 
@@ -497,7 +519,7 @@ private fun CraftingContent(
                     recipe = recipe
                 )
             }
-            if (adSlotState?.activeAd != null) {
+            if (adSlotState?.shouldRenderItemDetailsAd() == true) {
                 item(key = "item-details-ad", contentType = "native_ad") {
                     ItemDetailsInlineAd(adSlotState = adSlotState)
                 }
@@ -527,6 +549,10 @@ private fun CraftingContent(
             }
         }
     }
+}
+
+private fun NativeAdSlotState.shouldRenderItemDetailsAd(): Boolean {
+    return activeAd != null || isLoading
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -1149,6 +1175,7 @@ private fun RecyclerOutputRow(
 @Composable
 private fun RaidingContent(
     data: ItemDetailsPageUi.Raiding,
+    adSlotState: NativeAdSlotState? = null,
     onAction: (ItemDetailsAction) -> Unit,
 ) {
     LazyColumn(
@@ -1202,6 +1229,13 @@ private fun RaidingContent(
                             ItemDetailsAction.OnRaidCalculatorExpandedChange(item.id, it)
                         )
                     }
+                )
+            }
+
+            item(key = "raid-most-efficient-ad", contentType = "native_ad") {
+                ItemDetailsInlineAd(
+                    adSlotState = adSlotState,
+                    matchRaidCards = true,
                 )
             }
         }

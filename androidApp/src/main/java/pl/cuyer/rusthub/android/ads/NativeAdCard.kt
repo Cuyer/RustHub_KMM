@@ -18,10 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import java.util.Locale
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -36,21 +37,31 @@ fun NativeAdCard(
     modifier: Modifier = Modifier,
     ad: NativeAdWrapper?,
     isLoading: Boolean = false,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    shape: Shape = MaterialTheme.shapes.small,
+    shadowElevation: Dp = 8.dp,
+    tonalElevation: Dp = 2.dp,
 ) {
     if (ad == null) {
         if (isLoading) {
-            NativeAdLoadingCard(modifier = modifier)
+            NativeAdLoadingCard(
+                modifier = modifier,
+                containerColor = containerColor,
+                shape = shape,
+                shadowElevation = shadowElevation,
+                tonalElevation = tonalElevation,
+            )
         }
         return
     }
 
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 8.dp,
-        tonalElevation = 2.dp,
-        shape = MaterialTheme.shapes.small,
+        shadowElevation = shadowElevation,
+        tonalElevation = tonalElevation,
+        shape = shape,
     ) {
         // Główny wrapper, który automatycznie zajmie się m.in. rysowaniem AdChoices
         NativeAdView(nativeAd = ad) {
@@ -208,14 +219,18 @@ fun NativeAdCard(
 @Composable
 private fun NativeAdLoadingCard(
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    shape: Shape = MaterialTheme.shapes.small,
+    shadowElevation: Dp = 8.dp,
+    tonalElevation: Dp = 2.dp,
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 8.dp,
-        tonalElevation = 2.dp,
-        shape = MaterialTheme.shapes.small,
+        shadowElevation = shadowElevation,
+        tonalElevation = tonalElevation,
+        shape = shape,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
