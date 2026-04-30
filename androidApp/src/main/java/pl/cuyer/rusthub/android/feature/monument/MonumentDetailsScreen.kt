@@ -31,6 +31,8 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
@@ -55,14 +57,23 @@ fun MonumentDetailsScreen(
     val scope = rememberCoroutineScope()
     val adSlotState by remember(adState) { derivedStateOf { adState.value.adSlotState } }
 
-    LaunchedEffect(Unit) {
+    // Trigger warm-up and acquire when the screen lifecycle reaches START
+    // using the native LifecycleEventEffect.
+    LifecycleEventEffect(
+        Lifecycle.Event.ON_START,
+    ) {
         onAdAction(AdAction.WarmUp(AdPlacement.MONUMENT_DETAILS))
         onAdAction(AdAction.Acquire(AdPlacement.MONUMENT_DETAILS))
     }
 
     DisposableEffect(adSlotState?.activeAdId) {
+        // Capture the current activeAdId so that when this effect is
+        // disposed it releases the exact ad instance it observed when
+        // the effect was created. Referencing `adSlotState` inside
+        // onDispose can point to a different id due to recomposition.
+        val capturedAdId = adSlotState?.activeAdId
         onDispose {
-            adSlotState?.activeAdId?.let { adId ->
+            capturedAdId?.let { adId ->
                 onAdAction(
                     AdAction.Release(
                         placement = AdPlacement.MONUMENT_DETAILS,

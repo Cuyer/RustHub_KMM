@@ -92,6 +92,8 @@ import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
@@ -149,14 +151,22 @@ fun ServerDetailsScreen(
         if (event is UiEvent.Navigate) onNavigate(event.destination)
     }
 
-    LaunchedEffect(Unit) {
+    // Trigger warm-up and acquire when the screen lifecycle reaches START
+    // using the native LifecycleEventEffect.
+    LifecycleEventEffect(
+        Lifecycle.Event.ON_START,
+    ) {
         onAdAction(AdAction.WarmUp(AdPlacement.SERVER_DETAILS))
         onAdAction(AdAction.Acquire(AdPlacement.SERVER_DETAILS))
     }
 
     DisposableEffect(adSlotState?.activeAdId) {
+        // Capture the currently active ad id so disposal releases the
+        // correct instance. Referencing adSlotState inside onDispose
+        // can lead to releasing a newer id when recomposition occurs.
+        val capturedAdId = adSlotState?.activeAdId
         onDispose {
-            adSlotState?.activeAdId?.let { adId ->
+            capturedAdId?.let { adId ->
                 onAdAction(
                     AdAction.Release(
                         placement = AdPlacement.SERVER_DETAILS,

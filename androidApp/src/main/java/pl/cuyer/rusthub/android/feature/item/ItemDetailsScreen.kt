@@ -88,6 +88,8 @@ import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
 import pl.cuyer.rusthub.domain.model.Recycler
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
@@ -134,14 +136,22 @@ fun ItemDetailsScreen(
     val pullToRefreshState = rememberPullToRefreshState()
     val adSlotState by remember(adState) { derivedStateOf { adState.value.adSlotState } }
 
-    LaunchedEffect(Unit) {
+    // Trigger warm-up and acquire when the screen lifecycle reaches START
+    // using the native LifecycleEventEffect.
+    LifecycleEventEffect(
+        Lifecycle.Event.ON_START,
+    ) {
         onAdAction(AdAction.WarmUp(AdPlacement.ITEM_DETAILS))
         onAdAction(AdAction.Acquire(AdPlacement.ITEM_DETAILS))
     }
 
+
     DisposableEffect(adSlotState?.activeAdId) {
+        // Capture the active ad id at effect creation to avoid releasing
+        // a freshly acquired ad when recomposition invalidates this effect.
+        val capturedAdId = adSlotState?.activeAdId
         onDispose {
-            adSlotState?.activeAdId?.let { adId ->
+            capturedAdId?.let { adId ->
                 onAdAction(
                     AdAction.Release(
                         placement = AdPlacement.ITEM_DETAILS,
