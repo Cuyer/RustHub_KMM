@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -177,12 +178,19 @@ fun NativeAdDetailCard(
                 val mediaContent = nativeAd.mediaContent
                 val hasMedia = mediaContent != null &&
                         (mediaContent.hasVideoContent || mediaContent.mainImage != null)
+                val mediaModifier = if (hasMedia) {
+                        val aspectRatio = ad.mediaContent?.aspectRatio ?: (16f / 9f)
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(aspectRatio)
+                            .heightIn(min = 120.dp, max = 220.dp) // Keep heightIn as a safeguard
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
 
                 if (hasMedia) {
                     NativeAdMediaView(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp),
+                        modifier = mediaModifier,
                         mediaContent = mediaContent
                     )
                 }

@@ -384,27 +384,12 @@ fun NativeAdButton(
     text: String,
     modifier: Modifier = Modifier,
     shape: Shape = ButtonDefaults.shape,
+    onClick: () -> Unit = {},
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
 ) {
-    // If this button is being used inside a NativeAdView, the ad SDK expects the
-    // `callToActionView` (an Android View) to receive the click so it can handle
-    // opening the ad destination / reporting the click. When the CTA content is a
-    // Compose Button it consumes the click and the SDK handler attached to the
-    // Android `callToActionView` may not be invoked. To work around this, forward
-    // clicks to the registered `callToActionView` after invoking any provided
-    // onClick callback.
-    val nativeAdView = LocalNativeAdView.current
-
     Button(
-        onClick = {
-            try {
-                nativeAdView?.callToActionView?.performClick()
-            } catch (_: Throwable) {
-                // Swallow any errors to avoid crashing the host UI if the SDK view
-                // isn't present or performClick isn't supported.
-            }
-        },
+        onClick = onClick,
         modifier = modifier,
         shape = shape,
         colors = colors,
