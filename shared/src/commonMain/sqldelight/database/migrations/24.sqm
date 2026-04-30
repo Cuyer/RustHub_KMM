@@ -1,0 +1,24 @@
+import pl.cuyer.rusthub.data.local.model.LanguageEntity;
+
+DELETE FROM itemEntity;
+DELETE FROM itemSyncEntity;
+
+ALTER TABLE itemEntity RENAME TO itemEntity_old;
+
+CREATE TABLE itemEntity (
+    id INTEGER NOT NULL,
+    name TEXT,
+    short_name TEXT,
+    image TEXT,
+    categories TEXT,
+    language TEXT AS LanguageEntity NOT NULL,
+    description TEXT,
+    PRIMARY KEY(id)
+);
+
+DROP TABLE itemEntity_old;
+
+CREATE INDEX itemEntity_language_name_index
+    ON itemEntity(language, name COLLATE NOCASE);
+CREATE INDEX itemEntity_language_short_name_index
+    ON itemEntity(language, short_name COLLATE NOCASE);
