@@ -52,6 +52,7 @@ integrity = "1.6.0"
 composeBom = "2026.04.01"
 material = "1.14.0-beta01"
 immutable-list = "0.4.0"
+compose-stability-analyzer = "0.7.4"
 
 [libraries]
 
@@ -191,3 +192,4 @@ mokoMultiplatformResources = { id = "dev.icerock.mobile.multiplatform-resources"
 buildKonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
 ossLicenses = { id = "com.google.android.gms.oss-licenses-plugin", version.ref = "oss-license-plugin" }
+compose-stability-analyzer = { id = "com.github.skydoves.compose.stability.analyzer", version.ref = "compose-stability-analyzer" }

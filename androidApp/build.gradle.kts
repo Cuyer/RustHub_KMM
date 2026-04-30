@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.crashlytics)
     alias(libs.plugins.performance)
     alias(libs.plugins.ossLicenses)
+    alias(libs.plugins.compose.stability.analyzer)
 }
 
 composeCompiler {

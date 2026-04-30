@@ -19,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -147,7 +148,7 @@ class MainActivity : AppCompatActivity() {
                         if (!state.value.isLoading) {
                             val navigationState = rememberNavigationState(
                                 startKey = state.value.startDestination,
-                                topLevelKeys = (bottomNavItems.map { it.root } + Onboarding).toSet(),
+                                topLevelKeys = (bottomNavItems.map { it.root } + Onboarding).toImmutableSet(),
                             )
 
                             RustHubBackground {

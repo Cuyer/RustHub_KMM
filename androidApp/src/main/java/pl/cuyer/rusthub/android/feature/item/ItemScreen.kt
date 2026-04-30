@@ -228,7 +228,7 @@ private fun ItemScreenTopBar(
             textFieldState = textFieldState,
             onSearchTriggered = onSearchTriggered,
             onOpenFilters = {},
-            searchQueryUi = { searchQueryUi },
+            searchQueryUi = searchQueryUi,
             onDelete = onDeleteSearchQuery,
             onClearSearchQuery = onClearSearchQuery,
             showFiltersIcon = false,

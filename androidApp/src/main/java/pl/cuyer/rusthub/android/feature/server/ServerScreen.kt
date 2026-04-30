@@ -89,6 +89,7 @@ import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import androidx.compose.ui.res.stringResource
+import com.skydoves.compose.stability.runtime.TraceRecomposition
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
@@ -230,6 +231,7 @@ fun ServerScreen(
 }
 
 @Composable
+@TraceRecomposition("ServerScreenTopBar")
 private fun ServerScreenTopBar(
     textFieldState: TextFieldState,
     searchQueryUi: ImmutableList<SearchQueryUi>,
@@ -248,11 +250,11 @@ private fun ServerScreenTopBar(
             textFieldState = textFieldState,
             onSearchTriggered = onSearchTriggered,
             onOpenFilters = onOpenFilters,
-            searchQueryUi = { searchQueryUi },
+            searchQueryUi = searchQueryUi,
             onDelete = onDelete,
             onClearSearchQuery = onClearSearchQuery,
             showFiltersIcon = true,
-            activeFiltersCount = { activeFiltersCount },
+            activeFiltersCount = activeFiltersCount,
         )
         ServerFilterChips(
             selected = selectedFilter,

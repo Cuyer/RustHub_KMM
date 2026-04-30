@@ -88,12 +88,11 @@ fun RustSearchBarTopAppBar(
     textFieldState: TextFieldState,
     onSearchTriggered: () -> Unit,
     onOpenFilters: () -> Unit,
-    searchQueryUi: () -> ImmutableList<SearchQueryUi>,
+    searchQueryUi: ImmutableList<SearchQueryUi>,
     onDelete: (String) -> Unit,
     onClearSearchQuery: () -> Unit,
     showFiltersIcon: Boolean = true,
-    filterUi: () -> FilterUi? = { null },
-    activeFiltersCount: () -> Int = { filterUi()?.activeFiltersCount() ?: 0 },
+    activeFiltersCount: Int = 0,
     resourceId: Int = SharedRes.strings.search_servers.resourceId,
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -184,7 +183,7 @@ fun RustSearchBarTopAppBar(
                         ) {
                             BadgedBox(
                                 badge = {
-                                    Crossfade(activeFiltersCount()) { count ->
+                                    Crossfade(activeFiltersCount) { count ->
                                         if (count > 0) {
                                             Badge(modifier = Modifier.offset(y = (-3).dp)) {
                                                 Text(text = count.toString())
@@ -244,7 +243,7 @@ fun RustSearchBarTopAppBar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchHistorySuggestions(
-    searchQueryUi: () -> ImmutableList<SearchQueryUi>,
+    searchQueryUi: ImmutableList<SearchQueryUi>,
     textFieldState: TextFieldState,
     onDelete: (String) -> Unit,
     onSearchTriggered: () -> Unit,
@@ -254,7 +253,7 @@ private fun SearchHistorySuggestions(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(spacing.xxmedium)
     ) {
-        if (searchQueryUi().isNotEmpty()) {
+        if (searchQueryUi.isNotEmpty()) {
             item(key = "label", contentType = "label") {
                 Row {
                     Text(
@@ -267,7 +266,7 @@ private fun SearchHistorySuggestions(
             }
         }
         items(
-            searchQueryUi(),
+            searchQueryUi,
             key = { it.query },
             contentType = { "history" }
         ) { item ->
@@ -308,7 +307,7 @@ private fun SearchHistorySuggestions(
                 )
             }
         }
-        if (searchQueryUi().isNotEmpty()) {
+        if (searchQueryUi.isNotEmpty()) {
             item(key = "clear", contentType = "clear") {
                 Row(
                     modifier = Modifier
@@ -349,7 +348,7 @@ private fun AppSearchTopBarPreview() {
                     textFieldState = TextFieldState(""),
                     onSearchTriggered = {},
                     onOpenFilters = {},
-                    searchQueryUi = { persistentListOf() },
+                    searchQueryUi = persistentListOf(),
                     onDelete = {},
                     onClearSearchQuery = {},
                     resourceId = SharedRes.strings.search_servers.resourceId

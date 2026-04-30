@@ -218,7 +218,7 @@ private fun MonumentScreenTopBar(
             textFieldState = textFieldState,
             onSearchTriggered = onSearchTriggered,
             onOpenFilters = {},
-            searchQueryUi = { searchQueryUi },
+            searchQueryUi = searchQueryUi,
             onDelete = onDeleteSearchQuery,
             onClearSearchQuery = onClearSearchQuery,
             resourceId = SharedRes.strings.search_monuments.resourceId,
