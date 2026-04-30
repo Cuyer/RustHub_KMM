@@ -5,6 +5,7 @@ import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Crafting as ItemCrafting
 import pl.cuyer.rusthub.domain.model.LootContent
 import pl.cuyer.rusthub.domain.model.Looting as ItemLooting
@@ -20,6 +21,7 @@ data class ItemDetailsState(
     val isLoading: Boolean = true,
     val id: Long? = null,
     val name: String? = null,
+    val language: Language? = null,
     val tableRecipeDetails: ImmutableList<DetailUi> = persistentListOf(),
     val pages: ImmutableList<ItemDetailsPageUi> = persistentListOf(),
     val raidTargetQuantity: Int = 1,
@@ -33,6 +35,9 @@ data class ItemDetailsState(
 sealed interface ItemDetailsAction {
     @Immutable
     data object OnRefresh : ItemDetailsAction
+
+    @Immutable
+    data class OnLanguageChange(val language: Language) : ItemDetailsAction
 
     @Immutable
     data class OnRaidTargetQuantityChange(val quantity: Int) : ItemDetailsAction

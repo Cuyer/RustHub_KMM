@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -27,8 +28,32 @@ abstract class RustHubApplication : Application() {
 
     val koinReady = CompletableDeferred<Unit>()
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private lateinit var workConfig: Configuration
     private lateinit var activityProvider: ActivityProvider
+    private val workManagerConfiguration: Configuration by lazy {
+        Configuration.Builder()
+            .setWorkerFactory(
+                CustomWorkerFactory {
+                    runBlocking { koinReady.await() }
+                    CustomWorkerFactory.Dependencies(
+                        favouriteRepository = get(),
+                        favouriteSyncDataSource = get(),
+                        subscriptionRepository = get(),
+                        subscriptionSyncDataSource = get(),
+                        serverDataSource = get(),
+                        cacheDataSource = get(),
+                        tokenManager = get(),
+                        monumentRepository = get(),
+                        monumentDataSource = get(),
+                        monumentSyncDataSource = get(),
+                        purchaseRepository = get(),
+                        purchaseSyncDataSource = get(),
+                        userRepository = get(),
+                        authDataSource = get(),
+                    )
+                },
+            )
+            .build()
+    }
 
     @SuppressLint("MissingPermission")
     override fun onCreate() {
@@ -67,41 +92,16 @@ abstract class RustHubApplication : Application() {
                 modules(module { single { activityProvider } })
             }
 
-            workConfig = Configuration.Builder()
-                .setWorkerFactory(
-                    CustomWorkerFactory(
-                        favouriteRepository = get(),
-                        favouriteSyncDataSource = get(),
-                        subscriptionRepository = get(),
-                        subscriptionSyncDataSource = get(),
-                        serverDataSource = get(),
-                        cacheDataSource = get(),
-                        tokenManager = get(),
-                        monumentRepository = get(),
-                        monumentDataSource = get(),
-                        monumentSyncDataSource = get(),
-                        purchaseRepository = get(),
-                        purchaseSyncDataSource = get(),
-                        userRepository = get(),
-                        authDataSource = get(),
-                    ),
-                )
-                .build()
-
             NotificationPresenter(this@RustHubApplication).createDefaultChannels()
+            koinReady.complete(Unit)
             try {
                 WorkManager.getInstance(this@RustHubApplication)
             } catch (e: IllegalStateException) {
                 WorkManager.initialize(this@RustHubApplication, resolvedWorkManagerConfiguration)
             }
-            koinReady.complete(Unit)
         }
     }
 
     protected open val resolvedWorkManagerConfiguration: Configuration
-        get() = if (::workConfig.isInitialized) {
-            workConfig
-        } else {
-            Configuration.Builder().build()
-        }
+        get() = workManagerConfiguration
 }

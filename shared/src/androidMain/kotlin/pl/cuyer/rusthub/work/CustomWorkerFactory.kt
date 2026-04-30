@@ -20,21 +20,25 @@ import pl.cuyer.rusthub.domain.repository.user.UserRepository
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 
 class CustomWorkerFactory(
-    private val favouriteRepository: FavouriteRepository,
-    private val favouriteSyncDataSource: FavouriteSyncDataSource,
-    private val subscriptionRepository: SubscriptionRepository,
-    private val subscriptionSyncDataSource: SubscriptionSyncDataSource,
-    private val serverDataSource: ServerDataSource,
-    private val cacheDataSource: ServerQueryCacheDataSource,
-    private val tokenManager: MessagingTokenManager,
-    private val monumentRepository: MonumentRepository,
-    private val monumentDataSource: MonumentDataSource,
-    private val monumentSyncDataSource: MonumentSyncDataSource,
-    private val purchaseRepository: PurchaseRepository,
-    private val purchaseSyncDataSource: PurchaseSyncDataSource,
-    private val userRepository: UserRepository,
-    private val authDataSource: AuthDataSource,
+    private val dependenciesProvider: () -> Dependencies,
 ) : WorkerFactory() {
+
+    data class Dependencies(
+        val favouriteRepository: FavouriteRepository,
+        val favouriteSyncDataSource: FavouriteSyncDataSource,
+        val subscriptionRepository: SubscriptionRepository,
+        val subscriptionSyncDataSource: SubscriptionSyncDataSource,
+        val serverDataSource: ServerDataSource,
+        val cacheDataSource: ServerQueryCacheDataSource,
+        val tokenManager: MessagingTokenManager,
+        val monumentRepository: MonumentRepository,
+        val monumentDataSource: MonumentDataSource,
+        val monumentSyncDataSource: MonumentSyncDataSource,
+        val purchaseRepository: PurchaseRepository,
+        val purchaseSyncDataSource: PurchaseSyncDataSource,
+        val userRepository: UserRepository,
+        val authDataSource: AuthDataSource,
+    )
 
     override fun createWorker(
         appContext: Context,
@@ -43,52 +47,58 @@ class CustomWorkerFactory(
     ): ListenableWorker? {
         return when (workerClassName) {
             FavouriteSyncWorker::class.qualifiedName -> {
+                val dependencies = dependenciesProvider()
                 FavouriteSyncWorker(
                     appContext,
                     workerParameters,
-                    favouriteRepository,
-                    favouriteSyncDataSource,
-                    serverDataSource,
-                    cacheDataSource,
+                    dependencies.favouriteRepository,
+                    dependencies.favouriteSyncDataSource,
+                    dependencies.serverDataSource,
+                    dependencies.cacheDataSource,
                 )
             }
             SubscriptionSyncWorker::class.qualifiedName -> {
+                val dependencies = dependenciesProvider()
                 SubscriptionSyncWorker(
                     appContext,
                     workerParameters,
-                    subscriptionRepository,
-                    subscriptionSyncDataSource,
-                    serverDataSource,
-                    cacheDataSource,
+                    dependencies.subscriptionRepository,
+                    dependencies.subscriptionSyncDataSource,
+                    dependencies.serverDataSource,
+                    dependencies.cacheDataSource,
                 )
             }
             MonumentsWorker::class.qualifiedName -> {
+                val dependencies = dependenciesProvider()
                 MonumentsWorker(
                     appContext,
                     workerParameters,
-                    monumentRepository,
-                    monumentDataSource,
-                    monumentSyncDataSource
+                    dependencies.monumentRepository,
+                    dependencies.monumentDataSource,
+                    dependencies.monumentSyncDataSource
                 )
             }
             PurchaseSyncWorker::class.qualifiedName -> {
+                val dependencies = dependenciesProvider()
                 PurchaseSyncWorker(
                     appContext,
                     workerParameters,
-                    purchaseRepository,
-                    purchaseSyncDataSource
+                    dependencies.purchaseRepository,
+                    dependencies.purchaseSyncDataSource
                 )
             }
             UserSyncWorker::class.qualifiedName -> {
+                val dependencies = dependenciesProvider()
                 UserSyncWorker(
                     appContext,
                     workerParameters,
-                    userRepository,
-                    authDataSource
+                    dependencies.userRepository,
+                    dependencies.authDataSource
                 )
             }
             TokenRefreshWorker::class.qualifiedName -> {
-                TokenRefreshWorker(appContext, workerParameters, tokenManager)
+                val dependencies = dependenciesProvider()
+                TokenRefreshWorker(appContext, workerParameters, dependencies.tokenManager)
             }
             SteamPresenceWorker::class.qualifiedName -> {
                 SteamPresenceWorker(

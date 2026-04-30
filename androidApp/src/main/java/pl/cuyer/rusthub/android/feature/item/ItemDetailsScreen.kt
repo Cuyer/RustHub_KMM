@@ -56,7 +56,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -88,7 +87,6 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -111,6 +109,7 @@ import pl.cuyer.rusthub.presentation.features.item.RaidCostEntryUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCostFilterUi
 import pl.cuyer.rusthub.presentation.features.item.RaidResourceUi
 import pl.cuyer.rusthub.presentation.model.DetailUi
+import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
 import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
@@ -153,6 +152,10 @@ fun ItemDetailsScreen(
     ) {
         onAdAction(AdAction.WarmUp(AdPlacement.ITEM_DETAILS))
         onAdAction(AdAction.Acquire(AdPlacement.ITEM_DETAILS))
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        onAction(ItemDetailsAction.OnLanguageChange(getCurrentAppLanguage()))
     }
 
 

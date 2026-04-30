@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.RaidCalculatorEntry
 import pl.cuyer.rusthub.domain.model.RaidCalculatorItem
 import pl.cuyer.rusthub.domain.model.RaidCalculatorResource
@@ -36,7 +37,11 @@ class ItemDetailsViewModel(
     private val name: String?,
 ) : BaseViewModel() {
 
-    private val initialState = ItemDetailsState(id = id, name = name)
+    private val initialState = ItemDetailsState(
+        id = id,
+        name = name,
+        language = getCurrentAppLanguage()
+    )
     private val _state = MutableStateFlow(initialState)
     private var detailsJob: Job? = null
     val state = _state.stateIn(
@@ -52,6 +57,7 @@ class ItemDetailsViewModel(
     fun onAction(action: ItemDetailsAction) {
         when (action) {
             ItemDetailsAction.OnRefresh -> refresh()
+            is ItemDetailsAction.OnLanguageChange -> refreshIfLanguageChanged(action.language)
             is ItemDetailsAction.OnRaidTargetQuantityChange -> updateRaidingState {
                 it.copy(raidTargetQuantity = action.quantity.coerceAtLeast(1))
             }
@@ -82,9 +88,13 @@ class ItemDetailsViewModel(
     }
 
     private fun observeItem(id: Long) {
+        observeItem(id, getCurrentAppLanguage())
+    }
+
+    private fun observeItem(id: Long, language: Language) {
         detailsJob?.cancel()
         updateLoading(true)
-        detailsJob = getItemDetailsUseCase(id, getCurrentAppLanguage())
+        detailsJob = getItemDetailsUseCase(id, language)
             .catch { e ->
                 if (e is CancellationException) throw e
                 updateLoading(false)
@@ -103,6 +113,7 @@ class ItemDetailsViewModel(
                             isLoading = false,
                             id = id,
                             name = result.data.name ?: it.name,
+                            language = language,
                             tableRecipeDetails = tableRecipeDetails,
                             raidHp = raidHp.coerceIn(0, result.data.health ?: 0),
                         ).withBuiltPages()
@@ -115,6 +126,12 @@ class ItemDetailsViewModel(
 
     fun refresh() {
         (_state.value.id ?: id)?.let { observeItem(it) }
+    }
+
+    private fun refreshIfLanguageChanged(language: Language) {
+        val current = _state.value
+        if (current.language == language) return
+        (current.id ?: id)?.let { observeItem(it, language) }
     }
 
     private fun updateLoading(loading: Boolean) {
