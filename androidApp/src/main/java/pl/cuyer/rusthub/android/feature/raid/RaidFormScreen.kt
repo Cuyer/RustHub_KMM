@@ -92,8 +92,8 @@ import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormState
@@ -125,10 +125,10 @@ fun RaidFormScreen(
         }
     }
 
-    OnLifecycleEvent { event ->
-        if (event == Lifecycle.Event.ON_RESUME) {
-            onAction(RaidFormAction.OnResume)
-        }
+    LifecycleEventEffect(
+        Lifecycle.Event.ON_RESUME,
+    ) {
+        onAction(RaidFormAction.OnResume)
     }
 
     val permissionsController = koinInject<PermissionsController>()

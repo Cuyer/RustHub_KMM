@@ -57,8 +57,8 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailAction
@@ -88,10 +88,10 @@ fun RaidDetailScreen(
         }
     }
 
-    OnLifecycleEvent { event ->
-        if (event == Lifecycle.Event.ON_RESUME) {
-            onAction(RaidDetailAction.OnRefresh(true))
-        }
+    LifecycleEventEffect(
+        Lifecycle.Event.ON_RESUME,
+    ) {
+        onAction(RaidDetailAction.OnRefresh(true))
     }
 
     val current = state.value

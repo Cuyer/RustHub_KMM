@@ -97,8 +97,8 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerAction
@@ -118,10 +118,10 @@ fun RaidSchedulerScreen(
     ObserveAsEvents(uiEvent) { event ->
         if (event is UiEvent.Navigate) onNavigate(event.destination)
     }
-    OnLifecycleEvent { event ->
-        if (event == Lifecycle.Event.ON_RESUME) {
-            onAction(RaidSchedulerAction.OnResume)
-        }
+    LifecycleEventEffect(
+        Lifecycle.Event.ON_RESUME,
+    ) {
+        onAction(RaidSchedulerAction.OnResume)
     }
 
     val listState = rememberLazyListState()
