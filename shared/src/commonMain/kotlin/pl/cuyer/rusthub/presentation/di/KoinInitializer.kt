@@ -139,6 +139,7 @@ import pl.cuyer.rusthub.util.validator.PasswordValidator
 import pl.cuyer.rusthub.util.validator.UsernameValidator
 import pl.cuyer.rusthub.data.network.purchase.PurchaseRepositoryImpl
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
+import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
@@ -146,7 +147,7 @@ import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
 val appModule = module {
     single<SnackbarController> { SnackbarController }
     single<UserEventController> { UserEventController }
-    single { AdsEntitlementCoordinator() }
+    single { AdsEntitlementCoordinator(get()) }
     single {
         Json {
             ignoreUnknownKeys = true
@@ -249,6 +250,7 @@ val appModule = module {
     single { GetActiveSubscriptionUseCase(get(), get()) }
     single { RefreshUserUseCase(get(), get(), get()) }
     single { WarmUpNativeAdsUseCase(get()) }
+    single { ClearAllNativeAdsUseCase(get()) }
 }
 
 expect fun platformModule(passphrase: String): Module

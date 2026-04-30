@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.util
 
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
+import pl.cuyer.rusthub.domain.model.ads.DEFAULT_AD_REMOTE_POLICY_JSON
 
 actual class RemoteConfig actual constructor() {
     private val remoteConfig = FirebaseRemoteConfig.getInstance().apply {
@@ -17,11 +18,10 @@ actual class RemoteConfig actual constructor() {
                 RemoteConfigKeys.ADS_SERVER_LIST_ENABLED to true,
                 RemoteConfigKeys.ADS_ITEM_LIST_ENABLED to true,
                 RemoteConfigKeys.ADS_MONUMENT_LIST_ENABLED to true,
+                RemoteConfigKeys.ADS_SERVER_DETAILS_ENABLED to true,
                 RemoteConfigKeys.ADS_ITEM_DETAILS_ENABLED to true,
                 RemoteConfigKeys.ADS_MONUMENT_DETAILS_ENABLED to true,
-                RemoteConfigKeys.ADS_INLINE_INSERT_AFTER to 8L,
-                RemoteConfigKeys.ADS_INLINE_INTERVAL to 12L,
-                RemoteConfigKeys.ADS_INLINE_MAX_COUNT to 3L,
+                RemoteConfigKeys.ADS_POLICY_JSON to DEFAULT_AD_REMOTE_POLICY_JSON,
             )
         )
         fetchAndActivate()
@@ -29,4 +29,5 @@ actual class RemoteConfig actual constructor() {
 
     actual fun getBoolean(key: String): Boolean = remoteConfig.getBoolean(key)
     actual fun getLong(key: String): Long = remoteConfig.getLong(key)
+    actual fun getString(key: String): String = remoteConfig.getString(key)
 }

@@ -25,12 +25,24 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.ads.DEFAULT_DETAIL_NATIVE_MAX_ADS_PER_LOAD
+import pl.cuyer.rusthub.domain.model.ads.DEFAULT_DETAIL_NATIVE_TARGET_POOL_SIZE
+import pl.cuyer.rusthub.domain.model.ads.DEFAULT_FEED_NATIVE_MAX_ADS_PER_LOAD
+import pl.cuyer.rusthub.domain.model.ads.DEFAULT_FEED_NATIVE_TARGET_POOL_SIZE
+import pl.cuyer.rusthub.domain.model.ads.DEFAULT_NATIVE_CACHE_TTL_MINUTES
+import pl.cuyer.rusthub.domain.model.ads.MAX_DETAIL_NATIVE_TARGET_POOL_SIZE
+import pl.cuyer.rusthub.domain.model.ads.MAX_FEED_NATIVE_TARGET_POOL_SIZE
+import pl.cuyer.rusthub.domain.model.ads.MAX_NATIVE_CACHE_TTL_MINUTES
+import pl.cuyer.rusthub.domain.model.ads.MIN_NATIVE_CACHE_TTL_MINUTES
+import pl.cuyer.rusthub.domain.model.ads.NativeCachePolicy
 import pl.cuyer.rusthub.domain.model.ads.NativeAdActiveSlot
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.domain.model.ads.PRIMARY_AD_SLOT
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 import pl.cuyer.rusthub.util.MonetizationAnalytics
+import pl.cuyer.rusthub.util.RemoteConfig
+import pl.cuyer.rusthub.util.getAdRemotePolicy
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -48,6 +60,7 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 class NativeAdPoolManager(
     private val monetizationAnalytics: MonetizationAnalytics,
+    private val remoteConfig: RemoteConfig,
 ) {
     private val mutex = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -56,20 +69,18 @@ class NativeAdPoolManager(
 
     private val pools = mutableMapOf<AdPlacement, PlacementPool>()
 
-    /** Aligned with AdMob recommendation (≤ 60 minutes). */
-    private val adTtlMs = 50 * 60 * 1000L
-
     suspend fun warmUp(
         placement: AdPlacement,
         forceRefresh: Boolean = false,
     ) {
         mutex.withLock {
+            val policy = placement.policy()
             val pool = pools.getOrPut(placement) { PlacementPool() }
             if (forceRefresh) {
                 pool.destroyAll()
             }
-            pool.pruneExpired()
-            ensurePoolSizeLocked(placement, pool)
+            pool.pruneExpired(policy)
+            ensurePoolSizeLocked(placement, pool, policy)
             pool.publish(placement)
         }
     }
@@ -80,14 +91,15 @@ class NativeAdPoolManager(
         forceRefresh: Boolean = false,
     ) {
         mutex.withLock {
+            val policy = placement.policy()
             val pool = pools.getOrPut(placement) { PlacementPool() }
             if (forceRefresh) {
                 pool.destroyAll()
             }
-            pool.pruneExpired()
+            pool.pruneExpired(policy)
 
             val current = pool.activeSlots[slotKey]
-            if (!forceRefresh && current != null && !current.isExpired()) {
+            if (!forceRefresh && current != null && !current.isExpired(policy)) {
                 pool.hasFailed = false
                 pool.publish(placement)
                 return
@@ -100,7 +112,7 @@ class NativeAdPoolManager(
             // Take from the queue if there's anything fresh available.
             while (pool.queue.isNotEmpty()) {
                 val candidate = pool.queue.removeFirst()
-                if (candidate.isExpired()) {
+                if (candidate.isExpired(policy)) {
                     destroyPooledAd(candidate)
                     continue
                 }
@@ -116,7 +128,8 @@ class NativeAdPoolManager(
             pool.publish(placement)
             val loaded = loadAdsBatch(
                 placement = placement,
-                count = placement.policy().targetPoolSize,
+                count = policy.targetPoolSize.coerceAtMost(policy.maxAdsPerLoad),
+                policy = policy,
             )
             pool.isLoading = false
             if (loaded.isEmpty()) {
@@ -139,6 +152,7 @@ class NativeAdPoolManager(
         destroy: Boolean,
     ) {
         mutex.withLock {
+            val policy = placement.policy()
             val pool = pools[placement] ?: return
             val active = pool.activeSlots[slotKey] ?: return
             if (active.id != adInstanceId) {
@@ -146,11 +160,11 @@ class NativeAdPoolManager(
             }
 
             pool.activeSlots.remove(slotKey)
-            if (destroy || active.isExpired()) {
+            if (destroy || active.isExpired(policy)) {
                 destroyPooledAd(active)
             } else {
                 pool.queue.addLast(active)
-                pool.trimQueue(placement.policy().targetPoolSize)
+                pool.trimQueue(policy.targetPoolSize)
             }
             pool.publish(placement)
             if (!destroy) {
@@ -168,8 +182,8 @@ class NativeAdPoolManager(
     private suspend fun ensurePoolSizeLocked(
         placement: AdPlacement,
         pool: PlacementPool,
+        policy: PlacementPolicy,
     ) {
-        val policy = placement.policy()
         val activeCount = pool.activeSlots.size
         val desiredQueued = (policy.targetPoolSize - activeCount).coerceAtLeast(0)
         if (pool.queue.size >= desiredQueued || pool.isLoading) {
@@ -185,6 +199,7 @@ class NativeAdPoolManager(
         val loaded = loadAdsBatch(
             placement = placement,
             count = missing,
+            policy = policy,
         )
         pool.isLoading = false
         if (loaded.isEmpty()) {
@@ -216,9 +231,9 @@ class NativeAdPoolManager(
     private suspend fun loadAdsBatch(
         placement: AdPlacement,
         count: Int,
+        policy: PlacementPolicy,
     ): List<PooledNativeAd> {
         if (count <= 0) return emptyList()
-        val policy = placement.policy()
         val results = (0 until count).map {
             scope.async {
                 loadSingleAd(
@@ -327,17 +342,17 @@ class NativeAdPoolManager(
         }
     }
 
-    private fun PlacementPool.pruneExpired() {
+    private fun PlacementPool.pruneExpired(policy: PlacementPolicy) {
         val iterator = queue.iterator()
         while (iterator.hasNext()) {
             val candidate = iterator.next()
-            if (candidate.isExpired()) {
+            if (candidate.isExpired(policy)) {
                 candidate.ad.destroy()
                 iterator.remove()
             }
         }
 
-        val expiredSlots = activeSlots.filterValues { it.isExpired() }
+        val expiredSlots = activeSlots.filterValues { it.isExpired(policy) }
         for ((slotKey, expired) in expiredSlots) {
             expired.ad.destroy()
             activeSlots.remove(slotKey)
@@ -359,8 +374,8 @@ class NativeAdPoolManager(
         hasFailed = false
     }
 
-    private fun PooledNativeAd.isExpired(): Boolean {
-        return System.currentTimeMillis() - loadedAtMs > adTtlMs
+    private fun PooledNativeAd.isExpired(policy: PlacementPolicy): Boolean {
+        return System.currentTimeMillis() - loadedAtMs > policy.cacheTtlMs
     }
 
     private fun destroyPooledAd(pooledAd: PooledNativeAd?) {
@@ -380,28 +395,58 @@ class NativeAdPoolManager(
     }
 
     private fun AdPlacement.policy(): PlacementPolicy {
+        val remotePolicy = remoteConfig.getAdRemotePolicy()
         return when (this) {
             AdPlacement.SERVER_LIST,
             AdPlacement.ITEM_LIST,
-            AdPlacement.MONUMENT_LIST -> PlacementPolicy(
-                targetPoolSize = 2,
-                maxAdsPerLoad = MAX_ADS_PER_LOAD,
-                startMuted = true,
+            AdPlacement.MONUMENT_LIST -> remotePolicy.feed.native.toPlacementPolicy(
+                defaultPoolSize = DEFAULT_FEED_NATIVE_TARGET_POOL_SIZE,
+                defaultMaxAdsPerLoad = DEFAULT_FEED_NATIVE_MAX_ADS_PER_LOAD,
+                maxPoolSize = MAX_FEED_NATIVE_TARGET_POOL_SIZE,
             )
 
             AdPlacement.SERVER_DETAILS,
             AdPlacement.ITEM_DETAILS,
-            AdPlacement.MONUMENT_DETAILS -> PlacementPolicy(
-                targetPoolSize = 1,
-                maxAdsPerLoad = 1,
-                startMuted = true,
+            AdPlacement.MONUMENT_DETAILS -> remotePolicy.detail.native.toPlacementPolicy(
+                defaultPoolSize = DEFAULT_DETAIL_NATIVE_TARGET_POOL_SIZE,
+                defaultMaxAdsPerLoad = DEFAULT_DETAIL_NATIVE_MAX_ADS_PER_LOAD,
+                maxPoolSize = MAX_DETAIL_NATIVE_TARGET_POOL_SIZE,
             )
         }
+    }
+
+    private fun NativeCachePolicy.toPlacementPolicy(
+        defaultPoolSize: Int,
+        defaultMaxAdsPerLoad: Int,
+        maxPoolSize: Int,
+    ): PlacementPolicy {
+        val targetPoolSize = positiveOrDefault(targetPoolSize, defaultPoolSize)
+            .coerceIn(1, maxPoolSize)
+        val maxAdsPerLoad = positiveOrDefault(maxAdsPerLoad, defaultMaxAdsPerLoad)
+            .coerceIn(1, maxPoolSize)
+        val cacheTtlMs = (if (cacheTtlMinutes <= 0L) {
+            DEFAULT_NATIVE_CACHE_TTL_MINUTES
+        } else {
+            cacheTtlMinutes
+        })
+            .coerceIn(MIN_NATIVE_CACHE_TTL_MINUTES, MAX_NATIVE_CACHE_TTL_MINUTES)
+            .let { it * 60 * 1000L }
+        return PlacementPolicy(
+            targetPoolSize = targetPoolSize,
+            maxAdsPerLoad = maxAdsPerLoad,
+            cacheTtlMs = cacheTtlMs,
+            startMuted = startMuted,
+        )
+    }
+
+    private fun positiveOrDefault(value: Int, defaultValue: Int): Int {
+        return if (value <= 0) defaultValue else value
     }
 
     private data class PlacementPolicy(
         val targetPoolSize: Int,
         val maxAdsPerLoad: Int,
+        val cacheTtlMs: Long,
         val startMuted: Boolean,
     )
 
@@ -420,7 +465,6 @@ class NativeAdPoolManager(
 
     private companion object {
         const val TAG = "native_ads"
-        const val MAX_ADS_PER_LOAD = 2
         const val LOAD_AD_TIMEOUT_MS = 10_000L
     }
 }

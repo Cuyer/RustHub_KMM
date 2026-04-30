@@ -19,6 +19,7 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.DEFAULT_INLINE_AD_INTERVAL
 import pl.cuyer.rusthub.domain.model.ads.DEFAULT_INLINE_AD_MAX_COUNT
+import pl.cuyer.rusthub.domain.model.ads.MIN_INLINE_AD_ORGANIC_ITEMS
 import pl.cuyer.rusthub.domain.model.ads.NativeAdActiveSlot
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
@@ -32,6 +33,7 @@ import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
+import pl.cuyer.rusthub.util.getAdRemotePolicy
 
 private const val INLINE_SLOT_KEY_PREFIX = "inline_"
 private const val TAG = "ads_diag_vm"
@@ -46,26 +48,26 @@ class NativeAdPlacementViewModel(
     private val adsSessionCoordinator: AdsSessionCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
 ) : BaseViewModel() {
+    private val adPolicy = remoteConfig.getAdRemotePolicy()
 
-    private val adInsertAfter = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INSERT_AFTER)
-        .toInt()
-        .coerceAtLeast(1)
+    private val adInsertAfter = adPolicy.feed.inline.insertAfter
+        .coerceAtLeast(MIN_INLINE_AD_ORGANIC_ITEMS)
 
-    private val adInterval = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_INTERVAL)
-        .toInt()
+    private val adInterval = adPolicy.feed.inline.interval
         .let { if (it <= 0) DEFAULT_INLINE_AD_INTERVAL else it }
+        .coerceAtLeast(MIN_INLINE_AD_ORGANIC_ITEMS)
 
-    private val adMaxCount = remoteConfig.getLong(RemoteConfigKeys.ADS_INLINE_MAX_COUNT)
-        .toInt()
+    private val adMaxCount = adPolicy.feed.inline.maxCount
         .let { if (it <= 0) DEFAULT_INLINE_AD_MAX_COUNT else it }
+        .coerceIn(1, DEFAULT_INLINE_AD_MAX_COUNT)
 
     private val placementEnabledKey = when (placement) {
         AdPlacement.SERVER_LIST -> RemoteConfigKeys.ADS_SERVER_LIST_ENABLED
         AdPlacement.ITEM_LIST -> RemoteConfigKeys.ADS_ITEM_LIST_ENABLED
         AdPlacement.MONUMENT_LIST -> RemoteConfigKeys.ADS_MONUMENT_LIST_ENABLED
+        AdPlacement.SERVER_DETAILS -> RemoteConfigKeys.ADS_SERVER_DETAILS_ENABLED
         AdPlacement.ITEM_DETAILS -> RemoteConfigKeys.ADS_ITEM_DETAILS_ENABLED
         AdPlacement.MONUMENT_DETAILS -> RemoteConfigKeys.ADS_MONUMENT_DETAILS_ENABLED
-        AdPlacement.SERVER_DETAILS -> null
     }
 
     private val inlineFeedSnapshot = MutableStateFlow(InlineFeedSnapshot())
@@ -76,7 +78,7 @@ class NativeAdPlacementViewModel(
         adsEntitlementCoordinator.state,
     ) { user, eligibilityState, entitlementState ->
         val adsEnabled = remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_ADS_ENABLED)
-        val placementEnabled = placementEnabledKey?.let(remoteConfig::getBoolean) ?: true
+        val placementEnabled = remoteConfig.getBoolean(placementEnabledKey)
         val isSubscribed = user?.subscribed == true
         val result = canShowAds(
             cachedUserSubscribed = isSubscribed,

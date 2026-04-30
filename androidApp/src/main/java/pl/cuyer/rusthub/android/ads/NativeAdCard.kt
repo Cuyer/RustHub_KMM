@@ -63,7 +63,7 @@ fun NativeAdCard(
         tonalElevation = tonalElevation,
         shape = shape,
     ) {
-        // Główny wrapper, który automatycznie zajmie się m.in. rysowaniem AdChoices
+        // Główny wrapper SDK dla natywnej reklamy.
         NativeAdView(nativeAd = ad) {
             Column(
                 modifier = Modifier.padding(16.dp),

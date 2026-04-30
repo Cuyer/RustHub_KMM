@@ -6,10 +6,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.domain.model.ads.AdsEntitlementState
+import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 
 private const val TAG = "ads_diag_entitlement"
 
-class AdsEntitlementCoordinator {
+class AdsEntitlementCoordinator(
+    private val clearAllNativeAdsUseCase: ClearAllNativeAdsUseCase,
+) {
     private val _state = MutableStateFlow(AdsEntitlementState())
     val state: StateFlow<AdsEntitlementState> = _state.asStateFlow()
 
@@ -20,12 +23,15 @@ class AdsEntitlementCoordinator {
 
     fun markResolved(isSubscribed: Boolean) {
         Napier.d(tag = TAG, message = "markResolved(isSubscribed=$isSubscribed)")
+        val shouldClearNativeAds = isSubscribed && !_state.value.isSubscribed
         _state.update {
             AdsEntitlementState(
                 isResolved = true,
                 isSubscribed = isSubscribed,
             )
         }
+        if (shouldClearNativeAds) {
+            clearAllNativeAdsUseCase()
+        }
     }
 }
-

@@ -18,7 +18,7 @@
             android:orientation="vertical"
             android:padding="12dp">
 
-            <!-- 1. Górny pasek z etykietą "Ad" i AdChoices -->
+            <!-- 1. Górny pasek z etykietą reklamy -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -35,13 +35,6 @@
                     android:text="Ad"
                     android:textAppearance="?attr/textAppearanceLabelSmall"
                     android:textColor="@android:color/white" />
-
-                <!--
-                    AdChoices is auto-rendered by the GMA Next-Gen SDK at the
-                    placement chosen via NativeAdRequest.AdChoicesPlacement
-                    (top-right by default). The next-gen public SDK does not
-                    ship AdChoicesView.
-                -->
             </LinearLayout>
 
             <!-- 2. Sekcja nagłówka z ikoną -->

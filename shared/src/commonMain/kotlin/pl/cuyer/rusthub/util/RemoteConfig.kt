@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.util
 expect class RemoteConfig() {
     fun getBoolean(key: String): Boolean
     fun getLong(key: String): Long
+    fun getString(key: String): String
 }
 
 object RemoteConfigKeys {
@@ -12,9 +13,8 @@ object RemoteConfigKeys {
     const val ADS_SERVER_LIST_ENABLED = "ADS_SERVER_LIST_ENABLED"
     const val ADS_ITEM_LIST_ENABLED = "ADS_ITEM_LIST_ENABLED"
     const val ADS_MONUMENT_LIST_ENABLED = "ADS_MONUMENT_LIST_ENABLED"
+    const val ADS_SERVER_DETAILS_ENABLED = "ADS_SERVER_DETAILS_ENABLED"
     const val ADS_ITEM_DETAILS_ENABLED = "ADS_ITEM_DETAILS_ENABLED"
     const val ADS_MONUMENT_DETAILS_ENABLED = "ADS_MONUMENT_DETAILS_ENABLED"
-    const val ADS_INLINE_INSERT_AFTER = "ADS_INLINE_INSERT_AFTER"
-    const val ADS_INLINE_INTERVAL = "ADS_INLINE_INTERVAL"
-    const val ADS_INLINE_MAX_COUNT = "ADS_INLINE_MAX_COUNT"
+    const val ADS_POLICY_JSON = "ADS_POLICY_JSON"
 }

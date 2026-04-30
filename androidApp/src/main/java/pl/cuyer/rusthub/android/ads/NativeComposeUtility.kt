@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.google.android.libraries.ads.mobile.sdk.common.AdChoicesView
 import com.google.android.libraries.ads.mobile.sdk.nativead.MediaContent
 import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
@@ -190,27 +189,6 @@ fun NativeAdCallToActionView(modifier: Modifier = Modifier, content: @Composable
             nativeAdView.callToActionView = view
             view.setContent(content)
         },
-    )
-}
-
-/**
- * The ComposeWrapper for a adChoicesView inside a NativeAdView. This composable must be invoked
- * from within a `NativeAdView`.
- *
- * @param modifier modify the native ad view element.
- */
-@Composable
-fun NativeAdChoicesView(modifier: Modifier = Modifier) {
-    val nativeAdView = LocalNativeAdView.current ?: throw IllegalStateException("NativeAdView null")
-    AndroidView(
-        factory = { context ->
-            AdChoicesView(context).apply {
-                minimumWidth = 15
-                minimumHeight = 15
-            }
-        },
-        modifier = modifier,
-        update = { view -> nativeAdView.adChoicesView = view },
     )
 }
 
