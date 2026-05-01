@@ -62,6 +62,7 @@
     <string name="continue_further">Weiter</string>
     <string name="continue_as_guest">Als Gast fortfahren</string>
     <string name="continue_with_google">Mit Google fortfahren</string>
+    <string name="continue_with_vk">Mit VK ID fortfahren</string>
     <string name="continue_with_e_mail">Mit E-Mail fortfahren</string>
     <string name="copy_ips">IP-Adressen kopieren</string>
     <string name="country">Land</string>
@@ -108,6 +109,7 @@
     <string name="get_notified_about_all_your_servers">Erhalte Benachrichtigungen über alle deine Server.</string>
     <string name="get_unlimited_access_to_premium_features">Unbegrenzter Zugang zu Premium-Features.</string>
     <string name="google_logo">Google-Logo</string>
+    <string name="vk_logo">VK-Logo</string>
     <string name="max_player_count">Max. Spieleranzahl</string>
     <string name="max_ranking">Max. Ranking</string>
     <string name="group_limit">Gruppenlimit</string>
@@ -325,6 +327,7 @@
     <string name="upgrade_account">Konto upgraden</string>
     <string name="upgrade_account_button">Upgrade-Button</string>
     <string name="upgrade_with_google">Mit Google upgraden</string>
+    <string name="upgrade_with_vk">Mit VK ID upgraden</string>
     <string name="upgrade_your_account">Upgrade dein Konto</string>
     <string name="temporary_account_expiration">Dein temporäres Konto läuft in %s ab. Upgrade, um Favoriten und Wipe-Benachrichtigungen zu behalten.</string>
     <string name="confirmation_email_sent">Bestätigungs-E-Mail gesendet</string>
@@ -367,6 +370,9 @@
     <string name="google_sign_in_failed">Google-Anmeldung fehlgeschlagen</string>
     <string name="error_google_sign_in">Bei der Google-Anmeldung ist ein Fehler aufgetreten.</string>
     <string name="google_sign_in_disabled">Die Anmeldung mit Google ist derzeit deaktiviert</string>
+    <string name="vk_sign_in_failed">VK ID-Anmeldung fehlgeschlagen</string>
+    <string name="error_vk_sign_in">Bei der VK ID-Anmeldung ist ein Fehler aufgetreten.</string>
+    <string name="vk_sign_in_disabled">Die Anmeldung mit VK ID ist derzeit deaktiviert</string>
     <string name="unable_to_get_client_id">Client-ID konnte nicht abgerufen werden</string>
     <string name="error_creating_guest_account">Beim Erstellen des Gastkontos ist ein Fehler aufgetreten.</string>
     <string name="provided_credentials_incorrect">Die angegebenen Zugangsdaten sind falsch.</string>

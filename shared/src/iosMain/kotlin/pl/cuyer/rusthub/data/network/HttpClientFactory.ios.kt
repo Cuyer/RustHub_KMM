@@ -38,6 +38,7 @@ import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.BuildType
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.data.network.CrashReportingPlugin
@@ -83,7 +84,7 @@ actual class HttpClientFactory actual constructor(
                         refreshRunner.run {
                             val user = authDataSource.getUserOnce()
                             val oldRefresh = oldTokens?.refreshToken
-                            if (user?.provider == AuthProvider.ANONYMOUS || oldRefresh.isNullOrBlank()) {
+                            if (user?.provider?.isAnonymous == true || oldRefresh.isNullOrBlank()) {
                                 logoutOnce()
                                 return@run null
                             }

@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.StrictMode
 import androidx.work.Configuration
 import androidx.work.WorkManager
+import com.vk.id.VKID
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
@@ -81,6 +82,9 @@ abstract class RustHubApplication : Application() {
             PlayIntegrityAppCheckProviderFactory.getInstance()
         }
         FirebaseAppCheck.getInstance().installAppCheckProviderFactory(factory)
+        if (config.vkAuthEnabled) {
+            VKID.init(this)
+        }
 
         activityProvider = ActivityProvider(this)
         applicationScope.launch {

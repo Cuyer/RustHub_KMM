@@ -66,6 +66,7 @@ import androidx.compose.ui.focus.FocusManager
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountAction
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountState
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
@@ -191,7 +192,7 @@ private fun DeleteAccountScreenCompact(
     }
     val buttonEnabled by remember(provider, passState) {
         derivedStateOf {
-            if (provider == AuthProvider.GOOGLE) true else passState.text.isNotBlank()
+            if (provider?.isSocial == true) true else passState.text.isNotBlank()
         }
     }
     Column(
@@ -238,7 +239,7 @@ private fun DeleteAccountScreenExpanded(
     }
     val buttonEnabled by remember(provider, passState) {
         derivedStateOf {
-            if (provider == AuthProvider.GOOGLE) true else passState.text.isNotBlank()
+            if (provider?.isSocial == true) true else passState.text.isNotBlank()
         }
     }
     Row(
@@ -299,7 +300,7 @@ private fun DeleteAccountFields(
         verticalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
         val keyboardState = keyboardAsState()
-        if (provider != AuthProvider.GOOGLE) {
+        if (provider?.isSocial != true) {
             AppSecureTextField(
                 textFieldState = passwordState,
                 labelText = stringResource(SharedRes.strings.password.resourceId),

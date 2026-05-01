@@ -28,6 +28,14 @@ android {
     val productionAdMobAppId = "ca-app-pub-4286204280518303~8742406086"
     val testNativeAdUnitId = "ca-app-pub-3940256099942544/2247696110"
     val debugAdMobTestDeviceIds = providers.environmentVariable("ADMOB_TEST_DEVICE_IDS").orNull ?: ""
+    val vkIdClientId = providers.gradleProperty("VKID_CLIENT_ID")
+        .orElse(providers.environmentVariable("VKID_CLIENT_ID"))
+        .orNull ?: ""
+    val vkIdClientSecret = providers.gradleProperty("VKID_CLIENT_SECRET")
+        .orElse(providers.environmentVariable("VKID_CLIENT_SECRET"))
+        .orNull ?: ""
+    val vkIdRedirectHost = "vk.ru"
+    val vkIdRedirectScheme = "vk$vkIdClientId"
 
     defaultConfig {
         applicationId = "pl.cuyer.rusthub.android"
@@ -40,7 +48,13 @@ android {
         versionCode = 199
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
+        manifestPlaceholders["VKIDClientID"] = vkIdClientId
+        manifestPlaceholders["VKIDClientSecret"] = vkIdClientSecret
+        manifestPlaceholders["VKIDRedirectHost"] = vkIdRedirectHost
+        manifestPlaceholders["VKIDRedirectScheme"] = vkIdRedirectScheme
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
+        buildConfigField("String", "VKID_CLIENT_ID", "\"$vkIdClientId\"")
+        buildConfigField("String", "VKID_CLIENT_SECRET", "\"$vkIdClientSecret\"")
         buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")

@@ -90,6 +90,7 @@ import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
+import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
 import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RequestPasswordResetUseCase
@@ -107,6 +108,7 @@ import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
+import pl.cuyer.rusthub.domain.usecase.UpgradeWithVkUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
@@ -225,6 +227,7 @@ val appModule = module {
     single { RegisterUserUseCase(get(), get(), get(), get()) }
     single { LoginUserUseCase(get(), get(), get(), get()) }
     single { LoginWithGoogleUseCase(get(), get(), get(), get()) }
+    single { LoginWithVkUseCase(get(), get(), get(), get()) }
     single { GetGoogleClientIdUseCase(get()) }
     single { AuthAnonymouslyUseCase(get(), get(), get(), get()) }
     single { CheckUserExistsUseCase(get()) }
@@ -243,6 +246,7 @@ val appModule = module {
     single { RequestPasswordResetUseCase(get()) }
     single { UpgradeAccountUseCase(get(), get(), get(), get()) }
     single { UpgradeWithGoogleUseCase(get(), get(), get(), get()) }
+    single { UpgradeWithVkUseCase(get(), get(), get(), get()) }
     single { ToggleFavouriteUseCase(get(), get(), get(), get(), get()) }
     single { ToggleSubscriptionUseCase(get(), get(), get(), get(), get()) }
     singleOf(::PurchaseRepositoryImpl) bind PurchaseRepository::class

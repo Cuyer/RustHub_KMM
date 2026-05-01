@@ -62,6 +62,7 @@
     <string name="continue_further">Continuar</string>
     <string name="continue_as_guest">Continuar como invitado</string>
     <string name="continue_with_google">Continuar con Google</string>
+    <string name="continue_with_vk">Continuar con VK ID</string>
     <string name="continue_with_e_mail">Continuar con el correo electrónico</string>
     <string name="copy_ips">Copiar IPS</string>
     <string name="country">País</string>
@@ -108,6 +109,7 @@
     <string name="get_notified_about_all_your_servers">Reciba notificaciones sobre todos sus servidores.</string>
     <string name="get_unlimited_access_to_premium_features">Obtenga acceso ilimitado a características premium.</string>
     <string name="google_logo">Logotipo de Google</string>
+    <string name="vk_logo">Logotipo de VK</string>
     <string name="max_player_count">Recuento de jugadores máximos</string>
     <string name="max_ranking">Ranking máximo</string>
     <string name="group_limit">Límite de grupo</string>
@@ -326,6 +328,7 @@
     <string name="upgrade_account">Cuenta de actualización</string>
     <string name="upgrade_account_button">Botón de cuenta de actualización</string>
     <string name="upgrade_with_google">Actualizar con Google</string>
+    <string name="upgrade_with_vk">Actualizar con VK ID</string>
     <string name="upgrade_your_account">Actualice su cuenta</string>
     <string name="temporary_account_expiration">Su cuenta temporal expira en %s. Actualice para mantener los favoritos y borrar alertas.</string>
     <string name="confirmation_email_sent">Correo electrónico de confirmación enviado</string>
@@ -368,6 +371,9 @@
     <string name="google_sign_in_failed">Falló el inicio de sesión de Google</string>
     <string name="error_google_sign_in">Se produjo un error durante el inicio de sesión de Google.</string>
     <string name="google_sign_in_disabled">Iniciar sesión con Google está actualmente deshabilitado</string>
+    <string name="vk_sign_in_failed">Falló el inicio de sesión con VK ID</string>
+    <string name="error_vk_sign_in">Se produjo un error durante el inicio de sesión con VK ID.</string>
+    <string name="vk_sign_in_disabled">Iniciar sesión con VK ID está actualmente deshabilitado</string>
     <string name="unable_to_get_client_id">No se puede obtener la identificación del cliente</string>
     <string name="error_creating_guest_account">Se produjo un error al crear una cuenta de invitado.</string>
     <string name="provided_credentials_incorrect">Las credenciales proporcionadas son incorrectas.</string>

@@ -32,7 +32,7 @@ import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
-import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
@@ -358,7 +358,7 @@ class RaidFormViewModel(
             val user = getUserUseCase().first()
             when {
                 user == null -> return@launch
-                user.provider == AuthProvider.ANONYMOUS -> {
+                user.provider.isAnonymous -> {
                     _uiEvent.send(UiEvent.Navigate(UpgradeAccount(Subscription(source = RaidForm()))))
                 }
                 !user.emailConfirmed -> {

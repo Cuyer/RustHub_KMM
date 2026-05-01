@@ -32,7 +32,7 @@ import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
-import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
@@ -114,7 +114,7 @@ class RaidSchedulerViewModel(
                 when {
                     user == null -> return@launch
 
-                    user.provider == AuthProvider.ANONYMOUS -> {
+                    user.provider.isAnonymous -> {
                         _uiEvent.send(Navigate(UpgradeAccount(Subscription(source = RaidScheduler))))
                     }
 
@@ -145,7 +145,7 @@ class RaidSchedulerViewModel(
                                 when {
                                     user == null -> return@launch
 
-                                    user.provider == AuthProvider.ANONYMOUS -> {
+                                    user.provider.isAnonymous -> {
                                         _uiEvent.send(Navigate(UpgradeAccount(Subscription(source = RaidScheduler))))
                                     }
 

@@ -62,6 +62,7 @@
     <string name="continue_further">Продовжувати</string>
     <string name="continue_as_guest">Продовжуйте як гість</string>
     <string name="continue_with_google">Продовжуйте з Google</string>
+    <string name="continue_with_vk">Продовжити з VK ID</string>
     <string name="continue_with_e_mail">Продовжити електронною поштою</string>
     <string name="copy_ips">Копіювати IPS</string>
     <string name="country">Країна</string>
@@ -108,6 +109,7 @@
     <string name="get_notified_about_all_your_servers">Отримайте сповіщення про всі ваші сервери.</string>
     <string name="get_unlimited_access_to_premium_features">Отримайте необмежений доступ до функцій преміум -класу.</string>
     <string name="google_logo">Логотип Google</string>
+    <string name="vk_logo">Логотип VK</string>
     <string name="max_player_count">Максимум гравців</string>
     <string name="max_ranking">Максимальний рейтинг</string>
     <string name="group_limit">Груповий ліміт</string>
@@ -326,6 +328,7 @@
     <string name="upgrade_account">Оновлення облікового запису</string>
     <string name="upgrade_account_button">Кнопка оновлення облікового запису</string>
     <string name="upgrade_with_google">Оновлення в Google</string>
+    <string name="upgrade_with_vk">Оновити з VK ID</string>
     <string name="upgrade_your_account">Оновіть свій рахунок</string>
     <string name="temporary_account_expiration">Ваш тимчасовий рахунок закінчується в %s. Оновіть, щоб зберегти улюблені та протирання сповіщення.</string>
     <string name="confirmation_email_sent">Надісланий електронний лист із підтвердженням</string>
@@ -368,6 +371,9 @@
     <string name="google_sign_in_failed">Google ввійти в невдалі</string>
     <string name="error_google_sign_in">Під час входу Google сталася помилка.</string>
     <string name="google_sign_in_disabled">Увійти в Google наразі відключений</string>
+    <string name="vk_sign_in_failed">Не вдалося увійти через VK ID</string>
+    <string name="error_vk_sign_in">Під час входу через VK ID сталася помилка.</string>
+    <string name="vk_sign_in_disabled">Вхід через VK ID наразі вимкнений</string>
     <string name="unable_to_get_client_id">Неможливо отримати ідентифікатор клієнта</string>
     <string name="error_creating_guest_account">Під час створення гостьового облікового запису сталася помилка.</string>
     <string name="provided_credentials_incorrect">За умови, що облікові дані неправильні.</string>

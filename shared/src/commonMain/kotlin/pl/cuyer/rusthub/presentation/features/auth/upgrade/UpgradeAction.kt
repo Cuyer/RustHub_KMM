@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.presentation.features.auth.upgrade
 
 import androidx.compose.runtime.Immutable
+import pl.cuyer.rusthub.domain.model.AuthProvider
 
 @Immutable
 sealed interface UpgradeAction {
@@ -15,5 +16,5 @@ sealed interface UpgradeAction {
     @Immutable
     data object OnNavigateUp : UpgradeAction
     @Immutable
-    data object OnGoogleLogin : UpgradeAction
+    data class OnSocialLogin(val provider: AuthProvider) : UpgradeAction
 }

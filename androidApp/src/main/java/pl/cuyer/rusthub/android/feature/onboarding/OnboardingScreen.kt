@@ -17,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,7 +74,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
@@ -88,7 +86,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -108,12 +105,13 @@ import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppOutlinedButton
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
-import pl.cuyer.rusthub.android.designsystem.SignProviderButton
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
+import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingAction
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingState
@@ -157,7 +155,7 @@ fun OnboardingScreen(
                 email = { state.value.email },
                 emailError = { state.value.emailError },
                 isLoading = { state.value.isLoading },
-                googleLoading = { state.value.googleLoading },
+                loadingAuthProvider = { state.value.loadingAuthProvider },
                 continueAsGuestLoading = { state.value.continueAsGuestLoading }
             )
         } else {
@@ -166,7 +164,7 @@ fun OnboardingScreen(
                 email = { state.value.email },
                 emailError = { state.value.emailError },
                 isLoading = { state.value.isLoading },
-                googleLoading = { state.value.googleLoading },
+                loadingAuthProvider = { state.value.loadingAuthProvider },
                 continueAsGuestLoading = { state.value.continueAsGuestLoading }
             )
         }
@@ -230,7 +228,7 @@ private fun OnboardingContent(
     email: () -> String,
     emailError: () -> String?,
     isLoading: () -> Boolean,
-    googleLoading: () -> Boolean,
+    loadingAuthProvider: () -> AuthProvider?,
     continueAsGuestLoading: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
@@ -259,7 +257,7 @@ private fun OnboardingContent(
             email = email,
             emailError = emailError,
             isLoading = isLoading,
-            googleLoading = googleLoading,
+            loadingAuthProvider = loadingAuthProvider,
             continueAsGuestLoading = continueAsGuestLoading,
             onAction = onAction
         )
@@ -273,7 +271,7 @@ private fun OnboardingContentExpanded(
     email: () -> String,
     emailError: () -> String?,
     isLoading: () -> Boolean,
-    googleLoading: () -> Boolean,
+    loadingAuthProvider: () -> AuthProvider?,
     continueAsGuestLoading: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
@@ -321,7 +319,7 @@ private fun OnboardingContentExpanded(
                 email = email,
                 emailError = emailError,
                 isLoading = isLoading,
-                googleLoading = googleLoading,
+                loadingAuthProvider = loadingAuthProvider,
                 onAction = onAction,
                 continueAsGuestLoading = continueAsGuestLoading
             )
@@ -393,7 +391,7 @@ private fun AuthSection(
     email: () -> String,
     emailError: () -> String?,
     isLoading: () -> Boolean,
-    googleLoading: () -> Boolean,
+    loadingAuthProvider: () -> AuthProvider?,
     continueAsGuestLoading: () -> Boolean,
     onAction: (OnboardingAction) -> Unit
 ) {
@@ -421,11 +419,11 @@ private fun AuthSection(
 
         OrDivider()
 
-        GoogleButton(
-            isLoading = googleLoading,
-            onClick = {
+        SocialAuthButtons(
+            loadingAuthProvider = loadingAuthProvider,
+            onProviderClick = { provider ->
                 focusManager.clearFocus()
-                onAction(OnboardingAction.OnGoogleLogin)
+                onAction(OnboardingAction.OnSocialLogin(provider))
             }
         )
 
@@ -578,21 +576,32 @@ private fun OtherOptionsToggle(
 }
 
 
+private val socialAuthProviders = listOf(AuthProvider.GOOGLE, AuthProvider.VK)
+
 @Composable
-private fun GoogleButton(
-    isLoading: () -> Boolean,
-    onClick: () -> Unit
+private fun SocialAuthButtons(
+    loadingAuthProvider: () -> AuthProvider?,
+    onProviderClick: (AuthProvider) -> Unit
 ) {
-    SignProviderButton(
-        image = getImageByFileName("ic_google").drawableResId,
-        contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
-        text = stringResource(SharedRes.strings.continue_with_google.resourceId),
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        isLoading = isLoading(),
-        backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
-        contentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
-        onClick = onClick
-    )
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+    ) {
+        socialAuthProviders.forEach { provider ->
+            AuthProviderButton(
+                provider = provider,
+                text = when (provider) {
+                    AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google.resourceId)
+                    AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk.resourceId)
+                    AuthProvider.LOCAL,
+                    AuthProvider.ANONYMOUS -> ""
+                },
+                modifier = Modifier.fillMaxWidth(),
+                isLoading = loadingAuthProvider() == provider,
+                onClick = { onProviderClick(provider) }
+            )
+        }
+    }
 }
 
 

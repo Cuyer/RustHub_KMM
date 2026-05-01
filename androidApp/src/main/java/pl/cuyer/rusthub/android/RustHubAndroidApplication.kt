@@ -21,6 +21,8 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
         serverDetailsNativeAdUnitId = BuildConfig.SERVER_DETAILS_ADMOB_NATIVE_AD_ID,
         itemDetailsNativeAdUnitId = BuildConfig.ITEM_DETAILS_ADMOB_NATIVE_AD_ID,
         monumentDetailsNativeAdUnitId = BuildConfig.MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID,
+        vkIdClientId = BuildConfig.VKID_CLIENT_ID,
+        vkIdClientSecret = BuildConfig.VKID_CLIENT_SECRET,
     )
 
     override fun getWorkManagerConfiguration(): Configuration = super.resolvedWorkManagerConfiguration

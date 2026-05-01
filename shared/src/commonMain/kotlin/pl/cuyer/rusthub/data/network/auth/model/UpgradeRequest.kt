@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.data.network.auth.model
 
 import kotlinx.serialization.Serializable
+import pl.cuyer.rusthub.domain.model.AuthProvider
 
 @Serializable
 data class UpgradeRequest(
@@ -8,4 +9,8 @@ data class UpgradeRequest(
     val password: String? = null,
     val email: String? = null,
     val token: String? = null,
+    val provider: AuthProvider? = null,
+    val code: String? = null,
+    val deviceId: String? = null,
+    val codeVerifier: String? = null,
 )

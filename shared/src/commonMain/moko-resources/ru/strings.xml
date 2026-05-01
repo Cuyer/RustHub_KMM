@@ -62,6 +62,7 @@
     <string name="continue_further">Далее</string>
     <string name="continue_as_guest">Продолжить как гость</string>
     <string name="continue_with_google">Продолжить с Google</string>
+    <string name="continue_with_vk">Продолжить с VK ID</string>
     <string name="continue_with_e_mail">Продолжить с e-mail</string>
     <string name="copy_ips">Копирование IP</string>
     <string name="country">Страна</string>
@@ -108,6 +109,7 @@
     <string name="get_notified_about_all_your_servers">Получайте уведомления обо всех своих серверах.</string>
     <string name="get_unlimited_access_to_premium_features">Безлимитный доступ к премиум-функциям.</string>
     <string name="google_logo">Логотип Google</string>
+    <string name="vk_logo">Логотип VK</string>
     <string name="max_player_count">Макс. игроков</string>
     <string name="max_ranking">Макс. рейтинг</string>
     <string name="group_limit">Лимит группы</string>
@@ -325,6 +327,7 @@
     <string name="upgrade_account">Улучшить аккаунт</string>
     <string name="upgrade_account_button">Кнопка улучшения аккаунта</string>
     <string name="upgrade_with_google">Улучшить через Google</string>
+    <string name="upgrade_with_vk">Улучшить через VK ID</string>
     <string name="upgrade_your_account">Улучшить ваш аккаунт</string>
     <string name="temporary_account_expiration">Ваш временный аккаунт истекает через %s. Обновитесь, чтобы сохранить избранные серверы и уведомления о вайпах.</string>
     <string name="confirmation_email_sent">Письмо с подтверждением отправлено</string>
@@ -367,6 +370,9 @@
     <string name="google_sign_in_failed">Ошибка входа через Google</string>
     <string name="error_google_sign_in">Произошла ошибка при входе через Google.</string>
     <string name="google_sign_in_disabled">Вход через Google временно отключён</string>
+    <string name="vk_sign_in_failed">Ошибка входа через VK ID</string>
+    <string name="error_vk_sign_in">Произошла ошибка при входе через VK ID.</string>
+    <string name="vk_sign_in_disabled">Вход через VK ID временно отключён</string>
     <string name="unable_to_get_client_id">Не удалось получить client id</string>
     <string name="error_creating_guest_account">Ошибка при создании гостевого аккаунта.</string>
     <string name="provided_credentials_incorrect">Введены неверные данные.</string>

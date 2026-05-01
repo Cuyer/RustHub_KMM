@@ -36,6 +36,7 @@ import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
+import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
 import pl.cuyer.rusthub.util.ReviewRequester
@@ -137,6 +138,7 @@ actual fun platformModule(passphrase: String): Module {
         single { ConnectivityObserver(androidContext()) }
         single { CredentialManager.create(androidContext()) }
         single { GoogleAuthClient(get(), get()) }
+        single { VkAuthClient() }
         single { RemoteConfig() }
         single { StringProvider(androidContext()) }
         single { PermissionsController(androidContext()) }
@@ -163,8 +165,10 @@ actual fun platformModule(passphrase: String): Module {
                 authAnonymouslyUseCase = get(),
                 checkUserExistsUseCase = get(),
                 loginWithGoogleUseCase = get(),
+                loginWithVkUseCase = get(),
                 getGoogleClientIdUseCase = get(),
                 googleAuthClient = get(),
+                vkAuthClient = get(),
                 snackbarController = get(),
                 emailValidator = get(),
                 stringProvider = get(),
@@ -184,8 +188,10 @@ actual fun platformModule(passphrase: String): Module {
                 passwordValidator = get(),
                 usernameValidator = get(),
                 loginWithGoogleUseCase = get(),
+                loginWithVkUseCase = get(),
                 getGoogleClientIdUseCase = get(),
                 googleAuthClient = get(),
+                vkAuthClient = get(),
                 remoteConfig = get(),
                 stringProvider = get()
             )
@@ -259,6 +265,7 @@ actual fun platformModule(passphrase: String): Module {
                 setUseSystemColorsPreferenceUseCase = get(),
                 permissionsController = get(),
                 googleAuthClient = get(),
+                vkAuthClient = get(),
                 snackbarController = get(),
                 stringProvider = get(),
                 systemDarkThemeObserver = get(),
@@ -352,8 +359,10 @@ actual fun platformModule(passphrase: String): Module {
             UpgradeViewModel(
                 upgradeAccountUseCase = get(),
                 upgradeWithGoogleUseCase = get(),
+                upgradeWithVkUseCase = get(),
                 getGoogleClientIdUseCase = get(),
                 googleAuthClient = get(),
+                vkAuthClient = get(),
                 snackbarController = get(),
                 usernameValidator = get(),
                 passwordValidator = get(),

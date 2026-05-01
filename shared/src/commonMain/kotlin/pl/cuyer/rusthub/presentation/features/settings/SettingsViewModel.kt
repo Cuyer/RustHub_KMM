@@ -23,6 +23,8 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.User
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
@@ -47,6 +49,7 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.util.GoogleAuthClient
+import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.StringProvider
@@ -80,6 +83,7 @@ class SettingsViewModel(
     private val setUseSystemColorsPreferenceUseCase: SetUseSystemColorsPreferenceUseCase,
     private val permissionsController: PermissionsController,
     private val googleAuthClient: GoogleAuthClient,
+    private val vkAuthClient: VkAuthClient,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val systemDarkThemeObserver: SystemDarkThemeObserver,
@@ -228,7 +232,7 @@ class SettingsViewModel(
         val subscribed = subscription.grantsAdFreeAccess()
         _state.update { current ->
             val anonymousExpiration = user?.let { u ->
-                if (u.provider == AuthProvider.ANONYMOUS) {
+                if (u.provider.isAnonymous) {
                     anonymousAccountExpiresIn(u.accessToken)?.let { formatExpiration(it, stringProvider) }
                 } else {
                     null
@@ -238,7 +242,11 @@ class SettingsViewModel(
                 formatLocalDateTime(it.toLocalDateTime(TimeZone.currentSystemDefault()))
             }
             current.copy(
-                username = if (user?.provider == AuthProvider.GOOGLE) user.username.substringBefore("-") else user?.username,
+                username = if (user?.provider?.isSocial == true) {
+                    user.username.substringBefore("-")
+                } else {
+                    user?.username
+                },
                 provider = user?.provider,
                 subscribed = subscribed,
                 currentPlan = subscription?.plan,
@@ -264,8 +272,10 @@ class SettingsViewModel(
                 .collectLatest { result ->
                     when (result) {
                         is Result.Success -> {
-                            if (state.value.provider == AuthProvider.GOOGLE) {
-                                googleAuthClient.signOut()
+                            when (state.value.provider) {
+                                AuthProvider.GOOGLE -> googleAuthClient.signOut()
+                                AuthProvider.VK -> vkAuthClient.signOut()
+                                else -> Unit
                             }
                             adsEntitlementCoordinator.markResolved(isSubscribed = false)
                             userEventController.sendEvent(UserEvent.LoggedOut)
@@ -303,7 +313,7 @@ class SettingsViewModel(
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
             val user = getUserUseCase().first()
-            if (user?.provider == AuthProvider.ANONYMOUS) {
+            if (user?.provider?.isAnonymous == true) {
                 updateLoading(false)
                 adsEntitlementCoordinator.markResolved(isSubscribed = false)
                 updateUser(user, null)

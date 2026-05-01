@@ -86,6 +86,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.AdInspectorError
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.features.settings.SettingsState
@@ -411,7 +413,7 @@ private fun AccountSection(
         }
     }
 
-    if (provider !in listOf(AuthProvider.ANONYMOUS, AuthProvider.GOOGLE)) {
+    if (provider?.isPasswordBased == true) {
         SettingsButton(
             text = stringResource(SharedRes.strings.change_password.resourceId),
             icon = Icons.Default.Lock,
@@ -420,7 +422,7 @@ private fun AccountSection(
         )
     }
 
-    if (provider != AuthProvider.ANONYMOUS) {
+    if (provider?.isAnonymous != true) {
         SettingsButton(
             text = stringResource(SharedRes.strings.subscription.resourceId),
             icon = Icons.Default.CreditCard,
@@ -429,7 +431,7 @@ private fun AccountSection(
         )
     }
 
-    if (provider == AuthProvider.ANONYMOUS) {
+    if (provider?.isAnonymous == true) {
         anonymousExpiration?.let {
             Text(
                 text = stringResource(SharedRes.strings.temporary_account_expiration.resourceId, it),

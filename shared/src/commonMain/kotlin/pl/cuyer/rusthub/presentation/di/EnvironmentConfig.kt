@@ -13,4 +13,9 @@ data class EnvironmentConfig(
     val serverDetailsNativeAdUnitId: String,
     val itemDetailsNativeAdUnitId: String,
     val monumentDetailsNativeAdUnitId: String,
-)
+    val vkIdClientId: String = "",
+    val vkIdClientSecret: String = "",
+) {
+    val vkAuthEnabled: Boolean
+        get() = vkIdClientId.isNotBlank() && vkIdClientSecret.isNotBlank()
+}

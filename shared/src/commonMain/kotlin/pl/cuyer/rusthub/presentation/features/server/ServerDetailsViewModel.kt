@@ -54,6 +54,7 @@ import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.ServerStatus
 import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import kotlin.math.roundToInt
 
@@ -288,7 +289,7 @@ class ServerDetailsViewModel(
 
     private fun navigateSubscription() {
         coroutineScope.launch {
-            val isAnonymous = currentUser?.provider == AuthProvider.ANONYMOUS
+            val isAnonymous = currentUser?.provider?.isAnonymous == true
             val id = state.value.serverId ?: serverId ?: -1L
             val name = state.value.serverName ?: serverName ?: ""
             if (isAnonymous) {

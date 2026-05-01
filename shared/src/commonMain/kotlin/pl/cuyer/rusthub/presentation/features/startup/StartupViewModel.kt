@@ -16,7 +16,8 @@ import kotlinx.coroutines.CancellationException
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.util.CrashReporter
-import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.UserPreferences
@@ -116,7 +117,7 @@ class StartupViewModel(
         try {
             val user = getUserUseCase().first()
             refreshAdsEntitlement(user)
-            if (user != null && user.provider == AuthProvider.LOCAL) {
+            if (user != null && user.provider.isPasswordBased) {
                 when (val result = checkEmailConfirmedUseCase().first()) {
                     is Result.Success -> {
                         setEmailConfirmedUseCase(result.data.emailConfirmed)
@@ -138,7 +139,7 @@ class StartupViewModel(
 
     private suspend fun refreshAdsEntitlement(user: User?) {
         when {
-            user == null || user.provider == AuthProvider.ANONYMOUS -> {
+            user == null || user.provider.isAnonymous -> {
                 adsEntitlementCoordinator.markResolved(isSubscribed = false)
             }
 

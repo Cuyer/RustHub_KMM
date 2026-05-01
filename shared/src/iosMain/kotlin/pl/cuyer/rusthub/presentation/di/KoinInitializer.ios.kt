@@ -24,6 +24,7 @@ import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.GoogleAuthClient
+import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
 import pl.cuyer.rusthub.util.ReviewRequester
@@ -95,6 +96,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single { SystemDarkThemeObserver() }
     single { ConnectivityObserver() }
     single { GoogleAuthClient() }
+    single { VkAuthClient() }
     single { RemoteConfig() }
     single { MonetizationAnalytics() }
     single { AdsSessionCoordinator() }
@@ -189,8 +191,10 @@ actual fun platformModule(passphrase: String): Module = module {
             authAnonymouslyUseCase = get(),
             checkUserExistsUseCase = get(),
             loginWithGoogleUseCase = get(),
+            loginWithVkUseCase = get(),
             getGoogleClientIdUseCase = get(),
             googleAuthClient = get(),
+            vkAuthClient = get(),
             snackbarController = get(),
             emailValidator = get(),
             stringProvider = get(),
@@ -210,8 +214,10 @@ actual fun platformModule(passphrase: String): Module = module {
             passwordValidator = get(),
             usernameValidator = get(),
             loginWithGoogleUseCase = get(),
+            loginWithVkUseCase = get(),
             getGoogleClientIdUseCase = get(),
             googleAuthClient = get(),
+            vkAuthClient = get(),
             remoteConfig = get(),
             stringProvider = get()
         )
@@ -226,6 +232,7 @@ actual fun platformModule(passphrase: String): Module = module {
             setUseSystemColorsPreferenceUseCase = get(),
             permissionsController = get(),
             googleAuthClient = get(),
+            vkAuthClient = get(),
             snackbarController = get(),
             stringProvider = get(),
             systemDarkThemeObserver = get(),
@@ -272,8 +279,10 @@ actual fun platformModule(passphrase: String): Module = module {
         UpgradeViewModel(
             upgradeAccountUseCase = get(),
             upgradeWithGoogleUseCase = get(),
+            upgradeWithVkUseCase = get(),
             getGoogleClientIdUseCase = get(),
             googleAuthClient = get(),
+            vkAuthClient = get(),
             snackbarController = get(),
             usernameValidator = get(),
             passwordValidator = get(),

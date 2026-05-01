@@ -6,7 +6,6 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,13 +59,14 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.designsystem.AppTextField
-import pl.cuyer.rusthub.android.designsystem.SignProviderButton
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
+import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeAction
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeState
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -135,7 +135,7 @@ fun UpgradeAccountScreen(
                     password = currentState.password,
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
-                    googleLoading = currentState.googleLoading,
+                    loadingAuthProvider = currentState.loadingAuthProvider,
                     onAction = onAction
                 )
             } else {
@@ -147,7 +147,7 @@ fun UpgradeAccountScreen(
                     password = currentState.password,
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
-                    googleLoading = currentState.googleLoading,
+                    loadingAuthProvider = currentState.loadingAuthProvider,
                     onAction = onAction
                 )
             }
@@ -164,7 +164,7 @@ private fun UpgradeScreenCompact(
     password: String,
     passwordError: String?,
     isLoading: Boolean,
-    googleLoading: Boolean,
+    loadingAuthProvider: AuthProvider?,
     onAction: (UpgradeAction) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -217,17 +217,9 @@ private fun UpgradeScreenCompact(
             HorizontalDivider(modifier = Modifier.weight(1f))
         }
 
-        SignProviderButton(
-            image = getImageByFileName("ic_google").drawableResId,
-            contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
-            text = stringResource(SharedRes.strings.upgrade_with_google.resourceId),
-            modifier = Modifier.fillMaxWidth(),
-            isLoading = googleLoading,
-            backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
-            contentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
-            onClick = {
-                onAction(UpgradeAction.OnGoogleLogin)
-            }
+        UpgradeSocialAuthButtons(
+            loadingAuthProvider = loadingAuthProvider,
+            onAction = onAction,
         )
     }
 }
@@ -241,7 +233,7 @@ private fun UpgradeScreenExpanded(
     password: String,
     passwordError: String?,
     isLoading: Boolean,
-    googleLoading: Boolean,
+    loadingAuthProvider: AuthProvider?,
     onAction: (UpgradeAction) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -299,15 +291,10 @@ private fun UpgradeScreenExpanded(
                 HorizontalDivider(modifier = Modifier.weight(1f))
             }
 
-            SignProviderButton(
-                image = getImageByFileName("ic_google").drawableResId,
-                contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
-                text = stringResource(SharedRes.strings.upgrade_with_google.resourceId),
-                modifier = Modifier.fillMaxWidth(),
-                isLoading = googleLoading,
-                backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
-                contentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
-            ) { onAction(UpgradeAction.OnGoogleLogin) }
+            UpgradeSocialAuthButtons(
+                loadingAuthProvider = loadingAuthProvider,
+                onAction = onAction,
+            )
         }
     }
 }
@@ -413,6 +400,39 @@ private fun SubmitButton(
     ) { Text(stringResource(SharedRes.strings.upgrade.resourceId)) }
 }
 
+private val upgradeSocialAuthProviders = listOf(AuthProvider.GOOGLE, AuthProvider.VK)
+
+@Composable
+private fun UpgradeSocialAuthButtons(
+    loadingAuthProvider: AuthProvider?,
+    onAction: (UpgradeAction) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+    ) {
+        upgradeSocialAuthProviders.forEach { provider ->
+            AuthProviderButton(
+                provider = provider,
+                text = provider.upgradeText(),
+                modifier = Modifier.fillMaxWidth(),
+                isLoading = loadingAuthProvider == provider,
+                onClick = { onAction(UpgradeAction.OnSocialLogin(provider)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthProvider.upgradeText(): String {
+    return when (this) {
+        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.upgrade_with_google.resourceId)
+        AuthProvider.VK -> stringResource(SharedRes.strings.upgrade_with_vk.resourceId)
+        AuthProvider.LOCAL,
+        AuthProvider.ANONYMOUS -> ""
+    }
+}
+
 @Composable
 private fun rememberSyncedTextFieldState(value: String): TextFieldState {
     val state = rememberTextFieldState(value)
@@ -423,4 +443,3 @@ private fun rememberSyncedTextFieldState(value: String): TextFieldState {
     }
     return state
 }
-

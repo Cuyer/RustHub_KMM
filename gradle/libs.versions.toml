@@ -32,10 +32,11 @@ buildkonfig = "0.18.0"
 google-auth = "21.5.1"
 credential = "1.6.0"
 identity = "1.2.0"
+vkid = "2.6.0"
 datastore = "1.2.1"
 security-crypto = "1.1.0"
 playcore = "2.1.0"
-ads-mobile-sdk = "1.0.0"
+ads-mobile-sdk = "1.0.1"
 yandex-admob-adapter = "8.0.0.0"
 inmobi-admob-adapter = "11.2.0.0"
 meta-admob-adapter = "6.21.0.2"
@@ -155,6 +156,7 @@ google-play-app-update = { module = "com.google.android.play:app-update", versio
 google-play-app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "playcore" }
 google-identity = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "identity" }
 google-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "google-auth" }
+vk-id = { module = "com.vk.id:vkid", version.ref = "vkid" }
 ads-mobile-sdk = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "ads-mobile-sdk" }
 yandex-admob-adapter = { module = "com.yandex.ads.adapter:admob-mobileads", version.ref = "yandex-admob-adapter" }
 inmobi-admob-adapter = { module = "com.google.ads.mediation:inmobi", version.ref = "inmobi-admob-adapter" }

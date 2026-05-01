@@ -69,6 +69,7 @@ kotlin {
             implementation(libs.google.auth)
             implementation(libs.androidx.credentials)
             implementation(libs.google.identity)
+            implementation(libs.vk.id)
             implementation(libs.kotlin.coroutines.play.services)
             implementation(libs.google.play.app.update)
             implementation(libs.google.play.app.update.ktx)

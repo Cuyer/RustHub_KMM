@@ -79,3 +79,11 @@
 -dontwarn com.inmobi.**
 -dontwarn com.vungle.**
 -dontwarn com.my.target.**
+
+# VK ID SDK
+-keep class com.vk.id.** { *; }
+-dontwarn com.vk.**
+-dontwarn com.my.tracker.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**

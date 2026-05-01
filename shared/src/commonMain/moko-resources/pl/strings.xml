@@ -62,6 +62,7 @@
     <string name="continue_further">Dalej</string>
     <string name="continue_as_guest">Kontynuuj jako gość</string>
     <string name="continue_with_google">Kontynuuj z Google</string>
+    <string name="continue_with_vk">Kontynuuj z VK ID</string>
     <string name="continue_with_e_mail">Kontynuuj z e-mailem</string>
     <string name="copy_ips">Kopiowanie IP</string>
     <string name="country">Kraj</string>
@@ -108,6 +109,7 @@
     <string name="get_notified_about_all_your_servers">Bądź na bieżąco ze swoimi serwerami.</string>
     <string name="get_unlimited_access_to_premium_features">Nielimitowany dostęp do funkcji premium.</string>
     <string name="google_logo">Logo Google</string>
+    <string name="vk_logo">Logo VK</string>
     <string name="max_player_count">Maks. liczba graczy</string>
     <string name="max_ranking">Maks. ranking</string>
     <string name="group_limit">Limit grupy</string>
@@ -325,6 +327,7 @@
     <string name="upgrade_account">Ulepsz konto</string>
     <string name="upgrade_account_button">Przycisk ulepszenia konta</string>
     <string name="upgrade_with_google">Ulepsz przez Google</string>
+    <string name="upgrade_with_vk">Ulepsz przez VK ID</string>
     <string name="upgrade_your_account">Ulepsz swoje konto</string>
     <string name="temporary_account_expiration">Twoje tymczasowe konto wygasa za %s. Ulepsz, żeby zachować ulubione serwery i powiadomienia o wipe’ach.</string>
     <string name="confirmation_email_sent">E-mail potwierdzający wysłany</string>
@@ -367,6 +370,9 @@
     <string name="google_sign_in_failed">Logowanie przez Google nie powiodło się</string>
     <string name="error_google_sign_in">Wystąpił błąd podczas logowania Google.</string>
     <string name="google_sign_in_disabled">Logowanie przez Google jest obecnie wyłączone</string>
+    <string name="vk_sign_in_failed">Logowanie przez VK ID nie powiodło się</string>
+    <string name="error_vk_sign_in">Wystąpił błąd podczas logowania VK ID.</string>
+    <string name="vk_sign_in_disabled">Logowanie przez VK ID jest obecnie wyłączone</string>
     <string name="unable_to_get_client_id">Nie można pobrać ID klienta</string>
     <string name="error_creating_guest_account">Błąd przy tworzeniu konta gościa.</string>
     <string name="provided_credentials_incorrect">Nieprawidłowe dane logowania.</string>

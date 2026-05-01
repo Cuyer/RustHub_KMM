@@ -5,6 +5,12 @@ pluginManagement {
         gradlePluginPortal()
         mavenCentral()
         maven {
+            url = uri("https://artifactory-external.vkpartner.ru/artifactory/vkid-sdk-android/")
+        }
+        maven {
+            url = uri("https://artifactory-external.vkpartner.ru/artifactory/maven/")
+        }
+        maven {
             url = uri("https://central.sonatype.com/repository/maven-snapshots/")
         }
     }
@@ -25,6 +31,15 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven {
+            url = uri("https://artifactory-external.vkpartner.ru/artifactory/vkid-sdk-android/")
+        }
+        maven {
+            url = uri("https://artifactory-external.vkpartner.ru/artifactory/vk-id-captcha/android/")
+        }
+        maven {
+            url = uri("https://artifactory-external.vkpartner.ru/artifactory/maven/")
+        }
         maven {
             url = uri("https://central.sonatype.com/repository/maven-snapshots/")
         }

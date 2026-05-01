@@ -1,31 +1,31 @@
 package pl.cuyer.rusthub.presentation.features.auth.credentials
 
-import pl.cuyer.rusthub.presentation.navigation.NavKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.domain.exception.InvalidCredentialsException
-import pl.cuyer.rusthub.domain.exception.UserAlreadyExistsException
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
+import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
 import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
-import pl.cuyer.rusthub.presentation.navigation.ResetPassword
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
+import pl.cuyer.rusthub.presentation.navigation.NavKey
+import pl.cuyer.rusthub.presentation.navigation.ResetPassword
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -33,8 +33,9 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
-import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.VkAuthClient
+import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.PasswordValidator
 import pl.cuyer.rusthub.util.validator.UsernameValidator
@@ -52,8 +53,10 @@ class CredentialsViewModel(
     private val passwordValidator: PasswordValidator,
     private val usernameValidator: UsernameValidator,
     private val loginWithGoogleUseCase: LoginWithGoogleUseCase,
+    private val loginWithVkUseCase: LoginWithVkUseCase,
     private val getGoogleClientIdUseCase: GetGoogleClientIdUseCase,
     private val googleAuthClient: GoogleAuthClient,
+    private val vkAuthClient: VkAuthClient,
     private val remoteConfig: RemoteConfig,
     private val stringProvider: StringProvider
 ) : BaseViewModel() {
@@ -70,12 +73,12 @@ class CredentialsViewModel(
     )
 
     private var submitJob: Job? = null
-    var googleJob: Job? = null
+    private var socialAuthJob: Job? = null
 
     fun onAction(action: CredentialsAction) {
         when (action) {
             CredentialsAction.OnSubmit -> submit()
-            CredentialsAction.OnGoogleLogin -> startGoogleLogin()
+            is CredentialsAction.OnSocialLogin -> startSocialLogin(action.provider)
             is CredentialsAction.OnUsernameChange -> updateUsername(action.username)
             is CredentialsAction.OnPasswordChange -> updatePassword(action.password)
             CredentialsAction.OnForgotPassword -> navigateResetPassword()
@@ -104,7 +107,12 @@ class CredentialsViewModel(
             if (!userExists) {
                 usernameResult = usernameValidator.validate(_state.value.username)
             }
-            _state.update { it.copy(passwordError = passwordResult.errorMessage, usernameError = usernameResult.errorMessage) }
+            _state.update {
+                it.copy(
+                    passwordError = passwordResult.errorMessage,
+                    usernameError = usernameResult.errorMessage,
+                )
+            }
             if (!passwordResult.isValid || !usernameResult.isValid) {
                 snackbarController.sendEvent(
                     SnackbarEvent(
@@ -127,23 +135,35 @@ class CredentialsViewModel(
                 .collectLatest { result ->
                     when (result) {
                         is Result.Success -> handlePostAuth()
-                        is Result.Error -> handleError(result.exception)
+                        is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
                     }
                 }
             updateLoading(false)
         }
     }
 
-    private fun startGoogleLogin() {
-        googleJob?.cancel()
-        googleJob = coroutineScope.launch {
-            if (!remoteConfig.getBoolean(RemoteConfigKeys.GOOGLE_AUTH_ENABLED)) {
-                showErrorSnackbar(
-                    stringProvider.get(SharedRes.strings.google_sign_in_disabled)
-                )
-                return@launch
+    private fun startSocialLogin(provider: AuthProvider) {
+        socialAuthJob?.cancel()
+        socialAuthJob = coroutineScope.launch {
+            when (provider) {
+                AuthProvider.GOOGLE -> startGoogleLogin()
+                AuthProvider.VK -> startVkLogin()
+                AuthProvider.LOCAL,
+                AuthProvider.ANONYMOUS -> Unit
             }
-            updateGoogleLoading(true)
+        }
+    }
+
+    private suspend fun startGoogleLogin() {
+        if (!remoteConfig.getBoolean(RemoteConfigKeys.GOOGLE_AUTH_ENABLED)) {
+            showErrorSnackbar(
+                stringProvider.get(SharedRes.strings.google_sign_in_disabled)
+            )
+            return
+        }
+
+        updateLoadingAuthProvider(AuthProvider.GOOGLE)
+        try {
             getGoogleClientIdUseCase()
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
@@ -163,7 +183,41 @@ class CredentialsViewModel(
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
                     }
                 }
-            updateGoogleLoading(false)
+        } finally {
+            updateLoadingAuthProvider(null)
+        }
+    }
+
+    private suspend fun startVkLogin() {
+        if (!remoteConfig.getBoolean(RemoteConfigKeys.VK_AUTH_ENABLED)) {
+            showErrorSnackbar(
+                stringProvider.get(SharedRes.strings.vk_sign_in_disabled)
+            )
+            return
+        }
+
+        updateLoadingAuthProvider(AuthProvider.VK)
+        try {
+            val authCode = vkAuthClient.getAuthCode()
+            if (authCode != null) {
+                loginWithVkUseCase(authCode)
+                    .catchAndLog { e ->
+                        showErrorSnackbar(e.toUserMessage(stringProvider))
+                    }
+                    .collectLatest { result ->
+                        when (result) {
+                            is Result.Success -> navigate(ServerList)
+                            is Result.Error -> showErrorSnackbar(
+                                result.exception.toUserMessage(stringProvider)
+                                    ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
+                            )
+                        }
+                    }
+            } else {
+                showErrorSnackbar(stringProvider.get(SharedRes.strings.vk_sign_in_failed))
+            }
+        } finally {
+            updateLoadingAuthProvider(null)
         }
     }
 
@@ -184,7 +238,7 @@ class CredentialsViewModel(
 
     private suspend fun handlePostAuth() {
         val user = getUserUseCase().first()
-        if (user?.provider == AuthProvider.LOCAL) {
+        if (user?.provider?.isPasswordBased == true) {
             if (!userExists) {
                 navigate(ConfirmEmail())
                 return
@@ -211,12 +265,8 @@ class CredentialsViewModel(
         }
     }
 
-    private fun updateGoogleLoading(isLoading: Boolean) {
-        _state.update { it.copy(googleLoading = isLoading) }
-    }
-
-    private fun handleError(exception: Throwable) {
-        showErrorSnackbar(exception.toUserMessage(stringProvider))
+    private fun updateLoadingAuthProvider(provider: AuthProvider?) {
+        _state.update { it.copy(loadingAuthProvider = provider) }
     }
 
     private fun updateUsername(username: String) {

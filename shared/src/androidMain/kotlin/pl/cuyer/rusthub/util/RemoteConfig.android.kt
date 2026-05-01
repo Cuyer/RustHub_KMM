@@ -3,8 +3,11 @@ package pl.cuyer.rusthub.util
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import pl.cuyer.rusthub.domain.model.ads.DEFAULT_AD_REMOTE_POLICY_JSON
+import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 
 actual class RemoteConfig actual constructor() {
+    private val config = AndroidEnvironmentConfigHolder.getConfigOrNull()
+
     private val remoteConfig = FirebaseRemoteConfig.getInstance().apply {
         val settings = FirebaseRemoteConfigSettings.Builder()
             .setMinimumFetchIntervalInSeconds(3600)
@@ -13,6 +16,7 @@ actual class RemoteConfig actual constructor() {
         setDefaultsAsync(
             mapOf(
                 RemoteConfigKeys.GOOGLE_AUTH_ENABLED to true,
+                RemoteConfigKeys.VK_AUTH_ENABLED to (config?.vkAuthEnabled == true),
                 RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED to true,
                 RemoteConfigKeys.FEATURE_ADS_ENABLED to true,
                 RemoteConfigKeys.ADS_SERVER_LIST_ENABLED to true,
