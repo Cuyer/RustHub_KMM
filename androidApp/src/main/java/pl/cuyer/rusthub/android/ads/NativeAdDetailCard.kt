@@ -178,8 +178,14 @@ fun NativeAdDetailCard(
                 val mediaContent = nativeAd.mediaContent
                 val hasMedia = mediaContent != null &&
                         (mediaContent.hasVideoContent || mediaContent.mainImage != null)
+
+                // Safe aspect ratio handling: some ad providers may return 0.0 or
+                // otherwise invalid values. AspectRatio requires a value > 0,
+                // so fall back to 16:9 when the reported value is not usable.
                 val mediaModifier = if (hasMedia) {
-                        val aspectRatio = ad.mediaContent?.aspectRatio ?: (16f / 9f)
+                        val rawAspect = ad.mediaContent?.aspectRatio ?: (16f / 9f)
+                        val aspectRatio = if (rawAspect.isFinite() && rawAspect > 0f) rawAspect else (16f / 9f)
+
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(aspectRatio)
