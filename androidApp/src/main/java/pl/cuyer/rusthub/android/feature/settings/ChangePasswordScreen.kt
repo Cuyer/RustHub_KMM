@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LookaheadScope
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -185,7 +184,6 @@ private fun ChangePasswordScreenCompact(
             oldPasswordError = oldPasswordError,
             newPasswordError = newPasswordError,
             onSubmit = submitAction,
-            focusManager = focusManager
         )
         val buttonEnabled by remember {
             derivedStateOf { oldState.text.isNotBlank() && newState.text.isNotBlank() }
@@ -245,7 +243,6 @@ private fun ChangePasswordScreenExpanded(
                 oldPasswordError = oldPasswordError,
                 newPasswordError = newPasswordError,
                 onSubmit = submitAction,
-                focusManager = focusManager
             )
             val buttonEnabled by remember {
                 derivedStateOf { oldState.text.isNotBlank() && newState.text.isNotBlank() }
@@ -296,8 +293,8 @@ private fun ChangePasswordFields(
     oldPasswordError: () -> String?,
     newPasswordError: () -> String?,
     onSubmit: () -> Unit,
-    focusManager: FocusManager
 ) {
+    val focusManager = LocalFocusManager.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.small)
@@ -313,7 +310,6 @@ private fun ChangePasswordFields(
             modifier = Modifier.fillMaxWidth(),
             imeAction = ImeAction.Next,
             onSubmit = { },
-            focusManager = focusManager,
             keyboardState = keyboardState
         )
         AppSecureTextField(
@@ -328,7 +324,6 @@ private fun ChangePasswordFields(
             errorText = newPasswordError(),
             modifier = Modifier.fillMaxWidth(),
             imeAction = if (oldPasswordState.text.isNotBlank() && newPasswordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done,
-            focusManager = focusManager,
             keyboardState = keyboardState
         )
     }

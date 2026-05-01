@@ -285,7 +285,6 @@ fun RaidFormScreen(
                     errorText = stringResource(SharedRes.strings.required.resourceId),
                     maxLength = 50,
                     showCharacterCounter = true,
-                    focusManager = focusManager
                 )
                 val formattedDate = remember(state.value.dateTime) {
                     try {
@@ -321,7 +320,6 @@ fun RaidFormScreen(
                 )
 
                 AppTextField(
-                    focusManager = focusManager,
                     modifier = Modifier.fillMaxWidth(),
                     textFieldState = descriptionState,
                     labelText = stringResource(SharedRes.strings.description.resourceId),

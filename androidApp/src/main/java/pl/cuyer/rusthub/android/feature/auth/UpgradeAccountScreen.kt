@@ -210,7 +210,6 @@ private fun UpgradeScreenCompact(
             emailError = emailError,
             passwordState = passwordState,
             passwordError = passwordError,
-            focusManager = focusManager,
             onSubmit = submitAction,
         )
         SubmitButton(
@@ -279,7 +278,6 @@ private fun UpgradeScreenExpanded(
                 emailError = emailError,
                 passwordState = passwordState,
                 passwordError = passwordError,
-                focusManager = focusManager,
                 onSubmit = submitAction,
             )
             SubmitButton(
@@ -384,7 +382,6 @@ private fun UpgradeFields(
     emailError: String?,
     passwordState: TextFieldState,
     passwordError: String?,
-    focusManager: FocusManager,
     onSubmit: () -> Unit,
 ) {
     Column(
@@ -402,7 +399,6 @@ private fun UpgradeFields(
             modifier = Modifier.fillMaxWidth(),
             imeAction = ImeAction.Next,
             keyboardType = KeyboardType.Text,
-            focusManager = focusManager,
             keyboardState = keyboardState,
         )
         AppTextField(
@@ -414,7 +410,6 @@ private fun UpgradeFields(
             modifier = Modifier.fillMaxWidth(),
             imeAction = ImeAction.Next,
             keyboardType = KeyboardType.Email,
-            focusManager = focusManager,
             keyboardState = keyboardState,
         )
         AppSecureTextField(
@@ -430,7 +425,6 @@ private fun UpgradeFields(
                     emailState.text.isNotBlank() &&
                     passwordState.text.isNotBlank()
             ) ImeAction.Send else ImeAction.Done,
-            focusManager = focusManager,
             keyboardState = keyboardState,
         )
     }

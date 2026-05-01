@@ -172,7 +172,6 @@ fun CredentialsScreen(
                 availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                 isExpanded = isTabletMode,
                 onAction = onAction,
-                focusManager = focusManager
             )
         }
     }
@@ -257,7 +256,6 @@ private fun CredentialsContent(
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     isExpanded: Boolean,
     onAction: (CredentialsAction) -> Unit,
-    focusManager: FocusManager,
 ) {
     if (isExpanded) {
         Row(
@@ -288,7 +286,6 @@ private fun CredentialsContent(
                 isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
-                focusManager = focusManager,
             )
         }
     } else {
@@ -316,7 +313,6 @@ private fun CredentialsContent(
                 isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
-                focusManager = focusManager,
             )
         }
     }
@@ -337,11 +333,11 @@ private fun CredentialsForm(
     isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (CredentialsAction) -> Unit,
-    focusManager: FocusManager,
 ) {
     val usernameState = rememberSyncedTextFieldState(username)
     val passwordState = rememberSyncedTextFieldState(password)
 
+    val focusManager = LocalFocusManager.current
     val latestAction = rememberUpdatedState(onAction)
     val submitAction = remember(focusManager) {
         {
@@ -407,7 +403,6 @@ private fun CredentialsForm(
                     modifier = Modifier.fillMaxWidth(),
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Next,
-                    focusManager = focusManager,
                     keyboardState = keyboardState,
                 )
             }
@@ -424,7 +419,6 @@ private fun CredentialsForm(
                     true -> if (passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done
                     false -> if (usernameState.text.isNotBlank() && passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done
                 },
-                focusManager = focusManager,
                 keyboardState = keyboardState,
             )
             if (userExists) {

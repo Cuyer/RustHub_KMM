@@ -62,7 +62,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.focus.FocusManager
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
@@ -206,7 +205,6 @@ private fun DeleteAccountScreenCompact(
             passwordState = passState,
             passwordError = passwordError,
             onDelete = onDelete,
-            focusManager = focusManager
         )
         AppButton(
             modifier = Modifier
@@ -258,7 +256,6 @@ private fun DeleteAccountScreenExpanded(
                 passwordState = passState,
                 passwordError = passwordError,
                 onDelete = onDelete,
-                focusManager = focusManager
             )
             AppButton(
                 modifier = Modifier
@@ -293,7 +290,6 @@ private fun DeleteAccountFields(
     passwordState: TextFieldState,
     passwordError: String?,
     onDelete: () -> Unit,
-    focusManager: FocusManager
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -310,7 +306,6 @@ private fun DeleteAccountFields(
                 errorText = passwordError,
                 modifier = Modifier.fillMaxWidth(),
                 imeAction = if (passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done,
-                focusManager = focusManager,
                 keyboardState = keyboardState
             )
         }

@@ -439,7 +439,6 @@ private fun AuthSection(
             email = email,
             emailError = emailError,
             onAction = onAction,
-            focusManager = focusManager
         )
 
         ContinueWithEmailButton(
@@ -516,7 +515,6 @@ private fun EmailTextField(
     email: () -> String,
     emailError: () -> String?,
     onAction: (OnboardingAction) -> Unit,
-    focusManager: FocusManager
 ) {
     val emailState = rememberTextFieldState(email())
     LaunchedEffect(email) { emailState.setTextAndPlaceCursorAtEnd(email()) }
@@ -540,8 +538,6 @@ private fun EmailTextField(
             onAction(OnboardingAction.OnContinueWithEmail)
         },
         modifier = Modifier.fillMaxWidth(),
-        keyboardState = keyboardAsState(),
-        focusManager = focusManager
     )
 }
 

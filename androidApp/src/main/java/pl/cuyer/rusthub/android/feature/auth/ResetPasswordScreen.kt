@@ -126,7 +126,6 @@ fun ResetPasswordScreen(
                 emailError = currentState.emailError,
                 isLoading = currentState.isLoading,
                 onAction = onAction,
-                focusManager = focusManager
             )
         } else {
             ResetPasswordScreenCompact(
@@ -141,7 +140,6 @@ fun ResetPasswordScreen(
                 emailError = currentState.emailError,
                 isLoading = currentState.isLoading,
                 onAction = onAction,
-                focusManager = focusManager
             )
         }
     }
@@ -154,9 +152,9 @@ private fun ResetPasswordScreenCompact(
     emailError: String?,
     isLoading: Boolean,
     onAction: (ResetPasswordAction) -> Unit,
-    focusManager: FocusManager
 ) {
     val emailState = rememberSyncedTextFieldState(email)
+    val focusManager = LocalFocusManager.current
     val latestAction = rememberUpdatedState(onAction)
     val sendAction = remember(focusManager) {
         {
@@ -179,7 +177,6 @@ private fun ResetPasswordScreenCompact(
             emailState = emailState,
             emailError = emailError,
             onSubmit = sendAction,
-            focusManager = focusManager
         )
         AppButton(
             modifier = Modifier
@@ -198,9 +195,9 @@ private fun ResetPasswordScreenExpanded(
     emailError: String?,
     isLoading: Boolean,
     onAction: (ResetPasswordAction) -> Unit,
-    focusManager: FocusManager
 ) {
     val emailState = rememberSyncedTextFieldState(email)
+    val focusManager = LocalFocusManager.current
     val latestAction = rememberUpdatedState(onAction)
     val sendAction = remember(focusManager) {
         {
@@ -227,7 +224,6 @@ private fun ResetPasswordScreenExpanded(
                 emailState = emailState,
                 emailError = emailError,
                 onSubmit = sendAction,
-                focusManager = focusManager
             )
             AppButton(
                 modifier = Modifier
@@ -261,7 +257,6 @@ private fun ResetPasswordField(
     emailState: TextFieldState,
     emailError: String?,
     onSubmit: () -> Unit,
-    focusManager: FocusManager
 ) {
     val keyboardState = keyboardAsState()
     AppTextField(
@@ -275,7 +270,6 @@ private fun ResetPasswordField(
         isError = emailError != null,
         errorText = emailError,
         modifier = Modifier.fillMaxWidth(),
-        focusManager = focusManager,
         keyboardState = keyboardState
     )
 }
