@@ -198,7 +198,8 @@ actual fun platformModule(passphrase: String): Module = module {
             snackbarController = get(),
             emailValidator = get(),
             stringProvider = get(),
-            remoteConfig = get()
+            remoteConfig = get(),
+            connectivityObserver = get(),
         )
     }
     factory { (email: String, exists: Boolean, provider: AuthProvider?) ->
@@ -219,7 +220,8 @@ actual fun platformModule(passphrase: String): Module = module {
             googleAuthClient = get(),
             vkAuthClient = get(),
             remoteConfig = get(),
-            stringProvider = get()
+            stringProvider = get(),
+            connectivityObserver = get(),
         )
     }
     factory {
@@ -288,7 +290,8 @@ actual fun platformModule(passphrase: String): Module = module {
             passwordValidator = get(),
             emailValidator = get(),
             stringProvider = get(),
-            remoteConfig = get()
+            remoteConfig = get(),
+            connectivityObserver = get(),
         )
     }
     factory { (plan: SubscriptionPlan?, source: String) ->

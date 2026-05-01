@@ -172,7 +172,8 @@ actual fun platformModule(passphrase: String): Module {
                 snackbarController = get(),
                 emailValidator = get(),
                 stringProvider = get(),
-                remoteConfig = get()
+                remoteConfig = get(),
+                connectivityObserver = get(),
             )
         }
         viewModel { (email: String, exists: Boolean, provider: AuthProvider?) ->
@@ -193,7 +194,8 @@ actual fun platformModule(passphrase: String): Module {
                 googleAuthClient = get(),
                 vkAuthClient = get(),
                 remoteConfig = get(),
-                stringProvider = get()
+                stringProvider = get(),
+                connectivityObserver = get(),
             )
         }
         viewModel {
@@ -369,6 +371,7 @@ actual fun platformModule(passphrase: String): Module {
                 emailValidator = get(),
                 stringProvider = get(),
                 remoteConfig = get(),
+                connectivityObserver = get(),
                 source = source
             )
         }

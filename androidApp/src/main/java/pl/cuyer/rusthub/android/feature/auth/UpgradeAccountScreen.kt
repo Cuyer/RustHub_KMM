@@ -60,6 +60,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.designsystem.AppTextField
@@ -137,6 +138,7 @@ fun UpgradeAccountScreen(
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
                     loadingAuthProvider = currentState.loadingAuthProvider,
+                    isSocialAuthConfigResolved = currentState.isSocialAuthConfigResolved,
                     availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                     onAction = onAction
                 )
@@ -150,6 +152,7 @@ fun UpgradeAccountScreen(
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
                     loadingAuthProvider = currentState.loadingAuthProvider,
+                    isSocialAuthConfigResolved = currentState.isSocialAuthConfigResolved,
                     availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                     onAction = onAction
                 )
@@ -168,6 +171,7 @@ private fun UpgradeScreenCompact(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
+    isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (UpgradeAction) -> Unit
 ) {
@@ -212,7 +216,18 @@ private fun UpgradeScreenCompact(
             onSubmit = submitAction,
         )
 
-        if (availableSocialAuthProviders.isNotEmpty()) {
+        if (!isSocialAuthConfigResolved) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.small)
+            ) {
+                HorizontalDivider(modifier = Modifier.weight(1f))
+                Text(stringResource(SharedRes.strings.or_str.resourceId))
+                HorizontalDivider(modifier = Modifier.weight(1f))
+            }
+
+            AuthProviderButtonsShimmer()
+        } else if (availableSocialAuthProviders.isNotEmpty()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.small)
@@ -241,6 +256,7 @@ private fun UpgradeScreenExpanded(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
+    isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (UpgradeAction) -> Unit
 ) {
@@ -290,7 +306,18 @@ private fun UpgradeScreenExpanded(
                 onSubmit = submitAction,
             )
 
-            if (availableSocialAuthProviders.isNotEmpty()) {
+            if (!isSocialAuthConfigResolved) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.small)
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                    Text(stringResource(SharedRes.strings.or_str.resourceId))
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                }
+
+                AuthProviderButtonsShimmer()
+            } else if (availableSocialAuthProviders.isNotEmpty()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(spacing.small)

@@ -106,6 +106,7 @@ import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppOutlinedButton
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
@@ -157,6 +158,7 @@ fun OnboardingScreen(
                 emailError = { state.value.emailError },
                 isLoading = { state.value.isLoading },
                 loadingAuthProvider = { state.value.loadingAuthProvider },
+                isSocialAuthConfigResolved = { state.value.isSocialAuthConfigResolved },
                 availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
                 continueAsGuestLoading = { state.value.continueAsGuestLoading }
             )
@@ -167,6 +169,7 @@ fun OnboardingScreen(
                 emailError = { state.value.emailError },
                 isLoading = { state.value.isLoading },
                 loadingAuthProvider = { state.value.loadingAuthProvider },
+                isSocialAuthConfigResolved = { state.value.isSocialAuthConfigResolved },
                 availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
                 continueAsGuestLoading = { state.value.continueAsGuestLoading }
             )
@@ -232,6 +235,7 @@ private fun OnboardingContent(
     emailError: () -> String?,
     isLoading: () -> Boolean,
     loadingAuthProvider: () -> AuthProvider?,
+    isSocialAuthConfigResolved: () -> Boolean,
     availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean
 ) {
@@ -262,6 +266,7 @@ private fun OnboardingContent(
             emailError = emailError,
             isLoading = isLoading,
             loadingAuthProvider = loadingAuthProvider,
+            isSocialAuthConfigResolved = isSocialAuthConfigResolved,
             availableSocialAuthProviders = availableSocialAuthProviders,
             continueAsGuestLoading = continueAsGuestLoading,
             onAction = onAction
@@ -277,6 +282,7 @@ private fun OnboardingContentExpanded(
     emailError: () -> String?,
     isLoading: () -> Boolean,
     loadingAuthProvider: () -> AuthProvider?,
+    isSocialAuthConfigResolved: () -> Boolean,
     availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean
 ) {
@@ -326,6 +332,7 @@ private fun OnboardingContentExpanded(
                 emailError = emailError,
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
                 continueAsGuestLoading = continueAsGuestLoading
@@ -399,6 +406,7 @@ private fun AuthSection(
     emailError: () -> String?,
     isLoading: () -> Boolean,
     loadingAuthProvider: () -> AuthProvider?,
+    isSocialAuthConfigResolved: () -> Boolean,
     availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean,
     onAction: (OnboardingAction) -> Unit
@@ -425,7 +433,11 @@ private fun AuthSection(
             onAction = onAction
         )
 
-        if (availableSocialAuthProviders().isNotEmpty()) {
+        if (!isSocialAuthConfigResolved()) {
+            OrDivider()
+
+            AuthProviderButtonsShimmer()
+        } else if (availableSocialAuthProviders().isNotEmpty()) {
             OrDivider()
 
             SocialAuthButtons(

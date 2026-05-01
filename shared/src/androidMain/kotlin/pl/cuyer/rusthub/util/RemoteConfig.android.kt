@@ -8,6 +8,7 @@ import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 
 actual class RemoteConfig actual constructor() {
     private val config = AndroidEnvironmentConfigHolder.getConfigOrNull()
+    private val vkAuthEnabledInEnvironment = config?.vkAuthEnabled == true
 
     private val remoteConfig = FirebaseRemoteConfig.getInstance().apply {
         val settings = FirebaseRemoteConfigSettings.Builder()
@@ -17,7 +18,7 @@ actual class RemoteConfig actual constructor() {
         setDefaultsAsync(
             mapOf(
                 RemoteConfigKeys.GOOGLE_AUTH_ENABLED to true,
-                RemoteConfigKeys.VK_AUTH_ENABLED to (config?.vkAuthEnabled == true),
+                RemoteConfigKeys.VK_AUTH_ENABLED to false,
                 RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED to true,
                 RemoteConfigKeys.FEATURE_ADS_ENABLED to true,
                 RemoteConfigKeys.ADS_SERVER_LIST_ENABLED to true,
@@ -36,7 +37,13 @@ actual class RemoteConfig actual constructor() {
         return runCatching { remoteConfig.fetchAndActivate().await() }.getOrDefault(false)
     }
 
-    actual fun getBoolean(key: String): Boolean = remoteConfig.getBoolean(key)
+    actual fun getBoolean(key: String): Boolean {
+        val remoteValue = remoteConfig.getBoolean(key)
+        return when (key) {
+            RemoteConfigKeys.VK_AUTH_ENABLED -> vkAuthEnabledInEnvironment && remoteValue
+            else -> remoteValue
+        }
+    }
     actual fun getLong(key: String): Long = remoteConfig.getLong(key)
     actual fun getString(key: String): String = remoteConfig.getString(key)
 }

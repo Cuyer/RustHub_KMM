@@ -63,6 +63,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
@@ -158,6 +159,7 @@ fun CredentialsScreen(
                 passwordError = currentState.passwordError,
                 isLoading = currentState.isLoading,
                 loadingAuthProvider = currentState.loadingAuthProvider,
+                isSocialAuthConfigResolved = currentState.isSocialAuthConfigResolved,
                 availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                 isExpanded = isTabletMode,
                 onAction = onAction,
@@ -242,6 +244,7 @@ private fun CredentialsContent(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
+    isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     isExpanded: Boolean,
     onAction: (CredentialsAction) -> Unit,
@@ -273,6 +276,7 @@ private fun CredentialsContent(
                 passwordError = passwordError,
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
                 focusManager = focusManager,
@@ -300,6 +304,7 @@ private fun CredentialsContent(
                 passwordError = passwordError,
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
                 focusManager = focusManager,
@@ -320,6 +325,7 @@ private fun CredentialsForm(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
+    isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (CredentialsAction) -> Unit,
     focusManager: FocusManager,
@@ -343,7 +349,9 @@ private fun CredentialsForm(
     ) {
         val keyboardState = keyboardAsState()
         if (userExists && provider?.isSocial == true) {
-            if (provider in availableSocialAuthProviders) {
+            if (!isSocialAuthConfigResolved) {
+                AuthProviderButtonsShimmer(buttonCount = 1)
+            } else if (provider in availableSocialAuthProviders) {
                 AuthProviderButton(
                     provider = provider,
                     text = provider.continueText(),

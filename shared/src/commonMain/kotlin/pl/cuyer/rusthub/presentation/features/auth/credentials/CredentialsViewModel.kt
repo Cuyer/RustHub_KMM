@@ -31,6 +31,7 @@ import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.GoogleAuthClient
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.StringProvider
@@ -60,7 +61,8 @@ class CredentialsViewModel(
     private val googleAuthClient: GoogleAuthClient,
     private val vkAuthClient: VkAuthClient,
     private val remoteConfig: RemoteConfig,
-    private val stringProvider: StringProvider
+    private val stringProvider: StringProvider,
+    private val connectivityObserver: ConnectivityObserver,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -70,7 +72,6 @@ class CredentialsViewModel(
             email = email,
             userExists = userExists,
             provider = provider,
-            availableSocialAuthProviders = remoteConfig.getEnabledSocialAuthProviders(),
         )
     )
     val state = _state.stateIn(
@@ -81,10 +82,27 @@ class CredentialsViewModel(
 
     private var submitJob: Job? = null
     private var socialAuthJob: Job? = null
+    private var connectivityJob: Job? = null
+    private var socialAuthConfigJob: Job? = null
+    private var isConnected: Boolean = true
 
     init {
-        refreshAvailableSocialAuthProviders()
+        observeConnectivity()
     }
+    private fun observeConnectivity() {
+        connectivityJob?.cancel()
+        connectivityJob = coroutineScope.launch {
+            connectivityObserver.isConnected.collectLatest { connected ->
+                val wasDisconnected = !isConnected && connected
+                isConnected = connected
+                val shouldRefresh = connected && (wasDisconnected || !_state.value.isSocialAuthConfigResolved)
+                if (shouldRefresh) {
+                    refreshAvailableSocialAuthProviders()
+                }
+            }
+        }
+    }
+
 
     fun onAction(action: CredentialsAction) {
         when (action) {
@@ -284,7 +302,12 @@ class CredentialsViewModel(
     }
 
     private fun refreshAvailableSocialAuthProviders() {
-        coroutineScope.launch {
+        socialAuthConfigJob?.cancel()
+        socialAuthConfigJob = coroutineScope.launch {
+            if (!_state.value.isSocialAuthConfigResolved) {
+                _state.update { it.copy(isSocialAuthConfigResolved = false) }
+            }
+            if (!isConnected) return@launch
             remoteConfig.fetchAndActivate()
             updateAvailableSocialAuthProviders()
         }
@@ -292,7 +315,10 @@ class CredentialsViewModel(
 
     private fun updateAvailableSocialAuthProviders() {
         _state.update {
-            it.copy(availableSocialAuthProviders = remoteConfig.getEnabledSocialAuthProviders())
+            it.copy(
+                isSocialAuthConfigResolved = true,
+                availableSocialAuthProviders = remoteConfig.getEnabledSocialAuthProviders(),
+            )
         }
     }
 

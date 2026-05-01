@@ -9,6 +9,7 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 data class OnboardingState(
     val isLoading: Boolean = false,
     val loadingAuthProvider: AuthProvider? = null,
+    val isSocialAuthConfigResolved: Boolean = false,
     val availableSocialAuthProviders: ImmutableList<AuthProvider> = persistentListOf(),
     val continueAsGuestLoading: Boolean = false,
     val email: String = "",
