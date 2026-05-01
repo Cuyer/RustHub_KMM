@@ -7,4 +7,16 @@ plugins {
     alias(libs.plugins.composeCompiler).apply(false)
     alias(libs.plugins.ossLicenses).apply(false)
     alias(libs.plugins.compose.stability.analyzer).apply(false)
+    alias(libs.plugins.vkidManifestPlaceholders)
+}
+
+vkidManifestPlaceholders {
+    init(
+        clientId = providers.gradleProperty("VKID_CLIENT_ID")
+            .orElse(providers.environmentVariable("VKID_CLIENT_ID"))
+            .orNull ?: "",
+        clientSecret = providers.gradleProperty("VKID_CLIENT_SECRET")
+            .orElse(providers.environmentVariable("VKID_CLIENT_SECRET"))
+            .orNull ?: "",
+    )
 }

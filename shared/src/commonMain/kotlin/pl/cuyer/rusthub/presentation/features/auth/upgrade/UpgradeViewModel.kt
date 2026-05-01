@@ -14,6 +14,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
@@ -102,6 +103,7 @@ class UpgradeViewModel(
             is UpgradeAction.OnPasswordChange -> updatePassword(action.password)
             is UpgradeAction.OnEmailChange -> updateEmail(action.email)
             is UpgradeAction.OnSocialLogin -> startSocialLogin(action.provider)
+            is UpgradeAction.OnVkAuthCode -> handleVkAuthCode(action.authCode)
             UpgradeAction.OnNavigateUp -> navigateUp()
         }
     }
@@ -248,6 +250,30 @@ class UpgradeViewModel(
             }
         } finally {
             updateLoadingAuthProvider(null)
+        }
+    }
+
+    private fun handleVkAuthCode(authCode: VkAuthCode) {
+        socialAuthJob?.cancel()
+        socialAuthJob = coroutineScope.launch {
+            updateLoadingAuthProvider(AuthProvider.VK)
+            try {
+                upgradeWithVkUseCase(authCode)
+                    .catchAndLog { e ->
+                        showErrorSnackbar(e.toUserMessage(stringProvider))
+                    }
+                    .collectLatest { result ->
+                        when (result) {
+                            is Result.Success -> handleUpgradeSuccess()
+                            is Result.Error -> showErrorSnackbar(
+                                result.exception.toUserMessage(stringProvider)
+                                    ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
+                            )
+                        }
+                    }
+            } finally {
+                updateLoadingAuthProvider(null)
+            }
         }
     }
 

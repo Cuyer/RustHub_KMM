@@ -69,7 +69,14 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeAction
+import com.vk.id.auth.VKIDAuthUiParams
+import com.vk.id.onetap.common.OneTapOAuth
+import com.vk.id.onetap.common.OneTapStyle
+import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
+import com.vk.id.onetap.common.button.style.OneTapButtonSizeStyle
+import com.vk.id.onetap.compose.onetap.OneTap
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeState
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 
@@ -466,15 +473,87 @@ private fun UpgradeSocialAuthButtons(
         verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
         providers.forEach { provider ->
-            AuthProviderButton(
-                provider = provider,
-                text = provider.upgradeText(),
-                modifier = Modifier.fillMaxWidth(),
-                isLoading = loadingAuthProvider == provider,
-                onClick = { onAction(UpgradeAction.OnSocialLogin(provider)) },
-            )
+            when (provider) {
+                AuthProvider.VK -> {
+                    VkOneTapUpgradeButton(onAction = onAction)
+                }
+                else -> {
+                    AuthProviderButton(
+                        provider = provider,
+                        text = provider.upgradeText(),
+                        modifier = Modifier.fillMaxWidth(),
+                        isLoading = loadingAuthProvider == provider,
+                        onClick = { onAction(UpgradeAction.OnSocialLogin(provider)) },
+                    )
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun VkOneTapUpgradeButton(onAction: (UpgradeAction) -> Unit) {
+    val codeVerifier = remember { generateUpgradeCodeVerifier() }
+    val codeChallenge = remember(codeVerifier) {
+        generateUpgradeCodeChallenge(codeVerifier)
+    }
+    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val style = remember(isDark) {
+        if (isDark) OneTapStyle.Dark(
+            cornersStyle = OneTapButtonCornersStyle.Custom(4f),
+            sizeStyle = OneTapButtonSizeStyle.LARGE_48,
+        )
+        else OneTapStyle.Light(
+            cornersStyle = OneTapButtonCornersStyle.Custom(4f),
+            sizeStyle = OneTapButtonSizeStyle.LARGE_48,
+        )
+    }
+
+    OneTap(
+        onAuth = { _, _ -> },
+        onAuthCode = { data, _ ->
+            onAction(
+                UpgradeAction.OnVkAuthCode(
+                    VkAuthCode(
+                        code = data.code,
+                        deviceId = data.deviceId,
+                        codeVerifier = codeVerifier,
+                    )
+                )
+            )
+        },
+        onFail = { _, fail ->
+            pl.cuyer.rusthub.util.CrashReporter.recordException(
+                IllegalStateException(fail.description)
+            )
+        },
+        style = style,
+        authParams = VKIDAuthUiParams {
+            scopes = setOf("email")
+            this.codeChallenge = codeChallenge
+        },
+    )
+}
+
+private fun generateUpgradeCodeVerifier(): String {
+    val bytes = ByteArray(32)
+    java.security.SecureRandom().nextBytes(bytes)
+    return android.util.Base64.encodeToString(
+        bytes,
+        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
+            or android.util.Base64.NO_PADDING,
+    )
+}
+
+private fun generateUpgradeCodeChallenge(codeVerifier: String): String {
+    val digest = java.security.MessageDigest
+        .getInstance("SHA-256")
+        .digest(codeVerifier.toByteArray(Charsets.US_ASCII))
+    return android.util.Base64.encodeToString(
+        digest,
+        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
+            or android.util.Base64.NO_PADDING,
+    )
 }
 
 @Composable

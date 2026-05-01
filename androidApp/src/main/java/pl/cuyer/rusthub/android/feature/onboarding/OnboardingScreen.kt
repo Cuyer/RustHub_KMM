@@ -118,10 +118,20 @@ import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Theme
+import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingAction
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingState
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import com.vk.id.AccessToken
+import com.vk.id.VKIDAuthFail
+import com.vk.id.auth.AuthCodeData
+import com.vk.id.auth.VKIDAuthUiParams
+import com.vk.id.onetap.common.OneTapOAuth
+import com.vk.id.onetap.common.OneTapStyle
+import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
+import com.vk.id.onetap.common.button.style.OneTapButtonSizeStyle
+import com.vk.id.onetap.compose.onetap.OneTap
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -475,7 +485,10 @@ private fun AuthSection(
                             onProviderClick = { provider ->
                                 focusManager.clearFocus()
                                 onAction(OnboardingAction.OnSocialLogin(provider))
-                            }
+                            },
+                            onVkAuthCode = { authCode ->
+                                onAction(OnboardingAction.OnVkAuthCode(authCode))
+                            },
                         )
                     }
                 }
@@ -634,27 +647,100 @@ private fun OtherOptionsToggle(
 private fun SocialAuthButtons(
     providers: ImmutableList<AuthProvider>,
     loadingAuthProvider: () -> AuthProvider?,
-    onProviderClick: (AuthProvider) -> Unit
+    onProviderClick: (AuthProvider) -> Unit,
+    onVkAuthCode: (VkAuthCode) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
         providers.forEach { provider ->
-            AuthProviderButton(
-                provider = provider,
-                text = when (provider) {
-                    AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google.resourceId)
-                    AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk.resourceId)
-                    AuthProvider.LOCAL,
-                    AuthProvider.ANONYMOUS -> ""
-                },
-                modifier = Modifier.fillMaxWidth(),
-                isLoading = loadingAuthProvider() == provider,
-                onClick = { onProviderClick(provider) }
-            )
+            when (provider) {
+                AuthProvider.VK -> {
+                    VkOneTapButton(
+                        onAuthCode = onVkAuthCode,
+                    )
+                }
+                else -> {
+                    AuthProviderButton(
+                        provider = provider,
+                        text = when (provider) {
+                            AuthProvider.GOOGLE -> stringResource(
+                                SharedRes.strings.continue_with_google.resourceId
+                            )
+                            else -> ""
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        isLoading = loadingAuthProvider() == provider,
+                        onClick = { onProviderClick(provider) }
+                    )
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun VkOneTapButton(
+    onAuthCode: (VkAuthCode) -> Unit,
+) {
+    val codeVerifier = remember { generateCodeVerifier() }
+    val codeChallenge = remember(codeVerifier) { generateCodeChallenge(codeVerifier) }
+    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val style = remember(isDark) {
+        if (isDark) OneTapStyle.Dark(
+            cornersStyle = OneTapButtonCornersStyle.Custom(4f),
+            sizeStyle = OneTapButtonSizeStyle.LARGE_48,
+        )
+        else OneTapStyle.Light(
+            cornersStyle = OneTapButtonCornersStyle.Custom(4f),
+            sizeStyle = OneTapButtonSizeStyle.LARGE_48,
+        )
+    }
+
+    OneTap(
+        onAuth = { _, _ -> },
+        onAuthCode = { data, _ ->
+            onAuthCode(
+                VkAuthCode(
+                    code = data.code,
+                    deviceId = data.deviceId,
+                    codeVerifier = codeVerifier,
+                )
+            )
+        },
+        onFail = { _, fail ->
+            pl.cuyer.rusthub.util.CrashReporter.recordException(
+                IllegalStateException(fail.description)
+            )
+        },
+        style = style,
+        authParams = VKIDAuthUiParams {
+            scopes = setOf("email")
+            this.codeChallenge = codeChallenge
+        },
+    )
+}
+
+private fun generateCodeVerifier(): String {
+    val bytes = ByteArray(32)
+    java.security.SecureRandom().nextBytes(bytes)
+    return android.util.Base64.encodeToString(
+        bytes,
+        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
+            or android.util.Base64.NO_PADDING,
+    )
+}
+
+private fun generateCodeChallenge(codeVerifier: String): String {
+    val digest = java.security.MessageDigest
+        .getInstance("SHA-256")
+        .digest(codeVerifier.toByteArray(Charsets.US_ASCII))
+    return android.util.Base64.encodeToString(
+        digest,
+        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
+            or android.util.Base64.NO_PADDING,
+    )
 }
 
 

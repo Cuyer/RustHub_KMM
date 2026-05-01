@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.presentation.features.auth.credentials
 
 import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.VkAuthCode
 
 @Immutable
 sealed interface CredentialsAction {
@@ -17,4 +18,6 @@ sealed interface CredentialsAction {
     data object OnNavigateUp : CredentialsAction
     @Immutable
     data class OnSocialLogin(val provider: AuthProvider) : CredentialsAction
+    @Immutable
+    data class OnVkAuthCode(val authCode: VkAuthCode) : CredentialsAction
 }

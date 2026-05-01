@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.presentation.features.auth.upgrade
 
 import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.VkAuthCode
 
 @Immutable
 sealed interface UpgradeAction {
@@ -17,4 +18,6 @@ sealed interface UpgradeAction {
     data object OnNavigateUp : UpgradeAction
     @Immutable
     data class OnSocialLogin(val provider: AuthProvider) : UpgradeAction
+    @Immutable
+    data class OnVkAuthCode(val authCode: VkAuthCode) : UpgradeAction
 }

@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,11 +77,18 @@ import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsAction
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsState
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import com.vk.id.auth.VKIDAuthUiParams
+import com.vk.id.onetap.common.OneTapOAuth
+import com.vk.id.onetap.common.OneTapStyle
+import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
+import com.vk.id.onetap.common.button.style.OneTapButtonSizeStyle
+import com.vk.id.onetap.compose.onetap.OneTap
 
 private enum class CredentialsSocialAuthState {
     Loading,
@@ -371,14 +379,18 @@ private fun CredentialsForm(
                     }
 
                     CredentialsSocialAuthState.Enabled -> {
-                        AuthProviderButton(
-                            provider = provider,
-                            text = provider.continueText(),
-                            modifier = Modifier.fillMaxWidth(),
-                            isLoading = loadingAuthProvider == provider,
-                        ) {
-                            focusManager.clearFocus()
-                            onAction(CredentialsAction.OnSocialLogin(provider))
+                        if (provider == AuthProvider.VK) {
+                            CredentialsVkOneTapButton(onAction = onAction)
+                        } else {
+                            AuthProviderButton(
+                                provider = provider,
+                                text = provider.continueText(),
+                                modifier = Modifier.fillMaxWidth(),
+                                isLoading = loadingAuthProvider == provider,
+                            ) {
+                                focusManager.clearFocus()
+                                onAction(CredentialsAction.OnSocialLogin(provider))
+                            }
                         }
                     }
 
@@ -490,4 +502,69 @@ private fun AuthProvider.signInDisabledText(): String {
         AuthProvider.LOCAL,
         AuthProvider.ANONYMOUS -> ""
     }
+}
+
+@Composable
+private fun CredentialsVkOneTapButton(onAction: (CredentialsAction) -> Unit) {
+    val codeVerifier = remember { credentialsGenerateCodeVerifier() }
+    val codeChallenge = remember(codeVerifier) {
+        credentialsGenerateCodeChallenge(codeVerifier)
+    }
+    val isDark = isSystemInDarkTheme()
+    val style = remember(isDark) {
+        if (isDark) OneTapStyle.Dark(
+            cornersStyle = OneTapButtonCornersStyle.Custom(4f),
+            sizeStyle = OneTapButtonSizeStyle.LARGE_48,
+        )
+        else OneTapStyle.Light(
+            cornersStyle = OneTapButtonCornersStyle.Custom(4f),
+            sizeStyle = OneTapButtonSizeStyle.LARGE_48,
+        )
+    }
+
+    OneTap(
+        onAuth = { _, _ -> },
+        onAuthCode = { data, _ ->
+            onAction(
+                CredentialsAction.OnVkAuthCode(
+                    VkAuthCode(
+                        code = data.code,
+                        deviceId = data.deviceId,
+                        codeVerifier = codeVerifier,
+                    )
+                )
+            )
+        },
+        onFail = { _, fail ->
+            pl.cuyer.rusthub.util.CrashReporter.recordException(
+                IllegalStateException(fail.description)
+            )
+        },
+        style = style,
+        authParams = VKIDAuthUiParams {
+            scopes = setOf("email")
+            this.codeChallenge = codeChallenge
+        },
+    )
+}
+
+private fun credentialsGenerateCodeVerifier(): String {
+    val bytes = ByteArray(32)
+    java.security.SecureRandom().nextBytes(bytes)
+    return android.util.Base64.encodeToString(
+        bytes,
+        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
+            or android.util.Base64.NO_PADDING,
+    )
+}
+
+private fun credentialsGenerateCodeChallenge(codeVerifier: String): String {
+    val digest = java.security.MessageDigest
+        .getInstance("SHA-256")
+        .digest(codeVerifier.toByteArray(Charsets.US_ASCII))
+    return android.util.Base64.encodeToString(
+        digest,
+        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
+            or android.util.Base64.NO_PADDING,
+    )
 }

@@ -14,6 +14,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.domain.usecase.AuthAnonymouslyUseCase
 import pl.cuyer.rusthub.domain.usecase.CheckUserExistsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
@@ -96,6 +97,7 @@ class OnboardingViewModel(
             is OnboardingAction.OnSocialLogin -> startSocialLogin(action.provider)
             OnboardingAction.OnPrivacyPolicy -> openPrivacyPolicy()
             OnboardingAction.OnTerms -> openTerms()
+            is OnboardingAction.OnVkAuthCode -> handleVkAuthCode(action.authCode)
         }
     }
 
@@ -244,6 +246,30 @@ class OnboardingViewModel(
             }
         } finally {
             updateLoadingAuthProvider(null)
+        }
+    }
+
+    private fun handleVkAuthCode(authCode: VkAuthCode) {
+        socialAuthJob?.cancel()
+        socialAuthJob = coroutineScope.launch {
+            updateLoadingAuthProvider(AuthProvider.VK)
+            try {
+                loginWithVkUseCase(authCode)
+                    .catchAndLog { e ->
+                        showErrorSnackbar(e.toUserMessage(stringProvider))
+                    }
+                    .collectLatest { result ->
+                        when (result) {
+                            is Result.Success -> navigate(ServerList)
+                            is Result.Error -> showErrorSnackbar(
+                                result.exception.toUserMessage(stringProvider)
+                                    ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
+                            )
+                        }
+                    }
+            } finally {
+                updateLoadingAuthProvider(null)
+            }
         }
     }
 

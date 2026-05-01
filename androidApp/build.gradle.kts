@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.performance)
     alias(libs.plugins.ossLicenses)
     alias(libs.plugins.compose.stability.analyzer)
+    alias(libs.plugins.vkidManifestPlaceholders)
 }
 
 composeCompiler {
@@ -34,8 +35,6 @@ android {
     val vkIdClientSecret = providers.gradleProperty("VKID_CLIENT_SECRET")
         .orElse(providers.environmentVariable("VKID_CLIENT_SECRET"))
         .orNull ?: ""
-    val vkIdRedirectHost = "vk.ru"
-    val vkIdRedirectScheme = "vk$vkIdClientId"
 
     defaultConfig {
         applicationId = "pl.cuyer.rusthub.android"
@@ -48,10 +47,6 @@ android {
         versionCode = 199
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
-        manifestPlaceholders["VKIDClientID"] = vkIdClientId
-        manifestPlaceholders["VKIDClientSecret"] = vkIdClientSecret
-        manifestPlaceholders["VKIDRedirectHost"] = vkIdRedirectHost
-        manifestPlaceholders["VKIDRedirectScheme"] = vkIdRedirectScheme
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
         buildConfigField("String", "VKID_CLIENT_ID", "\"$vkIdClientId\"")
         buildConfigField("String", "VKID_CLIENT_SECRET", "\"$vkIdClientSecret\"")
@@ -208,6 +203,7 @@ android {
     }
 }
 
+
 dependencies {
     implementation(libs.immutable.list)
     implementation(projects.shared)
@@ -271,6 +267,7 @@ dependencies {
     implementation(libs.vungle.admob.adapter)
     implementation(libs.mytarget.admob.adapter)
     implementation(libs.play.services.oss.licenses)
+    implementation(libs.vk.onetap.compose)
     debugImplementation(libs.compose.ui.tooling)
 }
 
