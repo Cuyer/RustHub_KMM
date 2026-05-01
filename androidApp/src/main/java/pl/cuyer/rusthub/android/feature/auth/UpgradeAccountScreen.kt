@@ -2,8 +2,8 @@ package pl.cuyer.rusthub.android.feature.auth
 
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateBounds
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -25,33 +27,30 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,10 +59,11 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
-import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
-import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.designsystem.AppTextField
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
@@ -72,7 +72,12 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeAction
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeState
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import androidx.compose.ui.res.stringResource
+
+private enum class UpgradeSocialAuthSectionState {
+    Loading,
+    Visible,
+    Hidden,
+}
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class,
@@ -216,33 +221,12 @@ private fun UpgradeScreenCompact(
             onSubmit = submitAction,
         )
 
-        if (!isSocialAuthConfigResolved) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.small)
-            ) {
-                HorizontalDivider(modifier = Modifier.weight(1f))
-                Text(stringResource(SharedRes.strings.or_str.resourceId))
-                HorizontalDivider(modifier = Modifier.weight(1f))
-            }
-
-            AuthProviderButtonsShimmer()
-        } else if (availableSocialAuthProviders.isNotEmpty()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.small)
-            ) {
-                HorizontalDivider(modifier = Modifier.weight(1f))
-                Text(stringResource(SharedRes.strings.or_str.resourceId))
-                HorizontalDivider(modifier = Modifier.weight(1f))
-            }
-
-            UpgradeSocialAuthButtons(
-                providers = availableSocialAuthProviders,
-                loadingAuthProvider = loadingAuthProvider,
-                onAction = onAction,
-            )
-        }
+        UpgradeSocialAuthSection(
+            isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+            availableSocialAuthProviders = availableSocialAuthProviders,
+            loadingAuthProvider = loadingAuthProvider,
+            onAction = onAction,
+        )
     }
 }
 
@@ -306,34 +290,73 @@ private fun UpgradeScreenExpanded(
                 onSubmit = submitAction,
             )
 
-            if (!isSocialAuthConfigResolved) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.small)
-                ) {
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                    Text(stringResource(SharedRes.strings.or_str.resourceId))
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                }
-
-                AuthProviderButtonsShimmer()
-            } else if (availableSocialAuthProviders.isNotEmpty()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.small)
-                ) {
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                    Text(stringResource(SharedRes.strings.or_str.resourceId))
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                }
-
-                UpgradeSocialAuthButtons(
-                    providers = availableSocialAuthProviders,
-                    loadingAuthProvider = loadingAuthProvider,
-                    onAction = onAction,
-                )
-            }
+            UpgradeSocialAuthSection(
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+                availableSocialAuthProviders = availableSocialAuthProviders,
+                loadingAuthProvider = loadingAuthProvider,
+                onAction = onAction,
+            )
         }
+    }
+}
+
+@Composable
+private fun UpgradeSocialAuthSection(
+    isSocialAuthConfigResolved: Boolean,
+    availableSocialAuthProviders: ImmutableList<AuthProvider>,
+    loadingAuthProvider: AuthProvider?,
+    onAction: (UpgradeAction) -> Unit,
+) {
+    val sectionState = when {
+        !isSocialAuthConfigResolved -> UpgradeSocialAuthSectionState.Loading
+        availableSocialAuthProviders.isNotEmpty() -> UpgradeSocialAuthSectionState.Visible
+        else -> UpgradeSocialAuthSectionState.Hidden
+    }
+
+    AnimatedContent(
+        targetState = sectionState,
+        transitionSpec = { defaultFadeTransition() },
+        label = "upgrade-social-auth-section",
+    ) { currentState ->
+        when (currentState) {
+            UpgradeSocialAuthSectionState.Loading -> {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.small),
+                ) {
+                    OrDivider()
+                    AuthProviderButtonsShimmer()
+                }
+            }
+
+            UpgradeSocialAuthSectionState.Visible -> {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.small),
+                ) {
+                    OrDivider()
+                    UpgradeSocialAuthButtons(
+                        providers = availableSocialAuthProviders,
+                        loadingAuthProvider = loadingAuthProvider,
+                        onAction = onAction,
+                    )
+                }
+            }
+
+            UpgradeSocialAuthSectionState.Hidden -> Unit
+        }
+    }
+}
+
+@Composable
+private fun OrDivider() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small)
+    ) {
+        HorizontalDivider(modifier = Modifier.weight(1f))
+        Text(stringResource(SharedRes.strings.or_str.resourceId))
+        HorizontalDivider(modifier = Modifier.weight(1f))
     }
 }
 

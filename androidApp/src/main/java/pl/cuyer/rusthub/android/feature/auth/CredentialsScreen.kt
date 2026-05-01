@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.android.feature.auth
 
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,6 +69,7 @@ import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
@@ -79,6 +81,12 @@ import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsAction
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsState
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+
+private enum class CredentialsSocialAuthState {
+    Loading,
+    Enabled,
+    Disabled,
+}
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -93,12 +101,12 @@ fun CredentialsScreen(
     onAction: (CredentialsAction) -> Unit,
     onNavigateUp: () -> Unit = {},
 ) {
+    val currentState = state.value
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }
     val activity = LocalActivity.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)
     val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
-    val currentState = state.value
 
     ObserveAsEvents(uiEvent) { event ->
         when (event) {
@@ -109,6 +117,7 @@ fun CredentialsScreen(
                     onNavigate(event.destination)
                 }
             }
+
             is UiEvent.NavigateUp -> onNavigateUp()
             else -> Unit
         }
@@ -349,24 +358,42 @@ private fun CredentialsForm(
     ) {
         val keyboardState = keyboardAsState()
         if (userExists && provider?.isSocial == true) {
-            if (!isSocialAuthConfigResolved) {
-                AuthProviderButtonsShimmer(buttonCount = 1)
-            } else if (provider in availableSocialAuthProviders) {
-                AuthProviderButton(
-                    provider = provider,
-                    text = provider.continueText(),
-                    modifier = Modifier.fillMaxWidth(),
-                    isLoading = loadingAuthProvider == provider,
-                ) {
-                    focusManager.clearFocus()
-                    onAction(CredentialsAction.OnSocialLogin(provider))
+            val socialAuthState = when {
+                !isSocialAuthConfigResolved -> CredentialsSocialAuthState.Loading
+                provider in availableSocialAuthProviders -> CredentialsSocialAuthState.Enabled
+                else -> CredentialsSocialAuthState.Disabled
+            }
+
+            AnimatedContent(
+                targetState = socialAuthState,
+                transitionSpec = { defaultFadeTransition() },
+                label = "credentials-social-auth-section",
+            ) { sectionState ->
+                when (sectionState) {
+                    CredentialsSocialAuthState.Loading -> {
+                        AuthProviderButtonsShimmer(buttonCount = 1)
+                    }
+
+                    CredentialsSocialAuthState.Enabled -> {
+                        AuthProviderButton(
+                            provider = provider,
+                            text = provider.continueText(),
+                            modifier = Modifier.fillMaxWidth(),
+                            isLoading = loadingAuthProvider == provider,
+                        ) {
+                            focusManager.clearFocus()
+                            onAction(CredentialsAction.OnSocialLogin(provider))
+                        }
+                    }
+
+                    CredentialsSocialAuthState.Disabled -> {
+                        Text(
+                            text = provider.signInDisabledText(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-            } else {
-                Text(
-                    text = provider.signInDisabledText(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         } else {
             if (!userExists) {

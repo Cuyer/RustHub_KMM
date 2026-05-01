@@ -4,6 +4,7 @@ import android.app.Activity
 import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.animateFloatAsState
@@ -74,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
@@ -108,6 +110,7 @@ import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
@@ -183,6 +186,12 @@ private data class Feature(
     val title: StringResource,
     val description: StringResource
 )
+
+private enum class SocialAuthSectionState {
+    Loading,
+    Visible,
+    Hidden,
+}
 
 private val features = listOf(
     Feature(
@@ -411,6 +420,12 @@ private fun AuthSection(
     continueAsGuestLoading: () -> Boolean,
     onAction: (OnboardingAction) -> Unit
 ) {
+    val socialAuthSectionState = when {
+        !isSocialAuthConfigResolved() -> SocialAuthSectionState.Loading
+        availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
+        else -> SocialAuthSectionState.Hidden
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth(),
@@ -433,21 +448,41 @@ private fun AuthSection(
             onAction = onAction
         )
 
-        if (!isSocialAuthConfigResolved()) {
-            OrDivider()
-
-            AuthProviderButtonsShimmer()
-        } else if (availableSocialAuthProviders().isNotEmpty()) {
-            OrDivider()
-
-            SocialAuthButtons(
-                providers = availableSocialAuthProviders(),
-                loadingAuthProvider = loadingAuthProvider,
-                onProviderClick = { provider ->
-                    focusManager.clearFocus()
-                    onAction(OnboardingAction.OnSocialLogin(provider))
+        AnimatedContent(
+            targetState = socialAuthSectionState,
+            transitionSpec = { defaultFadeTransition() },
+            label = "onboarding-social-auth-section",
+        ) { sectionState ->
+            when (sectionState) {
+                SocialAuthSectionState.Loading -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                    ) {
+                        OrDivider()
+                        AuthProviderButtonsShimmer()
+                    }
                 }
-            )
+
+                SocialAuthSectionState.Visible -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                    ) {
+                        OrDivider()
+                        SocialAuthButtons(
+                            providers = availableSocialAuthProviders(),
+                            loadingAuthProvider = loadingAuthProvider,
+                            onProviderClick = { provider ->
+                                focusManager.clearFocus()
+                                onAction(OnboardingAction.OnSocialLogin(provider))
+                            }
+                        )
+                    }
+                }
+
+                SocialAuthSectionState.Hidden -> Unit
+            }
         }
 
         OtherOptionsToggle(
@@ -568,7 +603,7 @@ private fun OtherOptionsToggle(
             ) {
                 Text(stringResource(SharedRes.strings.other_options.resourceId))
                 Icon(
-                    modifier = Modifier.rotate(rotation),
+                    modifier = Modifier.graphicsLayer { rotationZ = rotation },
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = stringResource(SharedRes.strings.arrow_down.resourceId)
                 )
