@@ -171,6 +171,7 @@ actual fun platformModule(passphrase: String): Module = module {
             getMonumentDetailsUseCase = get(),
             stringProvider = get(),
             slug = slug,
+            monumentSyncDataSource = get(),
         )
     }
     factory {

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.common.BaseViewModel
@@ -15,11 +16,13 @@ import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
 import pl.cuyer.rusthub.presentation.model.toDetailUi
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
+import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 
 class MonumentDetailsViewModel(
     private val getMonumentDetailsUseCase: GetMonumentDetailsUseCase,
     private val stringProvider: StringProvider,
     private val slug: String?,
+    private val monumentSyncDataSource: MonumentSyncDataSource,
 ) : BaseViewModel() {
 
     private val _state = MutableStateFlow(MonumentDetailsState())
@@ -32,7 +35,14 @@ class MonumentDetailsViewModel(
     private var monumentJob: Job? = null
 
     init {
-        slug?.let { observeMonument(it) }
+        slug?.let { s ->
+            monumentSyncDataSource.observeState()
+                .distinctUntilChanged()
+                .onEach {
+                    observeMonument(s)
+                }
+                .launchIn(coroutineScope)
+        }
     }
 
     private fun observeMonument(slug: String) {

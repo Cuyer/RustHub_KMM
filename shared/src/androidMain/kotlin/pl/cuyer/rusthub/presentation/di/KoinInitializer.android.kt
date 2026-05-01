@@ -246,6 +246,7 @@ actual fun platformModule(passphrase: String): Module {
                 getMonumentDetailsUseCase = get(),
                 stringProvider = get(),
                 slug = slug,
+                monumentSyncDataSource = get(),
             )
         }
         viewModel {

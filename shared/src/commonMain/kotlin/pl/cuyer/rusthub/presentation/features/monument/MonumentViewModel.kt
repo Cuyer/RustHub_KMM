@@ -80,6 +80,13 @@ class MonumentViewModel(
         .map { it.selectedType }
         .distinctUntilChanged()
 
+    // Trigger paging refresh when monument sync state changes so that UI shows
+    // loading/shimmer state and paging sources are recreated after a language
+    // change / sync event.
+    private val syncStateFlow = state
+        .map { it.syncState }
+        .distinctUntilChanged()
+
     init {
         observeSyncState()
         observeSearchQueries()
@@ -87,7 +94,10 @@ class MonumentViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val paging: Flow<PagingData<Monument>> =
-        combine(query, typeFlow) { query, type ->
+        // include syncStateFlow in the combine so that when sync state (e.g. PENDING)
+        // changes we re-create the paging flow and re-query monuments using the
+        // current app language.
+        combine(query, typeFlow, syncStateFlow) { query, type, _ ->
             Pair(query, type)
         }
             .flatMapLatest { (query, type) ->
