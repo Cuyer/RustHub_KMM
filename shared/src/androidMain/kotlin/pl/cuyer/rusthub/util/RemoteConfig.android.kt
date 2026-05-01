@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.util
 
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
+import kotlinx.coroutines.tasks.await
 import pl.cuyer.rusthub.domain.model.ads.DEFAULT_AD_REMOTE_POLICY_JSON
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 
@@ -29,6 +30,10 @@ actual class RemoteConfig actual constructor() {
             )
         )
         fetchAndActivate()
+    }
+
+    actual suspend fun fetchAndActivate(): Boolean {
+        return runCatching { remoteConfig.fetchAndActivate().await() }.getOrDefault(false)
     }
 
     actual fun getBoolean(key: String): Boolean = remoteConfig.getBoolean(key)

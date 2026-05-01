@@ -196,7 +196,7 @@
     <string name="privacy_policy_button">Botão de política de privacidade</string>
     <string name="onboarding_disclaimer">Ao criar uma conta, você confirma que leu e aceita nossa política de privacidade e termos e condições.</string>
     <string name="protect_your_account_by_providing_a_strong_password">Proteja sua conta, fornecendo uma senha forte.</string>
-    <string name="provide_credentials_or_connect_google_account_to_upgrade">Digite suas credenciais ou conecte sua conta do Google para atualizar.</string>
+    <string name="provide_credentials_or_connect_google_account_to_upgrade">Digite suas credenciais ou conecte uma conta social para atualizar.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Copie os endereços IP do servidor e envie para seus amigos.</string>
     <string name="ranking">Ranking</string>
     <string name="rate_application">Aplicação de avaliação</string>

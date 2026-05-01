@@ -33,6 +33,8 @@ import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
+import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.EmailValidator
 
@@ -52,7 +54,11 @@ class OnboardingViewModel(
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(OnboardingState())
+    private val _state = MutableStateFlow(
+        OnboardingState(
+            availableSocialAuthProviders = remoteConfig.getEnabledSocialAuthProviders()
+        )
+    )
     val state = _state.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(5_000L),
@@ -62,6 +68,10 @@ class OnboardingViewModel(
     var authAnonymouslyJob: Job? = null
     var checkEmailJob: Job? = null
     var socialAuthJob: Job? = null
+
+    init {
+        refreshAvailableSocialAuthProviders()
+    }
 
     fun onAction(action: OnboardingAction) {
         when (action) {
@@ -141,6 +151,9 @@ class OnboardingViewModel(
     private fun startSocialLogin(provider: AuthProvider) {
         socialAuthJob?.cancel()
         socialAuthJob = coroutineScope.launch {
+            remoteConfig.fetchAndActivate()
+            updateAvailableSocialAuthProviders()
+            if (!remoteConfig.isSocialAuthProviderEnabled(provider)) return@launch
             when (provider) {
                 AuthProvider.GOOGLE -> startGoogleLogin()
                 AuthProvider.VK -> startVkLogin()
@@ -246,6 +259,19 @@ class OnboardingViewModel(
 
     private fun updateLoadingAuthProvider(provider: AuthProvider?) {
         _state.update { it.copy(loadingAuthProvider = provider) }
+    }
+
+    private fun refreshAvailableSocialAuthProviders() {
+        coroutineScope.launch {
+            remoteConfig.fetchAndActivate()
+            updateAvailableSocialAuthProviders()
+        }
+    }
+
+    private fun updateAvailableSocialAuthProviders() {
+        _state.update {
+            it.copy(availableSocialAuthProviders = remoteConfig.getEnabledSocialAuthProviders())
+        }
     }
 
     private fun updateContinueAsGuestLoading(isLoading: Boolean) {

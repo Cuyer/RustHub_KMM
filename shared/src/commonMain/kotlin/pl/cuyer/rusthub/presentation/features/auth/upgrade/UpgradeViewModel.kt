@@ -29,6 +29,8 @@ import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
+import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.EmailValidator
 import pl.cuyer.rusthub.util.validator.PasswordValidator
@@ -52,7 +54,11 @@ class UpgradeViewModel(
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(UpgradeState())
+    private val _state = MutableStateFlow(
+        UpgradeState(
+            availableSocialAuthProviders = remoteConfig.getEnabledSocialAuthProviders()
+        )
+    )
     val state = _state.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(5_000L),
@@ -63,6 +69,7 @@ class UpgradeViewModel(
     private var socialAuthJob: Job? = null
 
     init {
+        refreshAvailableSocialAuthProviders()
         if (source is Subscription) {
             coroutineScope.launch {
                 snackbarController.sendEvent(
@@ -147,6 +154,9 @@ class UpgradeViewModel(
     private fun startSocialLogin(provider: AuthProvider) {
         socialAuthJob?.cancel()
         socialAuthJob = coroutineScope.launch {
+            remoteConfig.fetchAndActivate()
+            updateAvailableSocialAuthProviders()
+            if (!remoteConfig.isSocialAuthProviderEnabled(provider)) return@launch
             when (provider) {
                 AuthProvider.GOOGLE -> startGoogleLogin()
                 AuthProvider.VK -> startVkLogin()
@@ -255,6 +265,19 @@ class UpgradeViewModel(
 
     private fun updateLoadingAuthProvider(provider: AuthProvider?) {
         _state.update { it.copy(loadingAuthProvider = provider) }
+    }
+
+    private fun refreshAvailableSocialAuthProviders() {
+        coroutineScope.launch {
+            remoteConfig.fetchAndActivate()
+            updateAvailableSocialAuthProviders()
+        }
+    }
+
+    private fun updateAvailableSocialAuthProviders() {
+        _state.update {
+            it.copy(availableSocialAuthProviders = remoteConfig.getEnabledSocialAuthProviders())
+        }
     }
 
     private fun showErrorSnackbar(message: String?) {

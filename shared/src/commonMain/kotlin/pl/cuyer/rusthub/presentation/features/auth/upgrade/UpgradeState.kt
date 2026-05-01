@@ -1,10 +1,13 @@
 package pl.cuyer.rusthub.presentation.features.auth.upgrade
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.domain.model.AuthProvider
 
 @Immutable
 data class UpgradeState(
+    val availableSocialAuthProviders: ImmutableList<AuthProvider> = persistentListOf(),
     val username: String = "",
     val email: String = "",
     val password: String = "",

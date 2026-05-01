@@ -93,6 +93,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -156,6 +157,7 @@ fun OnboardingScreen(
                 emailError = { state.value.emailError },
                 isLoading = { state.value.isLoading },
                 loadingAuthProvider = { state.value.loadingAuthProvider },
+                availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
                 continueAsGuestLoading = { state.value.continueAsGuestLoading }
             )
         } else {
@@ -165,6 +167,7 @@ fun OnboardingScreen(
                 emailError = { state.value.emailError },
                 isLoading = { state.value.isLoading },
                 loadingAuthProvider = { state.value.loadingAuthProvider },
+                availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
                 continueAsGuestLoading = { state.value.continueAsGuestLoading }
             )
         }
@@ -229,6 +232,7 @@ private fun OnboardingContent(
     emailError: () -> String?,
     isLoading: () -> Boolean,
     loadingAuthProvider: () -> AuthProvider?,
+    availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
@@ -258,6 +262,7 @@ private fun OnboardingContent(
             emailError = emailError,
             isLoading = isLoading,
             loadingAuthProvider = loadingAuthProvider,
+            availableSocialAuthProviders = availableSocialAuthProviders,
             continueAsGuestLoading = continueAsGuestLoading,
             onAction = onAction
         )
@@ -272,6 +277,7 @@ private fun OnboardingContentExpanded(
     emailError: () -> String?,
     isLoading: () -> Boolean,
     loadingAuthProvider: () -> AuthProvider?,
+    availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
@@ -320,6 +326,7 @@ private fun OnboardingContentExpanded(
                 emailError = emailError,
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
+                availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
                 continueAsGuestLoading = continueAsGuestLoading
             )
@@ -392,6 +399,7 @@ private fun AuthSection(
     emailError: () -> String?,
     isLoading: () -> Boolean,
     loadingAuthProvider: () -> AuthProvider?,
+    availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean,
     onAction: (OnboardingAction) -> Unit
 ) {
@@ -417,15 +425,18 @@ private fun AuthSection(
             onAction = onAction
         )
 
-        OrDivider()
+        if (availableSocialAuthProviders().isNotEmpty()) {
+            OrDivider()
 
-        SocialAuthButtons(
-            loadingAuthProvider = loadingAuthProvider,
-            onProviderClick = { provider ->
-                focusManager.clearFocus()
-                onAction(OnboardingAction.OnSocialLogin(provider))
-            }
-        )
+            SocialAuthButtons(
+                providers = availableSocialAuthProviders(),
+                loadingAuthProvider = loadingAuthProvider,
+                onProviderClick = { provider ->
+                    focusManager.clearFocus()
+                    onAction(OnboardingAction.OnSocialLogin(provider))
+                }
+            )
+        }
 
         OtherOptionsToggle(
             continueAsGuestLoading = continueAsGuestLoading,
@@ -576,10 +587,9 @@ private fun OtherOptionsToggle(
 }
 
 
-private val socialAuthProviders = listOf(AuthProvider.GOOGLE, AuthProvider.VK)
-
 @Composable
 private fun SocialAuthButtons(
+    providers: ImmutableList<AuthProvider>,
     loadingAuthProvider: () -> AuthProvider?,
     onProviderClick: (AuthProvider) -> Unit
 ) {
@@ -587,7 +597,7 @@ private fun SocialAuthButtons(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
-        socialAuthProviders.forEach { provider ->
+        providers.forEach { provider ->
             AuthProviderButton(
                 provider = provider,
                 text = when (provider) {

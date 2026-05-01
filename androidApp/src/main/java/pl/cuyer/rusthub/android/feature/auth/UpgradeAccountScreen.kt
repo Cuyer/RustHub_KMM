@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
@@ -136,6 +137,7 @@ fun UpgradeAccountScreen(
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
                     loadingAuthProvider = currentState.loadingAuthProvider,
+                    availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                     onAction = onAction
                 )
             } else {
@@ -148,6 +150,7 @@ fun UpgradeAccountScreen(
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
                     loadingAuthProvider = currentState.loadingAuthProvider,
+                    availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                     onAction = onAction
                 )
             }
@@ -165,6 +168,7 @@ private fun UpgradeScreenCompact(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
+    availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (UpgradeAction) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -208,19 +212,22 @@ private fun UpgradeScreenCompact(
             onSubmit = submitAction,
         )
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.small)
-        ) {
-            HorizontalDivider(modifier = Modifier.weight(1f))
-            Text(stringResource(SharedRes.strings.or_str.resourceId))
-            HorizontalDivider(modifier = Modifier.weight(1f))
-        }
+        if (availableSocialAuthProviders.isNotEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.small)
+            ) {
+                HorizontalDivider(modifier = Modifier.weight(1f))
+                Text(stringResource(SharedRes.strings.or_str.resourceId))
+                HorizontalDivider(modifier = Modifier.weight(1f))
+            }
 
-        UpgradeSocialAuthButtons(
-            loadingAuthProvider = loadingAuthProvider,
-            onAction = onAction,
-        )
+            UpgradeSocialAuthButtons(
+                providers = availableSocialAuthProviders,
+                loadingAuthProvider = loadingAuthProvider,
+                onAction = onAction,
+            )
+        }
     }
 }
 
@@ -234,6 +241,7 @@ private fun UpgradeScreenExpanded(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
+    availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (UpgradeAction) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -264,37 +272,40 @@ private fun UpgradeScreenExpanded(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.small)
         ) {
-        UpgradeFields(
-            usernameState = usernameState,
-            usernameError = usernameError,
-            emailState = emailState,
-            emailError = emailError,
-            passwordState = passwordState,
-            passwordError = passwordError,
-            focusManager = focusManager,
-            onSubmit = submitAction,
-        )
-        SubmitButton(
-            usernameState = usernameState,
-            emailState = emailState,
-            passwordState = passwordState,
-            isLoading = isLoading,
-            onSubmit = submitAction,
-        )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.small)
-            ) {
-                HorizontalDivider(modifier = Modifier.weight(1f))
-                Text(stringResource(SharedRes.strings.or_str.resourceId))
-                HorizontalDivider(modifier = Modifier.weight(1f))
-            }
-
-            UpgradeSocialAuthButtons(
-                loadingAuthProvider = loadingAuthProvider,
-                onAction = onAction,
+            UpgradeFields(
+                usernameState = usernameState,
+                usernameError = usernameError,
+                emailState = emailState,
+                emailError = emailError,
+                passwordState = passwordState,
+                passwordError = passwordError,
+                focusManager = focusManager,
+                onSubmit = submitAction,
             )
+            SubmitButton(
+                usernameState = usernameState,
+                emailState = emailState,
+                passwordState = passwordState,
+                isLoading = isLoading,
+                onSubmit = submitAction,
+            )
+
+            if (availableSocialAuthProviders.isNotEmpty()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.small)
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                    Text(stringResource(SharedRes.strings.or_str.resourceId))
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                }
+
+                UpgradeSocialAuthButtons(
+                    providers = availableSocialAuthProviders,
+                    loadingAuthProvider = loadingAuthProvider,
+                    onAction = onAction,
+                )
+            }
         }
     }
 }
@@ -400,10 +411,9 @@ private fun SubmitButton(
     ) { Text(stringResource(SharedRes.strings.upgrade.resourceId)) }
 }
 
-private val upgradeSocialAuthProviders = listOf(AuthProvider.GOOGLE, AuthProvider.VK)
-
 @Composable
 private fun UpgradeSocialAuthButtons(
+    providers: ImmutableList<AuthProvider>,
     loadingAuthProvider: AuthProvider?,
     onAction: (UpgradeAction) -> Unit,
 ) {
@@ -411,7 +421,7 @@ private fun UpgradeSocialAuthButtons(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
-        upgradeSocialAuthProviders.forEach { provider ->
+        providers.forEach { provider ->
             AuthProviderButton(
                 provider = provider,
                 text = provider.upgradeText(),

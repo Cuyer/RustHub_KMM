@@ -59,6 +59,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
@@ -157,6 +158,7 @@ fun CredentialsScreen(
                 passwordError = currentState.passwordError,
                 isLoading = currentState.isLoading,
                 loadingAuthProvider = currentState.loadingAuthProvider,
+                availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                 isExpanded = isTabletMode,
                 onAction = onAction,
                 focusManager = focusManager
@@ -240,6 +242,7 @@ private fun CredentialsContent(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
+    availableSocialAuthProviders: ImmutableList<AuthProvider>,
     isExpanded: Boolean,
     onAction: (CredentialsAction) -> Unit,
     focusManager: FocusManager,
@@ -270,6 +273,7 @@ private fun CredentialsContent(
                 passwordError = passwordError,
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
+                availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
                 focusManager = focusManager,
             )
@@ -296,6 +300,7 @@ private fun CredentialsContent(
                 passwordError = passwordError,
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
+                availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
                 focusManager = focusManager,
             )
@@ -315,6 +320,7 @@ private fun CredentialsForm(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
+    availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (CredentialsAction) -> Unit,
     focusManager: FocusManager,
 ) {
@@ -337,14 +343,22 @@ private fun CredentialsForm(
     ) {
         val keyboardState = keyboardAsState()
         if (userExists && provider?.isSocial == true) {
-            AuthProviderButton(
-                provider = provider,
-                text = provider.continueText(),
-                modifier = Modifier.fillMaxWidth(),
-                isLoading = loadingAuthProvider == provider,
-            ) {
-                focusManager.clearFocus()
-                onAction(CredentialsAction.OnSocialLogin(provider))
+            if (provider in availableSocialAuthProviders) {
+                AuthProviderButton(
+                    provider = provider,
+                    text = provider.continueText(),
+                    modifier = Modifier.fillMaxWidth(),
+                    isLoading = loadingAuthProvider == provider,
+                ) {
+                    focusManager.clearFocus()
+                    onAction(CredentialsAction.OnSocialLogin(provider))
+                }
+            } else {
+                Text(
+                    text = provider.signInDisabledText(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         } else {
             if (!userExists) {
@@ -434,6 +448,16 @@ private fun AuthProvider.continueText(): String {
     return when (this) {
         AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google.resourceId)
         AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk.resourceId)
+        AuthProvider.LOCAL,
+        AuthProvider.ANONYMOUS -> ""
+    }
+}
+
+@Composable
+private fun AuthProvider.signInDisabledText(): String {
+    return when (this) {
+        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.google_sign_in_disabled.resourceId)
+        AuthProvider.VK -> stringResource(SharedRes.strings.vk_sign_in_disabled.resourceId)
         AuthProvider.LOCAL,
         AuthProvider.ANONYMOUS -> ""
     }
