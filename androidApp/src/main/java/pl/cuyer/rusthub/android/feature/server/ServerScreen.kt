@@ -1,13 +1,17 @@
 package pl.cuyer.rusthub.android.feature.server
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -348,19 +352,29 @@ private fun ServerScreenContent(
         LaunchedEffect(refreshError) {
             refreshError?.let(onError)
         }
-        when (contentState) {
-            ServerListContentState.Loading -> ServerLoadingContent()
-            ServerListContentState.Error -> ServerErrorContent()
-            ServerListContentState.Empty -> ServerEmptyContent(isConnected = isConnected)
-            ServerListContentState.Content -> {
-                ServerPagedListContent(
-                    pagedList = pagedList,
-                    lazyListState = lazyListState,
+
+        AnimatedContent(
+            targetState = contentState,
+            transitionSpec = {
+                fadeIn(animationSpec = tween(300)) togetherWith
+                    fadeOut(animationSpec = tween(300))
+            },
+            label = "ServerContentTransition"
+        ) { state ->
+            when (state) {
+                ServerListContentState.Loading -> ServerLoadingContent()
+                ServerListContentState.Error -> ServerErrorContent()
+                ServerListContentState.Empty -> ServerEmptyContent(isConnected = isConnected)
+                ServerListContentState.Content -> {
+                    ServerPagedListContent(
+                        pagedList = pagedList,
+                        lazyListState = lazyListState,
                         inlineAdState = inlineAdState,
-                    onAdAction = onAdAction,
-                    onServerLongClick = onServerLongClick,
-                    onServerClick = onServerClick
-                )
+                        onAdAction = onAdAction,
+                        onServerLongClick = onServerLongClick,
+                        onServerClick = onServerClick
+                    )
+                }
             }
         }
 

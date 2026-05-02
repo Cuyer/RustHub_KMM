@@ -1,7 +1,12 @@
 package pl.cuyer.rusthub.android.feature.item
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.clickable
@@ -214,122 +219,156 @@ fun ItemDetailsScreen(
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
         ) {
-            when {
-                isLoading -> {
-                    ItemDetailsShimmer()
-                }
-
-                !hasItem -> {
-                    PullToRefreshBox(
-                        isRefreshing = false,
-                        onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
-                        state = pullToRefreshState
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState()),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = "(×_×)",
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    textAlign = TextAlign.Center,
-                                    fontSize = 96.sp
-                                )
-                                Text(
-                                    text = stringResource(SharedRes.strings.error_oops.resourceId),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
+            val contentState = resolveItemDetailsContentState(
+                isLoading = isLoading,
+                hasItem = hasItem,
+                pageCount = pageCount,
+            )
+            AnimatedContent(
+                targetState = contentState,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(300)) togetherWith
+                        fadeOut(animationSpec = tween(300))
+                },
+                label = "ItemDetailsContentTransition"
+            ) { detailsState ->
+                when (detailsState) {
+                    ItemDetailsContentState.Loading -> {
+                        ItemDetailsShimmer()
                     }
-                }
 
-                pageCount > 0 -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        PrimaryScrollableTabRow(
-                            selectedTabIndex = pagerState.currentPage
+                    ItemDetailsContentState.Error -> {
+                        PullToRefreshBox(
+                            isRefreshing = false,
+                            onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
+                            state = pullToRefreshState
                         ) {
-                            pageTitles.forEachIndexed { index, title ->
-                                key(title) {
-                                    Tab(
-                                        selected = pagerState.currentPage == index,
-                                        onClick = {
-                                            scope.launch {
-                                                pagerState.animateScrollToPage(index)
-                                            }
-                                        },
-                                        text = { Text(stringResource(title.resourceId)) }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState()),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = "(×_×)",
+                                        style = MaterialTheme.typography.headlineLarge,
+                                        textAlign = TextAlign.Center,
+                                        fontSize = 96.sp
+                                    )
+                                    Text(
+                                        text = stringResource(SharedRes.strings.error_oops.resourceId),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
                         }
+                    }
 
-                        HorizontalPager(
-                            modifier = Modifier.fillMaxSize(),
-                            state = pagerState
-                        ) { page ->
-                            PullToRefreshBox(
-                                isRefreshing = false,
-                                onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
-                                state = pullToRefreshState
+                    ItemDetailsContentState.Content -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            PrimaryScrollableTabRow(
+                                selectedTabIndex = pagerState.currentPage
                             ) {
-                                CurrentDetailsContent(
-                                    state = state,
-                                    page = page,
-                                    adSlotState = adSlotState.takeIf { page == adPageIndex },
-                                    onAction = onAction,
-                                )
+                                pageTitles.forEachIndexed { index, title ->
+                                    key(title) {
+                                        Tab(
+                                            selected = pagerState.currentPage == index,
+                                            onClick = {
+                                                scope.launch {
+                                                    pagerState.animateScrollToPage(index)
+                                                }
+                                            },
+                                            text = { Text(stringResource(title.resourceId)) }
+                                        )
+                                    }
+                                }
+                            }
+
+                            HorizontalPager(
+                                modifier = Modifier.fillMaxSize(),
+                                state = pagerState
+                            ) { page ->
+                                PullToRefreshBox(
+                                    isRefreshing = false,
+                                    onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
+                                    state = pullToRefreshState
+                                ) {
+                                    CurrentDetailsContent(
+                                        state = state,
+                                        page = page,
+                                        adSlotState = adSlotState.takeIf { page == adPageIndex },
+                                        onAction = onAction,
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                else -> {
-                    PullToRefreshBox(
-                        isRefreshing = false,
-                        onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
-                        state = pullToRefreshState
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState()),
-                            contentAlignment = Alignment.Center
+                    ItemDetailsContentState.Empty -> {
+                        PullToRefreshBox(
+                            isRefreshing = false,
+                            onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
+                            state = pullToRefreshState
                         ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState()),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = "( •_•)?",
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    textAlign = TextAlign.Center,
-                                    fontSize = 96.sp
-                                )
-                                Text(
-                                    text = stringResource(
-                                        SharedRes.strings.error_item_unavailable.resourceId
-                                    ),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    textAlign = TextAlign.Center
-                                )
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = "( •_•)?",
+                                        style = MaterialTheme.typography.headlineLarge,
+                                        textAlign = TextAlign.Center,
+                                        fontSize = 96.sp
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            SharedRes.strings.error_item_unavailable.resourceId
+                                        ),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+private enum class ItemDetailsContentState {
+    Loading,
+    Error,
+    Content,
+    Empty
+}
+
+private fun resolveItemDetailsContentState(
+    isLoading: Boolean,
+    hasItem: Boolean,
+    pageCount: Int,
+): ItemDetailsContentState {
+    return when {
+        isLoading -> ItemDetailsContentState.Loading
+        !hasItem -> ItemDetailsContentState.Error
+        pageCount > 0 -> ItemDetailsContentState.Content
+        else -> ItemDetailsContentState.Empty
     }
 }
 

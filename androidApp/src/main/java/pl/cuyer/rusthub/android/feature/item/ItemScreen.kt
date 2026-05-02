@@ -1,13 +1,17 @@
 package pl.cuyer.rusthub.android.feature.item
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -331,30 +335,57 @@ private fun ItemScreenContent(
         LaunchedEffect(refreshError) {
             refreshError?.let(onError)
         }
-        when {
-            itemCount == 0 && loadState.refresh is LoadState.Loading -> ItemLoadingContent()
-            itemCount == 0 && refreshError != null -> {
-                ItemErrorContent()
-            }
-
-            itemCount == 0 &&
-                    loadState.refresh is LoadState.NotLoading &&
-                    loadState.append.endOfPaginationReached -> {
-                ItemEmptyContent(isConnected = isConnected)
-            }
-
-            itemCount == 0 -> ItemLoadingContent()
-
-            else -> {
-                ItemPagedListContent(
-                    pagedList = pagedList,
-                    lazyListState = lazyListState,
-                    inlineAdState = inlineAdState,
-                    onAdAction = onAdAction,
-                    onItemClick = onItemClick
-                )
+        val contentState = resolveItemListContentState(
+            itemCount = itemCount,
+            refresh = loadState.refresh,
+            append = loadState.append,
+        )
+        AnimatedContent(
+            targetState = contentState,
+            transitionSpec = {
+                fadeIn(animationSpec = tween(300)) togetherWith
+                    fadeOut(animationSpec = tween(300))
+            },
+            label = "ItemContentTransition"
+        ) { state ->
+            when (state) {
+                ItemListContentState.Loading -> ItemLoadingContent()
+                ItemListContentState.Error -> ItemErrorContent()
+                ItemListContentState.Empty -> ItemEmptyContent(isConnected = isConnected)
+                ItemListContentState.Content -> {
+                    ItemPagedListContent(
+                        pagedList = pagedList,
+                        lazyListState = lazyListState,
+                        inlineAdState = inlineAdState,
+                        onAdAction = onAdAction,
+                        onItemClick = onItemClick
+                    )
+                }
             }
         }
+    }
+}
+
+private enum class ItemListContentState {
+    Loading,
+    Error,
+    Empty,
+    Content
+}
+
+private fun resolveItemListContentState(
+    itemCount: Int,
+    refresh: LoadState,
+    append: LoadState,
+): ItemListContentState {
+    return when {
+        itemCount == 0 && refresh is LoadState.Loading -> ItemListContentState.Loading
+        itemCount == 0 && refresh is LoadState.Error -> ItemListContentState.Error
+        itemCount == 0 &&
+            refresh is LoadState.NotLoading &&
+            append.endOfPaginationReached -> ItemListContentState.Empty
+        itemCount == 0 -> ItemListContentState.Loading
+        else -> ItemListContentState.Content
     }
 }
 

@@ -28,24 +28,26 @@ data class MonumentDetailsState(
 
 @Immutable
 sealed class MonumentDetailsPageUi(val title: StringResource) {
+    @Immutable
     data class Map(val mapUrls: ImmutableList<String>) :
         MonumentDetailsPageUi(SharedRes.strings.map)
-
+    @Immutable
     data class Attributes(val details: ImmutableList<DetailUi>) :
         MonumentDetailsPageUi(SharedRes.strings.attributes)
-
+    @Immutable
     data class Spawns(val spawns: MonumentSpawnsUi) :
         MonumentDetailsPageUi(SharedRes.strings.spawns)
-
+    @Immutable
     data class CctvCameras(val cameras: ImmutableList<CctvCamera>) :
         MonumentDetailsPageUi(SharedRes.strings.cctv_cameras)
-
+    @Immutable
     data class UsableEntities(val entities: ImmutableList<UsableEntity>) :
         MonumentDetailsPageUi(SharedRes.strings.usable_entities)
 
+    @Immutable
     data class MiningSection(val mining: MonumentMiningModel) :
         MonumentDetailsPageUi(SharedRes.strings.mining)
-
+    @Immutable
     data class PuzzlesSection(val puzzles: ImmutableList<MonumentPuzzleUi>) :
         MonumentDetailsPageUi(SharedRes.strings.puzzles)
 }

@@ -1,13 +1,17 @@
 package pl.cuyer.rusthub.android.feature.monument
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -306,29 +310,58 @@ private fun MonumentScreenContent(
             LaunchedEffect(refreshError) {
                 refreshError?.let(onError)
             }
-            when {
-                loadState.refresh is LoadState.Loading -> MonumentPendingSyncContent()
-                refreshError != null -> MonumentErrorContent()
-
-                pagedList.itemCount == 0 &&
-                        loadState.refresh is LoadState.NotLoading &&
-                        loadState.append.endOfPaginationReached -> {
-                    MonumentEmptyContent()
-                }
-
-                pagedList.itemCount == 0 -> MonumentPendingSyncContent()
-
-                else -> {
-                    MonumentPagedListContent(
-                        pagedList = pagedList,
-                        lazyListState = lazyListState,
-                        inlineAdState = inlineAdState,
-                        onAdAction = onAdAction,
-                        onMonumentClick = onMonumentClick
-                    )
+            val contentState = resolveMonumentListContentState(
+                itemCount = pagedList.itemCount,
+                refresh = loadState.refresh,
+                append = loadState.append,
+            )
+            AnimatedContent(
+                targetState = contentState,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(300)) togetherWith
+                        fadeOut(animationSpec = tween(300))
+                },
+                label = "MonumentContentTransition"
+            ) { state ->
+                when (state) {
+                    MonumentListContentState.Loading -> MonumentPendingSyncContent()
+                    MonumentListContentState.Error -> MonumentErrorContent()
+                    MonumentListContentState.Empty -> MonumentEmptyContent()
+                    MonumentListContentState.Content -> {
+                        MonumentPagedListContent(
+                            pagedList = pagedList,
+                            lazyListState = lazyListState,
+                            inlineAdState = inlineAdState,
+                            onAdAction = onAdAction,
+                            onMonumentClick = onMonumentClick
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+private enum class MonumentListContentState {
+    Loading,
+    Error,
+    Empty,
+    Content
+}
+
+private fun resolveMonumentListContentState(
+    itemCount: Int,
+    refresh: LoadState,
+    append: LoadState,
+): MonumentListContentState {
+    return when {
+        itemCount == 0 && refresh is LoadState.Loading -> MonumentListContentState.Loading
+        itemCount == 0 && refresh is LoadState.Error -> MonumentListContentState.Error
+        itemCount == 0 &&
+            refresh is LoadState.NotLoading &&
+            append.endOfPaginationReached -> MonumentListContentState.Empty
+        itemCount == 0 -> MonumentListContentState.Loading
+        else -> MonumentListContentState.Content
     }
 }
 

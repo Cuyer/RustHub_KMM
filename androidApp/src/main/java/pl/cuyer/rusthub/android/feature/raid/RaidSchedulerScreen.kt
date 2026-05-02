@@ -8,15 +8,19 @@
 
 package pl.cuyer.rusthub.android.feature.raid
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -236,29 +240,41 @@ fun RaidSchedulerScreen(
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
         ) {
-            when {
-                state.value.isInitialLoading -> {
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
-                            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-                            start = 0.dp,
-                            end = 0.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(8) {
-                            RaidItemShimmer(
-                                modifier = Modifier
-                                    .animateItem()
-                                    .fillMaxWidth()
-                            )
+            val contentState = resolveRaidListContentState(
+                isInitialLoading = state.value.isInitialLoading,
+                hasError = state.value.hasError,
+                isEmpty = raids.isEmpty(),
+            )
+            AnimatedContent(
+                targetState = contentState,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(300)) togetherWith
+                        fadeOut(animationSpec = tween(300))
+                },
+                label = "RaidContentTransition"
+            ) { raidState ->
+                when (raidState) {
+                    RaidListContentState.Loading -> {
+                        LazyColumn(
+                            contentPadding = PaddingValues(
+                                top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
+                                bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+                                start = 0.dp,
+                                end = 0.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            items(8) {
+                                RaidItemShimmer(
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .fillMaxWidth()
+                                )
+                            }
                         }
                     }
-                }
-                state.value.hasError -> {
-                    if (!state.value.isInitialLoading) {
+                    RaidListContentState.Error -> {
                         Column(
                             modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -284,9 +300,7 @@ fun RaidSchedulerScreen(
                             }
                         }
                     }
-                }
-                raids.isEmpty() -> {
-                    if (!state.value.isInitialLoading) {
+                    RaidListContentState.Empty -> {
                         Column(
                             modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -317,42 +331,62 @@ fun RaidSchedulerScreen(
                             }
                         }
                     }
-                }
-                else -> {
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(
-                            top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
-                            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-                            start = 0.dp,
-                            end = 0.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        itemsIndexed(raids, key = { _, raid -> raid.id }) { _, raid ->
-                            RaidItem(
-                                modifier = Modifier
-                                    .animateItem(),
-                                raid = raid,
-                                users = state.value.users,
-                                selected = raid.id in selectedIds,
-                                selectionMode = selectionMode,
-                                onLongClick = { onAction(RaidSchedulerAction.OnRaidLongClick(raid.id)) },
-                                onClick = {
-                                    if (selectionMode) {
-                                        onAction(RaidSchedulerAction.OnRaidLongClick(raid.id))
-                                    } else {
-                                        onAction(RaidSchedulerAction.OnNavigateToRaid(raid))
-                                    }
-                                },
-                                onDismiss = { onAction(RaidSchedulerAction.OnRaidSwiped(raid.id)) }
-                            )
+                    RaidListContentState.Content -> {
+                        LazyColumn(
+                            state = listState,
+                            contentPadding = PaddingValues(
+                                top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
+                                bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+                                start = 0.dp,
+                                end = 0.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            itemsIndexed(raids, key = { _, raid -> raid.id }) { _, raid ->
+                                RaidItem(
+                                    modifier = Modifier
+                                        .animateItem(),
+                                    raid = raid,
+                                    users = state.value.users,
+                                    selected = raid.id in selectedIds,
+                                    selectionMode = selectionMode,
+                                    onLongClick = { onAction(RaidSchedulerAction.OnRaidLongClick(raid.id)) },
+                                    onClick = {
+                                        if (selectionMode) {
+                                            onAction(RaidSchedulerAction.OnRaidLongClick(raid.id))
+                                        } else {
+                                            onAction(RaidSchedulerAction.OnNavigateToRaid(raid))
+                                        }
+                                    },
+                                    onDismiss = { onAction(RaidSchedulerAction.OnRaidSwiped(raid.id)) }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+private enum class RaidListContentState {
+    Loading,
+    Error,
+    Empty,
+    Content
+}
+
+private fun resolveRaidListContentState(
+    isInitialLoading: Boolean,
+    hasError: Boolean,
+    isEmpty: Boolean,
+): RaidListContentState {
+    return when {
+        isInitialLoading -> RaidListContentState.Loading
+        hasError -> RaidListContentState.Error
+        isEmpty -> RaidListContentState.Empty
+        else -> RaidListContentState.Content
     }
 }
 
