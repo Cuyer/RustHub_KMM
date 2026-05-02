@@ -95,27 +95,17 @@ class MainActivity : AppCompatActivity() {
                         .map { it.darkTheme }
                         .distinctUntilChanged()
                         .collect { darkTheme ->
+                            val barStyle = if (darkTheme) {
+                                SystemBarStyle.dark(scrim = Color.TRANSPARENT)
+                            } else {
+                                SystemBarStyle.light(
+                                    scrim = Color.TRANSPARENT,
+                                    darkScrim = Color.TRANSPARENT
+                                )
+                            }
                             enableEdgeToEdge(
-                                navigationBarStyle = if (darkTheme) {
-                                    SystemBarStyle.dark(
-                                        scrim = Color.TRANSPARENT
-                                    )
-                                } else {
-                                    SystemBarStyle.light(
-                                        scrim = Color.TRANSPARENT,
-                                        darkScrim = Color.TRANSPARENT
-                                    )
-                                },
-                                statusBarStyle = if (darkTheme) {
-                                    SystemBarStyle.dark(
-                                        scrim = Color.TRANSPARENT
-                                    )
-                                } else {
-                                    SystemBarStyle.light(
-                                        scrim = Color.TRANSPARENT,
-                                        darkScrim = Color.TRANSPARENT
-                                    )
-                                }
+                                navigationBarStyle = barStyle,
+                                statusBarStyle = barStyle
                             )
                         }
                 }
@@ -140,9 +130,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            splashScreen.setKeepOnScreenCondition {
-                startupViewModel.state.value.isLoading
-            }
 
             window.decorView.post {
                 if (isFinishing || isDestroyed) return@post
