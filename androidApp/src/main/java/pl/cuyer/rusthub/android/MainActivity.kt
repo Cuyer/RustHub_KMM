@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.android
 
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -149,10 +150,14 @@ class MainActivity : AppCompatActivity() {
                 lifecycleScope.launch(Dispatchers.Main.immediate) {
                     if (isFinishing || isDestroyed) return@launch
 
-                    get<AdsSessionCoordinator>().gatherConsent(
-                        activity = this@MainActivity,
-                        source = "app_launch"
-                    )
+                    runCatching {
+                        get<AdsSessionCoordinator>().gatherConsent(
+                            activity = this@MainActivity,
+                            source = "app_launch"
+                        )
+                    }.onFailure { throwable ->
+                        Log.e(TAG, "App-launch ads consent failed", throwable)
+                    }
 
                     inAppUpdateManager = get()
                     inAppUpdateManager.setLauncher(
@@ -182,6 +187,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
         super.onDestroy()
+    }
+
+    private companion object {
+        private const val TAG = "MainActivity"
     }
 }
 

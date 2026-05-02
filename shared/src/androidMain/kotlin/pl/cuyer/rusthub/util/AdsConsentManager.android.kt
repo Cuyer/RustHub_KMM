@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.util
 
 import android.app.Activity
+import android.os.StrictMode
 import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
@@ -12,7 +13,7 @@ actual class AdsConsentManager private constructor(
 ) {
     private val consentInformation: ConsentInformation?
         get() = activityProvider.currentActivity()?.let {
-            UserMessagingPlatform.getConsentInformation(it)
+            getConsentInformation(it)
         }
 
     actual val canRequestAds: Boolean
@@ -39,7 +40,7 @@ actual class AdsConsentManager private constructor(
         }
         val params = paramsBuilder.build()
 
-        UserMessagingPlatform.getConsentInformation(act).requestConsentInfoUpdate(
+        getConsentInformation(act).requestConsentInfoUpdate(
             act,
             params,
             {
@@ -60,6 +61,21 @@ actual class AdsConsentManager private constructor(
         }
         UserMessagingPlatform.showPrivacyOptionsForm(act) { formError ->
             onDismiss(formError?.message)
+        }
+    }
+
+    private fun getConsentInformation(activity: Activity): ConsentInformation {
+        return allowThreadDiskReads {
+            UserMessagingPlatform.getConsentInformation(activity)
+        }
+    }
+
+    private inline fun <T> allowThreadDiskReads(block: () -> T): T {
+        val previousPolicy = StrictMode.allowThreadDiskReads()
+        return try {
+            block()
+        } finally {
+            StrictMode.setThreadPolicy(previousPolicy)
         }
     }
 

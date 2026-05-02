@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.presentation.di
 
+import android.os.StrictMode.allowThreadDiskReads
+import android.os.StrictMode.setThreadPolicy
 import androidx.credentials.CredentialManager
 import com.google.firebase.analytics.FirebaseAnalytics
 import dev.icerock.moko.permissions.PermissionsController
@@ -92,7 +94,14 @@ actual fun platformModule(passphrase: String): Module {
         }
         single<SecureTokenStorage> { AndroidSecureTokenStorage(androidContext(), get()) }
         single { AppCheckTokenProvider(get(), get()) }
-        single { HttpClientFactory(get(), get(), get(), get(), get()).create() }
+        single {
+            val previous = allowThreadDiskReads()
+            try {
+                HttpClientFactory(get(), get(), get(), get(), get()).create()
+            } finally {
+                setThreadPolicy(previous)
+            }
+        }
         single { ClipboardHandler(get()) }
         single { ShareHandler(get<ActivityProvider>()) }
         single { FirebaseAnalytics.getInstance(androidContext()) }
