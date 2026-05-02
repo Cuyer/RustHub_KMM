@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "ads_diag_sdk_init"
 
@@ -28,7 +29,10 @@ private const val TAG = "ads_diag_sdk_init"
  *  - https://developers.google.com/admob/android/next-gen/mediation
  */
 class AdsSdkInitializer(appContext: Context) {
+    private val applicationContext = appContext.applicationContext
+    private val applicationId = AndroidEnvironmentConfigHolder.requireConfig().adMobAppId
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val hasStarted = AtomicBoolean(false)
     private val hasCompleted = AtomicBoolean(false)
     private val callbackLock = Any()
     private val completionCallbacks = mutableListOf<() -> Unit>()
@@ -36,13 +40,15 @@ class AdsSdkInitializer(appContext: Context) {
     val isInitialized: Boolean
         get() = hasCompleted.get()
 
-    init {
+    fun ensureInitialized() {
+        if (!hasStarted.compareAndSet(false, true)) {
+            return
+        }
+
         // Maximum time to wait for mediation adapters to initialize before
         // proceeding with first ad request. This prevents waiting indefinitely
         // for adapters that never call back. 8 seconds chosen per request.
         val maxAdapterWaitMs = 10_000L
-        val applicationContext = appContext.applicationContext
-        val applicationId = AndroidEnvironmentConfigHolder.requireConfig().adMobAppId
         val t0 = System.currentTimeMillis()
         Napier.d(
             tag = TAG,
@@ -88,7 +94,7 @@ class AdsSdkInitializer(appContext: Context) {
         // waiting indefinitely for adapters. If initialization finishes
         // before the timeout, the watchdog will be a no-op.
         scope.launch {
-            delay(maxAdapterWaitMs)
+            delay(maxAdapterWaitMs.milliseconds)
             if (hasCompleted.get()) return@launch
 
             val elapsed = System.currentTimeMillis() - t0
@@ -104,6 +110,7 @@ class AdsSdkInitializer(appContext: Context) {
     }
 
     fun onReady(onComplete: () -> Unit) {
+        ensureInitialized()
         if (hasCompleted.get()) {
             onComplete()
             return

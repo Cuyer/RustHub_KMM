@@ -99,7 +99,7 @@ actual fun platformModule(passphrase: String): Module {
         single { MonetizationAnalytics() }
         single { AdsConsentManager.getInstance(get()) }
         single { AdsSessionCoordinator() }
-        single(createdAtStart = true) { AdsSdkInitializer(androidContext()) }
+        single { AdsSdkInitializer(androidContext()) }
         single { NativeAdPoolManager(get(), get()) }
         single<NativeAdRepository> { NativeAdRepositoryImpl(get()) }
         factory { WarmUpNativeAdsUseCase(get()) }

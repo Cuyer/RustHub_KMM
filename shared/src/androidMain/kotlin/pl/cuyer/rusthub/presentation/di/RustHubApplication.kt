@@ -66,12 +66,15 @@ abstract class RustHubApplication : Application() {
             StrictMode.setThreadPolicy(
                 StrictMode.ThreadPolicy.Builder()
                     .detectAll()
-                    .penaltyLog()
+                    .penaltyDeath()
                     .build(),
             )
             StrictMode.setVmPolicy(
                 StrictMode.VmPolicy.Builder()
                     .detectAll()
+                    // VM violations are currently surfaced by third-party SDK
+                    // startup paths as well; keep visibility in debug without
+                    // crashing the whole app on asynchronous library internals.
                     .penaltyLog()
                     .build(),
             )
@@ -100,7 +103,7 @@ abstract class RustHubApplication : Application() {
             koinReady.complete(Unit)
             try {
                 WorkManager.getInstance(this@RustHubApplication)
-            } catch (e: IllegalStateException) {
+            } catch (_: IllegalStateException) {
                 WorkManager.initialize(this@RustHubApplication, resolvedWorkManagerConfiguration)
             }
         }
