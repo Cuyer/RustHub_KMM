@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.android.designsystem
 
 
+import android.app.Activity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -14,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +36,8 @@ import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExpandedDockedSearchBar
+import androidx.compose.material3.ExpandedDockedSearchBarWithGap
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -52,6 +57,8 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,19 +71,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
-import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
-import pl.cuyer.rusthub.presentation.model.activeFiltersCount
 
 
 @OptIn(
@@ -95,6 +99,9 @@ fun RustSearchBarTopAppBar(
     activeFiltersCount: Int = 0,
     resourceId: Int = SharedRes.strings.search_servers.resourceId,
 ) {
+    val activity = LocalActivity.current as Activity
+    val windowSizeClass = calculateWindowSizeClass(activity)
+    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
     val coroutineScope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
 
@@ -217,10 +224,7 @@ fun RustSearchBarTopAppBar(
     )
 
     if (isCollapsedBarAttached || searchBarState.currentValue == SearchBarValue.Expanded) {
-        ExpandedFullScreenSearchBar(
-            state = searchBarState,
-            inputField = inputField
-        ) {
+        val searchContent: @Composable ColumnScope.() -> Unit = {
             SearchHistorySuggestions(
                 searchQueryUi = searchQueryUi,
                 textFieldState = textFieldState,
@@ -235,6 +239,19 @@ fun RustSearchBarTopAppBar(
                         searchBarState.animateToCollapsed()
                     }
                 }
+            )
+        }
+        if (isTabletMode) {
+            ExpandedDockedSearchBarWithGap(
+                state = searchBarState,
+                inputField = inputField,
+                content = searchContent
+            )
+        } else {
+            ExpandedFullScreenSearchBar(
+                state = searchBarState,
+                inputField = inputField,
+                content = searchContent
             )
         }
     }
