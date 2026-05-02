@@ -31,7 +31,6 @@ import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
-import pl.cuyer.rusthub.domain.usecase.ResendConfirmationUseCase
 import pl.cuyer.rusthub.presentation.model.ServerInfoUi
 import pl.cuyer.rusthub.domain.model.toUiModel
 import pl.cuyer.rusthub.presentation.navigation.Subscription
@@ -44,12 +43,12 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ShareHandler
-import pl.cuyer.rusthub.util.ReviewRequester
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.ServerStatus
@@ -62,12 +61,11 @@ class ServerDetailsViewModel(
     private val clipboardHandler: ClipboardHandler,
     private val snackbarController: SnackbarController,
     private val shareHandler: ShareHandler,
-    private val reviewRequester: ReviewRequester,
+    private val reviewPromptCoordinator: ReviewPromptCoordinator,
     private val getServerDetailsUseCase: GetServerDetailsUseCase,
     private val toggleFavouriteUseCase: ToggleFavouriteUseCase,
     private val toggleSubscriptionUseCase: ToggleSubscriptionUseCase,
     private val getUserUseCase: GetUserUseCase,
-    private val resendConfirmationUseCase: ResendConfirmationUseCase,
     private val permissionsController: PermissionsController,
     private val stringProvider: StringProvider,
     private val serverName: String?,
@@ -90,7 +88,6 @@ class ServerDetailsViewModel(
     private var userJob: Job? = null
     private var connectivityJob: Job? = null
     private var emailConfirmed: Boolean = true
-    private var reviewRequested: Boolean = false
 
     // Przechowuje aktualnego użytkownika
     private var currentUser: User? = null
@@ -123,7 +120,6 @@ class ServerDetailsViewModel(
                 details = it.details
             )
         }
-        requestReviewOnEntry()
     }
 
     private fun assignInitialServerDetailsJob() {
@@ -210,6 +206,11 @@ class ServerDetailsViewModel(
                                     duration = Duration.SHORT
                                 )
                             )
+                            if (result is ToggleActionResult.Success && add) {
+                                reviewPromptCoordinator.onPositiveInteraction(
+                                    ReviewTrigger.SERVER_FAVOURITED
+                                )
+                            }
                             if (result is ToggleActionResult.Queued) {
                                 snackbarController.sendEvent(
                                     SnackbarEvent(
@@ -264,6 +265,11 @@ class ServerDetailsViewModel(
                                     duration = Duration.SHORT
                                 )
                             )
+                            if (result is ToggleActionResult.Success && subscribed) {
+                                reviewPromptCoordinator.onPositiveInteraction(
+                                    ReviewTrigger.SERVER_NOTIFICATIONS_ENABLED
+                                )
+                            }
                             if (result is ToggleActionResult.Queued) {
                                 snackbarController.sendEvent(
                                     SnackbarEvent(
@@ -416,11 +422,6 @@ class ServerDetailsViewModel(
         }
     }
 
-    private fun requestReviewOnEntry() {
-        if (reviewRequested) return
-        reviewRequested = true
-        reviewRequester.requestReview()
-    }
 
     private fun ServerInfoUi?.toSections(): ServerDetailsSectionsUi {
         this ?: return ServerDetailsSectionsUi()

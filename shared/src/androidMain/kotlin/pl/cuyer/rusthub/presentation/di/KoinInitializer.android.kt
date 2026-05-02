@@ -31,7 +31,6 @@ import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerViewModel
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
 import pl.cuyer.rusthub.domain.model.Raid
-import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
@@ -58,7 +57,6 @@ import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.UserSyncScheduler
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.ActivityProvider
-import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
@@ -312,6 +310,7 @@ actual fun platformModule(passphrase: String): Module {
                 observeRaidsUseCase = get(),
                 getUserUseCase = get(),
                 refreshUserUseCase = get(),
+                reviewPromptCoordinator = get(),
             )
         }
         viewModel { (raid: Raid) ->
@@ -392,7 +391,6 @@ actual fun platformModule(passphrase: String): Module {
                 toggleFavouriteUseCase = get(),
                 toggleSubscriptionUseCase = get(),
                 getUserUseCase = get(),
-                resendConfirmationUseCase = get(),
                 permissionsController = get(),
                 stringProvider = get(),
                 serverName = serverName,
@@ -400,7 +398,7 @@ actual fun platformModule(passphrase: String): Module {
                 clipboardHandler = get(),
                 snackbarController = get(),
                 shareHandler = get(),
-                reviewRequester = get(),
+                reviewPromptCoordinator = get(),
                 connectivityObserver = get(),
             )
         }
@@ -416,6 +414,7 @@ actual fun platformModule(passphrase: String): Module {
                 connectivityObserver = get(),
                 monetizationAnalytics = get(),
                 adsEntitlementCoordinator = get(),
+                reviewPromptCoordinator = get(),
                 initialPlan = plan,
                 source = source
             )

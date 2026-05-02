@@ -132,9 +132,11 @@ import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
 import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.common.user.UserEventController
+import pl.cuyer.rusthub.util.DataStoreReviewPromptStorage
 import pl.cuyer.rusthub.util.MessagingTokenManager
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewPromptStorage
 import pl.cuyer.rusthub.util.TokenRefresher
-import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.validator.EmailValidator
 import pl.cuyer.rusthub.util.validator.PasswordValidator
@@ -150,6 +152,8 @@ val appModule = module {
     single<SnackbarController> { SnackbarController }
     single<UserEventController> { UserEventController }
     single { AdsEntitlementCoordinator(get()) }
+    single<ReviewPromptStorage> { DataStoreReviewPromptStorage(get()) }
+    single { ReviewPromptCoordinator(get(), get()) }
     single {
         Json {
             ignoreUnknownKeys = true

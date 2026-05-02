@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.util
 
 expect class ReviewRequester {
-    fun requestReview()
+    suspend fun requestReview(): Boolean
+    suspend fun requestTestReview(): Boolean
 }

@@ -18,9 +18,6 @@ import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeViewModel
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingViewModel
 import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
-import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
-import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
-import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.GoogleAuthClient
@@ -46,8 +43,6 @@ import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
-import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
-import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.util.RemoteConfig
@@ -58,7 +53,6 @@ import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
-import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
@@ -294,7 +288,7 @@ actual fun platformModule(passphrase: String): Module = module {
             connectivityObserver = get(),
         )
     }
-    factory { (plan: SubscriptionPlan?, source: String) ->
+    factory { (plan: SubscriptionPlan?, _: String) ->
         SubscriptionViewModel(
             billingRepository = get(),
             confirmPurchaseUseCase = get(),
@@ -306,8 +300,9 @@ actual fun platformModule(passphrase: String): Module = module {
             connectivityObserver = get(),
             monetizationAnalytics = get(),
             adsEntitlementCoordinator = get(),
+            reviewPromptCoordinator = get(),
             initialPlan = plan,
-            source = source
+            sourceLabel = "unknown",
         )
     }
 }

@@ -29,7 +29,6 @@ import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.AppDestination
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
@@ -38,6 +37,8 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
 
@@ -66,7 +67,8 @@ class SubscriptionViewModel(
     private val connectivityObserver: ConnectivityObserver,
     private val monetizationAnalytics: MonetizationAnalytics,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
-    private val initialPlan: SubscriptionPlan? = null,
+    private val reviewPromptCoordinator: ReviewPromptCoordinator,
+    initialPlan: SubscriptionPlan? = null,
     private val source: AppDestination? = null,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -216,7 +218,12 @@ class SubscriptionViewModel(
                     when (result) {
                         is Result.Success -> {
                             adsEntitlementCoordinator.markResolved(isSubscribed = true)
-                            plan?.let { monetizationAnalytics.logSubscriptionPurchaseCompleted(it, source?.toString() ?: "unknown") }
+                            plan?.let {
+                                monetizationAnalytics.logSubscriptionPurchaseCompleted(it, source?.toString() ?: "unknown")
+                            }
+                            reviewPromptCoordinator.onPositiveInteraction(
+                                ReviewTrigger.SUBSCRIPTION_PURCHASE_COMPLETED
+                            )
                             refreshUser()
                         }
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))

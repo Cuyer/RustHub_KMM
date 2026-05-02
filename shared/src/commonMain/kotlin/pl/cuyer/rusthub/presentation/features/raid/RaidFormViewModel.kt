@@ -23,7 +23,6 @@ import kotlin.time.Clock
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.Raid
-import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
@@ -57,6 +56,8 @@ import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlin.time.ExperimentalTime
 
@@ -74,6 +75,7 @@ class RaidFormViewModel(
     private val observeRaidsUseCase: ObserveRaidsUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
+    private val reviewPromptCoordinator: ReviewPromptCoordinator,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -474,7 +476,7 @@ class RaidFormViewModel(
         val id = current.id ?: Clock.System.now().toEpochMilliseconds().toString()
         val dateTime = try {
             LocalDateTime.parse(current.dateTime.replace(' ', 'T'))
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             LocalDateTime.parse("1970-01-01T00:00")
         }
         if (dateTime.toInstant(TimeZone.currentSystemDefault()) <= Clock.System.now()) {
@@ -513,6 +515,7 @@ class RaidFormViewModel(
                 current.presenceOnlineToOfflineEnabled && current.isPro,
         )
         saveJob?.cancel()
+        val isNewRaid = current.id == null
         saveJob = coroutineScope.launch {
             val flow = if (current.id == null) {
                 createRaidUseCase(raid)
@@ -537,6 +540,9 @@ class RaidFormViewModel(
                             alarmScheduler.cancel(raid)
                             if (raid.raidStartReminderEnabled) {
                                 alarmScheduler.schedule(raid)
+                            }
+                            if (isNewRaid) {
+                                reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.RAID_CREATED)
                             }
                             val showNotificationSettings =
                                 raid.hasPresenceAlertsEnabled() &&
