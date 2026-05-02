@@ -151,7 +151,7 @@ import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
 val appModule = module {
     single<SnackbarController> { SnackbarController }
     single<UserEventController> { UserEventController }
-    single { AdsEntitlementCoordinator(get()) }
+    single { AdsEntitlementCoordinator { get<ClearAllNativeAdsUseCase>()() } }
     single<ReviewPromptStorage> { DataStoreReviewPromptStorage(get()) }
     single { ReviewPromptCoordinator(get(), get()) }
     single {

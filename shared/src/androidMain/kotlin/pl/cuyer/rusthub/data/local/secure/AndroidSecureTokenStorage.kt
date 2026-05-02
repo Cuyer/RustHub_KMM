@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
@@ -43,8 +42,12 @@ class AndroidSecureTokenStorage(
     private val json: Json = DefaultJson,
 ) : SecureTokenStorage {
 
-    private val keyStore: KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-    private val storageFile: File = File(context.filesDir, STORAGE_FILE_NAME)
+    private val keyStore: KeyStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+    }
+    private val storageFile: File by lazy(LazyThreadSafetyMode.NONE) {
+        File(context.filesDir, STORAGE_FILE_NAME)
+    }
     private val cacheLock = Mutex()
     @Volatile
     private var cachedTokens: SecureTokens? = null
@@ -83,11 +86,13 @@ class AndroidSecureTokenStorage(
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    private val dataStore: DataStore<ByteArray> = DataStoreFactory.create(
-        serializer = TokensSerializer(),
-        scope = scope,
-        produceFile = { storageFile },
-    )
+    private val dataStore: DataStore<ByteArray> by lazy(LazyThreadSafetyMode.NONE) {
+        DataStoreFactory.create(
+            serializer = TokensSerializer(),
+            scope = scope,
+            produceFile = { storageFile },
+        )
+    }
 
     override suspend fun save(tokens: SecureTokens) {
         val payload = json.encodeToString(tokens).encodeToByteArray()
@@ -149,10 +154,10 @@ class AndroidSecureTokenStorage(
         if (existing != null) return existing
         return try {
             generateKey()
-        } catch (e: ProviderException) {
+        } catch (_: ProviderException) {
             resetStorage()
             generateKey()
-        } catch (e: KeyStoreException) {
+        } catch (_: KeyStoreException) {
             resetStorage()
             generateKey()
         }

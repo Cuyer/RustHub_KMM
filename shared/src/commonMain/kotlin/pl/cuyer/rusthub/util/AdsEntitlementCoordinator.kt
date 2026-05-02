@@ -6,12 +6,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.domain.model.ads.AdsEntitlementState
-import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 
 private const val TAG = "ads_diag_entitlement"
 
 class AdsEntitlementCoordinator(
-    private val clearAllNativeAdsUseCase: ClearAllNativeAdsUseCase,
+    private val clearAllNativeAds: () -> Unit,
 ) {
     private val _state = MutableStateFlow(AdsEntitlementState())
     val state: StateFlow<AdsEntitlementState> = _state.asStateFlow()
@@ -31,7 +30,7 @@ class AdsEntitlementCoordinator(
             )
         }
         if (shouldClearNativeAds) {
-            clearAllNativeAdsUseCase()
+            clearAllNativeAds()
         }
     }
 }

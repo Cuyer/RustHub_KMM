@@ -66,100 +66,102 @@ class MainActivity : AppCompatActivity() {
             }
 
         lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                app.koinReady.await()
-                startupViewModel = getViewModel()
-                inAppUpdateManager = get()
+            app.koinReady.await()
+            startupViewModel = getViewModel()
 
-                var themeSettings by mutableStateOf(
-                    ThemeSettings(
-                        darkTheme = false,
-                        dynamicColor = true
-                    )
+            var themeSettings by mutableStateOf(
+                ThemeSettings(
+                    darkTheme = false,
+                    dynamicColor = true
                 )
+            )
 
-                launch {
-                    lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                        combine(
-                            isSystemInDarkTheme(),
-                            startupViewModel.state
-                        ) { systemDark, uiState ->
-                            ThemeSettings(
-                                darkTheme = when (uiState.theme) {
-                                    Theme.SYSTEM -> systemDark
-                                    Theme.LIGHT -> false
-                                    Theme.DARK -> true
+            launch {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    combine(
+                        isSystemInDarkTheme(),
+                        startupViewModel.state
+                    ) { systemDark, uiState ->
+                        ThemeSettings(
+                            darkTheme = when (uiState.theme) {
+                                Theme.SYSTEM -> systemDark
+                                Theme.LIGHT -> false
+                                Theme.DARK -> true
+                            },
+                            dynamicColor = uiState.dynamicColors
+                        )
+                    }.onEach { themeSettings = it }
+                        .map { it.darkTheme }
+                        .distinctUntilChanged()
+                        .collect { darkTheme ->
+                            enableEdgeToEdge(
+                                navigationBarStyle = if (darkTheme) {
+                                    SystemBarStyle.dark(
+                                        scrim = Color.TRANSPARENT
+                                    )
+                                } else {
+                                    SystemBarStyle.light(
+                                        scrim = Color.TRANSPARENT,
+                                        darkScrim = Color.TRANSPARENT
+                                    )
                                 },
-                                dynamicColor = uiState.dynamicColors
+                                statusBarStyle = if (darkTheme) {
+                                    SystemBarStyle.dark(
+                                        scrim = Color.TRANSPARENT
+                                    )
+                                } else {
+                                    SystemBarStyle.light(
+                                        scrim = Color.TRANSPARENT,
+                                        darkScrim = Color.TRANSPARENT
+                                    )
+                                }
                             )
-                        }.onEach { themeSettings = it }
-                            .map { it.darkTheme }
-                            .distinctUntilChanged()
-                            .collect { darkTheme ->
-                                enableEdgeToEdge(
-                                    navigationBarStyle = if (darkTheme) {
-                                        SystemBarStyle.dark(
-                                            scrim = Color.TRANSPARENT
-                                        )
-                                    } else {
-                                        SystemBarStyle.light(
-                                            scrim = Color.TRANSPARENT,
-                                            darkScrim = Color.TRANSPARENT
-                                        )
-                                    },
-                                    statusBarStyle = if (darkTheme) {
-                                        SystemBarStyle.dark(
-                                            scrim = Color.TRANSPARENT
-                                        )
-                                    } else {
-                                        SystemBarStyle.light(
-                                            scrim = Color.TRANSPARENT,
-                                            darkScrim = Color.TRANSPARENT
-                                        )
-                                    }
-                                )
-                            }
+                        }
+                }
+            }
+
+            setContent {
+                RustHubTheme(
+                    darkTheme = themeSettings.darkTheme,
+                    dynamicColor = themeSettings.dynamicColor
+                ) {
+                    val state = startupViewModel.state.collectAsStateWithLifecycle()
+                    if (!state.value.isLoading) {
+                        val navigationState = rememberNavigationState(
+                            startKey = state.value.startDestination,
+                            topLevelKeys = (bottomNavItems.map { it.root } + Onboarding).toImmutableSet(),
+                        )
+
+                        RustHubBackground {
+                            NavigationRoot(navigationState = navigationState)
+                        }
                     }
                 }
+            }
 
-                launch(Dispatchers.Main.immediate) {
+            splashScreen.setKeepOnScreenCondition {
+                startupViewModel.state.value.isLoading
+            }
+
+            window.decorView.post {
+                if (isFinishing || isDestroyed) return@post
+
+                lifecycleScope.launch(Dispatchers.Main.immediate) {
+                    if (isFinishing || isDestroyed) return@launch
+
                     get<AdsSessionCoordinator>().gatherConsent(
                         activity = this@MainActivity,
                         source = "app_launch"
                     )
-                }
 
-                inAppUpdateManager.setLauncher(
-                    updateLauncher,
-                    this@MainActivity
-                )
-                // Run in a separate coroutine so it does not
-                // block setContent while talking to Play Core.
-                launch {
-                    inAppUpdateManager.check(this@MainActivity)
-                }
-
-                setContent {
-                    RustHubTheme(
-                        darkTheme = themeSettings.darkTheme,
-                        dynamicColor = themeSettings.dynamicColor
-                    ) {
-                        val state = startupViewModel.state.collectAsStateWithLifecycle()
-                        if (!state.value.isLoading) {
-                            val navigationState = rememberNavigationState(
-                                startKey = state.value.startDestination,
-                                topLevelKeys = (bottomNavItems.map { it.root } + Onboarding).toImmutableSet(),
-                            )
-
-                            RustHubBackground {
-                                NavigationRoot(navigationState = navigationState)
-                            }
-                        }
+                    inAppUpdateManager = get()
+                    inAppUpdateManager.setLauncher(
+                        updateLauncher,
+                        this@MainActivity
+                    )
+                    launch {
+                        inAppUpdateManager.check(this@MainActivity)
                     }
-                }
-
-                splashScreen.setKeepOnScreenCondition {
-                    startupViewModel.state.value.isLoading
                 }
             }
         }
