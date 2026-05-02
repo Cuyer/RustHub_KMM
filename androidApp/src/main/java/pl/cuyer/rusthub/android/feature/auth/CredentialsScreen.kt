@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.android.feature.auth
 
 import android.app.Activity
+import android.util.Base64
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -89,6 +90,8 @@ import com.vk.id.onetap.common.OneTapStyle
 import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
 import com.vk.id.onetap.common.button.style.OneTapButtonSizeStyle
 import com.vk.id.onetap.compose.onetap.OneTap
+import pl.cuyer.rusthub.util.CrashReporter.recordException
+import java.security.SecureRandom
 
 private enum class CredentialsSocialAuthState {
     Loading,
@@ -536,7 +539,7 @@ private fun CredentialsVkOneTapButton(onAction: (CredentialsAction) -> Unit) {
             )
         },
         onFail = { _, fail ->
-            pl.cuyer.rusthub.util.CrashReporter.recordException(
+            recordException(
                 IllegalStateException(fail.description)
             )
         },
@@ -550,11 +553,11 @@ private fun CredentialsVkOneTapButton(onAction: (CredentialsAction) -> Unit) {
 
 private fun credentialsGenerateCodeVerifier(): String {
     val bytes = ByteArray(32)
-    java.security.SecureRandom().nextBytes(bytes)
-    return android.util.Base64.encodeToString(
+    SecureRandom().nextBytes(bytes)
+    return Base64.encodeToString(
         bytes,
-        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
-            or android.util.Base64.NO_PADDING,
+        Base64.URL_SAFE or Base64.NO_WRAP
+            or Base64.NO_PADDING,
     )
 }
 
@@ -562,9 +565,9 @@ private fun credentialsGenerateCodeChallenge(codeVerifier: String): String {
     val digest = java.security.MessageDigest
         .getInstance("SHA-256")
         .digest(codeVerifier.toByteArray(Charsets.US_ASCII))
-    return android.util.Base64.encodeToString(
+    return Base64.encodeToString(
         digest,
-        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
-            or android.util.Base64.NO_PADDING,
+        Base64.URL_SAFE or Base64.NO_WRAP
+            or Base64.NO_PADDING,
     )
 }

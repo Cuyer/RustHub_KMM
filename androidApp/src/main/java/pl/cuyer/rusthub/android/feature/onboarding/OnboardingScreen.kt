@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.android.feature.onboarding
 
 import android.app.Activity
+import android.util.Base64
 import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
@@ -132,6 +133,8 @@ import com.vk.id.onetap.common.OneTapStyle
 import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
 import com.vk.id.onetap.common.button.style.OneTapButtonSizeStyle
 import com.vk.id.onetap.compose.onetap.OneTap
+import pl.cuyer.rusthub.util.CrashReporter.recordException
+import java.security.SecureRandom
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -430,11 +433,6 @@ private fun AuthSection(
     continueAsGuestLoading: () -> Boolean,
     onAction: (OnboardingAction) -> Unit
 ) {
-    val socialAuthSectionState = when {
-        !isSocialAuthConfigResolved() -> SocialAuthSectionState.Loading
-        availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
-        else -> SocialAuthSectionState.Hidden
-    }
 
     Column(
         modifier = Modifier
@@ -458,7 +456,11 @@ private fun AuthSection(
         )
 
         AnimatedContent(
-            targetState = socialAuthSectionState,
+            targetState = when {
+                !isSocialAuthConfigResolved() -> SocialAuthSectionState.Loading
+                availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
+                else -> SocialAuthSectionState.Hidden
+            },
             transitionSpec = { defaultFadeTransition() },
             label = "onboarding-social-auth-section",
         ) { sectionState ->
@@ -710,7 +712,7 @@ private fun VkOneTapButton(
             )
         },
         onFail = { _, fail ->
-            pl.cuyer.rusthub.util.CrashReporter.recordException(
+            recordException(
                 IllegalStateException(fail.description)
             )
         },
@@ -724,11 +726,11 @@ private fun VkOneTapButton(
 
 private fun generateCodeVerifier(): String {
     val bytes = ByteArray(32)
-    java.security.SecureRandom().nextBytes(bytes)
-    return android.util.Base64.encodeToString(
+    SecureRandom().nextBytes(bytes)
+    return Base64.encodeToString(
         bytes,
-        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
-            or android.util.Base64.NO_PADDING,
+        Base64.URL_SAFE or Base64.NO_WRAP
+            or Base64.NO_PADDING,
     )
 }
 
@@ -736,10 +738,10 @@ private fun generateCodeChallenge(codeVerifier: String): String {
     val digest = java.security.MessageDigest
         .getInstance("SHA-256")
         .digest(codeVerifier.toByteArray(Charsets.US_ASCII))
-    return android.util.Base64.encodeToString(
+    return Base64.encodeToString(
         digest,
-        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
-            or android.util.Base64.NO_PADDING,
+        Base64.URL_SAFE or Base64.NO_WRAP
+            or Base64.NO_PADDING,
     )
 }
 

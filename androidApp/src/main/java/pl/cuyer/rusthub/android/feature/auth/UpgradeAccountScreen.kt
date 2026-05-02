@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.android.feature.auth
 
 import android.app.Activity
+import android.util.Base64
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -79,6 +80,8 @@ import com.vk.id.onetap.common.button.style.OneTapButtonSizeStyle
 import com.vk.id.onetap.compose.onetap.OneTap
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeState
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.util.CrashReporter.recordException
+import java.security.SecureRandom
 
 private enum class UpgradeSocialAuthSectionState {
     Loading,
@@ -523,7 +526,7 @@ private fun VkOneTapUpgradeButton(onAction: (UpgradeAction) -> Unit) {
             )
         },
         onFail = { _, fail ->
-            pl.cuyer.rusthub.util.CrashReporter.recordException(
+            recordException(
                 IllegalStateException(fail.description)
             )
         },
@@ -537,11 +540,11 @@ private fun VkOneTapUpgradeButton(onAction: (UpgradeAction) -> Unit) {
 
 private fun generateUpgradeCodeVerifier(): String {
     val bytes = ByteArray(32)
-    java.security.SecureRandom().nextBytes(bytes)
-    return android.util.Base64.encodeToString(
+    SecureRandom().nextBytes(bytes)
+    return Base64.encodeToString(
         bytes,
-        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
-            or android.util.Base64.NO_PADDING,
+        Base64.URL_SAFE or Base64.NO_WRAP
+            or Base64.NO_PADDING,
     )
 }
 
@@ -549,10 +552,10 @@ private fun generateUpgradeCodeChallenge(codeVerifier: String): String {
     val digest = java.security.MessageDigest
         .getInstance("SHA-256")
         .digest(codeVerifier.toByteArray(Charsets.US_ASCII))
-    return android.util.Base64.encodeToString(
+    return Base64.encodeToString(
         digest,
-        android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP
-            or android.util.Base64.NO_PADDING,
+        Base64.URL_SAFE or Base64.NO_WRAP
+            or Base64.NO_PADDING,
     )
 }
 
