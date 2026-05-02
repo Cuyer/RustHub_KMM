@@ -47,8 +47,8 @@ class AdsSdkInitializer(appContext: Context) {
 
         // Maximum time to wait for mediation adapters to initialize before
         // proceeding with first ad request. This prevents waiting indefinitely
-        // for adapters that never call back. 8 seconds chosen per request.
-        val maxAdapterWaitMs = 10_000L
+        // for adapters that never call back. 20 seconds chosen per request.
+        val maxAdapterWaitMs = 20_000L
         val t0 = System.currentTimeMillis()
         Napier.d(
             tag = TAG,
