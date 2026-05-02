@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.presentation.features.startup
 
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.util.CrashReporter
@@ -34,7 +36,6 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
-import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
@@ -51,7 +52,7 @@ class StartupViewModel(
     private val setEmailConfirmedUseCase: SetEmailConfirmedUseCase,
     private val setSubscribedUseCase: SetSubscribedUseCase,
     private val stringProvider: StringProvider,
-    private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
+    getUserPreferencesUseCase: GetUserPreferencesUseCase,
     private val monumentsScheduler: MonumentsScheduler,
     private val monumentDataSource: MonumentDataSource,
     private val monumentSyncDataSource: MonumentSyncDataSource,
@@ -85,14 +86,16 @@ class StartupViewModel(
         observePreferences()
         startupJob?.cancel()
         startupJob = coroutineScope.launch {
-            if (monumentDataSource.isEmpty(getCurrentAppLanguage())) {
-                monumentSyncDataSource.setState(MonumentSyncState.PENDING)
-                monumentsScheduler.startNow()
-            } else {
-                monumentsScheduler.schedule()
-            }
-            if (purchaseSyncDataSource.getPendingOperations().isNotEmpty()) {
-                purchaseSyncScheduler.schedule()
+            withContext(Dispatchers.Default) {
+                if (monumentDataSource.isEmpty(getCurrentAppLanguage())) {
+                    monumentSyncDataSource.setState(MonumentSyncState.PENDING)
+                    monumentsScheduler.startNow()
+                } else {
+                    monumentsScheduler.schedule()
+                }
+                if (purchaseSyncDataSource.getPendingOperations().isNotEmpty()) {
+                    purchaseSyncScheduler.schedule()
+                }
             }
             initializationJob.start()
         }

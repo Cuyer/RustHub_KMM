@@ -100,12 +100,6 @@ class CustomWorkerFactory(
                 val dependencies = dependenciesProvider()
                 TokenRefreshWorker(appContext, workerParameters, dependencies.tokenManager)
             }
-            SteamPresenceWorker::class.qualifiedName -> {
-                SteamPresenceWorker(
-                    appContext,
-                    workerParameters,
-                )
-            }
             else -> null
         }
     }
