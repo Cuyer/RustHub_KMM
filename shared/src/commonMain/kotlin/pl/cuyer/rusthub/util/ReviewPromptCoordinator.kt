@@ -68,7 +68,7 @@ class ReviewPromptCoordinator(
     }
 
     private companion object {
-        const val MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT = 2
+        const val MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT = 3
         val REVIEW_REQUEST_COOLDOWN = 90.days
     }
 }
