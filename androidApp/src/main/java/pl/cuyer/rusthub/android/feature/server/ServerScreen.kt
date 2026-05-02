@@ -393,6 +393,7 @@ private fun resolveServerListContentState(
         itemCount == 0 &&
             refresh is LoadState.NotLoading &&
             append.endOfPaginationReached -> ServerListContentState.Empty
+        itemCount == 0 -> ServerListContentState.Loading
         else -> ServerListContentState.Content
     }
 }

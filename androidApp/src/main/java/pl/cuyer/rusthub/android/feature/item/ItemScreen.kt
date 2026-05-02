@@ -343,6 +343,8 @@ private fun ItemScreenContent(
                 ItemEmptyContent(isConnected = isConnected)
             }
 
+            itemCount == 0 -> ItemLoadingContent()
+
             else -> {
                 ItemPagedListContent(
                     pagedList = pagedList,

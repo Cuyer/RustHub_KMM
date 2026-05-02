@@ -316,6 +316,8 @@ private fun MonumentScreenContent(
                     MonumentEmptyContent()
                 }
 
+                pagedList.itemCount == 0 -> MonumentPendingSyncContent()
+
                 else -> {
                     MonumentPagedListContent(
                         pagedList = pagedList,
