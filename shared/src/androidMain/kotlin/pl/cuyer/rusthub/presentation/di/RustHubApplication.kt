@@ -66,7 +66,7 @@ abstract class RustHubApplication : Application() {
             StrictMode.setThreadPolicy(
                 StrictMode.ThreadPolicy.Builder()
                     .detectAll()
-                    .penaltyDeath()
+                    .penaltyLog()
                     .build(),
             )
             StrictMode.setVmPolicy(
