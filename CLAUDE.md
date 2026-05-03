@@ -1,0 +1,396 @@
+# RustHub — Claude / Agent Guide
+
+This is the single source of truth for any agent or LLM working in this repository.
+It supersedes the prior `AGENTS.md`. Read this file first; it answers the four
+questions every change has to answer:
+
+1. What is this app?
+2. Where does my code belong?
+3. What pattern do I follow?
+4. What must I not touch without permission?
+
+---
+
+## 1. App Snapshot
+
+RustHub is a companion app for Rust (the survival video game) players. It surfaces
+server browsing, item & monument lookups, raid scheduling, and account / billing
+flows. It is built as a **Kotlin Multiplatform Mobile (KMM)** project that ships
+to both Android and iOS from one shared codebase.
+
+- **Platforms shipped:** Android (production), iOS (skeleton — see §10).
+- **Languages:** Kotlin (shared + Android), Swift (iOS host).
+- **Min Android SDK:** 30 · **Compile SDK:** 37 · **iOS deployment target:** 16.0
+- **Kotlin:** 2.3.21 · **Koin:** 4.2.1 · **Ktor:** 3.4.3 · **SQLDelight:** 2.3.2
+- **JVM toolchain:** 17
+
+The app is offline-first: SQLDelight + DataStore back the cache, Ktor talks to
+`api.rusthub.me`, and per-feature sync coordinators reconcile in the background.
+
+---
+
+## 2. Module Graph
+
+```
+RustHub (root Gradle)
+├── :shared           Kotlin Multiplatform — business logic, data, DI, view models, navigation contracts
+│     ├── commonMain        Source of truth for everything portable
+│     ├── androidMain       Android-only `actual` implementations + Koin platformModule
+│     ├── iosMain           iOS-only `actual` implementations + Koin platformModule
+│     └── androidUnitTest   Lightweight tests
+│
+├── :androidApp       Android host — Compose UI, Material 3 Expressive, Navigation 3, app resources
+│
+└── iosApp/           iOS host (NOT a Gradle module) — Xcode workspace, SwiftUI shell,
+                       consumes :shared via CocoaPods (see iosApp/Podfile)
+```
+
+The shared framework is exposed to iOS as a CocoaPods framework named `shared`
+(declared in `shared/build.gradle.kts` → `cocoapods { … framework { baseName = "shared" } }`).
+SwiftUI imports it as `import shared`.
+
+---
+
+## 3. Layered Architecture
+
+The shared module follows a strict **data → domain → presentation** split. Do
+not skip layers, even when a direct call is faster.
+
+### 3.1 Data layer  (`shared/src/commonMain/kotlin/pl/cuyer/rusthub/data/`)
+
+| Subpackage    | Responsibility |
+|---------------|----------------|
+| `network/…`   | Ktor clients per feature (`ServerClientImpl`, `ItemsClientImpl`, `RaidClientImpl`, `AuthRepositoryImpl`, etc.) plus DTOs and DTO↔domain mappers. |
+| `local/…`     | SQLDelight-backed data sources, DataStore preferences, secure token storage. One package per feature: `server`, `item`, `monument`, `raid`, `presence`, `steam`, `subscription`, `purchase`, `favourite`, `filter`, `filtersOptions`, `search`, `auth`, `secure`, `user`, `cache`. |
+| `sync/…`      | Coordinators that reconcile remote ↔ local for paged or syncable feature sets (`ServerQuerySyncCoordinatorImpl`, `ItemCatalogSyncCoordinatorImpl`). |
+| `ads/…`       | Native ad repository implementation (placement-aware). |
+| `billing/…`   | Platform billing impls (Google Play on Android, StoreKit-shaped stub on iOS). |
+
+Network DTOs live next to their client under `network/<feature>/model` and map
+to domain via `network/<feature>/mapper`. Never leak DTOs out of `data/`.
+
+### 3.2 Domain layer  (`shared/src/commonMain/kotlin/pl/cuyer/rusthub/domain/`)
+
+| Subpackage     | Responsibility |
+|----------------|----------------|
+| `model/`       | Pure Kotlin domain models (`Server`, `Item`, `Monument`, `Raid`, `User`, `Subscription`, `AuthProvider`, `Flag`, `Region`, etc.). `model/ads/` holds ad-domain shapes. |
+| `repository/`  | Interfaces only. One package per feature mirrors `data/`. Local-only repos live under `<feature>/local/`. |
+| `usecase/`     | One class per use case, `operator fun invoke(...)` pattern. **61 use cases** today, e.g. `GetPagedServersUseCase`, `LoginWithGoogleUseCase`, `CreateRaidUseCase`, `FetchSteamPresenceUseCase`, `WarmUpNativeAdsUseCase`. |
+| `exception/`   | Domain exceptions surfaced through `toUserMessage` / `catchAndLog`. |
+
+### 3.3 Presentation layer  (`shared/src/commonMain/kotlin/pl/cuyer/rusthub/presentation/`)
+
+| Subpackage     | Responsibility |
+|----------------|----------------|
+| `features/<f>/`| **ViewModel + State + Action** triples per screen. `<f>ViewModel`, `<f>State`, `<f>Action`. ViewModels live here so iOS and Android share them. |
+| `navigation/`  | `AppDestination` sealed interface, all `data object` / `data class` destinations, `NavKey` (`expect interface`), `UiEvent`. |
+| `model/`       | UI models that screens render directly (`ServerListItemUi`, `FilterUi`, `SearchQueryUi`, `SubscriptionPlan`). Mappers from domain models live alongside. |
+| `snackbar/`    | `SnackbarController` (singleton object), `SnackbarEvent`, `SnackbarAction`, `Duration`. |
+| `di/`          | `KoinInitializer.kt` defines the cross-platform `appModule` and the `expect fun platformModule(passphrase: String): Module`. |
+| `ui/`          | A handful of shared composable helpers (used only by Compose hosts today). |
+
+### 3.4 Platform layer  (`shared/src/{android,ios}Main/kotlin/.../util/`)
+
+`expect`/`actual` lives here. Always check for an existing pair before adding a
+new platform service. Common pairs already wired:
+
+```
+HttpClientFactory          DatabaseDriverFactory      StringProvider
+ClipboardHandler           ShareHandler               UrlOpener
+EmailSender                StoreNavigator             ReviewRequester
+GoogleAuthClient           VkAuthClient               AppCheckTokenProvider
+RemoteConfig               MonetizationAnalytics      CrashReporter
+SystemDarkThemeObserver    ConnectivityObserver       LanguageUtil
+DateFormatter              CopyToClipboard            BuildType
+NotificationPresenter      MessagingTokenManager      TopicSubscriber
+SyncScheduler              SubscriptionSyncScheduler  PurchaseSyncScheduler
+UserSyncScheduler          MonumentsScheduler         AlarmScheduler
+AdsConsentManager          AdsSessionCoordinator      AppInfo
+```
+
+---
+
+## 4. Feature Inventory & iOS Migration Status
+
+Nine feature blocks ship today. Their shared layers (data, domain, view models)
+are already cross-platform; only the iOS host UI is missing for most of them.
+
+| # | Block         | Shared VMs                                                  | Android UI | iOS UI status |
+|---|---------------|-------------------------------------------------------------|-----------|---------------|
+| 1 | Onboarding    | `OnboardingViewModel`                                       | ✅ done   | ⚠️ stub `Text("Onboarding")` |
+| 2 | Auth          | `CredentialsViewModel`, `ConfirmEmailViewModel`, `ChangePasswordViewModel`, `ResetPasswordViewModel`, `DeleteAccountViewModel`, `UpgradeViewModel` | ✅ done | ⚠️ stubs only |
+| 3 | Server        | `ServerViewModel`, `ServerDetailsViewModel`                 | ✅ done   | ⚠️ stubs (Koin VMs **not yet registered** on iOS) |
+| 4 | Item          | `ItemViewModel`, `ItemDetailsViewModel`                     | ✅ done   | ⚠️ stubs (Koin VMs registered) |
+| 5 | Monument      | `MonumentViewModel`, `MonumentDetailsViewModel` (+ 7 sub-pages: cctv, mining, puzzles, attributes, spawns, map, usable entities) | ✅ done | ⚠️ stubs (Koin VMs registered) |
+| 6 | Raid          | `RaidSchedulerViewModel`, `RaidFormViewModel`, `RaidDetailViewModel` (+ Steam user search, presence timeline) | ✅ done | ❌ no stub, no Koin VMs on iOS |
+| 7 | Settings      | `SettingsViewModel` (+ theme/language sheets)               | ✅ done   | ⚠️ stubs |
+| 8 | About         | (no VM — static content)                                    | ✅ done   | ⚠️ stub |
+| 9 | Subscription  | `SubscriptionViewModel`                                     | ✅ done   | ⚠️ stub |
+
+Cross-cutting: `StartupViewModel` (pre-flight checks), `NativeAdPlacementViewModel`
+(per-placement ads), `SnackbarController`, `UserEventController`.
+
+> **iOS migration is broken into 9 blocks.** Each has a runbook under
+> `.claude/skills/ios-migration/blocks/`. See §10 and the skill's `SKILL.md`.
+
+---
+
+## 5. Repo Map (most useful paths)
+
+### Android host
+- `androidApp/src/main/java/pl/cuyer/rusthub/android/feature/<feature>/` — Compose screens.
+- `androidApp/src/main/java/pl/cuyer/rusthub/android/designsystem/` — shared Compose components.
+- `androidApp/src/main/java/pl/cuyer/rusthub/android/theme/` — Material 3 Expressive theme.
+- `androidApp/src/main/java/pl/cuyer/rusthub/android/NavigationRoot.kt` — top-level Navigation 3 setup.
+- `androidApp/src/main/java/pl/cuyer/rusthub/android/NavigationEntries.kt` — destination registration + `koinViewModel` wiring.
+- `androidApp/src/main/AndroidManifest.xml`, signing, flavors, AdMob/VKID config in `androidApp/build.gradle.kts`.
+
+### Shared
+- `shared/src/commonMain/kotlin/pl/cuyer/rusthub/` — see §3.
+- `shared/src/commonMain/moko-resources/` — strings, images, fonts (locales: `base, de, es, fr, pl, pt, ru, uk`; flag SVGs).
+- `shared/src/commonMain/sqldelight/` — `.sq` schema files (database `RustHubDatabase`, package `pl.cuyer.rusthub.database`).
+- `shared/src/commonMain/proto/` — DataStore proto schema (`UserPreferencesProto`).
+- `shared/src/{android,ios}Main/kotlin/pl/cuyer/rusthub/` — platform actuals + per-platform Koin module.
+- `shared/src/{android,ios}Main/kotlin/pl/cuyer/rusthub/presentation/di/KoinInitializer.{android,ios}.kt` — `actual fun platformModule(...)`.
+
+### iOS host
+- `iosApp/iosApp/iOSApp.swift` — `@main`, configures Firebase + calls `KoinInitializerKt.doInitKoin`.
+- `iosApp/iosApp/ContentView.swift` — root TabView (Servers, Items, Monuments, Settings).
+- `iosApp/iosApp/Navigation.swift` — placeholder SwiftUI views for all destinations (this is what the migration replaces).
+- `iosApp/iosApp/CrashReporter.swift` — Crashlytics bridge.
+- `iosApp/Podfile` — declares `pod 'shared', :path => '../shared'` plus Firebase pods.
+- `iosApp/Pods/` — generated by CocoaPods. **Never edit by hand.**
+- `iosApp/iosApp.xcworkspace` — open this in Xcode (not the `.xcodeproj`).
+
+### Build / config
+- `gradle/libs.versions.toml` — single source of truth for dependencies.
+- `build.gradle.kts` (root) — plugin aliases, VKID manifest placeholders.
+- `settings.gradle.kts` — modules, Maven repos (Google, Maven Central, VK Artifactory).
+- `shared/build.gradle.kts` — KMP targets, CocoaPods, SQLDelight, Moko, BuildKonfig.
+- `androidApp/build.gradle.kts` — Compose config, AdMob ids, signing configs, flavors (`development`, `production`).
+- `gradle.properties`, `local.properties`, `stability_config.conf`.
+- `fastlane/` — release automation.
+- `.github/` — CI workflows.
+- `docs/refactor-server-storage.md` — single living refactor note.
+
+---
+
+## 6. Architecture Rules
+
+- Follow the existing **data → domain → presentation** split. Do not skip layers
+  just because a direct call is faster to add.
+- A new feature usually spans the shared layers in this order:
+  DTO/client or local source → repository → use case → UI model / view model →
+  Android (or iOS) screen → navigation entry.
+- Keep Android screens in `androidApp/.../feature/`; keep state and view models
+  in `shared/.../presentation/features/` unless the logic is genuinely Android-only.
+- Mapping is explicit at every boundary. Never let a network DTO reach UI code.
+- Use injected abstractions or `expect`/`actual` for platform behavior — never
+  branch on platform inside common code.
+- Coding style: 4-space indent, braces on the same line, lines ≤ 100 chars.
+- Commit prefixes: `Refactor:`, `Fix:`, `Feat:`, `Chore:`, `Docs:`.
+
+---
+
+## 7. State & ViewModel Conventions
+
+All shared view models extend `BaseViewModel` (`shared/src/commonMain/kotlin/pl/cuyer/rusthub/common/BaseViewModel.kt`),
+which provides a `MainScope() + exceptionHandler` `coroutineScope` that reports
+to `CrashReporter`. Each platform has an `actual` (`BaseViewModel.{android,ios}.kt`).
+
+Boilerplate every screen follows:
+
+```kotlin
+class FooViewModel(
+    private val useCase: DoSomethingUseCase,
+    private val snackbarController: SnackbarController,
+    private val stringProvider: StringProvider,
+) : BaseViewModel() {
+
+    private val _uiEvent = Channel<UiEvent>(Channel.UNLIMITED)
+    val uiEvent = _uiEvent.receiveAsFlow()
+
+    private val _state = MutableStateFlow(FooState())
+    val state = _state
+        .stateIn(coroutineScope, SharingStarted.WhileSubscribed(5_000L), _state.value)
+
+    fun onAction(action: FooAction) { /* update _state, emit _uiEvent */ }
+}
+```
+
+- Back screen state with a private `MutableStateFlow`; expose immutable `state`
+  via `stateIn(..., SharingStarted.WhileSubscribed(5_000L))`.
+- One-off events (navigation, snackbars) go through a `Channel<UiEvent>` exposed
+  as `receiveAsFlow()`.
+- Wrap use case invocations with `.onStart { /* loading=true */ }` /
+  `.onCompletion { /* loading=false */ }` and handle failures with
+  `.catch { ... }` or the shared `catchAndLog` helper.
+- Use `collectLatest` when newer user actions should cancel older work.
+- Cache paging flows with `cachedIn(coroutineScope)` and keep reactive work in
+  the shared layer when possible.
+- All user-visible strings come from `SharedRes` via `StringProvider`. Never
+  hard-code copy in shared code.
+
+---
+
+## 8. Navigation Patterns
+
+- Navigation contract is **shared**: `presentation/navigation/Destination.kt`
+  defines every `AppDestination` (e.g. `Onboarding`, `ServerList`, `ServerDetails(id, name)`,
+  `Credentials(email, exists, provider)`, `RaidDetail(raid)`, `UpgradeAccount(source)`).
+- `NavKey` is `expect interface` — Android implements it via `androidx.navigation3.runtime.NavKey`;
+  iOS provides its own `actual` (today: a marker interface).
+- Android consumes destinations via `androidx.navigation3` in `NavigationRoot.kt`
+  / `NavigationEntries.kt` with `koinViewModel()` and `parametersOf(...)` for
+  parameterized destinations.
+- iOS consumes destinations via `NavigationStack` + `.navigationDestination(for:)`
+  in `iosApp/iosApp/Navigation.swift` (today still placeholder).
+- When adding a destination: update `Destination.kt` first, then wire the host
+  (Android entry registration, iOS navigation destination).
+
+---
+
+## 9. Dependency Injection (Koin)
+
+- Cross-platform graph is in `shared/.../presentation/di/KoinInitializer.kt`
+  → `appModule` (repositories, use cases, validators, snackbar controller).
+- Per-platform graph is `expect fun platformModule(passphrase: String): Module`
+  with `actual` in `KoinInitializer.{android,ios}.kt`. Per-platform module owns
+  the database driver, secure storage, HttpClient, schedulers, billing repo,
+  ads/coordinators, **and ViewModels** that need platform-only collaborators.
+- `userPreferencesModule` is also `expect val` (DataStore wiring differs).
+- Bootstrap entry point: `fun initKoin(passphrase, appDeclaration)` in
+  `KoinInitializer.kt`. Android calls it from `RustHubApp` / `Application.onCreate`;
+  iOS calls it from `iOSApp.init` via `KoinInitializerKt.doInitKoin { _ in }`.
+- VMs taking constructor params (`ServerDetailsViewModel(id, name)`,
+  `Credentials(email, exists, provider)`, `MonumentDetails(slug)`,
+  `Subscription(plan, source)`, `RaidForm(raid?)`, `RaidDetail(raid)`) are
+  registered with a `parametersOf(...)`-style factory.
+
+> **Watch out:** iOS `platformModule` is missing several VMs that Android has
+> (`ServerViewModel`, `ServerDetailsViewModel`, `RaidFormViewModel`,
+> `RaidDetailViewModel`, `RaidSchedulerViewModel`). Adding them is part of the
+> Server / Raid migration blocks — see the skill.
+
+---
+
+## 10. iOS Migration — How To Use The Skill
+
+Today's iOS host (`iosApp/iosApp/`) is a SwiftUI shell with placeholder views
+(`Text("Onboarding")`, `List { NavigationLink("…") }`, etc.). All real logic
+already lives in `:shared`, so a migration block = "wire shared VM to a real
+SwiftUI screen" plus, for some blocks, "register the VM in the iOS Koin module".
+
+**Skill location:** `.claude/skills/ios-migration/`
+
+```
+.claude/skills/ios-migration/
+├── SKILL.md                      Entry point; describes inputs and outputs.
+├── README.md                     Block index + recommended order.
+├── shared/
+│   ├── conventions.md            Compose → SwiftUI translation cheat sheet (this project's idioms).
+│   ├── koin-helpers.md           How to expose parameterized factories to Swift.
+│   └── viewmodel-bridge.md       StateFlow → @StateObject / @Observable bridge pattern.
+├── blocks/
+│   ├── 01-onboarding.md
+│   ├── 02-auth.md
+│   ├── 03-server.md
+│   ├── 04-item.md
+│   ├── 05-monument.md
+│   ├── 06-raid.md
+│   ├── 07-settings.md
+│   ├── 08-about.md
+│   └── 09-subscription.md
+└── scaffolds/                    Stamp-out templates per block.
+    ├── _Common/
+    │   ├── ObservableViewModel.swift.template
+    │   └── KoinDI.swift.template
+    ├── 01-onboarding/...
+    ├── 02-auth/...
+    ├── 03-server/...
+    ├── 04-item/...
+    ├── 05-monument/...
+    ├── 06-raid/...
+    ├── 07-settings/...
+    ├── 08-about/...
+    └── 09-subscription/...
+```
+
+**Recommended invocation order (each block builds on the previous):**
+
+1. **Foundation** (read once before any block): `shared/conventions.md`,
+   `shared/koin-helpers.md`, `shared/viewmodel-bridge.md`. Stamps
+   `iosApp/iosApp/Shared/ObservableViewModel.swift` and
+   `iosApp/iosApp/Shared/KoinDI.swift` from `_Common/`.
+2. **Block 03 – Server** (most complex list/detail; sets the pattern for 04 & 05).
+3. **Blocks 04 & 05** (Item, Monument) — apply the same pattern.
+4. **Block 02 – Auth** (Credentials → Confirm/Reset/Change/Delete/Upgrade).
+5. **Block 01 – Onboarding** (gates Auth on first launch).
+6. **Block 07 – Settings**.
+7. **Block 09 – Subscription** (depends on StoreKit-shaped `BillingRepositoryImpl`).
+8. **Block 06 – Raid** (heaviest; needs `RaidForm`/`Detail`/`Scheduler` VMs added to iOS Koin module first).
+9. **Block 08 – About** (static content, smallest).
+
+Every runbook has the same shape:
+
+- **Goal** — one-paragraph summary.
+- **Inputs** — files in `:shared` to read first (with line ranges where useful).
+- **Preconditions** — what must already exist (e.g., Koin registration).
+- **Step-by-step** — numbered actions, each touching one file.
+- **Scaffolds** — list of templates this block stamps out.
+- **Verification** — what to look for in Xcode and at runtime.
+- **Rollback** — how to revert cleanly if you abandon mid-block.
+
+---
+
+## 11. Platform Boundaries
+
+- `commonMain` is the source of truth for shared logic, navigation contracts,
+  use cases, and most view models.
+- `androidMain` / `iosMain` provide platform services, drivers, and `actual`s.
+- Before adding new platform logic, inspect the existing `expect`/`actual`
+  pairs listed in §3.4.
+- Android-only services, manifest changes, and app resources belong in
+  `androidApp/`.
+- iOS host changes belong in `iosApp/iosApp/` only.
+- **Never treat `iosApp/Pods/` as source code.** It is regenerated by CocoaPods.
+
+---
+
+## 12. Safe-Editing Rules
+
+Do not run builds or tests in this repository unless the user explicitly asks.
+
+Do not edit the following without an explicit request:
+
+- `iosApp/Pods/`
+- `androidApp/production/`
+- Build outputs (`build/`, `.gradle/`, `.kotlin/`)
+- Keystore files (`keystore-*.jks`, `keystore-*.gpg`)
+- `.DS_Store`, `local.properties`
+- Generated SQLDelight, Moko, BuildKonfig outputs
+
+Treat the current git worktree as user-owned. Ignore unrelated dirty files and
+do not clean them up on your own. Keep changes tightly scoped to the feature
+at hand and the smallest required shared layers. Use `gradle/libs.versions.toml`
+for any dependency or version bump.
+
+---
+
+## 13. Verification Expectations
+
+Prefer verification by static inspection, targeted searches, and consistency
+with adjacent features instead of running builds or tests. Cross-check repo
+facts against:
+
+- `shared/build.gradle.kts`
+- `androidApp/build.gradle.kts`
+- `shared/.../presentation/di/KoinInitializer.kt` and its `.android.kt` /
+  `.ios.kt` actuals
+- `androidApp/.../NavigationEntries.kt`
+- `iosApp/iosApp/ContentView.swift` and `Navigation.swift`
+
+When changing a feature, verify all required layers are covered before
+stopping: data source or client → repository → use case → view model →
+navigation → UI → resources. If you are unsure where code belongs, mirror the
+closest existing feature rather than inventing a new pattern.
