@@ -62,6 +62,8 @@ import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
+import pl.cuyer.rusthub.presentation.features.server.ServerViewModel
+import pl.cuyer.rusthub.presentation.features.server.ServerDetailsViewModel
 
 @Suppress("UNUSED_PARAMETER")
 actual fun platformModule(passphrase: String): Module = module {
@@ -303,6 +305,43 @@ actual fun platformModule(passphrase: String): Module = module {
             reviewPromptCoordinator = get(),
             initialPlan = plan,
             sourceLabel = "unknown",
+        )
+    }
+    // --- Block 03: Server -------------------------------------------------
+    factory {
+        ServerViewModel(
+            clipboardHandler = get(),
+            snackbarController = get(),
+            getPagedServersUseCase = get(),
+            serverQuerySyncCoordinator = get(),
+            getFiltersUseCase = get(),
+            getFiltersOptions = get(),
+            saveFiltersUseCase = get(),
+            clearFiltersUseCase = get(),
+            saveSearchQueryUseCase = get(),
+            getSearchQueriesUseCase = get(),
+            deleteSearchQueriesUseCase = get(),
+            ensureDefaultFiltersUseCase = get(),
+            stringProvider = get(),
+            getUserUseCase = get(),
+            connectivityObserver = get(),
+        )
+    }
+    factory { (id: Long, name: String) ->
+        ServerDetailsViewModel(
+            clipboardHandler = get(),
+            snackbarController = get(),
+            shareHandler = get(),
+            reviewPromptCoordinator = get(),
+            getServerDetailsUseCase = get(),
+            toggleFavouriteUseCase = get(),
+            toggleSubscriptionUseCase = get(),
+            getUserUseCase = get(),
+            permissionsController = get(),
+            stringProvider = get(),
+            serverName = name,
+            serverId = id,
+            connectivityObserver = get(),
         )
     }
 }

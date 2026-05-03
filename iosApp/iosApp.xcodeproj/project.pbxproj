@@ -11,6 +11,18 @@
 		058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */; };
 		2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2152FB032600AC8F00CF470E /* iOSApp.swift */; };
 		7555FF83242A565900829871 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7555FF82242A565900829871 /* ContentView.swift */; };
+		BC14F47A2FA8069E00D0B48A /* SnackbarHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4772FA8069E00D0B48A /* SnackbarHost.swift */; };
+		BC14F47B2FA8069E00D0B48A /* UiEventHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4782FA8069E00D0B48A /* UiEventHandler.swift */; };
+		BC14F47C2FA8069E00D0B48A /* AppRouteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4722FA8069E00D0B48A /* AppRouteView.swift */; };
+		BC14F47D2FA8069E00D0B48A /* SharedRes+Swift.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4762FA8069E00D0B48A /* SharedRes+Swift.swift */; };
+		BC14F47E2FA8069E00D0B48A /* AppRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4712FA8069E00D0B48A /* AppRoute.swift */; };
+		BC14F47F2FA8069E00D0B48A /* NavigationRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4742FA8069E00D0B48A /* NavigationRouter.swift */; };
+		BC14F4802FA8069E00D0B48A /* ObservableViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4752FA8069E00D0B48A /* ObservableViewModel.swift */; };
+		BC14F4812FA8069E00D0B48A /* KoinDI.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4732FA8069E00D0B48A /* KoinDI.swift */; };
+		BC14F48A2FA807E100D0B48A /* ObservableServerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4832FA807E100D0B48A /* ObservableServerViewModel.swift */; };
+		BC14F48B2FA807E100D0B48A /* ServerDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4842FA807E100D0B48A /* ServerDetailsView.swift */; };
+		BC14F48C2FA807E100D0B48A /* ServerListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4852FA807E100D0B48A /* ServerListView.swift */; };
+		BC14F48D2FA807E100D0B48A /* ObservableServerDetailsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4822FA807E100D0B48A /* ObservableServerDetailsViewModel.swift */; };
 		C346E37EDB2B64F9C9D28613 /* Pods_iosApp.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E07DB1CC7E2FA193B45F45A /* Pods_iosApp.framework */; };
 /* End PBXBuildFile section */
 
@@ -24,6 +36,18 @@
 		7555FF82242A565900829871 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AD74A61A322E355DC068F624 /* Pods-iosApp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-iosApp.debug.xcconfig"; path = "Target Support Files/Pods-iosApp/Pods-iosApp.debug.xcconfig"; sourceTree = "<group>"; };
+		BC14F4712FA8069E00D0B48A /* AppRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRoute.swift; sourceTree = "<group>"; };
+		BC14F4722FA8069E00D0B48A /* AppRouteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouteView.swift; sourceTree = "<group>"; };
+		BC14F4732FA8069E00D0B48A /* KoinDI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KoinDI.swift; sourceTree = "<group>"; };
+		BC14F4742FA8069E00D0B48A /* NavigationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationRouter.swift; sourceTree = "<group>"; };
+		BC14F4752FA8069E00D0B48A /* ObservableViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableViewModel.swift; sourceTree = "<group>"; };
+		BC14F4762FA8069E00D0B48A /* SharedRes+Swift.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SharedRes+Swift.swift"; sourceTree = "<group>"; };
+		BC14F4772FA8069E00D0B48A /* SnackbarHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnackbarHost.swift; sourceTree = "<group>"; };
+		BC14F4782FA8069E00D0B48A /* UiEventHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UiEventHandler.swift; sourceTree = "<group>"; };
+		BC14F4822FA807E100D0B48A /* ObservableServerDetailsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableServerDetailsViewModel.swift; sourceTree = "<group>"; };
+		BC14F4832FA807E100D0B48A /* ObservableServerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableServerViewModel.swift; sourceTree = "<group>"; };
+		BC14F4842FA807E100D0B48A /* ServerDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerDetailsView.swift; sourceTree = "<group>"; };
+		BC14F4852FA807E100D0B48A /* ServerListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerListView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -84,6 +108,9 @@
 		7555FF7D242A565900829871 /* iosApp */ = {
 			isa = PBXGroup;
 			children = (
+				BC14F4872FA807E100D0B48A /* Features */,
+				BC14F4892FA807E100D0B48A /* ui */,
+				BC14F4792FA8069E00D0B48A /* Shared */,
 				058557BA273AAA24004C7B11 /* Assets.xcassets */,
 				7555FF82242A565900829871 /* ContentView.swift */,
 				7555FF8C242A565B00829871 /* Info.plist */,
@@ -91,6 +118,55 @@
 				058557D7273AAEEB004C7B11 /* Preview Content */,
 			);
 			path = iosApp;
+			sourceTree = "<group>";
+		};
+		BC14F4792FA8069E00D0B48A /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				BC14F4712FA8069E00D0B48A /* AppRoute.swift */,
+				BC14F4722FA8069E00D0B48A /* AppRouteView.swift */,
+				BC14F4732FA8069E00D0B48A /* KoinDI.swift */,
+				BC14F4742FA8069E00D0B48A /* NavigationRouter.swift */,
+				BC14F4752FA8069E00D0B48A /* ObservableViewModel.swift */,
+				BC14F4762FA8069E00D0B48A /* SharedRes+Swift.swift */,
+				BC14F4772FA8069E00D0B48A /* SnackbarHost.swift */,
+				BC14F4782FA8069E00D0B48A /* UiEventHandler.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		BC14F4862FA807E100D0B48A /* Server */ = {
+			isa = PBXGroup;
+			children = (
+				BC14F4822FA807E100D0B48A /* ObservableServerDetailsViewModel.swift */,
+				BC14F4832FA807E100D0B48A /* ObservableServerViewModel.swift */,
+				BC14F4842FA807E100D0B48A /* ServerDetailsView.swift */,
+				BC14F4852FA807E100D0B48A /* ServerListView.swift */,
+			);
+			path = Server;
+			sourceTree = "<group>";
+		};
+		BC14F4872FA807E100D0B48A /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				BC14F4862FA807E100D0B48A /* Server */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		BC14F4882FA807E100D0B48A /* util */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = util;
+			sourceTree = "<group>";
+		};
+		BC14F4892FA807E100D0B48A /* ui */ = {
+			isa = PBXGroup;
+			children = (
+				BC14F4882FA807E100D0B48A /* util */,
+			);
+			path = ui;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -170,9 +246,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -209,6 +289,18 @@
 			buildActionMask = 2147483647;
 			files = (
 				2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */,
+				BC14F47A2FA8069E00D0B48A /* SnackbarHost.swift in Sources */,
+				BC14F47B2FA8069E00D0B48A /* UiEventHandler.swift in Sources */,
+				BC14F47C2FA8069E00D0B48A /* AppRouteView.swift in Sources */,
+				BC14F47D2FA8069E00D0B48A /* SharedRes+Swift.swift in Sources */,
+				BC14F47E2FA8069E00D0B48A /* AppRoute.swift in Sources */,
+				BC14F48A2FA807E100D0B48A /* ObservableServerViewModel.swift in Sources */,
+				BC14F48B2FA807E100D0B48A /* ServerDetailsView.swift in Sources */,
+				BC14F48C2FA807E100D0B48A /* ServerListView.swift in Sources */,
+				BC14F48D2FA807E100D0B48A /* ObservableServerDetailsViewModel.swift in Sources */,
+				BC14F47F2FA8069E00D0B48A /* NavigationRouter.swift in Sources */,
+				BC14F4802FA8069E00D0B48A /* ObservableViewModel.swift in Sources */,
+				BC14F4812FA8069E00D0B48A /* KoinDI.swift in Sources */,
 				7555FF83242A565900829871 /* ContentView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

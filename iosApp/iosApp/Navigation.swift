@@ -12,21 +12,7 @@ struct CredentialsView: View {
     }
 }
 
-struct ServerListView: View {
-    var body: some View {
-        List {
-            NavigationLink("Server Details", destination: ServerDetailsView())
-        }
-        .navigationTitle("Servers")
-    }
-}
-
-struct ServerDetailsView: View {
-    var body: some View {
-        Text("Server Details")
-            .navigationTitle("Server")
-    }
-}
+// ServerListView and ServerDetailsView moved to Features/Server/ in block 03.
 
 struct SettingsView: View {
     var body: some View {

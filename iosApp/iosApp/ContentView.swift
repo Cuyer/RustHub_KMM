@@ -5,6 +5,8 @@ struct ContentView: View {
 
     let appModule: AppModule
 
+    @StateObject private var router = NavigationRouter()
+
     var body: some View {
         ZStack {
             LinearGradient(
@@ -17,36 +19,42 @@ struct ContentView: View {
             )
             .ignoresSafeArea()
 
-            TabView {
-                NavigationStack {
+            TabView(selection: $router.selectedTab) {
+                NavigationStack(path: $router.servers) {
                     ServerListView()
                 }
                 .tabItem {
                     Label("Servers", systemImage: "list.bullet")
                 }
+                .tag(AppTab.servers)
 
-                NavigationStack {
+                NavigationStack(path: $router.items) {
                     ItemListView()
                 }
                 .tabItem {
                     Label("Items", systemImage: "shippingbox")
                 }
+                .tag(AppTab.items)
 
-                NavigationStack {
+                NavigationStack(path: $router.monuments) {
                     MonumentListView()
                 }
                 .tabItem {
                     Label("Monuments", systemImage: "building.columns")
                 }
+                .tag(AppTab.monuments)
 
-                NavigationStack {
+                NavigationStack(path: $router.settings) {
                     SettingsView()
                 }
                 .tabItem {
                     Label("Settings", systemImage: "gear")
                 }
+                .tag(AppTab.settings)
             }
+            .environmentObject(router)
         }
+        .snackbarHost()
     }
 }
 
