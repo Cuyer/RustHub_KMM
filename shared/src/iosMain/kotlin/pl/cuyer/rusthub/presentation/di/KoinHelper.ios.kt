@@ -16,7 +16,11 @@ import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
+import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerViewModel
 import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
@@ -91,4 +95,14 @@ object KoinHelper {
 
     fun serverDetails(id: Long, name: String): ServerDetailsViewModel =
         koin.get { parametersOf(id, name) }
+
+    // --- Block 06: Raid ---------------------------------------------------
+
+    fun raidScheduler(): RaidSchedulerViewModel = koin.get()
+
+    fun raidForm(raid: Raid?): RaidFormViewModel =
+        koin.get { parametersOf(raid) }
+
+    fun raidDetail(raid: Raid): RaidDetailViewModel =
+        koin.get { parametersOf(raid) }
 }

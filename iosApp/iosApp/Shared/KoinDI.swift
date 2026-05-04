@@ -116,4 +116,18 @@ final class KoinDI {
     func serverDetails(id: Int64, name: String) -> ServerDetailsViewModel {
         return KoinHelper.shared.serverDetails(id: id, name: name)
     }
+
+    // MARK: - Block 06: Raid
+
+    func raidScheduler() -> RaidSchedulerViewModel {
+        return KoinHelper.shared.raidScheduler()
+    }
+
+    func raidForm(raid: Raid?) -> RaidFormViewModel {
+        return KoinHelper.shared.raidForm(raid: raid)
+    }
+
+    func raidDetail(raid: Raid) -> RaidDetailViewModel {
+        return KoinHelper.shared.raidDetail(raid: raid)
+    }
 }

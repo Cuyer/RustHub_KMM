@@ -64,6 +64,10 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsViewModel
+import pl.cuyer.rusthub.domain.model.Raid
+import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
 
 @Suppress("UNUSED_PARAMETER")
 actual fun platformModule(passphrase: String): Module = module {
@@ -342,6 +346,55 @@ actual fun platformModule(passphrase: String): Module = module {
             serverName = name,
             serverId = id,
             connectivityObserver = get(),
+        )
+    }
+    // --- Block 06: Raid ---------------------------------------------------
+    factory {
+        RaidSchedulerViewModel(
+            getRaidsUseCase = get(),
+            observeRaidsUseCase = get(),
+            deleteRaidUseCase = get(),
+            snackbarController = get(),
+            stringProvider = get(),
+            createRaidUseCase = get(),
+            searchSteamUserUseCase = get(),
+            alarmScheduler = get(),
+            connectivityObserver = get(),
+            getActiveSubscriptionUseCase = get(),
+            getUserUseCase = get(),
+            refreshUserUseCase = get(),
+        )
+    }
+    factory { (raid: Raid?) ->
+        RaidFormViewModel(
+            raid = raid,
+            createRaidUseCase = get(),
+            updateRaidUseCase = get(),
+            searchSteamUserUseCase = get(),
+            alarmScheduler = get(),
+            permissionsController = get(),
+            snackbarController = get(),
+            stringProvider = get(),
+            getActiveSubscriptionUseCase = get(),
+            observeRaidsUseCase = get(),
+            getUserUseCase = get(),
+            refreshUserUseCase = get(),
+            reviewPromptCoordinator = get(),
+        )
+    }
+    factory { (raid: Raid) ->
+        RaidDetailViewModel(
+            raid = raid,
+            searchSteamUserUseCase = get(),
+            observeSteamUsersUseCase = get(),
+            observeSteamPresenceUseCase = get(),
+            fetchSteamPresenceUseCase = get(),
+            deleteRaidUseCase = get(),
+            observeRaidsUseCase = get(),
+            alarmScheduler = get(),
+            connectivityObserver = get(),
+            snackbarController = get(),
+            stringProvider = get(),
         )
     }
 }
