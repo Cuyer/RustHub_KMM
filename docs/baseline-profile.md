@@ -81,7 +81,7 @@ The `benchmark` build type ships with `BuildConfig.SKIP_UMP_FOR_BENCHMARK = true
 Single command, once the prerequisites above are satisfied:
 
 ```bash
-./gradlew :androidApp:generateProductionBenchmarkBaselineProfile
+./gradlew :androidApp:generateProductionReleaseBaselineProfile
 ```
 
 Behind the scenes this:
