@@ -24,6 +24,7 @@ kotlin {
         minSdk {
             version = release(libs.versions.android.minSdk.get().toInt())
         }
+        withHostTest {}
     }
 
     compilerOptions {

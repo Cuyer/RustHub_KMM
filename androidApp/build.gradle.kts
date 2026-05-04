@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.ossLicenses)
     alias(libs.plugins.compose.stability.analyzer)
     alias(libs.plugins.vkidManifestPlaceholders)
+    alias(libs.plugins.baselineprofile)
 }
 
 composeCompiler {
@@ -205,6 +206,7 @@ android {
 
 
 dependencies {
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.immutable.list)
     implementation(projects.shared)
     implementation(libs.androidx.datastore.preferences)
@@ -239,6 +241,7 @@ dependencies {
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.appcheck.playintegrity)
+    "baselineProfile"(project(":baselineprofile"))
     debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.firebase.performance)
     implementation(libs.google.auth)
