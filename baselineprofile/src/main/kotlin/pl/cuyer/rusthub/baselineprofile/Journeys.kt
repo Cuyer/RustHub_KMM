@@ -260,14 +260,40 @@ internal object Journeys {
         list.setGestureMargin(device.displayWidth / 5)
         repeat(count) { i ->
             step("scroll.$listTag.down.$i") {
-                list.fling(Direction.DOWN)
-                device.waitForIdle()
+                // Small pause to allow layout/animation to settle before the
+                // gesture. This reduces the chance the UiAutomation wait times out.
+                SystemClock.sleep(100)
+                try {
+                    list.fling(Direction.DOWN)
+                    device.waitForIdle()
+                } catch (t: Throwable) {
+                    // Fling sometimes times out on some devices/emulators
+                    // (GestureController.performGestureAndWait TimeoutException).
+                    // Fall back to a screen-level swipe centered horizontally to
+                    // approximate the same motion and keep the generator robust.
+                    Log.w(TAG_STEP, "fling down failed for $listTag: ${t.message}. Falling back to swipe.")
+                    val startX = device.displayWidth / 2
+                    val startY = device.displayHeight * 3 / 4
+                    val endY = device.displayHeight / 4
+                    device.swipe(startX, startY, startX, endY, 10)
+                    device.waitForIdle()
+                }
             }
         }
         repeat(count) { i ->
             step("scroll.$listTag.up.$i") {
-                list.fling(Direction.UP)
-                device.waitForIdle()
+                SystemClock.sleep(100)
+                try {
+                    list.fling(Direction.UP)
+                    device.waitForIdle()
+                } catch (t: Throwable) {
+                    Log.w(TAG_STEP, "fling up failed for $listTag: ${t.message}. Falling back to swipe.")
+                    val startX = device.displayWidth / 2
+                    val startY = device.displayHeight / 4
+                    val endY = device.displayHeight * 3 / 4
+                    device.swipe(startX, startY, startX, endY, 10)
+                    device.waitForIdle()
+                }
             }
         }
     }
@@ -283,11 +309,38 @@ internal object Journeys {
         itemTag: String,
     ) {
         val list = waitForTag(listTag, CONTENT_TIMEOUT)
-        val first = list.findObject(By.res(itemTag))
+        var first = list.findObject(By.res(itemTag))
             ?: error("List '$listTag' contains no items tagged '$itemTag'")
-        step("open_first.$itemTag") {
-            first.click()
-            device.waitForIdle()
+
+        // Clicking a UiObject2 can throw StaleObjectException if the
+        // underlying view changed between discovery and click. Retry a few
+        // times: re-acquire the list and the first item, then click.
+        var attempt = 0
+        val maxAttempts = 3
+        while (attempt < maxAttempts) {
+            attempt++
+            try {
+                step("open_first.$itemTag.attempt.$attempt") {
+                    first.click()
+                    device.waitForIdle()
+                }
+                return
+            } catch (t: Throwable) {
+                Log.w(TAG_STEP, "click on $itemTag failed (attempt $attempt): ${t.message}. Retrying.")
+                // Dump UI hierarchy to aid CI debugging for this failure.
+                runCatching {
+                    val safe = "open_first_${itemTag}_attempt_$attempt".replace(Regex("[^A-Za-z0-9_.-]"), "_")
+                    val dir = "/sdcard/Android/media/$packageName/bp_failures"
+                    device.executeShellCommand("mkdir -p $dir")
+                    device.dumpWindowHierarchy(java.io.File("$dir/$safe.xml"))
+                }
+                SystemClock.sleep(150)
+                // Re-acquire the list and first item for the next attempt.
+                val refreshedList = device.wait(Until.findObject(By.res(listTag)), 500)
+                first = refreshedList?.findObject(By.res(itemTag))
+                    ?: error("List '$listTag' contains no items tagged '$itemTag' on retry $attempt")
+            }
         }
+        error("Failed to open first item '$itemTag' in list '$listTag' after $maxAttempts attempts")
     }
 }
