@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Variant-only manifest sliver for the `benchmark` build type. Currently empty
+  because the equivalent `<profileable shell="true"/>` declaration is injected
+  automatically by `isProfileable = true` in androidApp/build.gradle.kts. Kept
+  as a placeholder so future benchmark-only manifest entries (e.g. additional
+  test instrumentation) have an obvious home.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

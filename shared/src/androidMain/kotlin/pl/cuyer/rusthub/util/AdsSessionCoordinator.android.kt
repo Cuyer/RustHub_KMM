@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.update
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import pl.cuyer.rusthub.domain.model.ads.AdsEligibilityState
+import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 
 private const val TAG = "ads_diag_session"
 
@@ -23,6 +24,15 @@ actual class AdsSessionCoordinator : KoinComponent {
     actual val state: StateFlow<AdsEligibilityState> = _state.asStateFlow()
 
     actual fun gatherConsent(activity: Any, source: String) {
+        // Benchmark builds skip UMP entirely so the cold-start CUJ is
+        // deterministic and the onboarding CTA is reachable on the first
+        // frame. The flag is only true for the `benchmark` build type
+        // (see androidApp/build.gradle.kts and EnvironmentConfig).
+        if (AndroidEnvironmentConfigHolder.requireConfig().skipUmpForBenchmark) {
+            Napier.d(tag = TAG, message = "[$source] gatherConsent SKIPPED (benchmark)")
+            updateState(isInitialized = true, source = source)
+            return
+        }
         Napier.d(tag = TAG, message = "[$source] gatherConsent START")
         val t0 = System.currentTimeMillis()
         adsConsentManager.gatherConsent(activity) {

@@ -8,6 +8,10 @@ plugins {
     alias(libs.plugins.ossLicenses).apply(false)
     alias(libs.plugins.compose.stability.analyzer).apply(false)
     alias(libs.plugins.vkidManifestPlaceholders)
+    // Declared `apply false` here so the plugin classpath resolves once at the
+    // root and the :baselineprofile and :androidApp modules can apply them.
+    alias(libs.plugins.androidTest).apply(false)
+    alias(libs.plugins.baselineprofile).apply(false)
 }
 
 vkidManifestPlaceholders {

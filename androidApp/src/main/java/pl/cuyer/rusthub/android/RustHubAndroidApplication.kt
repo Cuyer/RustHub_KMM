@@ -23,6 +23,10 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
         monumentDetailsNativeAdUnitId = BuildConfig.MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID,
         vkIdClientId = BuildConfig.VKID_CLIENT_ID,
         vkIdClientSecret = BuildConfig.VKID_CLIENT_SECRET,
+        // Populated only for the `benchmark` build type; empty everywhere else.
+        // See androidApp/build.gradle.kts.
+        appCheckDebugToken = BuildConfig.APP_CHECK_DEBUG_TOKEN,
+        skipUmpForBenchmark = BuildConfig.SKIP_UMP_FOR_BENCHMARK,
     )
 
     override fun getWorkManagerConfiguration(): Configuration = super.resolvedWorkManagerConfiguration

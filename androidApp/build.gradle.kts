@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.ossLicenses)
     alias(libs.plugins.compose.stability.analyzer)
     alias(libs.plugins.vkidManifestPlaceholders)
+    alias(libs.plugins.baselineprofile)
 }
 
 composeCompiler {
@@ -57,6 +58,11 @@ android {
         buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
+        // Benchmark-only fields. Empty/false in regular builds; populated in
+        // the `benchmark` build type below. These exist on every variant so
+        // the shared code can read them unconditionally.
+        buildConfigField("String", "APP_CHECK_DEBUG_TOKEN", "\"\"")
+        buildConfigField("Boolean", "SKIP_UMP_FOR_BENCHMARK", "false")
     }
 
     androidResources {
@@ -200,7 +206,62 @@ android {
             buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
         }
+
+        // Used by the macrobenchmark / baseline profile generator. Mirrors
+        // release (R8 minify on, shrinkResources on) so the generated rules
+        // match shipped class names, but is signed with the debug key so the
+        // harness can install it on any test device. See
+        // docs/baseline-profile.md for the regen runbook.
+        create("benchmark") {
+            initWith(getByName("release"))
+            isMinifyEnabled = true
+            isShrinkResources = true
+            isDebuggable = false
+            isProfileable = true
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+                "proguard-benchmark.pro"
+            )
+
+            // Stable App Check debug token: avoids the per-install UUID churn
+            // that requires manual paste into the Firebase Console after every
+            // benchmark APK install. Register the value once on Firebase
+            // Console → App Check → Manage debug tokens, then store it in
+            // ~/.gradle/gradle.properties or shell env. See runbook.
+            val staticAppCheckToken = providers.gradleProperty("FIREBASE_APP_CHECK_DEBUG_TOKEN")
+                .orElse(providers.environmentVariable("FIREBASE_APP_CHECK_DEBUG_TOKEN"))
+                .orNull ?: ""
+            buildConfigField("String", "APP_CHECK_DEBUG_TOKEN", "\"$staticAppCheckToken\"")
+            // The benchmark CUJ launches the app and immediately drives the
+            // onboarding CTA; the UMP consent form would otherwise block the
+            // first frame and make the journey non-deterministic. The shared
+            // AdsSessionCoordinator short-circuits when this flag is true.
+            buildConfigField("Boolean", "SKIP_UMP_FOR_BENCHMARK", "true")
+        }
     }
+}
+
+baselineProfile {
+    // Profiles are committed under
+    // androidApp/src/<flavor>/generated/baselineProfiles/. We deliberately keep
+    // them per-flavor (not merged into main) so we can iterate on the
+    // production flavor without churning irrelevant dev-only paths.
+    //
+    // Notes on what we deliberately DO NOT set here:
+    //  - `baselineProfileRulesRewrite` (formerly `enableR8BaselineProfileRewrite`)
+    //    is marked experimental in 1.5.0-alpha05 and Google's own DSL kdoc warns
+    //    it is "currently not working properly"
+    //    (https://issuetracker.google.com/issue?id=271172067). We rely on R8's
+    //    built-in human-readable profile rewriter instead, which works
+    //    correctly because the benchmark variant uses `-dontobfuscate` so
+    //    generated rules carry original class names that R8 can map.
+    mergeIntoMain = false
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
+    baselineProfileOutputDir = "generated/baselineProfiles"
 }
 
 
@@ -269,6 +330,13 @@ dependencies {
     implementation(libs.play.services.oss.licenses)
     implementation(libs.vk.onetap.compose)
     debugImplementation(libs.compose.ui.tooling)
+    // Installs the bundled baseline + startup profiles at first launch on
+    // devices where the platform's profileinstaller doesn't run automatically.
+    implementation(libs.androidx.profileinstaller)
+    // Wires :baselineprofile as the producer for `generate…BaselineProfile`
+    // tasks. The plugin handles variant matching against the `benchmark`
+    // build type declared above.
+    "baselineProfile"(project(":baselineprofile"))
 }
 
 configurations.configureEach {

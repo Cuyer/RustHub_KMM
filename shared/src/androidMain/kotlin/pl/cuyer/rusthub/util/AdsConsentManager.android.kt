@@ -17,7 +17,12 @@ actual class AdsConsentManager private constructor(
         }
 
     actual val canRequestAds: Boolean
-        get() = consentInformation?.canRequestAds() ?: false
+        get() {
+            // Benchmark builds explicitly disallow ad requests so AdMob
+            // mediation doesn't get warmed up during the cold-start trace.
+            if (AndroidEnvironmentConfigHolder.requireConfig().skipUmpForBenchmark) return false
+            return consentInformation?.canRequestAds() ?: false
+        }
 
     actual val isPrivacyOptionsRequired: Boolean
         get() = consentInformation?.privacyOptionsRequirementStatus ==

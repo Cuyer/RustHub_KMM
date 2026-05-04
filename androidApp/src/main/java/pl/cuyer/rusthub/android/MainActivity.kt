@@ -15,6 +15,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,7 +51,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var updateLauncher: ActivityResultLauncher<IntentSenderRequest>
 
-    @OptIn(ExperimentalComposeApi::class)
+    @OptIn(ExperimentalComposeApi::class, ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -123,7 +127,17 @@ class MainActivity : AppCompatActivity() {
                             topLevelKeys = (bottomNavItems.map { it.root } + Onboarding).toImmutableSet(),
                         )
 
-                        RustHubBackground {
+                        // testTagsAsResourceId exposes Compose testTag values as
+                        // Android resource ids so the macrobenchmark CUJ runner
+                        // can resolve `By.res("onboarding_continue_email")` etc.
+                        // This has no effect on production behavior and runs on
+                        // every build type; it only takes effect for nodes that
+                        // explicitly set a testTag.
+                        RustHubBackground(
+                            modifier = Modifier.semantics {
+                                testTagsAsResourceId = true
+                            }
+                        ) {
                             NavigationRoot(navigationState = navigationState)
                         }
                     }

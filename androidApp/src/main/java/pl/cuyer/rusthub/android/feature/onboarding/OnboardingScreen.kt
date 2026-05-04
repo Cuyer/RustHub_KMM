@@ -82,6 +82,7 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -569,7 +570,12 @@ private fun ContinueWithEmailButton(
             onAction(OnboardingAction.OnContinueWithEmail)
         },
         isLoading = isLoading(),
-        modifier = Modifier.fillMaxWidth(),
+        // testTag — picked up by macrobenchmark via By.res("onboarding_continue_email")
+        // when the root tree is configured with testTagsAsResourceId. See
+        // :baselineprofile/.../BaselineProfileGenerator.kt.
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(OnboardingTestTags.CONTINUE_WITH_EMAIL),
         enabled = email().isNotBlank()
     ) {
         Text(stringResource(SharedRes.strings.continue_with_e_mail.resourceId))
@@ -603,6 +609,7 @@ private fun OtherOptionsToggle(
         verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
         AppTextButton(
+            modifier = Modifier.testTag(OnboardingTestTags.OTHER_OPTIONS),
             onClick = {
                 onClick()
                 showOtherOptions = !showOtherOptions
@@ -773,7 +780,9 @@ private fun ActionButtons(
     continueAsGuestLoading: () -> Boolean
 ) {
     AppOutlinedButton(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(OnboardingTestTags.CONTINUE_AS_GUEST),
         onClick = { onAction(OnboardingAction.OnContinueAsGuest) },
         isLoading = continueAsGuestLoading()
     ) {
