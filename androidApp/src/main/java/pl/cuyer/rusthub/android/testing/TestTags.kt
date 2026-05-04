@@ -1,0 +1,60 @@
+package pl.cuyer.rusthub.android.testing
+
+/**
+ * Stable, locale-independent identifiers used by UIAutomator (baseline-profile
+ * generation, macrobenchmarks) and Robo scripts.
+ *
+ * These are exposed to the resource-id surface by the topmost
+ * `Modifier.semantics { testTagsAsResourceId = true }` applied in
+ * [pl.cuyer.rusthub.android.MainActivity]. UIAutomator can then query them
+ * with `By.res(<tag>)` and Firebase Test Lab Robo scripts with
+ * `"resource_id": "<tag>"`.
+ *
+ * Mirror of `pl.cuyer.rusthub.baselineprofile.Journeys`'s `Tag.*` constants —
+ * the `:baselineprofile` Gradle module cannot depend on the app's runtime
+ * classes, so the values must be kept in sync manually.
+ */
+object TestTags {
+    // Onboarding ---------------------------------------------------------------
+    const val ONBOARDING_ROOT = "onboarding_root"
+    const val ONBOARDING_EMAIL_FIELD = "onboarding_email_field"
+    const val ONBOARDING_CONTINUE_EMAIL = "onboarding_continue_email"
+    const val ONBOARDING_OTHER_OPTIONS = "onboarding_other_options"
+    const val ONBOARDING_CONTINUE_GUEST = "onboarding_continue_guest"
+
+    // Bottom navigation --------------------------------------------------------
+    const val NAV_SERVERS = "nav_servers"
+    const val NAV_ITEMS = "nav_items"
+    const val NAV_MONUMENTS = "nav_monuments"
+    const val NAV_RAIDS = "nav_raids"
+    const val NAV_SETTINGS = "nav_settings"
+
+    // Server -------------------------------------------------------------------
+    const val SERVER_LIST = "server_list"
+    const val SERVER_LIST_ITEM = "server_list_item"
+    const val SERVER_DETAILS_ROOT = "server_details_root"
+    const val SERVER_FILTER_FAB = "server_filter_fab"
+    const val SERVER_FILTER_APPLY = "server_filter_apply"
+
+    // Item ---------------------------------------------------------------------
+    const val ITEM_LIST = "item_list"
+    const val ITEM_LIST_ITEM = "item_list_item"
+    const val ITEM_DETAILS_ROOT = "item_details_root"
+
+    // Monument -----------------------------------------------------------------
+    const val MONUMENT_LIST = "monument_list"
+    const val MONUMENT_LIST_ITEM = "monument_list_item"
+    const val MONUMENT_DETAILS_ROOT = "monument_details_root"
+    const val MONUMENT_TAB_MAP = "monument_tab_map"
+
+    // Raid ---------------------------------------------------------------------
+    const val RAID_LIST = "raid_list"
+    const val RAID_FAB = "raid_fab"
+
+    // Settings / Subscription / About -----------------------------------------
+    const val SETTINGS_ROOT = "settings_root"
+    const val SETTINGS_THEME = "settings_theme"
+    const val SETTINGS_UPGRADE = "settings_upgrade"
+    const val SUBSCRIPTION_PLAN_LIST = "subscription_plan_list"
+    const val ABOUT_ROOT = "about_root"
+}
