@@ -31,9 +31,10 @@ import androidx.test.uiautomator.Until
 internal object Journeys {
 
     /** Logical timeouts (ms). */
-    const val UI_TIMEOUT = 10_000L
+    // Increase logical timeouts to give UIAutomator more headroom on CI/emulator
+    const val UI_TIMEOUT = 15_000L
     /** Network-dependent content (server list etc.) takes longer to land. */
-    const val CONTENT_TIMEOUT = 20_000L
+    const val CONTENT_TIMEOUT = 30_000L
 
     /** Test tags. Mirror of `pl.cuyer.rusthub.android.testing.TestTags`. */
     internal object Tag {
@@ -261,38 +262,80 @@ internal object Journeys {
         repeat(count) { i ->
             step("scroll.$listTag.down.$i") {
                 // Small pause to allow layout/animation to settle before the
-                // gesture. This reduces the chance the UiAutomation wait times out.
-                SystemClock.sleep(100)
-                try {
-                    list.fling(Direction.DOWN)
-                    device.waitForIdle()
-                } catch (t: Throwable) {
-                    // Fling sometimes times out on some devices/emulators
-                    // (GestureController.performGestureAndWait TimeoutException).
-                    // Fall back to a screen-level swipe centered horizontally to
-                    // approximate the same motion and keep the generator robust.
-                    Log.w(TAG_STEP, "fling down failed for $listTag: ${t.message}. Falling back to swipe.")
+                // gesture. Slightly longer pause reduces race windows on busy emus.
+                SystemClock.sleep(250)
+
+                // Try a few times to perform a fling — some emulator/device
+                // configurations intermittently time out. If flings fail after
+                // several attempts, fall back to a slower, high-step swipe that
+                // is less likely to hit UiAutomation timeouts.
+                var flingAttempt = 0
+                val maxFlingAttempts = 3
+                var didScroll = false
+                while (flingAttempt < maxFlingAttempts && !didScroll) {
+                    flingAttempt++
+                    try {
+                        list.fling(Direction.DOWN)
+                        // Give the device a moment to settle after the gesture.
+                        device.waitForIdle()
+                        SystemClock.sleep(300)
+                        device.waitForIdle()
+                        SystemClock.sleep(300)
+                        didScroll = true
+                    } catch (t: Throwable) {
+                        Log.w(TAG_STEP, "fling down attempt $flingAttempt failed for $listTag: ${t.message}")
+                        // Small backoff before retrying
+                        SystemClock.sleep(200)
+                        SystemClock.sleep(200)
+                    }
+                }
+                if (!didScroll) {
+                    Log.w(TAG_STEP, "all fling attempts failed for $listTag. Falling back to slower swipe.")
                     val startX = device.displayWidth / 2
                     val startY = device.displayHeight * 3 / 4
                     val endY = device.displayHeight / 4
-                    device.swipe(startX, startY, startX, endY, 10)
+                    // Use many steps = slower swipe which is more robust on slow hosts
+                    device.swipe(startX, startY, startX, endY, 60)
                     device.waitForIdle()
+                    SystemClock.sleep(300)
+                    device.swipe(startX, startY, startX, endY, 60)
+                    device.waitForIdle()
+                    SystemClock.sleep(300)
                 }
             }
         }
         repeat(count) { i ->
             step("scroll.$listTag.up.$i") {
-                SystemClock.sleep(100)
-                try {
-                    list.fling(Direction.UP)
-                    device.waitForIdle()
-                } catch (t: Throwable) {
-                    Log.w(TAG_STEP, "fling up failed for $listTag: ${t.message}. Falling back to swipe.")
+                SystemClock.sleep(250)
+                var flingAttemptUp = 0
+                val maxFlingAttemptsUp = 3
+                var didScrollUp = false
+                while (flingAttemptUp < maxFlingAttemptsUp && !didScrollUp) {
+                    flingAttemptUp++
+                    try {
+                        list.fling(Direction.UP)
+                        device.waitForIdle()
+                        SystemClock.sleep(300)
+                        device.waitForIdle()
+                        SystemClock.sleep(300)
+                        didScrollUp = true
+                    } catch (t: Throwable) {
+                        Log.w(TAG_STEP, "fling up attempt $flingAttemptUp failed for $listTag: ${t.message}")
+                        SystemClock.sleep(200)
+                        SystemClock.sleep(200)
+                    }
+                }
+                if (!didScrollUp) {
+                    Log.w(TAG_STEP, "all fling-up attempts failed for $listTag. Falling back to slower swipe.")
                     val startX = device.displayWidth / 2
                     val startY = device.displayHeight / 4
                     val endY = device.displayHeight * 3 / 4
-                    device.swipe(startX, startY, startX, endY, 10)
+                    device.swipe(startX, startY, startX, endY, 60)
                     device.waitForIdle()
+                    SystemClock.sleep(300)
+                    device.swipe(startX, startY, startX, endY, 60)
+                    device.waitForIdle()
+                    SystemClock.sleep(300)
                 }
             }
         }
