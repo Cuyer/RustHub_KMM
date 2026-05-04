@@ -78,6 +78,20 @@ val appCheckDebugToken = providers.gradleProperty("RUSTHUB_APPCHECK_DEBUG_TOKEN"
     .orElse(providers.environmentVariable("RUSTHUB_APPCHECK_DEBUG_TOKEN"))
     .orNull ?: ""
 
+// Alternative bypass path that avoids Firebase App Check / Play Integrity
+// entirely: when `RUSTHUB_APPCHECK_BYPASS_TOKEN` is set, the shared module's
+// AppCheckPlugin sends an `X-AppCheck-Bypass` header (read from
+// `SharedBuildConfig.APP_CHECK_BYPASS_TOKEN` populated in
+// `shared/build.gradle.kts`). The backend (`thedome`) skips App Check
+// verification for any request whose header matches its
+// `APP_CHECK_BYPASS_TOKEN` env var. The value is consumed at app-compile
+// time by buildkonfig — invoking benchmarks with the property propagates it
+// into the same Gradle invocation that builds the test/target APKs, so no
+// runtime plumbing is needed here. Treat as credential-grade.
+val appCheckBypassToken = providers.gradleProperty("RUSTHUB_APPCHECK_BYPASS_TOKEN")
+    .orElse(providers.environmentVariable("RUSTHUB_APPCHECK_BYPASS_TOKEN"))
+    .orNull ?: ""
+
 androidComponents {
     onVariants { v ->
         val artifactsLoader = v.artifacts.getBuiltArtifactsLoader()
@@ -89,6 +103,13 @@ androidComponents {
         v.instrumentationRunnerArguments.put(
             "appCheckDebugToken",
             providers.provider { appCheckDebugToken },
+        )
+        // Mirrored to instrumentationRunnerArguments mostly so it's visible
+        // in test output — the value is also baked into the app APK via
+        // SharedBuildConfig at build time (see shared/build.gradle.kts).
+        v.instrumentationRunnerArguments.put(
+            "appCheckBypassToken",
+            providers.provider { appCheckBypassToken },
         )
     }
 }

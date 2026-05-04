@@ -25,6 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import pl.cuyer.rusthub.SharedBuildConfig
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.data.network.auth.model.RefreshRequest
@@ -127,6 +128,13 @@ actual class HttpClientFactory actual constructor(
 
             install(AppCheckPlugin) {
                 provider = appCheckTokenProvider
+                // Populated via the RUSTHUB_APPCHECK_BYPASS_TOKEN Gradle
+                // property/env var only — empty by default. When non-blank,
+                // the plugin replaces Firebase App Check (and the Play
+                // Integrity round-trip behind it) with a shared-secret
+                // header the backend recognises. Used exclusively for
+                // benchmark / baseline-profile builds.
+                bypassToken = SharedBuildConfig.APP_CHECK_BYPASS_TOKEN
             }
 
             install(CrashReportingPlugin)

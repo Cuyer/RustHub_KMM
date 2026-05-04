@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.CancellationException
+import pl.cuyer.rusthub.SharedBuildConfig
 import pl.cuyer.rusthub.data.network.MutexSharedDeferred
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.data.network.auth.model.RefreshRequest
@@ -139,6 +140,9 @@ actual class HttpClientFactory actual constructor(
 
             install(AppCheckPlugin) {
                 provider = appCheckTokenProvider
+                // See HttpClientFactory.android.kt — same bypass-token plumbing
+                // applies on iOS so benchmark builds skip App Check uniformly.
+                bypassToken = SharedBuildConfig.APP_CHECK_BYPASS_TOKEN
             }
 
             install(CrashReportingPlugin)

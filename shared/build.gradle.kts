@@ -129,11 +129,22 @@ multiplatformResources {
     resourcesClassName.set("SharedRes")
 }
 
+// Optional shared-secret value forwarded to the backend's
+// `X-AppCheck-Bypass` header. Populated only for benchmark / baseline-profile
+// builds via the `RUSTHUB_APPCHECK_BYPASS_TOKEN` Gradle property or env var;
+// when unset (the default), the field is empty and the client sends a real
+// Firebase App Check token instead. Treated as a credential — keep it out of
+// VCS and out of regular release builds.
+val appCheckBypassToken = providers.gradleProperty("RUSTHUB_APPCHECK_BYPASS_TOKEN")
+    .orElse(providers.environmentVariable("RUSTHUB_APPCHECK_BYPASS_TOKEN"))
+    .orNull ?: ""
+
 buildkonfig {
     packageName = "pl.cuyer.rusthub"
     exposeObjectWithName = "SharedBuildConfig"
     defaultConfigs {
         buildConfigField(STRING, "VERSION_NAME", project.property("VERSION_NAME") as String)
+        buildConfigField(STRING, "APP_CHECK_BYPASS_TOKEN", appCheckBypassToken)
     }
 }
 
