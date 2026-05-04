@@ -25,6 +25,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import pl.cuyer.rusthub.android.testing.TestTags
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
@@ -86,6 +88,7 @@ fun MonumentDetailsScreen(
     }
 
     Scaffold(
+        modifier = Modifier.testTag(TestTags.MONUMENT_DETAILS_ROOT),
         topBar = {
             TopAppBar(
                 title = {
@@ -116,7 +119,15 @@ fun MonumentDetailsScreen(
                 PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
                     pageTitles.forEachIndexed { index, pageTitle ->
                         key(pageTitle) {
+                            // Tag the "Map" tab so the monument-details journey
+                            // can switch to it deterministically across locales.
+                            val isMapTab = pageTitle == SharedRes.strings.map
                             Tab(
+                                modifier = if (isMapTab) {
+                                    Modifier.testTag(TestTags.MONUMENT_TAB_MAP)
+                                } else {
+                                    Modifier
+                                },
                                 selected = pagerState.currentPage == index,
                                 onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                                 text = { Text(stringResource(pageTitle.resourceId)) }

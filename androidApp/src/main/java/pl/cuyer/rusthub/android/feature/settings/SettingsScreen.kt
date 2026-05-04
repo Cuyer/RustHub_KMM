@@ -63,6 +63,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import pl.cuyer.rusthub.android.testing.TestTags
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -125,6 +127,7 @@ fun SettingsScreen(
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
+        modifier = Modifier.testTag(TestTags.SETTINGS_ROOT),
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
@@ -336,7 +339,8 @@ private fun PreferencesSection(
     SettingsButton(
         text = stringResource(SharedRes.strings.theme.resourceId),
         icon = Icons.Default.Palette,
-        onClick = onThemeClick
+        onClick = onThemeClick,
+        modifier = Modifier.testTag(TestTags.SETTINGS_THEME),
     )
 
     SettingsButton(
@@ -444,7 +448,8 @@ private fun AccountSection(
             text = stringResource(SharedRes.strings.upgrade_account.resourceId),
             icon = Icons.Default.ArrowUpward,
             contentDescription = stringResource(SharedRes.strings.upgrade_account_button.resourceId),
-            onClick = { onAction(SettingsAction.OnUpgradeAccount) }
+            onClick = { onAction(SettingsAction.OnUpgradeAccount) },
+            modifier = Modifier.testTag(TestTags.SETTINGS_UPGRADE),
         )
     } else {
         SettingsButton(
@@ -535,9 +540,10 @@ private fun SettingsButton(
     icon: ImageVector,
     onClick: () -> Unit,
     contentDescription: String = text,
-    color: Color = MaterialTheme.colorScheme.onBackground
+    color: Color = MaterialTheme.colorScheme.onBackground,
+    modifier: Modifier = Modifier,
 ) {
-    AppTextButton(onClick = onClick) {
+    AppTextButton(onClick = onClick, modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically

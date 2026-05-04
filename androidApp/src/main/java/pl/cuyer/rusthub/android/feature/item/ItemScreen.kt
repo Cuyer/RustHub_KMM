@@ -67,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -90,6 +91,7 @@ import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
@@ -392,6 +394,7 @@ private fun resolveItemListContentState(
 @Composable
 private fun ItemLoadingContent() {
     LazyColumn(
+        modifier = Modifier.testTag(TestTags.ITEM_LIST),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -516,6 +519,7 @@ private fun ItemPagedListContent(
     }
 
     LazyColumn(
+        modifier = Modifier.testTag(TestTags.ITEM_LIST),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -569,7 +573,8 @@ private fun ItemPagedListContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem()
-                    .padding(horizontal = spacing.xmedium),
+                    .padding(horizontal = spacing.xmedium)
+                    .testTag(TestTags.ITEM_LIST_ITEM),
                 item = item,
                 onClick = onItemClick
             )

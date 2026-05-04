@@ -68,6 +68,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import pl.cuyer.rusthub.android.testing.TestTags
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -181,6 +183,7 @@ fun ItemDetailsScreen(
         }
     }
     Scaffold(
+        modifier = Modifier.testTag(TestTags.ITEM_DETAILS_ROOT),
         topBar = {
             TopAppBar(
                 title = {

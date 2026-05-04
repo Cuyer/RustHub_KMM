@@ -36,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import pl.cuyer.rusthub.android.testing.TestTags
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavKey
@@ -232,6 +234,10 @@ private fun BottomBarItems(
 
     bottomNavItems.forEach { item ->
         NavigationSuiteItem(
+            // Test tags drive macrobenchmark journeys via `By.res(...)` —
+            // localized content descriptions can't be relied on across the
+            // 8 supported locales, so we anchor automation here.
+            modifier = Modifier.testTag(item.testTag),
             selected = current == item,
             onClick = { safeNavigate(item) },
             icon = {

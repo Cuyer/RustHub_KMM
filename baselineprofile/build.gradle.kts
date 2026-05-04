@@ -36,6 +36,17 @@ android {
         create("production") { dimension = "mode" }
     }
 
+    // Mirror the app's `benchmark` build type so AGP can match the
+    // :android.test module ↔ :androidApp variants when running
+    // macrobenchmarks. Without this the configuration step fails with
+    // "Could not find a matching variant" against the app's `benchmark`.
+    buildTypes {
+        create("benchmark") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+        }
+    }
+
     // This code creates the gradle managed device used to generate baseline profiles.
     // To use GMD please invoke generation through the command line:
     // ./gradlew :androidApp:generateBaselineProfile

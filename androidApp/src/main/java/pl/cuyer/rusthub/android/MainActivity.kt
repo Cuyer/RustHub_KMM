@@ -2,6 +2,8 @@ package pl.cuyer.rusthub.android
 
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Trace
+import android.provider.Settings
 import android.util.Log
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -49,6 +51,10 @@ class MainActivity : AppCompatActivity() {
 
     @OptIn(ExperimentalComposeApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Macrobenchmark TraceSectionMetric("MainActivity.onCreate") attributes
+        // wall-clock here against the cold-start metric. Keep the section
+        // name stable.
+        Trace.beginSection("MainActivity.onCreate")
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
@@ -57,6 +63,17 @@ class MainActivity : AppCompatActivity() {
         splashScreen.setKeepOnScreenCondition {
             !app.koinReady.isCompleted ||
                     (this::startupViewModel.isInitialized && startupViewModel.state.value.isLoading)
+        }
+
+        // Read the benchmark/baseline-profile bypass flag once. Tests set it
+        // via `adb shell settings put system rusthub_skip_consent 1` before
+        // starting the activity. When set we skip the UMP consent dialog and
+        // the in-app update prompt because both can race the journey UI.
+        val skipForBenchmark = runCatching {
+            Settings.System.getString(contentResolver, SETTINGS_KEY_SKIP_CONSENT) == "1"
+        }.getOrElse { false }
+        if (skipForBenchmark) {
+            Log.d(TAG, "rusthub_skip_consent=1 → benchmark/profile mode, skipping UMP + IAU")
         }
 
         updateLauncher =
@@ -137,26 +154,42 @@ class MainActivity : AppCompatActivity() {
                 lifecycleScope.launch(Dispatchers.Main.immediate) {
                     if (isFinishing || isDestroyed) return@launch
 
-                    runCatching {
-                        get<AdsSessionCoordinator>().gatherConsent(
-                            activity = this@MainActivity,
-                            source = "app_launch"
-                        )
-                    }.onFailure { throwable ->
-                        Log.e(TAG, "App-launch ads consent failed", throwable)
+                    if (skipForBenchmark) {
+                        // Even with DEBUG_GEOGRAPHY_NOT_EEA the SDK still
+                        // performs a network call inside requestConsentInfoUpdate
+                        // — for a baseline-profile run we want zero races, so
+                        // bypass it entirely. AdsConsentManager.android.kt also
+                        // honours this flag SDK-side as belt-and-braces.
+                        Log.d(TAG, "Benchmark flag set, skipping AdsSessionCoordinator.gatherConsent")
+                    } else {
+                        runCatching {
+                            get<AdsSessionCoordinator>().gatherConsent(
+                                activity = this@MainActivity,
+                                source = "app_launch"
+                            )
+                        }.onFailure { throwable ->
+                            Log.e(TAG, "App-launch ads consent failed", throwable)
+                        }
                     }
 
-                    inAppUpdateManager = get()
-                    inAppUpdateManager.setLauncher(
-                        updateLauncher,
-                        this@MainActivity
-                    )
-                    launch {
-                        inAppUpdateManager.check(this@MainActivity)
+                    if (skipForBenchmark) {
+                        // In-app update can pop a system dialog mid-journey.
+                        // Skip during automation.
+                        Log.d(TAG, "Benchmark flag set, skipping inAppUpdateManager.check")
+                    } else {
+                        inAppUpdateManager = get()
+                        inAppUpdateManager.setLauncher(
+                            updateLauncher,
+                            this@MainActivity
+                        )
+                        launch {
+                            inAppUpdateManager.check(this@MainActivity)
+                        }
                     }
                 }
             }
         }
+        Trace.endSection()
     }
 
     override fun onResume() {

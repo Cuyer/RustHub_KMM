@@ -69,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -91,6 +92,7 @@ import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.ServerListItem
 import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import androidx.compose.ui.res.stringResource
@@ -415,6 +417,7 @@ private fun resolveServerListContentState(
 @Composable
 private fun ServerLoadingContent() {
     LazyColumn(
+        modifier = Modifier.testTag(TestTags.SERVER_LIST),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -543,6 +546,7 @@ private fun ServerPagedListContent(
     }
 
     LazyColumn(
+        modifier = Modifier.testTag(TestTags.SERVER_LIST),
         state = lazyListState,
         contentPadding = PaddingValues(
             top = 0.dp,
@@ -606,6 +610,7 @@ private fun ServerPagedListContent(
                 modifier = Modifier
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
+                    .testTag(TestTags.SERVER_LIST_ITEM)
                     .combinedClickable(
                         interactionSource = interactionSource,
                         onLongClick = { onServerLongClick(item.serverIp) },

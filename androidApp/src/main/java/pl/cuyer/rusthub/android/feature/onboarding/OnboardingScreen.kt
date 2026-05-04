@@ -82,9 +82,11 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import pl.cuyer.rusthub.android.testing.TestTags
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -164,7 +166,11 @@ fun OnboardingScreen(
 
     Box(
         modifier = Modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            // Anchor used by baseline-profile generation to detect that the
+            // onboarding screen is visible (waitForAppReady() polls for
+            // either this tag or SERVER_LIST).
+            .testTag(TestTags.ONBOARDING_ROOT),
         contentAlignment = Alignment.Center
     ) {
         if (isTabletMode) {
@@ -552,7 +558,9 @@ private fun EmailTextField(
         onSubmit = {
             onAction(OnboardingAction.OnContinueWithEmail)
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(TestTags.ONBOARDING_EMAIL_FIELD),
     )
 }
 
@@ -569,7 +577,9 @@ private fun ContinueWithEmailButton(
             onAction(OnboardingAction.OnContinueWithEmail)
         },
         isLoading = isLoading(),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(TestTags.ONBOARDING_CONTINUE_EMAIL),
         enabled = email().isNotBlank()
     ) {
         Text(stringResource(SharedRes.strings.continue_with_e_mail.resourceId))
@@ -606,7 +616,8 @@ private fun OtherOptionsToggle(
             onClick = {
                 onClick()
                 showOtherOptions = !showOtherOptions
-            }
+            },
+            modifier = Modifier.testTag(TestTags.ONBOARDING_OTHER_OPTIONS),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -773,7 +784,9 @@ private fun ActionButtons(
     continueAsGuestLoading: () -> Boolean
 ) {
     AppOutlinedButton(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(TestTags.ONBOARDING_CONTINUE_GUEST),
         onClick = { onAction(OnboardingAction.OnContinueAsGuest) },
         isLoading = continueAsGuestLoading()
     ) {

@@ -21,6 +21,7 @@ import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import dev.icerock.moko.resources.StringResource
 import androidx.navigation3.runtime.NavKey
 import kotlinx.collections.immutable.*
+import pl.cuyer.rusthub.android.testing.TestTags
 
 @Immutable
 internal sealed interface BottomNavKey {
@@ -28,11 +29,19 @@ internal sealed interface BottomNavKey {
     val icon: ImageVector
     val label: StringResource
 
+    /**
+     * Stable identifier used by UIAutomator (baseline-profile generators,
+     * macrobenchmarks) to switch tabs without relying on the localized
+     * content description of the icon.
+     */
+    val testTag: String
+
     @Immutable
     data object Servers : BottomNavKey {
         override val root = ServerList
         override val icon = Icons.AutoMirrored.Filled.List
         override val label = SharedRes.strings.servers
+        override val testTag = TestTags.NAV_SERVERS
     }
 
     @Immutable
@@ -40,6 +49,7 @@ internal sealed interface BottomNavKey {
         override val root = ItemList
         override val icon = Icons.Filled.Inventory
         override val label = SharedRes.strings.items
+        override val testTag = TestTags.NAV_ITEMS
     }
 
     @Immutable
@@ -47,6 +57,7 @@ internal sealed interface BottomNavKey {
         override val root = MonumentList
         override val icon = Icons.Filled.AccountBalance
         override val label = SharedRes.strings.monuments
+        override val testTag = TestTags.NAV_MONUMENTS
     }
 
     @Immutable
@@ -54,6 +65,7 @@ internal sealed interface BottomNavKey {
         override val root = RaidScheduler
         override val icon = Icons.Filled.Event
         override val label = SharedRes.strings.raids
+        override val testTag = TestTags.NAV_RAIDS
     }
 
     @Immutable
@@ -61,6 +73,7 @@ internal sealed interface BottomNavKey {
         override val root = SettingsNav
         override val icon = Icons.Filled.Settings
         override val label = SharedRes.strings.settings
+        override val testTag = TestTags.NAV_SETTINGS
     }
 }
 

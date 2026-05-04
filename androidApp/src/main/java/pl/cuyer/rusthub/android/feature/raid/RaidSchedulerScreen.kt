@@ -77,6 +77,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import pl.cuyer.rusthub.android.testing.TestTags
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -138,7 +140,10 @@ fun RaidSchedulerScreen(
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(onClick = { onAction(RaidSchedulerAction.OnAddClick) }) {
+            FloatingActionButton(
+                onClick = { onAction(RaidSchedulerAction.OnAddClick) },
+                modifier = Modifier.testTag(TestTags.RAID_FAB),
+            ) {
                 Icon(Icons.Filled.Add, contentDescription = null)
             }
         },
@@ -263,7 +268,9 @@ fun RaidSchedulerScreen(
                                 end = 0.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(TestTags.RAID_LIST),
                         ) {
                             items(8) {
                                 RaidItemShimmer(
@@ -341,7 +348,9 @@ fun RaidSchedulerScreen(
                                 end = 0.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(TestTags.RAID_LIST)
                         ) {
                             itemsIndexed(raids, key = { _, raid -> raid.id }) { _, raid ->
                                 RaidItem(
