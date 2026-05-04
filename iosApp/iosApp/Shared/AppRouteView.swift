@@ -30,45 +30,51 @@ struct AppRouteView: View {
         case .serverDetails(let id, let name):
             ServerDetailsView(id: id, name: name)
 
-        // Pending blocks — placeholder until each block lands.
+        // Block 01 — Onboarding
         case .onboarding:
-            PendingRouteView(title: "Onboarding")
-        case .credentials(let email, _, _):
-            PendingRouteView(title: "Credentials", subtitle: email)
+            OnboardingView()
+
+        // Block 02 — Auth
+        case .credentials(let email, let exists, let provider):
+            CredentialsView(email: email, exists: exists, provider: provider)
         case .confirmEmail:
-            PendingRouteView(title: "Confirm email")
+            ConfirmEmailView()
         case .changePassword:
-            PendingRouteView(title: "Change password")
+            ChangePasswordView()
         case .deleteAccount:
-            PendingRouteView(title: "Delete account")
+            DeleteAccountView()
         case .upgradeAccount:
-            PendingRouteView(title: "Upgrade account")
+            UpgradeAccountView()
         case .resetPassword(let email):
-            PendingRouteView(title: "Reset password", subtitle: email)
+            ResetPasswordView(email: email)
+        // Block 04 — Item
         case .itemList:
-            PendingRouteView(title: "Items")
-        case .itemDetails(_, let name):
-            PendingRouteView(title: name ?? "Item")
+            ItemListView()
+        case .itemDetails(let id, let name):
+            ItemDetailsView(id: id, name: name)
+        // Block 05 — Monument
         case .monumentList:
-            PendingRouteView(title: "Monuments")
+            MonumentListView()
         case .monumentDetails(let slug):
-            PendingRouteView(title: slug)
+            MonumentDetailsView(slug: slug)
         case .raidScheduler:
             PendingRouteView(title: "Raid scheduler")
         case .raidForm:
             PendingRouteView(title: "Raid form")
         case .raidDetail(let raid):
             PendingRouteView(title: raid.name)
+        // Block 07 — Settings (+ legal)
         case .settings:
-            PendingRouteView(title: "Settings")
+            SettingsView()
         case .privacyPolicy:
-            PendingRouteView(title: "Privacy policy")
+            PrivacyPolicyView()
         case .terms:
-            PendingRouteView(title: "Terms")
+            TermsView()
         case .about:
             PendingRouteView(title: "About")
-        case .subscription:
-            PendingRouteView(title: "Subscription")
+        // Block 09 — Subscription
+        case .subscription(let plan, _):
+            SubscriptionView(plan: plan)
         }
     }
 }

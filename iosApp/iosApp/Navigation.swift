@@ -1,115 +1,17 @@
 import SwiftUI
 
-struct OnboardingView: View {
-    var body: some View {
-        Text("Onboarding")
-    }
-}
+// OnboardingView moved to Features/Onboarding/ in block 01.
 
-struct CredentialsView: View {
-    var body: some View {
-        Text("Credentials")
-    }
-}
+// CredentialsView, ChangePasswordView, DeleteAccountView, UpgradeAccountView,
+// ConfirmEmailView, ResetPasswordView moved to Features/Auth/ in block 02.
 
 // ServerListView and ServerDetailsView moved to Features/Server/ in block 03.
 
-struct SettingsView: View {
-    var body: some View {
-        List {
-            NavigationLink("Change Password", destination: ChangePasswordView())
-            NavigationLink("Delete Account", destination: DeleteAccountView())
-            NavigationLink("Upgrade Account", destination: UpgradeAccountView())
-            NavigationLink("Confirm Email", destination: ConfirmEmailView())
-            NavigationLink("Privacy Policy", destination: PrivacyPolicyView())
-            NavigationLink("Terms", destination: TermsView())
-            NavigationLink("About", destination: AboutView())
-            NavigationLink("Subscription", destination: SubscriptionView())
-        }
-        .navigationTitle("Settings")
-    }
-}
+// ItemListView and ItemDetailsView moved to Features/Item/ in block 04.
 
-struct ChangePasswordView: View {
-    var body: some View {
-        Text("Change Password")
-            .navigationTitle("Change Password")
-    }
-}
+// MonumentListView and MonumentDetailsView moved to Features/Monument/ in block 05.
 
-struct DeleteAccountView: View {
-    var body: some View {
-        Text("Delete Account")
-            .navigationTitle("Delete Account")
-    }
-}
-
-struct UpgradeAccountView: View {
-    var body: some View {
-        Text("Upgrade Account")
-            .navigationTitle("Upgrade Account")
-    }
-}
-
-struct ConfirmEmailView: View {
-    var body: some View {
-        Text("Confirm Email")
-            .navigationTitle("Confirm Email")
-    }
-}
-
-struct ItemListView: View {
-    var body: some View {
-        List {
-            NavigationLink("Item Details", destination: ItemDetailsView())
-        }
-        .navigationTitle("Items")
-    }
-}
-
-struct ItemDetailsView: View {
-    var body: some View {
-        Text("Item Details")
-            .navigationTitle("Item")
-    }
-}
-
-struct MonumentListView: View {
-    var body: some View {
-        List {
-            NavigationLink("Monument Details", destination: MonumentDetailsView())
-        }
-        .navigationTitle("Monuments")
-    }
-}
-
-struct MonumentDetailsView: View {
-    var body: some View {
-        Text("Monument Details")
-            .navigationTitle("Monument")
-    }
-}
-
-struct PrivacyPolicyView: View {
-    var body: some View {
-        Text("Privacy Policy")
-            .navigationTitle("Privacy Policy")
-    }
-}
-
-struct ResetPasswordView: View {
-    var body: some View {
-        Text("Reset Password")
-            .navigationTitle("Reset Password")
-    }
-}
-
-struct TermsView: View {
-    var body: some View {
-        Text("Terms")
-            .navigationTitle("Terms")
-    }
-}
+// SettingsView, PrivacyPolicyView and TermsView moved to Features/Settings/ in block 07.
 
 struct AboutView: View {
     var body: some View {
@@ -118,10 +20,4 @@ struct AboutView: View {
     }
 }
 
-struct SubscriptionView: View {
-    var body: some View {
-        Text("Subscription")
-            .navigationTitle("Subscription")
-    }
-}
-
+// SubscriptionView moved to Features/Subscription/ in block 09.

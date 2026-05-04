@@ -290,7 +290,7 @@ actual fun platformModule(passphrase: String): Module = module {
             connectivityObserver = get(),
         )
     }
-    factory { (plan: SubscriptionPlan?, _: String) ->
+    factory { (plan: SubscriptionPlan?) ->
         SubscriptionViewModel(
             billingRepository = get(),
             confirmPurchaseUseCase = get(),
@@ -304,7 +304,7 @@ actual fun platformModule(passphrase: String): Module = module {
             adsEntitlementCoordinator = get(),
             reviewPromptCoordinator = get(),
             initialPlan = plan,
-            sourceLabel = "unknown",
+            source = null,
         )
     }
     // --- Block 03: Server -------------------------------------------------

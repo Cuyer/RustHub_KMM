@@ -99,11 +99,8 @@ final class KoinDI {
         return KoinHelper.shared.monumentDetails(slug: slug)
     }
 
-    func subscription(
-        plan: SubscriptionPlan?,
-        source: String
-    ) -> SubscriptionViewModel {
-        return KoinHelper.shared.subscription(plan: plan, source: source)
+    func subscription(plan: SubscriptionPlan?) -> SubscriptionViewModel {
+        return KoinHelper.shared.subscription(plan: plan)
     }
 
     func nativeAdPlacement(placement: AdPlacement) -> NativeAdPlacementViewModel {

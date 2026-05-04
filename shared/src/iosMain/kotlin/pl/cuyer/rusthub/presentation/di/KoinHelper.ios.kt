@@ -79,8 +79,8 @@ object KoinHelper {
     fun monumentDetails(slug: String): MonumentDetailsViewModel =
         koin.get { parametersOf(slug) }
 
-    fun subscription(plan: SubscriptionPlan?, source: String): SubscriptionViewModel =
-        koin.get { parametersOf(plan, source) }
+    fun subscription(plan: SubscriptionPlan?): SubscriptionViewModel =
+        koin.get { parametersOf(plan) }
 
     fun nativeAdPlacement(placement: AdPlacement): NativeAdPlacementViewModel =
         koin.get { parametersOf(placement) }
