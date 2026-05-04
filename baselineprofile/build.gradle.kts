@@ -34,7 +34,6 @@ android {
     flavorDimensions += listOf("mode")
     productFlavors {
         create("production") { dimension = "mode" }
-        create("development") { dimension = "mode" }
     }
 
     // This code creates the gradle managed device used to generate baseline profiles.
