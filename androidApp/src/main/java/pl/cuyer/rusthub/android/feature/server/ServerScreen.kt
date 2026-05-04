@@ -515,7 +515,6 @@ private fun ServerErrorContent() {
 }
 
 @Composable
-@TraceRecomposition("ServerPagedListContent")
 private fun ServerPagedListContent(
     pagedList: LazyPagingItems<ServerListItemUi>,
     lazyListState: LazyListState,
@@ -656,7 +655,6 @@ private fun ServerPagedListContent(
     }
 }
 
-@TraceRecomposition("ServerInlineAdItem")
 @Composable
 private fun ServerInlineAdItem(
     ordinal: Int,

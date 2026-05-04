@@ -66,7 +66,6 @@ We do **not** declare a custom `benchmark` build type — see
 | `cuj_item_details`    | `MainJourneysBaselineProfile`      | —                               |
 | `cuj_monument_details`| `MainJourneysBaselineProfile`      | `MonumentDetailsBenchmark`      |
 | `cuj_settings_open`   | `MainJourneysBaselineProfile`      | —                               |
-| `cuj_subscription_open`| `MainJourneysBaselineProfile`     | —                               |
 | `cuj_about_open`      | `MainJourneysBaselineProfile` (placeholder) | —                       |
 | `cuj_raid_open`       | `RaidsBaselineProfile`             | —                               |
 

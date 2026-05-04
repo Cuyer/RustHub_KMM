@@ -632,7 +632,6 @@ private fun ItemOfflineBanner(isVisible: Boolean) {
 }
 
 
-@TraceRecomposition("ItemInlineAdItem")
 @Composable
 private fun ItemInlineAdItem(
     ordinal: Int,

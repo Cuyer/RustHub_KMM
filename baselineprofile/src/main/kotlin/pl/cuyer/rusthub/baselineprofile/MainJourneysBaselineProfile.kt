@@ -111,22 +111,6 @@ class MainJourneysBaselineProfile {
                 step("settings.dismiss_theme") { device.pressBack(); device.waitForIdle() }
             }
 
-            journey("cuj_subscription_open") {
-                // Settings tab is still selected from the previous journey.
-                if (hasTag(Tag.SETTINGS_UPGRADE)) {
-                    step("settings.upgrade") { clickTag(Tag.SETTINGS_UPGRADE) }
-                    waitForTag(Tag.SUBSCRIPTION_PLAN_LIST, Journeys.CONTENT_TIMEOUT)
-                    step("subscription.back") { device.pressBack(); device.waitForIdle() }
-                    waitForTag(Tag.SETTINGS_ROOT)
-                } else {
-                    // Anonymous-only path (the upgrade button is hidden for
-                    // already-upgraded accounts). Don't fail — log + skip.
-                    android.util.Log.d(
-                        "bp_step",
-                        "settings_upgrade tag absent, skipping subscription journey",
-                    )
-                }
-            }
 
             journey("cuj_about_open") {
                 // No direct test tag for the About entry point yet (it's a

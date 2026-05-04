@@ -569,7 +569,6 @@ private fun MonumentPagedListContent(
     }
 }
 
-@TraceRecomposition("MonumentInlineAdItem")
 @Composable
 private fun MonumentInlineAdItem(
     ordinal: Int,
