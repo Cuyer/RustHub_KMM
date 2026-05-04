@@ -3,66 +3,66 @@ package pl.cuyer.rusthub.baselineprofile
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import pl.cuyer.rusthub.baselineprofile.Journeys.applyBenchmarkBypass
+import pl.cuyer.rusthub.baselineprofile.Journeys.appCheckDebugTokenFromArgs
+import pl.cuyer.rusthub.baselineprofile.Journeys.bypassOnboardingAsGuest
+import pl.cuyer.rusthub.baselineprofile.Journeys.journey
+import pl.cuyer.rusthub.baselineprofile.Journeys.targetAppId
+import pl.cuyer.rusthub.baselineprofile.Journeys.waitForAppReady
+import pl.cuyer.rusthub.baselineprofile.Journeys.Tag
+import pl.cuyer.rusthub.baselineprofile.Journeys.waitForTag
 
 /**
- * This test class generates a basic startup baseline profile for the target package.
+ * Cold-start generator. The single CUJ here is the path users hit on first
+ * launch:
  *
- * We recommend you start with this but add important user flows to the profile to improve their performance.
- * Refer to the [baseline profile documentation](https://d.android.com/topic/performance/baselineprofiles)
- * for more information.
+ *     splash → onboarding → "Continue as guest" → server list visible
  *
- * You can run the generator with the "Generate Baseline Profile" run configuration in Android Studio or
- * the equivalent `generateBaselineProfile` gradle task:
- * ```
- * ./gradlew :androidApp:generateReleaseBaselineProfile
- * ```
- * The run configuration runs the Gradle task and applies filtering to run only the generators.
+ * Crucially this is the ONLY generator that sets
+ * `includeInStartupProfile = true`, so the contents of this run also flow
+ * into the *startup profile* file
+ * (`androidApp/src/<variant>/generated/baselineProfiles/startup-prof.txt`).
+ * The startup profile is what the build plugin uses to optimise dex layout
+ * for cold start — keep it tight, stay on the critical path, no extra
+ * navigation here. Other CUJs live in [MainJourneysBaselineProfile].
  *
- * Check [documentation](https://d.android.com/topic/performance/benchmarking/macrobenchmark-instrumentation-args)
- * for more information about available instrumentation arguments.
+ * Run via:
  *
- * After you run the generator, you can verify the improvements running the [StartupBenchmarks] benchmark.
+ *     ./gradlew :androidApp:generateProductionReleaseBaselineProfile
  *
- * When using this class to generate a baseline profile, only API 33+ or rooted API 28+ are supported.
- *
- * The minimum required version of androidx.benchmark to generate a baseline profile is 1.2.0.
- **/
+ * which invokes both this class and the others below.
+ */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class BaselineProfileGenerator {
+class StartupBaselineProfile {
 
     @get:Rule
     val rule = BaselineProfileRule()
 
     @Test
     fun generate() {
-        // The application id for the running build variant is read from the instrumentation arguments.
         rule.collect(
-            packageName = InstrumentationRegistry.getArguments().getString("targetAppId")
-                ?: throw Exception("targetAppId not passed as instrumentation runner arg"),
-
-            // See: https://d.android.com/topic/performance/baselineprofiles/dex-layout-optimizations
-            includeInStartupProfile = true
+            packageName = packageNameOrThrow(),
+            includeInStartupProfile = true,
         ) {
-            // This block defines the app's critical user journey. Here we are interested in
-            // optimizing for app startup. But you can also navigate and scroll through your most important UI.
-
-            // Start default activity for your app
-            pressHome()
-            startActivityAndWait()
-
-            // TODO Write more interactions to optimize advanced journeys of your app.
-            // For example:
-            // 1. Wait until the content is asynchronously loaded
-            // 2. Scroll the feed content
-            // 3. Navigate to detail screen
-
-            // Check UiAutomator documentation for more information how to interact with the app.
-            // https://d.android.com/training/testing/other-components/ui-automator
+            journey("cuj_startup_guest") {
+                applyBenchmarkBypass(appCheckDebugTokenFromArgs())
+                pressHome()
+                startActivityAndWait()
+                waitForAppReady()
+                bypassOnboardingAsGuest()
+                // Confirm the server list painted at least once before we
+                // let the rule finish recording.
+                waitForTag(Tag.SERVER_LIST, Journeys.CONTENT_TIMEOUT)
+            }
         }
     }
 }
+
+internal fun packageNameOrThrow(): String =
+    androidx.test.platform.app.InstrumentationRegistry.getArguments()
+        .getString("targetAppId")
+        ?: error("targetAppId not passed as instrumentation runner arg")

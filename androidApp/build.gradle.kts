@@ -12,9 +12,6 @@ plugins {
 }
 
 composeCompiler {
-/*    reportsDestination = layout.buildDirectory.dir("composeReports")
-    metricsDestination = layout.buildDirectory.dir("composeMetrics")
-    includeSourceInformation.set(true)*/
     stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
 }
 
@@ -37,14 +34,6 @@ android {
         .orElse(providers.environmentVariable("VKID_CLIENT_SECRET"))
         .orNull ?: ""
 
-    // Fixed App Check debug token used during baseline-profile generation
-    // and macrobenchmark runs. The UUID must be registered in the Firebase
-    // Console under App Check -> Apps -> Manage debug tokens. We never ship
-    // it in release builds — it's only consumed when IS_BENCHMARK == true.
-    val benchmarkAppCheckDebugToken = providers.gradleProperty("RUSTHUB_APPCHECK_DEBUG_TOKEN")
-        .orElse(providers.environmentVariable("RUSTHUB_APPCHECK_DEBUG_TOKEN"))
-        .orNull ?: ""
-
     defaultConfig {
         applicationId = "pl.cuyer.rusthub.android"
         minSdk {
@@ -56,9 +45,6 @@ android {
         versionCode = 199
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
-        // Default: NOT a profileable build. The `benchmark` build type below
-        // overrides this to "true" so AGP injects the <profileable> attribute.
-        manifestPlaceholders["profileable"] = "false"
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
         buildConfigField("String", "VKID_CLIENT_ID", "\"$vkIdClientId\"")
         buildConfigField("String", "VKID_CLIENT_SECRET", "\"$vkIdClientSecret\"")
@@ -69,11 +55,6 @@ android {
         buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
-        // Default: regular (non-benchmark) build. Toggled to true only in the
-        // `benchmark` build type below.
-        buildConfigField("Boolean", "IS_BENCHMARK", "false")
-        // Empty by default; populated only on the `benchmark` build type.
-        buildConfigField("String", "APPCHECK_DEBUG_TOKEN_FALLBACK", "\"\"")
     }
 
     androidResources {
@@ -218,44 +199,16 @@ android {
             buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
         }
 
-        // Build type used by :baselineprofile for both profile generation and
-        // macrobenchmark runs. Derived from `release` so it matches what
-        // ships, but with `debuggable=false` and `<profileable>` enabled so
-        // we can capture system traces without the JVM-debug overhead skewing
-        // numbers. Re-applies test AdMob ids and the App Check debug-token
-        // BuildConfig field so backend calls in the journeys succeed.
-        create("benchmark") {
-            initWith(getByName("release"))
-            matchingFallbacks += listOf("release")
-            isDebuggable = false
-            isMinifyEnabled = true
-            isShrinkResources = true
-            // Use the development keystore: benchmark APKs are never
-            // distributed and the production keystore secrets shouldn't be
-            // required to run a perf check locally.
-            signingConfig = signingConfigs.getByName("development")
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-                "benchmark-rules.pro",
-            )
-            manifestPlaceholders["profileable"] = "true"
-            manifestPlaceholders["adMobAppId"] = testAdMobAppId
-            buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
-            buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
-            buildConfigField("Boolean", "IS_BENCHMARK", "true")
-            buildConfigField(
-                "String",
-                "APPCHECK_DEBUG_TOKEN_FALLBACK",
-                "\"$benchmarkAppCheckDebugToken\"",
-            )
-        }
+        // The `androidx.baselineprofile` plugin auto-generates two derived
+        // build types from `release`:
+        //   * `nonMinifiedRelease` — used to collect the profile (minify off
+        //     so the recorded class/method signatures resolve cleanly).
+        //   * `benchmarkRelease`   — used to run macrobenchmarks (release-
+        //     equivalent + automatic <profileable android:shell="true"/>).
+        // Both inherit signing, manifestPlaceholders, proguardFiles and
+        // BuildConfig fields from `release`, so we don't need to declare a
+        // custom build type. See:
+        // https://developer.android.com/topic/performance/baselineprofiles/configure-baselineprofiles
     }
 }
 
@@ -298,11 +251,6 @@ dependencies {
     implementation(libs.firebase.appcheck.playintegrity)
     "baselineProfile"(project(":baselineprofile"))
     debugImplementation(libs.firebase.appcheck.debug)
-    // The benchmark variant must also expose DebugAppCheckProviderFactory so
-    // RustHubApplication can install it (gated on BuildConfig.IS_BENCHMARK)
-    // and pin a registered debug token instead of doing Play Integrity
-    // attestation on every reinstall.
-    "benchmarkImplementation"(libs.firebase.appcheck.debug)
     implementation(libs.firebase.performance)
     implementation(libs.google.auth)
     implementation(libs.play.review.ktx)
@@ -338,17 +286,3 @@ configurations.configureEach {
     exclude(group = "com.google.android.gms", module = "play-services-ads")
     exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
 }
-
-/*tasks.register("printComposeMetrics") {
-    group = "compose"
-    description = "Prints Compose compiler metrics and reports"
-    dependsOn("assemble")
-    doLast {
-        val metricsDir = layout.buildDirectory.dir("composeMetrics").get().asFile
-        val reportsDir = layout.buildDirectory.dir("composeReports").get().asFile
-        println("Compose metrics location: $metricsDir")
-        metricsDir.walk().filter { it.isFile }.forEach { println(it.readText()) }
-        println("Compose reports location: $reportsDir")
-        reportsDir.walk().filter { it.isFile }.forEach { println(it.readText()) }
-    }
-}*/

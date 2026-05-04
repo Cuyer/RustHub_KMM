@@ -36,16 +36,11 @@ android {
         create("production") { dimension = "mode" }
     }
 
-    // Mirror the app's `benchmark` build type so AGP can match the
-    // :android.test module ↔ :androidApp variants when running
-    // macrobenchmarks. Without this the configuration step fails with
-    // "Could not find a matching variant" against the app's `benchmark`.
-    buildTypes {
-        create("benchmark") {
-            initWith(getByName("release"))
-            matchingFallbacks += listOf("release")
-        }
-    }
+    // No custom build types: the `androidx.baselineprofile` plugin
+    // auto-creates `nonMinifiedRelease` and `benchmarkRelease` on the
+    // application module and the matching consumer types are negotiated
+    // automatically through `targetProjectPath`. See
+    // https://developer.android.com/topic/performance/baselineprofiles/configure-baselineprofiles
 
     // This code creates the gradle managed device used to generate baseline profiles.
     // To use GMD please invoke generation through the command line:
@@ -73,12 +68,27 @@ dependencies {
     implementation(libs.androidx.uiautomator)
 }
 
+// Read the registered App Check debug-secret UUID from a gradle property
+// or env var so the macrobenchmark / baseline-profile runs can pre-seed
+// the debug provider's SharedPreferences with a token Firebase Console
+// already trusts. Empty by default — without a token the runs work but
+// every backend call inside the journey will 401, which slows iterations
+// and pollutes traces.
+val appCheckDebugToken = providers.gradleProperty("RUSTHUB_APPCHECK_DEBUG_TOKEN")
+    .orElse(providers.environmentVariable("RUSTHUB_APPCHECK_DEBUG_TOKEN"))
+    .orNull ?: ""
+
 androidComponents {
     onVariants { v ->
         val artifactsLoader = v.artifacts.getBuiltArtifactsLoader()
         v.instrumentationRunnerArguments.put(
             "targetAppId",
             v.testedApks.map { artifactsLoader.load(it)?.applicationId }
+        )
+        // Forwarded to Journeys.appCheckDebugTokenFromArgs() at runtime.
+        v.instrumentationRunnerArguments.put(
+            "appCheckDebugToken",
+            providers.provider { appCheckDebugToken },
         )
     }
 }

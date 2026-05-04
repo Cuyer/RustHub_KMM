@@ -23,8 +23,6 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
         monumentDetailsNativeAdUnitId = BuildConfig.MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID,
         vkIdClientId = BuildConfig.VKID_CLIENT_ID,
         vkIdClientSecret = BuildConfig.VKID_CLIENT_SECRET,
-        isBenchmark = BuildConfig.IS_BENCHMARK,
-        appCheckDebugTokenFallback = BuildConfig.APPCHECK_DEBUG_TOKEN_FALLBACK,
     )
 
     override fun getWorkManagerConfiguration(): Configuration = super.resolvedWorkManagerConfiguration

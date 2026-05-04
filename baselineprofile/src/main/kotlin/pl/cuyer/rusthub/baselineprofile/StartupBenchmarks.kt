@@ -2,38 +2,48 @@ package pl.cuyer.rusthub.baselineprofile
 
 import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.CompilationMode
+import androidx.benchmark.macro.ExperimentalMetricApi
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.StartupTimingMetric
+import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import pl.cuyer.rusthub.baselineprofile.Journeys.applyBenchmarkBypass
+import pl.cuyer.rusthub.baselineprofile.Journeys.appCheckDebugTokenFromArgs
+import pl.cuyer.rusthub.baselineprofile.Journeys.bypassOnboardingAsGuest
+import pl.cuyer.rusthub.baselineprofile.Journeys.journey
+import pl.cuyer.rusthub.baselineprofile.Journeys.waitForAppReady
+import pl.cuyer.rusthub.baselineprofile.Journeys.Tag
+import pl.cuyer.rusthub.baselineprofile.Journeys.waitForTag
 
 /**
- * This test class benchmarks the speed of app startup.
- * Run this benchmark to verify how effective a Baseline Profile is.
- * It does this by comparing [CompilationMode.None], which represents the app with no Baseline
- * Profiles optimizations, and [CompilationMode.Partial], which uses Baseline Profiles.
+ * Cold + warm startup benchmarks.
  *
- * Run this benchmark to see startup measurements and captured system traces for verifying
- * the effectiveness of your Baseline Profiles. You can run it directly from Android
- * Studio as an instrumentation test, or run all benchmarks for a variant, for example benchmarkRelease,
- * with this Gradle task:
- * ```
- * ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest
- * ```
+ * Three test methods deliberately compare:
+ *   * `startupColdNone`      — `CompilationMode.None`, baseline behaviour.
+ *   * `startupColdBaseline`  — `CompilationMode.Partial(BaselineProfileMode.Require)`,
+ *                              proves the profile this run consumes was
+ *                              actually generated.
+ *   * `startupWarmBaseline`  — same as above, warm start.
  *
- * You should run the benchmarks on a physical device, not an Android emulator, because the
- * emulator doesn't represent real world performance and shares system resources with its host.
+ * `TraceSectionMetric` rows let us attribute startup against the named
+ * `Trace.beginSection` blocks we added in `MainActivity.onCreate`,
+ * `RustHubApplication.onCreate`, and `KoinInitializer.initKoin`. The
+ * section names must stay in sync with those code sites — change one,
+ * change the other.
  *
- * For more information, see the [Macrobenchmark documentation](https://d.android.com/macrobenchmark#create-macrobenchmark)
- * and the [instrumentation arguments documentation](https://d.android.com/topic/performance/benchmarking/macrobenchmark-instrumentation-args).
- **/
-
-//:androidApp:generateProductionReleaseBaselineProfile
+ * Run with:
+ *
+ *     ./gradlew :baselineprofile:pixel6Api34ProductionBenchmarkAndroidTest
+ *
+ * Per Android docs, run on a physical device for trustworthy numbers — the
+ * GMD configured in `:baselineprofile/build.gradle.kts` is fine for
+ * regression checks but its ceilings drift with host load.
+ */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 class StartupBenchmarks {
@@ -42,37 +52,53 @@ class StartupBenchmarks {
     val rule = MacrobenchmarkRule()
 
     @Test
-    fun startupCompilationNone() =
-        benchmark(CompilationMode.None())
+    fun startupColdNone() = startup(CompilationMode.None(), StartupMode.COLD, iterations = 10)
 
     @Test
-    fun startupCompilationBaselineProfiles() =
-        benchmark(CompilationMode.Partial(BaselineProfileMode.Require))
+    fun startupColdBaseline() = startup(
+        CompilationMode.Partial(BaselineProfileMode.Require),
+        StartupMode.COLD,
+        iterations = 10,
+    )
 
-    private fun benchmark(compilationMode: CompilationMode) {
-        // The application id for the running build variant is read from the instrumentation arguments.
+    @Test
+    fun startupWarmBaseline() = startup(
+        CompilationMode.Partial(BaselineProfileMode.Require),
+        StartupMode.WARM,
+        iterations = 5,
+    )
+
+    @OptIn(ExperimentalMetricApi::class)
+    private fun startup(
+        compilationMode: CompilationMode,
+        startupMode: StartupMode,
+        iterations: Int,
+    ) {
+        val pkg = packageNameOrThrow()
+        val token = appCheckDebugTokenFromArgs()
         rule.measureRepeated(
-            packageName = InstrumentationRegistry.getArguments().getString("targetAppId")
-                ?: throw Exception("targetAppId not passed as instrumentation runner arg"),
-            metrics = listOf(StartupTimingMetric()),
+            packageName = pkg,
+            metrics = listOf(
+                StartupTimingMetric(),
+                TraceSectionMetric("RustHubApplication.onCreate"),
+                TraceSectionMetric("KoinInitializer.initKoin"),
+                TraceSectionMetric("MainActivity.onCreate"),
+            ),
             compilationMode = compilationMode,
-            startupMode = StartupMode.COLD,
-            iterations = 10,
+            startupMode = startupMode,
+            iterations = iterations,
             setupBlock = {
+                applyBenchmarkBypass(token)
                 pressHome()
             },
             measureBlock = {
-                startActivityAndWait()
-
-                // TODO Add interactions to wait for when your app is fully drawn.
-                // The app is fully drawn when Activity.reportFullyDrawn is called.
-                // For Jetpack Compose, you can use ReportDrawn, ReportDrawnWhen and ReportDrawnAfter
-                // from the AndroidX Activity library.
-
-                // Check the UiAutomator documentation for more information on how to
-                // interact with the app.
-                // https://d.android.com/training/testing/other-components/ui-automator
-            }
+                journey("cuj_startup_guest") {
+                    startActivityAndWait()
+                    waitForAppReady()
+                    bypassOnboardingAsGuest()
+                    waitForTag(Tag.SERVER_LIST, Journeys.CONTENT_TIMEOUT)
+                }
+            },
         )
     }
 }

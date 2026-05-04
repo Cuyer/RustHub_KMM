@@ -303,6 +303,9 @@ private fun MonumentScreenContent(
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
+            // See ServerScreen — tag the wrapper, not the inner LazyColumn,
+            // so the anchor is present across all four content states.
+            .testTag(TestTags.MONUMENT_LIST)
     ) {
         if (syncState == MonumentSyncState.PENDING) {
             MonumentPendingSyncContent()
@@ -369,8 +372,8 @@ private fun resolveMonumentListContentState(
 
 @Composable
 private fun MonumentPendingSyncContent() {
+    // No `testTag` — wrapper PullToRefreshBox in MonumentScreenContent owns it.
     LazyColumn(
-        modifier = Modifier.testTag(TestTags.MONUMENT_LIST),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -487,7 +490,7 @@ private fun MonumentPagedListContent(
     }
 
     LazyColumn(
-        modifier = Modifier.testTag(TestTags.MONUMENT_LIST),
+        // No `testTag` — wrapper PullToRefreshBox in MonumentScreenContent owns it.
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),

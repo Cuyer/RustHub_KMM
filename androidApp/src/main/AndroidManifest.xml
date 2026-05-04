@@ -23,18 +23,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.RustHub.Splash">
 
-        <!--
-        `profileable` is required by Macrobenchmark / Baseline Profile so the
-        runner can capture system traces against a non-debuggable build. The
-        manifest placeholder is set to "false" by default and flipped to
-        "true" only by the `benchmark` build type so this attribute does not
-        leak into shipped release builds.
-        -->
-        <profileable
-            android:shell="true"
-            android:enabled="${profileable}"
-            tools:targetApi="29" />
-
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${adMobAppId}"/>

@@ -211,6 +211,11 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         private const val TAG = "MainActivity"
+        // Read-only bypass flag set by the macrobenchmark / baseline-profile
+        // setupBlock via `adb shell settings put system rusthub_skip_consent 1`.
+        // Mirror of the constants in `AdsConsentManager.android.kt` and
+        // `RustHubApplication.kt` — keep all three in sync.
+        private const val SETTINGS_KEY_SKIP_CONSENT = "rusthub_skip_consent"
     }
 }
 

@@ -342,6 +342,14 @@ private fun ServerScreenContent(
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
+            // Tag the wrapper, not the inner LazyColumn. The
+            // AnimatedContent below switches between Loading / Error /
+            // Empty / Content composables, but only Loading and Content
+            // render a LazyColumn — Error and Empty would leave the
+            // journey unable to detect that the server tab has reached
+            // first paint. The wrapper is always present in this tab, so
+            // tagging it gives `By.res("server_list")` a stable anchor.
+            .testTag(TestTags.SERVER_LIST)
     ) {
         val loadState = pagedList.loadState
         val itemCount = pagedList.itemCount
@@ -416,8 +424,11 @@ private fun resolveServerListContentState(
 
 @Composable
 private fun ServerLoadingContent() {
+    // No `testTag` here — the wrapping PullToRefreshBox in
+    // ServerScreenContent carries SERVER_LIST so the tag survives across
+    // Loading / Error / Empty / Content state transitions. Adding it here
+    // again would cause two competing nodes for the same resource id.
     LazyColumn(
-        modifier = Modifier.testTag(TestTags.SERVER_LIST),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -546,7 +557,7 @@ private fun ServerPagedListContent(
     }
 
     LazyColumn(
-        modifier = Modifier.testTag(TestTags.SERVER_LIST),
+        // No `testTag` — see ServerLoadingContent for rationale.
         state = lazyListState,
         contentPadding = PaddingValues(
             top = 0.dp,

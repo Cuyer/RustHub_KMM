@@ -131,32 +131,32 @@ abstract class RustHubApplication : Application() {
 
     /**
      * Install the App Check provider:
-     *   * On debug or benchmark builds, prefer the debug provider so
-     *     `:baselineprofile` runs (which reinstall the app each iteration
-     *     and never go through Play Store) can attest with a registered
-     *     debug token.
-     *   * On release builds always use Play Integrity.
+     *   * On debug builds, or whenever the macrobenchmark / baseline-profile
+     *     setup has set `Settings.System.rusthub_skip_consent = "1"`, install
+     *     the debug provider so the `:baselineprofile` run (which reinstalls
+     *     the app on every iteration and never goes through Play Store) can
+     *     attest with a registered fixed debug token.
+     *   * Otherwise install Play Integrity.
      *
      * `Class.forName(...)` guards against the debug provider not being on
-     * the classpath if the dependency wiring drifts (it is only included by
-     * `debugImplementation` and `benchmarkImplementation`). When absent we
+     * the classpath in some future dependency configuration. When absent we
      * silently fall back to Play Integrity rather than crashing.
      *
-     * For benchmark runs we also pre-seed the debug-store SharedPreferences
-     * (the file the debug provider reads its UUID from) with a fixed token
-     * either set by the test via `Settings.System.rusthub_appcheck_debug_token`
-     * or compiled in via `BuildConfig.APPCHECK_DEBUG_TOKEN_FALLBACK`. This
-     * keeps the same UUID across reinstalls so the Firebase Console only
-     * has to know about one debug secret per developer.
+     * The `benchmarkRelease` build type that the `androidx.baselineprofile`
+     * plugin auto-generates is not differentiable from a real `release`
+     * build via `BuildConfig.DEBUG`, so we cannot use a build-time switch.
+     * We piggy-back on the `Settings.System` flag the macrobenchmark
+     * `setupBlock` already writes for the UMP bypass, keeping both
+     * automation hooks unified.
      */
     private fun installAppCheckProvider(config: EnvironmentConfig) {
-        val useDebug = config.isDebug || config.isBenchmark
+        val benchmarkFlag = isBenchmarkSkipFlagSet()
+        val useDebug = config.isDebug || benchmarkFlag
         if (useDebug) {
-            seedAppCheckDebugTokenIfRequested(config)
+            seedAppCheckDebugTokenIfRequested()
         }
         val factory: AppCheckProviderFactory = if (useDebug) {
             try {
-                Class.forName(DEBUG_FACTORY_CLASS)
                 @Suppress("UNCHECKED_CAST")
                 val getInstance = Class.forName(DEBUG_FACTORY_CLASS)
                     .getDeclaredMethod("getInstance")
@@ -182,29 +182,26 @@ abstract class RustHubApplication : Application() {
         Log.d(
             APPCHECK_TAG,
             "App Check provider installed: ${factory.javaClass.simpleName} " +
-                "(debug=$useDebug, isBenchmark=${config.isBenchmark})",
+                "(isDebug=${config.isDebug}, benchmarkFlag=$benchmarkFlag)",
         )
     }
 
     /**
-     * Read a fixed debug-token UUID first from `Settings.System` (set by the
-     * macrobenchmark `setupBlock` via `adb shell settings put system ...`)
-     * and then from `BuildConfig.APPCHECK_DEBUG_TOKEN_FALLBACK`. If a
-     * non-blank value is found, write it into the debug provider's
-     * SharedPreferences before the factory is constructed, so the provider
-     * picks it up instead of generating a fresh random UUID per install.
+     * Read the fixed App Check debug-token UUID set by the macrobenchmark
+     * `setupBlock` via `adb shell settings put system rusthub_appcheck_debug_token <uuid>`.
+     * If a non-blank value is found, write it into the debug provider's
+     * SharedPreferences so the same UUID survives the per-iteration reinstall
+     * the baseline-profile generator does — Firebase Console only needs to
+     * know about one registered debug token per developer.
      */
-    private fun seedAppCheckDebugTokenIfRequested(config: EnvironmentConfig) {
-        val fromSystem = runCatching {
+    private fun seedAppCheckDebugTokenIfRequested() {
+        val token = runCatching {
             Settings.System.getString(contentResolver, SETTINGS_KEY_APPCHECK_DEBUG_TOKEN)
         }.getOrNull()
-        val token = listOfNotNull(fromSystem, config.appCheckDebugTokenFallback)
-            .firstOrNull { it.isNotBlank() }
-            ?.takeIf { it.isNotBlank() }
-            ?: run {
-                Log.d(APPCHECK_TAG, "No fixed debug token configured; provider will generate one")
-                return
-            }
+        if (token.isNullOrBlank()) {
+            Log.d(APPCHECK_TAG, "No fixed debug token configured; provider will generate one")
+            return
+        }
         try {
             getSharedPreferences(APPCHECK_DEBUG_STORE, Context.MODE_PRIVATE)
                 .edit {
@@ -219,6 +216,17 @@ abstract class RustHubApplication : Application() {
         }
     }
 
+    /**
+     * Belt-and-braces signal for "this process is hosting a baseline-profile
+     * or macrobenchmark run". The macrobenchmark setupBlock writes this flag
+     * via `adb shell settings put system rusthub_skip_consent 1` *before*
+     * launching the activity that brings up this Application, so the value
+     * is observable by the time `onCreate` runs.
+     */
+    private fun isBenchmarkSkipFlagSet(): Boolean = runCatching {
+        Settings.System.getString(contentResolver, SETTINGS_KEY_SKIP_CONSENT) == "1"
+    }.getOrElse { false }
+
     protected open val resolvedWorkManagerConfiguration: Configuration
         get() = workManagerConfiguration
 
@@ -231,5 +239,7 @@ abstract class RustHubApplication : Application() {
         // Read-only system flag set by the macrobenchmark setupBlock via
         // `adb shell settings put system rusthub_appcheck_debug_token <uuid>`.
         private const val SETTINGS_KEY_APPCHECK_DEBUG_TOKEN = "rusthub_appcheck_debug_token"
+        // Companion of the UMP bypass flag in AdsConsentManager.
+        private const val SETTINGS_KEY_SKIP_CONSENT = "rusthub_skip_consent"
     }
 }

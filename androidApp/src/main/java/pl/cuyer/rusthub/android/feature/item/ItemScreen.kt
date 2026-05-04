@@ -329,7 +329,11 @@ private fun ItemScreenContent(
         modifier = Modifier
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
-            .fillMaxSize(),
+            .fillMaxSize()
+            // Tag the wrapper, not the inner LazyColumn — see ServerScreen
+            // for the rationale (Loading / Error / Empty / Content all
+            // need the same anchor for journey waits).
+            .testTag(TestTags.ITEM_LIST),
     ) {
         val loadState = pagedList.loadState
         val itemCount = pagedList.itemCount
@@ -393,8 +397,8 @@ private fun resolveItemListContentState(
 
 @Composable
 private fun ItemLoadingContent() {
+    // No `testTag` — wrapper PullToRefreshBox in ItemScreenContent owns it.
     LazyColumn(
-        modifier = Modifier.testTag(TestTags.ITEM_LIST),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -519,7 +523,7 @@ private fun ItemPagedListContent(
     }
 
     LazyColumn(
-        modifier = Modifier.testTag(TestTags.ITEM_LIST),
+        // No `testTag` — wrapper PullToRefreshBox in ItemScreenContent owns it.
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),

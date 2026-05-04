@@ -16,9 +16,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,12 +78,12 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import pl.cuyer.rusthub.android.testing.TestTags
 import androidx.compose.ui.text.input.ImeAction
@@ -268,17 +267,22 @@ private fun OnboardingContent(
     continueAsGuestLoading: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
-    val interactionSource = remember { MutableInteractionSource() }
     val pagerState = rememberPagerState(pageCount = { features.size })
 
     Column(
         modifier = Modifier
             .statusBarsPadding()
-            .semantics { hideFromAccessibility() }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null
-            ) { focusManager.clearFocus() }
+            // Tap-anywhere-to-dismiss-keyboard. Implemented via `pointerInput`
+            // rather than `clickable + hideFromAccessibility()` because
+            // `hideFromAccessibility()` prunes the entire subtree from the
+            // accessibility tree — which both hurts real screen-reader users
+            // and makes UIAutomator unable to find the test-tagged buttons
+            // beneath this Column. `pointerInput` doesn't add semantics, so
+            // TalkBack ignores it and our automation can still see the
+            // children.
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { focusManager.clearFocus() })
+            }
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(spacing.medium),
@@ -315,16 +319,15 @@ private fun OnboardingContentExpanded(
     continueAsGuestLoading: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
-    val interactionSource = remember { MutableInteractionSource() }
     val pagerState = rememberPagerState(pageCount = { features.size })
 
     Row(
         modifier = Modifier
-            .semantics { hideFromAccessibility() }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null
-            ) { focusManager.clearFocus() }
+            // See OnboardingContent for why this is `pointerInput` rather
+            // than `clickable + hideFromAccessibility()`.
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { focusManager.clearFocus() })
+            }
             .fillMaxSize()
             .padding(spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(spacing.large),
