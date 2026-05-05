@@ -107,6 +107,7 @@ fun MonumentScreen(
     val searchQueryUi by remember(state) { derivedStateOf { state.value.searchQueries } }
     val selectedType by remember(state) { derivedStateOf { state.value.selectedType } }
     val syncState by remember(state) { derivedStateOf { state.value.syncState } }
+    val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
     val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
     val textFieldState = rememberTextFieldState("")
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
@@ -141,7 +142,7 @@ fun MonumentScreen(
     } else {
         (loadState.refresh as? LoadState.Error)?.error
     }
-    val contentState = if (syncState == MonumentSyncState.PENDING) {
+    val contentState = if (syncState == MonumentSyncState.PENDING && !isRefreshing) {
         MonumentListContentState.Loading
     } else {
         resolveMonumentListContentState(
@@ -210,6 +211,7 @@ fun MonumentScreen(
             innerPadding = innerPadding,
             pullToRefreshState = pullToRefreshState,
             contentState = contentState,
+            isRefreshing = isRefreshing,
             onRefresh = {
                 onAction(MonumentAction.OnRefresh)
                 pagedList.refresh()
@@ -304,11 +306,12 @@ private fun MonumentScreenContent(
     innerPadding: PaddingValues,
     pullToRefreshState: PullToRefreshState,
     contentState: MonumentListContentState,
+    isRefreshing: Boolean,
     onRefresh: () -> Unit,
     pagedContent: @Composable () -> Unit,
 ) {
     PullToRefreshBox(
-        isRefreshing = false,
+        isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         state = pullToRefreshState,
         modifier = Modifier

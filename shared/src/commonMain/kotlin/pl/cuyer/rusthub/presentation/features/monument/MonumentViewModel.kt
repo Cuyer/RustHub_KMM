@@ -210,10 +210,15 @@ class MonumentViewModel(
             monumentSyncDataSource.observeState().collect { stateValue ->
                 stateValue ?: return@collect
                 _state.update { current ->
-                    if (current.syncState == stateValue) {
+                    val isRefreshing = if (stateValue == MonumentSyncState.DONE) {
+                        false
+                    } else {
+                        current.isRefreshing
+                    }
+                    if (current.syncState == stateValue && current.isRefreshing == isRefreshing) {
                         current
                     } else {
-                        current.copy(syncState = stateValue)
+                        current.copy(syncState = stateValue, isRefreshing = isRefreshing)
                     }
                 }
             }
@@ -222,8 +227,19 @@ class MonumentViewModel(
 
     private fun refreshMonuments() {
         coroutineScope.launch {
-            monumentSyncDataSource.setState(MonumentSyncState.PENDING)
-            monumentsScheduler.startNow()
+            if (_state.value.isRefreshing) return@launch
+            _state.update { it.copy(isRefreshing = true) }
+            runCatching {
+                monumentSyncDataSource.setState(MonumentSyncState.PENDING)
+                monumentsScheduler.startNow()
+            }.onFailure { throwable ->
+                throwable.rethrowIfCancellation()
+                _state.update { it.copy(isRefreshing = false) }
+                sendSnackbarEvent(
+                    throwable.toUserMessage(stringProvider)
+                        ?: stringProvider.get(SharedRes.strings.error_unknown)
+                )
+            }
         }
     }
 

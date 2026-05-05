@@ -120,6 +120,7 @@ fun ItemScreen(
     val searchQueryUi by remember(state) { derivedStateOf { state.value.searchQueries } }
     val selectedCategory by remember(state) { derivedStateOf { state.value.selectedCategory } }
     val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
+    val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
     val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
     val textFieldState = rememberTextFieldState()
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
@@ -229,6 +230,7 @@ fun ItemScreen(
             pullToRefreshState = pullToRefreshState,
             contentState = contentState,
             isConnected = isConnected,
+            isRefreshing = isRefreshing,
             onRefresh = { onAction(ItemAction.OnRefresh) },
             pagedContent = {
                 ItemPagedListContent(
@@ -323,11 +325,12 @@ private fun ItemScreenContent(
     pullToRefreshState: PullToRefreshState,
     contentState: ItemListContentState,
     isConnected: Boolean,
+    isRefreshing: Boolean,
     onRefresh: () -> Unit,
     pagedContent: @Composable () -> Unit,
 ) {
     PullToRefreshBox(
-        isRefreshing = false,
+        isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         state = pullToRefreshState,
         modifier = Modifier

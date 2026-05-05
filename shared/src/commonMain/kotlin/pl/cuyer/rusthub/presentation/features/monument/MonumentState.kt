@@ -9,7 +9,7 @@ import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 
 @Immutable
 data class MonumentState(
-    val isRefreshing: Boolean = true,
+    val isRefreshing: Boolean = false,
     val searchQueries: ImmutableList<SearchQueryUi> = persistentListOf(),
     val selectedType: MonumentType? = null,
     val syncState: MonumentSyncState = MonumentSyncState.DONE,

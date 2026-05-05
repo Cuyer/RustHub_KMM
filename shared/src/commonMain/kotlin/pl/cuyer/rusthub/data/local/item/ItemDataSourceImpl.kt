@@ -8,13 +8,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.data.local.Queries
+import pl.cuyer.rusthub.data.local.model.LanguageEntity
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.DataSyncState
 import pl.cuyer.rusthub.domain.model.ItemCategory
+import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.ItemSyncMetadata
 import pl.cuyer.rusthub.domain.model.Language
-import pl.cuyer.rusthub.domain.model.ItemSummary
-import pl.cuyer.rusthub.data.local.model.LanguageEntity
 import pl.cuyer.rusthub.domain.repository.item.local.ItemDataSource
 import kotlin.time.Instant
 
@@ -105,15 +105,14 @@ class ItemDataSourceImpl(
     override suspend fun markSyncing(language: Language) {
         withContext(Dispatchers.IO) {
             safeExecute {
-                queries.transaction {
-                    queries.deleteItems()
-                    queries.clearItemSync()
-                    queries.upsertItemSync(
-                        language = language.toEntity(),
-                        last_success_at = null,
-                        sync_state = DataSyncState.SYNCING.name
-                    )
-                }
+                val languageEntity = language.toEntity()
+                val existing = queries.getItemSync(language = languageEntity)
+                    .executeAsOneOrNull()
+                queries.upsertItemSync(
+                    language = languageEntity,
+                    last_success_at = existing?.last_success_at,
+                    sync_state = DataSyncState.SYNCING.name
+                )
             }
         }
     }

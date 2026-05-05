@@ -12,6 +12,7 @@ data class ItemState(
     val searchQueries: ImmutableList<SearchQueryUi> = persistentListOf(),
     val selectedCategory: ItemCategory? = null,
     val language: Language = Language.ENGLISH,
+    val isRefreshing: Boolean = false,
     val isConnected: Boolean = true,
     val query: String = "",
     val scrollToIndex: Int? = null,

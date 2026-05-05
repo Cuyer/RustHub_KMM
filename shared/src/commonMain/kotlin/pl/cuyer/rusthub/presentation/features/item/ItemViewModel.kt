@@ -125,6 +125,8 @@ class ItemViewModel(
 
     private fun refreshItems() {
         coroutineScope.launch {
+            if (_state.value.isRefreshing) return@launch
+            _state.update { it.copy(isRefreshing = true) }
             runCatching {
                 itemCatalogSyncCoordinator.refresh(_state.value.language, force = true)
             }.onFailure { throwable ->
@@ -133,6 +135,8 @@ class ItemViewModel(
                     throwable.toUserMessage(stringProvider)
                         ?: stringProvider.get(SharedRes.strings.error_unknown)
                 )
+            }.also {
+                _state.update { it.copy(isRefreshing = false) }
             }
         }
     }
