@@ -12,7 +12,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import pl.cuyer.rusthub.baselineprofile.Journeys.Tag
 import pl.cuyer.rusthub.baselineprofile.Journeys.applyBenchmarkBypass
-import pl.cuyer.rusthub.baselineprofile.Journeys.appCheckDebugTokenFromArgs
 import pl.cuyer.rusthub.baselineprofile.Journeys.bypassOnboardingAsGuest
 import pl.cuyer.rusthub.baselineprofile.Journeys.journey
 import pl.cuyer.rusthub.baselineprofile.Journeys.scrollList
@@ -38,7 +37,6 @@ class ServerListScrollBenchmark {
     fun scrollBaseline() = scroll(CompilationMode.Partial(BaselineProfileMode.Require))
 
     private fun scroll(compilationMode: CompilationMode) {
-        val token = appCheckDebugTokenFromArgs()
         rule.measureRepeated(
             packageName = packageNameOrThrow(),
             metrics = listOf(FrameTimingMetric()),
@@ -46,7 +44,7 @@ class ServerListScrollBenchmark {
             startupMode = StartupMode.WARM,
             iterations = 1,
             setupBlock = {
-                applyBenchmarkBypass(token)
+                applyBenchmarkBypass()
                 pressHome()
                 startActivityAndWait()
                 waitForAppReady()

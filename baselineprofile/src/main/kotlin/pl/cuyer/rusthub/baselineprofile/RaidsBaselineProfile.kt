@@ -8,7 +8,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import pl.cuyer.rusthub.baselineprofile.Journeys.Tag
 import pl.cuyer.rusthub.baselineprofile.Journeys.applyBenchmarkBypass
-import pl.cuyer.rusthub.baselineprofile.Journeys.appCheckDebugTokenFromArgs
 import pl.cuyer.rusthub.baselineprofile.Journeys.bypassOnboardingAsGuest
 import pl.cuyer.rusthub.baselineprofile.Journeys.journey
 import pl.cuyer.rusthub.baselineprofile.Journeys.navigateToTab
@@ -41,7 +40,7 @@ class RaidsBaselineProfile {
             includeInStartupProfile = false,
             maxIterations = 3,
         ) {
-            applyBenchmarkBypass(appCheckDebugTokenFromArgs())
+            applyBenchmarkBypass()
             pressHome()
             startActivityAndWait()
             waitForAppReady()

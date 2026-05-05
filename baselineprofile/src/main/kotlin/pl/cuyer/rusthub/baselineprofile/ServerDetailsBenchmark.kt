@@ -12,7 +12,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import pl.cuyer.rusthub.baselineprofile.Journeys.Tag
 import pl.cuyer.rusthub.baselineprofile.Journeys.applyBenchmarkBypass
-import pl.cuyer.rusthub.baselineprofile.Journeys.appCheckDebugTokenFromArgs
 import pl.cuyer.rusthub.baselineprofile.Journeys.bypassOnboardingAsGuest
 import pl.cuyer.rusthub.baselineprofile.Journeys.journey
 import pl.cuyer.rusthub.baselineprofile.Journeys.openFirstItem
@@ -41,7 +40,6 @@ class ServerDetailsBenchmark {
     fun openDetailsNone() = run(CompilationMode.None())
 
     private fun run(compilationMode: CompilationMode) {
-        val token = appCheckDebugTokenFromArgs()
         rule.measureRepeated(
             packageName = packageNameOrThrow(),
             metrics = listOf(FrameTimingMetric()),
@@ -49,7 +47,7 @@ class ServerDetailsBenchmark {
             startupMode = StartupMode.WARM,
             iterations = 1,
             setupBlock = {
-                applyBenchmarkBypass(token)
+                applyBenchmarkBypass()
                 pressHome()
                 startActivityAndWait()
                 waitForAppReady()

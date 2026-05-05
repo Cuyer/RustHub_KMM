@@ -8,14 +8,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import android.os.SystemClock
 import android.util.Log
-import pl.cuyer.rusthub.baselineprofile.Journeys.applyBenchmarkBypass
-import pl.cuyer.rusthub.baselineprofile.Journeys.appCheckDebugTokenFromArgs
-import pl.cuyer.rusthub.baselineprofile.Journeys.bypassOnboardingAsGuest
-import pl.cuyer.rusthub.baselineprofile.Journeys.hasTag
-import pl.cuyer.rusthub.baselineprofile.Journeys.journey
-import pl.cuyer.rusthub.baselineprofile.Journeys.targetAppId
-import pl.cuyer.rusthub.baselineprofile.Journeys.waitForAppReady
 import pl.cuyer.rusthub.baselineprofile.Journeys.Tag
+import pl.cuyer.rusthub.baselineprofile.Journeys.applyBenchmarkBypass
+import pl.cuyer.rusthub.baselineprofile.Journeys.bypassOnboardingAsGuest
+import pl.cuyer.rusthub.baselineprofile.Journeys.journey
+import pl.cuyer.rusthub.baselineprofile.Journeys.waitForAppReady
 import pl.cuyer.rusthub.baselineprofile.Journeys.waitForTag
 
 /**
@@ -53,7 +50,7 @@ class StartupBaselineProfile {
             maxIterations = 3,
         ) {
             journey("cuj_startup_guest") {
-                applyBenchmarkBypass(appCheckDebugTokenFromArgs())
+                applyBenchmarkBypass()
                 pressHome()
                 startActivityAndWait()
                 waitForAppReady()

@@ -214,11 +214,7 @@ android {
 
 
 baselineProfile {
-    // Don't require identical profiles across iterations — the app hits live
-    // APIs and loads ads, so each run warms slightly different code paths.
-    // The union of all iterations is still an excellent profile.
-    saveInSrc = true
-    automaticGenerationDuringBuild = true
+    automaticGenerationDuringBuild = false
     dexLayoutOptimization = true
 }
 

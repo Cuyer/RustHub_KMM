@@ -86,16 +86,6 @@ internal object Journeys {
     private const val TAG_STEP = "bp_step"
     private const val TAG_FAIL = "bp_step_fail"
 
-    // ── App identifier exposed by the GMA / runner ───────────────────────
-    /**
-     * Resolved at call time from the instrumentation argument the
-     * `:baselineprofile` build.gradle.kts plumbs in via
-     * `instrumentationRunnerArguments.put("targetAppId", ...)`. The CLAUDE.md
-     * snapshot pins `pl.cuyer.rusthub.android` as the app id, but we read
-     * the runner arg so that flavored variants (development) work too.
-     */
-    fun MacrobenchmarkScope.targetAppId(): String = packageName
-
     // ── High-level envelope ──────────────────────────────────────────────
     /**
      * Wraps a journey. Logs entry/exit lines on `bp_journey`, propagates
@@ -142,54 +132,22 @@ internal object Journeys {
 
     // ── Automation prelude ───────────────────────────────────────────────
     /**
-     * Sets the two `Settings.System` flags the app reads at startup:
-     *   * `rusthub_skip_consent`        → suppresses the UMP consent form
-     *                                     and short-circuits the in-app
-     *                                     update prompt; also tells
-     *                                     RustHubApplication to install the
-     *                                     debug App Check provider.
-     *   * `rusthub_appcheck_debug_token`→ pre-seeds the debug provider's
-     *                                     SharedPreferences with a fixed
-     *                                     UUID registered in Firebase
-     *                                     Console under App Check → Apps →
-     *                                     Manage debug tokens.
+     * Sets `rusthub_skip_consent` in `Settings.System` so the app suppresses
+     * the UMP consent form and in-app update prompt during benchmark/profile
+     * runs.
      *
-     * The token is read from the gradle property / env var
-     * `RUSTHUB_APPCHECK_DEBUG_TOKEN` and threaded into instrumentation
-     * arguments by the `:baselineprofile` Gradle config (or set via the CI
-     * runner). When absent the seeding is skipped and the journey relies on
-     * whatever token Firebase generated on first install — fine locally,
-     * usually flaky in CI.
+     * App Check is bypassed via the `X-AppCheck-Bypass` header (the token is
+     * baked into the app APK at compile time via `SharedBuildConfig`), so no
+     * runtime token seeding is needed here.
      *
      * Call this in `setupBlock` (for macrobenchmarks) or just before the
      * first `startActivityAndWait()` in a generator block.
      */
-    fun MacrobenchmarkScope.applyBenchmarkBypass(
-        appCheckDebugToken: String? = null,
-    ) {
+    fun MacrobenchmarkScope.applyBenchmarkBypass() {
         device.executeShellCommand(
             "settings put system rusthub_skip_consent 1",
         )
-        if (!appCheckDebugToken.isNullOrBlank()) {
-            // settings(1) does not split on spaces but the value is a UUID
-            // so this is safe.
-            device.executeShellCommand(
-                "settings put system rusthub_appcheck_debug_token $appCheckDebugToken",
-            )
-        }
     }
-
-    /**
-     * Convenience: read the debug-token instrumentation arg if present.
-     * `:baselineprofile/build.gradle.kts` plumbs `appCheckDebugToken` from
-     * `RUSTHUB_APPCHECK_DEBUG_TOKEN` so the test rules can pass it to
-     * [applyBenchmarkBypass].
-     */
-    fun appCheckDebugTokenFromArgs(): String? =
-        androidx.test.platform.app.InstrumentationRegistry
-            .getArguments()
-            .getString("appCheckDebugToken")
-            ?.takeIf { it.isNotBlank() }
 
     // ── Wait / click / scroll helpers ────────────────────────────────────
     fun MacrobenchmarkScope.waitForTag(
