@@ -4,8 +4,8 @@ import pl.cuyer.rusthub.data.network.auth.model.AccessTokenDto
 import pl.cuyer.rusthub.data.network.auth.model.TokenPairDto
 import pl.cuyer.rusthub.data.network.auth.model.UserExistsResponseDto
 import pl.cuyer.rusthub.domain.model.AccessToken
-import pl.cuyer.rusthub.domain.model.TokenPair
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.TokenPair
 import pl.cuyer.rusthub.domain.model.UserExistsInfo
 
 fun AccessTokenDto.toDomain(): AccessToken {
@@ -26,6 +26,7 @@ fun TokenPairDto.toDomain(): TokenPair {
         email = email,
         provider = AuthProvider.valueOf(provider),
         subscribed = subscribed,
+        emailConfirmed = emailConfirmed,
         obfuscatedId = obfuscatedId
     )
 }

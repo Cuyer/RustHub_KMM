@@ -24,6 +24,8 @@ import pl.cuyer.rusthub.domain.usecase.LoginUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
 import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
+import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
+import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.ResetPassword
@@ -31,8 +33,8 @@ import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.StringProvider
@@ -52,6 +54,8 @@ class CredentialsViewModel(
     private val loginUserUseCase: LoginUserUseCase,
     private val registerUserUseCase: RegisterUserUseCase,
     private val checkEmailConfirmedUseCase: CheckEmailConfirmedUseCase,
+    private val setEmailConfirmedUseCase: SetEmailConfirmedUseCase,
+    private val setSubscribedUseCase: SetSubscribedUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val snackbarController: SnackbarController,
     private val passwordValidator: PasswordValidator,
@@ -304,6 +308,8 @@ class CredentialsViewModel(
 
             when (val result = checkEmailConfirmedUseCase().first()) {
                 is Result.Success -> {
+                    setEmailConfirmedUseCase(result.data.emailConfirmed)
+                    setSubscribedUseCase(result.data.subscribed)
                     if (result.data.emailConfirmed) {
                         navigate(ServerList)
                     } else {

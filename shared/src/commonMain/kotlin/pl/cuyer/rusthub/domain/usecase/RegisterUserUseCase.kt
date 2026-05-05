@@ -36,7 +36,7 @@ class RegisterUserUseCase(
                             obfuscatedId = obfuscatedId,
                             provider = provider,
                             subscribed = subscribed,
-                            emailConfirmed = false
+                            emailConfirmed = emailConfirmed ?: false
                         )
                         tokenRefresher.clear()
                         tokenManager.currentToken()

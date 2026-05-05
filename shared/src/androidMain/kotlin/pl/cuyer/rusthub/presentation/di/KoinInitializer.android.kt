@@ -10,75 +10,75 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import pl.cuyer.rusthub.data.ads.NativeAdPoolManager
+import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
+import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
+import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
+import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.secure.AndroidSecureTokenStorage
 import pl.cuyer.rusthub.data.local.secure.SecureTokenStorage
 import pl.cuyer.rusthub.data.network.HttpClientFactory
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.Raid
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
+import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
+import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
+import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
+import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
+import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
+import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
+import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeViewModel
-import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
+import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
+import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
+import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerViewModel
 import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
-import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerViewModel
-import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
-import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
-import pl.cuyer.rusthub.domain.model.Raid
+import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
+import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+import pl.cuyer.rusthub.presentation.navigation.AppDestination
+import pl.cuyer.rusthub.presentation.navigation.NavKey
+import pl.cuyer.rusthub.util.ActivityProvider
+import pl.cuyer.rusthub.util.AdsConsentManager
+import pl.cuyer.rusthub.util.AdsSdkInitializer
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.GoogleAuthClient
-import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
+import pl.cuyer.rusthub.util.MonetizationAnalytics
+import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.util.PurchaseSyncScheduler
+import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.ReviewRequester
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
-import pl.cuyer.rusthub.util.AdsConsentManager
-import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.data.ads.NativeAdPoolManager
-import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
-import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
-import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
-import pl.cuyer.rusthub.util.PurchaseSyncScheduler
-import pl.cuyer.rusthub.util.UserSyncScheduler
-import pl.cuyer.rusthub.util.AlarmScheduler
-import pl.cuyer.rusthub.util.ActivityProvider
-import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
-import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
-import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
-import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
-import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
-import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.UrlOpener
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.MonetizationAnalytics
-import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.util.AdsSdkInitializer
-import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
-import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
-import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
-import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
-import pl.cuyer.rusthub.presentation.navigation.NavKey
-import pl.cuyer.rusthub.presentation.navigation.AppDestination
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.util.UserSyncScheduler
+import pl.cuyer.rusthub.util.VkAuthClient
 
 @Suppress("UNUSED_PARAMETER")
 actual fun platformModule(passphrase: String): Module {
@@ -191,6 +191,8 @@ actual fun platformModule(passphrase: String): Module {
                 loginUserUseCase = get(),
                 registerUserUseCase = get(),
                 checkEmailConfirmedUseCase = get(),
+                setEmailConfirmedUseCase = get(),
+                setSubscribedUseCase = get(),
                 getUserUseCase = get(),
                 snackbarController = get(),
                 passwordValidator = get(),

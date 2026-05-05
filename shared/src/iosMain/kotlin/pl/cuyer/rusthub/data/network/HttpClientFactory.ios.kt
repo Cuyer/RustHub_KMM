@@ -1,6 +1,5 @@
 package pl.cuyer.rusthub.data.network
 
-import io.github.aakira.napier.Napier
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.darwin.Darwin
@@ -18,32 +17,27 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
-import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.coroutines.CancellationException
 import pl.cuyer.rusthub.SharedBuildConfig
-import pl.cuyer.rusthub.data.network.MutexSharedDeferred
 import pl.cuyer.rusthub.common.user.UserEvent
+import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.data.network.auth.model.RefreshRequest
 import pl.cuyer.rusthub.data.network.auth.model.TokenPairDto
 import pl.cuyer.rusthub.data.network.util.NetworkConstants
-import pl.cuyer.rusthub.data.network.AppCheckPlugin
-import pl.cuyer.rusthub.data.network.ForbiddenResponsePlugin
-import pl.cuyer.rusthub.util.AppCheckTokenProvider
-import pl.cuyer.rusthub.util.BuildType
-import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.isAnonymous
-import pl.cuyer.rusthub.common.user.UserEventController
-import pl.cuyer.rusthub.util.TokenRefresher
-import pl.cuyer.rusthub.data.network.CrashReportingPlugin
+import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
+import pl.cuyer.rusthub.util.AppCheckTokenProvider
+import pl.cuyer.rusthub.util.BuildType
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.TokenRefresher
 import platform.Foundation.NSLocale
 import platform.Foundation.currentLocale
 import platform.Foundation.languageCode
@@ -76,6 +70,7 @@ actual class HttpClientFactory actual constructor(
             }
             install(Auth) {
                 bearer {
+                    cacheTokens = false
                     loadTokens {
                         authDataSource.getUserOnce()?.let {
                             BearerTokens(it.accessToken, it.refreshToken ?: "")
@@ -85,22 +80,23 @@ actual class HttpClientFactory actual constructor(
                         refreshRunner.run {
                             val user = authDataSource.getUserOnce()
                             val oldRefresh = oldTokens?.refreshToken
-                            if (user?.provider?.isAnonymous == true || oldRefresh.isNullOrBlank()) {
-                                logoutOnce()
-                                return@run null
+                            val currentRefresh = user?.refreshToken
+                            if (user != null &&
+                                !currentRefresh.isNullOrBlank() &&
+                                currentRefresh != oldRefresh
+                            ) {
+                                return@run BearerTokens(user.accessToken, currentRefresh)
                             }
 
-                            val currentRefresh = user?.refreshToken
-                            if (currentRefresh != oldRefresh) {
-                                return@run user?.let {
-                                    BearerTokens(it.accessToken, currentRefresh ?: "")
-                                }
+                            if (user?.provider?.isAnonymous == true || currentRefresh.isNullOrBlank()) {
+                                logoutOnce()
+                                return@run null
                             }
 
                             val response = client.post("${NetworkConstants.BASE_URL}auth/refresh") {
                                 markAsRefreshTokenRequest()
                                 contentType(ContentType.Application.Json)
-                                setBody(RefreshRequest(oldRefresh))
+                                setBody(RefreshRequest(currentRefresh))
                             }
 
                             if (response.status.isSuccess()) {
@@ -126,8 +122,7 @@ actual class HttpClientFactory actual constructor(
                         }
                     }
                     sendWithoutRequest { request ->
-                        val path = request.url.encodedPath
-                        path.startsWith("/auth") && path !in setOf("/auth/logout", "/auth/delete")
+                        shouldSendBearerToken(request.url.encodedPath)
                     }
                 }
             }

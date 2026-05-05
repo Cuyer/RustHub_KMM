@@ -10,5 +10,6 @@ data class TokenPair(
     val email: String,
     val provider: AuthProvider,
     val subscribed: Boolean,
+    val emailConfirmed: Boolean?,
     val obfuscatedId: String?,
 )

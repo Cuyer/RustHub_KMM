@@ -19,6 +19,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
@@ -68,6 +69,7 @@ actual class HttpClientFactory actual constructor(
             }
             install(Auth) {
                 bearer {
+                    cacheTokens = false
                     loadTokens {
                         authDataSource.getUserOnce()?.let {
                             BearerTokens(it.accessToken, it.refreshToken ?: "")
@@ -77,22 +79,23 @@ actual class HttpClientFactory actual constructor(
                         refreshRunner.run {
                             val user = authDataSource.getUserOnce()
                             val oldRefresh = oldTokens?.refreshToken
-                            if (user?.provider?.isAnonymous == true || oldRefresh.isNullOrBlank()) {
-                                logoutOnce()
-                                return@run null
+                            val currentRefresh = user?.refreshToken
+                            if (user != null &&
+                                !currentRefresh.isNullOrBlank() &&
+                                currentRefresh != oldRefresh
+                            ) {
+                                return@run BearerTokens(user.accessToken, currentRefresh)
                             }
 
-                            val currentRefresh = user?.refreshToken
-                            if (currentRefresh != oldRefresh) {
-                                return@run user?.let {
-                                    BearerTokens(it.accessToken, currentRefresh ?: "")
-                                }
+                            if (user?.provider?.isAnonymous == true || currentRefresh.isNullOrBlank()) {
+                                logoutOnce()
+                                return@run null
                             }
 
                             val response = client.post("${NetworkConstants.BASE_URL}auth/refresh") {
                                 markAsRefreshTokenRequest()
                                 contentType(ContentType.Application.Json)
-                                setBody(RefreshRequest(oldRefresh))
+                                setBody(RefreshRequest(currentRefresh))
                             }
 
                             if (response.status.isSuccess()) {
@@ -116,6 +119,9 @@ actual class HttpClientFactory actual constructor(
                                 null
                             }
                         }
+                    }
+                    sendWithoutRequest { request ->
+                        shouldSendBearerToken(request.url.encodedPath)
                     }
                 }
             }
