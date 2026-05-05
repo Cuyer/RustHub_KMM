@@ -24,4 +24,6 @@ sealed interface ItemAction {
     data object DeleteSearchQueries : ItemAction
     @Immutable
     data class DeleteSearchQueryByQuery(val query: String) : ItemAction
+    @Immutable
+    data object OnScrollConsumed : ItemAction
 }

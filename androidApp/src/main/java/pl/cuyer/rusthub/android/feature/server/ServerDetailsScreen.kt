@@ -26,12 +26,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.DropdownMenu
@@ -41,7 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
@@ -51,9 +50,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -62,54 +61,52 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import pl.cuyer.rusthub.android.testing.TestTags
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.runtime.NavKey
 import coil3.compose.SubcomposeAsyncImage
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
-import kotlinx.coroutines.flow.Flow
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.compose.koinInject
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.ads.NativeAdDetailCard
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
 import pl.cuyer.rusthub.android.designsystem.ServerWebsite
-import pl.cuyer.rusthub.android.ads.NativeAdDetailCard
 import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
+import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.SharedRes
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import kotlinx.collections.immutable.ImmutableList
-import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
-import pl.cuyer.rusthub.domain.model.toDrawable
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.toDrawable
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
-import pl.cuyer.rusthub.presentation.features.server.ServerDetailsAction
+import pl.cuyer.rusthub.presentation.features.server.ServerDescriptionSectionUi
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailCellUi
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailSectionUi
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailValueTone
-import pl.cuyer.rusthub.presentation.features.server.ServerDescriptionSectionUi
+import pl.cuyer.rusthub.presentation.features.server.ServerDetailsAction
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsSectionsUi
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsState
 import pl.cuyer.rusthub.presentation.features.server.ServerGeneralInfoSectionUi
@@ -128,7 +125,6 @@ fun ServerDetailsScreen(
     onNavigateUp: () -> Unit,
     state: State<ServerDetailsState>,
     onAction: (ServerDetailsAction) -> Unit,
-    uiEvent: Flow<UiEvent>,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
 ) {
@@ -149,9 +145,6 @@ fun ServerDetailsScreen(
     val showMap by remember(state) { derivedStateOf { state.value.showMap } }
     val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
     val adSlotState by remember(adState) { derivedStateOf { adState.value.adSlotState } }
-    ObserveAsEvents(uiEvent) { event ->
-        if (event is UiEvent.Navigate) onNavigate(event.destination)
-    }
 
     // Trigger warm-up and acquire when the screen lifecycle reaches START
     // using the native LifecycleEventEffect.

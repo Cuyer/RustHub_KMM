@@ -12,43 +12,43 @@ import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import pl.cuyer.rusthub.util.catchAndLog
-import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.domain.model.SearchQuery
+import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
+import pl.cuyer.rusthub.domain.usecase.DeleteItemSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetPagedItemsUseCase
+import pl.cuyer.rusthub.domain.usecase.SaveItemSearchQueryUseCase
+import pl.cuyer.rusthub.presentation.model.SearchQueryUi
+import pl.cuyer.rusthub.presentation.model.toUi
 import pl.cuyer.rusthub.presentation.navigation.ItemDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
-import pl.cuyer.rusthub.domain.usecase.GetPagedItemsUseCase
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.getCurrentAppLanguage
-import pl.cuyer.rusthub.util.toUserMessage
-import pl.cuyer.rusthub.domain.usecase.SaveItemSearchQueryUseCase
-import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
-import pl.cuyer.rusthub.domain.usecase.DeleteItemSearchQueriesUseCase
-import pl.cuyer.rusthub.domain.model.SearchQuery
-import pl.cuyer.rusthub.presentation.model.SearchQueryUi
-import pl.cuyer.rusthub.presentation.model.toUi
-import kotlin.time.Clock
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.getCurrentAppLanguage
+import pl.cuyer.rusthub.util.rethrowIfCancellation
+import pl.cuyer.rusthub.util.toUserMessage
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -119,6 +119,7 @@ class ItemViewModel(
                     SharedRes.strings.error_unknown
                 )
             )
+            ItemAction.OnScrollConsumed -> _state.update { it.copy(scrollToIndex = null) }
         }
     }
 
@@ -246,9 +247,7 @@ class ItemViewModel(
     }
 
     private fun scrollToTop() {
-        coroutineScope.launch {
-            _uiEvent.send(UiEvent.OnScrollToIndex(0))
-        }
+        _state.update { it.copy(scrollToIndex = 0) }
     }
 
     private fun sendSnackbarEvent(

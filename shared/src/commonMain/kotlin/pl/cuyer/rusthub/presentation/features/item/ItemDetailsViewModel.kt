@@ -1,8 +1,11 @@
 package pl.cuyer.rusthub.presentation.features.item
 
 import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -10,11 +13,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.RaidCalculatorEntry
 import pl.cuyer.rusthub.domain.model.RaidCalculatorItem
@@ -408,8 +410,8 @@ class ItemDetailsViewModel(
         ).joinToString(":")
     }
 
-    private fun Set<String>.withExpanded(id: String, expanded: Boolean): Set<String> {
-        return if (expanded) this + id else this - id
+    private fun ImmutableSet<String>.withExpanded(id: String, expanded: Boolean): ImmutableSet<String> {
+        return if (expanded) (this + id).toImmutableSet() else (this - id).toImmutableSet()
     }
 
     private fun formatRaidAmount(amount: Double, multiplier: Float): String {

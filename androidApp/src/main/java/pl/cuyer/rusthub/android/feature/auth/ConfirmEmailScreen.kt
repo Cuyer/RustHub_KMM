@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateBounds
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -26,16 +24,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
@@ -44,33 +42,26 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
-import kotlinx.coroutines.flow.Flow
-import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
-import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailAction
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailState
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.util.StringProvider
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class,
@@ -79,7 +70,6 @@ import pl.cuyer.rusthub.util.StringProvider
 )
 @Composable
 fun ConfirmEmailScreen(
-    uiEvent: Flow<UiEvent>,
     state: State<ConfirmEmailState>,
     onAction: (ConfirmEmailAction) -> Unit,
     onNavigateUp: () -> Unit = {},
@@ -90,14 +80,6 @@ fun ConfirmEmailScreen(
     val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
     val interactionSource = remember { MutableInteractionSource() }
     val focusManager = LocalFocusManager.current
-
-    ObserveAsEvents(uiEvent) { event ->
-        when (event) {
-            is UiEvent.Navigate -> onNavigate(event.destination)
-            is UiEvent.NavigateUp -> onNavigateUp()
-            else -> Unit
-        }
-    }
     BackHandler {
         onAction(ConfirmEmailAction.OnBack)
     }

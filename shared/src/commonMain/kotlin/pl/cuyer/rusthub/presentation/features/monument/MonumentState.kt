@@ -3,8 +3,8 @@ package pl.cuyer.rusthub.presentation.features.monument
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import pl.cuyer.rusthub.domain.model.MonumentType
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
+import pl.cuyer.rusthub.domain.model.MonumentType
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 
 @Immutable
@@ -14,4 +14,5 @@ data class MonumentState(
     val selectedType: MonumentType? = null,
     val syncState: MonumentSyncState = MonumentSyncState.DONE,
     val query: String = "",
+    val scrollToIndex: Int? = null,
 )

@@ -57,22 +57,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import com.skydoves.compose.stability.runtime.TraceRecomposition
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import pl.cuyer.rusthub.android.testing.TestTags
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -81,21 +79,18 @@ import pl.cuyer.rusthub.android.ads.NativeAdCard
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
 import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import androidx.compose.runtime.rememberUpdatedState
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentAction
 import pl.cuyer.rusthub.presentation.features.monument.MonumentState
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.util.StringProvider
 
@@ -107,7 +102,6 @@ fun MonumentScreen(
     state: State<MonumentState>,
     onAction: (MonumentAction) -> Unit,
     pagedList: LazyPagingItems<Monument>,
-    uiEvent: Flow<UiEvent>,
     onNavigate: (NavKey) -> Unit,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
@@ -115,6 +109,7 @@ fun MonumentScreen(
     val searchQueryUi by remember(state) { derivedStateOf { state.value.searchQueries } }
     val selectedType by remember(state) { derivedStateOf { state.value.selectedType } }
     val syncState by remember(state) { derivedStateOf { state.value.syncState } }
+    val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
     val textFieldState = rememberTextFieldState("")
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val lazyListState = rememberLazyListState()
@@ -152,17 +147,11 @@ fun MonumentScreen(
         )
     }
 
-    ObserveAsEvents(uiEvent) { event ->
-        when (event) {
-            is UiEvent.Navigate -> onNavigate(event.destination)
-            is UiEvent.OnScrollToIndex -> {
-                coroutineScope.launch {
-                    val targetIndex = event.index.coerceAtLeast(0)
-                    lazyListState.animateScrollToItem(targetIndex)
-                    scrollBehavior.scrollOffset = 1f
-                }
-            }
-            UiEvent.NavigateUp -> Unit
+    LaunchedEffect(scrollToIndex) {
+        scrollToIndex?.let { index ->
+            lazyListState.scrollToItem(index.coerceAtLeast(0))
+            scrollBehavior.scrollOffset = 1f
+            onAction(MonumentAction.OnScrollConsumed)
         }
     }
 

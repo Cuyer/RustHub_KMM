@@ -47,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -56,8 +55,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.vk.id.auth.VKIDAuthUiParams
+import com.vk.id.onetap.common.OneTapStyle
+import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
+import com.vk.id.onetap.common.button.style.OneTapButtonSizeStyle
+import com.vk.id.onetap.compose.onetap.OneTap
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.coroutines.flow.Flow
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
@@ -65,21 +68,13 @@ import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeAction
-import com.vk.id.auth.VKIDAuthUiParams
-import com.vk.id.onetap.common.OneTapOAuth
-import com.vk.id.onetap.common.OneTapStyle
-import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
-import com.vk.id.onetap.common.button.style.OneTapButtonSizeStyle
-import com.vk.id.onetap.compose.onetap.OneTap
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeState
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.CrashReporter.recordException
 import java.security.SecureRandom
 
@@ -96,7 +91,6 @@ private enum class UpgradeSocialAuthSectionState {
 )
 @Composable
 fun UpgradeAccountScreen(
-    uiEvent: Flow<UiEvent>,
     state: State<UpgradeState>,
     onAction: (UpgradeAction) -> Unit,
     onNavigateUp: () -> Unit = {},
@@ -107,10 +101,6 @@ fun UpgradeAccountScreen(
     val windowSizeClass = calculateWindowSizeClass(activity)
     val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
     val currentState = state.value
-
-    ObserveAsEvents(uiEvent) { event ->
-        if (event is UiEvent.NavigateUp) onNavigateUp()
-    }
 
     Scaffold(
         containerColor = Color.Transparent,

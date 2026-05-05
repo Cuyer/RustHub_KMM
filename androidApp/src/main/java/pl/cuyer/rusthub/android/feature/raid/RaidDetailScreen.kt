@@ -40,31 +40,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.Flow
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailState
 import pl.cuyer.rusthub.presentation.navigation.NavKey
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import kotlin.time.ExperimentalTime
 
 @OptIn(
@@ -75,19 +72,10 @@ import kotlin.time.ExperimentalTime
 @Composable
 fun RaidDetailScreen(
     state: State<RaidDetailState>,
-    uiEvent: Flow<UiEvent>,
     onAction: (RaidDetailAction) -> Unit,
     onNavigate: (NavKey) -> Unit,
     onNavigateUp: () -> Unit,
 ) {
-    ObserveAsEvents(uiEvent) { event ->
-        when (event) {
-            is UiEvent.Navigate -> onNavigate(event.destination)
-            is UiEvent.NavigateUp -> onNavigateUp()
-            else -> Unit
-        }
-    }
-
     LifecycleEventEffect(
         Lifecycle.Event.ON_RESUME,
     ) {

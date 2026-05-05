@@ -12,41 +12,41 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
 import pl.cuyer.rusthub.domain.model.SearchQuery
-import pl.cuyer.rusthub.domain.usecase.GetPagedMonumentsUseCase
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
-import pl.cuyer.rusthub.domain.usecase.SaveMonumentSearchQueryUseCase
-import pl.cuyer.rusthub.domain.usecase.GetMonumentSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteMonumentSearchQueriesUseCase
-import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
-import pl.cuyer.rusthub.presentation.snackbar.Duration
-import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.getCurrentAppLanguage
-import pl.cuyer.rusthub.util.toUserMessage
-import pl.cuyer.rusthub.util.catchAndLog
-import pl.cuyer.rusthub.util.rethrowIfCancellation
-import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.usecase.GetMonumentSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetPagedMonumentsUseCase
+import pl.cuyer.rusthub.domain.usecase.SaveMonumentSearchQueryUseCase
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.toUi
+import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
+import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.getCurrentAppLanguage
+import pl.cuyer.rusthub.util.rethrowIfCancellation
+import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -119,6 +119,7 @@ class MonumentViewModel(
                 action.exception.toUserMessage(stringProvider)
                     ?: stringProvider.get(SharedRes.strings.error_unknown)
             )
+            MonumentAction.OnScrollConsumed -> _state.update { it.copy(scrollToIndex = null) }
         }
     }
 
@@ -227,9 +228,7 @@ class MonumentViewModel(
     }
 
     private fun scrollToTop() {
-        coroutineScope.launch {
-            _uiEvent.send(UiEvent.OnScrollToIndex(0))
-        }
+        _state.update { it.copy(scrollToIndex = 0) }
     }
 
     private fun sendSnackbarEvent(

@@ -70,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -80,8 +81,6 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -91,12 +90,9 @@ import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.ServerListItem
 import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
-import com.skydoves.compose.stability.runtime.TraceRecomposition
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
@@ -107,8 +103,6 @@ import pl.cuyer.rusthub.presentation.features.server.ServerState
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.ServerListItemUi
-import pl.cuyer.rusthub.presentation.navigation.ServerDetails
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -120,7 +114,6 @@ fun ServerScreen(
     state: State<ServerState>,
     onAction: (ServerAction) -> Unit,
     pagedList: LazyPagingItems<ServerListItemUi>,
-    uiEvent: Flow<UiEvent>,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit
 ) {
@@ -131,6 +124,7 @@ fun ServerScreen(
     val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
     val filters by remember(state) { derivedStateOf { state.value.filters } }
     val isLoadingFilters by remember(state) { derivedStateOf { state.value.isLoadingFilters } }
+    val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState()
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
@@ -171,18 +165,11 @@ fun ServerScreen(
         )
     }
 
-    ObserveAsEvents(uiEvent) { event ->
-        when (event) {
-            is UiEvent.Navigate -> onNavigate(event.destination)
-            is UiEvent.OnScrollToIndex -> {
-                coroutineScope.launch {
-                    val targetIndex = event.index.coerceAtLeast(0)
-                    lazyListState.scrollToItem(targetIndex)
-                    scrollBehavior.scrollOffset = 1f
-                }
-            }
-
-            UiEvent.NavigateUp -> Unit
+    LaunchedEffect(scrollToIndex) {
+        scrollToIndex?.let { index ->
+            lazyListState.scrollToItem(index.coerceAtLeast(0))
+            scrollBehavior.scrollOffset = 1f
+            onAction(ServerAction.OnScrollConsumed)
         }
     }
 
@@ -773,14 +760,6 @@ private fun ServerScreenPreview() {
                 state = state,
                 onAction = {},
                 onNavigate = {},
-                uiEvent = MutableStateFlow(
-                    UiEvent.Navigate(
-                        ServerDetails(
-                            id = 1,
-                            name = "Repulsion"
-                        )
-                    )
-                ),
                 pagedList = flowOf(PagingData.from(emptyList<ServerListItemUi>()))
                     .collectAsLazyPagingItems(),
                 adState = remember { mutableStateOf(NativeAdState()) },

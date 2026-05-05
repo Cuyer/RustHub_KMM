@@ -3,17 +3,19 @@ package pl.cuyer.rusthub.presentation.features.item
 import androidx.compose.runtime.Immutable
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.Language
-import pl.cuyer.rusthub.domain.model.Crafting as ItemCrafting
 import pl.cuyer.rusthub.domain.model.LootContent
+import pl.cuyer.rusthub.domain.model.RustItem
+import pl.cuyer.rusthub.presentation.model.DetailUi
+import pl.cuyer.rusthub.domain.model.Crafting as ItemCrafting
 import pl.cuyer.rusthub.domain.model.Looting as ItemLooting
 import pl.cuyer.rusthub.domain.model.Recycling as ItemRecycling
-import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.domain.model.TableRecipe as ItemTableRecipe
 import pl.cuyer.rusthub.domain.model.WhereToFind as ItemWhereToFind
-import pl.cuyer.rusthub.presentation.model.DetailUi
 
 @Immutable
 data class ItemDetailsState(
@@ -27,8 +29,8 @@ data class ItemDetailsState(
     val raidTargetQuantity: Int = 1,
     val raidHp: Int = 0,
     val selectedRaidCostFilter: RaidCostFilterUi = RaidCostFilterUi.ALL,
-    val expandedRaidCalculatorIds: Set<String> = emptySet(),
-    val expandedRaidCostIds: Set<String> = emptySet(),
+    val expandedRaidCalculatorIds: ImmutableSet<String> = persistentSetOf(),
+    val expandedRaidCostIds: ImmutableSet<String> = persistentSetOf(),
 )
 
 @Immutable
