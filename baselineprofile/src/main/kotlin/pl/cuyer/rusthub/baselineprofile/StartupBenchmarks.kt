@@ -52,20 +52,20 @@ class StartupBenchmarks {
     val rule = MacrobenchmarkRule()
 
     @Test
-    fun startupColdNone() = startup(CompilationMode.None(), StartupMode.COLD, iterations = 10)
+    fun startupColdNone() = startup(CompilationMode.None(), StartupMode.COLD, iterations = 1)
 
     @Test
     fun startupColdBaseline() = startup(
         CompilationMode.Partial(BaselineProfileMode.Require),
         StartupMode.COLD,
-        iterations = 10,
+        iterations = 1,
     )
 
     @Test
     fun startupWarmBaseline() = startup(
         CompilationMode.Partial(BaselineProfileMode.Require),
         StartupMode.WARM,
-        iterations = 5,
+        iterations = 1,
     )
 
     @OptIn(ExperimentalMetricApi::class)

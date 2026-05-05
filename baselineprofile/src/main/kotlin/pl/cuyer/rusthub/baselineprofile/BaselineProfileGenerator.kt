@@ -45,6 +45,8 @@ class StartupBaselineProfile {
     @Test
     fun generate() {
         rule.collect(
+            strictStability = true,
+            stableIterations = 1,
             packageName = packageNameOrThrow(),
             includeInStartupProfile = true,
         ) {

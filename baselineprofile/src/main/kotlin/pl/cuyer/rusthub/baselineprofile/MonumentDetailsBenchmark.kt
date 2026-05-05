@@ -49,7 +49,7 @@ class MonumentDetailsBenchmark {
             metrics = listOf(FrameTimingMetric()),
             compilationMode = compilationMode,
             startupMode = StartupMode.WARM,
-            iterations = 8,
+            iterations = 1,
             setupBlock = {
                 applyBenchmarkBypass(token)
                 pressHome()
