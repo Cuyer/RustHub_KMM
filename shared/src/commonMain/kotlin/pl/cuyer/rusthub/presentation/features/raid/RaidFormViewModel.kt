@@ -1,5 +1,17 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
+import dev.icerock.moko.permissions.DeniedAlwaysException
+import dev.icerock.moko.permissions.DeniedException
+import dev.icerock.moko.permissions.Permission
+import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.RequestCanceledException
+import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
+import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
@@ -19,46 +31,36 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
+import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
-import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
-import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
-import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
-import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
+import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
+import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
+import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
+import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.presentation.snackbar.Duration
-import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.util.toUserMessage
-import dev.icerock.moko.permissions.Permission
-import dev.icerock.moko.permissions.PermissionsController
-import dev.icerock.moko.permissions.DeniedException
-import dev.icerock.moko.permissions.DeniedAlwaysException
-import dev.icerock.moko.permissions.RequestCanceledException
-import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
-import dev.icerock.moko.resources.StringResource
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.collections.immutable.toImmutableMap
-import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
-import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
-import pl.cuyer.rusthub.presentation.navigation.RaidForm
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
+import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
+import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.rethrowIfCancellation
+import pl.cuyer.rusthub.util.toUserMessage
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -189,9 +191,12 @@ class RaidFormViewModel(
             is RaidFormAction.OnSearchQueryChange -> _state.update { it.copy(searchQuery = action.value) }
             RaidFormAction.OnSearchUser -> searchUser()
             is RaidFormAction.OnToggleFoundUser -> _state.update { state ->
-                val new = state.selectedFoundIds.toMutableSet()
-                if (!new.add(action.id)) new.remove(action.id)
-                state.copy(selectedFoundIds = new)
+                val selectedFoundIds = if (action.id in state.selectedFoundIds) {
+                    state.selectedFoundIds - action.id
+                } else {
+                    state.selectedFoundIds + action.id
+                }
+                state.copy(selectedFoundIds = selectedFoundIds.toImmutableSet())
             }
             RaidFormAction.OnAddFoundUsers -> addFoundUsers()
             RaidFormAction.OnDismissSearch -> _state.update {
@@ -199,7 +204,7 @@ class RaidFormViewModel(
                     searchDialogVisible = false,
                     searchQuery = "",
                     foundUsers = persistentListOf(),
-                    selectedFoundIds = emptySet(),
+                    selectedFoundIds = persistentSetOf(),
                     searchNotFound = false
                 )
             }
@@ -400,7 +405,7 @@ class RaidFormViewModel(
             .filter { it.isNotBlank() }
         if (queries.isEmpty()) {
             _state.update {
-                it.copy(searchNotFound = true, selectedFoundIds = emptySet())
+                it.copy(searchNotFound = true, selectedFoundIds = persistentSetOf())
             }
             return
         }
@@ -410,7 +415,7 @@ class RaidFormViewModel(
                     searchLoading = true,
                     foundUsers = persistentListOf(),
                     searchNotFound = false,
-                    selectedFoundIds = emptySet()
+                    selectedFoundIds = persistentSetOf()
                 )
             }
             when (val result = searchSteamUserUseCase(queries).first()) {
@@ -444,7 +449,7 @@ class RaidFormViewModel(
                 searchDialogVisible = false,
                 searchQuery = "",
                 foundUsers = persistentListOf(),
-                selectedFoundIds = emptySet(),
+                selectedFoundIds = persistentSetOf(),
                 searchNotFound = false
             )
         }

@@ -47,6 +47,7 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
@@ -66,7 +67,7 @@ fun SteamUserSearchDialog(
     searchQuery: String,
     searchLoading: Boolean,
     foundUsers: ImmutableList<SteamUser>,
-    selectedFoundIds: Set<String>,
+    selectedFoundIds: ImmutableSet<String>,
     searchNotFound: Boolean,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,

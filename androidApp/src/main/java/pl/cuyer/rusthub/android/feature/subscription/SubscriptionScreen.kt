@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.flowWithLifecycle
 import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -328,7 +329,7 @@ private fun SubscriptionScreenCompact(
     onNavigateUp: () -> Unit,
     onPrivacyPolicy: () -> Unit,
     onTerms: () -> Unit,
-    products: Map<SubscriptionPlan, BillingProduct>,
+    products: ImmutableMap<SubscriptionPlan, BillingProduct>,
     isLoading: Boolean,
     hasProductsError: Boolean,
     currentPlan: SubscriptionPlan?,
@@ -387,7 +388,7 @@ private fun SubscriptionScreenExpanded(
     onNavigateUp: () -> Unit,
     onPrivacyPolicy: () -> Unit,
     onTerms: () -> Unit,
-    products: Map<SubscriptionPlan, BillingProduct>,
+    products: ImmutableMap<SubscriptionPlan, BillingProduct>,
     isLoading: Boolean,
     hasProductsError: Boolean,
     currentPlan: SubscriptionPlan?,
@@ -502,7 +503,7 @@ private fun BenefitCarousel(pagerState: PagerState) {
 private fun PlanSelector(
     selectedPlan: () -> SubscriptionPlan,
     onPlanSelect: (SubscriptionPlan) -> Unit,
-    products: Map<SubscriptionPlan, BillingProduct>,
+    products: ImmutableMap<SubscriptionPlan, BillingProduct>,
     currentPlan: SubscriptionPlan?
 ) {
     Row(

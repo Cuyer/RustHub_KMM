@@ -242,18 +242,19 @@ fun NativeAdIconView(modifier: Modifier = Modifier, content: @Composable () -> U
 @Composable
 fun NativeAdMediaView(
     modifier: Modifier = Modifier,
-    mediaContent: MediaContent? = null,
+    mediaContent: () -> MediaContent? = { null },
     scaleType: ImageView.ScaleType? = null
 ) {
     val registerMediaView = LocalMediaViewRegister.current
+    val updatedMediaContent by rememberUpdatedState(mediaContent())
     AndroidView(
         factory = { context -> MediaView(context) },
         update = { view ->
             registerMediaView(view)
             scaleType?.let { type -> view.imageScaleType = type }
 
-            if (mediaContent != null) {
-                view.mediaContent = mediaContent
+            if (updatedMediaContent != null) {
+                view.mediaContent = updatedMediaContent
             }
         },
         modifier = modifier,
@@ -342,7 +343,9 @@ fun NativeAdAttribution(
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     padding: PaddingValues = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
 ) {
-    Box(modifier = modifier.background(color = containerColor, shape = shape).padding(padding)) {
+    Box(modifier = modifier
+        .background(color = containerColor, shape = shape)
+        .padding(padding)) {
         Text(text = text, color = contentColor, style = MaterialTheme.typography.labelSmall)
     }
 }

@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.android.feature.onboarding
 import android.app.Activity
 import android.util.Base64
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -346,7 +347,11 @@ private fun FeatureCarousel(pagerState: PagerState) {
     SubcomposeLayout { constraints ->
         val itemHeights = features.map { feature ->
             val placeable = subcompose("featureItem_${feature.hashCode()}") {
-                FeatureItem(feature.icon, feature.title, feature.description)
+                FeatureItem(
+                    icon = feature.icon,
+                    titleResId = feature.title.resourceId,
+                    descriptionResId = feature.description.resourceId
+                )
             }.map { it.measure(constraints) }
             placeable.maxOf { it.height }
         }
@@ -363,7 +368,11 @@ private fun FeatureCarousel(pagerState: PagerState) {
                         .height(with(LocalDensity.current) { maxHeight.toDp() })
                 ) { page ->
                     val feature = features[page]
-                    FeatureItem(feature.icon, feature.title, feature.description)
+                    FeatureItem(
+                        icon = feature.icon,
+                        titleResId = feature.title.resourceId,
+                        descriptionResId = feature.description.resourceId
+                    )
                 }
 
                 CarouselAutoPlayHandler(pagerState, features.size)
@@ -793,7 +802,11 @@ private fun PoliciesDisclaimer(
 }
 
 @Composable
-private fun FeatureItem(icon: ImageVector, title: StringResource, description: StringResource) {
+private fun FeatureItem(
+    icon: ImageVector,
+    @StringRes titleResId: Int,
+    @StringRes descriptionResId: Int
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -806,7 +819,7 @@ private fun FeatureItem(icon: ImageVector, title: StringResource, description: S
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = stringResource(title.resourceId),
+                contentDescription = stringResource(titleResId),
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -816,9 +829,9 @@ private fun FeatureItem(icon: ImageVector, title: StringResource, description: S
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = stringResource(title.resourceId), style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(titleResId), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = stringResource(description.resourceId),
+                text = stringResource(descriptionResId),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
