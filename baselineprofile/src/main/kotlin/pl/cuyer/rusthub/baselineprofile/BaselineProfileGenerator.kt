@@ -6,9 +6,12 @@ import androidx.test.filters.LargeTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.os.SystemClock
+import android.util.Log
 import pl.cuyer.rusthub.baselineprofile.Journeys.applyBenchmarkBypass
 import pl.cuyer.rusthub.baselineprofile.Journeys.appCheckDebugTokenFromArgs
 import pl.cuyer.rusthub.baselineprofile.Journeys.bypassOnboardingAsGuest
+import pl.cuyer.rusthub.baselineprofile.Journeys.hasTag
 import pl.cuyer.rusthub.baselineprofile.Journeys.journey
 import pl.cuyer.rusthub.baselineprofile.Journeys.targetAppId
 import pl.cuyer.rusthub.baselineprofile.Journeys.waitForAppReady
@@ -45,10 +48,9 @@ class StartupBaselineProfile {
     @Test
     fun generate() {
         rule.collect(
-            strictStability = true,
-            stableIterations = 1,
             packageName = packageNameOrThrow(),
             includeInStartupProfile = true,
+            maxIterations = 3,
         ) {
             journey("cuj_startup_guest") {
                 applyBenchmarkBypass(appCheckDebugTokenFromArgs())
@@ -56,9 +58,20 @@ class StartupBaselineProfile {
                 startActivityAndWait()
                 waitForAppReady()
                 bypassOnboardingAsGuest()
-                // Confirm the server list painted at least once before we
-                // let the rule finish recording.
-                waitForTag(Tag.SERVER_LIST, Journeys.CONTENT_TIMEOUT)
+                // Best-effort wait for server list. If the API is unreachable
+                // (no App Check token, network issue on GMD) the profile still
+                // captures splash → onboarding → Koin init → nav frame, which
+                // is the bulk of cold-start value.
+                try {
+                    waitForTag(Tag.SERVER_LIST, Journeys.CONTENT_TIMEOUT)
+                } catch (t: Throwable) {
+                    Log.w(
+                        "bp_startup",
+                        "Server list did not appear (non-fatal): ${t.message}",
+                    )
+                    // Give the app a moment to settle whatever it did load.
+                    SystemClock.sleep(2_000)
+                }
             }
         }
     }

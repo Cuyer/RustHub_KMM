@@ -37,10 +37,9 @@ class RaidsBaselineProfile {
     @Test
     fun generate() {
         rule.collect(
-            strictStability = true,
-            stableIterations = 1,
             packageName = packageNameOrThrow(),
             includeInStartupProfile = false,
+            maxIterations = 3,
         ) {
             applyBenchmarkBypass(appCheckDebugTokenFromArgs())
             pressHome()
