@@ -219,10 +219,10 @@ fun MonumentScreen(
                     itemCount = itemCount,
                     appendLoading = appendLoading,
                     peekItem = { index ->
-                        if (index in 0 until itemCount) pagedList.peek(index) else null
+                        runCatching { pagedList.peek(index) }.getOrNull()
                     },
                     getItem = { index ->
-                        if (index in 0 until itemCount) pagedList[index] else null
+                        runCatching { pagedList[index] }.getOrNull()
                     },
                     lazyListState = lazyListState,
                     inlineAdState = inlineAdStateState,
