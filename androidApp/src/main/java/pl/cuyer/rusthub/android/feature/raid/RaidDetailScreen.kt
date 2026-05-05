@@ -61,7 +61,6 @@ import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailState
-import pl.cuyer.rusthub.presentation.navigation.NavKey
 import kotlin.time.ExperimentalTime
 
 @OptIn(
@@ -73,7 +72,6 @@ import kotlin.time.ExperimentalTime
 fun RaidDetailScreen(
     state: State<RaidDetailState>,
     onAction: (RaidDetailAction) -> Unit,
-    onNavigate: (NavKey) -> Unit,
     onNavigateUp: () -> Unit,
 ) {
     LifecycleEventEffect(

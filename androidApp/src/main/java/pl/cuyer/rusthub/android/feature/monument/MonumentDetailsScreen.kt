@@ -17,24 +17,23 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import pl.cuyer.rusthub.android.testing.TestTags
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
@@ -52,8 +51,8 @@ fun MonumentDetailsScreen(
 ) {
     val title by remember(state) { derivedStateOf { state.value.monument?.name.orEmpty() } }
     val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
-    val pageTitles by remember(state) {
-        derivedStateOf { state.value.pages.map { it.title }.toImmutableList() }
+    val pageTitleResIds by remember(state) {
+        derivedStateOf { state.value.pages.map { it.title.resourceId }.toImmutableList() }
     }
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
@@ -117,11 +116,11 @@ fun MonumentDetailsScreen(
         ) {
             if (pageCount > 0) {
                 PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
-                    pageTitles.forEachIndexed { index, pageTitle ->
-                        key(pageTitle) {
+                    pageTitleResIds.forEachIndexed { index, pageTitleResId ->
+                        key(pageTitleResId) {
                             // Tag the "Map" tab so the monument-details journey
                             // can switch to it deterministically across locales.
-                            val isMapTab = pageTitle == SharedRes.strings.map
+                            val isMapTab = pageTitleResId == SharedRes.strings.map.resourceId
                             Tab(
                                 modifier = if (isMapTab) {
                                     Modifier.testTag(TestTags.MONUMENT_TAB_MAP)
@@ -130,7 +129,7 @@ fun MonumentDetailsScreen(
                                 },
                                 selected = pagerState.currentPage == index,
                                 onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                                text = { Text(stringResource(pageTitle.resourceId)) }
+                                text = { Text(stringResource(pageTitleResId)) }
                             )
                         }
                     }
@@ -141,8 +140,7 @@ fun MonumentDetailsScreen(
                     state = pagerState
                 ) { page ->
                     CurrentMonumentDetailsContent(
-                        state = state,
-                        page = page,
+                        data = state.value.pages.getOrNull(page),
                         adSlotState = adSlotState.takeIf { page == 0 }
                     )
                 }
@@ -153,11 +151,10 @@ fun MonumentDetailsScreen(
 
 @Composable
 private fun CurrentMonumentDetailsContent(
-    state: State<MonumentDetailsState>,
-    page: Int,
+    data: MonumentDetailsPageUi?,
     adSlotState: NativeAdSlotState?,
 ) {
-    val data = state.value.pages.getOrNull(page) ?: return
+    data ?: return
     when (data) {
         is MonumentDetailsPageUi.Attributes -> MonumentAttributesPage(
             details = data.details,

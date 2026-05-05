@@ -75,7 +75,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
@@ -110,7 +109,6 @@ import pl.cuyer.rusthub.presentation.model.ServerListItemUi
 )
 @Composable
 fun ServerScreen(
-    onNavigate: (NavKey) -> Unit,
     state: State<ServerState>,
     onAction: (ServerAction) -> Unit,
     pagedList: LazyPagingItems<ServerListItemUi>,
@@ -153,7 +151,15 @@ fun ServerScreen(
     // prevents whole-list recompositions when individual ad slots update.
     val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
     val itemCount = pagedList.itemCount
-    val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
+    val loadState = pagedList.loadState
+    val refreshNotLoading = loadState.refresh is LoadState.NotLoading
+    val appendLoading = loadState.append is LoadState.Loading
+    val refreshError = (loadState.refresh as? LoadState.Error)?.error
+    val contentState = resolveServerListContentState(
+        itemCount = itemCount,
+        refresh = loadState.refresh,
+        append = loadState.append,
+    )
 
     LaunchedEffect(itemCount, refreshNotLoading) {
         onAdAction(
@@ -163,6 +169,10 @@ fun ServerScreen(
                 refreshNotLoading = refreshNotLoading,
             )
         )
+    }
+
+    LaunchedEffect(refreshError) {
+        refreshError?.let { onAction(ServerAction.OnError(it)) }
     }
 
     LaunchedEffect(scrollToIndex) {
@@ -212,22 +222,43 @@ fun ServerScreen(
     ) { innerPadding ->
         ServerScreenContent(
             innerPadding = innerPadding,
-            pagedList = pagedList,
-            lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            inlineAdState = inlineAdStateState,
+            contentState = contentState,
             isConnected = isConnected,
             isRefreshing = isRefreshing,
             showSheet = showSheet,
             filters = filters,
             isLoadingFilters = isLoadingFilters,
             onRefresh = { onAction(ServerAction.OnRefresh) },
-            onError = { onAction(ServerAction.OnError(it)) },
-            onServerLongClick = { onAction(ServerAction.OnLongServerClick(it)) },
-            onServerClick = { id, name -> onAction(ServerAction.OnServerClick(id, name)) },
             onDismissSheet = { showSheet = false },
             onAction = onAction,
-            onAdAction = onAdAction,
+            pagedContent = {
+                ServerPagedListContent(
+                    itemCount = itemCount,
+                    appendLoading = appendLoading,
+                    peekItem = { index ->
+                        if (index in 0 until itemCount) {
+                            runCatching { pagedList.peek(index) }.getOrNull()
+                        } else {
+                            null
+                        }
+                    },
+                    getItem = { index ->
+                        if (index in 0 until itemCount) {
+                            runCatching { pagedList[index] }.getOrNull()
+                        } else {
+                            null
+                        }
+                    },
+                    lazyListState = lazyListState,
+                    inlineAdState = inlineAdStateState,
+                    onAdAction = onAdAction,
+                    onServerLongClick = { onAction(ServerAction.OnLongServerClick(it)) },
+                    onServerClick = { id, name ->
+                        onAction(ServerAction.OnServerClick(id, name))
+                    }
+                )
+            },
         )
     }
 }
@@ -304,22 +335,17 @@ private fun ServerScreenScrollToTopFab(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun ServerScreenContent(
     innerPadding: PaddingValues,
-    pagedList: LazyPagingItems<ServerListItemUi>,
-    lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
-    inlineAdState: State<InlineFeedAdUiState>,
+    contentState: ServerListContentState,
     isConnected: Boolean,
     isRefreshing: Boolean,
     showSheet: Boolean,
     filters: FilterUi?,
     isLoadingFilters: Boolean,
     onRefresh: () -> Unit,
-    onError: (Throwable) -> Unit,
-    onServerLongClick: (String?) -> Unit,
-    onServerClick: (Long, String) -> Unit,
     onDismissSheet: () -> Unit,
     onAction: (ServerAction) -> Unit,
-    onAdAction: (AdAction) -> Unit,
+    pagedContent: @Composable () -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -338,18 +364,6 @@ private fun ServerScreenContent(
             // tagging it gives `By.res("server_list")` a stable anchor.
             .testTag(TestTags.SERVER_LIST)
     ) {
-        val loadState = pagedList.loadState
-        val itemCount = pagedList.itemCount
-        val refreshError = (loadState.refresh as? LoadState.Error)?.error
-        val contentState = resolveServerListContentState(
-            itemCount = itemCount,
-            refresh = loadState.refresh,
-            append = loadState.append,
-        )
-        LaunchedEffect(refreshError) {
-            refreshError?.let(onError)
-        }
-
         AnimatedContent(
             targetState = contentState,
             transitionSpec = {
@@ -362,16 +376,7 @@ private fun ServerScreenContent(
                 ServerListContentState.Loading -> ServerLoadingContent()
                 ServerListContentState.Error -> ServerErrorContent()
                 ServerListContentState.Empty -> ServerEmptyContent(isConnected = isConnected)
-                ServerListContentState.Content -> {
-                    ServerPagedListContent(
-                        pagedList = pagedList,
-                        lazyListState = lazyListState,
-                        inlineAdState = inlineAdState,
-                        onAdAction = onAdAction,
-                        onServerLongClick = onServerLongClick,
-                        onServerClick = onServerClick
-                    )
-                }
+                ServerListContentState.Content -> pagedContent()
             }
         }
 
@@ -503,14 +508,16 @@ private fun ServerErrorContent() {
 
 @Composable
 private fun ServerPagedListContent(
-    pagedList: LazyPagingItems<ServerListItemUi>,
+    itemCount: Int,
+    appendLoading: Boolean,
+    peekItem: (Int) -> ServerListItemUi?,
+    getItem: (Int) -> ServerListItemUi?,
     lazyListState: LazyListState,
     inlineAdState: State<InlineFeedAdUiState>,
     onAdAction: (AdAction) -> Unit,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
-    val itemCount = pagedList.itemCount
     // Only observe the minimal, layout-affecting parts of the ad state at the list level.
     val insertIndices by remember(inlineAdState) {
         derivedStateOf { inlineAdState.value.insertIndices }
@@ -536,10 +543,10 @@ private fun ServerPagedListContent(
 
     fun peekOrganicItem(displayIndex: Int): ServerListItemUi? {
         val itemIndex = organicItemIndex(displayIndex)
-        if (itemIndex !in 0 until pagedList.itemCount) {
+        if (itemIndex !in 0 until itemCount) {
             return null
         }
-        return runCatching { pagedList.peek(itemIndex) }.getOrNull()
+        return peekItem(itemIndex)
     }
 
     LazyColumn(
@@ -592,10 +599,10 @@ private fun ServerPagedListContent(
             }
 
             val itemIndex = organicItemIndex(displayIndex)
-            if (itemIndex !in 0 until pagedList.itemCount) {
+            if (itemIndex !in 0 until itemCount) {
                 return@items
             }
-            val item = runCatching { pagedList[itemIndex] }.getOrNull()
+            val item = getItem(itemIndex)
             if (item == null) {
                 ServerListItemShimmer(
                     modifier = Modifier.padding(horizontal = spacing.xmedium)
@@ -626,7 +633,7 @@ private fun ServerPagedListContent(
                 isOnline = item.isOnline
             )
         }
-        if (pagedList.loadState.append is LoadState.Loading) {
+        if (appendLoading) {
             item(key = "append", contentType = "append") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -759,7 +766,6 @@ private fun ServerScreenPreview() {
             ServerScreen(
                 state = state,
                 onAction = {},
-                onNavigate = {},
                 pagedList = flowOf(PagingData.from(emptyList<ServerListItemUi>()))
                     .collectAsLazyPagingItems(),
                 adState = remember { mutableStateOf(NativeAdState()) },

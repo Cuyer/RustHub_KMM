@@ -74,7 +74,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
@@ -103,7 +102,6 @@ import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.item.ItemAction
 import pl.cuyer.rusthub.presentation.features.item.ItemState
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
-import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 
@@ -113,7 +111,6 @@ import pl.cuyer.rusthub.util.getCurrentAppLanguage
 )
 @Composable
 fun ItemScreen(
-    onNavigate: (NavKey) -> Unit,
     state: State<ItemState>,
     onAction: (ItemAction) -> Unit,
     pagedList: LazyPagingItems<ItemSummary>,
@@ -161,7 +158,15 @@ fun ItemScreen(
     // Keep inline ad state as a State wrapper to avoid dereferencing the whole object here.
     val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
     val itemCount = pagedList.itemCount
-    val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
+    val loadState = pagedList.loadState
+    val refreshNotLoading = loadState.refresh is LoadState.NotLoading
+    val appendLoading = loadState.append is LoadState.Loading
+    val refreshError = (loadState.refresh as? LoadState.Error)?.error
+    val contentState = resolveItemListContentState(
+        itemCount = itemCount,
+        refresh = loadState.refresh,
+        append = loadState.append,
+    )
 
     LaunchedEffect(itemCount, refreshNotLoading) {
         onAdAction(
@@ -171,6 +176,10 @@ fun ItemScreen(
                 refreshNotLoading = refreshNotLoading,
             )
         )
+    }
+
+    LaunchedEffect(refreshError) {
+        refreshError?.let { onAction(ItemAction.OnError(it)) }
     }
 
     LaunchedEffect(scrollToIndex) {
@@ -215,17 +224,28 @@ fun ItemScreen(
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
-            ItemScreenContent(
+        ItemScreenContent(
             innerPadding = innerPadding,
-            pagedList = pagedList,
-            lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-                inlineAdState = inlineAdStateState,
+            contentState = contentState,
             isConnected = isConnected,
             onRefresh = { onAction(ItemAction.OnRefresh) },
-            onError = { onAction(ItemAction.OnError(it)) },
-            onItemClick = { id, name -> onAction(ItemAction.OnItemClick(id, name)) },
-            onAdAction = onAdAction,
+            pagedContent = {
+                ItemPagedListContent(
+                    itemCount = itemCount,
+                    appendLoading = appendLoading,
+                    peekItem = { index ->
+                        if (index in 0 until itemCount) pagedList.peek(index) else null
+                    },
+                    getItem = { index ->
+                        if (index in 0 until itemCount) pagedList[index] else null
+                    },
+                    lazyListState = lazyListState,
+                    inlineAdState = inlineAdStateState,
+                    onAdAction = onAdAction,
+                    onItemClick = { id, name -> onAction(ItemAction.OnItemClick(id, name)) }
+                )
+            },
         )
     }
 }
@@ -300,15 +320,11 @@ private fun ItemScreenScrollToTopFab(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun ItemScreenContent(
     innerPadding: PaddingValues,
-    pagedList: LazyPagingItems<ItemSummary>,
-    lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
-    inlineAdState: State<InlineFeedAdUiState>,
+    contentState: ItemListContentState,
     isConnected: Boolean,
     onRefresh: () -> Unit,
-    onError: (Throwable) -> Unit,
-    onItemClick: (Long, String) -> Unit,
-    onAdAction: (AdAction) -> Unit,
+    pagedContent: @Composable () -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = false,
@@ -323,17 +339,6 @@ private fun ItemScreenContent(
             // need the same anchor for journey waits).
             .testTag(TestTags.ITEM_LIST),
     ) {
-        val loadState = pagedList.loadState
-        val itemCount = pagedList.itemCount
-        val refreshError = (loadState.refresh as? LoadState.Error)?.error
-        LaunchedEffect(refreshError) {
-            refreshError?.let(onError)
-        }
-        val contentState = resolveItemListContentState(
-            itemCount = itemCount,
-            refresh = loadState.refresh,
-            append = loadState.append,
-        )
         AnimatedContent(
             targetState = contentState,
             transitionSpec = {
@@ -346,15 +351,7 @@ private fun ItemScreenContent(
                 ItemListContentState.Loading -> ItemLoadingContent()
                 ItemListContentState.Error -> ItemErrorContent()
                 ItemListContentState.Empty -> ItemEmptyContent(isConnected = isConnected)
-                ItemListContentState.Content -> {
-                    ItemPagedListContent(
-                        pagedList = pagedList,
-                        lazyListState = lazyListState,
-                        inlineAdState = inlineAdState,
-                        onAdAction = onAdAction,
-                        onItemClick = onItemClick
-                    )
-                }
+                ItemListContentState.Content -> pagedContent()
             }
         }
     }
@@ -476,7 +473,10 @@ private fun ItemEmptyContent(isConnected: Boolean) {
 
 @Composable
 private fun ItemPagedListContent(
-    pagedList: LazyPagingItems<ItemSummary>,
+    itemCount: Int,
+    appendLoading: Boolean,
+    peekItem: (Int) -> ItemSummary?,
+    getItem: (Int) -> ItemSummary?,
     lazyListState: LazyListState,
     inlineAdState: State<InlineFeedAdUiState>,
     onAdAction: (AdAction) -> Unit,
@@ -484,7 +484,7 @@ private fun ItemPagedListContent(
 ) {
     val insertIndices by remember(inlineAdState) { derivedStateOf { inlineAdState.value.insertIndices } }
     val adsBeforeCount = insertIndices.size
-    val totalCount = pagedList.itemCount + adsBeforeCount
+    val totalCount = itemCount + adsBeforeCount
 
     fun organicItemIndex(displayIndex: Int): Int {
         var shift = 0
@@ -504,10 +504,10 @@ private fun ItemPagedListContent(
 
     fun peekOrganicItem(displayIndex: Int): ItemSummary? {
         val itemIndex = organicItemIndex(displayIndex)
-        if (itemIndex !in 0 until pagedList.itemCount) {
+        if (itemIndex !in 0 until itemCount) {
             return null
         }
-        return pagedList.peek(itemIndex)
+        return peekItem(itemIndex)
     }
 
     LazyColumn(
@@ -557,10 +557,10 @@ private fun ItemPagedListContent(
                 return@items
             }
             val itemIndex = organicItemIndex(displayIndex)
-            if (itemIndex !in 0 until pagedList.itemCount) {
+            if (itemIndex !in 0 until itemCount) {
                 return@items
             }
-            val item = pagedList[itemIndex] ?: return@items
+            val item = getItem(itemIndex) ?: return@items
             ItemListItem(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -571,7 +571,7 @@ private fun ItemPagedListContent(
                 onClick = onItemClick
             )
         }
-        if (pagedList.loadState.append is LoadState.Loading) {
+        if (appendLoading) {
             item(key = "append", contentType = "append") {
                 Row(
                     modifier = Modifier
@@ -699,8 +699,6 @@ private fun ItemScreenPreview() {
         ItemScreen(
             state = state,
             onAction = {},
-            onNavigate = {},
-            uiEvent = flowOf(UiEvent.Navigate(ItemList)),
             pagedList = flowOf(PagingData.from(emptyList<ItemSummary>())).collectAsLazyPagingItems(),
             adState = remember { mutableStateOf(NativeAdState()) },
             onAdAction = {}

@@ -93,10 +93,8 @@ internal fun EntryProviderScope<NavKey>.registerAuthEntries(
             }
         }
         OnboardingScreen(
-            navigator::navigate,
-            navigator::resetTo,
-            state,
-            viewModel::onAction,
+            state = state,
+            onAction = viewModel::onAction,
         )
     }
     entry<Credentials> { key ->
@@ -117,11 +115,8 @@ internal fun EntryProviderScope<NavKey>.registerAuthEntries(
             }
         }
         CredentialsScreen(
-            navigator::navigate,
-            navigator::resetTo,
-            state,
-            viewModel::onAction,
-            onNavigateUp = { navigator.goBack() },
+            state = state,
+            onAction = viewModel::onAction,
         )
     }
     entry<ConfirmEmail> { key ->
@@ -137,8 +132,6 @@ internal fun EntryProviderScope<NavKey>.registerAuthEntries(
         ConfirmEmailScreen(
             state = state,
             onAction = viewModel::onAction,
-            onNavigate = navigator::navigate,
-            onNavigateUp = { navigator.goBack() }
         )
     }
     entry<ResetPassword> { key ->
@@ -186,7 +179,6 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             state = state,
             onAction = viewModel::onAction,
             pagedList = paging,
-            onNavigate = navigator::navigate,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -206,7 +198,6 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
         ServerDetailsScreen(
             state = state,
             onAction = viewModel::onAction,
-            onNavigate = navigator::navigate,
             onNavigateUp = { navigator.goBack() },
             adState = adState,
             onAdAction = adViewModel::onAction,
@@ -232,7 +223,6 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
             state = state,
             pagedList = paging,
             onAction = viewModel::onAction,
-            onNavigate = navigator::navigate,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -274,7 +264,6 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
             state = state,
             onAction = viewModel::onAction,
             pagedList = paging,
-            onNavigate = navigator::navigate,
             adState = adState,
             onAdAction = adViewModel::onAction
         )
@@ -308,7 +297,6 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
         RaidSchedulerScreen(
             state = state,
             onAction = viewModel::onAction,
-            onNavigate = navigator::navigate
         )
     }
     entry<RaidForm>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
@@ -324,7 +312,6 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
         RaidFormScreen(
             state = state,
             onAction = viewModel::onAction,
-            onNavigate = navigator::navigate,
             onNavigateUp = { navigator.goBack() }
         )
     }
@@ -342,7 +329,6 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
         RaidDetailScreen(
             state = state,
             onAction = viewModel::onAction,
-            onNavigate = navigator::navigate,
             onNavigateUp = { navigator.goBack() }
         )
     }
@@ -360,7 +346,6 @@ internal fun EntryProviderScope<NavKey>.registerSettingsEntries(
         SettingsScreen(
             state = state,
             onAction = viewModel::onAction,
-            onNavigate = navigator::navigate
         )
     }
     entry<DeleteAccount> {
@@ -381,7 +366,6 @@ internal fun EntryProviderScope<NavKey>.registerSettingsEntries(
         UpgradeAccountScreen(
             state = state,
             onAction = viewModel::onAction,
-            onNavigateUp = { navigator.goBack() }
         )
     }
 }

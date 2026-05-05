@@ -1,16 +1,16 @@
 package pl.cuyer.rusthub.android.feature.item
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.runtime.getValue
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,17 +48,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -68,14 +69,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import pl.cuyer.rusthub.android.testing.TestTags
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.FlowPreview
@@ -85,25 +88,22 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.designsystem.DetailsRow
+import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.LootContentListItem
 import pl.cuyer.rusthub.android.designsystem.LootingListItem
-import pl.cuyer.rusthub.android.designsystem.DetailsRow
-import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
-import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
+import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
 import pl.cuyer.rusthub.domain.model.Recycler
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.ResearchTableCost
-import pl.cuyer.rusthub.domain.model.TechTreeCost
 import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
-import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
+import pl.cuyer.rusthub.domain.model.TechTreeCost
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
@@ -112,7 +112,6 @@ import pl.cuyer.rusthub.presentation.features.item.ItemDetailsAction
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
 import pl.cuyer.rusthub.presentation.features.item.RaidCalculatorEntryUi
-import pl.cuyer.rusthub.presentation.features.item.RaidCostEntryUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCostFilterUi
 import pl.cuyer.rusthub.presentation.features.item.RaidResourceUi
 import pl.cuyer.rusthub.presentation.model.DetailUi
@@ -120,6 +119,7 @@ import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
 import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
+import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
 
 private const val RAID_HP_SLIDER_DEBOUNCE_MS = 150L
 
@@ -136,8 +136,8 @@ fun ItemDetailsScreen(
     val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
     val hasItem by remember(state) { derivedStateOf { state.value.item != null } }
     val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
-    val pageTitles by remember(state) {
-        derivedStateOf { state.value.pages.map { it.title }.toImmutableList() }
+    val pageTitleResIds by remember(state) {
+        derivedStateOf { state.value.pages.map { it.title.resourceId }.toImmutableList() }
     }
     val adPageIndex by remember(state) {
         derivedStateOf {
@@ -280,8 +280,8 @@ fun ItemDetailsScreen(
                             PrimaryScrollableTabRow(
                                 selectedTabIndex = pagerState.currentPage
                             ) {
-                                pageTitles.forEachIndexed { index, title ->
-                                    key(title) {
+                                pageTitleResIds.forEachIndexed { index, titleResId ->
+                                    key(titleResId) {
                                         Tab(
                                             selected = pagerState.currentPage == index,
                                             onClick = {
@@ -289,7 +289,7 @@ fun ItemDetailsScreen(
                                                     pagerState.animateScrollToPage(index)
                                                 }
                                             },
-                                            text = { Text(stringResource(title.resourceId)) }
+                                            text = { Text(stringResource(titleResId)) }
                                         )
                                     }
                                 }
@@ -305,8 +305,7 @@ fun ItemDetailsScreen(
                                     state = pullToRefreshState
                                 ) {
                                     CurrentDetailsContent(
-                                        state = state,
-                                        page = page,
+                                        data = state.value.pages.getOrNull(page),
                                         adSlotState = adSlotState.takeIf { page == adPageIndex },
                                         onAction = onAction,
                                     )
@@ -377,12 +376,11 @@ private fun resolveItemDetailsContentState(
 
 @Composable
 private fun CurrentDetailsContent(
-    state: State<ItemDetailsState>,
-    page: Int,
+    data: ItemDetailsPageUi?,
     adSlotState: NativeAdSlotState? = null,
     onAction: (ItemDetailsAction) -> Unit,
 ) {
-    val data = state.value.pages.getOrNull(page) ?: return
+    data ?: return
     DetailsContent(
         data = data,
         adSlotState = adSlotState,
@@ -1312,7 +1310,15 @@ private fun RaidingContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.xmedium),
-                entry = item,
+                icon = item.icon,
+                title = item.title,
+                subtitle = item.subtitle,
+                subtitleResId = item.subtitleResource?.resourceId,
+                amountText = item.amountText,
+                timeToRaidText = item.timeToRaidText,
+                raidCost = item.raidCost,
+                rawMaterialCost = item.rawMaterialCost,
+                expanded = item.expanded,
                 onExpandedChange = {
                     onAction(ItemDetailsAction.OnRaidCostExpandedChange(item.id, it))
                 }
@@ -1481,10 +1487,11 @@ private fun RaidCostFilterChips(
     ) {
         RaidCostFilterUi.entries.forEach { filter ->
             key(filter) {
+                @StringRes val titleResId = filter.title.resourceId
                 FilterChip(
                     selected = selected == filter,
                     onClick = { onSelectedChange(filter) },
-                    label = { Text(stringResource(filter.title.resourceId)) }
+                    label = { Text(stringResource(titleResId)) }
                 )
             }
         }
@@ -1529,42 +1536,49 @@ private fun RaidCalculatorCard(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RaidCostCard(
-    entry: RaidCostEntryUi,
+    icon: String?,
+    title: String,
+    subtitle: String?,
+    @StringRes subtitleResId: Int?,
+    amountText: String?,
+    timeToRaidText: String?,
+    raidCost: ImmutableList<RaidResourceUi>,
+    rawMaterialCost: ImmutableList<RaidResourceUi>,
+    expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val subtitle = entry.subtitle
-        ?: entry.subtitleResource?.let { stringResource(it.resourceId) }
+    val resolvedSubtitle = subtitle ?: subtitleResId?.let { stringResource(it) }
 
     RaidExpandableCard(
         modifier = modifier,
-        expanded = entry.expanded,
+        expanded = expanded,
         onExpandedChange = onExpandedChange,
-        icon = entry.icon,
-        title = entry.title,
-        subtitle = subtitle,
-        trailing = entry.amountText
+        icon = icon,
+        title = title,
+        subtitle = resolvedSubtitle,
+        trailing = amountText
     ) {
-        entry.amountText?.let {
+        amountText?.let {
             RaidInfoRow(
                 label = stringResource(SharedRes.strings.amount.resourceId),
                 value = it
             )
         }
-        entry.timeToRaidText?.let {
+        timeToRaidText?.let {
             RaidInfoRow(
                 label = stringResource(SharedRes.strings.time_to_raid_label.resourceId),
                 value = it
             )
         }
-        entry.raidCost.takeIf { it.isNotEmpty() }?.let { cost ->
+        raidCost.takeIf { it.isNotEmpty() }?.let { cost ->
             RaidResourceRow(
                 modifier = Modifier.fillMaxWidth(),
                 label = stringResource(SharedRes.strings.raid_cost.resourceId),
                 resources = cost
             )
         }
-        entry.rawMaterialCost.takeIf { it.isNotEmpty() }?.let { cost ->
+        rawMaterialCost.takeIf { it.isNotEmpty() }?.let { cost ->
             RaidResourceRow(
                 modifier = Modifier.fillMaxWidth(),
                 label = stringResource(SharedRes.strings.raw_material_cost.resourceId),

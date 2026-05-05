@@ -71,10 +71,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.navigation3.runtime.NavKey
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.AdInspectorError
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.BuildConfig
@@ -91,8 +89,6 @@ import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.features.settings.SettingsState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import pl.cuyer.rusthub.presentation.navigation.Onboarding
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.StoreNavigator
 
 @OptIn(
@@ -101,7 +97,6 @@ import pl.cuyer.rusthub.util.StoreNavigator
 )
 @Composable
 fun SettingsScreen(
-    onNavigate: (NavKey) -> Unit,
     state: State<SettingsState>,
     onAction: (SettingsAction) -> Unit
 ) {
@@ -658,8 +653,6 @@ private fun SettingsPreview() {
     val state = remember { mutableStateOf(SettingsState(isLoading = false)) }
     RustHubTheme {
         SettingsScreen(
-            onNavigate = {},
-            uiEvent = MutableStateFlow(UiEvent.Navigate(Onboarding)),
             state = state,
             onAction = {}
         )

@@ -67,7 +67,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation3.runtime.NavKey
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
@@ -102,7 +101,6 @@ fun MonumentScreen(
     state: State<MonumentState>,
     onAction: (MonumentAction) -> Unit,
     pagedList: LazyPagingItems<Monument>,
-    onNavigate: (NavKey) -> Unit,
     adState: State<NativeAdState>,
     onAdAction: (AdAction) -> Unit,
 ) {
@@ -135,7 +133,23 @@ fun MonumentScreen(
     // Keep inline ad state as State wrapper to avoid dereferencing the whole object here.
     val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
     val itemCount = pagedList.itemCount
-    val refreshNotLoading = pagedList.loadState.refresh is LoadState.NotLoading
+    val loadState = pagedList.loadState
+    val refreshNotLoading = loadState.refresh is LoadState.NotLoading
+    val appendLoading = loadState.append is LoadState.Loading
+    val refreshError = if (syncState == MonumentSyncState.PENDING) {
+        null
+    } else {
+        (loadState.refresh as? LoadState.Error)?.error
+    }
+    val contentState = if (syncState == MonumentSyncState.PENDING) {
+        MonumentListContentState.Loading
+    } else {
+        resolveMonumentListContentState(
+            itemCount = itemCount,
+            refresh = loadState.refresh,
+            append = loadState.append,
+        )
+    }
 
     LaunchedEffect(itemCount, refreshNotLoading) {
         onAdAction(
@@ -145,6 +159,10 @@ fun MonumentScreen(
                 refreshNotLoading = refreshNotLoading,
             )
         )
+    }
+
+    LaunchedEffect(refreshError) {
+        refreshError?.let { onAction(MonumentAction.OnError(it)) }
     }
 
     LaunchedEffect(scrollToIndex) {
@@ -190,18 +208,28 @@ fun MonumentScreen(
     ) { innerPadding ->
         MonumentScreenContent(
             innerPadding = innerPadding,
-            pagedList = pagedList,
-            lazyListState = lazyListState,
             pullToRefreshState = pullToRefreshState,
-            syncState = syncState,
-            inlineAdState = inlineAdStateState,
+            contentState = contentState,
             onRefresh = {
                 onAction(MonumentAction.OnRefresh)
                 pagedList.refresh()
             },
-            onError = { onAction(MonumentAction.OnError(it)) },
-            onMonumentClick = { onAction(MonumentAction.OnMonumentClick(it)) },
-            onAdAction = onAdAction,
+            pagedContent = {
+                MonumentPagedListContent(
+                    itemCount = itemCount,
+                    appendLoading = appendLoading,
+                    peekItem = { index ->
+                        if (index in 0 until itemCount) pagedList.peek(index) else null
+                    },
+                    getItem = { index ->
+                        if (index in 0 until itemCount) pagedList[index] else null
+                    },
+                    lazyListState = lazyListState,
+                    inlineAdState = inlineAdStateState,
+                    onAdAction = onAdAction,
+                    onMonumentClick = { onAction(MonumentAction.OnMonumentClick(it)) },
+                )
+            },
         )
     }
 }
@@ -274,15 +302,10 @@ private fun MonumentScreenScrollToTopFab(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun MonumentScreenContent(
     innerPadding: PaddingValues,
-    pagedList: LazyPagingItems<Monument>,
-    lazyListState: LazyListState,
     pullToRefreshState: PullToRefreshState,
-    syncState: MonumentSyncState,
-    inlineAdState: State<InlineFeedAdUiState>,
+    contentState: MonumentListContentState,
     onRefresh: () -> Unit,
-    onError: (Throwable) -> Unit,
-    onMonumentClick: (String) -> Unit,
-    onAdAction: (AdAction) -> Unit,
+    pagedContent: @Composable () -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = false,
@@ -296,40 +319,20 @@ private fun MonumentScreenContent(
             // so the anchor is present across all four content states.
             .testTag(TestTags.MONUMENT_LIST)
     ) {
-        if (syncState == MonumentSyncState.PENDING) {
-            MonumentPendingSyncContent()
-        } else {
-            val loadState = pagedList.loadState
-            val refreshError = (loadState.refresh as? LoadState.Error)?.error
-            LaunchedEffect(refreshError) {
-                refreshError?.let(onError)
-            }
-            val contentState = resolveMonumentListContentState(
-                itemCount = pagedList.itemCount,
-                refresh = loadState.refresh,
-                append = loadState.append,
-            )
-            AnimatedContent(
-                targetState = contentState,
-                transitionSpec = {
-                    fadeIn(animationSpec = tween(300)) togetherWith
-                        fadeOut(animationSpec = tween(300))
-                },
-                label = "MonumentContentTransition"
-            ) { state ->
-                when (state) {
-                    MonumentListContentState.Loading -> MonumentPendingSyncContent()
-                    MonumentListContentState.Error -> MonumentErrorContent()
-                    MonumentListContentState.Empty -> MonumentEmptyContent()
-                    MonumentListContentState.Content -> {
-                        MonumentPagedListContent(
-                            pagedList = pagedList,
-                            lazyListState = lazyListState,
-                            inlineAdState = inlineAdState,
-                            onAdAction = onAdAction,
-                            onMonumentClick = onMonumentClick
-                        )
-                    }
+        AnimatedContent(
+            targetState = contentState,
+            transitionSpec = {
+                fadeIn(animationSpec = tween(300)) togetherWith
+                    fadeOut(animationSpec = tween(300))
+            },
+            label = "MonumentContentTransition"
+        ) { state ->
+            when (state) {
+                MonumentListContentState.Loading -> MonumentPendingSyncContent()
+                MonumentListContentState.Error -> MonumentErrorContent()
+                MonumentListContentState.Empty -> MonumentEmptyContent()
+                MonumentListContentState.Content -> {
+                    pagedContent()
                 }
             }
         }
@@ -443,7 +446,10 @@ private fun MonumentEmptyContent() {
 
 @Composable
 private fun MonumentPagedListContent(
-    pagedList: LazyPagingItems<Monument>,
+    itemCount: Int,
+    appendLoading: Boolean,
+    peekItem: (Int) -> Monument?,
+    getItem: (Int) -> Monument?,
     lazyListState: LazyListState,
     inlineAdState: State<InlineFeedAdUiState>,
     onAdAction: (AdAction) -> Unit,
@@ -452,7 +458,7 @@ private fun MonumentPagedListContent(
     // Observe only layout-affecting parts of ad state here.
     val insertIndices by remember(inlineAdState) { derivedStateOf { inlineAdState.value.insertIndices } }
     val adsBeforeCount = insertIndices.size
-    val totalCount = pagedList.itemCount + adsBeforeCount
+    val totalCount = itemCount + adsBeforeCount
 
     fun organicItemIndex(displayIndex: Int): Int {
         var shift = 0
@@ -472,10 +478,10 @@ private fun MonumentPagedListContent(
 
     fun peekOrganicItem(displayIndex: Int): Monument? {
         val itemIndex = organicItemIndex(displayIndex)
-        if (itemIndex !in 0 until pagedList.itemCount) {
+        if (itemIndex !in 0 until itemCount) {
             return null
         }
-        return pagedList.peek(itemIndex)
+        return peekItem(itemIndex)
     }
 
     LazyColumn(
@@ -526,10 +532,10 @@ private fun MonumentPagedListContent(
                 return@items
             }
             val itemIndex = organicItemIndex(displayIndex)
-            if (itemIndex !in 0 until pagedList.itemCount) {
+            if (itemIndex !in 0 until itemCount) {
                 return@items
             }
-            val monument = pagedList[itemIndex] ?: return@items
+            val monument = getItem(itemIndex) ?: return@items
             MonumentListItem(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -540,7 +546,7 @@ private fun MonumentPagedListContent(
                 onClick = onMonumentClick
             )
         }
-        if (pagedList.loadState.append is LoadState.Loading) {
+        if (appendLoading) {
             item(key = "append", contentType = "append") {
                 Row(
                     modifier = Modifier

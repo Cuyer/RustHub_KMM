@@ -88,7 +88,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
-import androidx.navigation3.runtime.NavKey
 import com.vk.id.auth.VKIDAuthUiParams
 import com.vk.id.onetap.common.OneTapStyle
 import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
@@ -97,7 +96,6 @@ import com.vk.id.onetap.compose.onetap.OneTap
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
@@ -126,8 +124,6 @@ import java.security.SecureRandom
 )
 @Composable
 fun OnboardingScreen(
-    onNavigate: (NavKey) -> Unit,
-    onResetTo: (NavKey) -> Unit,
     state: State<OnboardingState>,
     onAction: (OnboardingAction) -> Unit,
 ) {
@@ -873,11 +869,8 @@ private fun OnboardingPrev() {
     val state = remember { mutableStateOf(OnboardingState()) }
     RustHubTheme {
         OnboardingScreen(
-            onNavigate = {},
-            onResetTo = {},
             state = state,
             onAction = {},
-            uiEvent = MutableStateFlow(UiEvent.Navigate(object : NavKey {}))
         )
     }
 }

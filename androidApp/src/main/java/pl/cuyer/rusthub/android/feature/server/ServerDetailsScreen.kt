@@ -78,12 +78,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.navigation3.runtime.NavKey
 import coil3.compose.SubcomposeAsyncImage
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdDetailCard
@@ -112,8 +110,6 @@ import pl.cuyer.rusthub.presentation.features.server.ServerDetailsState
 import pl.cuyer.rusthub.presentation.features.server.ServerGeneralInfoSectionUi
 import pl.cuyer.rusthub.presentation.features.server.ServerLinkUi
 import pl.cuyer.rusthub.presentation.features.server.ServerMapInfoSectionUi
-import pl.cuyer.rusthub.presentation.navigation.ServerDetails
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -121,7 +117,6 @@ import pl.cuyer.rusthub.presentation.navigation.UiEvent
 )
 @Composable
 fun ServerDetailsScreen(
-    onNavigate: (NavKey) -> Unit,
     onNavigateUp: () -> Unit,
     state: State<ServerDetailsState>,
     onAction: (ServerDetailsAction) -> Unit,
@@ -880,20 +875,11 @@ private fun ServerDetailsPrev() {
             color = MaterialTheme.colorScheme.background
         ) {
             ServerDetailsScreen(
-                onNavigate = {},
                 onNavigateUp = {},
                 state = remember { mutableStateOf(ServerDetailsState()) },
                 onAction = {},
                 adState = remember { mutableStateOf(NativeAdState()) },
                 onAdAction = {},
-                uiEvent = MutableStateFlow(
-                    UiEvent.Navigate(
-                        ServerDetails(
-                            id = 1,
-                            name = "Repulsion"
-                        )
-                    )
-                )
             )
         }
     }

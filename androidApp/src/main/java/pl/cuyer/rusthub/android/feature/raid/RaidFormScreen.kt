@@ -71,7 +71,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.navigation3.runtime.NavKey
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -111,7 +110,6 @@ fun RaidFormScreen(
     onNavigateUp: () -> Unit,
     state: State<RaidFormState>,
     onAction: (RaidFormAction) -> Unit,
-    onNavigate: (NavKey) -> Unit,
 ) {
     LifecycleEventEffect(
         Lifecycle.Event.ON_RESUME,
@@ -190,7 +188,20 @@ fun RaidFormScreen(
                     focusManager.clearFocus()
                 }
         ) {
-            SteamUserSearchDialog(state.value, onAction)
+            val currentState = state.value
+            SteamUserSearchDialog(
+                visible = currentState.searchDialogVisible,
+                searchQuery = currentState.searchQuery,
+                searchLoading = currentState.searchLoading,
+                foundUsers = currentState.foundUsers,
+                selectedFoundIds = currentState.selectedFoundIds,
+                searchNotFound = currentState.searchNotFound,
+                onQueryChange = { onAction(RaidFormAction.OnSearchQueryChange(it)) },
+                onSearch = { onAction(RaidFormAction.OnSearchUser) },
+                onToggleUser = { onAction(RaidFormAction.OnToggleFoundUser(it)) },
+                onDismiss = { onAction(RaidFormAction.OnDismissSearch) },
+                onAddUsers = { onAction(RaidFormAction.OnAddFoundUsers) },
+            )
 
             if (showDatePicker) {
                 DatePickerDialog(

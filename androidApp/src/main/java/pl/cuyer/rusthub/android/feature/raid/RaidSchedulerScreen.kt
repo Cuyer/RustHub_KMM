@@ -107,13 +107,11 @@ import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerState
-import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import kotlin.time.Clock
 
 @Composable
 fun RaidSchedulerScreen(
-    onNavigate: (NavKey) -> Unit,
     state: State<RaidSchedulerState>,
     onAction: (RaidSchedulerAction) -> Unit,
 ) {

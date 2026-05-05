@@ -93,7 +93,6 @@ private enum class UpgradeSocialAuthSectionState {
 fun UpgradeAccountScreen(
     state: State<UpgradeState>,
     onAction: (UpgradeAction) -> Unit,
-    onNavigateUp: () -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }

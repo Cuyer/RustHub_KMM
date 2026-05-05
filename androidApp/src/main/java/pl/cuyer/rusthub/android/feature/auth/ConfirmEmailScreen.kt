@@ -52,7 +52,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
@@ -72,8 +71,6 @@ import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailState
 fun ConfirmEmailScreen(
     state: State<ConfirmEmailState>,
     onAction: (ConfirmEmailAction) -> Unit,
-    onNavigateUp: () -> Unit = {},
-    onNavigate: (NavKey) -> Unit,
 ) {
     val activity = LocalActivity.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)

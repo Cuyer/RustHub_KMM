@@ -95,7 +95,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.flowWithLifecycle
 import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
@@ -114,7 +113,6 @@ import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionAction
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 
 @Immutable
 private data class SubscriptionBenefit(
@@ -940,7 +938,6 @@ private fun SubscriptionScreenPreview() {
             onTerms = {},
             state = state,
             onAction = {},
-            uiEvent = MutableStateFlow(UiEvent.NavigateUp)
         )
     }
 }

@@ -61,7 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
 import com.vk.id.auth.VKIDAuthUiParams
 import com.vk.id.onetap.common.OneTapStyle
 import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
@@ -99,11 +98,8 @@ private enum class CredentialsSocialAuthState {
 )
 @Composable
 fun CredentialsScreen(
-    onNavigate: (NavKey) -> Unit,
-    onResetTo: (NavKey) -> Unit,
     state: State<CredentialsState>,
     onAction: (CredentialsAction) -> Unit,
-    onNavigateUp: () -> Unit = {},
 ) {
     val currentState = state.value
     val focusManager = LocalFocusManager.current
