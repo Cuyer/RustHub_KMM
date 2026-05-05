@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -84,21 +86,36 @@ class StartupViewModel(
 
     init {
         observePreferences()
+        observeMonumentsScheduling()
         startupJob?.cancel()
         startupJob = coroutineScope.launch {
             withContext(Dispatchers.Default) {
-                if (monumentDataSource.isEmpty(getCurrentAppLanguage())) {
-                    monumentSyncDataSource.setState(MonumentSyncState.PENDING)
-                    monumentsScheduler.startNow()
-                } else {
-                    monumentsScheduler.schedule()
-                }
                 if (purchaseSyncDataSource.getPendingOperations().isNotEmpty()) {
                     purchaseSyncScheduler.schedule()
                 }
             }
             initializationJob.start()
         }
+    }
+
+    private fun observeMonumentsScheduling() {
+        getUserUseCase()
+            .map { it != null }
+            .distinctUntilChanged()
+            .onEach { hasUser ->
+                if (hasUser) {
+                    withContext(Dispatchers.Default) {
+                        if (monumentDataSource.isEmpty(getCurrentAppLanguage())) {
+                            monumentSyncDataSource.setState(MonumentSyncState.PENDING)
+                            monumentsScheduler.startNow()
+                        } else {
+                            monumentsScheduler.schedule()
+                        }
+                    }
+                }
+            }
+            .catchAndLog { }
+            .launchIn(coroutineScope)
     }
 
     private fun observePreferences() {

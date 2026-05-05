@@ -75,7 +75,8 @@ class CustomWorkerFactory(
                     workerParameters,
                     dependencies.monumentRepository,
                     dependencies.monumentDataSource,
-                    dependencies.monumentSyncDataSource
+                    dependencies.monumentSyncDataSource,
+                    dependencies.authDataSource,
                 )
             }
             PurchaseSyncWorker::class.qualifiedName -> {
