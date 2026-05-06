@@ -20,4 +20,6 @@ sealed interface CredentialsAction {
     data class OnSocialLogin(val provider: AuthProvider) : CredentialsAction
     @Immutable
     data class OnVkAuthCode(val authCode: VkAuthCode) : CredentialsAction
+    @Immutable
+    data object OnVkLoginFailed : CredentialsAction
 }

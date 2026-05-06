@@ -513,9 +513,8 @@ private fun CredentialsVkOneTapButton(onAction: (CredentialsAction) -> Unit) {
             )
         },
         onFail = { _, fail ->
-            recordException(
-                IllegalStateException(fail.description)
-            )
+            recordException(IllegalStateException(fail.description))
+            onAction(CredentialsAction.OnVkLoginFailed)
         },
         style = style,
         authParams = VKIDAuthUiParams {

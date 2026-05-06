@@ -86,8 +86,7 @@ actual class HttpClientFactory actual constructor(
                             AuthLogoutLogger.debug(
                                 event = "http.auth.refresh_triggered",
                                 details = "path=${response.call.request.url.encodedPath} " +
-                                    "status=${response.status.value} " +
-                                    "failedAccess=${AuthLogoutLogger.tokenFingerprint(failedAccessToken)}"
+                                    "status=${response.status.value}"
                             )
                             val user = authDataSource.getUserOnce()
                             val oldRefresh = oldTokens?.refreshToken
@@ -142,10 +141,7 @@ actual class HttpClientFactory actual constructor(
                                     subscribed = newTokens.subscribed,
                                     emailConfirmed = confirmed
                                 )
-                                AuthLogoutLogger.debug(
-                                    event = "http.auth.refresh_success",
-                                    details = "newAccess=${AuthLogoutLogger.tokenFingerprint(newTokens.accessToken)}"
-                                )
+                                AuthLogoutLogger.debug("http.auth.refresh_success")
                                 BearerTokens(newTokens.accessToken, newTokens.refreshToken)
                             } else {
                                 AuthLogoutLogger.warn(
@@ -199,8 +195,7 @@ actual class HttpClientFactory actual constructor(
                 val currentUser = authDataSource.getUserOnce() ?: return@run
                 AuthLogoutLogger.warn(
                     event = "http.auth.logoutOnce.evaluate",
-                    details = "failedAccess=${AuthLogoutLogger.tokenFingerprint(failedAccessToken)} " +
-                        AuthLogoutLogger.userSnapshot(currentUser)
+                    details = AuthLogoutLogger.userSnapshot(currentUser)
                 )
                 if (failedAccessToken != currentUser.accessToken) {
                     AuthLogoutLogger.debug("http.auth.logoutOnce.skip_stale_response")

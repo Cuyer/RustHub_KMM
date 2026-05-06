@@ -47,6 +47,7 @@ class DeleteAccountViewModel(
     )
 
     var deleteJob: Job? = null
+    private var observeUserJob: Job? = null
 
     init {
         observeUser()
@@ -75,7 +76,8 @@ class DeleteAccountViewModel(
     }
 
     private fun observeUser() {
-        getUserUseCase()
+        observeUserJob?.cancel()
+        observeUserJob = getUserUseCase()
             .distinctUntilChanged()
             .onEach { user -> _state.update { it.copy(provider = user?.provider) } }
             .launchIn(coroutineScope)
@@ -92,6 +94,7 @@ class DeleteAccountViewModel(
 
     private fun delete() {
         deleteJob?.cancel()
+        observeUserJob?.cancel()
         deleteJob = coroutineScope.launch {
             val password = if (_state.value.provider?.isSocial == true) {
                 ""

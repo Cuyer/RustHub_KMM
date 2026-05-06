@@ -114,6 +114,7 @@ class CredentialsViewModel(
             CredentialsAction.OnSubmit -> submit()
             is CredentialsAction.OnSocialLogin -> startSocialLogin(action.provider)
             is CredentialsAction.OnVkAuthCode -> handleVkAuthCode(action.authCode)
+            CredentialsAction.OnVkLoginFailed -> showErrorSnackbar(stringProvider.get(SharedRes.strings.error_vk_sign_in))
             is CredentialsAction.OnUsernameChange -> updateUsername(action.username)
             is CredentialsAction.OnPasswordChange -> updatePassword(action.password)
             CredentialsAction.OnForgotPassword -> navigateResetPassword()

@@ -28,8 +28,7 @@ val ForbiddenResponsePlugin = createClientPlugin("ForbiddenResponsePlugin", ::Fo
             )
             AuthLogoutLogger.warn(
                 event = "http.forbidden.received",
-                details = "path=${response.call.request.url.encodedPath} " +
-                    "failedAccess=${AuthLogoutLogger.tokenFingerprint(failedAccessToken)}"
+                details = "path=${response.call.request.url.encodedPath}"
             )
             try {
                 deleteRunner.run {

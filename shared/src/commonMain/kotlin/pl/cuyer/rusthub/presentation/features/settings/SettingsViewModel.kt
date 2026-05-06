@@ -268,6 +268,7 @@ class SettingsViewModel(
                 AuthLogoutLogger.userSnapshot(state.value.currentUser)
         )
         logoutJob?.cancel()
+        userJob?.cancel()
         logoutJob = coroutineScope.launch {
             AuthLogoutLogger.debug("settings.logout.job_start")
             updateLoggingOut(true)
