@@ -12,8 +12,9 @@ import pl.cuyer.rusthub.domain.exception.InvalidCredentialsException
 import pl.cuyer.rusthub.domain.exception.InvalidRefreshTokenException
 import pl.cuyer.rusthub.domain.exception.NetworkUnavailableException
 import pl.cuyer.rusthub.domain.exception.NotFoundException
-import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.exception.ServersQueryException
+import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
+import pl.cuyer.rusthub.domain.exception.SessionPersistenceException
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
 import pl.cuyer.rusthub.domain.exception.TimeoutException
 import pl.cuyer.rusthub.domain.exception.TooManyRequestsException
@@ -25,6 +26,7 @@ fun Throwable.toUserMessage(stringProvider: StringProvider): String? {
         is InvalidCredentialsException -> stringProvider.get(SharedRes.strings.provided_credentials_incorrect)
         is UserAlreadyExistsException -> stringProvider.get(SharedRes.strings.user_already_exists)
         is InvalidRefreshTokenException -> stringProvider.get(SharedRes.strings.error_invalid_refresh_token)
+        is SessionPersistenceException -> stringProvider.get(SharedRes.strings.auth_error)
         is AnonymousUpgradeException -> stringProvider.get(SharedRes.strings.provide_credentials_or_connect_google_account_to_upgrade)
         is NetworkUnavailableException -> stringProvider.get(SharedRes.strings.error_network)
         is TimeoutException -> stringProvider.get(SharedRes.strings.error_timeout)

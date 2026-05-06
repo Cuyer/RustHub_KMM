@@ -17,6 +17,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
@@ -78,6 +79,9 @@ actual class HttpClientFactory actual constructor(
                     }
                     refreshTokens {
                         refreshRunner.run {
+                            val failedAccessToken = bearerAccessToken(
+                                response.call.request.headers[HttpHeaders.Authorization]
+                            )
                             val user = authDataSource.getUserOnce()
                             val oldRefresh = oldTokens?.refreshToken
                             val currentRefresh = user?.refreshToken
@@ -89,7 +93,7 @@ actual class HttpClientFactory actual constructor(
                             }
 
                             if (user?.provider?.isAnonymous == true || currentRefresh.isNullOrBlank()) {
-                                logoutOnce()
+                                logoutOnce(failedAccessToken)
                                 return@run null
                             }
 
@@ -116,7 +120,7 @@ actual class HttpClientFactory actual constructor(
                                 )
                                 BearerTokens(newTokens.accessToken, newTokens.refreshToken)
                             } else {
-                                logoutOnce()
+                                logoutOnce(failedAccessToken)
                                 null
                             }
                         }
@@ -157,14 +161,16 @@ actual class HttpClientFactory actual constructor(
 
     }
 
-    private suspend fun logoutOnce() {
+    private suspend fun logoutOnce(failedAccessToken: String?) {
         try {
             deleteRunner.run {
-                if (authDataSource.getUserOnce() != null) {
-                    authDataSource.deleteUser()
-                    withContext(Dispatchers.Main.immediate) {
-                        userEventController.sendEvent(UserEvent.LoggedOut)
-                    }
+                val currentUser = authDataSource.getUserOnce() ?: return@run
+                if (failedAccessToken != currentUser.accessToken) {
+                    return@run
+                }
+                authDataSource.deleteUser()
+                withContext(Dispatchers.Main.immediate) {
+                    userEventController.sendEvent(UserEvent.LoggedOut)
                 }
             }
         } catch (e: Exception) {

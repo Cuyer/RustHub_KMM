@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.data.local.mapper.toUser
 import pl.cuyer.rusthub.data.local.secure.SecureTokenStorage
 import pl.cuyer.rusthub.data.local.secure.SecureTokens
 import pl.cuyer.rusthub.database.RustHubDatabase
+import pl.cuyer.rusthub.domain.exception.SessionPersistenceException
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
@@ -22,8 +23,8 @@ import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
 import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsDataSource
 import pl.cuyer.rusthub.domain.repository.search.ItemSearchQueryDataSource
-import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.MonumentSearchQueryDataSource
+import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.util.CrashReporter
@@ -55,8 +56,13 @@ class AuthDataSourceImpl(
         emailConfirmed: Boolean,
     ) {
         withContext(Dispatchers.IO) {
-            // 1. Tożsamość — do bazy.
-            safeExecute {
+            val tokens = SecureTokens(
+                accessToken = accessToken,
+                refreshToken = refreshToken,
+                obfuscatedId = obfuscatedId,
+            )
+            try {
+                secureTokenStorage.save(tokens)
                 queries.insertUser(
                     id = Constants.DEFAULT_KEY,
                     email = email,
@@ -65,18 +71,17 @@ class AuthDataSourceImpl(
                     subscribed = if (subscribed) 1L else 0L,
                     emailConfirmed = if (emailConfirmed) 1L else 0L
                 )
+                queries.clearLegacyTokens()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                CrashReporter.recordException(e)
+                runCatching { secureTokenStorage.clear() }
+                    .onFailure { clearError ->
+                        clearError.rethrowIfCancellation()
+                        CrashReporter.recordException(clearError)
+                    }
+                throw SessionPersistenceException("Failed to persist authenticated session", e)
             }
-            // 2. Tokeny — do platformowo-natywnego skarbca.
-            safeExecuteAsync {
-                secureTokenStorage.save(
-                    SecureTokens(
-                        accessToken = accessToken,
-                        refreshToken = refreshToken,
-                        obfuscatedId = obfuscatedId,
-                    )
-                )
-            }
-            safeExecute { queries.clearLegacyTokens() }
             filtersDataSource.ensureDefaultFilters()
             CrashReporter.setUserId(username)
         }
