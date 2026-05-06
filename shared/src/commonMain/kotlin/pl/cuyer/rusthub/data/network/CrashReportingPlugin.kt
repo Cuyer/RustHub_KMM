@@ -24,8 +24,8 @@ val CrashReportingPlugin = createClientPlugin("CrashReportingPlugin") {
             appendLine("Headers:")
             request.headers.entries().forEach { (key, values) ->
                 values.forEach { value ->
-                    val loggedValue = if (isSensitive(key)) mask(value) else value
-                    appendLine("$key: $loggedValue")
+                    if (isSensitive(key)) return@forEach
+                    appendLine("$key: $value")
                 }
             }
             val bodyText = request.body.toString()
