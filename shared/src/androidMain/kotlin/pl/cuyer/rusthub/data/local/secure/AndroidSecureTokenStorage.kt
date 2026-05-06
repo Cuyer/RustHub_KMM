@@ -86,7 +86,7 @@ class AndroidSecureTokenStorage(
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    private val dataStore: DataStore<ByteArray> by lazy(LazyThreadSafetyMode.NONE) {
+    private val dataStore: DataStore<ByteArray> by lazy {
         DataStoreFactory.create(
             serializer = TokensSerializer(),
             scope = scope,

@@ -18,12 +18,17 @@ object AuthLogoutLogger {
         CrashReporter.log("[$TAG] WARN $message")
     }
 
+    fun tokenFingerprint(token: String?): String {
+        if (token.isNullOrBlank()) return "none"
+        return "len=${token.length},hash=${token.hashCode().toString(16)}"
+    }
+
     fun userSnapshot(user: User?): String {
         if (user == null) return "user=null"
         return "user=present provider=${user.provider} " +
             "emailConfirmed=${user.emailConfirmed} subscribed=${user.subscribed} " +
             "hasRefresh=${!user.refreshToken.isNullOrBlank()} " +
-            "hasAccess=${user.accessToken.isNotBlank()}"
+            "access=${tokenFingerprint(user.accessToken)}"
     }
 
     fun throwableSummary(throwable: Throwable): String {

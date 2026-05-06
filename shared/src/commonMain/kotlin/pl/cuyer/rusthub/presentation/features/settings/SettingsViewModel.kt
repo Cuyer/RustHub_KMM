@@ -221,6 +221,7 @@ class SettingsViewModel(
 
         userJob = getUserUseCase()
             .onEach { user ->
+                if (_state.value.isLoggingOut) return@onEach
                 _state.update { it.copy(currentUser = user) }
                 updateUser(user, state.value.currentSubscription)
             }
@@ -268,7 +269,6 @@ class SettingsViewModel(
                 AuthLogoutLogger.userSnapshot(state.value.currentUser)
         )
         logoutJob?.cancel()
-        userJob?.cancel()
         logoutJob = coroutineScope.launch {
             AuthLogoutLogger.debug("settings.logout.job_start")
             updateLoggingOut(true)
