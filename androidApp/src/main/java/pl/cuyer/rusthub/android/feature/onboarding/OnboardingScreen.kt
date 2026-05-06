@@ -478,6 +478,9 @@ private fun AuthSection(
                             onVkAuthCode = { authCode ->
                                 onAction(OnboardingAction.OnVkAuthCode(authCode))
                             },
+                            onVkLoginFailed = {
+                                onAction(OnboardingAction.OnVkLoginFailed)
+                            },
                         )
                     }
                 }
@@ -643,6 +646,7 @@ private fun SocialAuthButtons(
     loadingAuthProvider: () -> AuthProvider?,
     onProviderClick: (AuthProvider) -> Unit,
     onVkAuthCode: (VkAuthCode) -> Unit,
+    onVkLoginFailed: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -653,6 +657,7 @@ private fun SocialAuthButtons(
                 AuthProvider.VK -> {
                     VkOneTapButton(
                         onAuthCode = onVkAuthCode,
+                        onFail = onVkLoginFailed,
                     )
                 }
                 else -> {
@@ -677,6 +682,7 @@ private fun SocialAuthButtons(
 @Composable
 private fun VkOneTapButton(
     onAuthCode: (VkAuthCode) -> Unit,
+    onFail: () -> Unit,
 ) {
     val codeVerifier = remember { generateCodeVerifier() }
     val codeChallenge = remember(codeVerifier) { generateCodeChallenge(codeVerifier) }
@@ -704,9 +710,8 @@ private fun VkOneTapButton(
             )
         },
         onFail = { _, fail ->
-            recordException(
-                IllegalStateException(fail.description)
-            )
+            recordException(IllegalStateException(fail.description))
+            onFail()
         },
         style = style,
         authParams = VKIDAuthUiParams {

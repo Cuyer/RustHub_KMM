@@ -98,6 +98,9 @@ class OnboardingViewModel(
             OnboardingAction.OnPrivacyPolicy -> openPrivacyPolicy()
             OnboardingAction.OnTerms -> openTerms()
             is OnboardingAction.OnVkAuthCode -> handleVkAuthCode(action.authCode)
+            OnboardingAction.OnVkLoginFailed -> coroutineScope.launch {
+                showErrorSnackbar(stringProvider.get(SharedRes.strings.error_vk_sign_in))
+            }
         }
     }
 

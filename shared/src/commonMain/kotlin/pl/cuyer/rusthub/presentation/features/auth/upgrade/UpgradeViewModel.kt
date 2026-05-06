@@ -104,6 +104,7 @@ class UpgradeViewModel(
             is UpgradeAction.OnEmailChange -> updateEmail(action.email)
             is UpgradeAction.OnSocialLogin -> startSocialLogin(action.provider)
             is UpgradeAction.OnVkAuthCode -> handleVkAuthCode(action.authCode)
+            UpgradeAction.OnVkLoginFailed -> showErrorSnackbar(stringProvider.get(SharedRes.strings.error_vk_sign_in))
             UpgradeAction.OnNavigateUp -> navigateUp()
         }
     }

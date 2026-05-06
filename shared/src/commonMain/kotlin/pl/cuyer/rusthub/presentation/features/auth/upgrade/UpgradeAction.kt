@@ -20,4 +20,6 @@ sealed interface UpgradeAction {
     data class OnSocialLogin(val provider: AuthProvider) : UpgradeAction
     @Immutable
     data class OnVkAuthCode(val authCode: VkAuthCode) : UpgradeAction
+    @Immutable
+    data object OnVkLoginFailed : UpgradeAction
 }

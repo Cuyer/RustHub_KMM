@@ -515,9 +515,8 @@ private fun VkOneTapUpgradeButton(onAction: (UpgradeAction) -> Unit) {
             )
         },
         onFail = { _, fail ->
-            recordException(
-                IllegalStateException(fail.description)
-            )
+            recordException(IllegalStateException(fail.description))
+            onAction(UpgradeAction.OnVkLoginFailed)
         },
         style = style,
         authParams = VKIDAuthUiParams {

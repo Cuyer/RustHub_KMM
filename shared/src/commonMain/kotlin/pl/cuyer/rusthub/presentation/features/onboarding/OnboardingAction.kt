@@ -17,6 +17,8 @@ sealed interface OnboardingAction {
     @Immutable
     data class OnVkAuthCode(val authCode: VkAuthCode) : OnboardingAction
     @Immutable
+    data object OnVkLoginFailed : OnboardingAction
+    @Immutable
     data object OnPrivacyPolicy : OnboardingAction
     @Immutable
     data object OnTerms : OnboardingAction
