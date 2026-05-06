@@ -6,6 +6,6 @@ actual class MessagingTokenManager actual constructor(
     private val repository: MessagingTokenRepository,
     private val scheduler: MessagingTokenScheduler
 ) {
-    actual suspend fun registerToken(token: String) {}
+    actual suspend fun registerToken(token: String): Boolean = false
     actual suspend fun currentToken(): String? = null
 }

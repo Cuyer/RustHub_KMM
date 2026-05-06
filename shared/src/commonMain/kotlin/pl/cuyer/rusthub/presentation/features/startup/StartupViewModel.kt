@@ -1,32 +1,38 @@
 package pl.cuyer.rusthub.presentation.features.startup
 
 import io.github.aakira.napier.Napier
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import pl.cuyer.rusthub.util.catchAndLog
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.util.CrashReporter
-import pl.cuyer.rusthub.domain.model.isAnonymous
-import pl.cuyer.rusthub.domain.model.isPasswordBased
+import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.UserPreferences
-import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
+import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isPasswordBased
+import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
+import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
+import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
+import pl.cuyer.rusthub.domain.usecase.EnsureMessagingTokenRegisteredUseCase
+import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
@@ -34,18 +40,13 @@ import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.getCurrentAppLanguage
-import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
-import pl.cuyer.rusthub.util.PurchaseSyncScheduler
-import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
-import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
-import pl.cuyer.rusthub.domain.model.MonumentSyncState
-import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
-import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
+import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.util.PurchaseSyncScheduler
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.getCurrentAppLanguage
 
 class StartupViewModel(
     private val snackbarController: SnackbarController,
@@ -62,6 +63,7 @@ class StartupViewModel(
     private val purchaseSyncScheduler: PurchaseSyncScheduler,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
+    private val ensureMessagingTokenRegisteredUseCase: EnsureMessagingTokenRegisteredUseCase,
 ) : BaseViewModel() {
 
     private val initializationJob = coroutineScope.launch(start = CoroutineStart.LAZY) {
@@ -136,6 +138,7 @@ class StartupViewModel(
         updateLoadingState(true)
         try {
             val user = getUserUseCase().first()
+            startMessagingTokenRecovery(user)
             refreshAdsEntitlement(user)
             if (user != null && user.provider.isPasswordBased) {
                 when (val result = checkEmailConfirmedUseCase().first()) {
@@ -154,6 +157,19 @@ class StartupViewModel(
             updateStartDestination(null)
         } finally {
             updateLoadingState(false)
+        }
+    }
+
+    private fun startMessagingTokenRecovery(user: User?) {
+        coroutineScope.launch(Dispatchers.Default) {
+            try {
+                recoverMessagingTokenAfterStartup(user) {
+                    ensureMessagingTokenRegisteredUseCase()
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                CrashReporter.recordException(e)
+            }
         }
     }
 
@@ -207,4 +223,12 @@ class StartupViewModel(
             snackbarController.sendEvent(SnackbarEvent(message = message))
         }
     }
+}
+
+internal suspend fun recoverMessagingTokenAfterStartup(
+    user: User?,
+    ensureRegistered: suspend () -> Boolean,
+): Boolean {
+    if (user == null) return false
+    return ensureRegistered()
 }

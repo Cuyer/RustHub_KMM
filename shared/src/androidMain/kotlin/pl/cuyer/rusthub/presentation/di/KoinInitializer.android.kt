@@ -165,6 +165,7 @@ actual fun platformModule(passphrase: String): Module {
                 purchaseSyncScheduler = get(),
                 getActiveSubscriptionUseCase = get(),
                 adsEntitlementCoordinator = get(),
+                ensureMessagingTokenRegisteredUseCase = get(),
             )
         }
         viewModel {

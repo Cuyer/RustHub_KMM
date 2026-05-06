@@ -134,6 +134,7 @@ actual fun platformModule(passphrase: String): Module = module {
             purchaseSyncScheduler = get(),
             getActiveSubscriptionUseCase = get(),
             adsEntitlementCoordinator = get(),
+            ensureMessagingTokenRegisteredUseCase = get(),
         )
     }
     factory {

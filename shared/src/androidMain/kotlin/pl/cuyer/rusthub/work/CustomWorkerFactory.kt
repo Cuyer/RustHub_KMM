@@ -4,20 +4,20 @@ import android.content.Context
 import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
+import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
-import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
-import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
-import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
-import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
-import pl.cuyer.rusthub.util.MessagingTokenManager
 import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
+import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
+import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
+import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
+import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
 import pl.cuyer.rusthub.domain.repository.user.UserRepository
-import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
+import pl.cuyer.rusthub.util.MessagingTokenManager
 
 class CustomWorkerFactory(
     private val dependenciesProvider: () -> Dependencies,
@@ -99,7 +99,12 @@ class CustomWorkerFactory(
             }
             TokenRefreshWorker::class.qualifiedName -> {
                 val dependencies = dependenciesProvider()
-                TokenRefreshWorker(appContext, workerParameters, dependencies.tokenManager)
+                TokenRefreshWorker(
+                    appContext,
+                    workerParameters,
+                    dependencies.tokenManager,
+                    dependencies.authDataSource,
+                )
             }
             else -> null
         }
