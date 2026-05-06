@@ -27,6 +27,7 @@ import pl.cuyer.rusthub.domain.repository.search.MonumentSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
+import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.util.rethrowIfCancellation
@@ -89,19 +90,27 @@ class AuthDataSourceImpl(
 
     override suspend fun deleteUser() {
         withContext(Dispatchers.IO) {
-            safeExecute { queries.deleteUser() }
-            safeExecute { queries.clearLegacyTokens() }
-            safeExecuteAsync { secureTokenStorage.clear() }
-            serverDataSource.deleteServers()
-            filtersDataSource.clearFilters()
-            filtersOptionsDataSource.clearFiltersOptions()
-            searchQueryDataSource.clearQueries()
-            itemSearchQueryDataSource.clearQueries()
-            monumentSearchQueryDataSource.clearQueries()
-            favouriteSyncDataSource.clearOperations()
-            subscriptionSyncDataSource.clearOperations()
-            tokenRefresher.clear()
+            AuthLogoutLogger.debug(
+                event = "local.deleteUser.start",
+                details = AuthLogoutLogger.userSnapshot(getUserOnce())
+            )
+            deleteStep("delete_user_row") { queries.deleteUser() }
+            deleteStep("clear_legacy_tokens") { queries.clearLegacyTokens() }
+            deleteStep("clear_secure_tokens") { secureTokenStorage.clear() }
+            deleteStep("delete_servers") { serverDataSource.deleteServers() }
+            deleteStep("clear_filters") { filtersDataSource.clearFilters() }
+            deleteStep("clear_filter_options") { filtersOptionsDataSource.clearFiltersOptions() }
+            deleteStep("clear_search_queries") { searchQueryDataSource.clearQueries() }
+            deleteStep("clear_item_search_queries") { itemSearchQueryDataSource.clearQueries() }
+            deleteStep("clear_monument_search_queries") { monumentSearchQueryDataSource.clearQueries() }
+            deleteStep("clear_favourite_sync") { favouriteSyncDataSource.clearOperations() }
+            deleteStep("clear_subscription_sync") { subscriptionSyncDataSource.clearOperations() }
+            deleteStep("clear_token_refresher") { tokenRefresher.clear() }
             CrashReporter.setUserId(null)
+            AuthLogoutLogger.debug(
+                event = "local.deleteUser.done",
+                details = AuthLogoutLogger.userSnapshot(getUserOnce())
+            )
         }
     }
 
@@ -203,6 +212,25 @@ class AuthDataSourceImpl(
             block()
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
+            CrashReporter.recordException(e)
+        }
+    }
+
+    private suspend fun deleteStep(
+        name: String,
+        block: suspend () -> Unit,
+    ) {
+        AuthLogoutLogger.debug("local.deleteUser.$name.start")
+        try {
+            block()
+            AuthLogoutLogger.debug("local.deleteUser.$name.done")
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            AuthLogoutLogger.warn(
+                event = "local.deleteUser.$name.failed",
+                details = AuthLogoutLogger.throwableSummary(e),
+                throwable = e
+            )
             CrashReporter.recordException(e)
         }
     }

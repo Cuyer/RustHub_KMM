@@ -9,9 +9,13 @@ import org.koin.core.component.inject
 class TokenRefresher: KoinComponent {
     private val httpClient: HttpClient by inject()
     fun clear() {
-        httpClient.authProviders
+        val bearerProviders = httpClient.authProviders
             .filterIsInstance<BearerAuthProvider>()
-            .forEach { it.clearToken() }
+        AuthLogoutLogger.debug(
+            event = "tokenRefresher.clear_start",
+            details = "bearerProviders=${bearerProviders.size}"
+        )
+        bearerProviders.forEach { it.clearToken() }
+        AuthLogoutLogger.debug("tokenRefresher.clear_done")
     }
 }
-

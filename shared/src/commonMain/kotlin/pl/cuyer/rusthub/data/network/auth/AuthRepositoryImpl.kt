@@ -29,6 +29,7 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.TokenPair
 import pl.cuyer.rusthub.domain.model.UserExistsInfo
 import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
+import pl.cuyer.rusthub.util.AuthLogoutLogger
 
 class AuthRepositoryImpl(
     private val httpClient: HttpClient,
@@ -183,11 +184,27 @@ class AuthRepositoryImpl(
 
     override fun logout(): Flow<Result<Unit>> {
         return safeApiCall<Unit> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/logout")
+            AuthLogoutLogger.debug("network.logout.request_start")
+            httpClient.post(NetworkConstants.BASE_URL + "auth/logout").also { response ->
+                AuthLogoutLogger.debug(
+                    event = "network.logout.response_received",
+                    details = "status=${response.status.value}"
+                )
+            }
         }.map { result ->
             when (result) {
-                is Result.Success -> Result.Success(Unit)
-                is Result.Error -> result
+                is Result.Success -> {
+                    AuthLogoutLogger.debug("network.logout.result_success")
+                    Result.Success(Unit)
+                }
+                is Result.Error -> {
+                    AuthLogoutLogger.warn(
+                        event = "network.logout.result_error",
+                        details = AuthLogoutLogger.throwableSummary(result.exception),
+                        throwable = result.exception
+                    )
+                    result
+                }
             }
         }
     }

@@ -69,6 +69,7 @@ import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
+import pl.cuyer.rusthub.util.AuthLogoutLogger
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -105,7 +106,13 @@ fun NavigationRoot(navigationState: NavigationState) {
 
     ObserveAsEvents(flow = UserEventController.events, key1 = navigationState) { event ->
         if (event is UserEvent.LoggedOut) {
+            AuthLogoutLogger.debug(
+                event = "navigation.logged_out_event",
+                details = "currentTopLevel=${navigationState.currentTopLevelKey} " +
+                    "currentKey=${navigationState.currentKey}"
+            )
             navigationState.resetTo(Onboarding)
+            AuthLogoutLogger.debug("navigation.reset_to_onboarding_done")
         }
     }
 
