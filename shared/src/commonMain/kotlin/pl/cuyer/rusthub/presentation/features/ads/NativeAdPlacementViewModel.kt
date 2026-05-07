@@ -17,13 +17,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.DEFAULT_INLINE_AD_INTERVAL
-import pl.cuyer.rusthub.domain.model.ads.DEFAULT_INLINE_AD_MAX_COUNT
-import pl.cuyer.rusthub.domain.model.ads.MIN_INLINE_AD_ORGANIC_ITEMS
+import pl.cuyer.rusthub.domain.model.ads.AdRemotePolicy
+import pl.cuyer.rusthub.domain.model.ads.InlineAdPolicy
 import pl.cuyer.rusthub.domain.model.ads.NativeAdActiveSlot
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
 import pl.cuyer.rusthub.domain.model.ads.inlineAdInsertIndices
+import pl.cuyer.rusthub.domain.model.ads.resolvedInsertAfter
+import pl.cuyer.rusthub.domain.model.ads.resolvedInterval
+import pl.cuyer.rusthub.domain.model.ads.resolvedMaxCount
 import pl.cuyer.rusthub.domain.model.ads.shouldRenderInlineAdSlot
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
@@ -48,18 +50,7 @@ class NativeAdPlacementViewModel(
     private val adsSessionCoordinator: AdsSessionCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
 ) : BaseViewModel() {
-    private val adPolicy = remoteConfig.getAdRemotePolicy()
-
-    private val adInsertAfter = adPolicy.feed.inline.insertAfter
-        .coerceAtLeast(MIN_INLINE_AD_ORGANIC_ITEMS)
-
-    private val adInterval = adPolicy.feed.inline.interval
-        .let { if (it <= 0) DEFAULT_INLINE_AD_INTERVAL else it }
-        .coerceAtLeast(MIN_INLINE_AD_ORGANIC_ITEMS)
-
-    private val adMaxCount = adPolicy.feed.inline.maxCount
-        .let { if (it <= 0) DEFAULT_INLINE_AD_MAX_COUNT else it }
-        .coerceIn(1, DEFAULT_INLINE_AD_MAX_COUNT)
+    private val adPolicy = MutableStateFlow(remoteConfig.getAdRemotePolicy())
 
     private val placementEnabledKey = when (placement) {
         AdPlacement.SERVER_LIST -> RemoteConfigKeys.ADS_SERVER_LIST_ENABLED
@@ -107,8 +98,9 @@ class NativeAdPlacementViewModel(
         showAds,
         warmUpNativeAdsUseCase.ads,
         inlineFeedSnapshot,
-    ) { canShow, ads, snapshot ->
-        inlineFeedGate(canShow, ads, snapshot).canRequest
+        adPolicy,
+    ) { canShow, ads, snapshot, policy ->
+        inlineFeedGate(canShow, ads, snapshot, policy.feed.inline).canRequest
     }
         .distinctUntilChanged()
         .stateIn(
@@ -121,8 +113,10 @@ class NativeAdPlacementViewModel(
         showAds,
         warmUpNativeAdsUseCase.ads,
         inlineFeedSnapshot,
-    ) { canShow, ads, snapshot ->
-        val gate = inlineFeedGate(canShow, ads, snapshot)
+        adPolicy,
+    ) { canShow, ads, snapshot, policy ->
+        val inlinePolicy = policy.feed.inline
+        val gate = inlineFeedGate(canShow, ads, snapshot, inlinePolicy)
         val placementSlotState = ads[placement]
         val shouldRenderInlineAd = canShow &&
             gate.insertIndices.isNotEmpty() &&
@@ -132,9 +126,9 @@ class NativeAdPlacementViewModel(
         val slotsByOrdinal = mapInlineSlots(placementSlotState, gate.insertIndices)
         NativeAdState(
             showAds = canShow,
-            adInsertAfter = adInsertAfter,
-            adInterval = adInterval,
-            adMaxCount = adMaxCount,
+            adInsertAfter = inlinePolicy.resolvedInsertAfter(),
+            adInterval = inlinePolicy.resolvedInterval(),
+            adMaxCount = inlinePolicy.resolvedMaxCount(),
             adSlotState = placementSlotState,
             ads = ads,
             inlineFeedAd = InlineFeedAdUiState(
@@ -150,13 +144,14 @@ class NativeAdPlacementViewModel(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000L),
             initialValue = NativeAdState(
-                adInsertAfter = adInsertAfter,
-                adInterval = adInterval,
-                adMaxCount = adMaxCount,
+                adInsertAfter = adPolicy.value.feed.inline.resolvedInsertAfter(),
+                adInterval = adPolicy.value.feed.inline.resolvedInterval(),
+                adMaxCount = adPolicy.value.feed.inline.resolvedMaxCount(),
             ),
         )
 
     init {
+        observeRemoteAdPolicy()
         observeEagerWarmUp()
         observeInlineFeedWarmUp()
         observeInlineFeedAcquire()
@@ -169,9 +164,14 @@ class NativeAdPlacementViewModel(
      * with paging/data hydration instead of after it.
      */
     private fun observeEagerWarmUp() {
-        showAds
-            .onEach { canShow ->
-                Napier.d(tag = TAG, message = "[${placement.analyticsName}] observeEagerWarmUp: canShow=$canShow")
+        combine(showAds, adPolicy) { canShow, policy -> canShow to policy }
+            .distinctUntilChanged()
+            .onEach { (canShow, policy) ->
+                Napier.d(
+                    tag = TAG,
+                    message = "[${placement.analyticsName}] observeEagerWarmUp: " +
+                        "canShow=$canShow, policy=${policy.feed.inline}",
+                )
                 if (canShow) {
                     warmUpNativeAdsUseCase(placement)
                 }
@@ -241,9 +241,23 @@ class NativeAdPlacementViewModel(
         }
     }
 
+    private fun observeRemoteAdPolicy() {
+        coroutineScope.launch {
+            remoteConfig.fetchAndActivate()
+            val policy = remoteConfig.getAdRemotePolicy()
+            Napier.d(
+                tag = TAG,
+                message = "[${placement.analyticsName}] remote ad policy: " +
+                    "inline=${policy.feed.inline}, feedNative=${policy.feed.native}, " +
+                    "detailNative=${policy.detail.native}",
+            )
+            adPolicy.value = policy
+        }
+    }
+
     private fun observeInlineFeedWarmUp() {
-        combine(showAds, warmUpNativeAdsUseCase.ads, inlineFeedSnapshot) { canShow, ads, snapshot ->
-            inlineFeedGate(canShow, ads, snapshot).canRequest
+        combine(showAds, warmUpNativeAdsUseCase.ads, inlineFeedSnapshot, adPolicy) { canShow, ads, snapshot, policy ->
+            inlineFeedGate(canShow, ads, snapshot, policy.feed.inline).canRequest
         }
             .distinctUntilChanged()
             .onEach { shouldWarmUp ->
@@ -260,14 +274,20 @@ class NativeAdPlacementViewModel(
             warmUpNativeAdsUseCase.ads,
             inlineFeedRenderGate,
             inlineFeedSnapshot,
-        ) { ads, shouldRender, snapshot ->
-            Triple(ads, shouldRender, snapshot)
+            adPolicy,
+        ) { ads, shouldRender, snapshot, policy ->
+            InlineFeedAcquireState(
+                ads = ads,
+                shouldRender = shouldRender,
+                snapshot = snapshot,
+                policy = policy,
+            )
         }
             .distinctUntilChanged()
-            .onEach { (ads, shouldRender, snapshot) ->
+            .onEach { (ads, shouldRender, snapshot, policy) ->
                 Napier.d(tag = TAG, message = "[${placement.analyticsName}] observeInlineFeedAcquire: shouldRender=$shouldRender, organicItems=${snapshot.organicItemCount}, refreshNotLoading=${snapshot.refreshNotLoading}")
                 if (!shouldRender) return@onEach
-                val gate = inlineFeedGate(showAds.value, ads, snapshot)
+                val gate = inlineFeedGate(showAds.value, ads, snapshot, policy.feed.inline)
                 val placementSlotState = ads[placement]
                 acquireMissingInlineSlots(gate.insertIndices, placementSlotState)
             }
@@ -334,12 +354,16 @@ class NativeAdPlacementViewModel(
         canShow: Boolean,
         @Suppress("UNUSED_PARAMETER") ads: Map<AdPlacement, NativeAdSlotState>,
         snapshot: InlineFeedSnapshot,
+        policy: InlineAdPolicy,
     ): InlineFeedGate {
+        val insertAfter = policy.resolvedInsertAfter()
+        val interval = policy.resolvedInterval()
+        val maxCount = policy.resolvedMaxCount()
         val insertIndices = inlineAdInsertIndices(
             organicItemCount = snapshot.organicItemCount,
-            firstAfter = adInsertAfter,
-            intervalN = adInterval,
-            maxAds = adMaxCount,
+            firstAfter = insertAfter,
+            intervalN = interval,
+            maxAds = maxCount,
         ).toImmutableList()
         val canRequest = canShow &&
             insertIndices.isNotEmpty() &&
@@ -348,7 +372,8 @@ class NativeAdPlacementViewModel(
             tag = TAG,
             message = "[${placement.analyticsName}] inlineFeedGate: canRequest=$canRequest " +
                 "(canShow=$canShow, indices=${insertIndices.size}, refreshNotLoading=${snapshot.refreshNotLoading}, " +
-                "organicItems=${snapshot.organicItemCount})",
+                "organicItems=${snapshot.organicItemCount}, insertAfter=$insertAfter, " +
+                "interval=$interval, maxCount=$maxCount)",
         )
         return InlineFeedGate(
             insertIndices = insertIndices,
@@ -380,5 +405,12 @@ class NativeAdPlacementViewModel(
     private data class InlineFeedGate(
         val insertIndices: ImmutableList<Int>,
         val canRequest: Boolean,
+    )
+
+    private data class InlineFeedAcquireState(
+        val ads: Map<AdPlacement, NativeAdSlotState>,
+        val shouldRender: Boolean,
+        val snapshot: InlineFeedSnapshot,
+        val policy: AdRemotePolicy,
     )
 }

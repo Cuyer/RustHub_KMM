@@ -1,12 +1,11 @@
 package pl.cuyer.rusthub.domain.model.ads
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
 const val DEFAULT_FEED_NATIVE_TARGET_POOL_SIZE = 2
 const val DEFAULT_FEED_NATIVE_MAX_ADS_PER_LOAD = 2
-const val MAX_FEED_NATIVE_TARGET_POOL_SIZE = 3
+const val MAX_FEED_NATIVE_TARGET_POOL_SIZE = 4
 const val DEFAULT_DETAIL_NATIVE_TARGET_POOL_SIZE = 1
 const val DEFAULT_DETAIL_NATIVE_MAX_ADS_PER_LOAD = 1
 const val MAX_DETAIL_NATIVE_TARGET_POOL_SIZE = 1
@@ -75,6 +74,21 @@ data class InlineAdPolicy(
     val maxCount: Int = DEFAULT_INLINE_AD_MAX_COUNT,
 )
 
+fun InlineAdPolicy.resolvedInsertAfter(): Int {
+    return positiveOrDefault(insertAfter, MIN_INLINE_AD_ORGANIC_ITEMS)
+        .coerceAtLeast(1)
+}
+
+fun InlineAdPolicy.resolvedInterval(): Int {
+    return positiveOrDefault(interval, DEFAULT_INLINE_AD_INTERVAL)
+        .coerceAtLeast(MIN_INLINE_AD_ORGANIC_ITEMS)
+}
+
+fun InlineAdPolicy.resolvedMaxCount(): Int {
+    return positiveOrDefault(maxCount, DEFAULT_INLINE_AD_MAX_COUNT)
+        .coerceIn(1, MAX_INLINE_AD_MAX_COUNT)
+}
+
 // Numeric zero means "use the placement default", which keeps partial JSON updates safe.
 @Serializable
 data class NativeCachePolicy(
@@ -89,4 +103,8 @@ fun decodeAdRemotePolicy(rawPolicy: String): AdRemotePolicy {
     return runCatching {
         adPolicyJson.decodeFromString<AdRemotePolicy>(policy)
     }.getOrDefault(AdRemotePolicy())
+}
+
+private fun positiveOrDefault(value: Int, defaultValue: Int): Int {
+    return if (value <= 0) defaultValue else value
 }

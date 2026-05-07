@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.domain.model.ads
 const val MIN_INLINE_AD_ORGANIC_ITEMS = 5
 const val DEFAULT_INLINE_AD_INTERVAL = 10
 const val DEFAULT_INLINE_AD_MAX_COUNT = 2
+const val MAX_INLINE_AD_MAX_COUNT = 4
 
 fun canShowAds(
     cachedUserSubscribed: Boolean,

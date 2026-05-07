@@ -194,9 +194,72 @@ class AdsPolicyTest {
     }
 
     @Test
+    fun decodesRemoteAdPolicyJsonWithoutFallingBackToDefaults() {
+        val policy = decodeAdRemotePolicy(
+            """
+                {
+                  "feed": {
+                    "inline": {
+                      "insertAfter": 4,
+                      "interval": 10,
+                      "maxCount": 4
+                    },
+                    "native": {
+                      "targetPoolSize": 4,
+                      "maxAdsPerLoad": 2,
+                      "cacheTtlMinutes": 50,
+                      "startMuted": true
+                    }
+                  },
+                  "detail": {
+                    "native": {
+                      "targetPoolSize": 1,
+                      "maxAdsPerLoad": 1,
+                      "cacheTtlMinutes": 50,
+                      "startMuted": true
+                    }
+                  }
+                }
+            """.trimIndent(),
+        )
+
+        assertEquals(4, policy.feed.inline.insertAfter)
+        assertEquals(10, policy.feed.inline.interval)
+        assertEquals(4, policy.feed.inline.maxCount)
+        assertEquals(4, policy.feed.native.targetPoolSize)
+        assertEquals(2, policy.feed.native.maxAdsPerLoad)
+    }
+
+    @Test
+    fun resolvesRemoteInlinePolicyWithoutClampingInsertPositionToMinimumOrganicCount() {
+        val policy = InlineAdPolicy(
+            insertAfter = 4,
+            interval = 10,
+            maxCount = 4,
+        )
+
+        assertEquals(4, policy.resolvedInsertAfter())
+        assertEquals(10, policy.resolvedInterval())
+        assertEquals(4, policy.resolvedMaxCount())
+    }
+
+    @Test
     fun insertsInlineAdAfterTheFifthOrganicItemWhenListIsEligible() {
         assertEquals(5, inlineAdInsertIndex(organicItemCount = 8, insertAfter = 5))
         assertEquals(5, inlineAdInsertIndex(organicItemCount = 25, insertAfter = 5))
+    }
+
+    @Test
+    fun allowsInlineAdAfterFourthOrganicItemWhenRemotePolicyRequestsIt() {
+        assertEquals(
+            listOf(4, 15, 26),
+            inlineAdInsertIndices(
+                organicItemCount = 25,
+                firstAfter = 4,
+                intervalN = 10,
+                maxAds = 4,
+            ),
+        )
     }
 
     @Test
