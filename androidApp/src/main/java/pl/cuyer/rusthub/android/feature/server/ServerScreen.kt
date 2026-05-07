@@ -80,7 +80,6 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.skydoves.compose.stability.runtime.TraceRecomposition
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -110,7 +109,6 @@ import pl.cuyer.rusthub.presentation.model.ServerListItemUi
     ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalSharedTransitionApi::class
 )
 @Composable
-@TraceRecomposition("ServerScreen")
 fun ServerScreen(
     state: State<ServerState>,
     onAction: (ServerAction) -> Unit,
@@ -553,7 +551,6 @@ private fun ServerErrorContent() {
 }
 
 @Composable
-@TraceRecomposition("ServerPagedListContent")
 private fun ServerPagedListContent(
     itemCount: Int,
     appendLoadingState: State<Boolean>,

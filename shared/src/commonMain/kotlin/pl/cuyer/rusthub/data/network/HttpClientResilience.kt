@@ -12,10 +12,10 @@ import kotlin.random.Random
 
 private const val MAX_RETRIES = 3
 // Lowered to fail fast on dead networks
-private const val CONNECT_TIMEOUT_MILLIS = 10_000L
+private const val CONNECT_TIMEOUT_MILLIS = 12_000L
 // 15 seconds is usually plenty for standard JSON payloads
-private const val REQUEST_TIMEOUT_MILLIS = 10_000L
-private const val SOCKET_TIMEOUT_MILLIS = 10_000L
+private const val REQUEST_TIMEOUT_MILLIS = 12_000L
+private const val SOCKET_TIMEOUT_MILLIS = 12_000L
 
 private const val BASE_DELAY_MILLIS = 300L
 private const val MAX_DELAY_MILLIS = 3_000L
