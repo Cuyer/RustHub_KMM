@@ -443,7 +443,7 @@ private fun ServerDetailsListContent(
         if (adSlotState != null && (adSlotState.activeAd != null || adSlotState.isLoading)) {
             NativeAdDetailCard(
                 modifier = Modifier.padding(horizontal = spacing.medium),
-                ad = adSlotState.activeAd,
+                nativeAd = adSlotState.activeAd?.nativeAd,
                 adId = adSlotState.activeAdId,
                 isLoading = adSlotState.isLoading,
             )

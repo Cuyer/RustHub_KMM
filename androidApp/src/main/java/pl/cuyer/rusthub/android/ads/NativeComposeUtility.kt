@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.google.android.libraries.ads.mobile.sdk.common.AdChoicesView
 import com.google.android.libraries.ads.mobile.sdk.nativead.MediaContent
 import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
@@ -35,7 +36,7 @@ import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 /**
  * A CompositionLocal that can provide a `NativeAd` to ad attributes such as `NativeAdMediaView`.
  */
-internal val LocalNativeAd = staticCompositionLocalOf<NativeAdWrapper?> { null }
+internal val LocalNativeAd = staticCompositionLocalOf<NativeAd?> { null }
 
 /**
  * A CompositionLocal that can provide a `NativeAdView` to ad attributes such as `NativeHeadline`.
@@ -68,7 +69,7 @@ internal val LocalMediaViewRegister = staticCompositionLocalOf<(MediaView?) -> U
  */
 @Composable
 fun NativeAdView(
-    nativeAd: NativeAdWrapper,
+    nativeAd: NativeAd,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -123,7 +124,7 @@ fun NativeAdView(
         // Register the ad whenever the NativeAd, NativeAdView, or MediaView changes.
         // This ensures that even if one of these dependencies updates asynchronously,
         // the registration is re-attempted.
-        currentNativeAdView?.register(currentNativeAd.nativeAd, currentMediaView)
+        currentNativeAdView?.register(currentNativeAd, currentMediaView)
 
         onDispose {
             // No specific cleanup is needed here. The SDK handles unregistering when the NativeAdView
@@ -193,6 +194,27 @@ fun NativeAdCallToActionView(modifier: Modifier = Modifier, content: @Composable
 }
 
 /**
+ * The ComposeWrapper for a adChoicesView inside a NativeAdView. This composable must be invoked
+ * from within a `NativeAdView`.
+ *
+ * @param modifier modify the native ad view element.
+ */
+@Composable
+fun NativeAdChoicesView(modifier: Modifier = Modifier) {
+    val nativeAdView = LocalNativeAdView.current ?: throw IllegalStateException("NativeAdView null")
+    AndroidView(
+        factory = { context ->
+            AdChoicesView(context).apply {
+                minimumWidth = 15
+                minimumHeight = 15
+            }
+        },
+        modifier = modifier,
+        update = { view -> nativeAdView.adChoicesView = view },
+    )
+}
+
+/**
  * The ComposeWrapper container for a headlineView inside a NativeAdView. This composable must be
  * invoked from within a `NativeAdView`.
  *
@@ -240,22 +262,13 @@ fun NativeAdIconView(modifier: Modifier = Modifier, content: @Composable () -> U
  * @param scaleType The ImageView.ScaleType to apply to the image/media within the MediaView.
  */
 @Composable
-fun NativeAdMediaView(
-    modifier: Modifier = Modifier,
-    mediaContent: () -> MediaContent? = { null },
-    scaleType: ImageView.ScaleType? = null
-) {
+fun NativeAdMediaView(modifier: Modifier = Modifier, scaleType: ImageView.ScaleType? = null) {
     val registerMediaView = LocalMediaViewRegister.current
-    val updatedMediaContent by rememberUpdatedState(mediaContent())
     AndroidView(
         factory = { context -> MediaView(context) },
         update = { view ->
             registerMediaView(view)
             scaleType?.let { type -> view.imageScaleType = type }
-
-            if (updatedMediaContent != null) {
-                view.mediaContent = updatedMediaContent
-            }
         },
         modifier = modifier,
     )
@@ -343,9 +356,7 @@ fun NativeAdAttribution(
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     padding: PaddingValues = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
 ) {
-    Box(modifier = modifier
-        .background(color = containerColor, shape = shape)
-        .padding(padding)) {
+    Box(modifier = modifier.background(color = containerColor, shape = shape).padding(padding)) {
         Text(text = text, color = contentColor, style = MaterialTheme.typography.labelSmall)
     }
 }
@@ -364,8 +375,8 @@ fun NativeAdAttribution(
 fun NativeAdButton(
     text: String,
     modifier: Modifier = Modifier,
-    shape: Shape = ButtonDefaults.shape,
     onClick: () -> Unit = {},
+    shape: Shape = ButtonDefaults.shape,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
 ) {

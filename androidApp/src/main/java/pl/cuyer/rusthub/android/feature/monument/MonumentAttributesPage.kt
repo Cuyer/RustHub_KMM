@@ -51,7 +51,7 @@ fun MonumentAttributesPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.medium),
-                ad = adSlotState.activeAd,
+                nativeAd = adSlotState.activeAd?.nativeAd,
                 adId = adSlotState.activeAdId,
                 isLoading = adSlotState.isLoading,
             )

@@ -536,7 +536,7 @@ private fun ItemDetailsInlineAd(
                 top = spacing.medium,
                 bottom = spacing.xsmall,
             ),
-        ad = slotState.activeAd,
+        nativeAd = slotState.activeAd?.nativeAd,
         isLoading = slotState.isLoading,
         shape = shape,
         shadowElevation = shadowElevation,

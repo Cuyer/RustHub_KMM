@@ -20,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -31,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.AsyncImage
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
@@ -38,27 +40,26 @@ import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 @Composable
 fun NativeAdDetailCard(
     modifier: Modifier = Modifier,
-    ad: NativeAdWrapper?,
+    nativeAd: NativeAd?,
     adId: String?,
     isLoading: Boolean = false,
 ) {
-    if (ad == null) {
+    if (nativeAd == null) {
         if (isLoading) {
             NativeAdDetailLoadingCard(modifier = modifier)
         }
         return
     }
-    val nativeAd = ad
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // Obserwacja cyklu życia do obsługi odtwarzania wideo
     DisposableEffect(lifecycleOwner, adId) {
         val observer = LifecycleEventObserver { _, event ->
             val mediaContent = nativeAd.mediaContent
-            val videoController = mediaContent?.videoController
+            val videoController = mediaContent.videoController
 
             // `hasVideoContent` to właściwość w Next-Gen MediaContent.
-            if (mediaContent == null || !mediaContent.hasVideoContent || videoController == null) {
+            if (!mediaContent.hasVideoContent || videoController == null) {
                 return@LifecycleEventObserver
             }
             when (event) {
@@ -70,7 +71,7 @@ fun NativeAdDetailCard(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            nativeAd.mediaContent?.videoController?.pause()
+            nativeAd.mediaContent.videoController?.pause()
         }
     }
 
@@ -175,14 +176,16 @@ fun NativeAdDetailCard(
 
                 // 3. MediaView (Wideo/Obrazek główny): Przeniesione pod nagłówek, a nad body
                 val mediaContent = nativeAd.mediaContent
-                val hasMedia = mediaContent != null &&
-                        (mediaContent.hasVideoContent || mediaContent.mainImage != null)
+                val hasMedia = remember(mediaContent) {
+                    mediaContent.hasVideoContent || mediaContent.mainImage != null
+                }
 
                 // Safe aspect ratio handling: some ad providers may return 0.0 or
                 // otherwise invalid values. AspectRatio requires a value > 0,
                 // so fall back to 16:9 when the reported value is not usable.
-                val mediaModifier = if (hasMedia) {
-                        val rawAspect = ad.mediaContent?.aspectRatio ?: (16f / 9f)
+                val mediaModifier = remember(hasMedia) {
+                    if (hasMedia) {
+                        val rawAspect = nativeAd.mediaContent.aspectRatio
                         val aspectRatio = if (rawAspect.isFinite() && rawAspect > 0f) rawAspect else (16f / 9f)
 
                         Modifier
@@ -192,11 +195,11 @@ fun NativeAdDetailCard(
                     } else {
                         Modifier.fillMaxWidth()
                     }
+                }
 
                 if (hasMedia) {
                     NativeAdMediaView(
-                        modifier = mediaModifier,
-                        mediaContent = { mediaContent }
+                        modifier = mediaModifier
                     )
                 }
 

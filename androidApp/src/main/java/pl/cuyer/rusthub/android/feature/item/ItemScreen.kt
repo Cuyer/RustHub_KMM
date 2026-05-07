@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
@@ -485,85 +487,82 @@ private fun ItemPagedListContent(
     onAdAction: (AdAction) -> Unit,
     onItemClick: (Long, String) -> Unit
 ) {
-    val insertIndices by remember(inlineAdState) { derivedStateOf { inlineAdState.value.insertIndices } }
-    val adsBeforeCount = insertIndices.size
-    val totalCount = itemCount + adsBeforeCount
-
-    fun organicItemIndex(displayIndex: Int): Int {
-        var shift = 0
-        for (idx in insertIndices) {
-            if (idx < displayIndex) shift++ else break
+    // 1. Precalculate mapping structures efficiently to provide O(1) lookups during scrolling
+    class AdMapping(
+        val indices: List<Int>,
+        val adSet: Set<Int>,
+        val ordinalMap: Map<Int, Int>
+    ) {
+        val adsBeforeCount = indices.size
+        fun isAd(displayIndex: Int) = adSet.contains(displayIndex)
+        fun getOrdinal(displayIndex: Int) = ordinalMap[displayIndex] ?: -1
+        fun getOrganicIndex(displayIndex: Int): Int {
+            var shift = 0
+            for (idx in indices) {
+                if (idx < displayIndex) shift++ else break
+            }
+            return displayIndex - shift
         }
-        return displayIndex - shift
     }
 
-    fun isAdRow(displayIndex: Int): Boolean {
-        return insertIndices.contains(displayIndex)
-    }
-
-    fun adOrdinal(displayIndex: Int): Int {
-        return insertIndices.indexOf(displayIndex)
-    }
-
-    fun peekOrganicItem(displayIndex: Int): ItemSummary? {
-        val itemIndex = organicItemIndex(displayIndex)
-        if (itemIndex !in 0 until itemCount) {
-            return null
+    val adMapping by remember(inlineAdState) {
+        derivedStateOf {
+            val indices = inlineAdState.value.insertIndices
+            AdMapping(
+                indices = indices,
+                adSet = indices.toSet(),
+                ordinalMap = indices.withIndex().associate { it.value to it.index }
+            )
         }
-        return peekItem(itemIndex)
     }
+
+    val totalCount = itemCount + adMapping.adsBeforeCount
 
     LazyColumn(
-        // No `testTag` — wrapper PullToRefreshBox in ItemScreenContent owns it.
-        contentPadding = PaddingValues(
-            top = 0.dp,
-            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-            start = 0.dp,
-            end = 0.dp
-        ),
         state = lazyListState,
+        contentPadding = WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Bottom)
+            .asPaddingValues(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items(
             count = totalCount,
             key = { displayIndex ->
-                if (isAdRow(displayIndex)) {
-                    "item-inline-ad-${adOrdinal(displayIndex)}"
+                if (adMapping.isAd(displayIndex)) {
+                    "item-inline-ad-${adMapping.getOrdinal(displayIndex)}"
                 } else {
-                    val itemIndex = organicItemIndex(displayIndex)
-                    peekOrganicItem(displayIndex)?.id?.let { id ->
-                        "item-$id"
-                    } ?: "item-placeholder-$itemIndex"
+                    val itemIndex = adMapping.getOrganicIndex(displayIndex)
+                    val item = if (itemIndex in 0 until itemCount) peekItem(itemIndex) else null
+                    item?.id?.let { "item-$it" } ?: "item-placeholder-$itemIndex"
                 }
             },
             contentType = { displayIndex ->
-                if (isAdRow(displayIndex)) {
+                if (adMapping.isAd(displayIndex)) {
                     "ad"
-                } else if (peekOrganicItem(displayIndex) == null) {
-                    "placeholder"
                 } else {
-                    "item"
+                    val itemIndex = adMapping.getOrganicIndex(displayIndex)
+                    if (itemIndex in 0 until itemCount && peekItem(itemIndex) != null) "item" else "placeholder"
                 }
             }
         ) { displayIndex ->
-            if (isAdRow(displayIndex)) {
-                val ordinal = adOrdinal(displayIndex)
+            if (adMapping.isAd(displayIndex)) {
                 ItemInlineAdItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ordinal = ordinal,
+                    ordinal = adMapping.getOrdinal(displayIndex),
                     adState = inlineAdState,
                     onAdAction = onAdAction,
                 )
                 return@items
             }
-            val itemIndex = organicItemIndex(displayIndex)
-            if (itemIndex !in 0 until itemCount) {
-                return@items
-            }
+
+            val itemIndex = adMapping.getOrganicIndex(displayIndex)
+            if (itemIndex !in 0 until itemCount) return@items
+
             val item = getItem(itemIndex) ?: return@items
+
             ItemListItem(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -576,16 +575,13 @@ private fun ItemPagedListContent(
         }
         if (appendLoading) {
             item(key = "append", contentType = "append") {
-                Row(
+                Box(
                     modifier = Modifier
-                        .animateItem()
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                        .fillMaxWidth()
+                        .animateItem(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(
-                        Modifier
-                    )
+                    CircularProgressIndicator()
                 }
             }
         }
@@ -630,18 +626,15 @@ private fun ItemInlineAdItem(
     onAdAction: (AdAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val activeSlot by remember(adState, ordinal) {
-        derivedStateOf {
-            val slots = adState.value.slots
-            if (ordinal in 0 until slots.size) slots[ordinal] else null
-        }
+    val activeSlot by remember(ordinal) {
+        derivedStateOf { adState.value.slots[ordinal] }
     }
     val activeAd = activeSlot?.ad
     val activeAdId = activeSlot?.adId
 
     NativeAdCard(
         modifier = modifier,
-        ad = activeAd,
+        nativeAd = activeAd?.nativeAd,
         isLoading = activeAd == null,
     )
 
