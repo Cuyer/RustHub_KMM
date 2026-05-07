@@ -403,6 +403,8 @@
     <string name="error_unsubscribe_notifications">Se produjo un error al intentar darse de baja de las notificaciones</string>
     <string name="favourite_limit_reached">Límite de favoritos alcanzado. Actualiza para favoritos ilimitados.</string>
     <string name="notification_limit_reached">Límite de notificaciones alcanzado. Actualiza para notificaciones ilimitadas.</string>
+    <string name="anonymous_favourite_limit_reached">Se alcanzó el límite de favoritos de la cuenta temporal. Crea una cuenta primero; los límites más altos están disponibles con una suscripción.</string>
+    <string name="anonymous_notification_limit_reached">Se alcanzó el límite de notificaciones de la cuenta temporal. Crea una cuenta primero; los límites más altos están disponibles con una suscripción.</string>
     <string name="no_wipe_for_subscription">No se puede suscribir: el servidor no tiene un horario de limpieza</string>
     <string name="email_not_confirmed">Correo electrónico no confirmado</string>
     <string name="resend">Revender</string>
@@ -622,9 +624,11 @@
     <string name="raid_start_reminder_support">Envía una notificación push cuando el raid empiece. Requiere alarmas exactas y acceso a notificaciones.</string>
     <string name="raid_notifications_label">Notificaciones de incursión</string>
     <string name="raid_notifications_pro_only">Los recordatorios de raid y las alertas de presencia son una función Pro. Actualiza para activarlos.</string>
+    <string name="anonymous_raid_notifications_pro_only">Las cuentas temporales no pueden usar recordatorios de incursión ni alertas de presencia. Crea una cuenta primero; estas alertas requieren una suscripción.</string>
     <string name="raid_notifications_support">Usa notificaciones push para recordatorios de inicio del raid y alertas online/offline de jugadores.</string>
     <string name="raid_players">Jugadores</string>
     <string name="raids_free_limit_reached">El plan gratuito permite solo 1 incursión. Cambia a Pro para planificar más.</string>
+    <string name="anonymous_raids_free_limit_reached">Se alcanzó el límite de incursiones de la cuenta temporal. Crea una cuenta primero; hay más incursiones disponibles con una suscripción.</string>
     <string name="raids_free_short">1</string>
     <string name="raids_pro_banner">Plan gratuito: 1 incursión. Toca para desbloquear incursiones ilimitadas con Pro.</string>
     <string name="raids_pro_feature">Planificador de incursiones</string>

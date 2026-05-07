@@ -402,6 +402,8 @@
     <string name="error_unsubscribe_notifications">Ошибка при отмене уведомлений</string>
     <string name="favourite_limit_reached">Достигнут лимит избранного. Оформите подписку для неограниченного числа избранных.</string>
     <string name="notification_limit_reached">Достигнут лимит уведомлений. Оформите подписку для неограниченного числа уведомлений.</string>
+    <string name="anonymous_favourite_limit_reached">Достигнут лимит избранного для временного аккаунта. Сначала создайте аккаунт; более высокие лимиты доступны с подпиской.</string>
+    <string name="anonymous_notification_limit_reached">Достигнут лимит уведомлений для временного аккаунта. Сначала создайте аккаунт; более высокие лимиты доступны с подпиской.</string>
     <string name="no_wipe_for_subscription">Невозможно подписаться - нет даты вайпа</string>
     <string name="email_not_confirmed">E-mail не подтверждён</string>
     <string name="resend">Отправить ещё раз</string>
@@ -621,9 +623,11 @@
     <string name="raid_start_reminder_support">Отправить push, когда рейд начинается. Требуются точные будильники и доступ к уведомлениям.</string>
     <string name="raid_notifications_label">Уведомления о рейде</string>
     <string name="raid_notifications_pro_only">Напоминания о рейдах и оповещения о присутствии — функция Pro. Обновите, чтобы включить их.</string>
+    <string name="anonymous_raid_notifications_pro_only">Временные аккаунты не могут использовать напоминания о рейдах и оповещения о присутствии. Сначала создайте аккаунт; для этих оповещений нужна подписка.</string>
     <string name="raid_notifications_support">Используйте push-уведомления для напоминаний о начале рейда и online/offline-оповещений игроков.</string>
     <string name="raid_players">Игроки</string>
     <string name="raids_free_limit_reached">Бесплатный план позволяет 1 рейд. Перейдите на Pro, чтобы планировать больше.</string>
+    <string name="anonymous_raids_free_limit_reached">Достигнут лимит рейдов для временного аккаунта. Сначала создайте аккаунт; больше рейдов доступно с подпиской.</string>
     <string name="raids_free_short">1</string>
     <string name="raids_pro_banner">Бесплатный план: 1 рейд. Нажмите, чтобы разблокировать безлимит с Pro.</string>
     <string name="raids_pro_feature">Планировщик рейдов</string>

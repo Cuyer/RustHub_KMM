@@ -402,6 +402,8 @@
     <string name="error_unsubscribe_notifications">Erreur lors de la désactivation des notifications</string>
     <string name="favourite_limit_reached">Limite de favoris atteint. Passez à la version Pro pour des favoris illimités.</string>
     <string name="notification_limit_reached">Limite de notifications atteint. Passez à la version Pro pour des notifications illimitées.</string>
+    <string name="anonymous_favourite_limit_reached">La limite de favoris du compte temporaire est atteinte. Créez d’abord un compte; des limites plus élevées sont disponibles avec un abonnement.</string>
+    <string name="anonymous_notification_limit_reached">La limite de notifications du compte temporaire est atteinte. Créez d’abord un compte; des limites plus élevées sont disponibles avec un abonnement.</string>
     <string name="no_wipe_for_subscription">Impossible de s’abonner - aucune date de wipe</string>
     <string name="email_not_confirmed">E-mail non confirmé</string>
     <string name="resend">Renvoyer</string>
@@ -621,9 +623,11 @@
     <string name="raid_start_reminder_support">Envoyer une notification push au début du raid. Nécessite les alarmes exactes et l’accès aux notifications.</string>
     <string name="raid_notifications_label">Notifications de raid</string>
     <string name="raid_notifications_pro_only">Les rappels de raid et les alertes de présence sont une fonctionnalité Pro. Passez à Pro pour les activer.</string>
+    <string name="anonymous_raid_notifications_pro_only">Les comptes temporaires ne peuvent pas utiliser les rappels de raid ni les alertes de présence. Créez d’abord un compte; ces alertes nécessitent un abonnement.</string>
     <string name="raid_notifications_support">Utilisez les notifications push pour les rappels de début de raid et les alertes en ligne/hors ligne des joueurs.</string>
     <string name="raid_players">Joueurs</string>
     <string name="raids_free_limit_reached">Le plan gratuit est limité à 1 raid. Passez à Pro pour en planifier davantage.</string>
+    <string name="anonymous_raids_free_limit_reached">La limite de raids du compte temporaire est atteinte. Créez d’abord un compte; davantage de raids sont disponibles avec un abonnement.</string>
     <string name="raids_free_short">1</string>
     <string name="raids_pro_banner">Plan gratuit : 1 raid. Appuyez pour débloquer des raids illimités avec Pro.</string>
     <string name="raids_pro_feature">Planificateur de raids</string>

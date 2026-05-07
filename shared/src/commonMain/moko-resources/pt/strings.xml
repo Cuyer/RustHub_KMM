@@ -402,6 +402,8 @@
     <string name="error_unsubscribe_notifications">Ocorreu um erro ao tentar cancelar a inscrição de notificações</string>
     <string name="favourite_limit_reached">Limite de favoritos atingido. Faça upgrade para favoritos ilimitados.</string>
     <string name="notification_limit_reached">Limite de notificações atingido. Faça upgrade para notificações ilimitadas.</string>
+    <string name="anonymous_favourite_limit_reached">Limite de favoritos da conta temporária atingido. Crie uma conta primeiro; limites maiores estão disponíveis com uma assinatura.</string>
+    <string name="anonymous_notification_limit_reached">Limite de notificações da conta temporária atingido. Crie uma conta primeiro; limites maiores estão disponíveis com uma assinatura.</string>
     <string name="no_wipe_for_subscription">Não pode se inscrever - o servidor não tem um cronograma de limpeza</string>
     <string name="email_not_confirmed">E -mail não confirmado</string>
     <string name="resend">Reenviar</string>
@@ -621,9 +623,11 @@
     <string name="raid_start_reminder_support">Envie uma notificação push quando o raid começar. Requer alarmes exatos e acesso a notificações.</string>
     <string name="raid_notifications_label">Notificações de incursão</string>
     <string name="raid_notifications_pro_only">Lembretes de raid e alertas de presença são um recurso Pro. Faça upgrade para ativá-los.</string>
+    <string name="anonymous_raid_notifications_pro_only">Contas temporárias não podem usar lembretes de raid nem alertas de presença. Crie uma conta primeiro; esses alertas exigem uma assinatura.</string>
     <string name="raid_notifications_support">Use notificações push para lembretes de início do raid e alertas online/offline dos jogadores.</string>
     <string name="raid_players">Jogadores</string>
     <string name="raids_free_limit_reached">O plano gratuito permite apenas 1 incursão. Faça upgrade para Pro para planear mais.</string>
+    <string name="anonymous_raids_free_limit_reached">Limite de raids da conta temporária atingido. Crie uma conta primeiro; mais raids estão disponíveis com uma assinatura.</string>
     <string name="raids_free_short">1</string>
     <string name="raids_pro_banner">Plano gratuito: 1 incursão. Toque para desbloquear incursões ilimitadas com Pro.</string>
     <string name="raids_pro_feature">Planeador de incursões</string>

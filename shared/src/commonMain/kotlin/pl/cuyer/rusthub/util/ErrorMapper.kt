@@ -12,6 +12,7 @@ import pl.cuyer.rusthub.domain.exception.InvalidCredentialsException
 import pl.cuyer.rusthub.domain.exception.InvalidRefreshTokenException
 import pl.cuyer.rusthub.domain.exception.NetworkUnavailableException
 import pl.cuyer.rusthub.domain.exception.NotFoundException
+import pl.cuyer.rusthub.domain.exception.RaidLimitException
 import pl.cuyer.rusthub.domain.exception.ServersQueryException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.exception.SessionPersistenceException
@@ -39,7 +40,7 @@ fun Throwable.toUserMessage(stringProvider: StringProvider): String? {
         is TooManyRequestsException -> stringProvider.get(SharedRes.strings.wait_before_resending)
         is FiltersOptionsException -> stringProvider.get(SharedRes.strings.error_fetching_filters)
         is ServersQueryException -> stringProvider.get(SharedRes.strings.error_fetching_servers)
-        is FavoriteLimitException, is SubscriptionLimitException -> null
+        is FavoriteLimitException, is SubscriptionLimitException, is RaidLimitException -> null
         is HttpStatusException -> stringProvider.get(SharedRes.strings.error_unknown)
         else -> this.message ?: stringProvider.get(SharedRes.strings.error_unknown)
     }

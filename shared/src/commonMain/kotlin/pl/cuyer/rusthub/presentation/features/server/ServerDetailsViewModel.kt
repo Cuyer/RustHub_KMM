@@ -31,6 +31,7 @@ import pl.cuyer.rusthub.domain.model.ServerStatus
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.model.toUiModel
 import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -169,11 +170,7 @@ class ServerDetailsViewModel(
         val details = state.value.details ?: return
         val add = details.isFavorite != true
 
-        if (currentUser?.provider?.isAnonymous == true) {
-            navigateSubscription()
-            return
-        }
-        if (!emailConfirmed) {
+        if (requiresEmailConfirmation()) {
             showUnconfirmedSnackbar()
             return
         }
@@ -226,7 +223,7 @@ class ServerDetailsViewModel(
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
                             is FavoriteLimitException -> showLimitSnackbar(
-                                stringProvider.get(SharedRes.strings.favourite_limit_reached)
+                                message = favouriteLimitMessage()
                             )
                             else -> showErrorSnackbar(
                                 stringProvider.get(
@@ -287,7 +284,7 @@ class ServerDetailsViewModel(
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
                             is SubscriptionLimitException -> showLimitSnackbar(
-                                stringProvider.get(SharedRes.strings.notification_limit_reached)
+                                message = notificationLimitMessage()
                             )
                             else -> showErrorSnackbar(
                                 stringProvider.get(
@@ -340,11 +337,7 @@ class ServerDetailsViewModel(
 
     private fun handleSubscribeAction() {
         coroutineScope.launch {
-            if (currentUser?.provider?.isAnonymous == true) {
-                navigateSubscription()
-                return@launch
-            }
-            if (!emailConfirmed) {
+            if (requiresEmailConfirmation()) {
                 showUnconfirmedSnackbar()
                 return@launch
             }
@@ -375,16 +368,49 @@ class ServerDetailsViewModel(
 
     private fun showLimitSnackbar(message: String) {
         coroutineScope.launch {
+            val actionLabel = if (requiresEmailConfirmation()) {
+                stringProvider.get(SharedRes.strings.resend)
+            } else if (currentUser?.provider?.isAnonymous == true) {
+                stringProvider.get(SharedRes.strings.create_new_account)
+            } else {
+                stringProvider.get(SharedRes.strings.subscription)
+            }
             snackbarController.sendEvent(
                 SnackbarEvent(
                     message = message,
                     action = SnackbarAction(
-                        stringProvider.get(SharedRes.strings.upgrade)
-                    ) { navigateSubscription() },
+                        actionLabel
+                    ) {
+                        if (requiresEmailConfirmation()) {
+                            navigateConfirmEmail()
+                        } else {
+                            navigateSubscription()
+                        }
+                    },
                     duration = Duration.LONG
                 )
             )
         }
+    }
+
+    private fun favouriteLimitMessage(): String {
+        return if (currentUser?.provider?.isAnonymous == true) {
+            stringProvider.get(SharedRes.strings.anonymous_favourite_limit_reached)
+        } else {
+            stringProvider.get(SharedRes.strings.favourite_limit_reached)
+        }
+    }
+
+    private fun notificationLimitMessage(): String {
+        return if (currentUser?.provider?.isAnonymous == true) {
+            stringProvider.get(SharedRes.strings.anonymous_notification_limit_reached)
+        } else {
+            stringProvider.get(SharedRes.strings.notification_limit_reached)
+        }
+    }
+
+    private fun requiresEmailConfirmation(): Boolean {
+        return currentUser?.provider?.isPasswordBased == true && !emailConfirmed
     }
 
     private fun showUnconfirmedSnackbar() {

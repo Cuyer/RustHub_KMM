@@ -407,6 +407,8 @@
     <string name="error_unsubscribe_notifications">An error occurred when trying to unsubscribe from notifications</string>
     <string name="favourite_limit_reached">Favourites limit reached. Upgrade to unlock unlimited favourites.</string>
     <string name="notification_limit_reached">Notifications limit reached. Upgrade to unlock unlimited notifications.</string>
+    <string name="anonymous_favourite_limit_reached">Temporary account favourites limit reached. Create an account first; higher limits are available with a subscription.</string>
+    <string name="anonymous_notification_limit_reached">Temporary account notifications limit reached. Create an account first; higher limits are available with a subscription.</string>
     <string name="no_wipe_for_subscription">Cannot subscribe - server has no wipe schedule</string>
     <string name="email_not_confirmed">Email not confirmed</string>
     <string name="resend">Resend</string>
@@ -601,9 +603,11 @@
     <string name="raid_notification_scheduled">You will be reminded about the raid at %1$s. Presence alerts can be enabled separately below.</string>
     <string name="exact_alarm_permission_required">Enable exact alarms to schedule the raid start reminder.</string>
     <string name="raids_free_limit_reached">Free plan is limited to 1 raid. Upgrade to Pro to schedule more.</string>
+    <string name="anonymous_raids_free_limit_reached">Temporary account raid limit reached. Create an account first; more raids are available with a subscription.</string>
     <string name="raid_notifications_label">Raid notifications</string>
     <string name="raid_notifications_support">Use push notifications for raid start reminders and player online/offline alerts.</string>
     <string name="raid_notifications_pro_only">Raid reminders and presence alerts are a Pro feature. Upgrade to enable them.</string>
+    <string name="anonymous_raid_notifications_pro_only">Temporary accounts cannot use raid reminders or presence alerts. Create an account first; these alerts require a subscription.</string>
     <string name="raids_pro_banner">Free plan: 1 raid. Tap to unlock unlimited raids with Pro.</string>
     <string name="raids_pro_feature">Raid planner</string>
     <string name="raids_free_short">1</string>

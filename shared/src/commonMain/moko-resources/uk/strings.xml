@@ -403,6 +403,8 @@
     <string name="error_unsubscribe_notifications">Помилка сталася при спробі скасувати підписку на сповіщення</string>
     <string name="favourite_limit_reached">Досягнуто ліміт обраного. Оновіть акаунт для необмеженої кількості обраних.</string>
     <string name="notification_limit_reached">Досягнуто ліміт сповіщень. Оновіть акаунт для необмеженої кількості сповіщень.</string>
+    <string name="anonymous_favourite_limit_reached">Досягнуто ліміту обраного для тимчасового облікового запису. Спочатку створіть обліковий запис; вищі ліміти доступні з підпискою.</string>
+    <string name="anonymous_notification_limit_reached">Досягнуто ліміту сповіщень для тимчасового облікового запису. Спочатку створіть обліковий запис; вищі ліміти доступні з підпискою.</string>
     <string name="no_wipe_for_subscription">Не вдається підписатися - Сервер не має розкладу для витрат</string>
     <string name="email_not_confirmed">Електронна пошта не підтверджена</string>
     <string name="resend">Відновлювати</string>
@@ -622,9 +624,11 @@
     <string name="raid_start_reminder_support">Надішліть push, коли рейд починається. Потрібні точні нагадування та доступ до сповіщень.</string>
     <string name="raid_notifications_label">Сповіщення про рейд</string>
     <string name="raid_notifications_pro_only">Нагадування про рейди та сповіщення про присутність — функція Pro. Оновіть, щоб увімкнути їх.</string>
+    <string name="anonymous_raid_notifications_pro_only">Тимчасові облікові записи не можуть використовувати нагадування про рейди та сповіщення про присутність. Спочатку створіть обліковий запис; для цих сповіщень потрібна підписка.</string>
     <string name="raid_notifications_support">Використовуйте push-сповіщення для нагадувань про початок рейду та online/offline-сповіщень гравців.</string>
     <string name="raid_players">Гравці</string>
     <string name="raids_free_limit_reached">Безкоштовний план дозволяє 1 рейд. Перейдіть на Pro, щоб планувати більше.</string>
+    <string name="anonymous_raids_free_limit_reached">Досягнуто ліміту рейдів для тимчасового облікового запису. Спочатку створіть обліковий запис; більше рейдів доступно з підпискою.</string>
     <string name="raids_free_short">1</string>
     <string name="raids_pro_banner">Безкоштовний план: 1 рейд. Торкніться, щоб розблокувати необмежені рейди з Pro.</string>
     <string name="raids_pro_feature">Планувальник рейдів</string>

@@ -402,6 +402,8 @@
     <string name="error_unsubscribe_notifications">Beim Abbestellen der Benachrichtigungen ist ein Fehler aufgetreten</string>
     <string name="favourite_limit_reached">Favoritenlimit erreicht. Upgrade für unbegrenzte Favoriten.</string>
     <string name="notification_limit_reached">Benachrichtigungslimit erreicht. Upgrade für unbegrenzte Benachrichtigungen.</string>
+    <string name="anonymous_favourite_limit_reached">Favoritenlimit des temporären Kontos erreicht. Erstelle zuerst ein Konto; höhere Limits sind mit einem Abo verfügbar.</string>
+    <string name="anonymous_notification_limit_reached">Benachrichtigungslimit des temporären Kontos erreicht. Erstelle zuerst ein Konto; höhere Limits sind mit einem Abo verfügbar.</string>
     <string name="no_wipe_for_subscription">Abonnieren nicht möglich - kein Wipe-Plan</string>
     <string name="email_not_confirmed">E-Mail nicht bestätigt</string>
     <string name="resend">Erneut senden</string>
@@ -621,9 +623,11 @@
     <string name="raid_start_reminder_support">Sende eine Push-Nachricht, wenn der Raid beginnt. Erfordert exakte Alarme und Benachrichtigungszugriff.</string>
     <string name="raid_notifications_label">Raid-Benachrichtigungen</string>
     <string name="raid_notifications_pro_only">Raid-Erinnerungen und Präsenz-Alerts sind eine Pro-Funktion. Upgrade, um sie zu aktivieren.</string>
+    <string name="anonymous_raid_notifications_pro_only">Temporäre Konten können keine Raid-Erinnerungen oder Präsenz-Alerts nutzen. Erstelle zuerst ein Konto; diese Alerts erfordern ein Abo.</string>
     <string name="raid_notifications_support">Nutze Push-Benachrichtigungen für Raid-Start-Erinnerungen und Online/Offline-Alerts für Spieler.</string>
     <string name="raid_players">Spieler</string>
     <string name="raids_free_limit_reached">Der kostenlose Plan erlaubt nur 1 Raid. Upgrade auf Pro, um mehr zu planen.</string>
+    <string name="anonymous_raids_free_limit_reached">Raid-Limit des temporären Kontos erreicht. Erstelle zuerst ein Konto; mehr Raids sind mit einem Abo verfügbar.</string>
     <string name="raids_free_short">1</string>
     <string name="raids_pro_banner">Kostenloser Plan: 1 Raid. Tippe, um mit Pro unbegrenzte Raids freizuschalten.</string>
     <string name="raids_pro_feature">Raid-Planer</string>
