@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -141,19 +142,24 @@ fun NativeAdCard(
                                             shape = MaterialTheme.shapes.extraSmall,
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                modifier = Modifier.padding(
+                                                    horizontal = 8.dp,
+                                                    vertical = 4.dp,
+                                                ),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
                                                 Text(
                                                     text = ratingText,
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                    color = MaterialTheme.colorScheme
+                                                        .onSecondaryContainer
                                                 )
                                                 Icon(
                                                     imageVector = Icons.Filled.Star,
                                                     contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    tint = MaterialTheme.colorScheme
+                                                        .onSecondaryContainer,
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                             }
@@ -214,10 +220,12 @@ fun NativeAdCard(
 
                     if (!callToAction.isNullOrBlank()) {
                         NativeAdCallToActionView {
-                            NativeAdCallToActionLabel(
+                            NativeAdButton(
                                 text = callToAction,
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
                             )
                         }
                     }

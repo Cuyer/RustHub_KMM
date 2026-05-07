@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android.ads
 
+import android.widget.ImageView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,14 +53,7 @@ fun NativeAdDetailCard(
 
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // Hoist mediaContent/hasMedia above NativeAdView so it can be passed as
-    // expectsMediaView — prevents premature registerNativeAd(nativeAd, null)
-    // which many mediation networks don't override on the follow-up call with
-    // the real MediaView, leaving the media area blank.
     val mediaContent = nativeAd.mediaContent
-    val hasMedia = remember(mediaContent) {
-        mediaContent.hasVideoContent || mediaContent.mainImage != null
-    }
 
     // Obserwacja cyklu życia do obsługi odtwarzania wideo.
     // adId is a great key here. If the ad slot gets a new ad, this resets.
@@ -92,7 +87,7 @@ fun NativeAdDetailCard(
         tonalElevation = 2.dp,
         shape = MaterialTheme.shapes.medium,
     ) {
-        NativeAdView(nativeAd = nativeAd, expectsMediaView = hasMedia) {
+        NativeAdView(nativeAd = nativeAd) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -156,19 +151,24 @@ fun NativeAdDetailCard(
                                             shape = MaterialTheme.shapes.extraSmall,
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                modifier = Modifier.padding(
+                                                    horizontal = 8.dp,
+                                                    vertical = 4.dp,
+                                                ),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
                                                 Text(
                                                     text = ratingText,
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                    color = MaterialTheme.colorScheme
+                                                        .onSecondaryContainer
                                                 )
                                                 Icon(
                                                     imageVector = Icons.Filled.Star,
                                                     contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    tint = MaterialTheme.colorScheme
+                                                        .onSecondaryContainer,
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                             }
@@ -191,23 +191,30 @@ fun NativeAdDetailCard(
                 // 3. MediaView
                 // FIX: `mediaContent` is now a key. When a new ad loads into this reused row,
                 // the aspect ratio is guaranteed to recalculate accurately.
-                val mediaModifier = remember(hasMedia, mediaContent) {
-                    if (hasMedia) {
+                val mediaModifier = remember(mediaContent) {
+                    if (mediaContent.hasVideoContent) {
                         val rawAspect = mediaContent.aspectRatio
-                        val aspectRatio = if (rawAspect.isFinite() && rawAspect > 0f) rawAspect else (16f / 9f)
+                        val aspectRatio = if (rawAspect.isFinite() && rawAspect > 0f) {
+                            rawAspect
+                        } else {
+                            16f / 9f
+                        }
 
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(aspectRatio)
                             .heightIn(min = 120.dp, max = 220.dp)
                     } else {
-                        Modifier.fillMaxWidth()
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 120.dp, max = 220.dp)
                     }
                 }
 
-                if (hasMedia) {
-                    NativeAdMediaView(modifier = mediaModifier)
-                }
+                NativeAdMediaView(
+                    modifier = mediaModifier,
+                    scaleType = ImageView.ScaleType.CENTER_CROP,
+                )
 
                 // 4. Opis reklamy (Body)
                 val bodyText = nativeAd.body
@@ -255,10 +262,12 @@ fun NativeAdDetailCard(
 
                     if (!cta.isNullOrBlank()) {
                         NativeAdCallToActionView {
-                            NativeAdCallToActionLabel(
+                            NativeAdButton(
                                 text = cta,
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
                             )
                         }
                     }

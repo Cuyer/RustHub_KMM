@@ -1,17 +1,15 @@
 package pl.cuyer.rusthub.android.ads
 
-import android.graphics.Rect
 import android.view.ViewGroup
-import android.view.ViewTreeObserver
 import android.widget.ImageView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -65,19 +62,12 @@ internal val LocalMediaViewRegister = staticCompositionLocalOf<(MediaView?) -> U
  *
  * @param nativeAd The `NativeAd` object containing the ad assets to be displayed in this view.
  * @param modifier The modifier to apply to the native ad.
- * @param expectsMediaView When `true`, registration is deferred until the `MediaView` is
- *   available. This prevents a double-`registerNativeAd` call that occurs when the SDK
- *   view is attached before the inner `ComposeView` has completed its first layout pass
- *   (producing a null mediaView on the first registration, then a non-null mediaView on
- *   the second). Many mediation networks silently ignore the second call, leaving the
- *   media area blank. Set to `true` whenever the content contains a `NativeAdMediaView`.
  * @param content A composable function that defines the rest of the native ad view's elements.
  */
 @Composable
 fun NativeAdView(
     nativeAd: NativeAd,
     modifier: Modifier = Modifier,
-    expectsMediaView: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val nativeAdViewRef = remember { mutableStateOf<NativeAdView?>(null) }
@@ -109,10 +99,11 @@ fun NativeAdView(
             // This is safe because we added it in the factory.
             val composeView = view.getChildAt(0) as? ComposeView
             composeView?.setContent {
-                // By providing the NativeAd and NativeAdView objects, the descendant composables can
-                // access them to register themselves with the NativeAdView and populate the view with
-                // the correct ad asset.
-                val registerMediaView: (MediaView?) -> Unit = remember { { mv -> mediaViewRef.value = mv } }
+                // By providing the NativeAd and NativeAdView objects, descendants
+                // can register their Android View assets with the SDK view.
+                val registerMediaView: (MediaView?) -> Unit = remember {
+                    { mv -> mediaViewRef.value = mv }
+                }
                 CompositionLocalProvider(
                     LocalNativeAdView provides view,
                     LocalNativeAd provides nativeAd,
@@ -128,34 +119,14 @@ fun NativeAdView(
     val currentMediaView = mediaViewRef.value
 
     DisposableEffect(currentNativeAd, currentNativeAdView, currentMediaView) {
-        val adView = currentNativeAdView
-        val mediaView = currentMediaView
+        // Register the ad whenever the NativeAd, NativeAdView, or MediaView changes.
+        // This ensures that even if one of these dependencies updates asynchronously,
+        // the registration is re-attempted.
+        currentNativeAdView?.register(currentNativeAd, currentMediaView)
 
-        val shouldSkip = adView == null ||
-            // When the content is expected to contain a NativeAdMediaView, skip premature
-            // registration with a null mediaView. The MediaView arrives one layout pass
-            // later (inner ComposeView layout), and the effect will re-fire at that point
-            // with the real MediaView. Calling registerNativeAd(nativeAd, null) first and
-            // registerNativeAd(nativeAd, mediaView) second is unsupported by many mediation
-            // networks — the second call is silently ignored, leaving the media area blank.
-            (expectsMediaView && mediaView == null)
-
-        if (!shouldSkip) {
-            val listener = if (mediaView != null) {
-                // Video creatives can fail to bind when the MediaView is registered off-screen.
-                adView.registerWhenMediaViewIsVisible(currentNativeAd, mediaView)
-            } else {
-                adView.registerNativeAd(currentNativeAd, null)
-                null
-            }
-            onDispose {
-                listener?.let { mediaView?.removeOnPreDrawListener(it) }
-            }
-        } else {
-            onDispose {
-                // No specific cleanup is needed here. The SDK handles unregistering when the NativeAdView
-                // is detached from the window.
-            }
+        onDispose {
+            // No specific cleanup is needed here. The SDK handles unregistering when the
+            // NativeAdView is detached from the window.
         }
     }
 }
@@ -388,81 +359,30 @@ fun NativeAdAttribution(
     }
 }
 
-/**
- * A non-clickable CTA surface for native ads.
- *
- * The SDK receives the surrounding [NativeAdCallToActionView] as the clickable
- * asset. Keeping this composable free of click handlers avoids custom click
- * handling inside the native ad view while preserving the button-like look.
- */
 @Composable
-fun NativeAdCallToActionLabel(
+fun NativeAdButton(
     text: String,
     modifier: Modifier = Modifier,
     shape: Shape = ButtonDefaults.shape,
-    containerColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
 ) {
-    Surface(
+    Button(
+        onClick = {},
         modifier = modifier,
         shape = shape,
-        color = containerColor,
-        contentColor = contentColor,
+        colors = colors,
+        contentPadding = contentPadding,
     ) {
-        Box(
-            modifier = Modifier
-                .defaultMinSize(minWidth = 58.dp, minHeight = 40.dp)
-                .padding(contentPadding),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(text = text)
-        }
+        Text(text = text)
     }
 }
 
-private fun NativeAdView.registerWhenMediaViewIsVisible(
-    nativeAd: NativeAd,
-    mediaView: MediaView,
-): ViewTreeObserver.OnPreDrawListener? {
-    var registered = false
-    fun registerIfVisible(): Boolean {
-        if (registered) return true
-        if (!mediaView.hasVisibleBoundsInWindow()) return false
-        registerNativeAd(nativeAd, mediaView)
-        registered = true
-        return true
-    }
-
-    val listener = object : ViewTreeObserver.OnPreDrawListener {
-        override fun onPreDraw(): Boolean {
-            if (registerIfVisible()) {
-                mediaView.removeOnPreDrawListener(this)
-            }
-            return true
-        }
-    }
-    mediaView.viewTreeObserver.addOnPreDrawListener(listener)
-    mediaView.post {
-        if (registerIfVisible()) {
-            mediaView.removeOnPreDrawListener(listener)
-        }
-    }
-    return listener
-}
-
-private fun MediaView.hasVisibleBoundsInWindow(): Boolean {
-    val visibleRect = Rect()
-    return width > 0 &&
-        height > 0 &&
-        isShown &&
-        getGlobalVisibleRect(visibleRect) &&
-        visibleRect.width() > 0 &&
-        visibleRect.height() > 0
-}
-
-private fun MediaView.removeOnPreDrawListener(listener: ViewTreeObserver.OnPreDrawListener) {
-    if (viewTreeObserver.isAlive) {
-        viewTreeObserver.removeOnPreDrawListener(listener)
+private fun NativeAdView.register(nativeAd: NativeAd, mediaView: MediaView?) {
+    if (mediaView != null) {
+        // Post the registration to ensure the MediaView has been measured.
+        mediaView.post { this.registerNativeAd(nativeAd, mediaView) }
+    } else {
+        this.registerNativeAd(nativeAd, null)
     }
 }
