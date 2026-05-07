@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.ads
 
+import io.github.aakira.napier.Napier
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -14,7 +15,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import io.github.aakira.napier.Napier
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.DEFAULT_INLINE_AD_INTERVAL
@@ -121,13 +121,14 @@ class NativeAdPlacementViewModel(
         showAds,
         warmUpNativeAdsUseCase.ads,
         inlineFeedSnapshot,
-        inlineFeedRenderGate,
-    ) { canShow, ads, snapshot, shouldRender ->
+    ) { canShow, ads, snapshot ->
         val gate = inlineFeedGate(canShow, ads, snapshot)
         val placementSlotState = ads[placement]
-        val shouldRenderInlineAd = shouldRender && placementSlotState.shouldRenderInlineAd(
-            canRequest = gate.canRequest,
-        )
+        val shouldRenderInlineAd = canShow &&
+            gate.insertIndices.isNotEmpty() &&
+            placementSlotState.shouldRenderInlineAd(
+                canRequest = gate.canRequest,
+            )
         val slotsByOrdinal = mapInlineSlots(placementSlotState, gate.insertIndices)
         NativeAdState(
             showAds = canShow,

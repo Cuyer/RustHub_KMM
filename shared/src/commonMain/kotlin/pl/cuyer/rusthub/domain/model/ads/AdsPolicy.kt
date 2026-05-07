@@ -34,7 +34,8 @@ internal fun shouldRenderInlineAdSlot(
     isLoading: Boolean,
     hasActiveSlots: Boolean,
 ): Boolean {
-    return canRequest && !hasTerminalInlineAdFailure(
+    val hasRenderableSlot = canRequest || isLoading || hasActiveSlots
+    return hasRenderableSlot && !hasTerminalInlineAdFailure(
         hasFailed = hasFailed,
         isLoading = isLoading,
         hasActiveSlots = hasActiveSlots,

@@ -134,6 +134,42 @@ class AdsPolicyTest {
     }
 
     @Test
+    fun keepsInlineAdSlotVisibleWhileRefreshTemporarilyBlocksRequests() {
+        assertTrue(
+            shouldRenderInlineAdSlot(
+                canRequest = false,
+                hasFailed = false,
+                isLoading = false,
+                hasActiveSlots = true,
+            ),
+        )
+    }
+
+    @Test
+    fun keepsInlineAdPlaceholderVisibleWhileRequestIsAlreadyLoading() {
+        assertTrue(
+            shouldRenderInlineAdSlot(
+                canRequest = false,
+                hasFailed = false,
+                isLoading = true,
+                hasActiveSlots = false,
+            ),
+        )
+    }
+
+    @Test
+    fun hidesInlineAdSlotWhenRequestsAreBlockedAndNothingCanRender() {
+        assertFalse(
+            shouldRenderInlineAdSlot(
+                canRequest = false,
+                hasFailed = false,
+                isLoading = false,
+                hasActiveSlots = false,
+            ),
+        )
+    }
+
+    @Test
     fun hidesInlineAdSlotAfterTerminalFailureWithoutActiveAds() {
         assertFalse(
             shouldRenderInlineAdSlot(
@@ -165,7 +201,12 @@ class AdsPolicyTest {
 
     @Test
     fun doesNotInsertInlineAdForShortListsOrInvalidPositions() {
-        assertNull(inlineAdInsertIndex(organicItemCount = 7, insertAfter = 5))
+        assertNull(
+            inlineAdInsertIndex(
+                organicItemCount = MIN_INLINE_AD_ORGANIC_ITEMS - 1,
+                insertAfter = 5,
+            ),
+        )
         assertNull(inlineAdInsertIndex(organicItemCount = 8, insertAfter = 0))
         assertNull(inlineAdInsertIndex(organicItemCount = 8, insertAfter = 8))
     }
@@ -175,7 +216,7 @@ class AdsPolicyTest {
         assertEquals(
             emptyList(),
             inlineAdInsertIndices(
-                organicItemCount = 7,
+                organicItemCount = MIN_INLINE_AD_ORGANIC_ITEMS - 1,
                 firstAfter = 5,
                 intervalN = 5,
                 maxAds = 3,

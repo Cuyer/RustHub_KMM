@@ -157,7 +157,7 @@ fun ServerScreen(
     val refreshNotLoading by remember(pagedList) {
         derivedStateOf { pagedList.loadState.refresh is LoadState.NotLoading }
     }
-    val appendLoading by remember(pagedList) {
+    val appendLoadingState = remember(pagedList) {
         derivedStateOf { pagedList.loadState.append is LoadState.Loading }
     }
     val refreshError by remember(pagedList) {
@@ -266,7 +266,7 @@ fun ServerScreen(
             pagedContent = {
                 ServerPagedListContent(
                     itemCount = itemCount,
-                    appendLoading = appendLoading,
+                    appendLoadingState = appendLoadingState,
                     peekItem = peekServerItem,
                     getItem = getServerItem,
                     lazyListState = lazyListState,
@@ -557,7 +557,7 @@ private fun ServerErrorContent() {
 @TraceRecomposition("ServerPagedListContent")
 private fun ServerPagedListContent(
     itemCount: Int,
-    appendLoading: Boolean,
+    appendLoadingState: State<Boolean>,
     peekItem: (Int) -> ServerListItemUi?,
     getItem: (Int) -> ServerListItemUi?,
     lazyListState: LazyListState,
@@ -653,16 +653,23 @@ private fun ServerPagedListContent(
                 isOnline = item.isOnline
             )
         }
-        if (appendLoading) {
-            item(key = "append", contentType = "append") {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
+        item(key = "append", contentType = "append") {
+            ServerAppendLoadingItem(appendLoadingState = appendLoadingState)
         }
+    }
+}
+
+@Composable
+private fun ServerAppendLoadingItem(
+    appendLoadingState: State<Boolean>,
+) {
+    if (!appendLoadingState.value) return
+
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator()
     }
 }
 

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -137,6 +136,8 @@ fun ItemScreen(
     val topBarModifier = remember(scrollBehavior) {
         with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
     }
+    val currentOnAction by rememberUpdatedState(onAction)
+    val currentOnAdAction by rememberUpdatedState(onAdAction)
 
     LaunchedEffect(lazyListState) {
         snapshotFlow {
@@ -150,29 +151,63 @@ fun ItemScreen(
     LaunchedEffect(currentLanguage) {
         if (observedLanguage != currentLanguage) {
             observedLanguage = currentLanguage
-            onAction(ItemAction.OnLanguageChange(currentLanguage))
+            currentOnAction(ItemAction.OnLanguageChange(currentLanguage))
         }
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        onAction(ItemAction.OnLanguageChange(getCurrentAppLanguage()))
+        currentOnAction(ItemAction.OnLanguageChange(getCurrentAppLanguage()))
     }
 
     // Keep inline ad state as a State wrapper to avoid dereferencing the whole object here.
     val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
-    val itemCount = pagedList.itemCount
-    val loadState = pagedList.loadState
-    val refreshNotLoading = loadState.refresh is LoadState.NotLoading
-    val appendLoading = loadState.append is LoadState.Loading
-    val refreshError = (loadState.refresh as? LoadState.Error)?.error
-    val contentState = resolveItemListContentState(
-        itemCount = itemCount,
-        refresh = loadState.refresh,
-        append = loadState.append,
-    )
+    val itemCount by remember(pagedList) { derivedStateOf { pagedList.itemCount } }
+    val refreshNotLoading by remember(pagedList) {
+        derivedStateOf { pagedList.loadState.refresh is LoadState.NotLoading }
+    }
+    val appendLoadingState = remember(pagedList) {
+        derivedStateOf { pagedList.loadState.append is LoadState.Loading }
+    }
+    val refreshError by remember(pagedList) {
+        derivedStateOf { (pagedList.loadState.refresh as? LoadState.Error)?.error }
+    }
+    val contentState by remember(pagedList) {
+        derivedStateOf {
+            val loadState = pagedList.loadState
+            resolveItemListContentState(
+                itemCount = pagedList.itemCount,
+                refresh = loadState.refresh,
+                append = loadState.append,
+            )
+        }
+    }
+    val onRefresh = remember { { currentOnAction(ItemAction.OnRefresh) } }
+    val onSearchTriggered = remember(textFieldState) {
+        { currentOnAction(ItemAction.OnSearch(textFieldState.text.toString())) }
+    }
+    val onDeleteSearchQuery = remember {
+        { query: String ->
+            if (query.isBlank()) currentOnAction(ItemAction.DeleteSearchQueries)
+            else currentOnAction(ItemAction.DeleteSearchQueryByQuery(query))
+        }
+    }
+    val onClearSearchQuery = remember { { currentOnAction(ItemAction.OnClearSearchQuery) } }
+    val onCategoryChange = remember {
+        { category: ItemCategory? -> currentOnAction(ItemAction.OnCategoryChange(category)) }
+    }
+    val onItemClick = remember {
+        { id: Long, name: String -> currentOnAction(ItemAction.OnItemClick(id, name)) }
+    }
+    val onListAdAction = remember { { action: AdAction -> currentOnAdAction(action) } }
+    val peekListItem = remember(pagedList) {
+        { index: Int -> runCatching { pagedList.peek(index) }.getOrNull() }
+    }
+    val getListItem = remember(pagedList) {
+        { index: Int -> runCatching { pagedList[index] }.getOrNull() }
+    }
 
     LaunchedEffect(itemCount, refreshNotLoading) {
-        onAdAction(
+        currentOnAdAction(
             AdAction.OnInlineFeedSnapshot(
                 placement = AdPlacement.ITEM_LIST,
                 organicItemCount = itemCount,
@@ -182,14 +217,14 @@ fun ItemScreen(
     }
 
     LaunchedEffect(refreshError) {
-        refreshError?.let { onAction(ItemAction.OnError(it)) }
+        refreshError?.let { currentOnAction(ItemAction.OnError(it)) }
     }
 
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
             lazyListState.scrollToItem(index.coerceAtLeast(0))
             scrollBehavior.scrollOffset = 1f
-            onAction(ItemAction.OnScrollConsumed)
+            currentOnAction(ItemAction.OnScrollConsumed)
         }
     }
 
@@ -214,15 +249,10 @@ fun ItemScreen(
                 searchQueryUi = searchQueryUi,
                 selectedCategory = selectedCategory,
                 isConnected = isConnected,
-                onSearchTriggered = {
-                    onAction(ItemAction.OnSearch(textFieldState.text.toString()))
-                },
-                onDeleteSearchQuery = {
-                    if (it.isBlank()) onAction(ItemAction.DeleteSearchQueries)
-                    else onAction(ItemAction.DeleteSearchQueryByQuery(it))
-                },
-                onClearSearchQuery = { onAction(ItemAction.OnClearSearchQuery) },
-                onCategoryChange = { onAction(ItemAction.OnCategoryChange(it)) }
+                onSearchTriggered = onSearchTriggered,
+                onDeleteSearchQuery = onDeleteSearchQuery,
+                onClearSearchQuery = onClearSearchQuery,
+                onCategoryChange = onCategoryChange
             )
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
@@ -233,21 +263,17 @@ fun ItemScreen(
             contentState = contentState,
             isConnected = isConnected,
             isRefreshing = isRefreshing,
-            onRefresh = { onAction(ItemAction.OnRefresh) },
+            onRefresh = onRefresh,
             pagedContent = {
                 ItemPagedListContent(
                     itemCount = itemCount,
-                    appendLoading = appendLoading,
-                    peekItem = { index ->
-                        runCatching { pagedList.peek(index) }.getOrNull()
-                    },
-                    getItem = { index ->
-                        runCatching { pagedList[index] }.getOrNull()
-                    },
+                    appendLoadingState = appendLoadingState,
+                    peekItem = peekListItem,
+                    getItem = getListItem,
                     lazyListState = lazyListState,
                     inlineAdState = inlineAdStateState,
-                    onAdAction = onAdAction,
-                    onItemClick = { id, name -> onAction(ItemAction.OnItemClick(id, name)) }
+                    onAdAction = onListAdAction,
+                    onItemClick = onItemClick
                 )
             },
         )
@@ -369,6 +395,36 @@ private enum class ItemListContentState {
     Content
 }
 
+private data class ItemInlineAdMapping(
+    private val indices: ImmutableList<Int>,
+    private val adSet: Set<Int>,
+    private val ordinalMap: Map<Int, Int>
+) {
+    val adsBeforeCount: Int = indices.size
+
+    fun isAd(displayIndex: Int): Boolean = displayIndex in adSet
+
+    fun getOrdinal(displayIndex: Int): Int = ordinalMap[displayIndex] ?: -1
+
+    fun getOrganicIndex(displayIndex: Int): Int {
+        var shift = 0
+        for (index in indices) {
+            if (index < displayIndex) shift++ else break
+        }
+        return displayIndex - shift
+    }
+
+    companion object {
+        fun from(indices: ImmutableList<Int>): ItemInlineAdMapping {
+            return ItemInlineAdMapping(
+                indices = indices,
+                adSet = indices.toSet(),
+                ordinalMap = indices.withIndex().associate { it.value to it.index }
+            )
+        }
+    }
+}
+
 private fun resolveItemListContentState(
     itemCount: Int,
     refresh: LoadState,
@@ -479,7 +535,7 @@ private fun ItemEmptyContent(isConnected: Boolean) {
 @Composable
 private fun ItemPagedListContent(
     itemCount: Int,
-    appendLoading: Boolean,
+    appendLoadingState: State<Boolean>,
     peekItem: (Int) -> ItemSummary?,
     getItem: (Int) -> ItemSummary?,
     lazyListState: LazyListState,
@@ -487,33 +543,11 @@ private fun ItemPagedListContent(
     onAdAction: (AdAction) -> Unit,
     onItemClick: (Long, String) -> Unit
 ) {
-    // 1. Precalculate mapping structures efficiently to provide O(1) lookups during scrolling
-    class AdMapping(
-        val indices: List<Int>,
-        val adSet: Set<Int>,
-        val ordinalMap: Map<Int, Int>
-    ) {
-        val adsBeforeCount = indices.size
-        fun isAd(displayIndex: Int) = adSet.contains(displayIndex)
-        fun getOrdinal(displayIndex: Int) = ordinalMap[displayIndex] ?: -1
-        fun getOrganicIndex(displayIndex: Int): Int {
-            var shift = 0
-            for (idx in indices) {
-                if (idx < displayIndex) shift++ else break
-            }
-            return displayIndex - shift
-        }
+    val insertIndices by remember(inlineAdState) {
+        derivedStateOf { inlineAdState.value.insertIndices }
     }
-
-    val adMapping by remember(inlineAdState) {
-        derivedStateOf {
-            val indices = inlineAdState.value.insertIndices
-            AdMapping(
-                indices = indices,
-                adSet = indices.toSet(),
-                ordinalMap = indices.withIndex().associate { it.value to it.index }
-            )
-        }
+    val adMapping = remember(insertIndices) {
+        ItemInlineAdMapping.from(insertIndices)
     }
 
     val totalCount = itemCount + adMapping.adsBeforeCount
@@ -573,18 +607,23 @@ private fun ItemPagedListContent(
                 onClick = onItemClick
             )
         }
-        if (appendLoading) {
-            item(key = "append", contentType = "append") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
+        item(key = "append", contentType = "append") {
+            ItemAppendLoadingItem(appendLoadingState = appendLoadingState)
         }
+    }
+}
+
+@Composable
+private fun ItemAppendLoadingItem(
+    appendLoadingState: State<Boolean>,
+) {
+    if (!appendLoadingState.value) return
+
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator()
     }
 }
 
