@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,6 +66,16 @@ fun NativeAdCard(
     ) {
         // Główny wrapper SDK dla natywnej reklamy.
         NativeAdView(nativeAd = nativeAd) {
+            // OPTIMIZATION 1: Extract properties once to avoid repeated SDK getter calls
+            val icon = nativeAd.icon
+            val headline = nativeAd.headline
+            val starRating = nativeAd.starRating
+            val advertiser = nativeAd.advertiser
+            val body = nativeAd.body
+            val price = nativeAd.price
+            val store = nativeAd.store
+            val callToAction = nativeAd.callToAction
+
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -87,11 +98,11 @@ fun NativeAdCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (nativeAd.icon != null) {
+                    if (icon != null) {
                         NativeAdIconView(modifier = Modifier.size(48.dp)) {
                             // Renderowanie Drawable za pomocą Coil AsyncImage
                             AsyncImage(
-                                model = nativeAd.icon?.drawable,
+                                model = icon.drawable,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.size(48.dp)
@@ -104,10 +115,10 @@ fun NativeAdCard(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (!nativeAd.headline.isNullOrBlank()) {
+                        if (!headline.isNullOrBlank()) {
                             NativeAdHeadlineView {
                                 Text(
-                                    text = nativeAd.headline.orEmpty(),
+                                    text = headline,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -116,8 +127,11 @@ fun NativeAdCard(
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             // Pokaż ocenę tylko gdy istnieje i jest większa niż 0.
-                            if (nativeAd.starRating != null && nativeAd.starRating!! > 0.0) {
-                                val ratingText = String.format(LocalLocale.current.platformLocale, "%.1f", nativeAd.starRating)
+                            if (starRating != null && starRating > 0.0) {
+                                // OPTIMIZATION 2: Cache string formatting
+                                val ratingText = remember(starRating) {
+                                    String.format(java.util.Locale.getDefault(), "%.1f", starRating)
+                                }
                                 NativeAdStarRatingView {
                                     // Mała etykietka z wartością oceny i ikoną gwiazdki
                                     Row(
@@ -147,10 +161,10 @@ fun NativeAdCard(
                                         }
                                     }
                                 }
-                            } else if (!nativeAd.advertiser.isNullOrBlank()) {
+                            } else if (!advertiser.isNullOrBlank()) {
                                 NativeAdAdvertiserView {
                                     Text(
-                                        text = nativeAd.advertiser.orEmpty(),
+                                        text = advertiser,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -161,10 +175,10 @@ fun NativeAdCard(
                 }
 
                 // Tekst reklamowy (Body)
-                if (!nativeAd.body.isNullOrBlank()) {
+                if (!body.isNullOrBlank()) {
                     NativeAdBodyView {
                         Text(
-                            text = nativeAd.body.orEmpty(),
+                            text = body,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -177,10 +191,10 @@ fun NativeAdCard(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (!nativeAd.price.isNullOrBlank()) {
+                    if (!price.isNullOrBlank()) {
                         NativeAdPriceView {
                             Text(
-                                text = nativeAd.price.orEmpty(),
+                                text = price,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -188,10 +202,10 @@ fun NativeAdCard(
                         Spacer(modifier = Modifier.width(8.dp))
                     }
 
-                    if (!nativeAd.store.isNullOrBlank()) {
+                    if (!store.isNullOrBlank()) {
                         NativeAdStoreView {
                             Text(
-                                text = nativeAd.store.orEmpty(),
+                                text = store,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -199,10 +213,10 @@ fun NativeAdCard(
                         Spacer(modifier = Modifier.width(8.dp))
                     }
 
-                    if (!nativeAd.callToAction.isNullOrBlank()) {
+                    if (!callToAction.isNullOrBlank()) {
                         NativeAdCallToActionView {
                             NativeAdButton(
-                                text = nativeAd.callToAction.orEmpty(),
+                                text = callToAction,
                                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary

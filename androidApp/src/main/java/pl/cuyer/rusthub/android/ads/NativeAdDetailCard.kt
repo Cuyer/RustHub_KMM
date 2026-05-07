@@ -50,15 +50,16 @@ fun NativeAdDetailCard(
         }
         return
     }
+
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // Obserwacja cyklu życia do obsługi odtwarzania wideo
+    // Obserwacja cyklu życia do obsługi odtwarzania wideo.
+    // adId is a great key here. If the ad slot gets a new ad, this resets.
     DisposableEffect(lifecycleOwner, adId) {
         val observer = LifecycleEventObserver { _, event ->
             val mediaContent = nativeAd.mediaContent
             val videoController = mediaContent.videoController
 
-            // `hasVideoContent` to właściwość w Next-Gen MediaContent.
             if (!mediaContent.hasVideoContent || videoController == null) {
                 return@LifecycleEventObserver
             }
@@ -71,6 +72,7 @@ fun NativeAdDetailCard(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            // Safely pause on dispose to prevent audio leaks when scrolled off-screen
             nativeAd.mediaContent.videoController?.pause()
         }
     }
@@ -100,7 +102,7 @@ fun NativeAdDetailCard(
                     )
                 }
 
-                // 2. Wiersz nagłówkowy: Ikona, Tytuł, Ocena/Reklamodawca
+                // 2. Wiersz nagłówkowy
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -121,10 +123,11 @@ fun NativeAdDetailCard(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (!nativeAd.headline.isNullOrBlank()) {
+                        val headline = nativeAd.headline
+                        if (!headline.isNullOrBlank()) {
                             NativeAdHeadlineView {
                                 Text(
-                                    text = nativeAd.headline.orEmpty(),
+                                    text = headline,
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -132,9 +135,13 @@ fun NativeAdDetailCard(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            // Pokaż ocenę tylko gdy istnieje i jest większa niż 0.
-                            if (nativeAd.starRating != null && nativeAd.starRating!! > 0.0) {
-                                val ratingText = String.format(LocalLocale.current.platformLocale, "%.1f", nativeAd.starRating)
+                            val starRating = nativeAd.starRating
+                            val advertiser = nativeAd.advertiser
+
+                            if (starRating != null && starRating > 0.0) {
+                                val ratingText = remember(starRating) {
+                                    String.format(java.util.Locale.getDefault(), "%.1f", starRating)
+                                }
                                 NativeAdStarRatingView {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Surface(
@@ -161,10 +168,10 @@ fun NativeAdDetailCard(
                                         }
                                     }
                                 }
-                            } else if (!nativeAd.advertiser.isNullOrBlank()) {
+                            } else if (!advertiser.isNullOrBlank()) {
                                 NativeAdAdvertiserView {
                                     Text(
-                                        text = nativeAd.advertiser.orEmpty(),
+                                        text = advertiser,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -174,56 +181,58 @@ fun NativeAdDetailCard(
                     }
                 }
 
-                // 3. MediaView (Wideo/Obrazek główny): Przeniesione pod nagłówek, a nad body
+                // 3. MediaView
                 val mediaContent = nativeAd.mediaContent
                 val hasMedia = remember(mediaContent) {
                     mediaContent.hasVideoContent || mediaContent.mainImage != null
                 }
 
-                // Safe aspect ratio handling: some ad providers may return 0.0 or
-                // otherwise invalid values. AspectRatio requires a value > 0,
-                // so fall back to 16:9 when the reported value is not usable.
-                val mediaModifier = remember(hasMedia) {
+                // FIX: `mediaContent` is now a key. When a new ad loads into this reused row,
+                // the aspect ratio is guaranteed to recalculate accurately.
+                val mediaModifier = remember(hasMedia, mediaContent) {
                     if (hasMedia) {
-                        val rawAspect = nativeAd.mediaContent.aspectRatio
+                        val rawAspect = mediaContent.aspectRatio
                         val aspectRatio = if (rawAspect.isFinite() && rawAspect > 0f) rawAspect else (16f / 9f)
 
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(aspectRatio)
-                            .heightIn(min = 120.dp, max = 220.dp) // Keep heightIn as a safeguard
+                            .heightIn(min = 120.dp, max = 220.dp)
                     } else {
                         Modifier.fillMaxWidth()
                     }
                 }
 
                 if (hasMedia) {
-                    NativeAdMediaView(
-                        modifier = mediaModifier
-                    )
+                    NativeAdMediaView(modifier = mediaModifier)
                 }
 
                 // 4. Opis reklamy (Body)
-                if (!nativeAd.body.isNullOrBlank()) {
+                val bodyText = nativeAd.body
+                if (!bodyText.isNullOrBlank()) {
                     NativeAdBodyView {
                         Text(
-                            text = nativeAd.body.orEmpty(),
+                            text = bodyText,
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
 
-                // 5. Stopka: Cena, Sklep, Przycisk Call To Action
+                // 5. Stopka: Cena, Sklep, CTA
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (!nativeAd.price.isNullOrBlank()) {
+                    val price = nativeAd.price
+                    val store = nativeAd.store
+                    val cta = nativeAd.callToAction
+
+                    if (!price.isNullOrBlank()) {
                         NativeAdPriceView {
                             Text(
-                                text = nativeAd.price.orEmpty(),
+                                text = price,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -231,10 +240,10 @@ fun NativeAdDetailCard(
                         Spacer(modifier = Modifier.width(8.dp))
                     }
 
-                    if (!nativeAd.store.isNullOrBlank()) {
+                    if (!store.isNullOrBlank()) {
                         NativeAdStoreView {
                             Text(
-                                text = nativeAd.store.orEmpty(),
+                                text = store,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -242,10 +251,10 @@ fun NativeAdDetailCard(
                         Spacer(modifier = Modifier.width(12.dp))
                     }
 
-                    if (!nativeAd.callToAction.isNullOrBlank()) {
+                    if (!cta.isNullOrBlank()) {
                         NativeAdCallToActionView {
                             NativeAdButton(
-                                text = nativeAd.callToAction.orEmpty(),
+                                text = cta,
                                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -258,6 +267,7 @@ fun NativeAdDetailCard(
         }
     }
 }
+
 
 @Composable
 private fun NativeAdDetailLoadingCard(
