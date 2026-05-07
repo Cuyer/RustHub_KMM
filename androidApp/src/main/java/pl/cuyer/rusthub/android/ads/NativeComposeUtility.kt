@@ -1,16 +1,17 @@
 package pl.cuyer.rusthub.android.ads
 
-
+import android.graphics.Rect
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.ImageView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -139,18 +141,21 @@ fun NativeAdView(
             (expectsMediaView && mediaView == null)
 
         if (!shouldSkip) {
-            if (mediaView != null) {
-                // Defer until after the current layout pass so the MediaView has been
-                // measured — prevents the "120×120 validator" check from failing.
-                mediaView.post { adView.registerNativeAd(currentNativeAd, mediaView) }
+            val listener = if (mediaView != null) {
+                // Video creatives can fail to bind when the MediaView is registered off-screen.
+                adView.registerWhenMediaViewIsVisible(currentNativeAd, mediaView)
             } else {
                 adView.registerNativeAd(currentNativeAd, null)
+                null
             }
-        }
-
-        onDispose {
-            // No specific cleanup is needed here. The SDK handles unregistering when the NativeAdView
-            // is detached from the window.
+            onDispose {
+                listener?.let { mediaView?.removeOnPreDrawListener(it) }
+            }
+        } else {
+            onDispose {
+                // No specific cleanup is needed here. The SDK handles unregistering when the NativeAdView
+                // is detached from the window.
+            }
         }
     }
 }
@@ -384,41 +389,80 @@ fun NativeAdAttribution(
 }
 
 /**
- * A composable button for native ads.
+ * A non-clickable CTA surface for native ads.
  *
- * @param text The text to display on the button.
- * @param modifier The modifier to apply to the button.
- * @param onClick The callback to be invoked when the button is clicked.
- * @param shape The shape of the button.
- * @param colors The colors to use for the button.
- * @param contentPadding The padding to apply to the content of the button.
+ * The SDK receives the surrounding [NativeAdCallToActionView] as the clickable
+ * asset. Keeping this composable free of click handlers avoids custom click
+ * handling inside the native ad view while preserving the button-like look.
  */
 @Composable
-fun NativeAdButton(
+fun NativeAdCallToActionLabel(
     text: String,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {},
     shape: Shape = ButtonDefaults.shape,
-    colors: ButtonColors = ButtonDefaults.buttonColors(),
+    containerColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
 ) {
-    Button(
-        onClick = onClick,
+    Surface(
         modifier = modifier,
         shape = shape,
-        colors = colors,
-        contentPadding = contentPadding,
+        color = containerColor,
+        contentColor = contentColor,
     ) {
-        Text(text = text)
+        Box(
+            modifier = Modifier
+                .defaultMinSize(minWidth = 58.dp, minHeight = 40.dp)
+                .padding(contentPadding),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = text)
+        }
     }
 }
 
-private fun NativeAdView.register(nativeAd: NativeAd, mediaView: MediaView?) {
-    if (mediaView != null) {
-        // Post the registration to ensure the MediaView has been measured (layout pass complete).
-        // This prevents the "120x120" validator check from failing if the view is initially 0x0.
-        mediaView.post { this.registerNativeAd(nativeAd, mediaView) }
-    } else {
-        this.registerNativeAd(nativeAd, null)
+private fun NativeAdView.registerWhenMediaViewIsVisible(
+    nativeAd: NativeAd,
+    mediaView: MediaView,
+): ViewTreeObserver.OnPreDrawListener? {
+    var registered = false
+    fun registerIfVisible(): Boolean {
+        if (registered) return true
+        if (!mediaView.hasVisibleBoundsInWindow()) return false
+        registerNativeAd(nativeAd, mediaView)
+        registered = true
+        return true
+    }
+
+    val listener = object : ViewTreeObserver.OnPreDrawListener {
+        override fun onPreDraw(): Boolean {
+            if (registerIfVisible()) {
+                mediaView.removeOnPreDrawListener(this)
+            }
+            return true
+        }
+    }
+    mediaView.viewTreeObserver.addOnPreDrawListener(listener)
+    mediaView.post {
+        if (registerIfVisible()) {
+            mediaView.removeOnPreDrawListener(listener)
+        }
+    }
+    return listener
+}
+
+private fun MediaView.hasVisibleBoundsInWindow(): Boolean {
+    val visibleRect = Rect()
+    return width > 0 &&
+        height > 0 &&
+        isShown &&
+        getGlobalVisibleRect(visibleRect) &&
+        visibleRect.width() > 0 &&
+        visibleRect.height() > 0
+}
+
+private fun MediaView.removeOnPreDrawListener(listener: ViewTreeObserver.OnPreDrawListener) {
+    if (viewTreeObserver.isAlive) {
+        viewTreeObserver.removeOnPreDrawListener(listener)
     }
 }

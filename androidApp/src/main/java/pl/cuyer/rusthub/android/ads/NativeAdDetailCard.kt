@@ -255,12 +255,10 @@ fun NativeAdDetailCard(
 
                     if (!cta.isNullOrBlank()) {
                         NativeAdCallToActionView {
-                            NativeAdButton(
+                            NativeAdCallToActionLabel(
                                 text = cta,
-                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
                             )
                         }
                     }

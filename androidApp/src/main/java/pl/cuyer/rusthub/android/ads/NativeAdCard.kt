@@ -1,7 +1,6 @@
 package pl.cuyer.rusthub.android.ads
 
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
+// AndroidView not used in this file
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,26 +11,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-// AndroidView not used in this file
+import coil3.compose.AsyncImage
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import androidx.compose.ui.platform.LocalLocale
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 
 @Composable
 fun NativeAdCard(
@@ -215,12 +214,10 @@ fun NativeAdCard(
 
                     if (!callToAction.isNullOrBlank()) {
                         NativeAdCallToActionView {
-                            NativeAdButton(
+                            NativeAdCallToActionLabel(
                                 text = callToAction,
-                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
                             )
                         }
                     }
