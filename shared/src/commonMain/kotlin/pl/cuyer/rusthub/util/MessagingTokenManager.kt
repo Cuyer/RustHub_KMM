@@ -7,6 +7,6 @@ expect class MessagingTokenManager(
     repository: MessagingTokenRepository,
     scheduler: MessagingTokenScheduler
 ) {
-    suspend fun registerToken(token: String)
+    suspend fun registerToken(token: String): Boolean
     suspend fun currentToken(): String?
 }
