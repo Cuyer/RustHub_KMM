@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -154,19 +153,47 @@ fun ServerScreen(
     // This allows downstream composables to pick only the fragments they need and
     // prevents whole-list recompositions when individual ad slots update.
     val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
-    val itemCount = pagedList.itemCount
-    val loadState = pagedList.loadState
-    val refreshNotLoading = loadState.refresh is LoadState.NotLoading
-    val appendLoading = loadState.append is LoadState.Loading
-    val refreshError = (loadState.refresh as? LoadState.Error)?.error
-    val contentState = resolveServerListContentState(
-        itemCount = itemCount,
-        refresh = loadState.refresh,
-        append = loadState.append,
-    )
+    val itemCount by remember(pagedList) { derivedStateOf { pagedList.itemCount } }
+    val refreshNotLoading by remember(pagedList) {
+        derivedStateOf { pagedList.loadState.refresh is LoadState.NotLoading }
+    }
+    val appendLoading by remember(pagedList) {
+        derivedStateOf { pagedList.loadState.append is LoadState.Loading }
+    }
+    val refreshError by remember(pagedList) {
+        derivedStateOf { (pagedList.loadState.refresh as? LoadState.Error)?.error }
+    }
+    val contentState by remember(pagedList) {
+        derivedStateOf {
+            val loadState = pagedList.loadState
+            resolveServerListContentState(
+                itemCount = pagedList.itemCount,
+                refresh = loadState.refresh,
+                append = loadState.append,
+            )
+        }
+    }
+    val currentOnAction by rememberUpdatedState(onAction)
+    val currentOnAdAction by rememberUpdatedState(onAdAction)
+    val onRefresh = remember { { currentOnAction(ServerAction.OnRefresh) } }
+    val onDismissSheet = remember { { showSheet = false } }
+    val onLongServerClick = remember {
+        { ipAddress: String? -> currentOnAction(ServerAction.OnLongServerClick(ipAddress)) }
+    }
+    val onServerClick = remember {
+        { id: Long, name: String -> currentOnAction(ServerAction.OnServerClick(id, name)) }
+    }
+    val onContentAction = remember { { action: ServerAction -> currentOnAction(action) } }
+    val onListAdAction = remember { { action: AdAction -> currentOnAdAction(action) } }
+    val peekServerItem = remember(pagedList) {
+        { index: Int -> runCatching { pagedList.peek(index) }.getOrNull() }
+    }
+    val getServerItem = remember(pagedList) {
+        { index: Int -> runCatching { pagedList[index] }.getOrNull() }
+    }
 
     LaunchedEffect(itemCount, refreshNotLoading) {
-        onAdAction(
+        currentOnAdAction(
             AdAction.OnInlineFeedSnapshot(
                 placement = AdPlacement.SERVER_LIST,
                 organicItemCount = itemCount,
@@ -176,14 +203,14 @@ fun ServerScreen(
     }
 
     LaunchedEffect(refreshError) {
-        refreshError?.let { onAction(ServerAction.OnError(it)) }
+        refreshError?.let { currentOnAction(ServerAction.OnError(it)) }
     }
 
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
             lazyListState.scrollToItem(index.coerceAtLeast(0))
             scrollBehavior.scrollOffset = 1f
-            onAction(ServerAction.OnScrollConsumed)
+            currentOnAction(ServerAction.OnScrollConsumed)
         }
     }
 
@@ -233,34 +260,20 @@ fun ServerScreen(
             showSheet = showSheet,
             filters = filters,
             isLoadingFilters = isLoadingFilters,
-            onRefresh = { onAction(ServerAction.OnRefresh) },
-            onDismissSheet = { showSheet = false },
-            onAction = onAction,
+            onRefresh = onRefresh,
+            onDismissSheet = onDismissSheet,
+            onAction = onContentAction,
             pagedContent = {
                 ServerPagedListContent(
                     itemCount = itemCount,
                     appendLoading = appendLoading,
-                    peekItem = { index ->
-                        if (index in 0 until itemCount) {
-                            runCatching { pagedList.peek(index) }.getOrNull()
-                        } else {
-                            null
-                        }
-                    },
-                    getItem = { index ->
-                        if (index in 0 until itemCount) {
-                            runCatching { pagedList[index] }.getOrNull()
-                        } else {
-                            null
-                        }
-                    },
+                    peekItem = peekServerItem,
+                    getItem = getServerItem,
                     lazyListState = lazyListState,
                     inlineAdState = inlineAdStateState,
-                    onAdAction = onAdAction,
-                    onServerLongClick = { onAction(ServerAction.OnLongServerClick(it)) },
-                    onServerClick = { id, name ->
-                        onAction(ServerAction.OnServerClick(id, name))
-                    }
+                    onAdAction = onListAdAction,
+                    onServerLongClick = onLongServerClick,
+                    onServerClick = onServerClick
                 )
             },
         )
@@ -402,6 +415,36 @@ private enum class ServerListContentState {
     Content
 }
 
+private data class ServerInlineAdMapping(
+    private val indices: ImmutableList<Int>,
+    private val adSet: Set<Int>,
+    private val ordinalMap: Map<Int, Int>
+) {
+    val adsBeforeCount: Int = indices.size
+
+    fun isAd(displayIndex: Int): Boolean = displayIndex in adSet
+
+    fun getOrdinal(displayIndex: Int): Int = ordinalMap[displayIndex] ?: -1
+
+    fun getOrganicIndex(displayIndex: Int): Int {
+        var shift = 0
+        for (index in indices) {
+            if (index < displayIndex) shift++ else break
+        }
+        return displayIndex - shift
+    }
+
+    companion object {
+        fun from(indices: ImmutableList<Int>): ServerInlineAdMapping {
+            return ServerInlineAdMapping(
+                indices = indices,
+                adSet = indices.toSet(),
+                ordinalMap = indices.withIndex().associate { it.value to it.index }
+            )
+        }
+    }
+}
+
 private fun resolveServerListContentState(
     itemCount: Int,
     refresh: LoadState,
@@ -523,33 +566,11 @@ private fun ServerPagedListContent(
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
-    // 1. Precalculate mapping structures efficiently to provide O(1) lookups during scrolling
-    class AdMapping(
-        val indices: List<Int>,
-        val adSet: Set<Int>,
-        val ordinalMap: Map<Int, Int>
-    ) {
-        val adsBeforeCount = indices.size
-        fun isAd(displayIndex: Int) = adSet.contains(displayIndex)
-        fun getOrdinal(displayIndex: Int) = ordinalMap[displayIndex] ?: -1
-        fun getOrganicIndex(displayIndex: Int): Int {
-            var shift = 0
-            for (idx in indices) {
-                if (idx < displayIndex) shift++ else break
-            }
-            return displayIndex - shift
-        }
+    val insertIndices by remember(inlineAdState) {
+        derivedStateOf { inlineAdState.value.insertIndices }
     }
-
-    val adMapping by remember(inlineAdState) {
-        derivedStateOf {
-            val indices = inlineAdState.value.insertIndices
-            AdMapping(
-                indices = indices,
-                adSet = indices.toSet(),
-                ordinalMap = indices.withIndex().associate { it.value to it.index }
-            )
-        }
+    val adMapping = remember(insertIndices) {
+        ServerInlineAdMapping.from(insertIndices)
     }
 
     val totalCount = itemCount + adMapping.adsBeforeCount
