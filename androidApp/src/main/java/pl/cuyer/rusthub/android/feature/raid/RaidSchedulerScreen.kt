@@ -333,7 +333,6 @@ fun RaidSchedulerScreen(
                         LazyColumn(
                             state = listState,
                             contentPadding = PaddingValues(
-                                top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
                                 bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
                                 start = 0.dp,
                                 end = 0.dp
