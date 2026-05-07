@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.util
 
+import android.util.Log
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import kotlinx.coroutines.tasks.await
@@ -30,7 +31,13 @@ actual class RemoteConfig actual constructor() {
                 RemoteConfigKeys.ADS_POLICY_JSON to DEFAULT_AD_REMOTE_POLICY_JSON,
             )
         )
-        fetchAndActivate()
+        fetchAndActivate().addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                Log.d("RemoteConfig", "fetchAndActivate succeeded on init")
+            } else {
+                Log.w("RemoteConfig", "fetchAndActivate failed on init", task.exception)
+            }
+        }
     }
 
     actual suspend fun fetchAndActivate(): Boolean {
