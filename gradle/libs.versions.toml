@@ -1,7 +1,7 @@
 [versions]
 agp = "9.2.1"
 android-compileSdk = "37"
-android-minSdk = "24"
+android-minSdk = "26"
 android-targetSdk = "37"
 androidx-appcompat = "1.7.1"
 kotlin = "2.3.21"
@@ -62,6 +62,7 @@ uiautomator = "2.3.0"
 benchmarkMacroJunit4 = "1.4.1"
 baselineprofile = "1.5.0-alpha06"
 profileinstaller = "1.4.1"
+desugar-jdk-libs = "2.1.5"
 
 [libraries]
 
@@ -183,6 +184,7 @@ moko-permissions-compose = { module = "dev.icerock.moko:permissions-compose", ve
 moko-permissions-notifications = { module = "dev.icerock.moko:permissions-notifications", version.ref = "moko-permissions" }
 
 #OTHER
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
 napier = { module = "io.github.aakira:napier", version.ref = "napier" }
 immutable-list = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "immutable-list" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junit" }

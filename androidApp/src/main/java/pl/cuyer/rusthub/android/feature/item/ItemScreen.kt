@@ -430,13 +430,12 @@ private fun resolveItemListContentState(
     refresh: LoadState,
     append: LoadState,
 ): ItemListContentState {
-    return when {
-        itemCount == 0 && refresh is LoadState.Loading -> ItemListContentState.Loading
-        itemCount == 0 && refresh is LoadState.Error -> ItemListContentState.Error
-        itemCount == 0 &&
-            refresh is LoadState.NotLoading &&
-            append.endOfPaginationReached -> ItemListContentState.Empty
-        itemCount == 0 -> ItemListContentState.Loading
+    return when (itemCount) {
+        0 if refresh is LoadState.Loading -> ItemListContentState.Loading
+        0 if refresh is LoadState.Error -> ItemListContentState.Error
+        0 if refresh is LoadState.NotLoading &&
+                append.endOfPaginationReached -> ItemListContentState.Empty
+        0 -> ItemListContentState.Loading
         else -> ItemListContentState.Content
     }
 }

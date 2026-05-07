@@ -450,13 +450,12 @@ private fun resolveServerListContentState(
     refresh: LoadState,
     append: LoadState,
 ): ServerListContentState {
-    return when {
-        itemCount == 0 && refresh is LoadState.Loading -> ServerListContentState.Loading
-        itemCount == 0 && refresh is LoadState.Error -> ServerListContentState.Error
-        itemCount == 0 &&
-            refresh is LoadState.NotLoading &&
-            append.endOfPaginationReached -> ServerListContentState.Empty
-        itemCount == 0 -> ServerListContentState.Loading
+    return when (itemCount) {
+        0 if refresh is LoadState.Loading -> ServerListContentState.Loading
+        0 if refresh is LoadState.Error -> ServerListContentState.Error
+        0 if refresh is LoadState.NotLoading &&
+                append.endOfPaginationReached -> ServerListContentState.Empty
+        0 -> ServerListContentState.Loading
         else -> ServerListContentState.Content
     }
 }

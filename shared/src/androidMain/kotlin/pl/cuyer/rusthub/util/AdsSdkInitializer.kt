@@ -4,13 +4,14 @@ import android.content.Context
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import io.github.aakira.napier.Napier
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "ads_diag_sdk_init"
@@ -73,6 +74,7 @@ class AdsSdkInitializer(appContext: Context) {
                             adapterStatus.initializationState,
                             adapterStatus.description,
                             adapterStatus.latency,
+                            Locale.getDefault()
                         ),
                     )
                 }

@@ -416,13 +416,12 @@ private fun resolveMonumentListContentState(
     refresh: LoadState,
     append: LoadState,
 ): MonumentListContentState {
-    return when {
-        itemCount == 0 && refresh is LoadState.Loading -> MonumentListContentState.Loading
-        itemCount == 0 && refresh is LoadState.Error -> MonumentListContentState.Error
-        itemCount == 0 &&
-            refresh is LoadState.NotLoading &&
-            append.endOfPaginationReached -> MonumentListContentState.Empty
-        itemCount == 0 -> MonumentListContentState.Loading
+    return when (itemCount) {
+        0 if refresh is LoadState.Loading -> MonumentListContentState.Loading
+        0 if refresh is LoadState.Error -> MonumentListContentState.Error
+        0 if refresh is LoadState.NotLoading &&
+                append.endOfPaginationReached -> MonumentListContentState.Empty
+        0 -> MonumentListContentState.Loading
         else -> MonumentListContentState.Content
     }
 }
