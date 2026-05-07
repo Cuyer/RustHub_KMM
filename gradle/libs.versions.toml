@@ -7,7 +7,9 @@ androidx-appcompat = "1.7.1"
 kotlin = "2.3.21"
 koin = "4.2.1"
 ktor = "3.4.3"
-sql-delight-version = "2.3.2"
+room = "2.8.4"
+sqlite = "2.6.2"
+ksp = "2.3.7"
 coroutines-core = "1.10.2"
 datetime = "0.7.1-0.6.x-compat"
 napier = "2.7.1"
@@ -92,13 +94,11 @@ ktor-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 ktor-serialization = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 
-#SQLDELIGHT
-sql-delight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sql-delight-version" }
-sql-delight-android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sql-delight-version" }
-sql-delight-native-driver = { module = "app.cash.sqldelight:native-driver", version.ref = "sql-delight-version" }
-sql-delight-coroutines-extensions = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sql-delight-version" }
-sqldelight-dialect-sqlite = { group = "app.cash.sqldelight", name = "sqlite-3-25-dialect", version.ref = "sql-delight-version" }
-sqldelight-extensions-paging3 = { group = "app.cash.sqldelight", name = "androidx-paging3-extensions", version.ref = "sql-delight-version" }
+#ROOM
+androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+androidx-room-paging = { module = "androidx.room:room-paging", version.ref = "room" }
+androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 
 #FIREBASE
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
@@ -201,7 +201,8 @@ googleServices = { id = "com.google.gms.google-services", version.ref = "google-
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "crashlytics-gradle" }
 performance = { id = "com.google.firebase.firebase-perf", version.ref = "performance-gradle" }
-sqlDelightGradlePlugin = { id = "app.cash.sqldelight", version.ref = "sql-delight-version" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+androidx-room = { id = "androidx.room", version.ref = "room" }
 mokoMultiplatformResources = { id = "dev.icerock.mobile.multiplatform-resources", version.ref = "moko-resources" }
 buildKonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }

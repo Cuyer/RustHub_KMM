@@ -1,9 +1,6 @@
 package pl.cuyer.rusthub.data.local.server
 
 import androidx.paging.PagingSource
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToOneOrNull
-import app.cash.sqldelight.paging3.QueryPagingSource
 import database.ServerEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -12,7 +9,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
 import pl.cuyer.rusthub.data.local.Queries
 import pl.cuyer.rusthub.data.local.mapper.PayloadJson
 import pl.cuyer.rusthub.data.local.mapper.toDetailPayload
@@ -31,29 +27,33 @@ import kotlin.time.ExperimentalTime
 class ServerDataSourceImpl(
     db: RustHubDatabase
 ) : ServerDataSource, Queries(db) {
+    private val serverDao = db.serverDao()
+    private val cacheDao = db.serverQueryCacheDao()
 
     override suspend fun upsertServers(
         servers: List<ServerInfo>
     ) {
         withContext(Dispatchers.IO) {
-            safeExecute {
+            safeExecuteAsync {
                 val cachedAt = Clock.System.now().toEpochMilliseconds()
-                queries.transaction {
+                writeTransaction {
                     servers.forEach { info ->
                         val id = info.id ?: return@forEach
                         val listPayload = PayloadJson.encodeToString(info.toListPayload())
                         val detailPayload = PayloadJson.encodeToString(info.toDetailPayload())
-                        queries.upsertServers(
-                            id = id,
-                            favourite = info.isFavorite == true,
-                            subscribed = info.isSubscribed == true,
-                            cached_at = cachedAt,
-                            name = info.name ?: "Undefined",
-                            server_ip = info.serverIp,
-                            server_status = info.serverStatus.toEntity(),
-                            server_flag = info.serverFlag.toEntity(),
-                            list_payload = listPayload,
-                            detail_payload = detailPayload,
+                        serverDao.upsert(
+                            ServerEntity(
+                                id = id,
+                                favourite = if (info.isFavorite == true) 1L else 0L,
+                                subscribed = if (info.isSubscribed == true) 1L else 0L,
+                                cached_at = cachedAt,
+                                name = info.name ?: "Undefined",
+                                server_ip = info.serverIp,
+                                server_status = info.serverStatus.toEntity(),
+                                server_flag = info.serverFlag.toEntity(),
+                                list_payload = listPayload,
+                                detail_payload = detailPayload,
+                            )
                         )
                     }
                 }
@@ -64,27 +64,11 @@ class ServerDataSourceImpl(
     override fun getServersPagingSource(
         cacheKey: String
     ): PagingSource<Int, ServerEntity> {
-        val pagingSource: PagingSource<Int, ServerEntity> = QueryPagingSource(
-            countQuery = queries.countPagedServersFiltered(
-                cache_key = cacheKey
-            ),
-            transacter = queries,
-            context = Dispatchers.IO,
-            queryProvider = { limit: Long, offset: Long ->
-                queries.findServersPagedFiltered(
-                    cache_key = cacheKey,
-                    limit = limit,
-                    offset = offset
-                )
-            }
-        )
-        return pagingSource
+        return serverDao.findServersPagedFiltered(cacheKey)
     }
 
     override fun getServerById(serverId: Long): Flow<ServerInfo?> {
-        return queries.getServerById(serverId)
-            .asFlow()
-            .mapToOneOrNull(Dispatchers.IO)
+        return serverDao.observeById(serverId)
             .map { it?.toServerInfo() }
             .flowOn(Dispatchers.Default)
             .catch { e ->
@@ -96,11 +80,11 @@ class ServerDataSourceImpl(
 
     override suspend fun deleteServers() {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.transaction {
-                    queries.clearServerResults()
-                    queries.clearServerQueryCaches()
-                    queries.clearServers()
+            safeExecuteAsync {
+                writeTransaction {
+                    cacheDao.clearResults()
+                    cacheDao.clearCaches()
+                    serverDao.clear()
                 }
             }
         }
@@ -108,22 +92,28 @@ class ServerDataSourceImpl(
 
     override suspend fun hasServers(): Boolean {
         return withContext(Dispatchers.IO) {
-            safeQuery(false) { queries.countServers().executeAsOne() > 0L }
+            safeQueryAsync(false) { serverDao.count() > 0L }
         }
     }
 
     override suspend fun updateFavourite(serverId: Long, isFavourite: Boolean) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.updateFavourite(id = serverId, favourite = isFavourite)
+            safeExecuteAsync {
+                serverDao.updateFavourite(
+                    id = serverId,
+                    favourite = if (isFavourite) 1L else 0L,
+                )
             }
         }
     }
 
     override suspend fun updateSubscription(serverId: Long, isSubscribed: Boolean) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.updateSubscription(id = serverId, subscribed = isSubscribed)
+            safeExecuteAsync {
+                serverDao.updateSubscription(
+                    id = serverId,
+                    subscribed = if (isSubscribed) 1L else 0L,
+                )
             }
         }
     }

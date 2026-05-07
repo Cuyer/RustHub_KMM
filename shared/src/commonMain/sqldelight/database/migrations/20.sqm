@@ -1,7 +1,0 @@
-CREATE TABLE raidPresenceAlertStateEntity (
-    raid_id TEXT NOT NULL,
-    steam_id TEXT NOT NULL,
-    availability INTEGER NOT NULL,
-    recorded_at INTEGER NOT NULL,
-    PRIMARY KEY(raid_id, steam_id)
-);

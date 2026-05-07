@@ -1,0 +1,470 @@
+package pl.cuyer.rusthub.database
+
+import androidx.paging.PagingSource
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+import database.FavouriteSyncEntity
+import database.FiltersEntity
+import database.FiltersOptionsEntity
+import database.ItemEntity
+import database.ItemSearchQueryEntity
+import database.ItemSyncEntity
+import database.MonumentEntity
+import database.MonumentSearchQueryEntity
+import database.MonumentSyncEntity
+import database.PurchaseSyncEntity
+import database.RaidEntity
+import database.RaidPresenceAlertStateEntity
+import database.SearchQueryEntity
+import database.ServerEntity
+import database.ServerQueryCacheEntity
+import database.ServerResultEntity
+import database.SteamPresenceEntity
+import database.SteamUserEntity
+import database.SubscriptionSyncEntity
+import database.UserEntity
+import database.UserTokenMigrationEntity
+import kotlinx.coroutines.flow.Flow
+import pl.cuyer.rusthub.data.local.model.LanguageEntity
+
+@Dao
+interface ServerDao {
+    @Upsert
+    suspend fun upsert(entity: ServerEntity)
+
+    @Query(
+        """
+        SELECT se.*
+        FROM serverResultEntity result
+        JOIN serverQueryCacheEntity cache
+          ON cache.cache_key = result.cache_key
+         AND cache.active_generation = result.generation
+        JOIN serverEntity se ON se.id = result.server_id
+        WHERE cache.cache_key = :cacheKey
+        ORDER BY result.position
+        """,
+    )
+    fun findServersPagedFiltered(cacheKey: String): PagingSource<Int, ServerEntity>
+
+    @Query("SELECT * FROM serverEntity WHERE id = :id")
+    fun observeById(id: Long): Flow<ServerEntity?>
+
+    @Query("DELETE FROM serverEntity")
+    suspend fun clear()
+
+    @Query("SELECT COUNT(*) FROM serverEntity")
+    suspend fun count(): Long
+
+    @Query("UPDATE serverEntity SET favourite = :favourite WHERE id = :id")
+    suspend fun updateFavourite(id: Long, favourite: Long)
+
+    @Query("UPDATE serverEntity SET subscribed = :subscribed WHERE id = :id")
+    suspend fun updateSubscription(id: Long, subscribed: Long)
+}
+
+@Dao
+interface ServerQueryCacheDao {
+    @Query("SELECT * FROM serverQueryCacheEntity WHERE cache_key = :cacheKey")
+    suspend fun get(cacheKey: String): ServerQueryCacheEntity?
+
+    @Upsert
+    suspend fun upsert(entity: ServerQueryCacheEntity)
+
+    @Query(
+        """
+        SELECT COUNT(*)
+        FROM serverResultEntity result
+        JOIN serverQueryCacheEntity cache
+          ON cache.cache_key = result.cache_key
+         AND cache.active_generation = result.generation
+        WHERE cache.cache_key = :cacheKey
+        """,
+    )
+    suspend fun countActiveResults(cacheKey: String): Long
+
+    @Upsert
+    suspend fun upsertResult(entity: ServerResultEntity)
+
+    @Query(
+        """
+        SELECT server_id
+        FROM serverResultEntity
+        WHERE cache_key = :cacheKey
+          AND generation = :generation
+        """,
+    )
+    suspend fun getServerIdsForGeneration(cacheKey: String, generation: Long): List<Long>
+
+    @Query(
+        """
+        DELETE FROM serverResultEntity
+        WHERE cache_key = :cacheKey
+          AND generation = :generation
+        """,
+    )
+    suspend fun deleteResultsForGeneration(cacheKey: String, generation: Long)
+
+    @Query(
+        """
+        DELETE FROM serverResultEntity
+        WHERE cache_key = :cacheKey
+          AND generation != :activeGeneration
+        """,
+    )
+    suspend fun deleteStaleResults(cacheKey: String, activeGeneration: Long)
+
+    @Query(
+        """
+        DELETE FROM serverResultEntity
+        WHERE server_id = :serverId
+          AND cache_key LIKE :cacheKeyPattern
+        """,
+    )
+    suspend fun removeServerFromCachesWithFilter(serverId: Long, cacheKeyPattern: String)
+
+    @Query("SELECT * FROM serverQueryCacheEntity WHERE cache_key LIKE :cacheKeyPattern")
+    suspend fun getCachesByPattern(cacheKeyPattern: String): List<ServerQueryCacheEntity>
+
+    @Query("DELETE FROM serverResultEntity")
+    suspend fun clearResults()
+
+    @Query("DELETE FROM serverQueryCacheEntity")
+    suspend fun clearCaches()
+}
+
+@Dao
+interface FiltersDao {
+    @Query("SELECT * FROM filtersEntity WHERE id = :id")
+    fun observe(id: String): Flow<FiltersEntity?>
+
+    @Query("SELECT * FROM filtersEntity WHERE id = :id")
+    suspend fun get(id: String): FiltersEntity?
+
+    @Upsert
+    suspend fun upsert(entity: FiltersEntity)
+
+    @Query("DELETE FROM filtersEntity")
+    suspend fun clear()
+}
+
+@Dao
+interface FiltersOptionsDao {
+    @Query("SELECT * FROM filtersOptionsEntity WHERE id = :id")
+    fun observe(id: String): Flow<FiltersOptionsEntity?>
+
+    @Upsert
+    suspend fun upsert(entity: FiltersOptionsEntity)
+
+    @Query("DELETE FROM filtersOptionsEntity")
+    suspend fun clear()
+}
+
+@Dao
+interface SearchQueryDao {
+    @Query("SELECT * FROM searchQueryEntity ORDER BY timestamp DESC")
+    fun observe(): Flow<List<SearchQueryEntity>>
+
+    @Query(
+        """
+        INSERT INTO searchQueryEntity (query, timestamp)
+        VALUES (:query, :timestamp)
+        ON CONFLICT(query) DO UPDATE SET timestamp = excluded.timestamp
+        """,
+    )
+    suspend fun upsert(query: String, timestamp: String)
+
+    @Query("DELETE FROM searchQueryEntity")
+    suspend fun clear()
+
+    @Query("DELETE FROM searchQueryEntity WHERE query = :query")
+    suspend fun deleteByQuery(query: String)
+}
+
+@Dao
+interface ItemSearchQueryDao {
+    @Query("SELECT * FROM itemSearchQueryEntity ORDER BY timestamp DESC")
+    fun observe(): Flow<List<ItemSearchQueryEntity>>
+
+    @Query(
+        """
+        INSERT INTO itemSearchQueryEntity (query, timestamp)
+        VALUES (:query, :timestamp)
+        ON CONFLICT(query) DO UPDATE SET timestamp = excluded.timestamp
+        """,
+    )
+    suspend fun upsert(query: String, timestamp: String)
+
+    @Query("DELETE FROM itemSearchQueryEntity")
+    suspend fun clear()
+
+    @Query("DELETE FROM itemSearchQueryEntity WHERE query = :query")
+    suspend fun deleteByQuery(query: String)
+}
+
+@Dao
+interface MonumentSearchQueryDao {
+    @Query("SELECT * FROM monumentSearchQueryEntity ORDER BY timestamp DESC")
+    fun observe(): Flow<List<MonumentSearchQueryEntity>>
+
+    @Query(
+        """
+        INSERT INTO monumentSearchQueryEntity (query, timestamp)
+        VALUES (:query, :timestamp)
+        ON CONFLICT(query) DO UPDATE SET timestamp = excluded.timestamp
+        """,
+    )
+    suspend fun upsert(query: String, timestamp: String)
+
+    @Query("DELETE FROM monumentSearchQueryEntity")
+    suspend fun clear()
+
+    @Query("DELETE FROM monumentSearchQueryEntity WHERE query = :query")
+    suspend fun deleteByQuery(query: String)
+}
+
+@Dao
+interface FavouriteSyncDao {
+    @Upsert
+    suspend fun upsert(entity: FavouriteSyncEntity)
+
+    @Query("SELECT * FROM favouriteSyncEntity WHERE sync_state = 'PENDING'")
+    suspend fun getPending(): List<FavouriteSyncEntity>
+
+    @Query("DELETE FROM favouriteSyncEntity WHERE server_id = :serverId")
+    suspend fun delete(serverId: Long)
+
+    @Query("DELETE FROM favouriteSyncEntity")
+    suspend fun clear()
+}
+
+@Dao
+interface SubscriptionSyncDao {
+    @Upsert
+    suspend fun upsert(entity: SubscriptionSyncEntity)
+
+    @Query("SELECT * FROM subscriptionSyncEntity WHERE sync_state = 'PENDING'")
+    suspend fun getPending(): List<SubscriptionSyncEntity>
+
+    @Query("DELETE FROM subscriptionSyncEntity WHERE server_id = :serverId")
+    suspend fun delete(serverId: Long)
+
+    @Query("DELETE FROM subscriptionSyncEntity")
+    suspend fun clear()
+}
+
+@Dao
+interface PurchaseSyncDao {
+    @Upsert
+    suspend fun upsert(entity: PurchaseSyncEntity)
+
+    @Query("SELECT * FROM purchaseSyncEntity WHERE sync_state = 'PENDING'")
+    suspend fun getPending(): List<PurchaseSyncEntity>
+
+    @Query("DELETE FROM purchaseSyncEntity WHERE token = :token")
+    suspend fun delete(token: String)
+
+    @Query("DELETE FROM purchaseSyncEntity")
+    suspend fun clear()
+}
+
+@Dao
+interface AuthDao {
+    @Upsert
+    suspend fun upsertUser(entity: UserEntity)
+
+    @Query("DELETE FROM userEntity")
+    suspend fun deleteUser()
+
+    @Query("SELECT * FROM userEntity LIMIT 1")
+    fun observeUser(): Flow<UserEntity?>
+
+    @Query("SELECT * FROM userEntity LIMIT 1")
+    suspend fun getUser(): UserEntity?
+
+    @Query("UPDATE userEntity SET email_confirmed = :confirmed WHERE id = :id")
+    suspend fun updateEmailConfirmed(id: String, confirmed: Long)
+
+    @Query("UPDATE userEntity SET subscribed = :subscribed WHERE id = :id")
+    suspend fun updateSubscribed(id: String, subscribed: Long)
+
+    @Query("SELECT * FROM userTokenMigrationEntity LIMIT 1")
+    suspend fun selectLegacyTokens(): UserTokenMigrationEntity?
+
+    @Query("DELETE FROM userTokenMigrationEntity")
+    suspend fun clearLegacyTokens()
+}
+
+@Dao
+interface ItemDao {
+    @Upsert
+    suspend fun upsert(entity: ItemEntity)
+
+    @Query("DELETE FROM itemEntity")
+    suspend fun clearItems()
+
+    @Query("SELECT COUNT(*) FROM itemEntity WHERE language = :language")
+    suspend fun countItems(language: LanguageEntity): Long
+
+    @Upsert
+    suspend fun upsertSync(entity: ItemSyncEntity)
+
+    @Query("SELECT * FROM itemSyncEntity WHERE language = :language")
+    suspend fun getSync(language: LanguageEntity): ItemSyncEntity?
+
+    @Query("DELETE FROM itemSyncEntity")
+    suspend fun clearSync()
+
+    @Query(
+        """
+        SELECT *
+        FROM itemEntity
+        WHERE (:category IS NULL OR categories LIKE '%' || :category || '%')
+          AND (name LIKE '%' || :name || '%' COLLATE NOCASE)
+          AND language = :language
+        ORDER BY name
+        """,
+    )
+    fun findPagedFiltered(
+        name: String,
+        category: String?,
+        language: LanguageEntity,
+    ): PagingSource<Int, ItemEntity>
+}
+
+@Dao
+interface MonumentDao {
+    @Upsert
+    suspend fun upsert(entity: MonumentEntity)
+
+    @Query("SELECT COUNT(*) FROM monumentEntity WHERE language = :language")
+    suspend fun count(language: LanguageEntity): Long
+
+    @Query("DELETE FROM monumentEntity")
+    suspend fun clear()
+
+    @Query(
+        """
+        SELECT *
+        FROM monumentEntity
+        WHERE (name LIKE '%' || :name || '%' COLLATE NOCASE)
+          AND (:type IS NULL OR attributes LIKE '%' || :type || '%')
+          AND language = :language
+        ORDER BY name
+        """,
+    )
+    fun findPagedFiltered(
+        name: String,
+        type: String?,
+        language: LanguageEntity,
+    ): PagingSource<Int, MonumentEntity>
+
+    @Query("SELECT * FROM monumentEntity WHERE slug = :slug AND language = :language")
+    fun observeBySlug(slug: String, language: LanguageEntity): Flow<MonumentEntity?>
+}
+
+@Dao
+interface MonumentSyncDao {
+    @Upsert
+    suspend fun upsert(entity: MonumentSyncEntity)
+
+    @Query("SELECT * FROM monumentSyncEntity WHERE id = :id")
+    fun observe(id: String): Flow<MonumentSyncEntity?>
+
+    @Query("DELETE FROM monumentSyncEntity")
+    suspend fun clear()
+}
+
+@Dao
+interface RaidDao {
+    @Query("SELECT * FROM raidEntity ORDER BY dateTime ASC")
+    fun observe(): Flow<List<RaidEntity>>
+
+    @Query("SELECT * FROM raidEntity ORDER BY dateTime ASC")
+    suspend fun getAll(): List<RaidEntity>
+
+    @Upsert
+    suspend fun upsert(entity: RaidEntity)
+
+    @Query("DELETE FROM raidEntity WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Dao
+interface SteamUserDao {
+    @Query("SELECT * FROM steamUserEntity")
+    fun observeAll(): Flow<List<SteamUserEntity>>
+
+    @Upsert
+    suspend fun upsert(entity: SteamUserEntity)
+
+    @Query("DELETE FROM steamUserEntity WHERE updated_at < :thresholdEpoch")
+    suspend fun pruneOlderThan(thresholdEpoch: Long)
+}
+
+@Dao
+interface SteamPresenceDao {
+    @Query(
+        """
+        SELECT * FROM steamPresenceEntity
+        WHERE steam_id = :steamId
+          AND hour_epoch >= :fromEpoch
+          AND hour_epoch <= :toEpoch
+        ORDER BY hour_epoch ASC
+        """,
+    )
+    fun observeRange(
+        steamId: String,
+        fromEpoch: Long,
+        toEpoch: Long,
+    ): Flow<List<SteamPresenceEntity>>
+
+    @Query(
+        """
+        SELECT * FROM steamPresenceEntity
+        WHERE steam_id = :steamId
+          AND hour_epoch >= :fromEpoch
+          AND hour_epoch <= :toEpoch
+        ORDER BY hour_epoch ASC
+        """,
+    )
+    suspend fun getRange(
+        steamId: String,
+        fromEpoch: Long,
+        toEpoch: Long,
+    ): List<SteamPresenceEntity>
+
+    @Query(
+        """
+        SELECT * FROM steamPresenceEntity
+        WHERE steam_id = :steamId
+        ORDER BY recorded_at DESC
+        LIMIT 1
+        """,
+    )
+    suspend fun getLatest(steamId: String): SteamPresenceEntity?
+
+    @Upsert
+    suspend fun upsert(entity: SteamPresenceEntity)
+
+    @Query("DELETE FROM steamPresenceEntity WHERE hour_epoch < :thresholdEpoch")
+    suspend fun pruneOlderThan(thresholdEpoch: Long)
+
+    @Query("DELETE FROM steamPresenceEntity")
+    suspend fun clear()
+}
+
+@Dao
+interface RaidPresenceAlertStateDao {
+    @Upsert
+    suspend fun upsert(entity: RaidPresenceAlertStateEntity)
+
+    @Query(
+        """
+        SELECT * FROM raidPresenceAlertStateEntity
+        WHERE raid_id = :raidId
+          AND steam_id = :steamId
+        """,
+    )
+    suspend fun get(raidId: String, steamId: String): RaidPresenceAlertStateEntity?
+}

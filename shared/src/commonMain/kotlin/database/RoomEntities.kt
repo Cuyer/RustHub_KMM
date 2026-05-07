@@ -1,0 +1,245 @@
+package database
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import pl.cuyer.rusthub.data.local.model.FlagEntity
+import pl.cuyer.rusthub.data.local.model.LanguageEntity
+import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
+
+@Entity(tableName = "serverEntity")
+data class ServerEntity(
+    @PrimaryKey val id: Long,
+    @ColumnInfo(defaultValue = "0") val favourite: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val subscribed: Long = 0L,
+    val cached_at: Long,
+    val name: String,
+    val server_ip: String?,
+    val server_status: ServerStatusEntity?,
+    val server_flag: FlagEntity?,
+    val list_payload: String,
+    val detail_payload: String?,
+)
+
+@Entity(tableName = "serverQueryCacheEntity")
+data class ServerQueryCacheEntity(
+    @PrimaryKey val cache_key: String,
+    val last_success_at: String?,
+    val sync_state: String,
+    @ColumnInfo(defaultValue = "0") val active_generation: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val next_page: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val end_reached: Long = 0L,
+)
+
+@Entity(
+    tableName = "serverResultEntity",
+    primaryKeys = ["cache_key", "generation", "position"],
+    indices = [
+        Index(
+            value = ["cache_key", "generation"],
+            name = "serverResultEntity_cache_generation_index",
+        ),
+        Index(
+            value = ["server_id"],
+            name = "serverResultEntity_server_id_index",
+        ),
+    ],
+)
+data class ServerResultEntity(
+    val cache_key: String,
+    val generation: Long,
+    val position: Long,
+    val server_id: Long,
+)
+
+@Entity(tableName = "filtersEntity")
+data class FiltersEntity(
+    @PrimaryKey val id: String,
+    val payload: String,
+)
+
+@Entity(tableName = "filtersOptionsEntity")
+data class FiltersOptionsEntity(
+    @PrimaryKey val id: String,
+    val options: String,
+)
+
+@Entity(
+    tableName = "searchQueryEntity",
+    indices = [Index(value = ["query"], unique = true)],
+)
+data class SearchQueryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val query: String,
+    val timestamp: String,
+)
+
+@Entity(
+    tableName = "itemSearchQueryEntity",
+    indices = [Index(value = ["query"], unique = true)],
+)
+data class ItemSearchQueryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val query: String,
+    val timestamp: String,
+)
+
+@Entity(
+    tableName = "monumentSearchQueryEntity",
+    indices = [Index(value = ["query"], unique = true)],
+)
+data class MonumentSearchQueryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val query: String,
+    val timestamp: String,
+)
+
+@Entity(tableName = "favouriteSyncEntity")
+data class FavouriteSyncEntity(
+    @PrimaryKey val server_id: Long,
+    val action: Long,
+    val sync_state: String,
+)
+
+@Entity(tableName = "subscriptionSyncEntity")
+data class SubscriptionSyncEntity(
+    @PrimaryKey val server_id: Long,
+    val action: Long,
+    val sync_state: String,
+)
+
+@Entity(tableName = "purchaseSyncEntity")
+data class PurchaseSyncEntity(
+    @PrimaryKey val token: String,
+    val product_id: String?,
+    val sync_state: String,
+)
+
+@Entity(tableName = "userEntity")
+data class UserEntity(
+    @PrimaryKey val id: String,
+    val email: String?,
+    val username: String,
+    @ColumnInfo(defaultValue = "'LOCAL'") val provider: String = "LOCAL",
+    @ColumnInfo(defaultValue = "0") val subscribed: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val email_confirmed: Long = 0L,
+)
+
+@Entity(tableName = "userTokenMigrationEntity")
+data class UserTokenMigrationEntity(
+    @PrimaryKey val id: String,
+    val access_token: String?,
+    val refresh_token: String?,
+    val obfuscated_id: String?,
+)
+
+@Entity(
+    tableName = "itemEntity",
+    indices = [
+        Index(
+            value = ["language", "name"],
+            name = "itemEntity_language_name_index",
+        ),
+        Index(
+            value = ["language", "short_name"],
+            name = "itemEntity_language_short_name_index",
+        ),
+    ],
+)
+data class ItemEntity(
+    @PrimaryKey val id: Long,
+    val name: String?,
+    val short_name: String?,
+    val image: String?,
+    val categories: String?,
+    val language: LanguageEntity,
+    val description: String?,
+)
+
+@Entity(tableName = "itemSyncEntity")
+data class ItemSyncEntity(
+    @PrimaryKey val language: LanguageEntity,
+    val last_success_at: String?,
+    val sync_state: String,
+)
+
+@Entity(tableName = "monumentEntity")
+data class MonumentEntity(
+    @PrimaryKey val slug: String,
+    val name: String?,
+    val iconUrl: String?,
+    val mapUrls: String?,
+    val attributes: String?,
+    val spawns: String?,
+    val cctv_cameras: String?,
+    val usable_entities: String?,
+    val mining: String?,
+    val puzzles: String?,
+    val language: LanguageEntity?,
+)
+
+@Entity(tableName = "monumentSyncEntity")
+data class MonumentSyncEntity(
+    @PrimaryKey val id: String,
+    val sync_state: String,
+)
+
+@Entity(tableName = "raidEntity")
+data class RaidEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val dateTime: String,
+    val steamIds: String,
+    val description: String?,
+    @ColumnInfo(defaultValue = "0") val raidStartReminderEnabled: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val presenceOfflineToOnlineEnabled: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val presenceOnlineToOfflineEnabled: Long = 0L,
+)
+
+@Entity(
+    tableName = "steamUserEntity",
+    indices = [
+        Index(
+            value = ["updated_at"],
+            name = "steamUserEntity_updated_at_index",
+        ),
+    ],
+)
+data class SteamUserEntity(
+    @PrimaryKey val steam_id: String,
+    val avatar: String,
+    val persona_name: String,
+    val persona_state: Long,
+    val last_logoff: Long?,
+    val game_id: String?,
+    val updated_at: Long,
+)
+
+@Entity(
+    tableName = "steamPresenceEntity",
+    primaryKeys = ["steam_id", "hour_epoch"],
+    indices = [
+        Index(
+            value = ["steam_id", "hour_epoch"],
+            name = "steamPresenceEntity_steam_id_hour_index",
+        ),
+    ],
+)
+data class SteamPresenceEntity(
+    val steam_id: String,
+    val hour_epoch: Long,
+    val persona_state: Long,
+    val recorded_at: Long,
+)
+
+@Entity(
+    tableName = "raidPresenceAlertStateEntity",
+    primaryKeys = ["raid_id", "steam_id"],
+)
+data class RaidPresenceAlertStateEntity(
+    val raid_id: String,
+    val steam_id: String,
+    val availability: Long,
+    val recorded_at: Long,
+)

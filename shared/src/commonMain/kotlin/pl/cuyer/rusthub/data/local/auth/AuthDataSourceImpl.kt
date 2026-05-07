@@ -1,7 +1,6 @@
 package pl.cuyer.rusthub.data.local.auth
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToOneOrNull
+import database.UserEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -33,7 +32,7 @@ import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class AuthDataSourceImpl(
-    private val db: RustHubDatabase,
+    db: RustHubDatabase,
     val tokenRefresher: TokenRefresher,
     private val secureTokenStorage: SecureTokenStorage,
     private val serverDataSource: ServerDataSource,
@@ -45,6 +44,7 @@ class AuthDataSourceImpl(
     private val favouriteSyncDataSource: FavouriteSyncDataSource,
     private val subscriptionSyncDataSource: SubscriptionSyncDataSource,
 ) : AuthDataSource, Queries(db) {
+    private val authDao = db.authDao()
 
     override suspend fun insertUser(
         email: String?,
@@ -64,15 +64,17 @@ class AuthDataSourceImpl(
             )
             try {
                 secureTokenStorage.save(tokens)
-                queries.insertUser(
-                    id = Constants.DEFAULT_KEY,
-                    email = email,
-                    username = username,
-                    provider = provider.name,
-                    subscribed = if (subscribed) 1L else 0L,
-                    emailConfirmed = if (emailConfirmed) 1L else 0L
+                authDao.upsertUser(
+                    UserEntity(
+                        id = Constants.DEFAULT_KEY,
+                        email = email,
+                        username = username,
+                        provider = provider.name,
+                        subscribed = if (subscribed) 1L else 0L,
+                        email_confirmed = if (emailConfirmed) 1L else 0L,
+                    )
                 )
-                queries.clearLegacyTokens()
+                authDao.clearLegacyTokens()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 CrashReporter.recordException(e)
@@ -94,8 +96,8 @@ class AuthDataSourceImpl(
                 event = "local.deleteUser.start",
                 details = AuthLogoutLogger.userSnapshot(getUserOnce())
             )
-            deleteStep("delete_user_row") { queries.deleteUser() }
-            deleteStep("clear_legacy_tokens") { queries.clearLegacyTokens() }
+            deleteStep("delete_user_row") { authDao.deleteUser() }
+            deleteStep("clear_legacy_tokens") { authDao.clearLegacyTokens() }
             deleteStep("clear_secure_tokens") { secureTokenStorage.clear() }
             deleteStep("delete_servers") { serverDataSource.deleteServers() }
             deleteStep("clear_filters") { filtersDataSource.clearFilters() }
@@ -115,9 +117,7 @@ class AuthDataSourceImpl(
     }
 
     override fun getUser(): Flow<User?> {
-        return queries.getUser()
-            .asFlow()
-            .mapToOneOrNull(Dispatchers.IO)
+        return authDao.observeUser()
             .map { entity ->
                 if (entity == null) return@map null
                 val tokens = loadTokensWithLegacyFallback()
@@ -126,7 +126,7 @@ class AuthDataSourceImpl(
                     // stan (np. po reinstalacji aplikacji albo skasowaniu
                     // wpisu w Keychain). Czyścimy resztę i zwracamy null —
                     // UI potraktuje to jak brak zalogowanego użytkownika.
-                    safeExecute { queries.deleteUser() }
+                    safeExecuteAsync { authDao.deleteUser() }
                     return@map null
                 }
                 entity.toUser(tokens)
@@ -141,7 +141,7 @@ class AuthDataSourceImpl(
 
     override suspend fun getUserOnce(): User? {
         return withContext(Dispatchers.IO) {
-            val entity = safeQuery(null) { queries.getUser().executeAsOneOrNull() } ?: return@withContext null
+            val entity = safeQueryAsync(null) { authDao.getUser() } ?: return@withContext null
             val tokens = try {
                 loadTokensWithLegacyFallback()
             } catch (e: Exception) {
@@ -149,7 +149,7 @@ class AuthDataSourceImpl(
                 CrashReporter.recordException(e)
                 throw e
             } ?: run {
-                safeExecute { queries.deleteUser() }
+                safeExecuteAsync { authDao.deleteUser() }
                 return@withContext null
             }
             entity.toUser(tokens)
@@ -158,10 +158,10 @@ class AuthDataSourceImpl(
 
     override suspend fun updateEmailConfirmed(confirmed: Boolean) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.updateEmailConfirmed(
+            safeExecuteAsync {
+                authDao.updateEmailConfirmed(
                     id = Constants.DEFAULT_KEY,
-                    confirmed = confirmed
+                    confirmed = if (confirmed) 1L else 0L,
                 )
             }
         }
@@ -169,10 +169,10 @@ class AuthDataSourceImpl(
 
     override suspend fun updateSubscribed(subscribed: Boolean) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.updateSubscribed(
+            safeExecuteAsync {
+                authDao.updateSubscribed(
                     id = Constants.DEFAULT_KEY,
-                    subscribed = subscribed
+                    subscribed = if (subscribed) 1L else 0L,
                 )
             }
         }
@@ -180,15 +180,15 @@ class AuthDataSourceImpl(
 
     private suspend fun loadTokensWithLegacyFallback(): SecureTokens? {
         secureTokenStorage.load()?.let {
-            safeExecute { queries.clearLegacyTokens() }
+            safeExecuteAsync { authDao.clearLegacyTokens() }
             return it
         }
 
-        val legacy = safeQuery(null) { queries.selectLegacyTokens().executeAsOneOrNull() }
+        val legacy = safeQueryAsync(null) { authDao.selectLegacyTokens() }
             ?: return null
         val accessToken = legacy.access_token
         if (accessToken.isNullOrBlank()) {
-            safeExecute { queries.clearLegacyTokens() }
+            safeExecuteAsync { authDao.clearLegacyTokens() }
             return null
         }
 
@@ -198,22 +198,8 @@ class AuthDataSourceImpl(
             obfuscatedId = legacy.obfuscated_id,
         )
         secureTokenStorage.save(tokens)
-        safeExecute { queries.clearLegacyTokens() }
+        safeExecuteAsync { authDao.clearLegacyTokens() }
         return tokens
-    }
-
-    /**
-     * Wariant [safeExecute] dla bloków zawierających suspend (skarbiec). Stary
-     * `safeExecute` jest inline + non-suspend, więc nie da się go użyć
-     * bezpośrednio z `secureTokenStorage.save(...)`.
-     */
-    private suspend inline fun safeExecuteAsync(block: suspend () -> Unit) {
-        try {
-            block()
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            CrashReporter.recordException(e)
-        }
     }
 
     private suspend fun deleteStep(

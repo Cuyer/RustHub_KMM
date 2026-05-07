@@ -5,7 +5,8 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.kotlinCocoapods)
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
-    alias(libs.plugins.sqlDelightGradlePlugin)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.room)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.mokoMultiplatformResources)
     alias(libs.plugins.buildKonfig)
@@ -51,7 +52,6 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
-            implementation(libs.sql.delight.android.driver)
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.androidx.datastore)
             implementation(libs.androidx.security.crypto)
@@ -94,15 +94,15 @@ kotlin {
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.androidx.datastore)
             implementation(libs.kotlin.serialization.protobuf)
-            implementation(libs.sql.delight.runtime)
-            implementation(libs.sql.delight.coroutines.extensions)
+            implementation(libs.androidx.room.runtime)
+            implementation(libs.androidx.room.paging)
+            implementation(libs.androidx.sqlite.bundled)
             implementation(libs.kotlin.coroutines.core)
             implementation(libs.kotlin.datetime)
             implementation(libs.napier)
             implementation(libs.lifecycle.viewmodel)
             implementation(libs.lifecycle.runtime)
             implementation(libs.paging)
-            implementation(libs.sqldelight.extensions.paging3)
             implementation(libs.immutable.list)
             api(libs.moko.resources)
             implementation(libs.moko.permissions)
@@ -112,11 +112,16 @@ kotlin {
             implementation(libs.kotlin.test)
         }
         iosMain.dependencies {
-            implementation(libs.sql.delight.native.driver)
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.ktor.client.darwin)
         }
     }
+}
+
+dependencies {
+    add("kspAndroid", libs.androidx.room.compiler)
+    add("kspIosArm64", libs.androidx.room.compiler)
+    add("kspIosSimulatorArm64", libs.androidx.room.compiler)
 }
 
 configurations.configureEach {
@@ -148,12 +153,10 @@ buildkonfig {
     }
 }
 
-sqldelight {
-    databases {
-        create("RustHubDatabase") {
-            dialect(libs.sqldelight.dialect.sqlite)
-            packageName.set("pl.cuyer.rusthub.database")
-        }
-        linkSqlite.set(true)
-    }
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
+ksp {
+    arg("room.generateKotlin", "true")
 }

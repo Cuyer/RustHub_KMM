@@ -1,9 +1,6 @@
 package pl.cuyer.rusthub.data.local.monument
 
 import androidx.paging.PagingSource
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToOneOrNull
-import app.cash.sqldelight.paging3.QueryPagingSource
 import database.MonumentEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -14,14 +11,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.data.local.Queries
 import pl.cuyer.rusthub.data.local.mapper.toEntity
 import pl.cuyer.rusthub.data.local.mapper.toMonument
 import pl.cuyer.rusthub.database.RustHubDatabase
-import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.CctvCamera
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentPuzzle
 import pl.cuyer.rusthub.domain.model.MonumentType
@@ -34,31 +30,35 @@ class MonumentDataSourceImpl(
     db: RustHubDatabase,
     private val json: Json
 ) : MonumentDataSource, Queries(db) {
+    private val monumentDao = db.monumentDao()
+
     override suspend fun upsertMonuments(monuments: List<Monument>) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.transaction {
+            safeExecuteAsync {
+                writeTransaction {
                     monuments.forEach { monument ->
-                        queries.upsertMonument(
-                            slug = monument.slug ?: "",
-                            name = monument.name,
-                            iconUrl = monument.iconUrl,
-                            mapUrls = monument.mapUrls?.let {
-                                json.encodeToString(ListSerializer(String.serializer()), it)
-                            },
-                            attributes = monument.attributes?.let { json.encodeToString(it) },
-                            spawns = monument.spawns?.let { json.encodeToString(it) },
-                            cctvCameras = monument.cctvCameras?.let {
-                                json.encodeToString(ListSerializer(CctvCamera.serializer()), it)
-                            },
-                            usableEntities = monument.usableEntities?.let {
-                                json.encodeToString(ListSerializer(UsableEntity.serializer()), it)
-                            },
-                            mining = monument.mining?.let { json.encodeToString(it) },
-                            puzzles = monument.puzzles?.let {
-                                json.encodeToString(ListSerializer(MonumentPuzzle.serializer()), it)
-                            },
-                            language = monument.language.toEntity()
+                        monumentDao.upsert(
+                            MonumentEntity(
+                                slug = monument.slug ?: "",
+                                name = monument.name,
+                                iconUrl = monument.iconUrl,
+                                mapUrls = monument.mapUrls?.let {
+                                    json.encodeToString(ListSerializer(String.serializer()), it)
+                                },
+                                attributes = monument.attributes?.let { json.encodeToString(it) },
+                                spawns = monument.spawns?.let { json.encodeToString(it) },
+                                cctv_cameras = monument.cctvCameras?.let {
+                                    json.encodeToString(ListSerializer(CctvCamera.serializer()), it)
+                                },
+                                usable_entities = monument.usableEntities?.let {
+                                    json.encodeToString(ListSerializer(UsableEntity.serializer()), it)
+                                },
+                                mining = monument.mining?.let { json.encodeToString(it) },
+                                puzzles = monument.puzzles?.let {
+                                    json.encodeToString(ListSerializer(MonumentPuzzle.serializer()), it)
+                                },
+                                language = monument.language.toEntity(),
+                            )
                         )
                     }
                 }
@@ -73,8 +73,8 @@ class MonumentDataSourceImpl(
             language
         }
         return withContext(Dispatchers.IO) {
-            safeQuery(true) {
-                queries.countMonuments(language = updatedLanguage.toEntity()).executeAsOne() == 0L
+            safeQueryAsync(true) {
+                monumentDao.count(updatedLanguage.toRequiredEntity()) == 0L
             }
         }
     }
@@ -84,30 +84,15 @@ class MonumentDataSourceImpl(
         type: MonumentType?,
         language: Language,
     ): PagingSource<Int, MonumentEntity> {
-        return QueryPagingSource(
-            countQuery = queries.countPagedMonumentsFiltered(
-                name = name ?: "",
-                type = type?.toDbValue(),
-                language = language.toEntity()
-            ),
-            transacter = queries,
-            context = Dispatchers.IO,
-            queryProvider = { limit, offset ->
-                queries.findMonumentsPagedFiltered(
-                    name = name ?: "",
-                    type = type?.toDbValue(),
-                    language = language.toEntity(),
-                    limit = limit,
-                    offset = offset
-                )
-            }
+        return monumentDao.findPagedFiltered(
+            name = name ?: "",
+            type = type?.toDbValue(),
+            language = language.toRequiredEntity(),
         )
     }
 
     override fun getMonumentBySlug(slug: String, language: Language): Flow<Monument?> {
-        return queries.getMonumentBySlug(slug = slug, language = language.toEntity())
-            .asFlow()
-            .mapToOneOrNull(Dispatchers.IO)
+        return monumentDao.observeBySlug(slug = slug, language = language.toRequiredEntity())
             .map { it?.toMonument(json) }
             .flowOn(Dispatchers.Default)
             .catch { e ->
@@ -129,3 +114,5 @@ class MonumentDataSourceImpl(
     }
 
 }
+
+private fun Language.toRequiredEntity() = requireNotNull(toEntity())

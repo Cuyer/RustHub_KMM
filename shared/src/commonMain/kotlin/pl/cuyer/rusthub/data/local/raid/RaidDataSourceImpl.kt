@@ -1,7 +1,6 @@
 package pl.cuyer.rusthub.data.local.raid
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
+import database.RaidEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -9,21 +8,20 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.data.local.Queries
+import pl.cuyer.rusthub.data.local.mapper.toRaid
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
-import pl.cuyer.rusthub.data.local.mapper.toRaid
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class RaidDataSourceImpl(
     db: RustHubDatabase,
 ) : RaidDataSource, Queries(db) {
+    private val raidDao = db.raidDao()
 
     override fun observeRaids(): Flow<List<Raid>> {
-        return queries.getRaids()
-            .asFlow()
-            .mapToList(Dispatchers.IO)
+        return raidDao.observe()
             .map { list -> list.map { it.toRaid() } }
             .catch { e ->
                 e.rethrowIfCancellation()
@@ -34,26 +32,16 @@ class RaidDataSourceImpl(
 
     override suspend fun upsertRaid(raid: Raid) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.upsertRaid(
-                    id = raid.id,
-                    name = raid.name,
-                    dateTime = raid.dateTime.toString(),
-                    steamIds = raid.steamIds.joinToString(","),
-                    description = raid.description,
-                    raidStartReminderEnabled = if (raid.raidStartReminderEnabled) 1L else 0L,
-                    presenceOfflineToOnlineEnabled = if (raid.presenceOfflineToOnlineEnabled) 1L else 0L,
-                    presenceOnlineToOfflineEnabled = if (raid.presenceOnlineToOfflineEnabled) 1L else 0L,
-                )
+            safeExecuteAsync {
+                raidDao.upsert(raid.toEntity())
             }
         }
     }
 
     override suspend fun upsertRaids(raids: List<Raid>) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                val existingNotificationSettings = queries.getRaids()
-                    .executeAsList()
+            safeExecuteAsync {
+                val existingNotificationSettings = raidDao.getAll()
                     .associateBy(
                         keySelector = { it.id },
                         valueTransform = {
@@ -66,7 +54,7 @@ class RaidDataSourceImpl(
                             )
                         }
                     )
-                queries.transaction {
+                writeTransaction {
                     raids.forEach { raid ->
                         val mergedRaid = existingNotificationSettings[raid.id]
                             ?.let { settings ->
@@ -79,19 +67,7 @@ class RaidDataSourceImpl(
                                         settings.presenceOnlineToOfflineEnabled,
                                 )
                             } ?: raid
-                        queries.upsertRaid(
-                            id = mergedRaid.id,
-                            name = mergedRaid.name,
-                            dateTime = mergedRaid.dateTime.toString(),
-                            steamIds = mergedRaid.steamIds.joinToString(","),
-                            description = mergedRaid.description,
-                            raidStartReminderEnabled =
-                                if (mergedRaid.raidStartReminderEnabled) 1L else 0L,
-                            presenceOfflineToOnlineEnabled =
-                                if (mergedRaid.presenceOfflineToOnlineEnabled) 1L else 0L,
-                            presenceOnlineToOfflineEnabled =
-                                if (mergedRaid.presenceOnlineToOfflineEnabled) 1L else 0L,
-                        )
+                        raidDao.upsert(mergedRaid.toEntity())
                     }
                 }
             }
@@ -100,11 +76,24 @@ class RaidDataSourceImpl(
 
     override suspend fun deleteRaid(id: String) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.deleteRaid(id = id)
+            safeExecuteAsync {
+                raidDao.delete(id = id)
             }
         }
     }
+}
+
+private fun Raid.toEntity(): RaidEntity {
+    return RaidEntity(
+        id = id,
+        name = name,
+        dateTime = dateTime.toString(),
+        steamIds = steamIds.joinToString(","),
+        description = description,
+        raidStartReminderEnabled = if (raidStartReminderEnabled) 1L else 0L,
+        presenceOfflineToOnlineEnabled = if (presenceOfflineToOnlineEnabled) 1L else 0L,
+        presenceOnlineToOfflineEnabled = if (presenceOnlineToOfflineEnabled) 1L else 0L,
+    )
 }
 
 private data class RaidNotificationSettings(
