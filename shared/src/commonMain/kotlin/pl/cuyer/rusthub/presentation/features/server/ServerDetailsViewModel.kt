@@ -12,7 +12,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -23,38 +22,39 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
-import pl.cuyer.rusthub.domain.usecase.ToggleActionResult
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
-import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
-import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
-import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
-import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
-import pl.cuyer.rusthub.presentation.model.ServerInfoUi
-import pl.cuyer.rusthub.domain.model.toUiModel
-import pl.cuyer.rusthub.presentation.navigation.Subscription
-import pl.cuyer.rusthub.presentation.navigation.ServerDetails
-import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.presentation.snackbar.Duration
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
-import pl.cuyer.rusthub.util.ClipboardHandler
-import pl.cuyer.rusthub.util.ShareHandler
-import pl.cuyer.rusthub.util.ReviewPromptCoordinator
-import pl.cuyer.rusthub.util.ReviewTrigger
-import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.util.toUserMessage
-import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.Flag
-import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.ServerStatus
+import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.toUiModel
+import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.usecase.ToggleActionResult
+import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
+import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
+import pl.cuyer.rusthub.presentation.model.ServerInfoUi
+import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
+import pl.cuyer.rusthub.presentation.navigation.ServerDetails
+import pl.cuyer.rusthub.presentation.navigation.Subscription
+import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
+import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.util.ClipboardHandler
+import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewTrigger
+import pl.cuyer.rusthub.util.ShareHandler
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.math.roundToInt
 
 class ServerDetailsViewModel(
@@ -169,6 +169,10 @@ class ServerDetailsViewModel(
         val details = state.value.details ?: return
         val add = details.isFavorite != true
 
+        if (currentUser?.provider?.isAnonymous == true) {
+            navigateSubscription()
+            return
+        }
         if (!emailConfirmed) {
             showUnconfirmedSnackbar()
             return
@@ -221,7 +225,9 @@ class ServerDetailsViewModel(
                             }
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
-                            is FavoriteLimitException -> navigateSubscription()
+                            is FavoriteLimitException -> showLimitSnackbar(
+                                stringProvider.get(SharedRes.strings.favourite_limit_reached)
+                            )
                             else -> showErrorSnackbar(
                                 stringProvider.get(
                                     if (add) SharedRes.strings.error_add_favourite
@@ -280,7 +286,9 @@ class ServerDetailsViewModel(
                             }
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
-                            is SubscriptionLimitException -> navigateSubscription()
+                            is SubscriptionLimitException -> showLimitSnackbar(
+                                stringProvider.get(SharedRes.strings.notification_limit_reached)
+                            )
                             else -> showErrorSnackbar(
                                 stringProvider.get(
                                     if (subscribed) SharedRes.strings.error_subscribe_notifications
@@ -332,6 +340,10 @@ class ServerDetailsViewModel(
 
     private fun handleSubscribeAction() {
         coroutineScope.launch {
+            if (currentUser?.provider?.isAnonymous == true) {
+                navigateSubscription()
+                return@launch
+            }
             if (!emailConfirmed) {
                 showUnconfirmedSnackbar()
                 return@launch
@@ -359,6 +371,20 @@ class ServerDetailsViewModel(
         snackbarController.sendEvent(
             SnackbarEvent(message = message, action = null)
         )
+    }
+
+    private fun showLimitSnackbar(message: String) {
+        coroutineScope.launch {
+            snackbarController.sendEvent(
+                SnackbarEvent(
+                    message = message,
+                    action = SnackbarAction(
+                        stringProvider.get(SharedRes.strings.upgrade)
+                    ) { navigateSubscription() },
+                    duration = Duration.LONG
+                )
+            )
+        }
     }
 
     private fun showUnconfirmedSnackbar() {

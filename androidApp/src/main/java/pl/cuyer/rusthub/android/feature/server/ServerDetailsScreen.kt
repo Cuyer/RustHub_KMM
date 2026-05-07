@@ -746,13 +746,13 @@ private fun ServerImage(
         loading = {
             Box(
                 modifier = Modifier
-                    .matchParentSize()
+                    .fillMaxSize()
                     .shimmer()
             )
         },
         error = {
             Box(
-                modifier = Modifier.matchParentSize(),
+                modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

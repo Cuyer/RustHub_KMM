@@ -27,11 +27,9 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.libraries.ads.mobile.sdk.common.AdChoicesView
-import com.google.android.libraries.ads.mobile.sdk.nativead.MediaContent
 import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
-import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 
 /**
  * A CompositionLocal that can provide a `NativeAd` to ad attributes such as `NativeAdMediaView`.
@@ -65,12 +63,19 @@ internal val LocalMediaViewRegister = staticCompositionLocalOf<(MediaView?) -> U
  *
  * @param nativeAd The `NativeAd` object containing the ad assets to be displayed in this view.
  * @param modifier The modifier to apply to the native ad.
+ * @param expectsMediaView When `true`, registration is deferred until the `MediaView` is
+ *   available. This prevents a double-`registerNativeAd` call that occurs when the SDK
+ *   view is attached before the inner `ComposeView` has completed its first layout pass
+ *   (producing a null mediaView on the first registration, then a non-null mediaView on
+ *   the second). Many mediation networks silently ignore the second call, leaving the
+ *   media area blank. Set to `true` whenever the content contains a `NativeAdMediaView`.
  * @param content A composable function that defines the rest of the native ad view's elements.
  */
 @Composable
 fun NativeAdView(
     nativeAd: NativeAd,
     modifier: Modifier = Modifier,
+    expectsMediaView: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val nativeAdViewRef = remember { mutableStateOf<NativeAdView?>(null) }
@@ -121,10 +126,27 @@ fun NativeAdView(
     val currentMediaView = mediaViewRef.value
 
     DisposableEffect(currentNativeAd, currentNativeAdView, currentMediaView) {
-        // Register the ad whenever the NativeAd, NativeAdView, or MediaView changes.
-        // This ensures that even if one of these dependencies updates asynchronously,
-        // the registration is re-attempted.
-        currentNativeAdView?.register(currentNativeAd, currentMediaView)
+        val adView = currentNativeAdView
+        val mediaView = currentMediaView
+
+        val shouldSkip = adView == null ||
+            // When the content is expected to contain a NativeAdMediaView, skip premature
+            // registration with a null mediaView. The MediaView arrives one layout pass
+            // later (inner ComposeView layout), and the effect will re-fire at that point
+            // with the real MediaView. Calling registerNativeAd(nativeAd, null) first and
+            // registerNativeAd(nativeAd, mediaView) second is unsupported by many mediation
+            // networks — the second call is silently ignored, leaving the media area blank.
+            (expectsMediaView && mediaView == null)
+
+        if (!shouldSkip) {
+            if (mediaView != null) {
+                // Defer until after the current layout pass so the MediaView has been
+                // measured — prevents the "120×120 validator" check from failing.
+                mediaView.post { adView.registerNativeAd(currentNativeAd, mediaView) }
+            } else {
+                adView.registerNativeAd(currentNativeAd, null)
+            }
+        }
 
         onDispose {
             // No specific cleanup is needed here. The SDK handles unregistering when the NativeAdView

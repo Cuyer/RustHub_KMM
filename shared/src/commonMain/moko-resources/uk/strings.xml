@@ -401,6 +401,8 @@
     <string name="error_remove_favourite">Помилка сталася при спробі видалення сервера з вибраних</string>
     <string name="error_subscribe_notifications">Помилка сталася при спробі підписатися на сповіщення</string>
     <string name="error_unsubscribe_notifications">Помилка сталася при спробі скасувати підписку на сповіщення</string>
+    <string name="favourite_limit_reached">Досягнуто ліміт обраного. Оновіть акаунт для необмеженої кількості обраних.</string>
+    <string name="notification_limit_reached">Досягнуто ліміт сповіщень. Оновіть акаунт для необмеженої кількості сповіщень.</string>
     <string name="no_wipe_for_subscription">Не вдається підписатися - Сервер не має розкладу для витрат</string>
     <string name="email_not_confirmed">Електронна пошта не підтверджена</string>
     <string name="resend">Відновлювати</string>

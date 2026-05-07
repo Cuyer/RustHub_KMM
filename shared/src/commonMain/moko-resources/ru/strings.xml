@@ -400,6 +400,8 @@
     <string name="error_remove_favourite">Ошибка при удалении из избранного</string>
     <string name="error_subscribe_notifications">Ошибка при подписке на уведомления</string>
     <string name="error_unsubscribe_notifications">Ошибка при отмене уведомлений</string>
+    <string name="favourite_limit_reached">Достигнут лимит избранного. Оформите подписку для неограниченного числа избранных.</string>
+    <string name="notification_limit_reached">Достигнут лимит уведомлений. Оформите подписку для неограниченного числа уведомлений.</string>
     <string name="no_wipe_for_subscription">Невозможно подписаться - нет даты вайпа</string>
     <string name="email_not_confirmed">E-mail не подтверждён</string>
     <string name="resend">Отправить ещё раз</string>

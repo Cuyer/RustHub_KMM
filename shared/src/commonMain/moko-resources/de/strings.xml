@@ -400,6 +400,8 @@
     <string name="error_remove_favourite">Beim Entfernen aus den Favoriten ist ein Fehler aufgetreten</string>
     <string name="error_subscribe_notifications">Beim Abonnieren der Benachrichtigungen ist ein Fehler aufgetreten</string>
     <string name="error_unsubscribe_notifications">Beim Abbestellen der Benachrichtigungen ist ein Fehler aufgetreten</string>
+    <string name="favourite_limit_reached">Favoritenlimit erreicht. Upgrade für unbegrenzte Favoriten.</string>
+    <string name="notification_limit_reached">Benachrichtigungslimit erreicht. Upgrade für unbegrenzte Benachrichtigungen.</string>
     <string name="no_wipe_for_subscription">Abonnieren nicht möglich - kein Wipe-Plan</string>
     <string name="email_not_confirmed">E-Mail nicht bestätigt</string>
     <string name="resend">Erneut senden</string>

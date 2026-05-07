@@ -405,6 +405,8 @@
     <string name="error_remove_favourite">An error occurred when trying to remove server from favourites</string>
     <string name="error_subscribe_notifications">An error occurred when trying to subscribe to notifications</string>
     <string name="error_unsubscribe_notifications">An error occurred when trying to unsubscribe from notifications</string>
+    <string name="favourite_limit_reached">Favourites limit reached. Upgrade to unlock unlimited favourites.</string>
+    <string name="notification_limit_reached">Notifications limit reached. Upgrade to unlock unlimited notifications.</string>
     <string name="no_wipe_for_subscription">Cannot subscribe - server has no wipe schedule</string>
     <string name="email_not_confirmed">Email not confirmed</string>
     <string name="resend">Resend</string>

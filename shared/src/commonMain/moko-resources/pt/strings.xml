@@ -400,6 +400,8 @@
     <string name="error_remove_favourite">Ocorreu um erro ao tentar remover o servidor dos favoritos</string>
     <string name="error_subscribe_notifications">Ocorreu um erro ao tentar assinar notificações</string>
     <string name="error_unsubscribe_notifications">Ocorreu um erro ao tentar cancelar a inscrição de notificações</string>
+    <string name="favourite_limit_reached">Limite de favoritos atingido. Faça upgrade para favoritos ilimitados.</string>
+    <string name="notification_limit_reached">Limite de notificações atingido. Faça upgrade para notificações ilimitadas.</string>
     <string name="no_wipe_for_subscription">Não pode se inscrever - o servidor não tem um cronograma de limpeza</string>
     <string name="email_not_confirmed">E -mail não confirmado</string>
     <string name="resend">Reenviar</string>

@@ -400,6 +400,8 @@
     <string name="error_remove_favourite">Erreur lors de la suppression des favoris</string>
     <string name="error_subscribe_notifications">Erreur lors de l’abonnement aux notifications</string>
     <string name="error_unsubscribe_notifications">Erreur lors de la désactivation des notifications</string>
+    <string name="favourite_limit_reached">Limite de favoris atteint. Passez à la version Pro pour des favoris illimités.</string>
+    <string name="notification_limit_reached">Limite de notifications atteint. Passez à la version Pro pour des notifications illimitées.</string>
     <string name="no_wipe_for_subscription">Impossible de s’abonner - aucune date de wipe</string>
     <string name="email_not_confirmed">E-mail non confirmé</string>
     <string name="resend">Renvoyer</string>

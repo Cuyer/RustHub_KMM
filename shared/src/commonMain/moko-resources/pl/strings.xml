@@ -400,6 +400,8 @@
     <string name="error_remove_favourite">Błąd usuwania z ulubionych</string>
     <string name="error_subscribe_notifications">Błąd subskrybowania powiadomień</string>
     <string name="error_unsubscribe_notifications">Błąd wyłączania powiadomień</string>
+    <string name="favourite_limit_reached">Osiągnięto limit ulubionych. Ulepsz konto, aby odblokować nieograniczone ulubione.</string>
+    <string name="notification_limit_reached">Osiągnięto limit powiadomień. Ulepsz konto, aby odblokować nieograniczone powiadomienia.</string>
     <string name="no_wipe_for_subscription">Nie można subskrybować - brak daty wipe</string>
     <string name="email_not_confirmed">E-mail niepotwierdzony</string>
     <string name="resend">Wyślij ponownie</string>

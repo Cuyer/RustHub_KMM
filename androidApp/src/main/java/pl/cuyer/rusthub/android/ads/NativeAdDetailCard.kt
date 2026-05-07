@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,7 +34,6 @@ import coil3.compose.AsyncImage
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 
 @Composable
 fun NativeAdDetailCard(
@@ -52,6 +50,15 @@ fun NativeAdDetailCard(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Hoist mediaContent/hasMedia above NativeAdView so it can be passed as
+    // expectsMediaView — prevents premature registerNativeAd(nativeAd, null)
+    // which many mediation networks don't override on the follow-up call with
+    // the real MediaView, leaving the media area blank.
+    val mediaContent = nativeAd.mediaContent
+    val hasMedia = remember(mediaContent) {
+        mediaContent.hasVideoContent || mediaContent.mainImage != null
+    }
 
     // Obserwacja cyklu życia do obsługi odtwarzania wideo.
     // adId is a great key here. If the ad slot gets a new ad, this resets.
@@ -85,7 +92,7 @@ fun NativeAdDetailCard(
         tonalElevation = 2.dp,
         shape = MaterialTheme.shapes.medium,
     ) {
-        NativeAdView(nativeAd = nativeAd) {
+        NativeAdView(nativeAd = nativeAd, expectsMediaView = hasMedia) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -182,11 +189,6 @@ fun NativeAdDetailCard(
                 }
 
                 // 3. MediaView
-                val mediaContent = nativeAd.mediaContent
-                val hasMedia = remember(mediaContent) {
-                    mediaContent.hasVideoContent || mediaContent.mainImage != null
-                }
-
                 // FIX: `mediaContent` is now a key. When a new ad loads into this reused row,
                 // the aspect ratio is guaranteed to recalculate accurately.
                 val mediaModifier = remember(hasMedia, mediaContent) {

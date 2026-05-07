@@ -401,6 +401,8 @@
     <string name="error_remove_favourite">Se produjo un error al intentar eliminar el servidor de los favoritos</string>
     <string name="error_subscribe_notifications">Se produjo un error al intentar suscribirse a notificaciones.</string>
     <string name="error_unsubscribe_notifications">Se produjo un error al intentar darse de baja de las notificaciones</string>
+    <string name="favourite_limit_reached">Límite de favoritos alcanzado. Actualiza para favoritos ilimitados.</string>
+    <string name="notification_limit_reached">Límite de notificaciones alcanzado. Actualiza para notificaciones ilimitadas.</string>
     <string name="no_wipe_for_subscription">No se puede suscribir: el servidor no tiene un horario de limpieza</string>
     <string name="email_not_confirmed">Correo electrónico no confirmado</string>
     <string name="resend">Revender</string>
