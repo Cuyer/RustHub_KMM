@@ -253,7 +253,7 @@ fun RaidSchedulerScreen(
                     RaidListContentState.Loading -> {
                         LazyColumn(
                             contentPadding = PaddingValues(
-                                top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
+                                top = 0.dp,
                                 bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
                                 start = 0.dp,
                                 end = 0.dp

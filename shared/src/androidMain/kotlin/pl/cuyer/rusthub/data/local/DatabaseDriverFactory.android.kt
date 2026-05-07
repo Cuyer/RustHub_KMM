@@ -6,6 +6,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import pl.cuyer.rusthub.database.LegacyDatabase24ToRoom25Migration
+import pl.cuyer.rusthub.database.Room25To26Migration
 import pl.cuyer.rusthub.database.RustHubDatabase
 
 actual class DatabaseDriverFactory(
@@ -15,7 +16,7 @@ actual class DatabaseDriverFactory(
         return databaseBuilder(context)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
-            .addMigrations(LegacyDatabase24ToRoom25Migration)
+            .addMigrations(LegacyDatabase24ToRoom25Migration, Room25To26Migration)
             .fallbackToDestructiveMigrationFrom(
                 true,
                 *SQLDELIGHT_LEGACY_DESTRUCTIVE_VERSIONS,

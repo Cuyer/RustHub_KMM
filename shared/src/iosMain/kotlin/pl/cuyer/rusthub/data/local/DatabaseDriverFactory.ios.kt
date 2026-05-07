@@ -7,6 +7,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import pl.cuyer.rusthub.database.LegacyDatabase24ToRoom25Migration
+import pl.cuyer.rusthub.database.Room25To26Migration
 import pl.cuyer.rusthub.database.RustHubDatabase
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -17,7 +18,7 @@ actual class DatabaseDriverFactory {
         return databaseBuilder()
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
-            .addMigrations(LegacyDatabase24ToRoom25Migration)
+            .addMigrations(LegacyDatabase24ToRoom25Migration, Room25To26Migration)
             .fallbackToDestructiveMigrationFrom(
                 true,
                 *SQLDELIGHT_LEGACY_DESTRUCTIVE_VERSIONS,
