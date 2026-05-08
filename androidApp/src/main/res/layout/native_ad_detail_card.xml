@@ -7,7 +7,7 @@
     app:cardCornerRadius="4dp"
     app:cardElevation="6dp">
 
-    <com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
+    <com.google.android.gms.ads.nativead.NativeAdView
         android:id="@+id/native_ad_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
@@ -83,7 +83,7 @@
             </LinearLayout>
 
             <!-- 3. Media (obraz lub wideo reklamy) — zachowane, ale wyraźnie mniejsze -->
-            <com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
+            <com.google.android.gms.ads.nativead.MediaView
                 android:id="@+id/ad_media"
                 android:layout_width="match_parent"
                 android:layout_height="200dp"
@@ -141,5 +141,5 @@
                     android:textColor="@android:color/white" />
             </LinearLayout>
         </LinearLayout>
-    </com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView>
+    </com.google.android.gms.ads.nativead.NativeAdView>
 </com.google.android.material.card.MaterialCardView>

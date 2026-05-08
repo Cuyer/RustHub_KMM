@@ -71,8 +71,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.google.android.libraries.ads.mobile.sdk.MobileAds
-import com.google.android.libraries.ads.mobile.sdk.common.AdInspectorError
+import com.google.android.gms.ads.AdInspectorError
+import com.google.android.gms.ads.MobileAds
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.BuildConfig
@@ -509,9 +509,7 @@ private fun OtherSection(
             icon = Icons.Default.BugReport,
             contentDescription = stringResource(SharedRes.strings.ad_inspector_button.resourceId),
             onClick = {
-                // GMA Next-Gen SDK: openAdInspector no longer takes an
-                // Activity — it uses the application context internally.
-                MobileAds.openAdInspector { error: AdInspectorError? ->
+                MobileAds.openAdInspector(context) { error: AdInspectorError? ->
                     if (error != null) {
                         Log.d("SettingsScreen", "Failed to open Ad Inspector: ${error.message}")
                     }

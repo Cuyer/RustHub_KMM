@@ -1,15 +1,15 @@
 package pl.cuyer.rusthub.data.ads
 
-import com.google.android.libraries.ads.mobile.sdk.common.AdValue
-import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
-import com.google.android.libraries.ads.mobile.sdk.common.VideoOptions
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
+import android.content.Context
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdLoader
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdValue
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.VideoOptions
+import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.gms.ads.nativead.NativeAdOptions
 import io.github.aakira.napier.Napier
-import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.DEFAULT_DETAIL_NATIVE_MAX_ADS_PER_LOAD
@@ -34,38 +35,31 @@ import pl.cuyer.rusthub.domain.model.ads.MAX_DETAIL_NATIVE_TARGET_POOL_SIZE
 import pl.cuyer.rusthub.domain.model.ads.MAX_FEED_NATIVE_TARGET_POOL_SIZE
 import pl.cuyer.rusthub.domain.model.ads.MAX_NATIVE_CACHE_TTL_MINUTES
 import pl.cuyer.rusthub.domain.model.ads.MIN_NATIVE_CACHE_TTL_MINUTES
-import pl.cuyer.rusthub.domain.model.ads.NativeCachePolicy
 import pl.cuyer.rusthub.domain.model.ads.NativeAdActiveSlot
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
+import pl.cuyer.rusthub.domain.model.ads.NativeCachePolicy
 import pl.cuyer.rusthub.domain.model.ads.PRIMARY_AD_SLOT
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 import pl.cuyer.rusthub.util.AdsSdkInitializer
 import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.getAdRemotePolicy
+import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Pools native ads loaded with the GMA Next-Gen SDK.
- *
- * The next-gen migration replaces the old `AdLoader` + `AdRequest` flow with
- * [NativeAdLoader.load], a [NativeAdRequest] that carries the ad unit ID and
- * the desired [NativeAd.NativeAdType] list, plus a [NativeAdLoaderCallback].
- *
- * References:
- *  - https://developers.google.com/admob/android/next-gen/native
- *  - https://developers.google.com/admob/android/next-gen/migration/migrate-native
- *  - https://developers.google.com/admob/android/next-gen/migration/migrate-ad-requests
+ * Pools native ads loaded with the legacy GMS Google Mobile Ads SDK.
  */
 class NativeAdPoolManager(
+    private val context: Context,
     private val monetizationAnalytics: MonetizationAnalytics,
     private val remoteConfig: RemoteConfig,
     private val adsSdkInitializer: AdsSdkInitializer,
 ) {
     private val mutex = Mutex()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val poolState = MutableStateFlow<Map<AdPlacement, NativeAdSlotState>>(emptyMap())
     val state: StateFlow<Map<AdPlacement, NativeAdSlotState>> = poolState.asStateFlow()
 
@@ -224,11 +218,11 @@ class NativeAdPoolManager(
     }
 
     /**
-     * Loads [count] ads in parallel using individual [NativeAdLoader.load] calls.
+     * Loads [count] ads in parallel using individual [AdLoader] requests.
      *
      * AdMob documentation recommends loading one ad at a time when using
      * mediation (multi-ad requests are not supported with mediation), so we
-     * fan out [count] independent next-gen requests instead.
+     * fan out [count] independent requests instead.
      */
     private suspend fun loadAdsBatch(
         placement: AdPlacement,
@@ -248,13 +242,6 @@ class NativeAdPoolManager(
         return results.filterNotNull()
     }
 
-    /**
-     * Loads a single native ad via the GMA Next-Gen [NativeAdLoader].
-     *
-     * The next-gen SDK builds the request with a [NativeAdRequest.Builder]
-     * that takes both the ad unit ID and the list of [NativeAd.NativeAdType]
-     * formats up front. Video options also moved onto the request builder.
-     */
     private suspend fun loadSingleAd(
         placement: AdPlacement,
         adUnitId: String,
@@ -266,61 +253,71 @@ class NativeAdPoolManager(
         // immediately on all subsequent calls once initialization has finished.
         adsSdkInitializer.awaitReady()
 
-        val adTypes = listOf(NativeAd.NativeAdType.NATIVE)
-        val request = NativeAdRequest.Builder(adUnitId, adTypes)
-            .setVideoOptions(
-                VideoOptions.Builder()
-                    .setStartMuted(startMuted)
-                    .build(),
-            )
-            .build()
-
         return withTimeoutOrNull(LOAD_AD_TIMEOUT_MS.milliseconds) {
-            suspendCancellableCoroutine { cont ->
-                val callback = object : NativeAdLoaderCallback {
-                    override fun onNativeAdLoaded(nativeAd: NativeAd) {
-                        // Wire impression-level revenue + click/impression analytics.
-                        nativeAd.adEventCallback = object : NativeAdEventCallback {
-                            override fun onAdClicked() {
-                                monetizationAnalytics.logAdClick(placement)
-                            }
+            withContext(Dispatchers.Main.immediate) {
+                suspendCancellableCoroutine { cont ->
+                    runCatching {
+                        val adLoader = AdLoader.Builder(context, adUnitId)
+                            .forNativeAd { nativeAd: NativeAd ->
+                                nativeAd.setOnPaidEventListener { adValue: AdValue ->
+                                    monetizationAnalytics.logAdPaid(
+                                        placement = placement,
+                                        valueMicros = adValue.valueMicros,
+                                        currencyCode = adValue.currencyCode,
+                                    )
+                                }
 
-                            override fun onAdImpression() {
-                                monetizationAnalytics.logAdImpression(placement)
+                                if (cont.isActive) {
+                                    cont.resume(
+                                        PooledNativeAd(
+                                            id = UUID.randomUUID().toString(),
+                                            ad = NativeAdWrapper(nativeAd),
+                                            loadedAtMs = System.currentTimeMillis(),
+                                        ),
+                                    )
+                                } else {
+                                    nativeAd.destroy()
+                                }
                             }
+                            .withAdListener(object : AdListener() {
+                                override fun onAdClicked() {
+                                    monetizationAnalytics.logAdClick(placement)
+                                }
 
-                            override fun onAdPaid(adValue: AdValue) {
-                                monetizationAnalytics.logAdPaid(
-                                    placement = placement,
-                                    valueMicros = adValue.valueMicros,
-                                    currencyCode = adValue.currencyCode,
-                                )
-                            }
-                        }
+                                override fun onAdImpression() {
+                                    monetizationAnalytics.logAdImpression(placement)
+                                }
 
-                        if (cont.isActive) {
-                            cont.resume(
-                                PooledNativeAd(
-                                    id = UUID.randomUUID().toString(),
-                                    ad = NativeAdWrapper(nativeAd),
-                                    loadedAtMs = System.currentTimeMillis(),
-                                ),
+                                override fun onAdFailedToLoad(adError: LoadAdError) {
+                                    Napier.w(
+                                        tag = TAG,
+                                        message = "Failed to load native ad for ${placement.analyticsName}: $adError",
+                                    )
+                                    if (cont.isActive) cont.resume(null)
+                                }
+                            })
+                            .withNativeAdOptions(
+                                NativeAdOptions.Builder()
+                                    .setVideoOptions(
+                                        VideoOptions.Builder()
+                                            .setStartMuted(startMuted)
+                                            .build(),
+                                    )
+                                    .build(),
                             )
-                        } else {
-                            nativeAd.destroy()
-                        }
-                    }
+                            .build()
 
-                    override fun onAdFailedToLoad(adError: LoadAdError) {
+                        adLoader.loadAd(AdRequest.Builder().build())
+                    }.onFailure { throwable ->
                         Napier.w(
                             tag = TAG,
-                            message = "Failed to load native ad for ${placement.analyticsName}: $adError",
+                            message = "Native ad loader threw for ${placement.analyticsName}: ${throwable.message}",
                         )
-                        if (cont.isActive) cont.resume(null)
+                        if (cont.isActive) {
+                            cont.resume(null)
+                        }
                     }
                 }
-
-                NativeAdLoader.load(request, callback)
             }
         }
     }

@@ -22,17 +22,10 @@
 -keep class com.facebook.ads.** { *; }
 
 # ---------------------------------------------------------------------------
-# Google Mobile Ads (Next-Gen + legacy compat shim used by mediation adapters)
+# Google Mobile Ads legacy GMS SDK + mediation adapters
 # ---------------------------------------------------------------------------
-# The Next-Gen SDK (com.google.android.libraries.ads.mobile.sdk) ships its own
-# copy of the legacy `com.google.android.gms.ads.mediation.*` API for backward
-# compatibility with third-party adapters. Mediation mappers (e.g. Yandex,
-# Meta, InMobi, Vungle) extend abstract classes from that compat layer and are
-# instantiated reflectively by the SDK. R8 must not rewrite these or any of
-# their methods, otherwise it can produce self-referential overrides that
-# blow the stack on the first ad load (StackOverflowError on
-# YandexNativeAdMapper.setMediaView observed in the field).
--keep class com.google.android.libraries.ads.mobile.sdk.** { *; }
+# Mediation mappers are instantiated reflectively by Google Mobile Ads. Keep the
+# public SDK and mediation adapter surfaces stable for R8.
 -keep class com.google.android.gms.ads.** { *; }
 -keep class com.google.android.gms.ads.mediation.** { *; }
 -keep public class * extends com.google.android.gms.ads.mediation.Adapter { *; }
@@ -49,7 +42,6 @@
     public *** getMediaView(...);
 }
 -dontwarn com.google.android.gms.ads.**
--dontwarn com.google.android.libraries.ads.mobile.sdk.**
 
 # ---------------------------------------------------------------------------
 # Yandex Mobile Ads SDK + AdMob adapter

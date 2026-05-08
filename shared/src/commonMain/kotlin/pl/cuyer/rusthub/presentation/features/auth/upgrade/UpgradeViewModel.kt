@@ -14,7 +14,6 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
@@ -24,8 +23,8 @@ import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.StringProvider
@@ -103,8 +102,6 @@ class UpgradeViewModel(
             is UpgradeAction.OnPasswordChange -> updatePassword(action.password)
             is UpgradeAction.OnEmailChange -> updateEmail(action.email)
             is UpgradeAction.OnSocialLogin -> startSocialLogin(action.provider)
-            is UpgradeAction.OnVkAuthCode -> handleVkAuthCode(action.authCode)
-            UpgradeAction.OnVkLoginFailed -> showErrorSnackbar(stringProvider.get(SharedRes.strings.error_vk_sign_in))
             UpgradeAction.OnNavigateUp -> navigateUp()
         }
     }
@@ -251,30 +248,6 @@ class UpgradeViewModel(
             }
         } finally {
             updateLoadingAuthProvider(null)
-        }
-    }
-
-    private fun handleVkAuthCode(authCode: VkAuthCode) {
-        socialAuthJob?.cancel()
-        socialAuthJob = coroutineScope.launch {
-            updateLoadingAuthProvider(AuthProvider.VK)
-            try {
-                upgradeWithVkUseCase(authCode)
-                    .catchAndLog { e ->
-                        showErrorSnackbar(e.toUserMessage(stringProvider))
-                    }
-                    .collectLatest { result ->
-                        when (result) {
-                            is Result.Success -> handleUpgradeSuccess()
-                            is Result.Error -> showErrorSnackbar(
-                                result.exception.toUserMessage(stringProvider)
-                                    ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
-                            )
-                        }
-                    }
-            } finally {
-                updateLoadingAuthProvider(null)
-            }
         }
     }
 

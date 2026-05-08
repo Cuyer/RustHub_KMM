@@ -426,7 +426,7 @@ private fun ServerDetailsListContent(
     // tolerate having its NativeAdView/MediaView destroyed and re-created
     // when scrolled out of the viewport — many mediation networks bind their
     // video player to the original MediaView and won't re-bind to a fresh
-    // one on `registerNativeAd`, so the video disappears for the rest of the
+    // one on `setNativeAd`, so the video disappears for the rest of the
     // screen's lifetime. With Column + verticalScroll, all sections stay
     // composed and the AndroidView hierarchy is retained across scroll.
     Column(

@@ -1,7 +1,6 @@
 package pl.cuyer.rusthub.android.feature.auth
 
 import android.app.Activity
-import android.util.Base64
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -55,11 +54,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.vk.id.auth.VKIDAuthUiParams
-import com.vk.id.onetap.common.OneTapStyle
-import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
-import com.vk.id.onetap.common.button.style.OneTapButtonSizeStyle
-import com.vk.id.onetap.compose.onetap.OneTap
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
@@ -72,11 +66,8 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeAction
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeState
-import pl.cuyer.rusthub.util.CrashReporter.recordException
-import java.security.SecureRandom
 
 private enum class UpgradeSocialAuthSectionState {
     Loading,
@@ -465,86 +456,15 @@ private fun UpgradeSocialAuthButtons(
         verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
         providers.forEach { provider ->
-            when (provider) {
-                AuthProvider.VK -> {
-                    VkOneTapUpgradeButton(onAction = onAction)
-                }
-                else -> {
-                    AuthProviderButton(
-                        provider = provider,
-                        text = provider.upgradeText(),
-                        modifier = Modifier.fillMaxWidth(),
-                        isLoading = loadingAuthProvider == provider,
-                        onClick = { onAction(UpgradeAction.OnSocialLogin(provider)) },
-                    )
-                }
-            }
+            AuthProviderButton(
+                provider = provider,
+                text = provider.upgradeText(),
+                modifier = Modifier.fillMaxWidth(),
+                isLoading = loadingAuthProvider == provider,
+                onClick = { onAction(UpgradeAction.OnSocialLogin(provider)) },
+            )
         }
     }
-}
-
-@Composable
-private fun VkOneTapUpgradeButton(onAction: (UpgradeAction) -> Unit) {
-    val codeVerifier = remember { generateUpgradeCodeVerifier() }
-    val codeChallenge = remember(codeVerifier) {
-        generateUpgradeCodeChallenge(codeVerifier)
-    }
-    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
-    val style = remember(isDark) {
-        if (isDark) OneTapStyle.Dark(
-            cornersStyle = OneTapButtonCornersStyle.Custom(4f),
-            sizeStyle = OneTapButtonSizeStyle.LARGE_48,
-        )
-        else OneTapStyle.Light(
-            cornersStyle = OneTapButtonCornersStyle.Custom(4f),
-            sizeStyle = OneTapButtonSizeStyle.LARGE_48,
-        )
-    }
-
-    OneTap(
-        onAuth = { _, _ -> },
-        onAuthCode = { data, _ ->
-            onAction(
-                UpgradeAction.OnVkAuthCode(
-                    VkAuthCode(
-                        code = data.code,
-                        deviceId = data.deviceId,
-                        codeVerifier = codeVerifier,
-                    )
-                )
-            )
-        },
-        onFail = { _, fail ->
-            recordException(IllegalStateException(fail.description))
-            onAction(UpgradeAction.OnVkLoginFailed)
-        },
-        style = style,
-        authParams = VKIDAuthUiParams {
-            scopes = setOf("email")
-            this.codeChallenge = codeChallenge
-        },
-    )
-}
-
-private fun generateUpgradeCodeVerifier(): String {
-    val bytes = ByteArray(32)
-    SecureRandom().nextBytes(bytes)
-    return Base64.encodeToString(
-        bytes,
-        Base64.URL_SAFE or Base64.NO_WRAP
-            or Base64.NO_PADDING,
-    )
-}
-
-private fun generateUpgradeCodeChallenge(codeVerifier: String): String {
-    val digest = java.security.MessageDigest
-        .getInstance("SHA-256")
-        .digest(codeVerifier.toByteArray(Charsets.US_ASCII))
-    return Base64.encodeToString(
-        digest,
-        Base64.URL_SAFE or Base64.NO_WRAP
-            or Base64.NO_PADDING,
-    )
 }
 
 @Composable

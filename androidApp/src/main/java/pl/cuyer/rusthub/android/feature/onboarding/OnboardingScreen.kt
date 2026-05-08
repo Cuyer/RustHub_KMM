@@ -1,7 +1,6 @@
 package pl.cuyer.rusthub.android.feature.onboarding
 
 import android.app.Activity
-import android.util.Base64
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -89,11 +88,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
-import com.vk.id.auth.VKIDAuthUiParams
-import com.vk.id.onetap.common.OneTapStyle
-import com.vk.id.onetap.common.button.style.OneTapButtonCornersStyle
-import com.vk.id.onetap.common.button.style.OneTapButtonSizeStyle
-import com.vk.id.onetap.compose.onetap.OneTap
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
@@ -113,11 +107,8 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.prefersReducedMotion
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingAction
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingState
-import pl.cuyer.rusthub.util.CrashReporter.recordException
-import java.security.SecureRandom
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -475,12 +466,6 @@ private fun AuthSection(
                                 focusManager.clearFocus()
                                 onAction(OnboardingAction.OnSocialLogin(provider))
                             },
-                            onVkAuthCode = { authCode ->
-                                onAction(OnboardingAction.OnVkAuthCode(authCode))
-                            },
-                            onVkLoginFailed = {
-                                onAction(OnboardingAction.OnVkLoginFailed)
-                            },
                         )
                     }
                 }
@@ -645,101 +630,31 @@ private fun SocialAuthButtons(
     providers: ImmutableList<AuthProvider>,
     loadingAuthProvider: () -> AuthProvider?,
     onProviderClick: (AuthProvider) -> Unit,
-    onVkAuthCode: (VkAuthCode) -> Unit,
-    onVkLoginFailed: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
         providers.forEach { provider ->
-            when (provider) {
-                AuthProvider.VK -> {
-                    VkOneTapButton(
-                        onAuthCode = onVkAuthCode,
-                        onFail = onVkLoginFailed,
-                    )
-                }
-                else -> {
-                    AuthProviderButton(
-                        provider = provider,
-                        text = when (provider) {
-                            AuthProvider.GOOGLE -> stringResource(
-                                SharedRes.strings.continue_with_google.resourceId
-                            )
-                            else -> ""
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        isLoading = loadingAuthProvider() == provider,
-                        onClick = { onProviderClick(provider) }
-                    )
-                }
-            }
+            AuthProviderButton(
+                provider = provider,
+                text = provider.continueText(),
+                modifier = Modifier.fillMaxWidth(),
+                isLoading = loadingAuthProvider() == provider,
+                onClick = { onProviderClick(provider) }
+            )
         }
     }
 }
 
 @Composable
-private fun VkOneTapButton(
-    onAuthCode: (VkAuthCode) -> Unit,
-    onFail: () -> Unit,
-) {
-    val codeVerifier = remember { generateCodeVerifier() }
-    val codeChallenge = remember(codeVerifier) { generateCodeChallenge(codeVerifier) }
-    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
-    val style = remember(isDark) {
-        if (isDark) OneTapStyle.Dark(
-            cornersStyle = OneTapButtonCornersStyle.Custom(4f),
-            sizeStyle = OneTapButtonSizeStyle.LARGE_48,
-        )
-        else OneTapStyle.Light(
-            cornersStyle = OneTapButtonCornersStyle.Custom(4f),
-            sizeStyle = OneTapButtonSizeStyle.LARGE_48,
-        )
+private fun AuthProvider.continueText(): String {
+    return when (this) {
+        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google.resourceId)
+        AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk.resourceId)
+        AuthProvider.LOCAL,
+        AuthProvider.ANONYMOUS -> ""
     }
-
-    OneTap(
-        onAuth = { _, _ -> },
-        onAuthCode = { data, _ ->
-            onAuthCode(
-                VkAuthCode(
-                    code = data.code,
-                    deviceId = data.deviceId,
-                    codeVerifier = codeVerifier,
-                )
-            )
-        },
-        onFail = { _, fail ->
-            recordException(IllegalStateException(fail.description))
-            onFail()
-        },
-        style = style,
-        authParams = VKIDAuthUiParams {
-            scopes = setOf("email")
-            this.codeChallenge = codeChallenge
-        },
-    )
-}
-
-private fun generateCodeVerifier(): String {
-    val bytes = ByteArray(32)
-    SecureRandom().nextBytes(bytes)
-    return Base64.encodeToString(
-        bytes,
-        Base64.URL_SAFE or Base64.NO_WRAP
-            or Base64.NO_PADDING,
-    )
-}
-
-private fun generateCodeChallenge(codeVerifier: String): String {
-    val digest = java.security.MessageDigest
-        .getInstance("SHA-256")
-        .digest(codeVerifier.toByteArray(Charsets.US_ASCII))
-    return Base64.encodeToString(
-        digest,
-        Base64.URL_SAFE or Base64.NO_WRAP
-            or Base64.NO_PADDING,
-    )
 }
 
 

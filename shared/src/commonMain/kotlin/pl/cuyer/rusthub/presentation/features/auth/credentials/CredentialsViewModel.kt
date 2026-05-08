@@ -15,7 +15,6 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
@@ -113,8 +112,6 @@ class CredentialsViewModel(
         when (action) {
             CredentialsAction.OnSubmit -> submit()
             is CredentialsAction.OnSocialLogin -> startSocialLogin(action.provider)
-            is CredentialsAction.OnVkAuthCode -> handleVkAuthCode(action.authCode)
-            CredentialsAction.OnVkLoginFailed -> showErrorSnackbar(stringProvider.get(SharedRes.strings.error_vk_sign_in))
             is CredentialsAction.OnUsernameChange -> updateUsername(action.username)
             is CredentialsAction.OnPasswordChange -> updatePassword(action.password)
             CredentialsAction.OnForgotPassword -> navigateResetPassword()
@@ -257,30 +254,6 @@ class CredentialsViewModel(
             }
         } finally {
             updateLoadingAuthProvider(null)
-        }
-    }
-
-    private fun handleVkAuthCode(authCode: VkAuthCode) {
-        socialAuthJob?.cancel()
-        socialAuthJob = coroutineScope.launch {
-            updateLoadingAuthProvider(AuthProvider.VK)
-            try {
-                loginWithVkUseCase(authCode)
-                    .catchAndLog { e ->
-                        showErrorSnackbar(e.toUserMessage(stringProvider))
-                    }
-                    .collectLatest { result ->
-                        when (result) {
-                            is Result.Success -> navigate(ServerList)
-                            is Result.Error -> showErrorSnackbar(
-                                result.exception.toUserMessage(stringProvider)
-                                    ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
-                            )
-                        }
-                    }
-            } finally {
-                updateLoadingAuthProvider(null)
-            }
         }
     }
 

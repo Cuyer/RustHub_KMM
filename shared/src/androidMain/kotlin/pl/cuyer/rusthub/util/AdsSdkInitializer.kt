@@ -1,8 +1,7 @@
 package pl.cuyer.rusthub.util
 
 import android.content.Context
-import com.google.android.libraries.ads.mobile.sdk.MobileAds
-import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
+import com.google.android.gms.ads.MobileAds
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -10,7 +9,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
@@ -19,21 +17,11 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val TAG = "ads_diag_sdk_init"
 
 /**
- * Initializes the Google Mobile Ads (GMA) Next-Gen SDK.
- *
- * Uses the new [MobileAds.initialize] entry-point that takes an
- * [InitializationConfig] carrying the AdMob application ID. During this call
- * the SDK also initializes every mediation adapter that ships with the app
- * (Meta, InMobi, Liftoff/Vungle, Yandex), and reports their per-adapter
- * status via [com.google.android.libraries.ads.mobile.sdk.initialization.InitializationStatus].
- *
- * Reference:
- *  - https://developers.google.com/admob/android/next-gen/quick-start
- *  - https://developers.google.com/admob/android/next-gen/mediation
+ * Initializes the legacy GMS Google Mobile Ads SDK.
+ * The AdMob application ID is provided through AndroidManifest metadata.
  */
 class AdsSdkInitializer(appContext: Context) {
     private val applicationContext = appContext.applicationContext
-    private val applicationId = AndroidEnvironmentConfigHolder.requireConfig().adMobAppId
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val hasStarted = AtomicBoolean(false)
     private val hasCompleted = AtomicBoolean(false)
@@ -55,11 +43,10 @@ class AdsSdkInitializer(appContext: Context) {
         val t0 = System.currentTimeMillis()
         Napier.d(
             tag = TAG,
-            message = "MobileAds.initialize START (next-gen, applicationId=$applicationId)",
+            message = "MobileAds.initialize START (legacy GMS)",
         )
         scope.launch {
-            val config = InitializationConfig.Builder(applicationId).build()
-            MobileAds.initialize(applicationContext, config) { initializationStatus ->
+            MobileAds.initialize(applicationContext) { initializationStatus ->
                 // If we've already triggered completion due to timeout, ignore
                 // the later adapter callback to avoid double-invocation.
                 if (hasCompleted.get()) {
@@ -71,12 +58,12 @@ class AdsSdkInitializer(appContext: Context) {
                     Napier.d(
                         tag = TAG,
                         message = String.format(
+                            Locale.getDefault(),
                             "Adapter name: %s, Status code: %s, Status string: %s, Latency: %d",
                             adapterName,
                             adapterStatus.initializationState,
                             adapterStatus.description,
                             adapterStatus.latency,
-                            Locale.getDefault()
                         ),
                     )
                 }
