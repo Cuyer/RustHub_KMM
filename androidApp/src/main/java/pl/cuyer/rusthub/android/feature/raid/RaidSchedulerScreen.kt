@@ -237,7 +237,6 @@ fun RaidSchedulerScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
-                .testTag(TestTags.RAID_LIST)
         ) {
             val contentState = resolveRaidListContentState(
                 isInitialLoading = state.value.isInitialLoading,
@@ -263,7 +262,9 @@ fun RaidSchedulerScreen(
                                 end = 0.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(TestTags.RAID_LIST),
                         ) {
                             items(8) {
                                 RaidItemShimmer(
@@ -276,7 +277,9 @@ fun RaidSchedulerScreen(
                     }
                     RaidListContentState.Error -> {
                         LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(TestTags.RAID_LIST),
                             contentPadding = WindowInsets.safeDrawing
                                 .only(WindowInsetsSides.Bottom)
                                 .asPaddingValues(),
@@ -293,7 +296,9 @@ fun RaidSchedulerScreen(
                     }
                     RaidListContentState.Empty -> {
                         LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(TestTags.RAID_LIST),
                             contentPadding = WindowInsets.safeDrawing
                                 .only(WindowInsetsSides.Bottom)
                                 .asPaddingValues(),
@@ -322,7 +327,9 @@ fun RaidSchedulerScreen(
                                 end = 0.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(TestTags.RAID_LIST)
                         ) {
                             itemsIndexed(raids, key = { _, raid -> raid.id }) { _, raid ->
                                 RaidItem(

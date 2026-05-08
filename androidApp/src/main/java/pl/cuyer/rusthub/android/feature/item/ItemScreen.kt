@@ -365,8 +365,7 @@ private fun ItemScreenContent(
         modifier = Modifier
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
-            .fillMaxSize()
-            .testTag(TestTags.ITEM_LIST),
+            .fillMaxSize(),
     ) {
         AnimatedContent(
             targetState = contentState,
@@ -442,7 +441,9 @@ private fun resolveItemListContentState(
 @Composable
 private fun ItemLoadingContent() {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.ITEM_LIST),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -470,7 +471,9 @@ private fun ItemLoadingContent() {
 @Composable
 private fun ItemErrorContent() {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.ITEM_LIST),
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),
@@ -489,7 +492,9 @@ private fun ItemErrorContent() {
 @Composable
 private fun ItemEmptyContent(isConnected: Boolean) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.ITEM_LIST),
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),
@@ -556,7 +561,9 @@ private fun ItemPagedListContent(
 
     LazyColumn(
         state = lazyListState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.ITEM_LIST),
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),

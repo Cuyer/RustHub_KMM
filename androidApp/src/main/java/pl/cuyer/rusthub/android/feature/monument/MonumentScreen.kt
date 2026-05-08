@@ -351,7 +351,6 @@ private fun MonumentScreenContent(
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
-            .testTag(TestTags.MONUMENT_LIST)
     ) {
         AnimatedContent(
             targetState = contentState,
@@ -429,7 +428,9 @@ private fun resolveMonumentListContentState(
 @Composable
 private fun MonumentPendingSyncContent() {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.MONUMENT_LIST),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -457,7 +458,9 @@ private fun MonumentPendingSyncContent() {
 @Composable
 private fun MonumentErrorContent() {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.MONUMENT_LIST),
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),
@@ -476,7 +479,9 @@ private fun MonumentErrorContent() {
 @Composable
 private fun MonumentEmptyContent() {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.MONUMENT_LIST),
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),
@@ -536,7 +541,9 @@ private fun MonumentPagedListContent(
 
     LazyColumn(
         state = lazyListState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.MONUMENT_LIST),
         // 2. Defer inset reading to the layout phase to prevent list recomposition
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)

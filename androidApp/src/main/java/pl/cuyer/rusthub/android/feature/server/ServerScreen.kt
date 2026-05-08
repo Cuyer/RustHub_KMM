@@ -371,7 +371,6 @@ private fun ServerScreenContent(
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
-            .testTag(TestTags.SERVER_LIST)
     ) {
         AnimatedContent(
             targetState = contentState,
@@ -456,7 +455,9 @@ private fun resolveServerListContentState(
 @Composable
 private fun ServerLoadingContent() {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.SERVER_LIST),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -482,7 +483,9 @@ private fun ServerLoadingContent() {
 @Composable
 private fun ServerEmptyContent(isConnected: Boolean) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.SERVER_LIST),
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),
@@ -506,7 +509,9 @@ private fun ServerEmptyContent(isConnected: Boolean) {
 @Composable
 private fun ServerErrorContent() {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.SERVER_LIST),
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),
@@ -569,7 +574,9 @@ private fun ServerPagedListContent(
 
     LazyColumn(
         state = lazyListState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(TestTags.SERVER_LIST),
         // 2. Defer inset reading to the layout phase to prevent list recomposition
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
