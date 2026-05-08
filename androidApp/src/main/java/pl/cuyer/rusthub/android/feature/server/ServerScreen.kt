@@ -371,6 +371,7 @@ private fun ServerScreenContent(
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
+            .testTag(TestTags.SERVER_LIST)
     ) {
         AnimatedContent(
             targetState = contentState,

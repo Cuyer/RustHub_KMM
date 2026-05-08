@@ -351,6 +351,7 @@ private fun MonumentScreenContent(
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
+            .testTag(TestTags.MONUMENT_LIST)
     ) {
         AnimatedContent(
             targetState = contentState,

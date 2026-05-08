@@ -365,7 +365,8 @@ private fun ItemScreenContent(
         modifier = Modifier
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
-            .fillMaxSize(),
+            .fillMaxSize()
+            .testTag(TestTags.ITEM_LIST),
     ) {
         AnimatedContent(
             targetState = contentState,

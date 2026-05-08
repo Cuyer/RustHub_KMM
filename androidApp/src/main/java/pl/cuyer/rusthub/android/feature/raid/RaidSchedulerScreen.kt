@@ -237,6 +237,7 @@ fun RaidSchedulerScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
+                .testTag(TestTags.RAID_LIST)
         ) {
             val contentState = resolveRaidListContentState(
                 isInitialLoading = state.value.isInitialLoading,
