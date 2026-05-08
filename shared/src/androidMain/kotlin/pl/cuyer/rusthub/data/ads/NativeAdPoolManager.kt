@@ -40,6 +40,7 @@ import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.ads.NativeAdWrapper
 import pl.cuyer.rusthub.domain.model.ads.PRIMARY_AD_SLOT
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
+import pl.cuyer.rusthub.util.AdsSdkInitializer
 import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.getAdRemotePolicy
@@ -61,6 +62,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class NativeAdPoolManager(
     private val monetizationAnalytics: MonetizationAnalytics,
     private val remoteConfig: RemoteConfig,
+    private val adsSdkInitializer: AdsSdkInitializer,
 ) {
     private val mutex = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -259,6 +261,10 @@ class NativeAdPoolManager(
         startMuted: Boolean,
     ): PooledNativeAd? {
         if (adUnitId.isBlank()) return null
+        // MobileAds.initialize must complete before any ad request is made.
+        // This suspends (cheaply) if the SDK is still warming up and returns
+        // immediately on all subsequent calls once initialization has finished.
+        adsSdkInitializer.awaitReady()
 
         val adTypes = listOf(NativeAd.NativeAdType.NATIVE)
         val request = NativeAdRequest.Builder(adUnitId, adTypes)

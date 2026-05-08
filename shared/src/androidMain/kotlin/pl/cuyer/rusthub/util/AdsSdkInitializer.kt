@@ -9,9 +9,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "ads_diag_sdk_init"
@@ -128,6 +130,18 @@ class AdsSdkInitializer(appContext: Context) {
         }
         if (invokeImmediately) {
             onComplete()
+        }
+    }
+
+    /**
+     * Suspends the caller until [MobileAds.initialize] has completed (or timed
+     * out). Safe to call from any coroutine — if the SDK is already ready the
+     * function returns immediately without suspending.
+     */
+    suspend fun awaitReady() {
+        if (hasCompleted.get()) return
+        suspendCancellableCoroutine { cont ->
+            onReady { if (cont.isActive) cont.resume(Unit) }
         }
     }
 }
