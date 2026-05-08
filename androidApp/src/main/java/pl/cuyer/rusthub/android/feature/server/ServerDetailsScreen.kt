@@ -182,7 +182,7 @@ fun ServerDetailsScreen(
     mapImage?.let { mapUrl ->
         if (showMap) {
             MapDialog(
-                imageModel = mapUrl,
+                imageUrl = mapUrl,
                 contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
             ) {
                 onAction(ServerDetailsAction.OnDismissMap)

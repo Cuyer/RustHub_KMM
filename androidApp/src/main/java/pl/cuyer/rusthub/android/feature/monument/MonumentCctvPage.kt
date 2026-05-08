@@ -61,7 +61,7 @@ fun MonumentCctvPage(
 
     showImage?.let { imageUrl ->
         MapDialog(
-            imageModel = imageUrl,
+            imageUrl = imageUrl,
             contentDescription = stringResource(SharedRes.strings.cctv_camera.resourceId),
         ) {
             showImage = null

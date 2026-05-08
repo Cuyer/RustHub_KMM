@@ -28,36 +28,44 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.DrawableMapDialog
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.util.CrashReporter
 
 @Composable
 fun MonumentMapPage(
     mapUrls: ImmutableList<String>,
     modifier: Modifier = Modifier
 ) {
-    var showImage by remember { mutableStateOf<Any?>(null) }
+    var showImageUrl by remember { mutableStateOf<String?>(null) }
+    var showLegend by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
 
-    showImage?.let { model ->
+    if (showLegend) {
+        DrawableMapDialog(
+            imageResId = getImageByFileName("il_legend").drawableResId,
+            contentDescription = stringResource(SharedRes.strings.map_legend.resourceId),
+        ) { showLegend = false }
+    }
+
+    showImageUrl?.let { imageUrl ->
         MapDialog(
-            imageModel = model,
+            imageUrl = imageUrl,
             contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
-        ) { showImage = null }
+        ) { showImageUrl = null }
     }
 
     LazyColumn(
@@ -99,7 +107,7 @@ fun MonumentMapPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(200.dp)
-                        .clickable { showImage = legendRes },
+                        .clickable { showLegend = true },
                     painter = painterResource(id = legendRes),
                     contentDescription = stringResource(SharedRes.strings.map_legend.resourceId)
                 )
@@ -131,7 +139,7 @@ fun MonumentMapPage(
                     .height(300.dp)
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
-                    .clickable { showImage = mapUrl },
+                    .clickable { showImageUrl = mapUrl },
                 model = imageRequest,
                 contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
                 loading = {

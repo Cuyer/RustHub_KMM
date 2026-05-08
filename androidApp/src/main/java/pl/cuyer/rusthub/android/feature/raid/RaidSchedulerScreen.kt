@@ -267,7 +267,11 @@ fun RaidSchedulerScreen(
                                 .fillMaxSize()
                                 .testTag(TestTags.RAID_LIST),
                         ) {
-                            items(8) {
+                            items(
+                                count = 8,
+                                key = { index -> "raid-shimmer-$index" },
+                                contentType = { "shimmer" }
+                            ) {
                                 RaidItemShimmer(
                                     modifier = Modifier
                                         .animateItem()

@@ -15,6 +15,13 @@ composeCompiler {
     stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
 }
 
+composeStabilityAnalyzer {
+    stabilityValidation {
+        stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
+        ignoreNonRegressiveChanges.set(true)
+    }
+}
+
 android {
     namespace = "pl.cuyer.rusthub.android"
     compileSdk {
