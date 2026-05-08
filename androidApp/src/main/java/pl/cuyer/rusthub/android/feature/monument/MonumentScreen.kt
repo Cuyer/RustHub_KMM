@@ -79,6 +79,8 @@ import pl.cuyer.rusthub.android.ads.NativeAdCard
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
 import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
+import pl.cuyer.rusthub.android.designsystem.animateReveal
+import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Monument
@@ -213,7 +215,7 @@ fun MonumentScreen(
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
             lazyListState.scrollToItem(index.coerceAtLeast(0))
-            scrollBehavior.scrollOffset = 1f
+            scrollBehavior.animateReveal()
             currentOnAction(MonumentAction.OnScrollConsumed)
         }
     }
@@ -226,8 +228,7 @@ fun MonumentScreen(
                 visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
-                        lazyListState.animateScrollToItem(0)
-                        scrollBehavior.scrollOffset = 1f
+                        lazyListState.animateScrollToTopWithSearchBar(scrollBehavior)
                     }
                 }
             )

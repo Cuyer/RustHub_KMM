@@ -90,6 +90,8 @@ import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.ServerListItem
 import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
+import pl.cuyer.rusthub.android.designsystem.animateReveal
+import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
@@ -207,7 +209,7 @@ fun ServerScreen(
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
             lazyListState.scrollToItem(index.coerceAtLeast(0))
-            scrollBehavior.scrollOffset = 1f
+            scrollBehavior.animateReveal()
             currentOnAction(ServerAction.OnScrollConsumed)
         }
     }
@@ -220,8 +222,7 @@ fun ServerScreen(
                 visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
-                        lazyListState.animateScrollToItem(0)
-                        scrollBehavior.scrollOffset = 1f
+                        lazyListState.animateScrollToTopWithSearchBar(scrollBehavior)
                     }
                 }
             )

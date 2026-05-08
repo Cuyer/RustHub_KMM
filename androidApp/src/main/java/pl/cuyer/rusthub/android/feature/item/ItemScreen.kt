@@ -89,6 +89,8 @@ import pl.cuyer.rusthub.android.ads.NativeAdCard
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
+import pl.cuyer.rusthub.android.designsystem.animateReveal
+import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
@@ -223,7 +225,7 @@ fun ItemScreen(
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
             lazyListState.scrollToItem(index.coerceAtLeast(0))
-            scrollBehavior.scrollOffset = 1f
+            scrollBehavior.animateReveal()
             currentOnAction(ItemAction.OnScrollConsumed)
         }
     }
@@ -236,8 +238,7 @@ fun ItemScreen(
                 visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
-                        lazyListState.animateScrollToItem(0)
-                        scrollBehavior.scrollOffset = 1f
+                        lazyListState.animateScrollToTopWithSearchBar(scrollBehavior)
                     }
                 }
             )
