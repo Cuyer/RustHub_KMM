@@ -129,8 +129,8 @@ class NativeAdPlacementViewModel(
             adInsertAfter = inlinePolicy.resolvedInsertAfter(),
             adInterval = inlinePolicy.resolvedInterval(),
             adMaxCount = inlinePolicy.resolvedMaxCount(),
-            adSlotState = placementSlotState.takeIf { canShow },
-            ads = if (canShow) ads else emptyMap(),
+            adSlotState = placementSlotState,
+            ads = ads,
             inlineFeedAd = InlineFeedAdUiState(
                 insertIndices = if (shouldRenderInlineAd) gate.insertIndices else persistentListOf(),
                 slots = if (shouldRenderInlineAd) slotsByOrdinal else persistentMapOf(),
@@ -184,10 +184,6 @@ class NativeAdPlacementViewModel(
         when (action) {
             is AdAction.WarmUp -> {
                 if (action.placement == placement) {
-                    if (!showAds.value) {
-                        logBlockedAdAction(action)
-                        return
-                    }
                     coroutineScope.launch {
                         warmUpNativeAdsUseCase(placement, action.forceRefresh)
                     }
@@ -196,10 +192,6 @@ class NativeAdPlacementViewModel(
 
             is AdAction.Acquire -> {
                 if (action.placement == placement) {
-                    if (!showAds.value) {
-                        logBlockedAdAction(action)
-                        return
-                    }
                     coroutineScope.launch {
                         acquireNativeAdUseCase(
                             placement = placement,
@@ -225,10 +217,6 @@ class NativeAdPlacementViewModel(
 
             is AdAction.Refresh -> {
                 if (action.placement == placement) {
-                    if (!showAds.value) {
-                        logBlockedAdAction(action)
-                        return
-                    }
                     coroutineScope.launch {
                         releaseNativeAdUseCase(
                             placement = placement,
@@ -251,13 +239,6 @@ class NativeAdPlacementViewModel(
                 }
             }
         }
-    }
-
-    private fun logBlockedAdAction(action: AdAction) {
-        Napier.d(
-            tag = TAG,
-            message = "[${placement.analyticsName}] blocked $action because ads are not eligible",
-        )
     }
 
     private fun observeRemoteAdPolicy() {
