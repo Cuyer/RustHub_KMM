@@ -370,17 +370,11 @@ private fun ServerScreenContent(
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
-            // Tag the wrapper, not the inner LazyColumn. The
-            // AnimatedContent below switches between Loading / Error /
-            // Empty / Content composables, but only Loading and Content
-            // render a LazyColumn — Error and Empty would leave the
-            // journey unable to detect that the server tab has reached
-            // first paint. The wrapper is always present in this tab, so
-            // tagging it gives `By.res("server_list")` a stable anchor.
             .testTag(TestTags.SERVER_LIST)
     ) {
         AnimatedContent(
             targetState = contentState,
+            modifier = Modifier.fillMaxSize(),
             transitionSpec = {
                 fadeIn(animationSpec = tween(300)) togetherWith
                     fadeOut(animationSpec = tween(300))
@@ -460,11 +454,8 @@ private fun resolveServerListContentState(
 
 @Composable
 private fun ServerLoadingContent() {
-    // No `testTag` here — the wrapping PullToRefreshBox in
-    // ServerScreenContent carries SERVER_LIST so the tag survives across
-    // Loading / Error / Empty / Content state transitions. Adding it here
-    // again would cause two competing nodes for the same resource id.
     LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -489,32 +480,22 @@ private fun ServerLoadingContent() {
 
 @Composable
 private fun ServerEmptyContent(isConnected: Boolean) {
-    Column(
+    LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentPadding = WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Bottom)
+            .asPaddingValues(),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
+        item(key = "empty", contentType = "empty") {
+            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                 val message = if (!isConnected) {
                     stringResource(SharedRes.strings.no_servers_available_offline.resourceId)
                 } else {
                     stringResource(SharedRes.strings.no_servers_available.resourceId)
                 }
-                Text(
-                    text = "( •_•)?",
-                    style = MaterialTheme.typography.headlineLarge,
-                    textAlign = TextAlign.Center,
-                    fontSize = 96.sp
-                )
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center
+                ServerStateMessage(
+                    icon = "( •_•)?",
+                    message = message,
                 )
             }
         }
@@ -523,30 +504,44 @@ private fun ServerEmptyContent(isConnected: Boolean) {
 
 @Composable
 private fun ServerErrorContent() {
-    Column(
+    LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentPadding = WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Bottom)
+            .asPaddingValues(),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "(×_×)",
-                    style = MaterialTheme.typography.headlineLarge,
-                    textAlign = TextAlign.Center,
-                    fontSize = 96.sp
-                )
-                Text(
-                    text = stringResource(SharedRes.strings.error_oops.resourceId),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center
+        item(key = "error", contentType = "error") {
+            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                ServerStateMessage(
+                    icon = "(×_×)",
+                    message = stringResource(SharedRes.strings.error_oops.resourceId),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ServerStateMessage(
+    icon: String,
+    message: String,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = icon,
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center,
+            fontSize = 96.sp
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -573,6 +568,7 @@ private fun ServerPagedListContent(
 
     LazyColumn(
         state = lazyListState,
+        modifier = Modifier.fillMaxSize(),
         // 2. Defer inset reading to the layout phase to prevent list recomposition
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)

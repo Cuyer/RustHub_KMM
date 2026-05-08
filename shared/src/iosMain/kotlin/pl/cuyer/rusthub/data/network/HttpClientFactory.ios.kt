@@ -169,9 +169,11 @@ actual class HttpClientFactory actual constructor(
                 }
             }
 
+            install(HttpDiagnosticsPlugin)
+
             install(AppCheckPlugin) {
                 provider = appCheckTokenProvider
-                // See HttpClientFactory.android.kt — same bypass-token plumbing
+                // See HttpClientFactory.android.kt; same bypass-token plumbing
                 // applies on iOS so benchmark builds skip App Check uniformly.
                 bypassToken = SharedBuildConfig.APP_CHECK_BYPASS_TOKEN
             }

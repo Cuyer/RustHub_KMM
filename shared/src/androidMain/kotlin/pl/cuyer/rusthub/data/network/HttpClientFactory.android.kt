@@ -168,10 +168,12 @@ actual class HttpClientFactory actual constructor(
                 }
             }
 
+            install(HttpDiagnosticsPlugin)
+
             install(AppCheckPlugin) {
                 provider = appCheckTokenProvider
                 // Populated via the RUSTHUB_APPCHECK_BYPASS_TOKEN Gradle
-                // property/env var only — empty by default. When non-blank,
+                // property/env var only. It is empty by default. When non-blank,
                 // the plugin replaces Firebase App Check (and the Play
                 // Integrity round-trip behind it) with a shared-secret
                 // header the backend recognises. Used exclusively for

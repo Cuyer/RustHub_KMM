@@ -365,13 +365,11 @@ private fun ItemScreenContent(
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
-            // Tag the wrapper, not the inner LazyColumn — see ServerScreen
-            // for the rationale (Loading / Error / Empty / Content all
-            // need the same anchor for journey waits).
             .testTag(TestTags.ITEM_LIST),
     ) {
         AnimatedContent(
             targetState = contentState,
+            modifier = Modifier.fillMaxSize(),
             transitionSpec = {
                 fadeIn(animationSpec = tween(300)) togetherWith
                     fadeOut(animationSpec = tween(300))
@@ -442,8 +440,8 @@ private fun resolveItemListContentState(
 
 @Composable
 private fun ItemLoadingContent() {
-    // No `testTag` — wrapper PullToRefreshBox in ItemScreenContent owns it.
     LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -470,27 +468,17 @@ private fun ItemLoadingContent() {
 
 @Composable
 private fun ItemErrorContent() {
-    Column(
+    LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentPadding = WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Bottom)
+            .asPaddingValues(),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "(×_×)",
-                    style = MaterialTheme.typography.headlineLarge,
-                    textAlign = TextAlign.Center,
-                    fontSize = 96.sp
-                )
-                Text(
-                    text = stringResource(SharedRes.strings.error_oops.resourceId),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center
+        item(key = "error", contentType = "error") {
+            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                ItemStateMessage(
+                    icon = "(×_×)",
+                    message = stringResource(SharedRes.strings.error_oops.resourceId),
                 )
             }
         }
@@ -499,35 +487,49 @@ private fun ItemErrorContent() {
 
 @Composable
 private fun ItemEmptyContent(isConnected: Boolean) {
-    Column(
+    LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentPadding = WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Bottom)
+            .asPaddingValues(),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "( •_•)?",
-                    style = MaterialTheme.typography.headlineLarge,
-                    textAlign = TextAlign.Center,
-                    fontSize = 96.sp
-                )
+        item(key = "empty", contentType = "empty") {
+            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                 val message = if (!isConnected) {
                     stringResource(SharedRes.strings.no_items_available_offline.resourceId)
                 } else {
                     stringResource(SharedRes.strings.no_items_available.resourceId)
                 }
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center
+                ItemStateMessage(
+                    icon = "( •_•)?",
+                    message = message,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ItemStateMessage(
+    icon: String,
+    message: String,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = icon,
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center,
+            fontSize = 96.sp
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -553,6 +555,7 @@ private fun ItemPagedListContent(
 
     LazyColumn(
         state = lazyListState,
+        modifier = Modifier.fillMaxSize(),
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),

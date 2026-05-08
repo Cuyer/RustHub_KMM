@@ -2,9 +2,8 @@ package pl.cuyer.rusthub.data.network
 
 import io.ktor.client.plugins.api.createClientPlugin
 import pl.cuyer.rusthub.util.CrashReporter
-import pl.cuyer.rusthub.data.network.APP_CHECK_HEADER
 
-private val sensitiveHeaders = setOf("Authorization", APP_CHECK_HEADER)
+private val sensitiveHeaders = setOf("Authorization", APP_CHECK_HEADER, APP_CHECK_BYPASS_HEADER)
 
 private fun isSensitive(header: String): Boolean {
     val key = header.lowercase()

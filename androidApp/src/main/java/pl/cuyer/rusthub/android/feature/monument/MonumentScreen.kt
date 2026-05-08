@@ -350,12 +350,11 @@ private fun MonumentScreenContent(
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
-            // See ServerScreen — tag the wrapper, not the inner LazyColumn,
-            // so the anchor is present across all four content states.
             .testTag(TestTags.MONUMENT_LIST)
     ) {
         AnimatedContent(
             targetState = contentState,
+            modifier = Modifier.fillMaxSize(),
             transitionSpec = {
                 fadeIn(animationSpec = tween(300)) togetherWith
                     fadeOut(animationSpec = tween(300))
@@ -428,8 +427,8 @@ private fun resolveMonumentListContentState(
 
 @Composable
 private fun MonumentPendingSyncContent() {
-    // No `testTag` — wrapper PullToRefreshBox in MonumentScreenContent owns it.
     LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
@@ -456,25 +455,17 @@ private fun MonumentPendingSyncContent() {
 
 @Composable
 private fun MonumentErrorContent() {
-    Column(
+    LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentPadding = WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Bottom)
+            .asPaddingValues(),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "(×_×)",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontSize = 96.sp,
-                )
-                Text(
-                    text = stringResource(SharedRes.strings.error_oops.resourceId),
-                    style = MaterialTheme.typography.bodyLarge
+        item(key = "error", contentType = "error") {
+            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                MonumentStateMessage(
+                    icon = "(×_×)",
+                    message = stringResource(SharedRes.strings.error_oops.resourceId),
                 )
             }
         }
@@ -483,28 +474,42 @@ private fun MonumentErrorContent() {
 
 @Composable
 private fun MonumentEmptyContent() {
-    Column(
+    LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentPadding = WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Bottom)
+            .asPaddingValues(),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "( •_•)?",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontSize = 96.sp,
-                )
-                Text(
-                    text = stringResource(SharedRes.strings.no_monuments_available.resourceId),
-                    style = MaterialTheme.typography.bodyLarge
+        item(key = "empty", contentType = "empty") {
+            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                MonumentStateMessage(
+                    icon = "( •_•)?",
+                    message = stringResource(SharedRes.strings.no_monuments_available.resourceId),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun MonumentStateMessage(
+    icon: String,
+    message: String,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = icon,
+            style = MaterialTheme.typography.headlineLarge,
+            fontSize = 96.sp,
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge
+        )
     }
 }
 
@@ -529,8 +534,8 @@ private fun MonumentPagedListContent(
     val totalCount = itemCount + adMapping.adsBeforeCount
 
     LazyColumn(
-        // No `testTag` — wrapper PullToRefreshBox in MonumentScreenContent owns it.
         state = lazyListState,
+        modifier = Modifier.fillMaxSize(),
         // 2. Defer inset reading to the layout phase to prevent list recomposition
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)

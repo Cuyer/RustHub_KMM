@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import kotlin.time.TimeSource
 
 actual class AppCheckTokenProvider actual constructor(
     private val stringProvider: StringProvider,
@@ -20,26 +21,66 @@ actual class AppCheckTokenProvider actual constructor(
 
     actual suspend fun currentToken(): String? {
         var currentDelay = INITIAL_DELAY_MS
+        val totalMark = TimeSource.Monotonic.markNow()
         repeat(MAX_RETRIES) { attempt ->
+            val attemptNumber = attempt + 1
+            val attemptMark = TimeSource.Monotonic.markNow()
             try {
-                return FirebaseAppCheck.getInstance()
+                val token = FirebaseAppCheck.getInstance()
                     .getAppCheckToken(false).await().token
+                val elapsedMillis = attemptMark.elapsedNow().inWholeMilliseconds
+                if (!token.isNullOrBlank()) {
+                    logAppCheckToken(
+                        message = "token_success attempt=$attemptNumber " +
+                            "elapsedMs=$elapsedMillis totalMs=${totalMark.elapsedNow().inWholeMilliseconds}",
+                    )
+                    return token
+                }
+
+                logAppCheckToken(
+                    message = "token_missing attempt=$attemptNumber elapsedMs=$elapsedMillis",
+                    warn = true,
+                )
+                if (attempt == MAX_RETRIES - 1) {
+                    logAppCheckToken(
+                        message = "token_failed attempts=$MAX_RETRIES " +
+                            "totalMs=${totalMark.elapsedNow().inWholeMilliseconds}",
+                        warn = true,
+                    )
+                    return null
+                }
+                delay(currentDelay)
+                currentDelay *= 2
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
+                val elapsedMillis = attemptMark.elapsedNow().inWholeMilliseconds
                 if (notifyGoogleAppsRequired(e)) {
+                    logAppCheckToken(
+                        message = "token_blocked_google_apps_required attempt=$attemptNumber " +
+                            "elapsedMs=$elapsedMillis totalMs=${totalMark.elapsedNow().inWholeMilliseconds}",
+                        warn = true,
+                        throwable = e,
+                    )
                     CrashReporter.recordException(e)
                     return null
                 }
 
                 if (!isRetryable(e) || attempt == MAX_RETRIES - 1) {
+                    logAppCheckToken(
+                        message = "token_failed attempt=$attemptNumber elapsedMs=$elapsedMillis " +
+                            "totalMs=${totalMark.elapsedNow().inWholeMilliseconds} retryable=${isRetryable(e)}",
+                        warn = true,
+                        throwable = e,
+                    )
                     CrashReporter.recordException(e)
                     return null
                 }
 
-                Napier.w(
-                    message =
-                        "Transient Play Integrity error while fetching App Check token, retrying in $currentDelay ms",
-                    throwable = e
+                logAppCheckToken(
+                    message = "token_retry attempt=$attemptNumber elapsedMs=$elapsedMillis " +
+                        "delayMs=$currentDelay",
+                    warn = true,
+                    throwable = e,
                 )
                 delay(currentDelay)
                 currentDelay *= 2
@@ -48,8 +89,22 @@ actual class AppCheckTokenProvider actual constructor(
         return null
     }
 
+    private fun logAppCheckToken(
+        message: String,
+        warn: Boolean = false,
+        throwable: Throwable? = null,
+    ) {
+        val fullMessage = "[app_check_diag] $message"
+        if (warn) {
+            Napier.w(tag = TAG, message = fullMessage, throwable = throwable)
+        } else {
+            Napier.d(tag = TAG, message = fullMessage)
+        }
+        CrashReporter.log(fullMessage)
+    }
+
     private suspend fun notifyGoogleAppsRequired(e: Exception): Boolean {
-        val integrityCause = e.cause as? IntegrityServiceException
+        val integrityCause = integrityCause(e)
         return when (integrityCause?.errorCode) {
             IntegrityErrorCode.PLAY_STORE_NOT_FOUND,
             IntegrityErrorCode.PLAY_STORE_VERSION_OUTDATED -> {
@@ -88,7 +143,7 @@ actual class AppCheckTokenProvider actual constructor(
     }
 
     private fun isRetryable(e: Exception): Boolean {
-        val integrityCause = e.cause as? IntegrityServiceException
+        val integrityCause = integrityCause(e)
         return integrityCause?.errorCode in listOf(
             IntegrityErrorCode.NETWORK_ERROR,
             IntegrityErrorCode.TOO_MANY_REQUESTS,
@@ -98,7 +153,13 @@ actual class AppCheckTokenProvider actual constructor(
         )
     }
 
+    private fun integrityCause(e: Throwable): IntegrityServiceException? {
+        return e as? IntegrityServiceException
+            ?: e.cause as? IntegrityServiceException
+    }
+
     private companion object {
+        private const val TAG = "app_check_diag"
         private const val MAX_RETRIES = 3
         private const val INITIAL_DELAY_MS = 1000L
     }

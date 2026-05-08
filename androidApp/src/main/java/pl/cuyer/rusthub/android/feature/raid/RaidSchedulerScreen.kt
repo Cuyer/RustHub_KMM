@@ -32,11 +32,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -235,6 +237,7 @@ fun RaidSchedulerScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
+                .testTag(TestTags.RAID_LIST)
         ) {
             val contentState = resolveRaidListContentState(
                 isInitialLoading = state.value.isInitialLoading,
@@ -243,6 +246,7 @@ fun RaidSchedulerScreen(
             )
             AnimatedContent(
                 targetState = contentState,
+                modifier = Modifier.fillMaxSize(),
                 transitionSpec = {
                     fadeIn(animationSpec = tween(300)) togetherWith
                         fadeOut(animationSpec = tween(300))
@@ -259,9 +263,7 @@ fun RaidSchedulerScreen(
                                 end = 0.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .testTag(TestTags.RAID_LIST),
+                            modifier = Modifier.fillMaxSize(),
                         ) {
                             items(8) {
                                 RaidItemShimmer(
@@ -273,57 +275,39 @@ fun RaidSchedulerScreen(
                         }
                     }
                     RaidListContentState.Error -> {
-                        Column(
+                        LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            contentPadding = WindowInsets.safeDrawing
+                                .only(WindowInsetsSides.Bottom)
+                                .asPaddingValues(),
                         ) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "(×_×)",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
-                                    )
-                                    Text(
-                                        text = stringResource(SharedRes.strings.error_oops.resourceId),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        textAlign = TextAlign.Center
+                            item(key = "error", contentType = "error") {
+                                Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                                    RaidStateMessage(
+                                        icon = "(×_×)",
+                                        message = stringResource(SharedRes.strings.error_oops.resourceId),
                                     )
                                 }
                             }
                         }
                     }
                     RaidListContentState.Empty -> {
-                        Column(
+                        LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            contentPadding = WindowInsets.safeDrawing
+                                .only(WindowInsetsSides.Bottom)
+                                .asPaddingValues(),
                         ) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "( •_•)?",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
-                                    )
+                            item(key = "empty", contentType = "empty") {
+                                Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                                     val message = if (!state.value.isConnected) {
                                         stringResource(SharedRes.strings.no_raids_available_offline.resourceId)
                                     } else {
                                         stringResource(SharedRes.strings.no_raids_available.resourceId)
                                     }
-                                    Text(
-                                        text = message,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        textAlign = TextAlign.Center
+                                    RaidStateMessage(
+                                        icon = "( •_•)?",
+                                        message = message,
                                     )
                                 }
                             }
@@ -338,9 +322,7 @@ fun RaidSchedulerScreen(
                                 end = 0.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .testTag(TestTags.RAID_LIST)
+                            modifier = Modifier.fillMaxSize()
                         ) {
                             itemsIndexed(raids, key = { _, raid -> raid.id }) { _, raid ->
                                 RaidItem(
@@ -366,6 +348,30 @@ fun RaidSchedulerScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RaidStateMessage(
+    icon: String,
+    message: String,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = icon,
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center,
+            fontSize = 96.sp
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
