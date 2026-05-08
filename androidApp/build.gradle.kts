@@ -22,6 +22,11 @@ composeStabilityAnalyzer {
     }
 }
 
+configurations.configureEach {
+    exclude(group = "com.google.android.gms", module = "play-services-ads")
+    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
+}
+
 android {
     namespace = "pl.cuyer.rusthub.android"
     compileSdk {
@@ -274,7 +279,7 @@ dependencies {
     implementation(libs.google.play.app.update)
     implementation(libs.google.play.app.update.ktx)
     implementation(libs.androidx.appcompat)
-    implementation(libs.ads.mobile.sdk)
+    implementation(libs.ads.mobile.sdk.nextgen)
     implementation(libs.yandex.admob.adapter)
     implementation(libs.inmobi.admob.adapter)
     implementation(libs.meta.admob.adapter)

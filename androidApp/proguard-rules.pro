@@ -22,10 +22,12 @@
 -keep class com.facebook.ads.** { *; }
 
 # ---------------------------------------------------------------------------
-# Google Mobile Ads legacy GMS SDK + mediation adapters
+# Google Mobile Ads Next-Gen SDK + mediation adapters
 # ---------------------------------------------------------------------------
-# Mediation mappers are instantiated reflectively by Google Mobile Ads. Keep the
-# public SDK and mediation adapter surfaces stable for R8.
+# The Next-Gen SDK ships a legacy GMS mediation compatibility layer used by
+# third-party adapters. Keep both the Next-Gen surface and compat mediation
+# classes stable for R8.
+-keep class com.google.android.libraries.ads.mobile.sdk.** { *; }
 -keep class com.google.android.gms.ads.** { *; }
 -keep class com.google.android.gms.ads.mediation.** { *; }
 -keep public class * extends com.google.android.gms.ads.mediation.Adapter { *; }
@@ -42,6 +44,7 @@
     public *** getMediaView(...);
 }
 -dontwarn com.google.android.gms.ads.**
+-dontwarn com.google.android.libraries.ads.mobile.sdk.**
 
 # ---------------------------------------------------------------------------
 # Yandex Mobile Ads SDK + AdMob adapter

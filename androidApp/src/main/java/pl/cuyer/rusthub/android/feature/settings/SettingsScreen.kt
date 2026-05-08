@@ -62,7 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,8 +70,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.google.android.gms.ads.AdInspectorError
-import com.google.android.gms.ads.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.BuildConfig
@@ -455,7 +453,6 @@ private fun OtherSection(
     onAction: (SettingsAction) -> Unit,
     isPrivacyOptionsRequired: Boolean
 ) {
-    val context = LocalContext.current
     val storeNavigator = koinInject<StoreNavigator>()
     Text(
         text = stringResource(SharedRes.strings.other.resourceId),
@@ -509,9 +506,9 @@ private fun OtherSection(
             icon = Icons.Default.BugReport,
             contentDescription = stringResource(SharedRes.strings.ad_inspector_button.resourceId),
             onClick = {
-                MobileAds.openAdInspector(context) { error: AdInspectorError? ->
+                MobileAds.openAdInspector { error ->
                     if (error != null) {
-                        Log.d("SettingsScreen", "Failed to open Ad Inspector: ${error.message}")
+                        Log.d("SettingsScreen", "Failed to open Ad Inspector: $error")
                     }
                 }
             }

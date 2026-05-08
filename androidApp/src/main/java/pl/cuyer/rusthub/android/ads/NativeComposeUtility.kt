@@ -25,10 +25,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.google.android.gms.ads.nativead.AdChoicesView
-import com.google.android.gms.ads.nativead.MediaView
-import com.google.android.gms.ads.nativead.NativeAd
-import com.google.android.gms.ads.nativead.NativeAdView
+import com.google.android.libraries.ads.mobile.sdk.common.AdChoicesView
+import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 
 /**
  * A CompositionLocal that can provide a `NativeAd` to ad attributes such as `NativeAdMediaView`.
@@ -42,7 +42,7 @@ internal val LocalNativeAdView = staticCompositionLocalOf<NativeAdView?> { null 
 
 /**
  * A CompositionLocal that can provide a registration function for the MediaView. This is used to
- * cache the MediaView so it can be registered before setNativeAd.
+ * cache the MediaView so it can be passed to registerNativeAd.
  *
  * **Mechanism:**
  * 1. `NativeAdView` (parent) provides a callback `(MediaView) -> Unit` via this CompositionLocal.
@@ -50,7 +50,7 @@ internal val LocalNativeAdView = staticCompositionLocalOf<NativeAdView?> { null 
  *    `MediaView` instance.
  * 3. `NativeAdView` captures this instance in a `MutableState`.
  * 4. `NativeAdView`'s `DisposableEffect` uses the captured `MediaView` to call
- *    `setMediaView(mediaView)` and then `setNativeAd(nativeAd)`.
+ *    `registerNativeAd(nativeAd, mediaView)`.
  *
  * This allows the parent to access the child's View instance for the required SDK registration
  * call.
@@ -266,7 +266,7 @@ fun NativeAdMediaView(modifier: Modifier = Modifier, scaleType: ImageView.ScaleT
         factory = { context -> MediaView(context) },
         update = { view ->
             registerMediaView(view)
-            scaleType?.let { type -> view.setImageScaleType(type) }
+            scaleType?.let { type -> view.imageScaleType = type }
         },
         modifier = modifier,
     )
@@ -382,11 +382,9 @@ private fun NativeAdView.register(nativeAd: NativeAd, mediaView: MediaView?) {
     if (mediaView != null) {
         // Post the registration to ensure the MediaView has been measured.
         mediaView.post {
-            this.mediaView = mediaView
-            this.setNativeAd(nativeAd)
+            this.registerNativeAd(nativeAd, mediaView)
         }
     } else {
-        this.mediaView = null
-        this.setNativeAd(nativeAd)
+        this.registerNativeAd(nativeAd, null)
     }
 }

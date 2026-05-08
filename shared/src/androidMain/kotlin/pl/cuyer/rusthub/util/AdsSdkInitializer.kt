@@ -1,7 +1,8 @@
 package pl.cuyer.rusthub.util
 
 import android.content.Context
-import com.google.android.gms.ads.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -9,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
@@ -17,11 +19,15 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val TAG = "ads_diag_sdk_init"
 
 /**
- * Initializes the legacy GMS Google Mobile Ads SDK.
- * The AdMob application ID is provided through AndroidManifest metadata.
+ * Initializes the Google Mobile Ads (GMA) Next-Gen SDK.
+ *
+ * The AdMob application ID is provided programmatically through
+ * [InitializationConfig], while the AndroidManifest metadata is retained for
+ * UMP.
  */
 class AdsSdkInitializer(appContext: Context) {
     private val applicationContext = appContext.applicationContext
+    private val applicationId = AndroidEnvironmentConfigHolder.requireConfig().adMobAppId
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val hasStarted = AtomicBoolean(false)
     private val hasCompleted = AtomicBoolean(false)
@@ -43,10 +49,11 @@ class AdsSdkInitializer(appContext: Context) {
         val t0 = System.currentTimeMillis()
         Napier.d(
             tag = TAG,
-            message = "MobileAds.initialize START (legacy GMS)",
+            message = "MobileAds.initialize START (next-gen, applicationId=$applicationId)",
         )
         scope.launch {
-            MobileAds.initialize(applicationContext) { initializationStatus ->
+            val config = InitializationConfig.Builder(applicationId).build()
+            MobileAds.initialize(applicationContext, config) { initializationStatus ->
                 // If we've already triggered completion due to timeout, ignore
                 // the later adapter callback to avoid double-invocation.
                 if (hasCompleted.get()) {

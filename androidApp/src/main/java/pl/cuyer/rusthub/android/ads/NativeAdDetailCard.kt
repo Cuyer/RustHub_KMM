@@ -33,7 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.AsyncImage
-import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
 
@@ -60,9 +60,9 @@ fun NativeAdDetailCard(
     DisposableEffect(lifecycleOwner, adId) {
         val observer = LifecycleEventObserver { _, event ->
             val mediaContent = nativeAd.mediaContent
-            val videoController = mediaContent?.videoController
+            val videoController = mediaContent.videoController
 
-            if (mediaContent?.hasVideoContent() != true || videoController == null) {
+            if (!mediaContent.hasVideoContent || videoController == null) {
                 return@LifecycleEventObserver
             }
             when (event) {
@@ -75,7 +75,7 @@ fun NativeAdDetailCard(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             // Safely pause on dispose to prevent audio leaks when scrolled off-screen
-            nativeAd.mediaContent?.videoController?.pause()
+            nativeAd.mediaContent.videoController?.pause()
         }
     }
 
@@ -192,7 +192,7 @@ fun NativeAdDetailCard(
                 // FIX: `mediaContent` is now a key. When a new ad loads into this reused row,
                 // the aspect ratio is guaranteed to recalculate accurately.
                 val mediaModifier = remember(mediaContent) {
-                    if (mediaContent?.hasVideoContent() == true) {
+                    if (mediaContent.hasVideoContent) {
                         val rawAspect = mediaContent.aspectRatio
                         val aspectRatio = if (rawAspect.isFinite() && rawAspect > 0f) {
                             rawAspect

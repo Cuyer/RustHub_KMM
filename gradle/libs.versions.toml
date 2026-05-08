@@ -38,9 +38,9 @@ vkid = "2.7.0"
 datastore = "1.2.1"
 security-crypto = "1.1.0"
 playcore = "2.1.0"
-# Next-Gen SDK snapshot for easy restoration:
-# ads-mobile-sdk-nextgen = "1.0.1"
-ads-mobile-sdk = "25.2.0"
+ads-mobile-sdk-nextgen = "1.0.1"
+# Legacy GMS SDK kept as a migration reference:
+# ads-mobile-sdk = "25.2.0"
 yandex-admob-adapter = "8.0.0.0"
 inmobi-admob-adapter = "11.2.0.0"
 meta-admob-adapter = "6.21.0.2"
@@ -166,9 +166,8 @@ google-play-app-update-ktx = { module = "com.google.android.play:app-update-ktx"
 google-identity = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "identity" }
 google-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "google-auth" }
 vk-id = { module = "com.vk.id:vkid", version.ref = "vkid" }
-# Next-Gen SDK artifact snapshot for easy restoration:
-# ads-mobile-sdk-nextgen = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "ads-mobile-sdk-nextgen" }
-ads-mobile-sdk = { module = "com.google.android.gms:play-services-ads", version.ref = "ads-mobile-sdk" }
+ads-mobile-sdk-nextgen = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "ads-mobile-sdk-nextgen" }
+# ads-mobile-sdk = { module = "com.google.android.gms:play-services-ads", version.ref = "ads-mobile-sdk" }
 yandex-admob-adapter = { module = "com.yandex.ads.adapter:admob-mobileads", version.ref = "yandex-admob-adapter" }
 inmobi-admob-adapter = { module = "com.google.ads.mediation:inmobi", version.ref = "inmobi-admob-adapter" }
 meta-admob-adapter = { module = "com.google.ads.mediation:facebook", version.ref = "meta-admob-adapter" }
