@@ -27,6 +27,7 @@ import pl.cuyer.rusthub.domain.model.ads.resolvedInsertAfter
 import pl.cuyer.rusthub.domain.model.ads.resolvedInterval
 import pl.cuyer.rusthub.domain.model.ads.resolvedMaxCount
 import pl.cuyer.rusthub.domain.model.ads.shouldRenderInlineAdSlot
+import pl.cuyer.rusthub.domain.model.ads.visibleAdSlotState
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
@@ -117,7 +118,10 @@ class NativeAdPlacementViewModel(
     ) { canShow, ads, snapshot, policy ->
         val inlinePolicy = policy.feed.inline
         val gate = inlineFeedGate(canShow, ads, snapshot, inlinePolicy)
-        val placementSlotState = ads[placement]
+        val placementSlotState = visibleAdSlotState(
+            canShow = canShow,
+            slotState = ads[placement],
+        )
         val shouldRenderInlineAd = canShow &&
             gate.insertIndices.isNotEmpty() &&
             placementSlotState.shouldRenderInlineAd(
@@ -153,6 +157,7 @@ class NativeAdPlacementViewModel(
     init {
         observeRemoteAdPolicy()
         observeEagerWarmUp()
+        observeDetailAcquire()
         observeInlineFeedWarmUp()
         observeInlineFeedAcquire()
     }
@@ -183,7 +188,7 @@ class NativeAdPlacementViewModel(
         Napier.d(tag = TAG, message = "[${placement.analyticsName}] onAction: $action")
         when (action) {
             is AdAction.WarmUp -> {
-                if (action.placement == placement) {
+                if (action.placement == placement && canRequestAdsForAction("WarmUp")) {
                     coroutineScope.launch {
                         warmUpNativeAdsUseCase(placement, action.forceRefresh)
                     }
@@ -191,7 +196,7 @@ class NativeAdPlacementViewModel(
             }
 
             is AdAction.Acquire -> {
-                if (action.placement == placement) {
+                if (action.placement == placement && canRequestAdsForAction("Acquire")) {
                     coroutineScope.launch {
                         acquireNativeAdUseCase(
                             placement = placement,
@@ -216,7 +221,7 @@ class NativeAdPlacementViewModel(
             }
 
             is AdAction.Refresh -> {
-                if (action.placement == placement) {
+                if (action.placement == placement && canRequestAdsForAction("Refresh")) {
                     coroutineScope.launch {
                         releaseNativeAdUseCase(
                             placement = placement,
@@ -264,6 +269,21 @@ class NativeAdPlacementViewModel(
                 Napier.d(tag = TAG, message = "[${placement.analyticsName}] observeInlineFeedWarmUp: shouldWarmUp=$shouldWarmUp")
                 if (shouldWarmUp) {
                     warmUpNativeAdsUseCase(placement)
+                }
+            }
+            .launchIn(coroutineScope)
+    }
+
+    private fun observeDetailAcquire() {
+        if (!placement.isDetailPlacement()) return
+        showAds
+            .onEach { canShow ->
+                Napier.d(
+                    tag = TAG,
+                    message = "[${placement.analyticsName}] observeDetailAcquire: canShow=$canShow",
+                )
+                if (canShow) {
+                    acquireNativeAdUseCase(placement)
                 }
             }
             .launchIn(coroutineScope)
@@ -390,6 +410,28 @@ class NativeAdPlacementViewModel(
             isLoading = this?.isLoading == true,
             hasActiveSlots = this?.slots?.isNotEmpty() == true,
         )
+    }
+
+    private fun canRequestAdsForAction(actionName: String): Boolean {
+        val canShow = showAds.value
+        if (!canShow) {
+            Napier.d(
+                tag = TAG,
+                message = "[${placement.analyticsName}] ignoring $actionName because showAds=false",
+            )
+        }
+        return canShow
+    }
+
+    private fun AdPlacement.isDetailPlacement(): Boolean {
+        return when (this) {
+            AdPlacement.SERVER_DETAILS,
+            AdPlacement.ITEM_DETAILS,
+            AdPlacement.MONUMENT_DETAILS -> true
+            AdPlacement.SERVER_LIST,
+            AdPlacement.ITEM_LIST,
+            AdPlacement.MONUMENT_LIST -> false
+        }
     }
 
     private fun ordinalFromSlotKey(key: String): Int? {

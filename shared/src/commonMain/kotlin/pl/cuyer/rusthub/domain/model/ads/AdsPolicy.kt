@@ -21,6 +21,13 @@ fun canShowAds(
         eligibilityState.isSdkReady
 }
 
+internal fun visibleAdSlotState(
+    canShow: Boolean,
+    slotState: NativeAdSlotState?,
+): NativeAdSlotState? {
+    return slotState.takeIf { canShow }
+}
+
 internal fun hasTerminalInlineAdFailure(
     hasFailed: Boolean,
     isLoading: Boolean,

@@ -122,6 +122,26 @@ class AdsPolicyTest {
     }
 
     @Test
+    fun hidesDetailAdSlotStateWhenAdsAreBlocked() {
+        val slotState = NativeAdSlotState(
+            activeAdId = "active-ad",
+            isLoading = true,
+        )
+
+        assertNull(visibleAdSlotState(canShow = false, slotState = slotState))
+    }
+
+    @Test
+    fun exposesDetailAdSlotStateWhenAdsCanShow() {
+        val slotState = NativeAdSlotState(isLoading = true)
+
+        assertEquals(
+            slotState,
+            visibleAdSlotState(canShow = true, slotState = slotState),
+        )
+    }
+
+    @Test
     fun rendersInlineAdSlotWhileRequestIsLoading() {
         assertTrue(
             shouldRenderInlineAdSlot(
