@@ -7,6 +7,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import pl.cuyer.rusthub.database.LegacyDatabase24ToRoom25Migration
 import pl.cuyer.rusthub.database.Room25To26Migration
 import pl.cuyer.rusthub.database.RustHubDatabase
@@ -19,7 +20,9 @@ actual class DatabaseDriverFactory(
     actual fun create(): RustHubDatabase {
         val appContext = context.applicationContext
         val driver = BundledSQLiteDriver()
-        recoverUnreadableLegacyDatabase(appContext, driver)
+        runBlocking(Dispatchers.IO) {
+            recoverUnreadableLegacyDatabase(appContext, driver)
+        }
         return databaseBuilder(appContext)
             .setDriver(driver)
             .setQueryCoroutineContext(Dispatchers.IO)
