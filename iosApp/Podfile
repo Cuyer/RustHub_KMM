@@ -8,4 +8,6 @@ target 'iosApp' do
   pod 'FirebaseAppCheck'
   pod 'FirebaseMessaging'
   pod 'FirebasePerformance'
+  pod 'GoogleSignIn'
+  pod 'GoogleSignInSwiftSupport'
 end
