@@ -56,7 +56,7 @@
 		BC2887E22FB09001005B1F24 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887E02FB09001005B1F24 /* RootView.swift */; };
 		BC2887F22FB0824E005B1F24 /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887F12FB0824E005B1F24 /* Navigation.swift */; };
 		BC2887F32FB0824E005B1F24 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887F02FB0824E005B1F24 /* CrashReporter.swift */; };
-		BC2887F52FB0CED9005B1F24 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BC2887F42FB0CED9005B1F24 /* GoogleService-Info.plist */; };
+		BCFCF3AF2FB0E07F00A9E84A /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */; };
 		C346E37EDB2B64F9C9D28613 /* Pods_iosApp.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E07DB1CC7E2FA193B45F45A /* Pods_iosApp.framework */; };
 /* End PBXBuildFile section */
 
@@ -115,7 +115,7 @@
 		BC2887E02FB09001005B1F24 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		BC2887F02FB0824E005B1F24 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		BC2887F12FB0824E005B1F24 /* Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Navigation.swift; sourceTree = "<group>"; };
-		BC2887F42FB0CED9005B1F24 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "/Users/kchecinski/Downloads/GoogleService-Info.plist"; sourceTree = "<absolute>"; };
+		BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -185,7 +185,7 @@
 				7555FF8C242A565B00829871 /* Info.plist */,
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
-				BC2887F42FB0CED9005B1F24 /* GoogleService-Info.plist */,
+				BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -340,6 +340,7 @@
 				B7BDD262BECCE4D9790719E8 /* Frameworks */,
 				1B23F3B377E01157C376098F /* [CP] Embed Pods Frameworks */,
 				2CF9FFCDBD6C209CE7E4EC94 /* [CP] Copy Pods Resources */,
+				BCFCF3AB2FB0DBBB00A9E84A /* [firebase] Crashlytics Upload Symbols */,
 			);
 			buildRules = (
 			);
@@ -391,7 +392,7 @@
 			files = (
 				058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */,
 				058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */,
-				BC2887F52FB0CED9005B1F24 /* GoogleService-Info.plist in Resources */,
+				BCFCF3AF2FB0E07F00A9E84A /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -460,6 +461,31 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		BCFCF3AB2FB0DBBB00A9E84A /* [firebase] Crashlytics Upload Symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "[firebase] Crashlytics Upload Symbols";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/FirebaseCrashlytics/run\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
