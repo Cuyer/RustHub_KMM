@@ -23,6 +23,39 @@
 		BC14F48B2FA807E100D0B48A /* ServerDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4842FA807E100D0B48A /* ServerDetailsView.swift */; };
 		BC14F48C2FA807E100D0B48A /* ServerListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4852FA807E100D0B48A /* ServerListView.swift */; };
 		BC14F48D2FA807E100D0B48A /* ObservableServerDetailsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4822FA807E100D0B48A /* ObservableServerDetailsViewModel.swift */; };
+		BC2887C22FB08076005B1F24 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887B12FB08076005B1F24 /* OnboardingView.swift */; };
+		BC2887C32FB08076005B1F24 /* DeleteAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887A22FB08076005B1F24 /* DeleteAccountView.swift */; };
+		BC2887C42FB08076005B1F24 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC28879D2FB08076005B1F24 /* AboutView.swift */; };
+		BC2887C52FB08076005B1F24 /* ObservableRaidFormViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887B42FB08076005B1F24 /* ObservableRaidFormViewModel.swift */; };
+		BC2887C62FB08076005B1F24 /* MonumentDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887AB2FB08076005B1F24 /* MonumentDetailsView.swift */; };
+		BC2887C72FB08076005B1F24 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887BD2FB08076005B1F24 /* SettingsView.swift */; };
+		BC2887C82FB08076005B1F24 /* PrivacyPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887BC2FB08076005B1F24 /* PrivacyPolicyView.swift */; };
+		BC2887C92FB08076005B1F24 /* ObservableMonumentDetailsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887AD2FB08076005B1F24 /* ObservableMonumentDetailsViewModel.swift */; };
+		BC2887CA2FB08076005B1F24 /* SteamUserSearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887B92FB08076005B1F24 /* SteamUserSearchSheet.swift */; };
+		BC2887CB2FB08076005B1F24 /* ObservableSettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887BB2FB08076005B1F24 /* ObservableSettingsViewModel.swift */; };
+		BC2887CC2FB08076005B1F24 /* ObservableItemViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887A92FB08076005B1F24 /* ObservableItemViewModel.swift */; };
+		BC2887CD2FB08076005B1F24 /* MonumentListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887AC2FB08076005B1F24 /* MonumentListView.swift */; };
+		BC2887CE2FB08076005B1F24 /* UpgradeAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887A42FB08076005B1F24 /* UpgradeAccountView.swift */; };
+		BC2887CF2FB08076005B1F24 /* ItemListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887A72FB08076005B1F24 /* ItemListView.swift */; };
+		BC2887D02FB08076005B1F24 /* ItemDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887A62FB08076005B1F24 /* ItemDetailsView.swift */; };
+		BC2887D12FB08076005B1F24 /* ObservableRaidDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887B32FB08076005B1F24 /* ObservableRaidDetailViewModel.swift */; };
+		BC2887D22FB08076005B1F24 /* RaidDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887B62FB08076005B1F24 /* RaidDetailView.swift */; };
+		BC2887D32FB08076005B1F24 /* ResetPasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887A32FB08076005B1F24 /* ResetPasswordView.swift */; };
+		BC2887D42FB08076005B1F24 /* ObservableOnboardingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887B02FB08076005B1F24 /* ObservableOnboardingViewModel.swift */; };
+		BC2887D52FB08076005B1F24 /* SubscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887C02FB08076005B1F24 /* SubscriptionView.swift */; };
+		BC2887D62FB08076005B1F24 /* ObservableSubscriptionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887BF2FB08076005B1F24 /* ObservableSubscriptionViewModel.swift */; };
+		BC2887D72FB08076005B1F24 /* ObservableRaidSchedulerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887B52FB08076005B1F24 /* ObservableRaidSchedulerViewModel.swift */; };
+		BC2887D82FB08076005B1F24 /* ObservableMonumentViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887AE2FB08076005B1F24 /* ObservableMonumentViewModel.swift */; };
+		BC2887D92FB08076005B1F24 /* RaidFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887B72FB08076005B1F24 /* RaidFormView.swift */; };
+		BC2887DA2FB08076005B1F24 /* RaidSchedulerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887B82FB08076005B1F24 /* RaidSchedulerView.swift */; };
+		BC2887DB2FB08076005B1F24 /* ChangePasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC28879F2FB08076005B1F24 /* ChangePasswordView.swift */; };
+		BC2887DC2FB08076005B1F24 /* ConfirmEmailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887A02FB08076005B1F24 /* ConfirmEmailView.swift */; };
+		BC2887DD2FB08076005B1F24 /* CredentialsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887A12FB08076005B1F24 /* CredentialsView.swift */; };
+		BC2887DE2FB08076005B1F24 /* ObservableItemDetailsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887A82FB08076005B1F24 /* ObservableItemDetailsViewModel.swift */; };
+		BC2887E12FB09001005B1F24 /* ObservableStartupViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887DF2FB09001005B1F24 /* ObservableStartupViewModel.swift */; };
+		BC2887E22FB09001005B1F24 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887E02FB09001005B1F24 /* RootView.swift */; };
+		BC2887F22FB0824E005B1F24 /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887F12FB0824E005B1F24 /* Navigation.swift */; };
+		BC2887F32FB0824E005B1F24 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887F02FB0824E005B1F24 /* CrashReporter.swift */; };
 		C346E37EDB2B64F9C9D28613 /* Pods_iosApp.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E07DB1CC7E2FA193B45F45A /* Pods_iosApp.framework */; };
 /* End PBXBuildFile section */
 
@@ -48,6 +81,39 @@
 		BC14F4832FA807E100D0B48A /* ObservableServerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableServerViewModel.swift; sourceTree = "<group>"; };
 		BC14F4842FA807E100D0B48A /* ServerDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerDetailsView.swift; sourceTree = "<group>"; };
 		BC14F4852FA807E100D0B48A /* ServerListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerListView.swift; sourceTree = "<group>"; };
+		BC28879D2FB08076005B1F24 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		BC28879F2FB08076005B1F24 /* ChangePasswordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangePasswordView.swift; sourceTree = "<group>"; };
+		BC2887A02FB08076005B1F24 /* ConfirmEmailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmEmailView.swift; sourceTree = "<group>"; };
+		BC2887A12FB08076005B1F24 /* CredentialsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialsView.swift; sourceTree = "<group>"; };
+		BC2887A22FB08076005B1F24 /* DeleteAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteAccountView.swift; sourceTree = "<group>"; };
+		BC2887A32FB08076005B1F24 /* ResetPasswordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResetPasswordView.swift; sourceTree = "<group>"; };
+		BC2887A42FB08076005B1F24 /* UpgradeAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpgradeAccountView.swift; sourceTree = "<group>"; };
+		BC2887A62FB08076005B1F24 /* ItemDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemDetailsView.swift; sourceTree = "<group>"; };
+		BC2887A72FB08076005B1F24 /* ItemListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemListView.swift; sourceTree = "<group>"; };
+		BC2887A82FB08076005B1F24 /* ObservableItemDetailsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableItemDetailsViewModel.swift; sourceTree = "<group>"; };
+		BC2887A92FB08076005B1F24 /* ObservableItemViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableItemViewModel.swift; sourceTree = "<group>"; };
+		BC2887AB2FB08076005B1F24 /* MonumentDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonumentDetailsView.swift; sourceTree = "<group>"; };
+		BC2887AC2FB08076005B1F24 /* MonumentListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonumentListView.swift; sourceTree = "<group>"; };
+		BC2887AD2FB08076005B1F24 /* ObservableMonumentDetailsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableMonumentDetailsViewModel.swift; sourceTree = "<group>"; };
+		BC2887AE2FB08076005B1F24 /* ObservableMonumentViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableMonumentViewModel.swift; sourceTree = "<group>"; };
+		BC2887B02FB08076005B1F24 /* ObservableOnboardingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableOnboardingViewModel.swift; sourceTree = "<group>"; };
+		BC2887B12FB08076005B1F24 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		BC2887B32FB08076005B1F24 /* ObservableRaidDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableRaidDetailViewModel.swift; sourceTree = "<group>"; };
+		BC2887B42FB08076005B1F24 /* ObservableRaidFormViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableRaidFormViewModel.swift; sourceTree = "<group>"; };
+		BC2887B52FB08076005B1F24 /* ObservableRaidSchedulerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableRaidSchedulerViewModel.swift; sourceTree = "<group>"; };
+		BC2887B62FB08076005B1F24 /* RaidDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RaidDetailView.swift; sourceTree = "<group>"; };
+		BC2887B72FB08076005B1F24 /* RaidFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RaidFormView.swift; sourceTree = "<group>"; };
+		BC2887B82FB08076005B1F24 /* RaidSchedulerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RaidSchedulerView.swift; sourceTree = "<group>"; };
+		BC2887B92FB08076005B1F24 /* SteamUserSearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SteamUserSearchSheet.swift; sourceTree = "<group>"; };
+		BC2887BB2FB08076005B1F24 /* ObservableSettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableSettingsViewModel.swift; sourceTree = "<group>"; };
+		BC2887BC2FB08076005B1F24 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyPolicyView.swift; sourceTree = "<group>"; };
+		BC2887BD2FB08076005B1F24 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		BC2887BF2FB08076005B1F24 /* ObservableSubscriptionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableSubscriptionViewModel.swift; sourceTree = "<group>"; };
+		BC2887C02FB08076005B1F24 /* SubscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionView.swift; sourceTree = "<group>"; };
+		BC2887DF2FB09001005B1F24 /* ObservableStartupViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableStartupViewModel.swift; sourceTree = "<group>"; };
+		BC2887E02FB09001005B1F24 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		BC2887F02FB0824E005B1F24 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
+		BC2887F12FB0824E005B1F24 /* Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Navigation.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -108,8 +174,9 @@
 		7555FF7D242A565900829871 /* iosApp */ = {
 			isa = PBXGroup;
 			children = (
+				BC2887F02FB0824E005B1F24 /* CrashReporter.swift */,
+				BC2887F12FB0824E005B1F24 /* Navigation.swift */,
 				BC14F4872FA807E100D0B48A /* Features */,
-				BC14F4892FA807E100D0B48A /* ui */,
 				BC14F4792FA8069E00D0B48A /* Shared */,
 				058557BA273AAA24004C7B11 /* Assets.xcassets */,
 				7555FF82242A565900829871 /* ContentView.swift */,
@@ -149,24 +216,112 @@
 		BC14F4872FA807E100D0B48A /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				BC28879E2FB08076005B1F24 /* About */,
+				BC2887A52FB08076005B1F24 /* Auth */,
+				BC2887AA2FB08076005B1F24 /* Item */,
+				BC2887AF2FB08076005B1F24 /* Monument */,
+				BC2887B22FB08076005B1F24 /* Onboarding */,
+				BC2887BA2FB08076005B1F24 /* Raid */,
 				BC14F4862FA807E100D0B48A /* Server */,
+				BC2887BE2FB08076005B1F24 /* Settings */,
+				BC2887E32FB09001005B1F24 /* Startup */,
+				BC2887C12FB08076005B1F24 /* Subscription */,
 			);
 			path = Features;
 			sourceTree = "<group>";
 		};
-		BC14F4882FA807E100D0B48A /* util */ = {
+		BC28879E2FB08076005B1F24 /* About */ = {
 			isa = PBXGroup;
 			children = (
+				BC28879D2FB08076005B1F24 /* AboutView.swift */,
 			);
-			path = util;
+			path = About;
 			sourceTree = "<group>";
 		};
-		BC14F4892FA807E100D0B48A /* ui */ = {
+		BC2887A52FB08076005B1F24 /* Auth */ = {
 			isa = PBXGroup;
 			children = (
-				BC14F4882FA807E100D0B48A /* util */,
+				BC28879F2FB08076005B1F24 /* ChangePasswordView.swift */,
+				BC2887A02FB08076005B1F24 /* ConfirmEmailView.swift */,
+				BC2887A12FB08076005B1F24 /* CredentialsView.swift */,
+				BC2887A22FB08076005B1F24 /* DeleteAccountView.swift */,
+				BC2887A32FB08076005B1F24 /* ResetPasswordView.swift */,
+				BC2887A42FB08076005B1F24 /* UpgradeAccountView.swift */,
 			);
-			path = ui;
+			path = Auth;
+			sourceTree = "<group>";
+		};
+		BC2887AA2FB08076005B1F24 /* Item */ = {
+			isa = PBXGroup;
+			children = (
+				BC2887A62FB08076005B1F24 /* ItemDetailsView.swift */,
+				BC2887A72FB08076005B1F24 /* ItemListView.swift */,
+				BC2887A82FB08076005B1F24 /* ObservableItemDetailsViewModel.swift */,
+				BC2887A92FB08076005B1F24 /* ObservableItemViewModel.swift */,
+			);
+			path = Item;
+			sourceTree = "<group>";
+		};
+		BC2887AF2FB08076005B1F24 /* Monument */ = {
+			isa = PBXGroup;
+			children = (
+				BC2887AB2FB08076005B1F24 /* MonumentDetailsView.swift */,
+				BC2887AC2FB08076005B1F24 /* MonumentListView.swift */,
+				BC2887AD2FB08076005B1F24 /* ObservableMonumentDetailsViewModel.swift */,
+				BC2887AE2FB08076005B1F24 /* ObservableMonumentViewModel.swift */,
+			);
+			path = Monument;
+			sourceTree = "<group>";
+		};
+		BC2887B22FB08076005B1F24 /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				BC2887B02FB08076005B1F24 /* ObservableOnboardingViewModel.swift */,
+				BC2887B12FB08076005B1F24 /* OnboardingView.swift */,
+			);
+			path = Onboarding;
+			sourceTree = "<group>";
+		};
+		BC2887BA2FB08076005B1F24 /* Raid */ = {
+			isa = PBXGroup;
+			children = (
+				BC2887B32FB08076005B1F24 /* ObservableRaidDetailViewModel.swift */,
+				BC2887B42FB08076005B1F24 /* ObservableRaidFormViewModel.swift */,
+				BC2887B52FB08076005B1F24 /* ObservableRaidSchedulerViewModel.swift */,
+				BC2887B62FB08076005B1F24 /* RaidDetailView.swift */,
+				BC2887B72FB08076005B1F24 /* RaidFormView.swift */,
+				BC2887B82FB08076005B1F24 /* RaidSchedulerView.swift */,
+				BC2887B92FB08076005B1F24 /* SteamUserSearchSheet.swift */,
+			);
+			path = Raid;
+			sourceTree = "<group>";
+		};
+		BC2887BE2FB08076005B1F24 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				BC2887BB2FB08076005B1F24 /* ObservableSettingsViewModel.swift */,
+				BC2887BC2FB08076005B1F24 /* PrivacyPolicyView.swift */,
+				BC2887BD2FB08076005B1F24 /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		BC2887C12FB08076005B1F24 /* Subscription */ = {
+			isa = PBXGroup;
+			children = (
+				BC2887BF2FB08076005B1F24 /* ObservableSubscriptionViewModel.swift */,
+				BC2887C02FB08076005B1F24 /* SubscriptionView.swift */,
+			);
+			path = Subscription;
+			sourceTree = "<group>";
+		};
+		BC2887E32FB09001005B1F24 /* Startup */ = {
+			isa = PBXGroup;
+			children = (
+				BC2887DF2FB09001005B1F24 /* ObservableStartupViewModel.swift */,
+				BC2887E02FB09001005B1F24 /* RootView.swift */,
+			);
+			path = Startup;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -246,9 +401,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -287,6 +446,37 @@
 				2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */,
 				BC14F47A2FA8069E00D0B48A /* SnackbarHost.swift in Sources */,
 				BC14F47B2FA8069E00D0B48A /* UiEventHandler.swift in Sources */,
+				BC2887C22FB08076005B1F24 /* OnboardingView.swift in Sources */,
+				BC2887C32FB08076005B1F24 /* DeleteAccountView.swift in Sources */,
+				BC2887C42FB08076005B1F24 /* AboutView.swift in Sources */,
+				BC2887C52FB08076005B1F24 /* ObservableRaidFormViewModel.swift in Sources */,
+				BC2887C62FB08076005B1F24 /* MonumentDetailsView.swift in Sources */,
+				BC2887C72FB08076005B1F24 /* SettingsView.swift in Sources */,
+				BC2887C82FB08076005B1F24 /* PrivacyPolicyView.swift in Sources */,
+				BC2887C92FB08076005B1F24 /* ObservableMonumentDetailsViewModel.swift in Sources */,
+				BC2887F22FB0824E005B1F24 /* Navigation.swift in Sources */,
+				BC2887F32FB0824E005B1F24 /* CrashReporter.swift in Sources */,
+				BC2887CA2FB08076005B1F24 /* SteamUserSearchSheet.swift in Sources */,
+				BC2887CB2FB08076005B1F24 /* ObservableSettingsViewModel.swift in Sources */,
+				BC2887CC2FB08076005B1F24 /* ObservableItemViewModel.swift in Sources */,
+				BC2887CD2FB08076005B1F24 /* MonumentListView.swift in Sources */,
+				BC2887CE2FB08076005B1F24 /* UpgradeAccountView.swift in Sources */,
+				BC2887CF2FB08076005B1F24 /* ItemListView.swift in Sources */,
+				BC2887D02FB08076005B1F24 /* ItemDetailsView.swift in Sources */,
+				BC2887D12FB08076005B1F24 /* ObservableRaidDetailViewModel.swift in Sources */,
+				BC2887D22FB08076005B1F24 /* RaidDetailView.swift in Sources */,
+				BC2887D32FB08076005B1F24 /* ResetPasswordView.swift in Sources */,
+				BC2887D42FB08076005B1F24 /* ObservableOnboardingViewModel.swift in Sources */,
+				BC2887D52FB08076005B1F24 /* SubscriptionView.swift in Sources */,
+				BC2887D62FB08076005B1F24 /* ObservableSubscriptionViewModel.swift in Sources */,
+				BC2887D72FB08076005B1F24 /* ObservableRaidSchedulerViewModel.swift in Sources */,
+				BC2887D82FB08076005B1F24 /* ObservableMonumentViewModel.swift in Sources */,
+				BC2887D92FB08076005B1F24 /* RaidFormView.swift in Sources */,
+				BC2887DA2FB08076005B1F24 /* RaidSchedulerView.swift in Sources */,
+				BC2887DB2FB08076005B1F24 /* ChangePasswordView.swift in Sources */,
+				BC2887DC2FB08076005B1F24 /* ConfirmEmailView.swift in Sources */,
+				BC2887DD2FB08076005B1F24 /* CredentialsView.swift in Sources */,
+				BC2887DE2FB08076005B1F24 /* ObservableItemDetailsViewModel.swift in Sources */,
 				BC14F47C2FA8069E00D0B48A /* AppRouteView.swift in Sources */,
 				BC14F47D2FA8069E00D0B48A /* SharedRes+Swift.swift in Sources */,
 				BC14F47E2FA8069E00D0B48A /* AppRoute.swift in Sources */,
@@ -298,6 +488,8 @@
 				BC14F4802FA8069E00D0B48A /* ObservableViewModel.swift in Sources */,
 				BC14F4812FA8069E00D0B48A /* KoinDI.swift in Sources */,
 				7555FF83242A565900829871 /* ContentView.swift in Sources */,
+				BC2887E12FB09001005B1F24 /* ObservableStartupViewModel.swift in Sources */,
+				BC2887E22FB09001005B1F24 /* RootView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

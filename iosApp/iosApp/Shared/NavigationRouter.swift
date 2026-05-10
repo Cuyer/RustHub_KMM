@@ -21,6 +21,7 @@ enum AppTab: Hashable {
     case servers
     case items
     case monuments
+    case raids
     case settings
 }
 
@@ -34,6 +35,7 @@ final class NavigationRouter: ObservableObject {
     @Published var servers = NavigationPath()
     @Published var items = NavigationPath()
     @Published var monuments = NavigationPath()
+    @Published var raids = NavigationPath()
     @Published var settings = NavigationPath()
 
     /// The currently-selected tab. `ContentView` binds this to its `TabView`'s
@@ -97,6 +99,7 @@ final class NavigationRouter: ObservableObject {
         case .servers:   mutate(&servers)
         case .items:     mutate(&items)
         case .monuments: mutate(&monuments)
+        case .raids:     mutate(&raids)
         case .settings:  mutate(&settings)
         }
     }
