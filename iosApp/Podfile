@@ -5,4 +5,7 @@ target 'iosApp' do
   pod 'SwiftProtobuf', '~> 1.23'
   pod 'Firebase/Core'
   pod 'Firebase/Crashlytics'
+  pod 'FirebaseAppCheck'
+  pod 'FirebaseMessaging'
+  pod 'FirebasePerformance'
 end
