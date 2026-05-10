@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
-import pl.cuyer.rusthub.domain.model.ads.PRIMARY_AD_SLOT
 import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
 
 class NativeAdRepositoryImpl : NativeAdRepository {
@@ -36,10 +35,6 @@ class NativeAdRepositoryImpl : NativeAdRepository {
         adInstanceId: String?,
         destroy: Boolean,
     ) = Unit
-
-    override suspend fun clear(placement: AdPlacement) {
-        adsState.update { current -> current - placement }
-    }
 
     override fun clearAll() {
         adsState.value = emptyMap()
