@@ -13,11 +13,6 @@ import SwiftUI
 
 // SettingsView, PrivacyPolicyView and TermsView moved to Features/Settings/ in block 07.
 
-struct AboutView: View {
-    var body: some View {
-        Text("About")
-            .navigationTitle("About")
-    }
-}
+// AboutView moved to Features/About/ in block 08.
 
 // SubscriptionView moved to Features/Subscription/ in block 09.

@@ -10,9 +10,8 @@
 //  concrete view. Each future block adds a case here whenever it adds a new
 //  destination.
 //
-//  For destinations whose iOS screens haven't been migrated yet, we fall back
-//  to a small `PendingRouteView` so the navigation contract still resolves —
-//  this keeps the foundation usable even before every block is done.
+//  All blocks are now migrated — every `AppRoute` case resolves to a real
+//  SwiftUI view.
 //
 
 import SwiftUI
@@ -58,11 +57,11 @@ struct AppRouteView: View {
         case .monumentDetails(let slug):
             MonumentDetailsView(slug: slug)
         case .raidScheduler:
-            PendingRouteView(title: "Raid scheduler")
-        case .raidForm:
-            PendingRouteView(title: "Raid form")
+            RaidSchedulerView()
+        case .raidForm(let raid):
+            RaidFormView(raid: raid)
         case .raidDetail(let raid):
-            PendingRouteView(title: raid.name)
+            RaidDetailView(raid: raid)
         // Block 07 — Settings (+ legal)
         case .settings:
             SettingsView()
@@ -71,39 +70,10 @@ struct AppRouteView: View {
         case .terms:
             TermsView()
         case .about:
-            PendingRouteView(title: "About")
+            AboutView()
         // Block 09 — Subscription
         case .subscription(let plan, _):
             SubscriptionView(plan: plan)
         }
-    }
-}
-
-private struct PendingRouteView: View {
-
-    let title: String
-    var subtitle: String? = nil
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "hammer")
-                .font(.system(size: 56))
-                .foregroundStyle(.secondary)
-            Text(title)
-                .font(.title2)
-            if let subtitle {
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Text("This screen is still pending iOS migration.")
-                .font(.footnote)
-                .foregroundStyle(.tertiary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
