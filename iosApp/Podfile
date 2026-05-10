@@ -10,4 +10,6 @@ target 'iosApp' do
   pod 'FirebasePerformance'
   pod 'GoogleSignIn'
   pod 'GoogleSignInSwiftSupport'
+  pod 'Google-Mobile-Ads-SDK'
+  pod 'GoogleUserMessagingPlatform'
 end

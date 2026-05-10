@@ -100,7 +100,7 @@ private struct SteamUserRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AsyncImage(url: user.avatar.flatMap(URL.init(string:))) { image in
+            AsyncImage(url: URL(string: user.avatar)) { image in
                 image.resizable().aspectRatio(contentMode: .fit)
             } placeholder: {
                 Circle().fill(Color.secondary.opacity(0.18))

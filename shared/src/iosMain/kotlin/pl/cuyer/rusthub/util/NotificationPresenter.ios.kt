@@ -42,9 +42,9 @@ actual class NotificationPresenter {
     private fun showNotification(identifier: String, title: String, body: String) {
         val center = UNUserNotificationCenter.currentNotificationCenter()
         val content = UNMutableNotificationContent().apply {
-            this.title = title
-            this.body = body
-            sound = UNNotificationSound.defaultSound()
+            setTitle(title)
+            setBody(body)
+            setSound(UNNotificationSound.defaultSound())
         }
         val request = UNNotificationRequest.requestWithIdentifier(
             identifier = identifier,

@@ -30,21 +30,20 @@ extension StringResource {
     /// Localized rendering of this string for the current iOS locale.
     /// Equivalent to Compose's `stringResource(SharedRes.strings.foo)`.
     func localized() -> String {
-        return StringDescKt.desc(self).localized()
+        return ResourceStringDesc(stringRes: self).localized()
     }
 
     /// Localized rendering with positional `args`. Mirrors Moko's
     /// `StringResource.format(*args).localized()`.
     func localized(_ args: Any...) -> String {
-        let typed = args.map { $0 as? AnyObject ?? NSNull() }
-        let desc = StringDescKt.format(self, args: typed)
-        return desc.localized()
+        let typed: [Any] = args.map { $0 as? AnyObject ?? NSNull() }
+        return ResourceFormattedStringDesc(stringRes: self, args: typed).localized()
     }
 }
 
 // MARK: - Images
 
-extension ImageResource {
+extension shared.ImageResource {
 
     /// Resolve this Moko image to a `UIImage`. Returns an empty `UIImage` if
     /// the resource cannot be loaded — call sites should treat the result as
@@ -69,9 +68,10 @@ extension Text {
 
 extension Image {
 
-    /// Convenience initialiser: `Image(SharedRes().images.flags_de)` resolves
-    /// the Moko image to a `UIImage` and forwards it to `Image(uiImage:)`.
-    init(_ resource: ImageResource) {
+    /// Convenience initialiser: `Image(resource: SharedRes().images.flags_de)`
+    /// resolves the Moko image to a `UIImage` and forwards it to
+    /// `Image(uiImage:)`.
+    init(resource: shared.ImageResource) {
         self.init(uiImage: resource.uiImage())
     }
 }

@@ -1,9 +1,10 @@
 package pl.cuyer.rusthub.presentation.di
 
 import org.koin.core.Koin
-import org.koin.core.context.GlobalContext
 import org.koin.core.parameter.parametersOf
+import org.koin.mp.KoinPlatformTools
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
@@ -16,7 +17,6 @@ import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
-import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingViewModel
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
@@ -44,7 +44,7 @@ import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 object KoinHelper {
 
     val koin: Koin
-        get() = GlobalContext.get()
+        get() = KoinPlatformTools.defaultContext().get()
 
     // --- No-arg factories -------------------------------------------------
 

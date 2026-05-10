@@ -23,7 +23,7 @@ final class ObservableItemViewModel: ObservableViewModel<ItemState> {
     private var loadStateCloseable: Closeable?
 
     @Published private(set) var items: [ItemSummary] = []
-    @Published private(set) var loadStates: CombinedLoadStates?
+    @Published private(set) var loadStates: IosCombinedLoadStates?
 
     init() {
         let resolved = KoinDI.shared.item()
@@ -40,7 +40,7 @@ final class ObservableItemViewModel: ObservableViewModel<ItemState> {
         }
 
         loadStateCloseable = FlowsKt.subscribe(flow: presenter.loadStates) { [weak self] value in
-            let states = value as? CombinedLoadStates
+            let states = value as? IosCombinedLoadStates
             Task { @MainActor [weak self] in
                 self?.loadStates = states
             }

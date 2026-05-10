@@ -104,6 +104,8 @@ PODS:
     - nanopb (~> 3.30910.0)
     - PromisesSwift (~> 2.1)
   - FirebaseSharedSwift (11.8.0)
+  - Google-Mobile-Ads-SDK (13.3.0):
+    - GoogleUserMessagingPlatform (>= 1.1)
   - GoogleAppMeasurement (11.8.0):
     - GoogleAppMeasurement/AdIdSupport (= 11.8.0)
     - GoogleUtilities/AppDelegateSwizzler (~> 8.0)
@@ -134,6 +136,7 @@ PODS:
     - GTMSessionFetcher/Core (~> 3.3)
   - GoogleSignInSwiftSupport (9.1.0):
     - GoogleSignIn (~> 9.0)
+  - GoogleUserMessagingPlatform (3.1.0)
   - GoogleUtilities/AppDelegateSwizzler (8.0.2):
     - GoogleUtilities/Environment
     - GoogleUtilities/Logger
@@ -182,8 +185,10 @@ DEPENDENCIES:
   - FirebaseAppCheck
   - FirebaseMessaging
   - FirebasePerformance
+  - Google-Mobile-Ads-SDK
   - GoogleSignIn
   - GoogleSignInSwiftSupport
+  - GoogleUserMessagingPlatform
   - shared (from `../shared`)
   - SwiftProtobuf (~> 1.23)
 
@@ -207,10 +212,12 @@ SPEC REPOS:
     - FirebaseRemoteConfigInterop
     - FirebaseSessions
     - FirebaseSharedSwift
+    - Google-Mobile-Ads-SDK
     - GoogleAppMeasurement
     - GoogleDataTransport
     - GoogleSignIn
     - GoogleSignInSwiftSupport
+    - GoogleUserMessagingPlatform
     - GoogleUtilities
     - GTMAppAuth
     - GTMSessionFetcher
@@ -242,10 +249,12 @@ SPEC CHECKSUMS:
   FirebaseRemoteConfigInterop: 1c6135e8a094cc6368949f5faeeca7ee8948b8aa
   FirebaseSessions: c4d40a97f88f9eaff2834d61b4fea0a522d62123
   FirebaseSharedSwift: 672954eac7b141d6954fab9a32d45d6b1d922df8
+  Google-Mobile-Ads-SDK: 7692126a35ed859f20635af281c50a2162be8bea
   GoogleAppMeasurement: fc0817122bd4d4189164f85374e06773b9561896
   GoogleDataTransport: aae35b7ea0c09004c3797d53c8c41f66f219d6a7
   GoogleSignIn: fcee2257188d5eda57a5e2b6a715550ffff9206d
   GoogleSignInSwiftSupport: aca902e4e15b234611ecac74ef5c8f61278f774e
+  GoogleUserMessagingPlatform: befe603da6501006420c206222acd449bba45a9c
   GoogleUtilities: 26a3abef001b6533cf678d3eb38fd3f614b7872d
   GTMAppAuth: 217a876b249c3c585a54fd6f73e6b58c4f5c4238
   GTMSessionFetcher: 5aea5ba6bd522a239e236100971f10cb71b96ab6
@@ -255,6 +264,6 @@ SPEC CHECKSUMS:
   shared: a5f9915f3ba23617e652743124bc205ba22fc4f8
   SwiftProtobuf: 3697407f0d5b23bedeba9c2eaaf3ec6fdff69349
 
-PODFILE CHECKSUM: 8c34faed6fd7959a8d7e52f709e2bfc4304eabd3
+PODFILE CHECKSUM: bb9dd3e946ade0541a57a03c7e77ae7733a62f90
 
 COCOAPODS: 1.16.2

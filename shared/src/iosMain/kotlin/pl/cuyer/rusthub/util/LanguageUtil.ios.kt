@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.util
 import pl.cuyer.rusthub.domain.model.Language
 import platform.Foundation.NSLocale
 import platform.Foundation.NSUserDefaults
+import platform.Foundation.preferredLanguages
 
 actual fun updateAppLanguage(language: Language) {
     val tag = language.toLanguageTag()

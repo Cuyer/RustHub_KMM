@@ -1,6 +1,6 @@
 package pl.cuyer.rusthub.util
 
-import androidx.paging.CombinedLoadStates
+import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.PagingDataPresenter
 import kotlinx.coroutines.CoroutineScope
@@ -15,6 +15,26 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+
+enum class IosLoadStateKind { Loading, NotLoading, Error }
+
+data class IosLoadState(
+    val kind: IosLoadStateKind,
+    val endOfPaginationReached: Boolean,
+    val errorMessage: String?,
+)
+
+data class IosCombinedLoadStates(
+    val refresh: IosLoadState,
+    val append: IosLoadState,
+    val prepend: IosLoadState,
+)
+
+private fun LoadState.toIos(): IosLoadState = when (this) {
+    is LoadState.Loading -> IosLoadState(IosLoadStateKind.Loading, endOfPaginationReached, null)
+    is LoadState.NotLoading -> IosLoadState(IosLoadStateKind.NotLoading, endOfPaginationReached, null)
+    is LoadState.Error -> IosLoadState(IosLoadStateKind.Error, endOfPaginationReached, error.message)
+}
 
 /**
  * iOS-side bridge over AndroidX `Flow<PagingData<T>>`.
@@ -49,8 +69,8 @@ class IosPagingPresenter<T : Any> {
     private val _snapshot = MutableStateFlow<List<T>>(emptyList())
     val snapshot: StateFlow<List<T>> = _snapshot.asStateFlow()
 
-    private val _loadStates = MutableStateFlow<CombinedLoadStates?>(null)
-    val loadStates: StateFlow<CombinedLoadStates?> = _loadStates.asStateFlow()
+    private val _loadStates = MutableStateFlow<IosCombinedLoadStates?>(null)
+    val loadStates: StateFlow<IosCombinedLoadStates?> = _loadStates.asStateFlow()
 
     private var collectJob: Job? = null
     private var snapshotJob: Job? = null
@@ -76,7 +96,15 @@ class IosPagingPresenter<T : Any> {
             .launchIn(scope)
 
         loadStateJob = presenter.loadStateFlow
-            .onEach { _loadStates.value = it }
+            .onEach { combined ->
+                _loadStates.value = combined?.let {
+                    IosCombinedLoadStates(
+                        refresh = it.refresh.toIos(),
+                        append = it.append.toIos(),
+                        prepend = it.prepend.toIos(),
+                    )
+                }
+            }
             .launchIn(scope)
     }
 

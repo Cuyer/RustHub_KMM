@@ -33,7 +33,7 @@ final class ObservableServerViewModel: ObservableViewModel<ServerState> {
 
     /// Latest combined load states (refresh / append / prepend). `nil` until
     /// the first state arrives.
-    @Published private(set) var loadStates: CombinedLoadStates?
+    @Published private(set) var loadStates: IosCombinedLoadStates?
 
     init() {
         let resolved = KoinDI.shared.server()
@@ -51,7 +51,7 @@ final class ObservableServerViewModel: ObservableViewModel<ServerState> {
         }
 
         loadStateCloseable = FlowsKt.subscribe(flow: presenter.loadStates) { [weak self] value in
-            let states = value as? CombinedLoadStates
+            let states = value as? IosCombinedLoadStates
             Task { @MainActor [weak self] in
                 self?.loadStates = states
             }

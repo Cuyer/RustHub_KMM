@@ -56,6 +56,7 @@
 		BC2887E22FB09001005B1F24 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887E02FB09001005B1F24 /* RootView.swift */; };
 		BC2887F22FB0824E005B1F24 /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887F12FB0824E005B1F24 /* Navigation.swift */; };
 		BC2887F32FB0824E005B1F24 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887F02FB0824E005B1F24 /* CrashReporter.swift */; };
+		BC2887F52FB0CED9005B1F24 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BC2887F42FB0CED9005B1F24 /* GoogleService-Info.plist */; };
 		C346E37EDB2B64F9C9D28613 /* Pods_iosApp.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E07DB1CC7E2FA193B45F45A /* Pods_iosApp.framework */; };
 /* End PBXBuildFile section */
 
@@ -114,6 +115,7 @@
 		BC2887E02FB09001005B1F24 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		BC2887F02FB0824E005B1F24 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		BC2887F12FB0824E005B1F24 /* Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Navigation.swift; sourceTree = "<group>"; };
+		BC2887F42FB0CED9005B1F24 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "/Users/kchecinski/Downloads/GoogleService-Info.plist"; sourceTree = "<absolute>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -183,6 +185,7 @@
 				7555FF8C242A565B00829871 /* Info.plist */,
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
+				BC2887F42FB0CED9005B1F24 /* GoogleService-Info.plist */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -336,6 +339,7 @@
 				7555FF79242A565900829871 /* Resources */,
 				B7BDD262BECCE4D9790719E8 /* Frameworks */,
 				1B23F3B377E01157C376098F /* [CP] Embed Pods Frameworks */,
+				2CF9FFCDBD6C209CE7E4EC94 /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
 			);
@@ -387,6 +391,7 @@
 			files = (
 				058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */,
 				058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */,
+				BC2887F52FB0CED9005B1F24 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -401,13 +406,38 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks-${CONFIGURATION}-output-files.xcfilelist",
 			);
+			outputPaths = (
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		2CF9FFCDBD6C209CE7E4EC94 /* [CP] Copy Pods Resources */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-resources-${CONFIGURATION}-input-files.xcfilelist",
+			);
+			inputPaths = (
+			);
+			name = "[CP] Copy Pods Resources";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 		67960DC9D4709FFE5442DD0A /* [CP] Check Pods Manifest.lock */ = {

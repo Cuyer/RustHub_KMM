@@ -122,7 +122,7 @@ private struct PlanCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(planTitle).font(.headline)
                     Text(planSubtitle).font(.subheadline).foregroundStyle(.secondary)
-                    if let formatted = product?.formattedPrice {
+                    if let formatted = product?.price {
                         Text(formatted).font(.title3.weight(.semibold))
                     }
                 }

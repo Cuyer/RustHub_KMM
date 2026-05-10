@@ -18,7 +18,7 @@ final class ObservableItemDetailsViewModel: ObservableViewModel<ItemDetailsState
     init(id: Int64, name: String?) {
         let resolved = KoinDI.shared.itemDetails(id: id, name: name)
         self.vm = resolved
-        super.init(state: resolved.state, events: resolved.uiEvent)
+        super.init(state: resolved.state, events: FlowsKt.emptyUiEventFlow())
     }
 
     // MARK: - Intent forwarding

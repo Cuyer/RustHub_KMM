@@ -20,7 +20,7 @@ final class ObservableDeleteAccountViewModel: ObservableViewModel<DeleteAccountS
     init() {
         let resolved = KoinDI.shared.deleteAccount()
         self.vm = resolved
-        super.init(state: resolved.state, events: resolved.uiEvent)
+        super.init(state: resolved.state, events: FlowsKt.emptyUiEventFlow())
     }
 
     func setPassword(_ value: String) { vm.onAction(action: DeleteAccountActionOnPasswordChange(password: value)) }

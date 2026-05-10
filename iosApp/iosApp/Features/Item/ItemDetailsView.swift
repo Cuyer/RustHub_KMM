@@ -155,13 +155,13 @@ private struct ItemPageView: View {
             case let p as ItemDetailsPageUi.Looting:
                 bullets(p.looting.compactMap { $0.from })
             case let p as ItemDetailsPageUi.WhereToFind:
-                bullets(p.places.compactMap { $0.location })
+                bullets(p.places.compactMap { $0.place })
             case let p as ItemDetailsPageUi.Contents:
-                bullets(p.contents.compactMap { $0.name })
+                bullets(p.contents.compactMap { $0.spawn })
             case let p as ItemDetailsPageUi.Crafting:
-                Text("Workbench: \(p.crafting.workbench ?? "—")")
+                Text("Output: \(p.crafting.craftingRecipe?.outputName ?? "—")")
                     .font(.subheadline)
-                Text("Time: \(p.crafting.time ?? "—")")
+                Text("Amount: \(p.crafting.craftingRecipe?.outputAmount.map { String(describing: $0) } ?? "—")")
                     .font(.subheadline)
             case let p as ItemDetailsPageUi.TableRecipe:
                 ForEach(Array(p.details.enumerated()), id: \.offset) { _, detail in
@@ -172,8 +172,13 @@ private struct ItemPageView: View {
                     }
                 }
             case let p as ItemDetailsPageUi.Recycling:
-                if let yields = p.recycling.yield {
-                    bullets(yields.compactMap { $0.amount.flatMap { amt in $0.name.map { "\($0) ×\(amt)" } } })
+                let yields = (p.recycling.radtownRecycler?.guarantedOutput ?? []) +
+                    (p.recycling.safezoneRecycler?.guarantedOutput ?? [])
+                if !yields.isEmpty {
+                    bullets(yields.compactMap { yield in
+                        guard let amt = yield.amount, let name = yield.name else { return nil }
+                        return "\(name) ×\(amt)"
+                    })
                 } else {
                     Text("No recycling data").foregroundStyle(.secondary)
                 }

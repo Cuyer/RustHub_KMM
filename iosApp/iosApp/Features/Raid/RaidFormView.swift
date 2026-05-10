@@ -74,11 +74,11 @@ struct RaidFormView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(Array(vm.state.steamIds), id: \.self) { id in
+                ForEach((vm.state.steamIds as? [String]) ?? [], id: \.self) { id in
                     HStack(spacing: 10) {
                         let user = (vm.state.knownUsers as? [String: SteamUser])?[id]
-                        if let avatar = user?.avatar.flatMap(URL.init(string:)) {
-                            AsyncImage(url: avatar) { image in
+                        if let avatar = user?.avatar, let avatarURL = URL(string: avatar) {
+                            AsyncImage(url: avatarURL) { image in
                                 image.resizable().aspectRatio(contentMode: .fit)
                             } placeholder: {
                                 Circle().fill(Color.secondary.opacity(0.18))

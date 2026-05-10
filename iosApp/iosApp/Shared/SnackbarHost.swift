@@ -82,7 +82,7 @@ private final class SnackbarHostModel: ObservableObject {
                 return { kotlinAction.action() }
             },
             durationSeconds: Self.seconds(for: event.duration),
-            isLongText: event.type == .longText
+            isLongText: event.type == .longtext
         )
 
         withAnimation(.easeInOut(duration: 0.2)) {
@@ -110,8 +110,8 @@ private final class SnackbarHostModel: ObservableObject {
     /// or another snack must take its place.
     private static func seconds(for duration: Duration) -> TimeInterval {
         switch duration {
-        case .short:      return 2.5
-        case .long:       return 4.5
+        case .short_:     return 2.5
+        case .long_:      return 4.5
         case .indefinite: return 0
         default:          return 2.5
         }

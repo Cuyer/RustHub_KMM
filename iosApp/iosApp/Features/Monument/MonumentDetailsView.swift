@@ -255,7 +255,7 @@ private struct MonumentCctvPageView: View {
                     HStack {
                         Image(systemName: "video")
                             .foregroundStyle(.secondary)
-                        Text(cam.identifier ?? cam.name ?? "Camera")
+                        Text(cam.identifier ?? "Camera")
                             .font(.subheadline.monospaced())
                         Spacer()
                     }
@@ -277,7 +277,7 @@ private struct MonumentUsableEntitiesPageView: View {
                     HStack {
                         Image(systemName: "wrench")
                             .foregroundStyle(.secondary)
-                        Text(entity.name ?? entity.type ?? "Entity")
+                        Text(entity.name ?? "Entity")
                             .font(.subheadline)
                         Spacer()
                         if let count = entity.amount?.intValue {
@@ -295,7 +295,7 @@ private struct MonumentMiningPageView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let resources = mining.resources, !resources.isEmpty {
+            if let resources = mining.productionItems, !resources.isEmpty {
                 Text("Resources").font(.headline)
                 ForEach(Array(resources.enumerated()), id: \.offset) { _, resource in
                     HStack {

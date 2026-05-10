@@ -3,6 +3,10 @@ import SwiftUI
 import shared
 import FirebaseCore
 
+protocol AppModule {}
+
+final class AppModuleImpl: AppModule {}
+
 @main
 struct iOSApp: App {
     init() {
@@ -30,7 +34,7 @@ struct iOSApp: App {
                 CrashReporterBridge.setUserId(userId)
             }
         )
-        KoinInitializerKt.doInitKoin { _ in }
+        KoinInitializerKt.doInitKoin(passphrase: "") { _ in }
     }
     private var appModule: any AppModule = AppModuleImpl()
 

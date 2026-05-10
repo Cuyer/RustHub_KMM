@@ -46,7 +46,7 @@ import platform.Foundation.languageCode
 import platform.Foundation.preferredLanguages
 
 private fun preferredLanguageCode(): String {
-    val first = (preferredLanguages.firstOrNull() as? String)
+    val first = (NSLocale.preferredLanguages.firstOrNull() as? String)
     return first ?: NSLocale.currentLocale.languageCode ?: "en"
 }
 

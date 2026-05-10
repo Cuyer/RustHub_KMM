@@ -27,9 +27,9 @@ actual class AlarmScheduler {
 
     actual fun schedule(raid: Raid) {
         val content = UNMutableNotificationContent().apply {
-            title = stringProvider.get(SharedRes.strings.raid_notification_title)
-            body = stringProvider.get(SharedRes.strings.raid_notification_body, raid.name)
-            sound = UNNotificationSound.defaultSound()
+            setTitle(stringProvider.get(SharedRes.strings.raid_notification_title))
+            setBody(stringProvider.get(SharedRes.strings.raid_notification_body, raid.name))
+            setSound(UNNotificationSound.defaultSound())
         }
         val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(
             dateComponents = raid.dateTime.toDateComponents(),

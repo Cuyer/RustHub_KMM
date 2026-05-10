@@ -5,6 +5,7 @@ import platform.UIKit.UIApplication
 import platform.UIKit.UINavigationController
 import platform.UIKit.UITabBarController
 import platform.UIKit.UIViewController
+import platform.UIKit.popoverPresentationController
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
@@ -20,7 +21,7 @@ actual class ShareHandler {
                 activityItems = listOf(text),
                 applicationActivities = null,
             )
-            activity.popoverPresentationController?.sourceView = presenter.view
+            activity.popoverPresentationController?.setSourceView(presenter.view)
             presenter.presentViewController(activity, animated = true, completion = null)
         }
     }

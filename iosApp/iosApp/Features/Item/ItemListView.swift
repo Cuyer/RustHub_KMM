@@ -116,7 +116,7 @@ struct ItemListView: View {
 
     private var isLoading: Bool {
         guard let states = vm.loadStates else { return true }
-        return states.refresh is LoadStateLoading
+        return states.refresh.kind == .loading
     }
 
     /// All categories laid out in display order. Excludes `UNCATEGORIZED`.

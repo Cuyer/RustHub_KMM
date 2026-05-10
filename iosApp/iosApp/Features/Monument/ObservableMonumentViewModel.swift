@@ -21,7 +21,7 @@ final class ObservableMonumentViewModel: ObservableViewModel<MonumentState> {
     private var loadStateCloseable: Closeable?
 
     @Published private(set) var items: [Monument] = []
-    @Published private(set) var loadStates: CombinedLoadStates?
+    @Published private(set) var loadStates: IosCombinedLoadStates?
 
     init() {
         let resolved = KoinDI.shared.monument()
@@ -38,7 +38,7 @@ final class ObservableMonumentViewModel: ObservableViewModel<MonumentState> {
         }
 
         loadStateCloseable = FlowsKt.subscribe(flow: presenter.loadStates) { [weak self] value in
-            let states = value as? CombinedLoadStates
+            let states = value as? IosCombinedLoadStates
             Task { @MainActor [weak self] in
                 self?.loadStates = states
             }

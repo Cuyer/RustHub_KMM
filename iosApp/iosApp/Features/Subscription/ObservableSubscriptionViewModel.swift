@@ -18,7 +18,7 @@ import Foundation
 import shared
 
 @MainActor
-final class ObservableSubscriptionViewModel: ObservableViewModel<SubscriptionState> {
+final class ObservableSubscriptionViewModel: ObservableViewModel<SubscriptionState_> {
 
     private let vm: SubscriptionViewModel
 

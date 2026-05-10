@@ -20,7 +20,7 @@ final class ObservableStartupViewModel: ObservableViewModel<StartupState> {
     init() {
         let resolved = KoinDI.shared.startup()
         self.vm = resolved
-        super.init(state: resolved.state, events: resolved.uiEvent)
+        super.init(state: resolved.state, events: FlowsKt.emptyUiEventFlow())
     }
 
     /// Whether the startup check is still running.
