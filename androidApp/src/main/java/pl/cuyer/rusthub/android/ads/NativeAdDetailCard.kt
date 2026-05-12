@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -261,15 +260,7 @@ fun NativeAdDetailCard(
                     }
 
                     if (!cta.isNullOrBlank()) {
-                        NativeAdCallToActionView {
-                            NativeAdButton(
-                                text = cta,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                ),
-                            )
-                        }
+                        NativeAdCallToActionText(text = cta)
                     }
                 }
             }

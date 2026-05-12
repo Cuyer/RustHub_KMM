@@ -637,6 +637,8 @@ private fun MonumentInlineAdItem(
     NativeAdCard(
         modifier = modifier,
         nativeAd = activeAd?.nativeAd,
+        adId = activeAdId,
+        reservedHeight = 400.dp,
         isLoading = activeAd == null,
     )
 

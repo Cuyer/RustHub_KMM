@@ -1,33 +1,41 @@
 package pl.cuyer.rusthub.android.ads
 
-// AndroidView not used in this file
+import android.widget.ImageView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.AsyncImage
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import pl.cuyer.rusthub.SharedRes
@@ -37,6 +45,8 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 fun NativeAdCard(
     modifier: Modifier = Modifier,
     nativeAd: NativeAd?,
+    adId: String? = null,
+    reservedHeight: Dp? = null,
     isLoading: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     shape: Shape = MaterialTheme.shapes.small,
@@ -47,6 +57,7 @@ fun NativeAdCard(
         if (isLoading) {
             NativeAdLoadingCard(
                 modifier = modifier,
+                reservedHeight = reservedHeight,
                 containerColor = containerColor,
                 shape = shape,
                 shadowElevation = shadowElevation,
@@ -56,8 +67,33 @@ fun NativeAdCard(
         return
     }
 
+    val cardModifier = reservedHeight?.let { modifier.height(it) } ?: modifier.wrapContentHeight()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val mediaContent = nativeAd.mediaContent
+
+    DisposableEffect(lifecycleOwner, adId, nativeAd) {
+        val observer = LifecycleEventObserver { _, event ->
+            val currentMediaContent = nativeAd.mediaContent
+            val videoController = currentMediaContent.videoController
+
+            if (!currentMediaContent.hasVideoContent || videoController == null) {
+                return@LifecycleEventObserver
+            }
+            when (event) {
+                Lifecycle.Event.ON_START -> videoController.play()
+                Lifecycle.Event.ON_STOP -> videoController.pause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            nativeAd.mediaContent.videoController?.pause()
+        }
+    }
+
     Surface(
-        modifier = modifier,
+        modifier = cardModifier,
         color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = shadowElevation,
@@ -120,7 +156,9 @@ fun NativeAdCard(
                                 Text(
                                     text = headline,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -171,7 +209,9 @@ fun NativeAdCard(
                                     Text(
                                         text = advertiser,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -179,13 +219,40 @@ fun NativeAdCard(
                     }
                 }
 
+                val mediaModifier = remember(mediaContent) {
+                    if (mediaContent.hasVideoContent) {
+                        val rawAspect = mediaContent.aspectRatio
+                        val aspectRatio = if (rawAspect.isFinite() && rawAspect > 0f) {
+                            rawAspect
+                        } else {
+                            16f / 9f
+                        }
+
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(aspectRatio)
+                            .heightIn(min = 120.dp, max = 180.dp)
+                    } else {
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 120.dp, max = 180.dp)
+                    }
+                }
+
+                NativeAdMediaView(
+                    modifier = mediaModifier.clipToBounds(),
+                    scaleType = ImageView.ScaleType.CENTER_CROP,
+                )
+
                 // Tekst reklamowy (Body)
                 if (!body.isNullOrBlank()) {
                     NativeAdBodyView {
                         Text(
                             text = body,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -201,7 +268,9 @@ fun NativeAdCard(
                             Text(
                                 text = price,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
@@ -212,22 +281,16 @@ fun NativeAdCard(
                             Text(
                                 text = store,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                     }
 
                     if (!callToAction.isNullOrBlank()) {
-                        NativeAdCallToActionView {
-                            NativeAdButton(
-                                text = callToAction,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                ),
-                            )
-                        }
+                        NativeAdCallToActionText(text = callToAction)
                     }
                 }
             }
@@ -238,13 +301,15 @@ fun NativeAdCard(
 @Composable
 private fun NativeAdLoadingCard(
     modifier: Modifier = Modifier,
+    reservedHeight: Dp? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     shape: Shape = MaterialTheme.shapes.small,
     shadowElevation: Dp = 8.dp,
     tonalElevation: Dp = 2.dp,
 ) {
+    val cardModifier = reservedHeight?.let { modifier.height(it) } ?: modifier.wrapContentHeight()
     Surface(
-        modifier = modifier,
+        modifier = cardModifier,
         color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = shadowElevation,
@@ -284,6 +349,13 @@ private fun NativeAdLoadingCard(
                     PlaceholderLine(widthFraction = 0.5f, height = 14.dp)
                 }
             }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+                    .shimmer(),
+            )
 
             PlaceholderLine(widthFraction = 1f, height = 14.dp)
             PlaceholderLine(widthFraction = 0.8f, height = 14.dp)

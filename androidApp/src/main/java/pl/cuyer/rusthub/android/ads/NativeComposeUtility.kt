@@ -5,9 +5,10 @@ import android.widget.ImageView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonColors
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,10 +20,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.libraries.ads.mobile.sdk.common.AdChoicesView
@@ -80,20 +84,22 @@ fun NativeAdView(
                     layoutParams =
                         ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
                         )
                 }
             NativeAdView(context).apply {
                 layoutParams =
                     ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
                     )
                 addView(composeView)
                 nativeAdViewRef.value = this
             }
         },
-        modifier = modifier,
+        modifier = modifier
+            .fillMaxWidth()
+            .clipToBounds(),
         update = { view ->
             // If the child is a ComposeView, set the content.
             // This is safe because we added it in the factory.
@@ -360,21 +366,31 @@ fun NativeAdAttribution(
 }
 
 @Composable
-fun NativeAdButton(
+fun NativeAdCallToActionText(
     text: String,
     modifier: Modifier = Modifier,
     shape: Shape = ButtonDefaults.shape,
-    colors: ButtonColors = ButtonDefaults.buttonColors(),
+    containerColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
 ) {
-    Button(
-        onClick = {},
-        modifier = modifier,
-        shape = shape,
-        colors = colors,
-        contentPadding = contentPadding,
-    ) {
-        Text(text = text)
+    NativeAdCallToActionView(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .background(color = containerColor, shape = shape)
+                .widthIn(min = 58.dp)
+                .heightIn(min = 40.dp)
+                .padding(contentPadding),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                color = contentColor,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
