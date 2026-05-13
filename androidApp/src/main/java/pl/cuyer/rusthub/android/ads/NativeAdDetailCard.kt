@@ -41,10 +41,20 @@ fun NativeAdDetailCard(
     nativeAd: NativeAd?,
     adId: String?,
     isLoading: Boolean = false,
+    hasFailed: Boolean = false,
+    bannerAdUnitId: String = "",
 ) {
     if (nativeAd == null) {
-        if (isLoading) {
-            NativeAdDetailLoadingCard(modifier = modifier)
+        when {
+            isLoading -> NativeAdDetailLoadingCard(modifier = modifier)
+            hasFailed -> BannerAdFallbackCard(
+                adUnitId = bannerAdUnitId,
+                modifier = modifier,
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.medium,
+                shadowElevation = 8.dp,
+                tonalElevation = 2.dp,
+            )
         }
         return
     }

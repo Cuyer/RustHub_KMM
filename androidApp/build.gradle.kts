@@ -38,7 +38,9 @@ android {
     val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
     val productionAdMobAppId = "ca-app-pub-4286204280518303~8742406086"
     val testNativeAdUnitId = "ca-app-pub-3940256099942544/2247696110"
-    val debugAdMobTestDeviceIds = providers.environmentVariable("ADMOB_TEST_DEVICE_IDS").orNull ?: ""
+    val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
+    val debugAdMobTestDeviceIds =
+        providers.environmentVariable("ADMOB_TEST_DEVICE_IDS").orNull ?: ""
     val vkIdClientId = providers.gradleProperty("VKID_CLIENT_ID")
         .orElse(providers.environmentVariable("VKID_CLIENT_ID"))
         .orNull ?: ""
@@ -54,7 +56,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 229
+        versionCode = 231
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
@@ -66,6 +68,12 @@ android {
         buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+        buildConfigField("String", "SERVER_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "ITEM_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "MONUMENT_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "SERVER_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "ITEM_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
     }
 
@@ -161,6 +169,36 @@ android {
                 "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID",
                 "\"ca-app-pub-4286204280518303/4846204006\"",
             )
+            buildConfigField(
+                "String",
+                "SERVER_LIST_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/9455691951\""
+            )
+            buildConfigField(
+                "String",
+                "ITEM_LIST_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/2546063435\""
+            )
+            buildConfigField(
+                "String",
+                "MONUMENT_LIST_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/9657048103\""
+            )
+            buildConfigField(
+                "String",
+                "SERVER_DETAILS_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/5516446940\""
+            )
+            buildConfigField(
+                "String",
+                "ITEM_DETAILS_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/2877235925\""
+            )
+            buildConfigField(
+                "String",
+                "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/2873366499\""
+            )
             signingConfig = signingConfigs.getByName("production")
         }
         create("development") {
@@ -205,11 +243,45 @@ android {
             buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
             buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
             buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+            buildConfigField(
+                "String",
+                "MONUMENT_LIST_ADMOB_NATIVE_AD_ID",
+                "\"$testNativeAdUnitId\""
+            )
+            buildConfigField(
+                "String",
+                "SERVER_DETAILS_ADMOB_NATIVE_AD_ID",
+                "\"$testNativeAdUnitId\""
+            )
             buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
+            buildConfigField(
+                "String",
+                "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID",
+                "\"$testNativeAdUnitId\""
+            )
+            buildConfigField("String", "SERVER_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+            buildConfigField("String", "ITEM_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+            buildConfigField(
+                "String",
+                "MONUMENT_LIST_ADMOB_BANNER_AD_ID",
+                "\"$testBannerAdUnitId\""
+            )
+            buildConfigField(
+                "String",
+                "SERVER_DETAILS_ADMOB_BANNER_AD_ID",
+                "\"$testBannerAdUnitId\""
+            )
+            buildConfigField("String", "ITEM_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+            buildConfigField(
+                "String",
+                "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID",
+                "\"$testBannerAdUnitId\""
+            )
+            buildConfigField(
+                "String",
+                "DEBUG_ADMOB_TEST_DEVICE_IDS",
+                "\"$debugAdMobTestDeviceIds\""
+            )
         }
 
         // The `androidx.baselineprofile` plugin auto-generates two derived
@@ -285,6 +357,8 @@ dependencies {
     implementation(libs.meta.admob.adapter)
     implementation(libs.vungle.admob.adapter)
     implementation(libs.mytarget.admob.adapter)
+    implementation(libs.unity.admob.adapter)
+    implementation(libs.unity.ads.sdk)
     implementation(libs.play.services.oss.licenses)
     debugImplementation(libs.compose.ui.tooling)
 }

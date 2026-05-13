@@ -85,6 +85,7 @@ import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdDetailCard
+import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
 import pl.cuyer.rusthub.android.designsystem.ServerWebsite
@@ -440,7 +441,9 @@ private fun ServerDetailsListContent(
                 onSaveToClipboard = onSaveToClipboard
             )
         }
-        if (adSlotState != null && (adSlotState.activeAd != null || adSlotState.isLoading)) {
+        if (adSlotState != null &&
+            (adSlotState.activeAd != null || adSlotState.isLoading || adSlotState.hasFailed)
+        ) {
             NativeAdDetailCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -448,6 +451,8 @@ private fun ServerDetailsListContent(
                 nativeAd = adSlotState.activeAd?.nativeAd,
                 adId = adSlotState.activeAdId,
                 isLoading = adSlotState.isLoading,
+                hasFailed = adSlotState.hasFailed,
+                bannerAdUnitId = AdPlacement.SERVER_DETAILS.bannerAdUnitId(),
             )
         }
         sections.settings?.let { ServerSettingsSection(section = it) }

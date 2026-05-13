@@ -26,4 +26,7 @@ data class InlineFeedAdUiState(
     val slots: ImmutableMap<Int, NativeAdActiveSlot> = persistentMapOf(),
     val shouldRender: Boolean = false,
     val totalDisplayCount: Int = 0,
+    /** True when the native ad pool has reached a terminal failure for this
+     *  placement, so the slot should display a banner fallback instead. */
+    val hasFailed: Boolean = false,
 )

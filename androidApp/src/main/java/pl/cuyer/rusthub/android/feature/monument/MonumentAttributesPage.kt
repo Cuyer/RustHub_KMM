@@ -19,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.android.ads.NativeAdDetailCard
+import pl.cuyer.rusthub.android.ads.bannerAdUnitId
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
 
 import pl.cuyer.rusthub.android.theme.spacing
@@ -46,7 +48,9 @@ fun MonumentAttributesPage(
                 .fillMaxWidth()
                 .padding(horizontal = spacing.xmedium)
         )
-        if (adSlotState != null && (adSlotState.activeAd != null || adSlotState.isLoading)) {
+        if (adSlotState != null &&
+            (adSlotState.activeAd != null || adSlotState.isLoading || adSlotState.hasFailed)
+        ) {
             NativeAdDetailCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -54,6 +58,8 @@ fun MonumentAttributesPage(
                 nativeAd = adSlotState.activeAd?.nativeAd,
                 adId = adSlotState.activeAdId,
                 isLoading = adSlotState.isLoading,
+                hasFailed = adSlotState.hasFailed,
+                bannerAdUnitId = AdPlacement.MONUMENT_DETAILS.bannerAdUnitId(),
             )
         }
     }

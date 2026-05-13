@@ -13,6 +13,12 @@ data class EnvironmentConfig(
     val serverDetailsNativeAdUnitId: String,
     val itemDetailsNativeAdUnitId: String,
     val monumentDetailsNativeAdUnitId: String,
+    val serverListBannerAdUnitId: String = "",
+    val itemListBannerAdUnitId: String = "",
+    val monumentListBannerAdUnitId: String = "",
+    val serverDetailsBannerAdUnitId: String = "",
+    val itemDetailsBannerAdUnitId: String = "",
+    val monumentDetailsBannerAdUnitId: String = "",
     val vkIdClientId: String = "",
     val vkIdClientSecret: String = "",
 ) {

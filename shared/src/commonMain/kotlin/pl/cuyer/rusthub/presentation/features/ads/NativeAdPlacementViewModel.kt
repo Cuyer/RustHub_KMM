@@ -122,6 +122,9 @@ class NativeAdPlacementViewModel(
             canShow = canShow,
             slotState = ads[placement],
         )
+        val inlineFailed = placementSlotState?.hasFailed == true &&
+            placementSlotState.slots.isEmpty() &&
+            !placementSlotState.isLoading
         val shouldRenderInlineAd = canShow &&
             gate.insertIndices.isNotEmpty() &&
             placementSlotState.shouldRenderInlineAd(
@@ -141,6 +144,7 @@ class NativeAdPlacementViewModel(
                 shouldRender = shouldRenderInlineAd,
                 totalDisplayCount = snapshot.organicItemCount +
                     if (shouldRenderInlineAd) gate.insertIndices.size else 0,
+                hasFailed = inlineFailed,
             ),
         )
     }

@@ -86,6 +86,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -679,6 +680,7 @@ private fun ItemInlineAdItem(
     val activeSlot by remember(ordinal) {
         derivedStateOf { adState.value.slots[ordinal] }
     }
+    val hasFailed by remember { derivedStateOf { adState.value.hasFailed } }
     val activeAd = activeSlot?.ad
     val activeAdId = activeSlot?.adId
 
@@ -686,7 +688,9 @@ private fun ItemInlineAdItem(
         modifier = modifier,
         nativeAd = activeAd?.nativeAd,
         adId = activeAdId,
-        isLoading = activeAd == null,
+        isLoading = activeAd == null && !hasFailed,
+        hasFailed = hasFailed,
+        bannerAdUnitId = AdPlacement.ITEM_LIST.bannerAdUnitId(),
     )
 
     val currentOnAdAction by rememberUpdatedState(onAdAction)

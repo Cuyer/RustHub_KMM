@@ -45,14 +45,24 @@ fun NativeAdCard(
     nativeAd: NativeAd?,
     adId: String? = null,
     isLoading: Boolean = false,
+    hasFailed: Boolean = false,
+    bannerAdUnitId: String = "",
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     shape: Shape = MaterialTheme.shapes.small,
     shadowElevation: Dp = 8.dp,
     tonalElevation: Dp = 2.dp,
 ) {
     if (nativeAd == null) {
-        if (isLoading) {
-            NativeAdLoadingCard(
+        when {
+            isLoading -> NativeAdLoadingCard(
+                modifier = modifier,
+                containerColor = containerColor,
+                shape = shape,
+                shadowElevation = shadowElevation,
+                tonalElevation = tonalElevation,
+            )
+            hasFailed -> BannerAdFallbackCard(
+                adUnitId = bannerAdUnitId,
                 modifier = modifier,
                 containerColor = containerColor,
                 shape = shape,

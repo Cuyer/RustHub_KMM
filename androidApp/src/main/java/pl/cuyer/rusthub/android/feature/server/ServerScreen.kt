@@ -86,6 +86,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.ServerListItem
@@ -686,6 +687,7 @@ private fun ServerInlineAdItem(
     val activeSlot by remember(ordinal) {
         derivedStateOf { adState.value.slots[ordinal] }
     }
+    val hasFailed by remember { derivedStateOf { adState.value.hasFailed } }
     val activeAd = activeSlot?.ad
     val activeAdId = activeSlot?.adId
 
@@ -693,7 +695,9 @@ private fun ServerInlineAdItem(
         modifier = modifier,
         nativeAd = activeAd?.nativeAd,
         adId = activeAdId,
-        isLoading = activeAd == null,
+        isLoading = activeAd == null && !hasFailed,
+        hasFailed = hasFailed,
+        bannerAdUnitId = AdPlacement.SERVER_LIST.bannerAdUnitId(),
     )
 
     val currentOnAdAction by rememberUpdatedState(onAdAction)

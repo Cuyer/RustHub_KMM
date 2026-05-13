@@ -76,6 +76,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
 import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -631,6 +632,7 @@ private fun MonumentInlineAdItem(
     val activeSlot by remember(ordinal) {
         derivedStateOf { adState.value.slots[ordinal] }
     }
+    val hasFailed by remember { derivedStateOf { adState.value.hasFailed } }
     val activeAd = activeSlot?.ad
     val activeAdId = activeSlot?.adId
 
@@ -638,7 +640,9 @@ private fun MonumentInlineAdItem(
         modifier = modifier,
         nativeAd = activeAd?.nativeAd,
         adId = activeAdId,
-        isLoading = activeAd == null,
+        isLoading = activeAd == null && !hasFailed,
+        hasFailed = hasFailed,
+        bannerAdUnitId = AdPlacement.MONUMENT_LIST.bannerAdUnitId(),
     )
 
     val currentOnAdAction by rememberUpdatedState(onAdAction)

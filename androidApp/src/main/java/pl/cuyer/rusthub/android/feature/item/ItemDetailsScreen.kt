@@ -88,6 +88,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
@@ -539,6 +540,8 @@ private fun ItemDetailsInlineAd(
         nativeAd = slotState.activeAd?.nativeAd,
         adId = slotState.activeAdId,
         isLoading = slotState.isLoading,
+        hasFailed = slotState.hasFailed,
+        bannerAdUnitId = AdPlacement.ITEM_DETAILS.bannerAdUnitId(),
         shape = shape,
         shadowElevation = shadowElevation,
         tonalElevation = 2.dp,
@@ -598,7 +601,7 @@ private fun CraftingContent(
 }
 
 private fun NativeAdSlotState.shouldRenderItemDetailsAd(): Boolean {
-    return activeAd != null || isLoading
+    return activeAd != null || isLoading || hasFailed
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

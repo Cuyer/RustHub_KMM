@@ -42,12 +42,12 @@ internal fun shouldRenderInlineAdSlot(
     isLoading: Boolean,
     hasActiveSlots: Boolean,
 ): Boolean {
-    val hasRenderableSlot = canRequest || isLoading || hasActiveSlots
-    return hasRenderableSlot && !hasTerminalInlineAdFailure(
-        hasFailed = hasFailed,
-        isLoading = isLoading,
-        hasActiveSlots = hasActiveSlots,
-    )
+    // Keep the slot visible when native has failed terminally so that the
+    // banner-ad fallback can occupy the reserved space in the feed.
+    if (hasTerminalInlineAdFailure(hasFailed = hasFailed, isLoading = isLoading, hasActiveSlots = hasActiveSlots)) {
+        return true
+    }
+    return canRequest || isLoading || hasActiveSlots
 }
 
 /**

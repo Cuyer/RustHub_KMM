@@ -190,8 +190,10 @@ class AdsPolicyTest {
     }
 
     @Test
-    fun hidesInlineAdSlotAfterTerminalFailureWithoutActiveAds() {
-        assertFalse(
+    fun keepsInlineAdSlotVisibleAfterTerminalFailureForBannerFallback() {
+        // When native fails terminally the slot stays visible so the banner
+        // fallback composable can occupy the reserved space in the feed.
+        assertTrue(
             shouldRenderInlineAdSlot(
                 canRequest = true,
                 hasFailed = true,

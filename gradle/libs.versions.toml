@@ -65,6 +65,8 @@ benchmarkMacroJunit4 = "1.4.1"
 baselineprofile = "1.5.0-alpha06"
 profileinstaller = "1.4.1"
 desugar-jdk-libs = "2.1.5"
+unityAdsAdapter = "5.7.0"
+unityAdsSdk = "4.18.0"
 
 [libraries]
 
@@ -173,6 +175,8 @@ inmobi-admob-adapter = { module = "com.google.ads.mediation:inmobi", version.ref
 meta-admob-adapter = { module = "com.google.ads.mediation:facebook", version.ref = "meta-admob-adapter" }
 vungle-admob-adapter = { module = "com.google.ads.mediation:vungle", version.ref = "vungle-admob-adapter" }
 mytarget-admob-adapter = { module = "com.google.ads.mediation:mytarget", version.ref = "mytarget-admob-adapter" }
+unity-admob-adapter = { group = "com.unity3d.ads-mediation", name = "unityads-adapter", version.ref = "unityAdsAdapter" }
+unity-ads-sdk = { group = "com.unity3d.ads", name = "unity-ads", version.ref = "unityAdsSdk" }
 play-services-oss-licenses = { module = "com.google.android.gms:play-services-oss-licenses", version.ref = "oss-licenses" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "play-review" }
 play-billing = { module = "com.android.billingclient:billing-ktx", version.ref = "play-billing" }
