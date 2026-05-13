@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +29,9 @@ import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
 import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.android.designsystem.shimmer
 
 /**
@@ -70,7 +74,7 @@ fun BannerAdFallbackCard(
         // Resets to false whenever the ad unit or size bucket changes so the
         // shimmer is shown again while the new request is in-flight.
         var bannerLoaded by remember(adUnitId, widthDp) { mutableStateOf(false) }
-
+        val scope = rememberCoroutineScope()
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = containerColor,
@@ -99,8 +103,10 @@ fun BannerAdFallbackCard(
                                             // GMA SDK fires callbacks on a background thread.
                                             // mutableStateOf writes must happen on the main
                                             // thread, so post back before touching Compose state.
-                                            Handler(Looper.getMainLooper()).post {
-                                                bannerLoaded = true
+                                            scope.launch {
+                                                withContext(Dispatchers.Main.immediate) {
+                                                    bannerLoaded = true
+                                                }
                                             }
                                             Log.d(TAG, "Banner fallback loaded")
                                         }
