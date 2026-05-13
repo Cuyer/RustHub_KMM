@@ -241,7 +241,7 @@ fun NativeAdCard(
 
                 NativeAdMediaView(
                     modifier = mediaModifier.clipToBounds(),
-                    scaleType = ImageView.ScaleType.CENTER_CROP,
+                    scaleType = ImageView.ScaleType.FIT_CENTER,
                 )
 
                 // Tekst reklamowy (Body)
