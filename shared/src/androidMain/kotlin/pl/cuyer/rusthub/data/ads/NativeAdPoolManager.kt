@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.ads
 
+import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
 import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.common.VideoOptions
@@ -252,6 +253,7 @@ class NativeAdPoolManager(
 
         val adTypes = listOf(NativeAd.NativeAdType.NATIVE)
         val request = NativeAdRequest.Builder(adUnitId, adTypes)
+            .setMediaAspectRatio(NativeAd.NativeMediaAspectRatio.LANDSCAPE)
             .setVideoOptions(
                 VideoOptions.Builder()
                     .setStartMuted(startMuted)

@@ -201,7 +201,7 @@ fun NativeAdDetailCard(
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val mediaHeight = remember(maxWidth, mediaAspectRatio) {
                         if (maxWidth.value.isFinite() && maxWidth.value > 0f) {
-                            (maxWidth / mediaAspectRatio).coerceIn(120.dp, 220.dp)
+                            (maxWidth / mediaAspectRatio).coerceIn(150.dp, 220.dp)
                         } else {
                             180.dp
                         }
