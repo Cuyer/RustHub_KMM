@@ -3,17 +3,15 @@ package pl.cuyer.rusthub.android.ads
 import android.widget.ImageView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -46,7 +44,6 @@ fun NativeAdCard(
     modifier: Modifier = Modifier,
     nativeAd: NativeAd?,
     adId: String? = null,
-    reservedHeight: Dp? = null,
     isLoading: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     shape: Shape = MaterialTheme.shapes.small,
@@ -57,7 +54,6 @@ fun NativeAdCard(
         if (isLoading) {
             NativeAdLoadingCard(
                 modifier = modifier,
-                reservedHeight = reservedHeight,
                 containerColor = containerColor,
                 shape = shape,
                 shadowElevation = shadowElevation,
@@ -67,7 +63,6 @@ fun NativeAdCard(
         return
     }
 
-    val cardModifier = reservedHeight?.let { modifier.height(it) } ?: modifier.wrapContentHeight()
     val lifecycleOwner = LocalLifecycleOwner.current
     val mediaContent = nativeAd.mediaContent
 
@@ -93,7 +88,7 @@ fun NativeAdCard(
     }
 
     Surface(
-        modifier = cardModifier,
+        modifier = modifier,
         color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = shadowElevation,
@@ -219,30 +214,32 @@ fun NativeAdCard(
                     }
                 }
 
-                val mediaModifier = remember(mediaContent) {
-                    if (mediaContent.hasVideoContent) {
-                        val rawAspect = mediaContent.aspectRatio
-                        val aspectRatio = if (rawAspect.isFinite() && rawAspect > 0f) {
-                            rawAspect
-                        } else {
-                            16f / 9f
-                        }
-
-                        Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(aspectRatio)
-                            .heightIn(min = 120.dp, max = 180.dp)
+                val mediaAspectRatio = remember(mediaContent) {
+                    val rawAspect = mediaContent.aspectRatio
+                    if (rawAspect.isFinite() && rawAspect > 0f) {
+                        rawAspect
                     } else {
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 120.dp, max = 180.dp)
+                        16f / 9f
                     }
                 }
 
-                NativeAdMediaView(
-                    modifier = mediaModifier.clipToBounds(),
-                    scaleType = ImageView.ScaleType.FIT_CENTER,
-                )
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val mediaHeight = remember(maxWidth, mediaAspectRatio) {
+                        if (maxWidth.value.isFinite() && maxWidth.value > 0f) {
+                            (maxWidth / mediaAspectRatio).coerceIn(120.dp, 180.dp)
+                        } else {
+                            150.dp
+                        }
+                    }
+
+                    NativeAdMediaView(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(mediaHeight)
+                            .clipToBounds(),
+                        scaleType = ImageView.ScaleType.FIT_CENTER,
+                    )
+                }
 
                 // Tekst reklamowy (Body)
                 if (!body.isNullOrBlank()) {
@@ -301,15 +298,13 @@ fun NativeAdCard(
 @Composable
 private fun NativeAdLoadingCard(
     modifier: Modifier = Modifier,
-    reservedHeight: Dp? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     shape: Shape = MaterialTheme.shapes.small,
     shadowElevation: Dp = 8.dp,
     tonalElevation: Dp = 2.dp,
 ) {
-    val cardModifier = reservedHeight?.let { modifier.height(it) } ?: modifier.wrapContentHeight()
     Surface(
-        modifier = cardModifier,
+        modifier = modifier,
         color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = shadowElevation,

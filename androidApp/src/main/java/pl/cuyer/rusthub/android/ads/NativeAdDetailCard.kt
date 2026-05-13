@@ -3,13 +3,12 @@ package pl.cuyer.rusthub.android.ads
 import android.widget.ImageView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -190,30 +189,31 @@ fun NativeAdDetailCard(
                 // 3. MediaView
                 // FIX: `mediaContent` is now a key. When a new ad loads into this reused row,
                 // the aspect ratio is guaranteed to recalculate accurately.
-                val mediaModifier = remember(mediaContent) {
-                    if (mediaContent.hasVideoContent) {
-                        val rawAspect = mediaContent.aspectRatio
-                        val aspectRatio = if (rawAspect.isFinite() && rawAspect > 0f) {
-                            rawAspect
-                        } else {
-                            16f / 9f
-                        }
-
-                        Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(aspectRatio)
-                            .heightIn(min = 120.dp, max = 220.dp)
+                val mediaAspectRatio = remember(mediaContent) {
+                    val rawAspect = mediaContent.aspectRatio
+                    if (rawAspect.isFinite() && rawAspect > 0f) {
+                        rawAspect
                     } else {
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 120.dp, max = 220.dp)
+                        16f / 9f
                     }
                 }
 
-                NativeAdMediaView(
-                    modifier = mediaModifier,
-                    scaleType = ImageView.ScaleType.CENTER_CROP,
-                )
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val mediaHeight = remember(maxWidth, mediaAspectRatio) {
+                        if (maxWidth.value.isFinite() && maxWidth.value > 0f) {
+                            (maxWidth / mediaAspectRatio).coerceIn(120.dp, 220.dp)
+                        } else {
+                            180.dp
+                        }
+                    }
+
+                    NativeAdMediaView(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(mediaHeight),
+                        scaleType = ImageView.ScaleType.FIT_CENTER,
+                    )
+                }
 
                 // 4. Opis reklamy (Body)
                 val bodyText = nativeAd.body
