@@ -27,7 +27,7 @@ actual class RewardedAdManager(
     private val adUnitId: String
         get() = AndroidEnvironmentConfigHolder.requireConfig().rewardedAdUnitId
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _isReady = MutableStateFlow(false)
     actual val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
