@@ -49,7 +49,7 @@ fun NativeAdCard(
     isLoading: Boolean = false,
     hasFailed: Boolean = false,
     bannerAdUnitId: String = "",
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     shape: Shape = MaterialTheme.shapes.small,
     shadowElevation: Dp = 1.dp,
     tonalElevation: Dp = 0.dp,
@@ -326,7 +326,7 @@ fun NativeAdCard(
 @Composable
 private fun NativeAdLoadingCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     shape: Shape = MaterialTheme.shapes.small,
     shadowElevation: Dp = 1.dp,
     tonalElevation: Dp = 0.dp,
