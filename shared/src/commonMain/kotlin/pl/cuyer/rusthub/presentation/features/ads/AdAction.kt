@@ -38,4 +38,16 @@ sealed interface AdAction {
         val organicItemCount: Int,
         val refreshNotLoading: Boolean,
     ) : AdAction
+
+    /** User tapped the X / dismiss button on a native ad card. Shows the rewarded-ad offer dialog. */
+    @Immutable
+    data object RequestRemoveAds : AdAction
+
+    /** User confirmed they want to watch a rewarded ad (called with the current Activity). */
+    @Immutable
+    data class WatchRewardedAd(val activity: Any) : AdAction
+
+    /** User dismissed the rewarded-ad offer dialog without watching. */
+    @Immutable
+    data object DismissRemoveAdsOffer : AdAction
 }

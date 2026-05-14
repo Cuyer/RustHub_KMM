@@ -639,4 +639,13 @@
     <string name="benefit_raid_alarms_desc">Recebe um lembrete push no momento exato em que cada incursão vai começar</string>
     <string name="benefit_raid_alarms_icon">Ícone de alarmes de incursão</string>
     <string name="upgrade_account_required">Você precisa atualizar sua conta para acessar este recurso.</string>
+    <string name="remove_ads_for_duration">Remover anúncios por 24 horas</string>
+    <string name="remove_ads_for_duration_button">Remover anúncios assistindo a um anúncio recompensado</string>
+    <string name="ad_suppression_active">Anúncios ocultos — %1$d h restantes</string>
+    <string name="rewarded_ad_not_ready">Anúncio ainda não pronto, tente novamente em breve</string>
+    <string name="rewarded_ad_failed">Não foi possível carregar o anúncio, tente novamente mais tarde</string>
+    <string name="remove_ads_dialog_title">Remover anúncios por 24 horas</string>
+    <string name="remove_ads_dialog_body">Assista a um breve anúncio recompensado para ocultar todos os anúncios pelas próximas 24 horas.</string>
+    <string name="remove_ads_dialog_confirm">Assistir anúncio</string>
+    <string name="remove_ads_dialog_cancel">Não, obrigado</string>
 </resources>

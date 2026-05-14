@@ -18,6 +18,10 @@ data class NativeAdState(
     val adSlotState: NativeAdSlotState? = null,
     val ads: Map<AdPlacement, NativeAdSlotState> = emptyMap(),
     val inlineFeedAd: InlineFeedAdUiState = InlineFeedAdUiState(),
+    /** True while the rewarded-ad offer dialog should be shown. */
+    val showRemoveAdsOffer: Boolean = false,
+    /** Mirrors [RewardedAdManager.isReady] — controls whether the offer dialog CTA is enabled. */
+    val isRewardedAdReady: Boolean = false,
 )
 
 @Immutable

@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +45,8 @@ fun NativeAdDetailCard(
     isLoading: Boolean = false,
     hasFailed: Boolean = false,
     bannerAdUnitId: String = "",
+    /** Called when the user taps the close/X button. Null hides the button. */
+    onDismissClick: (() -> Unit)? = null,
 ) {
     if (nativeAd == null) {
         when {
@@ -100,16 +104,31 @@ fun NativeAdDetailCard(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // 1. Górny wiersz: Plakietka "Reklama"
+                // 1. Górny wiersz: Plakietka "Reklama" + opcjonalny przycisk X
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Start
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NativeAdAttribution(
                         text = stringResource(id = SharedRes.strings.ad_label.resourceId),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
+                    if (onDismissClick != null) {
+                        IconButton(
+                            onClick = onDismissClick,
+                            modifier = Modifier.size(24.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(
+                                    SharedRes.strings.remove_ads_for_duration_button.resourceId,
+                                ),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
 
                 // 2. Wiersz nagłówkowy

@@ -33,4 +33,10 @@ actual class MonetizationAnalytics actual constructor() {
         plan: SubscriptionPlan,
         source: String,
     ) = Unit
+
+    actual fun logRewardedAdLoaded() = Unit
+    actual fun logRewardedAdFailedToLoad(reason: String) = Unit
+    actual fun logRewardedAdShown() = Unit
+    actual fun logRewardedAdDismissed() = Unit
+    actual fun logRewardedAdEarned(suppressionDurationMs: Long) = Unit
 }

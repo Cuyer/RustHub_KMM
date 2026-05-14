@@ -640,4 +640,13 @@
     <string name="benefit_raid_alarms_desc">Отримуйте push-нагадування саме тоді, коли рейд має початися</string>
     <string name="benefit_raid_alarms_icon">Піктограма сповіщень про рейди</string>
     <string name="upgrade_account_required">Вам потрібно оновити обліковий запис, щоб отримати доступ до цієї функції.</string>
+    <string name="remove_ads_for_duration">Прибрати рекламу на 24 години</string>
+    <string name="remove_ads_for_duration_button">Прибрати рекламу, переглянувши рекламу з винагородою</string>
+    <string name="ad_suppression_active">Реклама прихована — залишилось %1$d год.</string>
+    <string name="rewarded_ad_not_ready">Реклама ще не готова, спробуйте ще раз за мить</string>
+    <string name="rewarded_ad_failed">Не вдалося завантажити рекламу, спробуйте пізніше</string>
+    <string name="remove_ads_dialog_title">Прибрати рекламу на 24 години</string>
+    <string name="remove_ads_dialog_body">Перегляньте коротку рекламу з винагородою, щоб приховати всю рекламу на наступні 24 години.</string>
+    <string name="remove_ads_dialog_confirm">Переглянути рекламу</string>
+    <string name="remove_ads_dialog_cancel">Ні, дякую</string>
 </resources>

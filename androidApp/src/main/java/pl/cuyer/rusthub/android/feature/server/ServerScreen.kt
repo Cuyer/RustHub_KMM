@@ -86,6 +86,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -154,6 +155,11 @@ fun ServerScreen(
     // This allows downstream composables to pick only the fragments they need and
     // prevents whole-list recompositions when individual ad slots update.
     val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
+    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
+    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
+    if (showRemoveAdsOffer) {
+        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
+    }
     val itemCount by remember(pagedList) { derivedStateOf { pagedList.itemCount } }
     val refreshNotLoading by remember(pagedList) {
         derivedStateOf { pagedList.loadState.refresh is LoadState.NotLoading }
@@ -698,6 +704,7 @@ private fun ServerInlineAdItem(
         isLoading = activeAd == null && !hasFailed,
         hasFailed = hasFailed,
         bannerAdUnitId = AdPlacement.SERVER_LIST.bannerAdUnitId(),
+        onDismissClick = { onAdAction(AdAction.RequestRemoveAds) },
     )
 
     val currentOnAdAction by rememberUpdatedState(onAdAction)

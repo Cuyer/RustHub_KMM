@@ -33,6 +33,7 @@ fun MonumentAttributesPage(
     details: ImmutableList<DetailUi>,
     modifier: Modifier = Modifier,
     adSlotState: NativeAdSlotState? = null,
+    onDismissClick: (() -> Unit)? = null,
 ) {
     val scrollState = rememberScrollState()
     Column(
@@ -60,6 +61,7 @@ fun MonumentAttributesPage(
                 isLoading = adSlotState.isLoading,
                 hasFailed = adSlotState.hasFailed,
                 bannerAdUnitId = AdPlacement.MONUMENT_DETAILS.bannerAdUnitId(),
+                onDismissClick = onDismissClick,
             )
         }
     }

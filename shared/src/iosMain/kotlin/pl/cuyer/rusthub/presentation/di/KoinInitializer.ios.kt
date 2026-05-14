@@ -67,6 +67,8 @@ import pl.cuyer.rusthub.util.SystemDarkThemeObserver
 import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.UserSyncScheduler
+import pl.cuyer.rusthub.util.AdSuppressionStorage
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.VkAuthClient
 
 @Suppress("UNUSED_PARAMETER")
@@ -100,6 +102,8 @@ actual fun platformModule(passphrase: String): Module = module {
     single { RemoteConfig() }
     single { MonetizationAnalytics() }
     single { AdsSessionCoordinator() }
+    single { AdSuppressionStorage() }
+    single { RewardedAdManager() }
     single { StringProvider() }
     single { AdsConsentManager() }
     single<NativeAdRepository> { NativeAdRepositoryImpl() }
@@ -116,6 +120,7 @@ actual fun platformModule(passphrase: String): Module = module {
             remoteConfig = get(),
             adsSessionCoordinator = get(),
             adsEntitlementCoordinator = get(),
+            rewardedAdManager = get(),
         )
     }
     factory {
@@ -250,6 +255,7 @@ actual fun platformModule(passphrase: String): Module = module {
             connectivityObserver = get(),
             adsSessionCoordinator = get(),
             adsEntitlementCoordinator = get(),
+            rewardedAdManager = get(),
         )
     }
     factory {

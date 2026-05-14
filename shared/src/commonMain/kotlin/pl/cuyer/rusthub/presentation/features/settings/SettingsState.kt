@@ -27,4 +27,7 @@ data class SettingsState(
     val currentSubscription: ActiveSubscription? = null,
     val currentUser: User? = null,
     val isConnected: Boolean = true,
+    val isRewardedAdReady: Boolean = false,
+    val isAdSuppressed: Boolean = false,
+    val suppressionRemainingSeconds: Int = 0,
 )

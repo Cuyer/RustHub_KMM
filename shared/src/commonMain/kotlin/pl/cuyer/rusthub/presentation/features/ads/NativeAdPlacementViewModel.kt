@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
@@ -36,6 +37,7 @@ import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.getAdRemotePolicy
 
 private const val INLINE_SLOT_KEY_PREFIX = "inline_"
@@ -50,8 +52,15 @@ class NativeAdPlacementViewModel(
     private val remoteConfig: RemoteConfig,
     private val adsSessionCoordinator: AdsSessionCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
+    private val rewardedAdManager: RewardedAdManager,
 ) : BaseViewModel() {
     private val adPolicy = MutableStateFlow(remoteConfig.getAdRemotePolicy())
+
+    private data class RemoveAdsUiState(
+        val showOffer: Boolean = false,
+        val isAdReady: Boolean = false,
+    )
+    private val _removeAdsUiState = MutableStateFlow(RemoveAdsUiState())
 
     private val placementEnabledKey = when (placement) {
         AdPlacement.SERVER_LIST -> RemoteConfigKeys.ADS_SERVER_LIST_ENABLED
@@ -115,7 +124,8 @@ class NativeAdPlacementViewModel(
         warmUpNativeAdsUseCase.ads,
         inlineFeedSnapshot,
         adPolicy,
-    ) { canShow, ads, snapshot, policy ->
+        _removeAdsUiState,
+    ) { canShow, ads, snapshot, policy, removeAds ->
         val inlinePolicy = policy.feed.inline
         val gate = inlineFeedGate(canShow, ads, snapshot, inlinePolicy)
         val placementSlotState = visibleAdSlotState(
@@ -146,6 +156,8 @@ class NativeAdPlacementViewModel(
                     if (shouldRenderInlineAd) gate.insertIndices.size else 0,
                 hasFailed = inlineFailed,
             ),
+            showRemoveAdsOffer = removeAds.showOffer,
+            isRewardedAdReady = removeAds.isAdReady,
         )
     }
         .stateIn(
@@ -164,6 +176,14 @@ class NativeAdPlacementViewModel(
         observeDetailAcquire()
         observeInlineFeedWarmUp()
         observeInlineFeedAcquire()
+        observeRewardedAdReady()
+        rewardedAdManager.startPreloading()
+    }
+
+    private fun observeRewardedAdReady() {
+        rewardedAdManager.isReady
+            .onEach { ready -> _removeAdsUiState.update { it.copy(isAdReady = ready) } }
+            .launchIn(coroutineScope)
     }
 
     /**
@@ -246,6 +266,31 @@ class NativeAdPlacementViewModel(
                         refreshNotLoading = action.refreshNotLoading,
                     )
                 }
+            }
+
+            is AdAction.RequestRemoveAds -> {
+                Napier.d(tag = TAG, message = "[${placement.analyticsName}] RequestRemoveAds: showing offer dialog")
+                _removeAdsUiState.update { it.copy(showOffer = true) }
+            }
+
+            is AdAction.WatchRewardedAd -> {
+                Napier.d(tag = TAG, message = "[${placement.analyticsName}] WatchRewardedAd")
+                _removeAdsUiState.update { it.copy(showOffer = false) }
+                rewardedAdManager.showAd(
+                    activity = action.activity,
+                    onRewarded = { durationMs ->
+                        adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
+                    },
+                    onDismissed = {},
+                    onFailed = { reason ->
+                        Napier.w(tag = TAG, message = "[${placement.analyticsName}] rewarded ad failed: $reason")
+                    },
+                )
+            }
+
+            is AdAction.DismissRemoveAdsOffer -> {
+                Napier.d(tag = TAG, message = "[${placement.analyticsName}] DismissRemoveAdsOffer")
+                _removeAdsUiState.update { it.copy(showOffer = false) }
             }
         }
     }

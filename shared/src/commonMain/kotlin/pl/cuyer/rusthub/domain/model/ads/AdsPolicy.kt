@@ -16,6 +16,7 @@ fun canShowAds(
         placementEnabled &&
         entitlementState.isResolved &&
         !entitlementState.isSubscribed &&
+        !entitlementState.isTemporarilySuppressed &&
         !cachedUserSubscribed &&
         eligibilityState.canRequestAds &&
         eligibilityState.isSdkReady

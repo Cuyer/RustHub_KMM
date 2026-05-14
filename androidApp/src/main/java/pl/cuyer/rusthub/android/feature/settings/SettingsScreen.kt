@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -87,6 +88,7 @@ import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.features.settings.SettingsState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.StoreNavigator
 
 @OptIn(
@@ -158,6 +160,9 @@ fun SettingsScreen(
                     status = state.value.subscriptionStatus,
                     loading = state.value.isLoading,
                     isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
+                    isRewardedAdReady = state.value.isRewardedAdReady,
+                    isAdSuppressed = state.value.isAdSuppressed,
+                    suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                     onAction = onAction,
                     onThemeClick = { showThemeSheet = true },
                     onLanguageClick = { showLanguageSheet = true }
@@ -177,6 +182,9 @@ fun SettingsScreen(
                     status = state.value.subscriptionStatus,
                     loading = state.value.isLoading,
                     isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
+                    isRewardedAdReady = state.value.isRewardedAdReady,
+                    isAdSuppressed = state.value.isAdSuppressed,
+                    suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                     onAction = onAction,
                     onThemeClick = { showThemeSheet = true },
                     onLanguageClick = { showLanguageSheet = true }
@@ -233,6 +241,9 @@ private fun SettingsScreenCompact(
     status: String?,
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
+    isRewardedAdReady: Boolean,
+    isAdSuppressed: Boolean,
+    suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
     onThemeClick: () -> Unit,
     onLanguageClick: () -> Unit
@@ -255,7 +266,14 @@ private fun SettingsScreenCompact(
             onAction = onAction
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
-        OtherSection(onAction, isPrivacyOptionsRequired)
+        OtherSection(
+            onAction = onAction,
+            isPrivacyOptionsRequired = isPrivacyOptionsRequired,
+            subscribed = subscribed,
+            isRewardedAdReady = isRewardedAdReady,
+            isAdSuppressed = isAdSuppressed,
+            suppressionRemainingSeconds = suppressionRemainingSeconds,
+        )
     }
 }
 
@@ -271,6 +289,9 @@ private fun SettingsScreenExpanded(
     status: String?,
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
+    isRewardedAdReady: Boolean,
+    isAdSuppressed: Boolean,
+    suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
     onThemeClick: () -> Unit,
     onLanguageClick: () -> Unit
@@ -305,7 +326,14 @@ private fun SettingsScreenExpanded(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
-            OtherSection(onAction, isPrivacyOptionsRequired)
+            OtherSection(
+                onAction = onAction,
+                isPrivacyOptionsRequired = isPrivacyOptionsRequired,
+                subscribed = subscribed,
+                isRewardedAdReady = isRewardedAdReady,
+                isAdSuppressed = isAdSuppressed,
+                suppressionRemainingSeconds = suppressionRemainingSeconds,
+            )
         }
     }
 }
@@ -451,17 +479,42 @@ private fun AccountSection(
 @Composable
 private fun OtherSection(
     onAction: (SettingsAction) -> Unit,
-    isPrivacyOptionsRequired: Boolean
+    isPrivacyOptionsRequired: Boolean,
+    subscribed: Boolean,
+    isRewardedAdReady: Boolean,
+    isAdSuppressed: Boolean,
+    suppressionRemainingSeconds: Int,
 ) {
     val storeNavigator = koinInject<StoreNavigator>()
+    val activity = LocalActivity.current as Activity
     Text(
         text = stringResource(SharedRes.strings.other.resourceId),
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.padding(bottom = spacing.small)
     )
 
+    if (!subscribed) {
+        val buttonText = when {
+            isAdSuppressed -> stringResource(
+                SharedRes.strings.ad_suppression_active.resourceId,
+                (suppressionRemainingSeconds / 3_600).coerceAtLeast(1),
+            )
+            else -> stringResource(SharedRes.strings.remove_ads_for_duration.resourceId)
+        }
+        SettingsButton(
+            text = buttonText,
+            icon = Icons.Default.SmartDisplay,
+            contentDescription = stringResource(
+                SharedRes.strings.remove_ads_for_duration_button.resourceId
+            ),
+            enabled = isRewardedAdReady || isAdSuppressed,
+            onClick = {
+                if (!isAdSuppressed) onAction(SettingsAction.OnWatchRewardedAd(activity))
+            },
+        )
+    }
+
     if (isPrivacyOptionsRequired) {
-        val activity = LocalActivity.current as Activity
         SettingsButton(
             text = stringResource(SharedRes.strings.manage_privacy.resourceId),
             icon = Icons.Default.PrivacyTip,
@@ -524,9 +577,10 @@ private fun SettingsButton(
     onClick: () -> Unit,
     contentDescription: String = text,
     color: Color = MaterialTheme.colorScheme.onBackground,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    AppTextButton(onClick = onClick, modifier = modifier) {
+    AppTextButton(onClick = onClick, enabled = enabled, modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically

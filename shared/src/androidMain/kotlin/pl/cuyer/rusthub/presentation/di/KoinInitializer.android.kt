@@ -57,6 +57,8 @@ import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.AdsConsentManager
 import pl.cuyer.rusthub.util.AdsSdkInitializer
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.AdSuppressionStorage
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.ClipboardHandler
@@ -109,6 +111,8 @@ actual fun platformModule(passphrase: String): Module {
         single { AdsConsentManager.getInstance(get()) }
         single { AdsSessionCoordinator() }
         single { AdsSdkInitializer(androidContext()) }
+        single { AdSuppressionStorage(androidContext()) }
+        single { RewardedAdManager(get(), get()) }
         single { NativeAdPoolManager(get(), get(), get()) }
         single<NativeAdRepository> { NativeAdRepositoryImpl(get()) }
         factory { WarmUpNativeAdsUseCase(get()) }
@@ -124,6 +128,7 @@ actual fun platformModule(passphrase: String): Module {
                 remoteConfig = get(),
                 adsSessionCoordinator = get(),
                 adsEntitlementCoordinator = get(),
+                rewardedAdManager = get(),
             )
         }
         single { SyncScheduler(get()) }
@@ -290,6 +295,7 @@ actual fun platformModule(passphrase: String): Module {
                 connectivityObserver = get(),
                 adsSessionCoordinator = get(),
                 adsEntitlementCoordinator = get(),
+                rewardedAdManager = get(),
             )
         }
         viewModel {

@@ -56,7 +56,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 234
+        versionCode = 235
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
@@ -75,6 +75,12 @@ android {
         buildConfigField("String", "ITEM_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
+        // Google test rewarded ad unit ID — replaced per-flavor in production.
+        buildConfigField(
+            "String",
+            "REWARDED_AD_UNIT_ID",
+            "\"ca-app-pub-3940256099942544/5224354917\"",
+        )
     }
 
     androidResources {
@@ -198,6 +204,11 @@ android {
                 "String",
                 "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID",
                 "\"ca-app-pub-4286204280518303/2873366499\""
+            )
+            buildConfigField(
+                "String",
+                "REWARDED_AD_UNIT_ID",
+                "\"ca-app-pub-4286204280518303/4301537816\"",
             )
             signingConfig = signingConfigs.getByName("production")
         }

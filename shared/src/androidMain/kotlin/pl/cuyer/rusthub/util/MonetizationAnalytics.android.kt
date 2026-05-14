@@ -101,6 +101,32 @@ actual class MonetizationAnalytics actual constructor() : KoinComponent {
         )
     }
 
+    actual fun logRewardedAdLoaded() {
+        firebaseAnalytics.logEvent("rewarded_ad_loaded", null)
+    }
+
+    actual fun logRewardedAdFailedToLoad(reason: String) {
+        firebaseAnalytics.logEvent(
+            "rewarded_ad_failed_to_load",
+            bundleOf("reason" to reason.take(100)),
+        )
+    }
+
+    actual fun logRewardedAdShown() {
+        firebaseAnalytics.logEvent("rewarded_ad_shown", null)
+    }
+
+    actual fun logRewardedAdDismissed() {
+        firebaseAnalytics.logEvent("rewarded_ad_dismissed", null)
+    }
+
+    actual fun logRewardedAdEarned(suppressionDurationMs: Long) {
+        firebaseAnalytics.logEvent(
+            "rewarded_ad_earned",
+            bundleOf("suppression_duration_ms" to suppressionDurationMs),
+        )
+    }
+
     private fun bundleOf(vararg pairs: Pair<String, Any>): Bundle {
         return Bundle().apply {
             pairs.forEach { (key, value) ->

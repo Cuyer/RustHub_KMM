@@ -640,4 +640,13 @@
     <string name="benefit_raid_alarms_desc">Получайте push-напоминание ровно в момент начала рейда</string>
     <string name="benefit_raid_alarms_icon">Значок будильников рейдов</string>
     <string name="upgrade_account_required">Вам нужно обновить аккаунт, чтобы получить доступ к этой функции.</string>
+    <string name="remove_ads_for_duration">Убрать рекламу на 24 часа</string>
+    <string name="remove_ads_for_duration_button">Убрать рекламу, просмотрев рекламу с вознаграждением</string>
+    <string name="ad_suppression_active">Реклама скрыта — осталось %1$d ч.</string>
+    <string name="rewarded_ad_not_ready">Реклама ещё не готова, попробуйте снова через минуту</string>
+    <string name="rewarded_ad_failed">Не удалось загрузить рекламу, попробуйте позже</string>
+    <string name="remove_ads_dialog_title">Убрать рекламу на 24 часа</string>
+    <string name="remove_ads_dialog_body">Посмотрите короткую рекламу с вознаграждением, чтобы скрыть все рекламные объявления на следующие 24 часа.</string>
+    <string name="remove_ads_dialog_confirm">Смотреть рекламу</string>
+    <string name="remove_ads_dialog_cancel">Нет, спасибо</string>
 </resources>

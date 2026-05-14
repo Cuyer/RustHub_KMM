@@ -14,8 +14,6 @@ private const val TAG = "ads_diag_session"
 actual class AdsSessionCoordinator : KoinComponent {
     private val adsConsentManager: AdsConsentManager
         get() = get()
-    private val monetizationAnalytics: MonetizationAnalytics
-        get() = get()
     private val adsSdkInitializer: AdsSdkInitializer
         get() = get()
 
@@ -70,11 +68,6 @@ actual class AdsSessionCoordinator : KoinComponent {
             }
         }
 
-        monetizationAnalytics.logAdsConsentUpdated(
-            source = source,
-            canRequestAds = updated.canRequestAds,
-            isPrivacyOptionsRequired = updated.isPrivacyOptionsRequired,
-        )
     }
 
     private fun publishState(isInitialized: Boolean) {

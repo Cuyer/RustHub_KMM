@@ -36,6 +36,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
+import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
@@ -57,6 +58,11 @@ fun MonumentDetailsScreen(
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
     val adSlotState by remember(adState) { derivedStateOf { adState.value.adSlotState } }
+    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
+    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
+    if (showRemoveAdsOffer) {
+        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
+    }
 
     // Trigger warm-up and acquire when the screen lifecycle reaches START
     // using the native LifecycleEventEffect.
@@ -141,7 +147,8 @@ fun MonumentDetailsScreen(
                 ) { page ->
                     CurrentMonumentDetailsContent(
                         data = state.value.pages.getOrNull(page),
-                        adSlotState = adSlotState.takeIf { page == 0 }
+                        adSlotState = adSlotState.takeIf { page == 0 },
+                        onDismissClick = { onAdAction(AdAction.RequestRemoveAds) },
                     )
                 }
             }
@@ -153,6 +160,7 @@ fun MonumentDetailsScreen(
 private fun CurrentMonumentDetailsContent(
     data: MonumentDetailsPageUi?,
     adSlotState: NativeAdSlotState?,
+    onDismissClick: (() -> Unit)? = null,
 ) {
     data ?: return
     when (data) {
@@ -160,6 +168,7 @@ private fun CurrentMonumentDetailsContent(
             details = data.details,
             modifier = Modifier.fillMaxSize(),
             adSlotState = adSlotState,
+            onDismissClick = onDismissClick,
         )
 
         is MonumentDetailsPageUi.Spawns -> MonumentSpawnsPage(

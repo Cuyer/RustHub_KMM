@@ -138,6 +138,7 @@ import pl.cuyer.rusthub.domain.usecase.UpgradeWithVkUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.util.AdSuppressionStorage
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.BuildType
 import pl.cuyer.rusthub.util.DataStoreReviewPromptStorage
@@ -152,7 +153,12 @@ import pl.cuyer.rusthub.util.validator.UsernameValidator
 val appModule = module {
     single<SnackbarController> { SnackbarController }
     single<UserEventController> { UserEventController }
-    single { AdsEntitlementCoordinator { get<ClearAllNativeAdsUseCase>()() } }
+    single {
+        AdsEntitlementCoordinator(
+            clearAllNativeAds = { get<ClearAllNativeAdsUseCase>()() },
+            adSuppressionStorage = get(),
+        )
+    }
     single<ReviewPromptStorage> { DataStoreReviewPromptStorage(get()) }
     single { ReviewPromptCoordinator(get(), get()) }
     single {

@@ -88,6 +88,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
@@ -152,6 +153,11 @@ fun ItemDetailsScreen(
     val scope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
     val adSlotState by remember(adState) { derivedStateOf { adState.value.adSlotState } }
+    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
+    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
+    if (showRemoveAdsOffer) {
+        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
+    }
 
     // Trigger warm-up and acquire when the screen lifecycle reaches START
     // using the native LifecycleEventEffect.
@@ -309,6 +315,7 @@ fun ItemDetailsScreen(
                                         data = state.value.pages.getOrNull(page),
                                         adSlotState = adSlotState.takeIf { page == adPageIndex },
                                         onAction = onAction,
+                                        onDismissClick = { onAdAction(AdAction.RequestRemoveAds) },
                                     )
                                 }
                             }
@@ -380,12 +387,14 @@ private fun CurrentDetailsContent(
     data: ItemDetailsPageUi?,
     adSlotState: NativeAdSlotState? = null,
     onAction: (ItemDetailsAction) -> Unit,
+    onDismissClick: (() -> Unit)? = null,
 ) {
     data ?: return
     DetailsContent(
         data = data,
         adSlotState = adSlotState,
         onAction = onAction,
+        onDismissClick = onDismissClick,
     )
 }
 
@@ -394,6 +403,7 @@ private fun DetailsContent(
     data: ItemDetailsPageUi,
     adSlotState: NativeAdSlotState? = null,
     onAction: (ItemDetailsAction) -> Unit,
+    onDismissClick: (() -> Unit)? = null,
 ) {
     when (data) {
         is ItemDetailsPageUi.Looting -> {
@@ -419,12 +429,12 @@ private fun DetailsContent(
                         looting = item
                     )
                     if (index == 0) {
-                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                        ItemDetailsInlineAd(adSlotState = adSlotState, onDismissClick = onDismissClick)
                     }
                 }
                 if (looting.isEmpty()) {
                     item(key = "item-details-ad", contentType = "native_ad") {
-                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                        ItemDetailsInlineAd(adSlotState = adSlotState, onDismissClick = onDismissClick)
                     }
                 }
             }
@@ -453,12 +463,12 @@ private fun DetailsContent(
                         item = item
                     )
                     if (index == 0) {
-                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                        ItemDetailsInlineAd(adSlotState = adSlotState, onDismissClick = onDismissClick)
                     }
                 }
                 if (places.isEmpty()) {
                     item(key = "item-details-ad", contentType = "native_ad") {
-                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                        ItemDetailsInlineAd(adSlotState = adSlotState, onDismissClick = onDismissClick)
                     }
                 }
             }
@@ -488,18 +498,18 @@ private fun DetailsContent(
                         content = item
                     )
                     if (index == 0) {
-                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                        ItemDetailsInlineAd(adSlotState = adSlotState, onDismissClick = onDismissClick)
                     }
                 }
                 if (contents.isEmpty()) {
                     item(key = "item-details-ad", contentType = "native_ad") {
-                        ItemDetailsInlineAd(adSlotState = adSlotState)
+                        ItemDetailsInlineAd(adSlotState = adSlotState, onDismissClick = onDismissClick)
                     }
                 }
             }
         }
 
-        is ItemDetailsPageUi.Crafting -> CraftingContent(data.crafting, adSlotState)
+        is ItemDetailsPageUi.Crafting -> CraftingContent(data.crafting, adSlotState, onDismissClick)
 
         is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe, data.details)
 
@@ -509,7 +519,8 @@ private fun DetailsContent(
             RaidingContent(
                 data = data,
                 adSlotState = adSlotState,
-                onAction = onAction
+                onAction = onAction,
+                onDismissClick = onDismissClick,
             )
         }
     }
@@ -519,6 +530,7 @@ private fun DetailsContent(
 private fun ItemDetailsInlineAd(
     adSlotState: NativeAdSlotState?,
     matchRaidCards: Boolean = false,
+    onDismissClick: (() -> Unit)? = null,
 ) {
     val slotState = adSlotState ?: return
     if (!slotState.shouldRenderItemDetailsAd()) return
@@ -545,6 +557,7 @@ private fun ItemDetailsInlineAd(
         shape = shape,
         shadowElevation = shadowElevation,
         tonalElevation = 2.dp,
+        onDismissClick = onDismissClick,
     )
 }
 
@@ -552,6 +565,7 @@ private fun ItemDetailsInlineAd(
 private fun CraftingContent(
     crafting: CraftingModel,
     adSlotState: NativeAdSlotState? = null,
+    onDismissClick: (() -> Unit)? = null,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -570,7 +584,7 @@ private fun CraftingContent(
             }
             if (adSlotState?.shouldRenderItemDetailsAd() == true) {
                 item(key = "item-details-ad", contentType = "native_ad") {
-                    ItemDetailsInlineAd(adSlotState = adSlotState)
+                    ItemDetailsInlineAd(adSlotState = adSlotState, onDismissClick = onDismissClick)
                 }
             }
         }
@@ -1226,6 +1240,7 @@ private fun RaidingContent(
     data: ItemDetailsPageUi.Raiding,
     adSlotState: NativeAdSlotState? = null,
     onAction: (ItemDetailsAction) -> Unit,
+    onDismissClick: (() -> Unit)? = null,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1285,6 +1300,7 @@ private fun RaidingContent(
                 ItemDetailsInlineAd(
                     adSlotState = adSlotState,
                     matchRaidCards = true,
+                    onDismissClick = onDismissClick,
                 )
             }
         }

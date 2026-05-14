@@ -4,6 +4,7 @@ import dev.icerock.moko.permissions.PermissionsController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
@@ -56,6 +57,7 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
@@ -96,6 +98,7 @@ class SettingsViewModel(
     private val connectivityObserver: ConnectivityObserver,
     private val adsSessionCoordinator: AdsSessionCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
+    private val rewardedAdManager: RewardedAdManager,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -108,6 +111,7 @@ class SettingsViewModel(
     private var preferencesJob: Job? = null
     private var connectivityJob: Job? = null
     private var adsSessionJob: Job? = null
+    private var suppressionCountdownJob: Job? = null
     private val _state = MutableStateFlow(SettingsState())
     val state = _state.stateIn(
         scope = coroutineScope,
@@ -120,6 +124,9 @@ class SettingsViewModel(
         observePreferences()
         observeConnectivity()
         observeAdsSession()
+        observeRewardedAdReady()
+        observeAdSuppression()
+        rewardedAdManager.startPreloading()
     }
 
     fun onAction(action: SettingsAction) {
@@ -154,6 +161,7 @@ class SettingsViewModel(
             is SettingsAction.OnDynamicColorsChange -> setDynamicColors(action.enabled)
             is SettingsAction.OnUseSystemColorsChange -> setUseSystemColors(action.enabled)
             is SettingsAction.OnLanguageChange -> changeLanguage(action.language)
+            is SettingsAction.OnWatchRewardedAd -> watchRewardedAd(action.activity)
         }
     }
 
@@ -373,6 +381,70 @@ class SettingsViewModel(
             if (shouldShowLoading) updateLoading(false)
         }
     }
+
+    private fun observeRewardedAdReady() {
+        rewardedAdManager.isReady
+            .onEach { ready -> _state.update { it.copy(isRewardedAdReady = ready) } }
+            .launchIn(coroutineScope)
+    }
+
+    private fun observeAdSuppression() {
+        adsEntitlementCoordinator.state
+            .onEach { entitlementState ->
+                val suppressed = entitlementState.isTemporarilySuppressed
+                val expiresAt = entitlementState.suppressionExpiresAt
+                val remaining = if (suppressed && expiresAt > 0) {
+                    ((expiresAt - currentTimeMs()) / 1_000L).toInt().coerceAtLeast(0)
+                } else {
+                    0
+                }
+                _state.update {
+                    it.copy(isAdSuppressed = suppressed, suppressionRemainingSeconds = remaining)
+                }
+                if (suppressed) {
+                    startSuppressionCountdown(expiresAt)
+                } else {
+                    suppressionCountdownJob?.cancel()
+                }
+            }
+            .launchIn(coroutineScope)
+    }
+
+    private fun startSuppressionCountdown(expiresAt: Long) {
+        suppressionCountdownJob?.cancel()
+        suppressionCountdownJob = coroutineScope.launch {
+            while (true) {
+                // Tick every minute — display unit is hours, sub-minute precision is unnecessary.
+                delay(60_000L)
+                val remaining = ((expiresAt - currentTimeMs()) / 1_000L)
+                    .toInt()
+                    .coerceAtLeast(0)
+                _state.update { it.copy(suppressionRemainingSeconds = remaining) }
+                if (remaining == 0) break
+            }
+        }
+    }
+
+    private fun watchRewardedAd(activity: Any) {
+        if (!rewardedAdManager.isReady.value) {
+            showErrorSnackbar(stringProvider.get(SharedRes.strings.rewarded_ad_not_ready))
+            return
+        }
+        rewardedAdManager.showAd(
+            activity = activity,
+            onRewarded = { durationMs ->
+                adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
+            },
+            onDismissed = {
+                // User closed the ad before earning the reward — no suppression granted.
+            },
+            onFailed = { reason ->
+                showErrorSnackbar(stringProvider.get(SharedRes.strings.rewarded_ad_failed))
+            },
+        )
+    }
+
+    private fun currentTimeMs(): Long = System.currentTimeMillis()
 
     private fun showPrivacyOptionsForm(activity: Any) {
         adsSessionCoordinator.showPrivacyOptionsForm(

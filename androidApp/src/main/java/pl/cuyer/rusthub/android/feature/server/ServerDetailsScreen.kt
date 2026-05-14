@@ -85,6 +85,7 @@ import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.NativeAdDetailCard
+import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
@@ -141,6 +142,11 @@ fun ServerDetailsScreen(
     val showMap by remember(state) { derivedStateOf { state.value.showMap } }
     val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
     val adSlotState by remember(adState) { derivedStateOf { adState.value.adSlotState } }
+    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
+    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
+    if (showRemoveAdsOffer) {
+        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
+    }
 
     // Trigger warm-up and acquire when the screen lifecycle reaches START
     // using the native LifecycleEventEffect.
@@ -219,7 +225,8 @@ fun ServerDetailsScreen(
             onSaveToClipboard = {
                 onAction(ServerDetailsAction.OnSaveToClipboard(it))
             },
-            onShowMap = { onAction(ServerDetailsAction.OnShowMap) }
+            onShowMap = { onAction(ServerDetailsAction.OnShowMap) },
+            onDismissAdClick = { onAdAction(AdAction.RequestRemoveAds) },
         )
     }
 }
@@ -365,7 +372,8 @@ private fun ServerDetailsContent(
     isConnected: Boolean,
     adSlotState: NativeAdSlotState?,
     onSaveToClipboard: (String) -> Unit,
-    onShowMap: () -> Unit
+    onShowMap: () -> Unit,
+    onDismissAdClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -379,7 +387,8 @@ private fun ServerDetailsContent(
                 sections = sections,
                 adSlotState = adSlotState,
                 onSaveToClipboard = onSaveToClipboard,
-                onShowMap = onShowMap
+                onShowMap = onShowMap,
+                onDismissAdClick = onDismissAdClick,
             )
         }
     }
@@ -420,7 +429,8 @@ private fun ServerDetailsListContent(
     sections: ServerDetailsSectionsUi,
     adSlotState: NativeAdSlotState?,
     onSaveToClipboard: (String) -> Unit,
-    onShowMap: () -> Unit
+    onShowMap: () -> Unit,
+    onDismissAdClick: () -> Unit,
 ) {
     // NOTE: We deliberately use Column + verticalScroll here instead of
     // LazyColumn. The native ad with a MediaView (NativeAdDetailCard) cannot
@@ -453,6 +463,7 @@ private fun ServerDetailsListContent(
                 isLoading = adSlotState.isLoading,
                 hasFailed = adSlotState.hasFailed,
                 bannerAdUnitId = AdPlacement.SERVER_DETAILS.bannerAdUnitId(),
+                onDismissClick = onDismissAdClick,
             )
         }
         sections.settings?.let { ServerSettingsSection(section = it) }
