@@ -21,7 +21,7 @@
     <string name="play_store_sign_in_required">Please sign in to the Google Play Store.</string>
     <string name="wipe">Wipe</string>
     <string name="days"> days</string>
-    <string name="three_max">2</string>
+    <string name="three_max">1</string>
     <string name="four_hours_ago">4hrs ago</string>
     <string name="six_eight_days">6.8 days</string>
     <string name="minutes_ago">%s minutes ago</string>

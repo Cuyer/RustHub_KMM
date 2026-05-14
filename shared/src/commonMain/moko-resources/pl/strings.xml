@@ -21,7 +21,7 @@
     <string name="play_store_sign_in_required">Wymagane jest konto w Sklepie Google Play. Zaloguj się.</string>
     <string name="wipe">Wipe</string>
     <string name="days"> dni</string>
-    <string name="three_max">2</string>
+    <string name="three_max">1</string>
     <string name="four_hours_ago">4 godz. temu</string>
     <string name="six_eight_days">6,8 dnia</string>
     <string name="minutes_ago">%s min temu</string>
