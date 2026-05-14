@@ -88,7 +88,6 @@ import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.features.settings.SettingsState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.StoreNavigator
 
 @OptIn(
@@ -161,6 +160,7 @@ fun SettingsScreen(
                     loading = state.value.isLoading,
                     isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
                     isRewardedAdReady = state.value.isRewardedAdReady,
+                    canWatchRewardedAd = state.value.canWatchRewardedAd,
                     isAdSuppressed = state.value.isAdSuppressed,
                     suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                     onAction = onAction,
@@ -183,6 +183,7 @@ fun SettingsScreen(
                     loading = state.value.isLoading,
                     isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
                     isRewardedAdReady = state.value.isRewardedAdReady,
+                    canWatchRewardedAd = state.value.canWatchRewardedAd,
                     isAdSuppressed = state.value.isAdSuppressed,
                     suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                     onAction = onAction,
@@ -242,6 +243,7 @@ private fun SettingsScreenCompact(
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
     isRewardedAdReady: Boolean,
+    canWatchRewardedAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
@@ -271,6 +273,7 @@ private fun SettingsScreenCompact(
             isPrivacyOptionsRequired = isPrivacyOptionsRequired,
             subscribed = subscribed,
             isRewardedAdReady = isRewardedAdReady,
+            canWatchRewardedAd = canWatchRewardedAd,
             isAdSuppressed = isAdSuppressed,
             suppressionRemainingSeconds = suppressionRemainingSeconds,
         )
@@ -290,6 +293,7 @@ private fun SettingsScreenExpanded(
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
     isRewardedAdReady: Boolean,
+    canWatchRewardedAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
@@ -331,6 +335,7 @@ private fun SettingsScreenExpanded(
                 isPrivacyOptionsRequired = isPrivacyOptionsRequired,
                 subscribed = subscribed,
                 isRewardedAdReady = isRewardedAdReady,
+                canWatchRewardedAd = canWatchRewardedAd,
                 isAdSuppressed = isAdSuppressed,
                 suppressionRemainingSeconds = suppressionRemainingSeconds,
             )
@@ -482,6 +487,7 @@ private fun OtherSection(
     isPrivacyOptionsRequired: Boolean,
     subscribed: Boolean,
     isRewardedAdReady: Boolean,
+    canWatchRewardedAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
 ) {
@@ -507,9 +513,11 @@ private fun OtherSection(
             contentDescription = stringResource(
                 SharedRes.strings.remove_ads_for_duration_button.resourceId
             ),
-            enabled = isRewardedAdReady || isAdSuppressed,
+            enabled = canWatchRewardedAd && isRewardedAdReady,
             onClick = {
-                if (!isAdSuppressed) onAction(SettingsAction.OnWatchRewardedAd(activity))
+                if (canWatchRewardedAd && !isAdSuppressed) {
+                    onAction(SettingsAction.OnWatchRewardedAd(activity))
+                }
             },
         )
     }

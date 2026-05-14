@@ -98,6 +98,7 @@ import pl.cuyer.rusthub.android.designsystem.LootingListItem
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
@@ -539,7 +540,6 @@ private fun ItemDetailsInlineAd(
     } else {
         MaterialTheme.shapes.small
     }
-    val shadowElevation = if (matchRaidCards) 16.dp else 8.dp
     NativeAdCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -555,8 +555,8 @@ private fun ItemDetailsInlineAd(
         hasFailed = slotState.hasFailed,
         bannerAdUnitId = AdPlacement.ITEM_DETAILS.bannerAdUnitId(),
         shape = shape,
-        shadowElevation = shadowElevation,
-        tonalElevation = 2.dp,
+        shadowElevation = 1.dp,
+        tonalElevation = 0.dp,
         onDismissClick = onDismissClick,
     )
 }
@@ -626,6 +626,7 @@ fun CraftingRecipeItemList(
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -717,6 +718,7 @@ private fun ResearchTableCostItem(
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -810,6 +812,7 @@ private fun TechTreeCostItem(
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -948,6 +951,7 @@ private fun TableRecipeAttributesItem(
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -978,6 +982,7 @@ private fun TableRecipeItemList(
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -1123,6 +1128,7 @@ private fun RecyclerItem(
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -1364,6 +1370,7 @@ private fun RaidTargetControls(
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -1621,6 +1628,7 @@ private fun RaidExpandableCard(
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {

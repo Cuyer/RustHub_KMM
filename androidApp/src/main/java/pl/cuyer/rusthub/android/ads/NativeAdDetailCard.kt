@@ -54,10 +54,10 @@ fun NativeAdDetailCard(
             hasFailed -> BannerAdFallbackCard(
                 adUnitId = bannerAdUnitId,
                 modifier = modifier,
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = MaterialTheme.shapes.medium,
-                shadowElevation = 8.dp,
-                tonalElevation = 2.dp,
+                shadowElevation = 1.dp,
+                tonalElevation = 0.dp,
             )
         }
         return
@@ -93,10 +93,10 @@ fun NativeAdDetailCard(
 
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 8.dp,
-        tonalElevation = 2.dp,
+        shadowElevation = 1.dp,
+        tonalElevation = 0.dp,
         shape = MaterialTheme.shapes.medium,
     ) {
         NativeAdView(nativeAd = nativeAd) {
@@ -304,10 +304,10 @@ private fun NativeAdDetailLoadingCard(
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 8.dp,
-        tonalElevation = 2.dp,
+        shadowElevation = 1.dp,
+        tonalElevation = 0.dp,
         shape = MaterialTheme.shapes.medium,
     ) {
         Column(

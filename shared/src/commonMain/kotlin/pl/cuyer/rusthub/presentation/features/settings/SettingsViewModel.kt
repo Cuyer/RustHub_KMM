@@ -57,13 +57,13 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
 import pl.cuyer.rusthub.util.VkAuthClient
@@ -73,6 +73,7 @@ import pl.cuyer.rusthub.util.formatExpiration
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.updateAppLanguage
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -354,9 +355,21 @@ class SettingsViewModel(
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
             val user = getUserUseCase().first()
-            if (user?.provider?.isAnonymous == true) {
+            if (user == null) {
+                updateLoading(false)
+                adsEntitlementCoordinator.markUnknown()
+                updateUser(user, null)
+                return@launch
+            }
+            if (user.provider.isAnonymous) {
                 updateLoading(false)
                 adsEntitlementCoordinator.markResolved(isSubscribed = false)
+                updateUser(user, null)
+                return@launch
+            }
+            if (user.obfuscatedId.isNullOrBlank()) {
+                updateLoading(false)
+                adsEntitlementCoordinator.markUnknown()
                 updateUser(user, null)
                 return@launch
             }
@@ -399,7 +412,11 @@ class SettingsViewModel(
                     0
                 }
                 _state.update {
-                    it.copy(isAdSuppressed = suppressed, suppressionRemainingSeconds = remaining)
+                    it.copy(
+                        isAdsEntitlementResolved = entitlementState.isResolved,
+                        isAdSuppressed = suppressed,
+                        suppressionRemainingSeconds = remaining,
+                    )
                 }
                 if (suppressed) {
                     startSuppressionCountdown(expiresAt)
@@ -426,6 +443,13 @@ class SettingsViewModel(
     }
 
     private fun watchRewardedAd(activity: Any) {
+        val currentState = state.value
+        if (!currentState.canWatchRewardedAd) {
+            if (!currentState.subscribed && !currentState.isAdSuppressed) {
+                showErrorSnackbar(stringProvider.get(SharedRes.strings.fetch_user_error))
+            }
+            return
+        }
         if (!rewardedAdManager.isReady.value) {
             showErrorSnackbar(stringProvider.get(SharedRes.strings.rewarded_ad_not_ready))
             return
@@ -444,7 +468,7 @@ class SettingsViewModel(
         )
     }
 
-    private fun currentTimeMs(): Long = System.currentTimeMillis()
+    private fun currentTimeMs(): Long = Clock.System.now().toEpochMilliseconds()
 
     private fun showPrivacyOptionsForm(activity: Any) {
         adsSessionCoordinator.showPrivacyOptionsForm(
