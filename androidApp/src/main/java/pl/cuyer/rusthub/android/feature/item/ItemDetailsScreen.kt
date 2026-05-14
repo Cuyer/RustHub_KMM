@@ -16,14 +16,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -98,6 +95,7 @@ import pl.cuyer.rusthub.android.designsystem.LootingListItem
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
@@ -411,7 +409,7 @@ private fun DetailsContent(
             val looting = data.looting
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+                contentPadding = appDetailsContentPadding(),
                 verticalArrangement = Arrangement.spacedBy(spacing.medium),
             ) {
                 itemsIndexed(
@@ -445,7 +443,7 @@ private fun DetailsContent(
             val places = data.places
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+                contentPadding = appDetailsContentPadding(),
                 verticalArrangement = Arrangement.spacedBy(spacing.medium)
             ) {
                 itemsIndexed(
@@ -479,7 +477,7 @@ private fun DetailsContent(
             val contents = data.contents
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+                contentPadding = appDetailsContentPadding(),
                 verticalArrangement = Arrangement.spacedBy(spacing.medium)
             ) {
                 itemsIndexed(
@@ -569,7 +567,7 @@ private fun CraftingContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+        contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
         crafting.craftingRecipe?.let { recipe ->
@@ -890,7 +888,7 @@ private fun TableRecipeContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+        contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
         if (details.isNotEmpty()) {
@@ -1088,7 +1086,7 @@ private fun TableRecipeRow(
 private fun RecyclingContent(recycling: RecyclingModel) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+        contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
         recycling.safezoneRecycler?.let { recycler ->
@@ -1250,7 +1248,7 @@ private fun RaidingContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+        contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
         // Controls at the top
