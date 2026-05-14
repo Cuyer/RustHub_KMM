@@ -49,7 +49,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -103,6 +102,7 @@ import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Raid
@@ -468,8 +468,8 @@ private fun RaidItem(
             ElevatedCard(
                 elevation = appElevatedCardElevation(),
                 shape = MaterialTheme.shapes.extraSmall,
-                colors = CardDefaults.elevatedCardColors(
-                    containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
+                colors = appElevatedCardColors(
+                    containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
                 ),
                 modifier = modifier
                     .fillMaxWidth()
@@ -607,6 +607,7 @@ private fun RaidItemShimmer(modifier: Modifier = Modifier) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         shape = RectangleShape,
+        colors = appElevatedCardColors(),
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(

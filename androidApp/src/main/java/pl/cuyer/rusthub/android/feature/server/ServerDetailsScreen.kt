@@ -94,6 +94,7 @@ import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
@@ -590,6 +591,7 @@ private fun ServerSectionCard(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
+        colors = appElevatedCardColors(),
         modifier = modifier
     ) {
         Column {

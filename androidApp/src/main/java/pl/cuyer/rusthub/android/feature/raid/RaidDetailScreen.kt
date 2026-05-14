@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -55,6 +54,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
@@ -300,9 +300,7 @@ private fun RaidInfoCard(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        colors = appElevatedCardColors(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -340,9 +338,7 @@ private fun PlayerRow(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        colors = appElevatedCardColors(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -443,9 +439,7 @@ private fun PlayerRowShimmer() {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        colors = appElevatedCardColors(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(

@@ -29,7 +29,7 @@ fun AppLabel(
         modifier = modifier
             .height(IntrinsicSize.Max),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
         ),
         elevation = appElevatedCardElevation(),

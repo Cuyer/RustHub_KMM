@@ -52,7 +52,7 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 fun BannerAdFallbackCard(
     adUnitId: String,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     shape: Shape = MaterialTheme.shapes.small,
     shadowElevation: Dp = 1.dp,
     tonalElevation: Dp = 0.dp,

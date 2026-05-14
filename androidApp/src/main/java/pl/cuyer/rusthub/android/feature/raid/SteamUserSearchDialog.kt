@@ -53,6 +53,7 @@ import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamUser
@@ -198,6 +199,7 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
             ),
         elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
+        colors = appElevatedCardColors(),
         onClick = onClick
     ) {
         Row(
