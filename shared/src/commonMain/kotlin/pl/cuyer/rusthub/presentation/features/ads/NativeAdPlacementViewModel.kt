@@ -425,7 +425,15 @@ class NativeAdPlacementViewModel(
         snapshot: InlineFeedSnapshot,
         policy: InlineAdPolicy,
     ): InlineFeedGate {
-        val insertAfter = policy.resolvedInsertAfter()
+        val resolvedInsertAfter = policy.resolvedInsertAfter()
+        // Server list treats the remote-config `insertAfter` value as the
+        // 1-based slot the ad should occupy, so the underlying
+        // 0-based-after-N-organic-items algorithm needs one less.
+        val insertAfter = if (placement == AdPlacement.SERVER_LIST) {
+            resolvedInsertAfter - 1
+        } else {
+            resolvedInsertAfter
+        }
         val interval = policy.resolvedInterval()
         val maxCount = policy.resolvedMaxCount()
         val insertIndices = inlineAdInsertIndices(
