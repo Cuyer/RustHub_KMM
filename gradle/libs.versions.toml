@@ -44,7 +44,7 @@ ads-mobile-sdk-nextgen = "1.0.1"
 yandex-admob-adapter = "8.0.0.0"
 inmobi-admob-adapter = "11.2.0.0"
 meta-admob-adapter = "6.21.0.3"
-vungle-admob-adapter = "7.7.3.0"
+vungle-admob-adapter = "7.7.4.0"
 mytarget-admob-adapter = "5.47.1.0"
 play-review = "2.0.2"
 play-billing = "8.3.0"
@@ -65,7 +65,7 @@ benchmarkMacroJunit4 = "1.4.1"
 baselineprofile = "1.5.0-alpha06"
 profileinstaller = "1.4.1"
 desugar-jdk-libs = "2.1.5"
-unityAdsAdapter = "5.7.0"
+unityAdsAdapter = "4.18.0.0"
 unityAdsSdk = "4.18.0"
 
 [libraries]
@@ -175,7 +175,7 @@ inmobi-admob-adapter = { module = "com.google.ads.mediation:inmobi", version.ref
 meta-admob-adapter = { module = "com.google.ads.mediation:facebook", version.ref = "meta-admob-adapter" }
 vungle-admob-adapter = { module = "com.google.ads.mediation:vungle", version.ref = "vungle-admob-adapter" }
 mytarget-admob-adapter = { module = "com.google.ads.mediation:mytarget", version.ref = "mytarget-admob-adapter" }
-unity-admob-adapter = { group = "com.unity3d.ads-mediation", name = "unityads-adapter", version.ref = "unityAdsAdapter" }
+unity-admob-adapter = { module = "com.google.ads.mediation:unity", version.ref = "unityAdsAdapter" }
 unity-ads-sdk = { group = "com.unity3d.ads", name = "unity-ads", version.ref = "unityAdsSdk" }
 play-services-oss-licenses = { module = "com.google.android.gms:play-services-oss-licenses", version.ref = "oss-licenses" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "play-review" }
