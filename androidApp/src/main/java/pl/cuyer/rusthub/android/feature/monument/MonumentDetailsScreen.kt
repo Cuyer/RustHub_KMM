@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.android.feature.monument
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -33,10 +34,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
-import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
@@ -118,6 +119,7 @@ fun MonumentDetailsScreen(
         Column(
             modifier = Modifier
                 .padding(inner)
+                .consumeWindowInsets(inner)
                 .fillMaxSize()
         ) {
             if (pageCount > 0) {

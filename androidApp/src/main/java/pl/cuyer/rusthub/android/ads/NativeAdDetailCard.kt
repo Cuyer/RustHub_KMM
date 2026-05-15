@@ -56,8 +56,8 @@ fun NativeAdDetailCard(
                 modifier = modifier,
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 shape = MaterialTheme.shapes.medium,
-                shadowElevation = 8.dp,
-                tonalElevation = 2.dp,
+                shadowElevation = 1.dp,
+                tonalElevation = 0.dp,
             )
         }
         return
@@ -95,8 +95,8 @@ fun NativeAdDetailCard(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 8.dp,
-        tonalElevation = 2.dp,
+        shadowElevation = 1.dp,
+        tonalElevation = 0.dp,
         shape = MaterialTheme.shapes.medium,
     ) {
         NativeAdView(nativeAd = nativeAd) {
@@ -306,8 +306,8 @@ private fun NativeAdDetailLoadingCard(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 8.dp,
-        tonalElevation = 2.dp,
+        shadowElevation = 1.dp,
+        tonalElevation = 0.dp,
         shape = MaterialTheme.shapes.medium,
     ) {
         Column(

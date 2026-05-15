@@ -1,7 +1,5 @@
 package pl.cuyer.rusthub.android.ads
 
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -54,10 +52,10 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 fun BannerAdFallbackCard(
     adUnitId: String,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     shape: Shape = MaterialTheme.shapes.small,
-    shadowElevation: Dp = 8.dp,
-    tonalElevation: Dp = 2.dp,
+    shadowElevation: Dp = 1.dp,
+    tonalElevation: Dp = 0.dp,
 ) {
     if (adUnitId.isBlank()) return
 

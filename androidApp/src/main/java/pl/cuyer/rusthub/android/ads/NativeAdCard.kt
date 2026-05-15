@@ -49,10 +49,10 @@ fun NativeAdCard(
     isLoading: Boolean = false,
     hasFailed: Boolean = false,
     bannerAdUnitId: String = "",
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     shape: Shape = MaterialTheme.shapes.small,
-    shadowElevation: Dp = 8.dp,
-    tonalElevation: Dp = 2.dp,
+    shadowElevation: Dp = 1.dp,
+    tonalElevation: Dp = 0.dp,
     /** Called when the user taps the close/X button. Null hides the button. */
     onDismissClick: (() -> Unit)? = null,
 ) {
@@ -326,10 +326,10 @@ fun NativeAdCard(
 @Composable
 private fun NativeAdLoadingCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     shape: Shape = MaterialTheme.shapes.small,
-    shadowElevation: Dp = 8.dp,
-    tonalElevation: Dp = 2.dp,
+    shadowElevation: Dp = 1.dp,
+    tonalElevation: Dp = 0.dp,
 ) {
     Surface(
         modifier = modifier,
