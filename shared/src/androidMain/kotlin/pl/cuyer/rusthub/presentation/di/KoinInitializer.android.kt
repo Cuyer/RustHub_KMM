@@ -149,7 +149,13 @@ actual fun platformModule(passphrase: String): Module {
         single { SystemDarkThemeObserver(androidContext()) }
         single { ConnectivityObserver(androidContext()) }
         single { CredentialManager.create(androidContext()) }
-        single { GoogleAuthClient(get(), get()) }
+        single {
+            GoogleAuthClient(
+                get(),
+                get(),
+                AndroidEnvironmentConfigHolder.requireConfig().googleClientId,
+            )
+        }
         single { VkAuthClient() }
         single { RemoteConfig() }
         single { StringProvider(androidContext()) }
@@ -179,7 +185,6 @@ actual fun platformModule(passphrase: String): Module {
                 checkUserExistsUseCase = get(),
                 loginWithGoogleUseCase = get(),
                 loginWithVkUseCase = get(),
-                getGoogleClientIdUseCase = get(),
                 googleAuthClient = get(),
                 vkAuthClient = get(),
                 snackbarController = get(),
@@ -205,7 +210,6 @@ actual fun platformModule(passphrase: String): Module {
                 usernameValidator = get(),
                 loginWithGoogleUseCase = get(),
                 loginWithVkUseCase = get(),
-                getGoogleClientIdUseCase = get(),
                 googleAuthClient = get(),
                 vkAuthClient = get(),
                 remoteConfig = get(),
@@ -379,7 +383,6 @@ actual fun platformModule(passphrase: String): Module {
                 upgradeAccountUseCase = get(),
                 upgradeWithGoogleUseCase = get(),
                 upgradeWithVkUseCase = get(),
-                getGoogleClientIdUseCase = get(),
                 googleAuthClient = get(),
                 vkAuthClient = get(),
                 snackbarController = get(),

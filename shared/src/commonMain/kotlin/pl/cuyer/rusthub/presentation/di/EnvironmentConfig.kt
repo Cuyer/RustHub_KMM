@@ -21,8 +21,12 @@ data class EnvironmentConfig(
     val monumentDetailsBannerAdUnitId: String = "",
     val vkIdClientId: String = "",
     val vkIdClientSecret: String = "",
+    val googleClientId: String = "",
     val rewardedAdUnitId: String = "",
 ) {
     val vkAuthEnabled: Boolean
         get() = vkIdClientId.isNotBlank() && vkIdClientSecret.isNotBlank()
+
+    val googleAuthEnabled: Boolean
+        get() = googleClientId.isNotBlank()
 }

@@ -16,7 +16,6 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.usecase.AuthAnonymouslyUseCase
 import pl.cuyer.rusthub.domain.usecase.CheckUserExistsUseCase
-import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
 import pl.cuyer.rusthub.presentation.navigation.Credentials
@@ -44,7 +43,6 @@ class OnboardingViewModel(
     private val checkUserExistsUseCase: CheckUserExistsUseCase,
     private val loginWithGoogleUseCase: LoginWithGoogleUseCase,
     private val loginWithVkUseCase: LoginWithVkUseCase,
-    private val getGoogleClientIdUseCase: GetGoogleClientIdUseCase,
     private val googleAuthClient: GoogleAuthClient,
     private val vkAuthClient: VkAuthClient,
     private val snackbarController: SnackbarController,
@@ -188,27 +186,14 @@ class OnboardingViewModel(
 
         updateLoadingAuthProvider(AuthProvider.GOOGLE)
         try {
-            getGoogleClientIdUseCase()
-                .catchAndLog { e ->
-                    showErrorSnackbar(e.toUserMessage(stringProvider))
-                }
-                .collectLatest { result ->
-                    when (result) {
-                        is Result.Success -> {
-                            val token = googleAuthClient.getIdToken(result.data)
-                            if (token != null) {
-                                loginWithGoogleToken(token)
-                            } else {
-                                showErrorSnackbar(
-                                    stringProvider.get(SharedRes.strings.google_sign_in_failed)
-                                )
-                            }
-                        }
-                        is Result.Error -> showErrorSnackbar(
-                            result.exception.toUserMessage(stringProvider)
-                        )
-                    }
-                }
+            val token = googleAuthClient.getIdToken()
+            if (token != null) {
+                loginWithGoogleToken(token)
+            } else {
+                showErrorSnackbar(
+                    stringProvider.get(SharedRes.strings.google_sign_in_failed)
+                )
+            }
         } finally {
             updateLoadingAuthProvider(null)
         }

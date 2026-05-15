@@ -14,7 +14,6 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithVkUseCase
@@ -41,7 +40,6 @@ class UpgradeViewModel(
     private val upgradeAccountUseCase: UpgradeAccountUseCase,
     private val upgradeWithGoogleUseCase: UpgradeWithGoogleUseCase,
     private val upgradeWithVkUseCase: UpgradeWithVkUseCase,
-    private val getGoogleClientIdUseCase: GetGoogleClientIdUseCase,
     private val googleAuthClient: GoogleAuthClient,
     private val vkAuthClient: VkAuthClient,
     private val snackbarController: SnackbarController,
@@ -192,27 +190,14 @@ class UpgradeViewModel(
 
         updateLoadingAuthProvider(AuthProvider.GOOGLE)
         try {
-            getGoogleClientIdUseCase()
-                .catchAndLog { e ->
-                    showErrorSnackbar(e.toUserMessage(stringProvider))
-                }
-                .collectLatest { result ->
-                    when (result) {
-                        is Result.Success -> {
-                            val token = googleAuthClient.getIdToken(result.data)
-                            if (token != null) {
-                                upgradeWithGoogleToken(token)
-                            } else {
-                                showErrorSnackbar(
-                                    stringProvider.get(SharedRes.strings.google_sign_in_failed)
-                                )
-                            }
-                        }
-                        is Result.Error -> showErrorSnackbar(
-                            result.exception.toUserMessage(stringProvider)
-                        )
-                    }
-                }
+            val token = googleAuthClient.getIdToken()
+            if (token != null) {
+                upgradeWithGoogleToken(token)
+            } else {
+                showErrorSnackbar(
+                    stringProvider.get(SharedRes.strings.google_sign_in_failed)
+                )
+            }
         } finally {
             updateLoadingAuthProvider(null)
         }

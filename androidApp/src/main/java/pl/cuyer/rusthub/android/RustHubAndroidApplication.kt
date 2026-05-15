@@ -29,6 +29,7 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
         monumentDetailsBannerAdUnitId = BuildConfig.MONUMENT_DETAILS_ADMOB_BANNER_AD_ID,
         vkIdClientId = BuildConfig.VKID_CLIENT_ID,
         vkIdClientSecret = BuildConfig.VKID_CLIENT_SECRET,
+        googleClientId = BuildConfig.GOOGLE_CLIENT_ID,
         rewardedAdUnitId = BuildConfig.REWARDED_AD_UNIT_ID,
     )
 

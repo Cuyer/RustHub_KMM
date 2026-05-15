@@ -28,7 +28,6 @@ import pl.cuyer.rusthub.data.local.server.ServerDataSourceImpl
 import pl.cuyer.rusthub.data.local.steam.SteamUserDataSourceImpl
 import pl.cuyer.rusthub.data.local.subscription.SubscriptionSyncDataSourceImpl
 import pl.cuyer.rusthub.data.network.auth.AuthRepositoryImpl
-import pl.cuyer.rusthub.data.network.config.ConfigRepositoryImpl
 import pl.cuyer.rusthub.data.network.favourite.FavouriteClientImpl
 import pl.cuyer.rusthub.data.network.filtersOptions.FiltersOptionsClientImpl
 import pl.cuyer.rusthub.data.network.item.ItemsClientImpl
@@ -45,7 +44,6 @@ import pl.cuyer.rusthub.data.sync.item.ItemCatalogSyncCoordinatorImpl
 import pl.cuyer.rusthub.data.sync.server.ServerQuerySyncCoordinatorImpl
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
-import pl.cuyer.rusthub.domain.repository.config.ConfigRepository
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
@@ -94,7 +92,6 @@ import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetFiltersOptionsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetFiltersUseCase
-import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
 import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
@@ -195,7 +192,6 @@ val appModule = module {
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     singleOf(::AuthDataSourceImpl) bind AuthDataSource::class
     singleOf(::UserRepositoryImpl) bind UserRepository::class
-    singleOf(::ConfigRepositoryImpl) bind ConfigRepository::class
     singleOf(::RaidDataSourceImpl) bind RaidDataSource::class
     singleOf(::RaidClientImpl) bind RaidRepository::class
     singleOf(::SteamUserDataSourceImpl) bind SteamUserDataSource::class
@@ -239,7 +235,6 @@ val appModule = module {
     single { LoginUserUseCase(get(), get(), get(), get()) }
     single { LoginWithGoogleUseCase(get(), get(), get(), get()) }
     single { LoginWithVkUseCase(get(), get(), get(), get()) }
-    single { GetGoogleClientIdUseCase(get()) }
     single { AuthAnonymouslyUseCase(get(), get(), get(), get()) }
     single { EnsureMessagingTokenRegisteredUseCase(get()) }
     single { CheckUserExistsUseCase(get()) }

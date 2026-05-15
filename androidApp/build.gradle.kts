@@ -47,6 +47,9 @@ android {
     val vkIdClientSecret = providers.gradleProperty("VKID_CLIENT_SECRET")
         .orElse(providers.environmentVariable("VKID_CLIENT_SECRET"))
         .orNull ?: ""
+    val googleClientId = providers.gradleProperty("GOOGLE_CLIENT_ID")
+        .orElse(providers.environmentVariable("GOOGLE_CLIENT_ID"))
+        .orNull ?: ""
 
     defaultConfig {
         applicationId = "pl.cuyer.rusthub.android"
@@ -62,6 +65,7 @@ android {
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
         buildConfigField("String", "VKID_CLIENT_ID", "\"$vkIdClientId\"")
         buildConfigField("String", "VKID_CLIENT_SECRET", "\"$vkIdClientSecret\"")
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
         buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
