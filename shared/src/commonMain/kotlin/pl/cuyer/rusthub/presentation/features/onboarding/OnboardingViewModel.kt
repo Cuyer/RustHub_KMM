@@ -124,7 +124,14 @@ class OnboardingViewModel(
     private fun continueWithEmail() {
         checkEmailJob?.cancel()
         checkEmailJob = coroutineScope.launch {
-            val email = _state.value.email
+            // Trim once at submit so the user isn't punished for a stray
+            // leading/trailing space (paste-in, soft-keyboard autocorrect).
+            // Update state too so the field reflects what we actually
+            // validated and what gets forwarded to the Credentials screen.
+            val email = _state.value.email.trim()
+            if (email != _state.value.email) {
+                _state.update { it.copy(email = email) }
+            }
             val emailResult = emailValidator.validate(email)
             _state.update {
                 it.copy(

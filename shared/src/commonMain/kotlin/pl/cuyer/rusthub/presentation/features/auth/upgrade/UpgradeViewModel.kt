@@ -123,9 +123,20 @@ class UpgradeViewModel(
     private fun submit() {
         submitJob?.cancel()
         submitJob = coroutineScope.launch {
-            val usernameResult = usernameValidator.validate(_state.value.username)
+            // Trim boundary whitespace from email + username at submit so
+            // validators see the cleaned value and the UI reflects what we
+            // forward to the upgrade endpoint. Password is left as typed.
+            val trimmedEmail = _state.value.email.trim()
+            val trimmedUsername = _state.value.username.trim()
+            if (trimmedEmail != _state.value.email || trimmedUsername != _state.value.username) {
+                _state.update {
+                    it.copy(email = trimmedEmail, username = trimmedUsername)
+                }
+            }
+
+            val usernameResult = usernameValidator.validate(trimmedUsername)
             val passwordResult = passwordValidator.validate(_state.value.password)
-            val emailResult = emailValidator.validate(_state.value.email)
+            val emailResult = emailValidator.validate(trimmedEmail)
             _state.update {
                 it.copy(
                     usernameError = usernameResult.errorMessage,
@@ -142,7 +153,7 @@ class UpgradeViewModel(
                 return@launch
             }
             updateLoading(true)
-            upgradeAccountUseCase(_state.value.username, _state.value.email, _state.value.password)
+            upgradeAccountUseCase(trimmedUsername, trimmedEmail, _state.value.password)
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }

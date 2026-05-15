@@ -132,11 +132,22 @@ class CredentialsViewModel(
     private fun submit() {
         submitJob?.cancel()
         submitJob = coroutineScope.launch {
+            // Trim email + username at submit so validators run on the cleaned
+            // value and the field shows what we actually send. Password is
+            // never trimmed (whitespace is a legitimate part of a password).
+            val trimmedEmail = _state.value.email.trim()
+            val trimmedUsername = _state.value.username.trim()
+            if (trimmedEmail != _state.value.email || trimmedUsername != _state.value.username) {
+                _state.update {
+                    it.copy(email = trimmedEmail, username = trimmedUsername)
+                }
+            }
+
             val password = _state.value.password
             val passwordResult = passwordValidator.validate(password)
             var usernameResult = ValidationResult(true)
             if (!userExists) {
-                usernameResult = usernameValidator.validate(_state.value.username)
+                usernameResult = usernameValidator.validate(trimmedUsername)
             }
             _state.update {
                 it.copy(
@@ -152,11 +163,10 @@ class CredentialsViewModel(
                 )
                 return@launch
             }
-            val currentEmail = _state.value.email
             val authFlow = if (userExists) {
-                loginUserUseCase(currentEmail, password)
+                loginUserUseCase(trimmedEmail, password)
             } else {
-                registerUserUseCase(currentEmail, password, _state.value.username)
+                registerUserUseCase(trimmedEmail, password, trimmedUsername)
             }
             updateLoading(true)
             authFlow

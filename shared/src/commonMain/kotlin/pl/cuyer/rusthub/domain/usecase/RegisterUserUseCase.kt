@@ -20,10 +20,18 @@ class RegisterUserUseCase(
         password: String,
         username: String
     ): Flow<Result<Unit>> = channelFlow {
+        // Trim leading/trailing whitespace defensively at the boundary so the
+        // backend never sees " user@example.com " just because a paste / soft
+        // keyboard slipped in an extra space. The ViewModel also trims at
+        // submit time; this is belt-and-braces for any future callers.
+        // Password is intentionally NOT trimmed — whitespace can be a valid
+        // (if unusual) part of a password.
+        val trimmedEmail = email.trim()
+        val trimmedUsername = username.trim()
         client.register(
-            email = email,
+            email = trimmedEmail,
             password = password,
-            username = username
+            username = trimmedUsername
         ).collectLatest { result ->
             when (result) {
                 is Result.Success -> {
