@@ -73,9 +73,19 @@ actual class HttpClientFactory actual constructor(
                 bearer {
                     cacheTokens = false
                     loadTokens {
-                        authDataSource.getUserOnce()?.let {
-                            BearerTokens(it.accessToken, it.refreshToken ?: "")
-                        }
+                        // Return null when there is no usable session so the
+                        // Auth plugin skips the Authorization header rather
+                        // than emitting `Bearer ` with a blank access token.
+                        // Anonymous users have no refresh token by design
+                        // (see thedome AuthService.registerAnonymous: refresh
+                        // is persisted as null); the `refreshTokens` branch
+                        // that checks `currentRefresh.isNullOrBlank()` is the
+                        // intended path for that case, so we keep the empty
+                        // string for refresh and only gate on access.
+                        val user = authDataSource.getUserOnce() ?: return@loadTokens null
+                        val access = user.accessToken
+                        if (access.isBlank()) return@loadTokens null
+                        BearerTokens(access, user.refreshToken ?: "")
                     }
                     refreshTokens {
                         refreshRunner.run {

@@ -244,6 +244,7 @@
     <string name="australia">Australia</string>
     <string name="remove_from_favourites">Remove from favourites</string>
     <string name="resend_email">Resend email</string>
+    <string name="resend_email_in_seconds">Resend email (%s s)</string>
     <string name="reset_filters">Reset Filters</string>
     <string name="reset_password">Reset password</string>
     <string name="faq_include_answer">RustHub Pro includes unlimited adding of servers to favorites and notifications, unlimited raid planning with alarms, as well as an ad-free experience.</string>

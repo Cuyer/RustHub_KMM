@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.presentation.features.auth.confirm
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
@@ -51,9 +52,20 @@ class ConfirmEmailViewModel(
 
     private var confirmJob: Job? = null
     private var resendJob: Job? = null
+    private var cooldownJob: Job? = null
 
     init {
         observeUser()
+    }
+
+    private companion object {
+        // Local cooldown before the resend button re-enables. Kept shorter
+        // than the backend's RESEND_TIMEOUT (5 minutes — see
+        // thedome AuthService.RESEND_TIMEOUT) so the UX feels responsive; the
+        // server still enforces the hard limit and surfaces an error snackbar
+        // if a user manages to hit the endpoint sooner (e.g. via a fresh VM
+        // after navigating away and back).
+        const val RESEND_COOLDOWN_SECONDS = 60
     }
 
     fun onAction(action: ConfirmEmailAction) {
@@ -107,6 +119,11 @@ class ConfirmEmailViewModel(
     }
 
     private fun resend() {
+        // Ignore taps while a request is in flight or the cooldown is active.
+        // The state guard is the single source of truth — the UI also disables
+        // the button, but this prevents races (e.g. action dispatched right
+        // before the disabled flag propagates).
+        if (!_state.value.canResend) return
         resendJob?.cancel()
         resendJob = coroutineScope.launch {
             updateResendLoading(true)
@@ -114,15 +131,34 @@ class ConfirmEmailViewModel(
                 .catchAndLog { e -> showErrorSnackbar(e.toUserMessage(stringProvider)) }
                 .collectLatest { result ->
                     when (result) {
-                        is Result.Success -> snackbarController.sendEvent(
-                            SnackbarEvent(
-                                stringProvider.get(SharedRes.strings.confirmation_email_sent)
+                        is Result.Success -> {
+                            snackbarController.sendEvent(
+                                SnackbarEvent(
+                                    stringProvider.get(SharedRes.strings.confirmation_email_sent)
+                                )
                             )
-                        )
+                            startResendCooldown()
+                        }
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
                     }
                 }
             updateResendLoading(false)
+        }
+    }
+
+    /**
+     * Starts a 1-second-tick countdown from [RESEND_COOLDOWN_SECONDS] down to 0.
+     * Lives on the ViewModel's `coroutineScope` (viewModelScope on Android), so
+     * it survives configuration changes and continues ticking through them.
+     */
+    private fun startResendCooldown() {
+        cooldownJob?.cancel()
+        cooldownJob = coroutineScope.launch {
+            _state.update { it.copy(resendCooldownSeconds = RESEND_COOLDOWN_SECONDS) }
+            while (_state.value.resendCooldownSeconds > 0) {
+                delay(1_000L)
+                _state.update { it.copy(resendCooldownSeconds = (it.resendCooldownSeconds - 1).coerceAtLeast(0)) }
+            }
         }
     }
 

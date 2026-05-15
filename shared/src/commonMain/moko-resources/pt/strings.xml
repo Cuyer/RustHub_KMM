@@ -230,6 +230,7 @@
     <string name="australia">Austrália</string>
     <string name="remove_from_favourites">Remova dos favoritos</string>
     <string name="resend_email">Reenviar o email</string>
+    <string name="resend_email_in_seconds">Reenviar o email (%s s)</string>
     <string name="reset_filters">Redefinir filtros</string>
     <string name="reset_password">Redefinir senha</string>
     <string name="faq_include_answer">O Rusthub Pro inclui a adição ilimitada de servidores a favoritos e notificações, além de uma experiência sem anúncios.</string>

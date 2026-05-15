@@ -74,9 +74,16 @@ actual class HttpClientFactory actual constructor(
                 bearer {
                     cacheTokens = false
                     loadTokens {
-                        authDataSource.getUserOnce()?.let {
-                            BearerTokens(it.accessToken, it.refreshToken ?: "")
-                        }
+                        // See HttpClientFactory.android.kt for the rationale —
+                        // null skips the Authorization header for sessions
+                        // with no access token; anonymous users (no refresh)
+                        // still authenticate via the empty-string refresh,
+                        // which the refresh branch handles via its
+                        // `currentRefresh.isNullOrBlank()` logout path.
+                        val user = authDataSource.getUserOnce() ?: return@loadTokens null
+                        val access = user.accessToken
+                        if (access.isBlank()) return@loadTokens null
+                        BearerTokens(access, user.refreshToken ?: "")
                     }
                     refreshTokens {
                         refreshRunner.run {

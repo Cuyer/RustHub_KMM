@@ -231,6 +231,7 @@
     <string name="australia">Australia</string>
     <string name="remove_from_favourites">Usuń z ulubionych</string>
     <string name="resend_email">Wyślij e-mail ponownie</string>
+    <string name="resend_email_in_seconds">Wyślij e-mail ponownie (%s s)</string>
     <string name="reset_filters">Resetuj filtry</string>
     <string name="reset_password">Zresetuj hasło</string>
     <string name="faq_include_answer">RustHub Pro zawiera nielimitowane dodawanie serwerów do ulubionych i powiadomień, nieograniczone planowanie rajdów z alarmami oraz korzystanie bez reklam.</string>

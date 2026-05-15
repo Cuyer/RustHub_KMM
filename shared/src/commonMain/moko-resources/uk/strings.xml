@@ -231,6 +231,7 @@
     <string name="australia">Австралія</string>
     <string name="remove_from_favourites">Видаліть з фаворитів</string>
     <string name="resend_email">Потрапити електронну пошту</string>
+    <string name="resend_email_in_seconds">Потрапити електронну пошту (%s с)</string>
     <string name="reset_filters">Скинути фільтри</string>
     <string name="reset_password">Скиньте пароль</string>
     <string name="faq_include_answer">Rubthub Pro включає необмежене додавання серверів до улюблених та сповіщень, а також досвід без реклами.</string>

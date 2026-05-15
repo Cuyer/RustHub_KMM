@@ -231,6 +231,7 @@
     <string name="australia">Australien</string>
     <string name="remove_from_favourites">Aus Favoriten entfernen</string>
     <string name="resend_email">E-Mail erneut senden</string>
+    <string name="resend_email_in_seconds">E-Mail erneut senden (%s s)</string>
     <string name="reset_filters">Filter zurücksetzen</string>
     <string name="reset_password">Passwort zurücksetzen</string>
     <string name="faq_include_answer">RustHub Pro enthält unbegrenztes Hinzufügen von Servern zu Favoriten und Benachrichtigungen sowie eine werbefreie Nutzung.</string>

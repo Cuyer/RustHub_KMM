@@ -231,6 +231,7 @@
     <string name="australia">Австралия</string>
     <string name="remove_from_favourites">Убрать из избранного</string>
     <string name="resend_email">Отправить e-mail еще раз</string>
+    <string name="resend_email_in_seconds">Отправить e-mail еще раз (%s с)</string>
     <string name="reset_filters">Сбросить фильтры</string>
     <string name="reset_password">Сбросить пароль</string>
     <string name="faq_include_answer">RustHub Pro включает неограниченное добавление серверов в избранное и уведомления, а также использование без рекламы.</string>

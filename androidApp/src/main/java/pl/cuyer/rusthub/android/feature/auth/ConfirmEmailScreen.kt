@@ -130,12 +130,16 @@ fun ConfirmEmailScreen(
                         ConfirmEmailScreenExpanded(
                             email = { state.value.email },
                             isLoading = { state.value.isLoading },
+                            canResend = { state.value.canResend },
+                            resendCooldownSeconds = { state.value.resendCooldownSeconds },
                             onAction = onAction
                         )
                     } else {
                         ConfirmEmailScreenCompact(
                             email = { state.value.email },
                             isLoading = { state.value.isLoading },
+                            canResend = { state.value.canResend },
+                            resendCooldownSeconds = { state.value.resendCooldownSeconds },
                             onAction = onAction
                         )
                     }
@@ -150,6 +154,8 @@ fun ConfirmEmailScreen(
 private fun ConfirmEmailScreenCompact(
     email: () -> String,
     isLoading: () -> Boolean,
+    canResend: () -> Boolean,
+    resendCooldownSeconds: () -> Int,
     onAction: (ConfirmEmailAction) -> Unit
 ) {
     Column(
@@ -167,11 +173,11 @@ private fun ConfirmEmailScreenCompact(
             modifier = Modifier
                 .fillMaxWidth()
         ) { Text(stringResource(SharedRes.strings.confirmed.resourceId)) }
-        AppTextButton(
-            onClick = { onAction(ConfirmEmailAction.OnResend) },
-        ) {
-            Text(stringResource(SharedRes.strings.resend_email.resourceId))
-        }
+        ResendEmailButton(
+            canResend = canResend,
+            resendCooldownSeconds = resendCooldownSeconds,
+            onAction = onAction,
+        )
     }
 }
 
@@ -180,6 +186,8 @@ private fun ConfirmEmailScreenCompact(
 private fun ConfirmEmailScreenExpanded(
     email: () -> String,
     isLoading: () -> Boolean,
+    canResend: () -> Boolean,
+    resendCooldownSeconds: () -> Int,
     onAction: (ConfirmEmailAction) -> Unit
 ) {
     Row(
@@ -203,12 +211,42 @@ private fun ConfirmEmailScreenExpanded(
                 modifier = Modifier
                     .fillMaxWidth()
             ) { Text(stringResource(SharedRes.strings.confirmed.resourceId)) }
-            AppTextButton(
-                onClick = { onAction(ConfirmEmailAction.OnResend) }
-            ) {
-                Text(stringResource(SharedRes.strings.resend_email.resourceId))
-            }
+            ResendEmailButton(
+                canResend = canResend,
+                resendCooldownSeconds = resendCooldownSeconds,
+                onAction = onAction,
+            )
         }
+    }
+}
+
+/**
+ * Resend-email text button. While [resendCooldownSeconds] > 0 the button is
+ * disabled and shows the remaining seconds; otherwise it shows the standard
+ * "Resend email" label.
+ *
+ * The cooldown lives on the ViewModel, so a config change (rotation, dark-mode
+ * toggle, language switch) preserves the countdown — the new composition simply
+ * reads the latest `resendCooldownSeconds` value off the state flow.
+ */
+@Composable
+private fun ResendEmailButton(
+    canResend: () -> Boolean,
+    resendCooldownSeconds: () -> Int,
+    onAction: (ConfirmEmailAction) -> Unit,
+) {
+    val seconds = resendCooldownSeconds()
+    val enabled = canResend()
+    val label = if (seconds > 0) {
+        stringResource(SharedRes.strings.resend_email_in_seconds.resourceId, seconds)
+    } else {
+        stringResource(SharedRes.strings.resend_email.resourceId)
+    }
+    AppTextButton(
+        onClick = { onAction(ConfirmEmailAction.OnResend) },
+        enabled = enabled,
+    ) {
+        Text(label)
     }
 }
 
