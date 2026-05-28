@@ -371,7 +371,6 @@ dependencies {
     implementation(libs.inmobi.admob.adapter)
     implementation(libs.meta.admob.adapter)
     implementation(libs.vungle.admob.adapter)
-    implementation(libs.mytarget.admob.adapter)
     implementation(libs.unity.admob.adapter)
     implementation(libs.unity.ads.sdk)
     implementation(libs.play.services.oss.licenses)

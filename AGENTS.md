@@ -14,3 +14,5 @@ CLAUDE.md covers:
   `.claude/skills/ios-migration/`
 
 Please read `CLAUDE.md` instead.
+
+## Imported Claude Cowork project instructions
