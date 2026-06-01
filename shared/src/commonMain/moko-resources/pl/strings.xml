@@ -642,6 +642,7 @@
     <string name="upgrade_account_required">Musisz ulepszyć konto, aby uzyskać dostęp do tej funkcji.</string>
     <string name="remove_ads_for_duration">Usuń reklamy na 24 godziny</string>
     <string name="remove_ads_for_duration_button">Usuń reklamy, oglądając reklamę z nagrodą</string>
+    <string name="remove_ads_button">Usuń reklamy</string>
     <string name="ad_suppression_active">Reklamy ukryte — pozostało %1$d godz.</string>
     <string name="rewarded_ad_not_ready">Reklama nie jest jeszcze gotowa, spróbuj ponownie za chwilę</string>
     <string name="rewarded_ad_failed">Nie udało się załadować reklamy, spróbuj ponownie później</string>

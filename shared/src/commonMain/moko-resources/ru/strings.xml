@@ -643,6 +643,7 @@
     <string name="upgrade_account_required">Вам нужно обновить аккаунт, чтобы получить доступ к этой функции.</string>
     <string name="remove_ads_for_duration">Убрать рекламу на 24 часа</string>
     <string name="remove_ads_for_duration_button">Убрать рекламу, просмотрев рекламу с вознаграждением</string>
+    <string name="remove_ads_button">Убрать рекламу</string>
     <string name="ad_suppression_active">Реклама скрыта — осталось %1$d ч.</string>
     <string name="rewarded_ad_not_ready">Реклама ещё не готова, попробуйте снова через минуту</string>
     <string name="rewarded_ad_failed">Не удалось загрузить рекламу, попробуйте позже</string>

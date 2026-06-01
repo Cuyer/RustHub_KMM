@@ -1,18 +1,19 @@
 package pl.cuyer.rusthub.android.ads
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,8 +55,9 @@ private const val POLL_INTERVAL_MS = 500L
  * If the placement has no banner ad unit configured this composable emits
  * nothing, so callers don't need to guard against missing IDs.
  *
- * @param onDismissClick When non-null, shows a small close (X) button over the
- *                       ad that surfaces the rewarded "remove ads" offer.
+ * @param onDismissClick When non-null, shows a "remove ads" control in its own
+ *                       row above the ad — never over the creative, per AdMob
+ *                       banner policy — that surfaces the rewarded offer.
  */
 @Composable
 fun BannerAdCard(
@@ -99,47 +101,63 @@ fun BannerAdCard(
 
         val current = ad
         if (current != null && activity != null) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = containerColor,
-                shadowElevation = shadowElevation,
-                tonalElevation = tonalElevation,
-                shape = shape,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(adSize.height.dp),
-                ) {
-                    key(current) {
-                        // registerBannerAd attaches the preloaded ad to the AdView,
-                        // which then owns it — destroying the AdView on release is
-                        // the full cleanup (same ownership model as loadAd).
-                        AndroidView(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(adSize.height.dp),
-                            factory = { ctx ->
-                                AdView(ctx).also { it.registerBannerAd(current, activity) }
-                            },
-                            onRelease = { adView -> adView.destroy() },
-                        )
-                    }
-
-                    if (onDismissClick != null) {
-                        IconButton(
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // The "remove ads" control lives in its own row above the ad and
+                // never overlaps the creative. Placing a tappable element over
+                // the ad surface invites accidental clicks and is against AdMob
+                // banner policy.
+                if (onDismissClick != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(
                             onClick = onDismissClick,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(2.dp)
-                                .size(20.dp),
+                            contentPadding = PaddingValues(
+                                horizontal = 8.dp,
+                                vertical = 0.dp,
+                            ),
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(
-                                    SharedRes.strings.remove_ads_for_duration_button.resourceId,
+                            Text(
+                                text = stringResource(
+                                    SharedRes.strings.remove_ads_button.resourceId,
                                 ),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = containerColor,
+                    shadowElevation = shadowElevation,
+                    tonalElevation = tonalElevation,
+                    shape = shape,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(adSize.height.dp),
+                    ) {
+                        key(current) {
+                            // registerBannerAd attaches the preloaded ad to the
+                            // AdView, which then owns it — destroying the AdView
+                            // on release is the full cleanup (same ownership
+                            // model as loadAd).
+                            AndroidView(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(adSize.height.dp),
+                                factory = { ctx ->
+                                    AdView(ctx).also {
+                                        it.registerBannerAd(current, activity)
+                                    }
+                                },
+                                onRelease = { adView -> adView.destroy() },
                             )
                         }
                     }

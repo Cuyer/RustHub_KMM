@@ -643,6 +643,7 @@
     <string name="upgrade_account_required">Du musst dein Konto upgraden, um auf diese Funktion zugreifen zu können.</string>
     <string name="remove_ads_for_duration">Werbung für 24 Stunden entfernen</string>
     <string name="remove_ads_for_duration_button">Werbung entfernen, indem du eine Belohnungswerbung anschaust</string>
+    <string name="remove_ads_button">Werbung entfernen</string>
     <string name="ad_suppression_active">Werbung ausgeblendet — noch %1$d Std.</string>
     <string name="rewarded_ad_not_ready">Anzeige noch nicht bereit, bitte versuche es in Kürze erneut</string>
     <string name="rewarded_ad_failed">Anzeige konnte nicht geladen werden, bitte versuche es später erneut</string>
