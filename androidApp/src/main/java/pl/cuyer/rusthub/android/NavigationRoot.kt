@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.collectLatest
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.android.ads.BannerAdCard
+import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.navigation.BottomNavKey
 import pl.cuyer.rusthub.android.navigation.NavigationState
 import pl.cuyer.rusthub.android.navigation.Navigator
@@ -57,6 +58,7 @@ import pl.cuyer.rusthub.android.navigation.toEntries
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.navigation.About
 import pl.cuyer.rusthub.presentation.navigation.ChangePassword
@@ -245,10 +247,17 @@ private fun GlobalBottomBannerAd() {
         parametersOf(AdPlacement.BANNER)
     }
     val adState by adViewModel.state.collectAsStateWithLifecycle()
+    if (adState.showRemoveAdsOffer) {
+        RemoveAdsOfferDialog(
+            isAdReady = adState.isRewardedAdReady,
+            onAction = adViewModel::onAction,
+        )
+    }
     if (adState.showAds) {
         BannerAdCard(
             placement = AdPlacement.BANNER,
             modifier = Modifier.fillMaxWidth(),
+            onDismissClick = { adViewModel.onAction(AdAction.RequestRemoveAds) },
         )
     }
 }

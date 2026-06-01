@@ -116,6 +116,7 @@ actual fun platformModule(passphrase: String): Module {
                 remoteConfig = get(),
                 adsSessionCoordinator = get(),
                 adsEntitlementCoordinator = get(),
+                rewardedAdManager = get(),
             )
         }
         single { SyncScheduler(get()) }
