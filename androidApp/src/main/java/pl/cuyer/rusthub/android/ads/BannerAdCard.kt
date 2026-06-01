@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.android.ads
 
 import android.util.Log
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -38,8 +40,11 @@ import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.util.BannerAdPreloadManager
 
 private const val TAG = "banner_ads"
 
@@ -47,28 +52,24 @@ private const val TAG = "banner_ads"
  * Adaptive anchored banner ad, used for inline slots inside feeds (server /
  * item / monument lists).
  *
- * Uses [AdSize.getLargeAnchoredAdaptiveBannerAdSize] to calculate the optimal
- * height for the available width, then delegates loading to [AdView.loadAd]
- * with an [AdLoadCallback]. The [AdView] is the rendered surface itself — no
- * separate view extraction is required.
+ * Renders an ad pulled from the [BannerAdPreloadManager] cache when one is
+ * ready (zero load latency), and otherwise loads one on demand so the slot is
+ * never left empty on a cold cache. Width is measured from the slot so the
+ * adaptive size matches what was preloaded.
  *
- * A [key] block tied to [adUnitId] + computed [AdSize] ensures the [AdView]
- * is recreated (and the old one destroyed via [AndroidView.onRelease]) only
- * when those parameters genuinely change (e.g. screen rotation causes a
- * different width bucket).
- *
- * If [adUnitId] is blank this composable emits nothing, so callers don't need
- * to guard against missing IDs.
+ * If the placement has no banner ad unit configured this composable emits
+ * nothing, so callers don't need to guard against missing IDs.
  */
 @Composable
 fun BannerAdCard(
-    adUnitId: String,
+    placement: AdPlacement,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     shape: Shape = MaterialTheme.shapes.small,
     shadowElevation: Dp = 1.dp,
     tonalElevation: Dp = 0.dp,
 ) {
+    val adUnitId = placement.bannerAdUnitId()
     if (adUnitId.isBlank()) return
 
     val context = LocalContext.current
@@ -80,11 +81,9 @@ fun BannerAdCard(
         val adSize = remember(widthDp) {
             AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)
         }
-
-        // Resets to false whenever the ad unit or size bucket changes so the
-        // shimmer is shown again while the new request is in-flight.
-        var bannerLoaded by remember(adUnitId, widthDp) { mutableStateOf(false) }
-        val scope = rememberCoroutineScope()
+        val preloadId = remember(placement, adSize) {
+            "${placement.analyticsName}-${adSize.width}x${adSize.height}"
+        }
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = containerColor,
@@ -92,72 +91,26 @@ fun BannerAdCard(
             tonalElevation = tonalElevation,
             shape = shape,
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                // key() forces AndroidView to be fully recreated — triggering onRelease
-                // on the old AdView — whenever the ad unit ID or computed size changes.
-                key(adUnitId, adSize) {
-                    AndroidView(
-                        // Explicit height instead of wrapContentHeight: AdView reports
-                        // 0 during Compose measurement, collapsing the LazyColumn slot
-                        // and letting subsequent items fill the gap. Using the known
-                        // AdSize height reserves the correct space from the first frame.
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(adSize.height.dp),
-                        factory = { ctx ->
-                            AdView(ctx).also { adView ->
-                                adView.loadAd(
-                                    BannerAdRequest.Builder(adUnitId, adSize).build(),
-                                    object : AdLoadCallback<BannerAd> {
-                                        override fun onAdLoaded(ad: BannerAd) {
-                                            // GMA SDK fires callbacks on a background thread.
-                                            // mutableStateOf writes must happen on the main
-                                            // thread, so post back before touching Compose state.
-                                            scope.launch {
-                                                withContext(Dispatchers.Main.immediate) {
-                                                    bannerLoaded = true
-                                                }
-                                            }
-                                            Log.d(TAG, "Banner loaded")
-                                        }
-
-                                        override fun onAdFailedToLoad(error: LoadAdError) {
-                                            Log.w(TAG, "Banner failed to load: $error")
-                                        }
-                                    },
-                                )
-                            }
-                        },
-                        onRelease = { adView -> adView.destroy() },
-                    )
-                }
-
-                // Shimmer covers the reserved slot height while the AdView is
-                // fetching. Once onAdLoaded fires (bannerLoaded = true) it
-                // disappears and the rendered banner shows through.
-                if (!bannerLoaded) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(adSize.height.dp)
-                            .shimmer(),
-                    )
-                }
-            }
+            PreloadAwareBanner(
+                preloadId = preloadId,
+                adUnitId = adUnitId,
+                adSize = adSize,
+                sizeModifier = Modifier
+                    .fillMaxWidth()
+                    .height(adSize.height.dp),
+            )
         }
     }
 }
 
 /**
- * Fixed 300×250 medium-rectangle (MREC) banner used on detail screens. Shows a
- * shimmer placeholder of the reserved size until the creative loads, and an
- * optional dismiss (X) button that surfaces the rewarded "remove ads" offer.
- *
- * If [adUnitId] is blank this composable emits nothing.
+ * Fixed 300×250 medium-rectangle (MREC) banner used on detail screens. Same
+ * preload-first behaviour as [BannerAdCard], plus an optional dismiss (X) button
+ * that surfaces the rewarded "remove ads" offer.
  */
 @Composable
 fun SquareBannerAdCard(
-    adUnitId: String,
+    placement: AdPlacement,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     shape: Shape = MaterialTheme.shapes.medium,
@@ -166,11 +119,11 @@ fun SquareBannerAdCard(
     /** Called when the user taps the close/X button. Null hides the button. */
     onDismissClick: (() -> Unit)? = null,
 ) {
+    val adUnitId = placement.bannerAdUnitId()
     if (adUnitId.isBlank()) return
 
     val adSize = remember { AdSize.MEDIUM_RECTANGLE }
-    var bannerLoaded by remember(adUnitId) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    val preloadId = remember(placement) { "${placement.analyticsName}-mrec" }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -183,49 +136,12 @@ fun SquareBannerAdCard(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            // Reserve the MREC footprint and center the creative within it.
-            Box(
-                modifier = Modifier
-                    .size(width = adSize.width.dp, height = adSize.height.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                key(adUnitId) {
-                    AndroidView(
-                        modifier = Modifier
-                            .size(width = adSize.width.dp, height = adSize.height.dp),
-                        factory = { ctx ->
-                            AdView(ctx).also { adView ->
-                                adView.loadAd(
-                                    BannerAdRequest.Builder(adUnitId, adSize).build(),
-                                    object : AdLoadCallback<BannerAd> {
-                                        override fun onAdLoaded(ad: BannerAd) {
-                                            scope.launch {
-                                                withContext(Dispatchers.Main.immediate) {
-                                                    bannerLoaded = true
-                                                }
-                                            }
-                                            Log.d(TAG, "Square banner loaded")
-                                        }
-
-                                        override fun onAdFailedToLoad(error: LoadAdError) {
-                                            Log.w(TAG, "Square banner failed to load: $error")
-                                        }
-                                    },
-                                )
-                            }
-                        },
-                        onRelease = { adView -> adView.destroy() },
-                    )
-                }
-
-                if (!bannerLoaded) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = adSize.width.dp, height = adSize.height.dp)
-                            .shimmer(),
-                    )
-                }
-            }
+            PreloadAwareBanner(
+                preloadId = preloadId,
+                adUnitId = adUnitId,
+                adSize = adSize,
+                sizeModifier = Modifier.size(width = adSize.width.dp, height = adSize.height.dp),
+            )
 
             if (onDismissClick != null) {
                 IconButton(
@@ -244,6 +160,105 @@ fun SquareBannerAdCard(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Shared rendering for both banner shapes:
+ * 1. ensure the preloader is warming this [preloadId];
+ * 2. poll one ready ad — render it instantly by registering it on an [AdView] if present;
+ * 3. otherwise load one on demand (with a shimmer placeholder) while the
+ *    preload cache fills for next time.
+ */
+@Composable
+private fun PreloadAwareBanner(
+    preloadId: String,
+    adUnitId: String,
+    adSize: AdSize,
+    sizeModifier: Modifier,
+) {
+    val preloader = koinInject<BannerAdPreloadManager>()
+
+    var preloadedAd by remember(preloadId, adUnitId) { mutableStateOf<BannerAd?>(null) }
+    var polled by remember(preloadId, adUnitId) { mutableStateOf(false) }
+    val activity = LocalActivity.current
+
+    LaunchedEffect(preloadId, adUnitId, adSize) {
+        preloader.ensureStarted(preloadId, adUnitId, adSize)
+        preloadedAd = preloader.pollAd(preloadId)
+        polled = true
+    }
+
+    Box(modifier = sizeModifier) {
+        val ad = preloadedAd
+        when {
+            ad != null && activity != null -> {
+                key(ad) {
+                    // registerBannerAd attaches the preloaded ad to the AdView,
+                    // which then owns it — destroying the AdView on release is
+                    // the full cleanup (same ownership model as loadAd).
+                    AndroidView(
+                        modifier = sizeModifier,
+                        factory = { ctx -> AdView(ctx).also { it.registerBannerAd(ad, activity) } },
+                        onRelease = { adView -> adView.destroy() },
+                    )
+                }
+            }
+
+            polled -> FallbackBannerAd(adUnitId = adUnitId, adSize = adSize, sizeModifier = sizeModifier)
+
+            else -> Box(modifier = sizeModifier.shimmer())
+        }
+    }
+}
+
+/**
+ * On-demand banner load used when the preload cache has no ad ready. Mirrors the
+ * adaptive/MREC sizing of its caller and shows a shimmer until the creative loads.
+ */
+@Composable
+private fun FallbackBannerAd(
+    adUnitId: String,
+    adSize: AdSize,
+    sizeModifier: Modifier,
+) {
+    var bannerLoaded by remember(adUnitId, adSize) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Box(modifier = sizeModifier) {
+        key(adUnitId, adSize) {
+            AndroidView(
+                modifier = sizeModifier,
+                factory = { ctx ->
+                    AdView(ctx).also { adView ->
+                        adView.loadAd(
+                            BannerAdRequest.Builder(adUnitId, adSize).build(),
+                            object : AdLoadCallback<BannerAd> {
+                                override fun onAdLoaded(ad: BannerAd) {
+                                    // GMA SDK fires callbacks off the main thread; hop back
+                                    // before touching Compose state.
+                                    scope.launch {
+                                        withContext(Dispatchers.Main.immediate) {
+                                            bannerLoaded = true
+                                        }
+                                    }
+                                    Log.d(TAG, "Banner loaded on demand")
+                                }
+
+                                override fun onAdFailedToLoad(error: LoadAdError) {
+                                    Log.w(TAG, "Banner failed to load: $error")
+                                }
+                            },
+                        )
+                    }
+                },
+                onRelease = { adView -> adView.destroy() },
+            )
+        }
+
+        if (!bannerLoaded) {
+            Box(modifier = sizeModifier.shimmer())
         }
     }
 }

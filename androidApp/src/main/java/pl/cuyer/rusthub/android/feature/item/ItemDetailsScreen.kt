@@ -85,7 +85,6 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.ads.SquareBannerAdCard
-import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
@@ -518,7 +517,7 @@ private fun ItemDetailsInlineAd(
                 top = spacing.medium,
                 bottom = spacing.xsmall,
             ),
-        adUnitId = AdPlacement.ITEM_DETAILS.bannerAdUnitId(),
+        placement = AdPlacement.ITEM_DETAILS,
         shape = shape,
         shadowElevation = 1.dp,
         tonalElevation = 0.dp,

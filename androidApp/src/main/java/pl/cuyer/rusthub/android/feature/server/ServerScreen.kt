@@ -86,7 +86,6 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.BannerAdCard
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
-import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.ServerListItem
@@ -680,7 +679,7 @@ private fun ServerInlineAdItem(
 ) {
     BannerAdCard(
         modifier = modifier,
-        adUnitId = AdPlacement.SERVER_LIST.bannerAdUnitId(),
+        placement = AdPlacement.SERVER_LIST,
     )
 }
 

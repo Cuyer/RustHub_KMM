@@ -54,6 +54,7 @@ import pl.cuyer.rusthub.util.AdsSdkInitializer
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
+import pl.cuyer.rusthub.util.BannerAdPreloadManager
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.EmailSender
@@ -107,6 +108,7 @@ actual fun platformModule(passphrase: String): Module {
         single { AdsSdkInitializer(androidContext()) }
         single { AdSuppressionStorage(androidContext()) }
         single { RewardedAdManager(get(), get()) }
+        single { BannerAdPreloadManager(get()) }
         viewModel { (placement: AdPlacement) ->
             AdPlacementViewModel(
                 placement = placement,

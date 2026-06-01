@@ -83,7 +83,6 @@ import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.ads.SquareBannerAdCard
-import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
 import pl.cuyer.rusthub.android.designsystem.ServerWebsite
@@ -421,7 +420,7 @@ private fun ServerDetailsListContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.medium),
-                adUnitId = AdPlacement.SERVER_DETAILS.bannerAdUnitId(),
+                placement = AdPlacement.SERVER_DETAILS,
                 onDismissClick = onDismissAdClick,
             )
         }

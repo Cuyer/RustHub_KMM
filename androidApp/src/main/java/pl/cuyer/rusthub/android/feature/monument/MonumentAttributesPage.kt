@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.android.ads.SquareBannerAdCard
-import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
@@ -49,7 +48,7 @@ fun MonumentAttributesPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.medium),
-                adUnitId = AdPlacement.MONUMENT_DETAILS.bannerAdUnitId(),
+                placement = AdPlacement.MONUMENT_DETAILS,
                 onDismissClick = onDismissClick,
             )
         }

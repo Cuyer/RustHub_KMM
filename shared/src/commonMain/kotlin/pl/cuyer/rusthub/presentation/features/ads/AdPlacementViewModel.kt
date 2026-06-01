@@ -148,10 +148,12 @@ class AdPlacementViewModel(
         when (action) {
             is AdAction.OnInlineFeedSnapshot -> {
                 if (action.placement == placement) {
-                    inlineFeedSnapshot.value = InlineFeedSnapshot(
-                        organicItemCount = action.organicItemCount.coerceAtLeast(0),
-                        refreshNotLoading = action.refreshNotLoading,
-                    )
+                    inlineFeedSnapshot.update {
+                        InlineFeedSnapshot(
+                            organicItemCount = action.organicItemCount.coerceAtLeast(0),
+                            refreshNotLoading = action.refreshNotLoading,
+                        )
+                    }
                 }
             }
 
@@ -190,7 +192,7 @@ class AdPlacementViewModel(
                 tag = TAG,
                 message = "[${placement.analyticsName}] remote ad policy: inline=${policy.feed.inline}",
             )
-            adPolicy.value = policy
+            adPolicy.update { policy }
         }
     }
 

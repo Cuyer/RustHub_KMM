@@ -76,7 +76,6 @@ import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.BannerAdCard
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
-import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
 import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -627,7 +626,7 @@ private fun MonumentInlineAdItem(
 ) {
     BannerAdCard(
         modifier = modifier,
-        adUnitId = AdPlacement.MONUMENT_LIST.bannerAdUnitId(),
+        placement = AdPlacement.MONUMENT_LIST,
     )
 }
 
