@@ -16,11 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
@@ -63,13 +63,14 @@ import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.navigation3.runtime.NavKey
+import androidx.lifecycle.compose.LifecycleEventEffect
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -77,7 +78,6 @@ import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
-import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -90,14 +90,10 @@ import pl.cuyer.rusthub.android.designsystem.AppSwitch
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormState
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -114,21 +110,11 @@ fun RaidFormScreen(
     onNavigateUp: () -> Unit,
     state: State<RaidFormState>,
     onAction: (RaidFormAction) -> Unit,
-    onNavigate: (NavKey) -> Unit,
-    uiEvent: Flow<UiEvent>,
 ) {
-    ObserveAsEvents(uiEvent) { event ->
-        when(event) {
-            is UiEvent.NavigateUp -> onNavigateUp()
-            is UiEvent.Navigate -> onNavigate(event.destination)
-            else -> Unit
-        }
-    }
-
-    OnLifecycleEvent { event ->
-        if (event == Lifecycle.Event.ON_RESUME) {
-            onAction(RaidFormAction.OnResume)
-        }
+    LifecycleEventEffect(
+        Lifecycle.Event.ON_RESUME,
+    ) {
+        onAction(RaidFormAction.OnResume)
     }
 
     val permissionsController = koinInject<PermissionsController>()
@@ -202,7 +188,20 @@ fun RaidFormScreen(
                     focusManager.clearFocus()
                 }
         ) {
-            SteamUserSearchDialog(state.value, onAction)
+            val currentState = state.value
+            SteamUserSearchDialog(
+                visible = currentState.searchDialogVisible,
+                searchQuery = currentState.searchQuery,
+                searchLoading = currentState.searchLoading,
+                foundUsers = currentState.foundUsers,
+                selectedFoundIds = currentState.selectedFoundIds,
+                searchNotFound = currentState.searchNotFound,
+                onQueryChange = { onAction(RaidFormAction.OnSearchQueryChange(it)) },
+                onSearch = { onAction(RaidFormAction.OnSearchUser) },
+                onToggleUser = { onAction(RaidFormAction.OnToggleFoundUser(it)) },
+                onDismiss = { onAction(RaidFormAction.OnDismissSearch) },
+                onAddUsers = { onAction(RaidFormAction.OnAddFoundUsers) },
+            )
 
             if (showDatePicker) {
                 DatePickerDialog(
@@ -285,7 +284,6 @@ fun RaidFormScreen(
                     errorText = stringResource(SharedRes.strings.required.resourceId),
                     maxLength = 50,
                     showCharacterCounter = true,
-                    focusManager = focusManager
                 )
                 val formattedDate = remember(state.value.dateTime) {
                     try {
@@ -321,7 +319,6 @@ fun RaidFormScreen(
                 )
 
                 AppTextField(
-                    focusManager = focusManager,
                     modifier = Modifier.fillMaxWidth(),
                     textFieldState = descriptionState,
                     labelText = stringResource(SharedRes.strings.description.resourceId),

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -16,18 +15,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
-
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.WhereToFind
@@ -40,6 +37,7 @@ fun WhereToFindListItem(
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -50,10 +48,7 @@ fun WhereToFindListItem(
         ) {
             SubcomposeAsyncImage(
                 modifier = Modifier.size(48.dp),
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(item.image)
-                    .crossfade(true)
-                    .build(),
+                model = rememberImageRequest(item.image),
                 contentDescription = item.place,
                 loading = {
                     Box(

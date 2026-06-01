@@ -16,7 +16,12 @@ class UpgradeAccountUseCase(
     private val tokenRefresher: TokenRefresher,
 ) {
     operator fun invoke(username: String, email: String, password: String): Flow<Result<Unit>> = channelFlow {
-        repository.upgrade(username, email, password).collectLatest { result ->
+        // Anonymous → credentialed account upgrade is conceptually a register
+        // step. Same trim policy as RegisterUserUseCase: drop boundary
+        // whitespace from email + username, preserve password as typed.
+        val trimmedUsername = username.trim()
+        val trimmedEmail = email.trim()
+        repository.upgrade(trimmedUsername, trimmedEmail, password).collectLatest { result ->
             when (result) {
                 is Result.Success -> {
                     with(result.data) {
@@ -28,7 +33,7 @@ class UpgradeAccountUseCase(
                             obfuscatedId = obfuscatedId,
                             provider = provider,
                             subscribed = subscribed,
-                            emailConfirmed = false,
+                            emailConfirmed = emailConfirmed ?: false,
                         )
                         tokenRefresher.clear()
                         tokenManager.currentToken()

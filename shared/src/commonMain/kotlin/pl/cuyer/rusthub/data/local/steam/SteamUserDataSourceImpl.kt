@@ -1,7 +1,5 @@
 package pl.cuyer.rusthub.data.local.steam
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
 import database.SteamUserEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -21,12 +19,11 @@ import kotlin.time.ExperimentalTime
 class SteamUserDataSourceImpl(
     db: RustHubDatabase,
 ) : SteamUserDataSource, Queries(db) {
+    private val steamUserDao = db.steamUserDao()
 
     override fun observeUsers(steamIds: List<String>): Flow<List<SteamUser>> {
         val ids = steamIds.toSet()
-        return queries.selectSteamUsers()
-            .asFlow()
-            .mapToList(Dispatchers.IO)
+        return steamUserDao.observeAll()
             .map { users ->
                 users
                     .filter { it.steam_id in ids }
@@ -43,18 +40,20 @@ class SteamUserDataSourceImpl(
     override suspend fun upsertUsers(users: List<SteamUser>) {
         if (users.isEmpty()) return
         withContext(Dispatchers.IO) {
-            safeExecute {
+            safeExecuteAsync {
                 val now = Clock.System.now().epochSeconds
-                queries.transaction {
+                writeTransaction {
                     users.forEach { user ->
-                        queries.upsertSteamUser(
-                            steam_id = user.steamId,
-                            avatar = user.avatar,
-                            persona_name = user.personaName,
-                            persona_state = user.personaState.toLong(),
-                            last_logoff = user.lastLogoff,
-                            game_id = user.gameId,
-                            updated_at = now,
+                        steamUserDao.upsert(
+                            SteamUserEntity(
+                                steam_id = user.steamId,
+                                avatar = user.avatar,
+                                persona_name = user.personaName,
+                                persona_state = user.personaState.toLong(),
+                                last_logoff = user.lastLogoff,
+                                game_id = user.gameId,
+                                updated_at = now,
+                            )
                         )
                     }
                 }
@@ -64,8 +63,8 @@ class SteamUserDataSourceImpl(
 
     override suspend fun pruneOlderThan(thresholdEpochSeconds: Long) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.pruneSteamUsersOlderThan(threshold_epoch = thresholdEpochSeconds)
+            safeExecuteAsync {
+                steamUserDao.pruneOlderThan(thresholdEpochSeconds)
             }
         }
     }

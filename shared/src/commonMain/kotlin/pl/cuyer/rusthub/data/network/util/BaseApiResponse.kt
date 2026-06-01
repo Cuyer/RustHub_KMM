@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.data.network.util
 
 import io.ktor.client.call.body
+import io.ktor.client.plugins.ResponseException
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
@@ -28,28 +29,53 @@ abstract class BaseApiResponse(
                 val data: T = response.body()
                 emit(success(data))
             } else {
-                val contentType = response.headers["Content-Type"]
-                val body = response.bodyAsText()
-                val exception = try {
-                    if (contentType?.contains("application/json", ignoreCase = true) == true && body.isNotBlank()) {
-                        val errorResponse = json.decodeFromString<ErrorResponse>(body)
-                        ApiExceptionMapper.fromErrorResponse(errorResponse)
-                    } else {
-                        ApiExceptionMapper.fromStatusCode(response.status.value)
-                    }
-                } catch (e: SerializationException) {
-                    ApiExceptionMapper.fromThrowable(e)
-                }
-                emit(Result.Error(exception))
+                emit(Result.Error(exceptionFromResponse(response)))
             }
         }.catch { e ->
             e.rethrowIfCancellation()
             CrashReporter.recordException(e)
-            emit(error(ApiExceptionMapper.fromThrowable(e)))
+            emit(error(exceptionFromThrowable(e)))
         }
 
     fun <T> success(success: T): Result.Success<T> = Result.Success(success)
     fun <T> error(exception: Throwable): Result<T> =
         Result.Error(exception = exception)
 
+    suspend fun exceptionFromThrowable(throwable: Throwable): Throwable {
+        throwable.rethrowIfCancellation()
+        return when (throwable) {
+            is ResponseException -> exceptionFromResponse(throwable.response)
+            else -> ApiExceptionMapper.fromThrowable(throwable)
+        }
+    }
+
+    suspend fun exceptionFromResponse(response: HttpResponse): Throwable {
+        val contentType = response.headers["Content-Type"]
+        val body = runCatching { response.bodyAsText() }.getOrDefault("")
+        return exceptionFromErrorBody(
+            statusCode = response.status.value,
+            contentType = contentType,
+            body = body,
+        )
+    }
+
+    private fun exceptionFromErrorBody(
+        statusCode: Int,
+        contentType: String?,
+        body: String,
+    ): Throwable {
+        val trimmedBody = body.trimStart()
+        val mayBeJson = contentType?.contains("application/json", ignoreCase = true) == true ||
+            trimmedBody.startsWith("{")
+        if (mayBeJson && body.isNotBlank()) {
+            try {
+                val errorResponse = json.decodeFromString<ErrorResponse>(body)
+                return ApiExceptionMapper.fromErrorResponse(errorResponse)
+            } catch (_: SerializationException) {
+                // Fall through to status mapping below; malformed error bodies should not
+                // hide the original HTTP status from the UI layer.
+            }
+        }
+        return ApiExceptionMapper.fromStatusCode(statusCode)
+    }
 }

@@ -21,6 +21,10 @@ fun ServerQuery?.toUi(
 ): FilterUi {
 
     val order = Order.entries.map { it.displayName(stringProvider) }
+    val serverTypeFilters = normalizeServerTypeFilters(
+        official = this?.official,
+        modded = this?.modded,
+    )
 
     return FilterUi(
         lists = listOf(
@@ -58,11 +62,11 @@ fun ServerQuery?.toUi(
         checkboxes = listOf(
             FilterCheckboxOption(
                 label = stringProvider.get(SharedRes.strings.official),
-                isChecked = this?.official == true
+                isChecked = serverTypeFilters.officialChecked
             ),
             FilterCheckboxOption(
                 label = stringProvider.get(SharedRes.strings.modded),
-                isChecked = this?.modded == true
+                isChecked = serverTypeFilters.moddedChecked
             )
         ),
         ranges = listOf(

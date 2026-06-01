@@ -28,7 +28,7 @@ class LoginWithGoogleUseCase(
                             obfuscatedId = obfuscatedId,
                             provider = provider,
                             subscribed = subscribed,
-                            emailConfirmed = true
+                            emailConfirmed = emailConfirmed ?: true
                         )
                         tokenRefresher.clear()
                         tokenManager.currentToken()

@@ -14,6 +14,8 @@ interface AuthRepository {
     fun authAnonymously(): Flow<Result<AccessToken>>
     fun loginWithGoogle(token: String): Flow<Result<TokenPair>>
     fun upgradeWithGoogle(token: String): Flow<Result<TokenPair>>
+    fun loginWithVk(code: String, deviceId: String, codeVerifier: String): Flow<Result<TokenPair>>
+    fun upgradeWithVk(code: String, deviceId: String, codeVerifier: String): Flow<Result<TokenPair>>
     fun logout(): Flow<Result<Unit>>
     fun deleteAccount(password: String): Flow<Result<Unit>>
     fun changePassword(oldPassword: String, newPassword: String): Flow<Result<Unit>>

@@ -17,20 +17,24 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import androidx.compose.ui.res.stringResource
-import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
+import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 
@@ -39,40 +43,32 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 fun MonumentDetailsScreen(
     state: State<MonumentDetailsState>,
     onNavigateUp: () -> Unit,
-    adState: State<NativeAdState>,
+    adState: State<AdPlacementState>,
     onAdAction: (AdAction) -> Unit,
 ) {
-    val pages = state.value.pages
-    val pagerState = rememberPagerState { pages.size }
-    val scope = rememberCoroutineScope()
-    val adSlotState = adState.value.adSlotState
-
-    LaunchedEffect(Unit) {
-        onAdAction(AdAction.WarmUp(AdPlacement.MONUMENT_DETAILS))
-        onAdAction(AdAction.Acquire(AdPlacement.MONUMENT_DETAILS))
+    val title by remember(state) { derivedStateOf { state.value.monument?.name.orEmpty() } }
+    val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
+    val pageTitleResIds by remember(state) {
+        derivedStateOf { state.value.pages.map { it.title.resourceId }.toImmutableList() }
     }
-
-    DisposableEffect(adSlotState?.activeAdId) {
-        onDispose {
-            adSlotState?.activeAdId?.let { adId ->
-                onAdAction(
-                    AdAction.Release(
-                        placement = AdPlacement.MONUMENT_DETAILS,
-                        adInstanceId = adId,
-                        destroy = true,
-                    )
-                )
-            }
-        }
+    val pagerState = rememberPagerState { pageCount }
+    val scope = rememberCoroutineScope()
+    val showAds by remember(adState) { derivedStateOf { adState.value.showAds } }
+    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
+    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
+    if (showRemoveAdsOffer) {
+        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
     }
 
     Scaffold(
+        modifier = Modifier.testTag(TestTags.MONUMENT_DETAILS_ROOT),
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        text = state.value.monument?.name.orEmpty(),
+                        text = title,
                         maxLines = 1,
+                        fontWeight = FontWeight.SemiBold,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
@@ -90,16 +86,25 @@ fun MonumentDetailsScreen(
         Column(
             modifier = Modifier
                 .padding(inner)
+                .consumeWindowInsets(inner)
                 .fillMaxSize()
         ) {
-            if (pages.isNotEmpty()) {
+            if (pageCount > 0) {
                 PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
-                    pages.forEachIndexed { index, page ->
-                        key(page.title) {
+                    pageTitleResIds.forEachIndexed { index, pageTitleResId ->
+                        key(pageTitleResId) {
+                            // Tag the "Map" tab so the monument-details journey
+                            // can switch to it deterministically across locales.
+                            val isMapTab = pageTitleResId == SharedRes.strings.map.resourceId
                             Tab(
+                                modifier = if (isMapTab) {
+                                    Modifier.testTag(TestTags.MONUMENT_TAB_MAP)
+                                } else {
+                                    Modifier
+                                },
                                 selected = pagerState.currentPage == index,
                                 onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                                text = { Text(stringResource(page.title.resourceId)) }
+                                text = { Text(stringResource(pageTitleResId)) }
                             )
                         }
                     }
@@ -109,41 +114,61 @@ fun MonumentDetailsScreen(
                         .fillMaxSize(),
                     state = pagerState
                 ) { page ->
-                    when (val data = pages[page]) {
-                        is MonumentDetailsPageUi.Attributes -> MonumentAttributesPage(
-                            details = data.details,
-                            modifier = Modifier.fillMaxSize(),
-                            adSlotState = adSlotState,
-                        )
-
-                        is MonumentDetailsPageUi.Spawns -> MonumentSpawnsPage(
-                            spawns = data.spawns,
-                            modifier = Modifier.fillMaxSize()
-                        )
-
-                        is MonumentDetailsPageUi.UsableEntities -> MonumentUsableEntitiesPage(
-                            entities = data.entities,
-                            modifier = Modifier.fillMaxSize()
-                        )
-
-                        is MonumentDetailsPageUi.MiningSection -> MonumentMiningSection(
-                            page = data,
-                            modifier = Modifier.fillMaxSize()
-                        )
-
-                        is MonumentDetailsPageUi.PuzzlesSection -> MonumentPuzzlesSection(
-                            page = data,
-                            modifier = Modifier.fillMaxSize()
-                        )
-
-                        is MonumentDetailsPageUi.Map -> MonumentMapPage(
-                            mapUrls = data.mapUrls,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                    CurrentMonumentDetailsContent(
+                        data = state.value.pages.getOrNull(page),
+                        showAds = showAds && page == 0,
+                        onDismissClick = { onAdAction(AdAction.RequestRemoveAds) },
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CurrentMonumentDetailsContent(
+    data: MonumentDetailsPageUi?,
+    showAds: Boolean,
+    onDismissClick: (() -> Unit)? = null,
+) {
+    data ?: return
+    when (data) {
+        is MonumentDetailsPageUi.Attributes -> MonumentAttributesPage(
+            details = data.details,
+            modifier = Modifier.fillMaxSize(),
+            showAds = showAds,
+            onDismissClick = onDismissClick,
+        )
+
+        is MonumentDetailsPageUi.Spawns -> MonumentSpawnsPage(
+            spawns = data.spawns,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        is MonumentDetailsPageUi.CctvCameras -> MonumentCctvPage(
+            cameras = data.cameras,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        is MonumentDetailsPageUi.UsableEntities -> MonumentUsableEntitiesPage(
+            entities = data.entities,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        is MonumentDetailsPageUi.MiningSection -> MonumentMiningSection(
+            page = data,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        is MonumentDetailsPageUi.PuzzlesSection -> MonumentPuzzlesSection(
+            page = data,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        is MonumentDetailsPageUi.Map -> MonumentMapPage(
+            mapUrls = data.mapUrls,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
 

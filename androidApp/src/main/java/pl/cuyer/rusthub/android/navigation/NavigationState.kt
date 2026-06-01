@@ -16,6 +16,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import kotlinx.collections.immutable.ImmutableSet
 
 /**
  * Create a navigation state that persists config changes and process death.
@@ -23,7 +24,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 @Composable
 fun rememberNavigationState(
     startKey: NavKey,
-    topLevelKeys: Set<NavKey>,
+    topLevelKeys: ImmutableSet<NavKey>,
 ): NavigationState {
     val topLevelStack = rememberNavBackStack(startKey)
     val subStacks = topLevelKeys.associateWith { key -> rememberNavBackStack(key) }

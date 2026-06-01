@@ -36,6 +36,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,7 +53,6 @@ import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.CountryRegionMapper
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.Region
@@ -278,7 +278,7 @@ private fun CheckboxFilters(
 
 private fun getVirtualValueForPlayerCount(realValue: Float?, maxIntValue: Int): Float {
     if (realValue == null) return 0f
-    val stepSize = 50
+    val stepSize = 100
     val steps = maxIntValue / stepSize
     val value = realValue.toInt()
     if (value >= maxIntValue) return steps.toFloat()
@@ -286,7 +286,7 @@ private fun getVirtualValueForPlayerCount(realValue: Float?, maxIntValue: Int): 
 }
 
 private fun getRealValueForPlayerCount(virtualValue: Float, maxIntValue: Int): Int {
-    val stepSize = 50
+    val stepSize = 100
     val steps = maxIntValue / stepSize
     val idx = virtualValue.roundToInt().coerceIn(0, steps)
     return if (idx == steps) maxIntValue else (idx * stepSize)
@@ -405,9 +405,9 @@ private fun RangeFilters(
                 val maxIntValue = option.max
                 when (index) {
                     0 -> { // Player count slider
-                        val stepSize = 50
-                        val positions = (maxIntValue / stepSize) + 1 // np. 1000/50=20, +1=21 pozycji
-                        val steps = positions - 1 // 20
+                        val stepSize = 100
+                        val positions = (maxIntValue / stepSize) + 1
+                        val steps = positions - 1
                         val virtualValueRange = 0f..steps.toFloat() // 0..20
                         val initialValue = remember(option.value, maxIntValue) {
                             getVirtualValueForPlayerCount(option.value?.toFloat(), maxIntValue)

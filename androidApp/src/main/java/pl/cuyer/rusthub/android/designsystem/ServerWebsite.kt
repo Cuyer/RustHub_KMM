@@ -28,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 fun ServerWebsite(
     website: String,
     modifier: Modifier = Modifier,
-    spacing: Spacing,
     label: String = stringResource(SharedRes.strings.website.resourceId),
     alias: String? = null,
     labelColor: Color = MaterialTheme.colorScheme.onSurface,
@@ -72,7 +71,7 @@ fun ServerWebsite(
 
         Text(
             text = annotatedText,
-            modifier = modifier.padding(spacing.medium),
+            modifier = modifier,
             style = MaterialTheme.typography.bodyLarge
         )
     }

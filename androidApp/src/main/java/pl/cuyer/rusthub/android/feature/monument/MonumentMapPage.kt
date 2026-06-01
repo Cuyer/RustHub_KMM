@@ -5,15 +5,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,38 +25,71 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.R
+import pl.cuyer.rusthub.android.designsystem.DrawableMapDialog
 import pl.cuyer.rusthub.android.designsystem.MapDialog
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.util.CrashReporter
 
 @Composable
 fun MonumentMapPage(
-    mapUrls: List<String>,
+    mapUrls: ImmutableList<String>,
     modifier: Modifier = Modifier
 ) {
-    var showImage by remember { mutableStateOf<Any?>(null) }
+    var showImageUrl by remember { mutableStateOf<String?>(null) }
+    var showLegend by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
 
-    showImage?.let { model ->
-        MapDialog(imageModel = model) { showImage = null }
+    if (showLegend) {
+        DrawableMapDialog(
+            imageResId = getImageByFileName("il_legend").drawableResId,
+            contentDescription = stringResource(SharedRes.strings.map_legend.resourceId),
+        ) { showLegend = false }
+    }
+
+    showImageUrl?.let { imageUrl ->
+        MapDialog(
+            imageUrl = imageUrl,
+            contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
+        ) { showImageUrl = null }
     }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+        contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
+        item(key = "warning", contentType = "warning") {
+            ElevatedCard(
+                elevation = appElevatedCardElevation(),
+                colors = appElevatedCardColors(),
+                shape = MaterialTheme.shapes.extraSmall,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium)
+            ) {
+                Text(
+                    text = stringResource(SharedRes.strings.monument_map_preview_notice.resourceId),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(spacing.xmedium)
+                )
+            }
+        }
         item(key = "legend", contentType = "legend") {
             Column(
                 modifier = Modifier
@@ -76,13 +107,13 @@ fun MonumentMapPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(200.dp)
-                        .clickable { showImage = legendRes },
+                        .clickable { showLegend = true },
                     painter = painterResource(id = legendRes),
                     contentDescription = stringResource(SharedRes.strings.map_legend.resourceId)
                 )
             }
         }
-        item {
+        item(key = "maps-title", contentType = "section_title") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -96,15 +127,20 @@ fun MonumentMapPage(
                 )
             }
         }
-        items(mapUrls, key = { it }) { mapUrl ->
+        items(
+            items = mapUrls,
+            key = { it },
+            contentType = { "map_image" }
+        ) { mapUrl ->
+            val imageRequest = rememberImageRequest(mapUrl)
             SubcomposeAsyncImage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(300.dp)
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
-                    .clickable { showImage = mapUrl },
-                model = mapUrl,
+                    .clickable { showImageUrl = mapUrl },
+                model = imageRequest,
                 contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
                 loading = {
                     Box(

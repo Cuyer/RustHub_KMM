@@ -2,6 +2,8 @@ package pl.cuyer.rusthub.presentation.features.item
 
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -10,42 +12,43 @@ import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import pl.cuyer.rusthub.util.catchAndLog
-import pl.cuyer.rusthub.util.rethrowIfCancellation
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
+import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.domain.model.SearchQuery
+import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
+import pl.cuyer.rusthub.domain.usecase.DeleteItemSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetPagedItemsUseCase
+import pl.cuyer.rusthub.domain.usecase.SaveItemSearchQueryUseCase
+import pl.cuyer.rusthub.presentation.model.SearchQueryUi
+import pl.cuyer.rusthub.presentation.model.toUi
 import pl.cuyer.rusthub.presentation.navigation.ItemDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
-import pl.cuyer.rusthub.domain.usecase.GetPagedItemsUseCase
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.getCurrentAppLanguage
-import pl.cuyer.rusthub.util.toUserMessage
-import pl.cuyer.rusthub.domain.usecase.SaveItemSearchQueryUseCase
-import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
-import pl.cuyer.rusthub.domain.usecase.DeleteItemSearchQueriesUseCase
-import pl.cuyer.rusthub.domain.model.SearchQuery
-import pl.cuyer.rusthub.presentation.model.SearchQueryUi
-import pl.cuyer.rusthub.presentation.model.toUi
-import kotlin.time.Clock
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.getCurrentAppLanguage
+import pl.cuyer.rusthub.util.rethrowIfCancellation
+import pl.cuyer.rusthub.util.toUserMessage
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -63,7 +66,7 @@ class ItemViewModel(
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(ItemState())
+    private val _state = MutableStateFlow(ItemState(language = getCurrentAppLanguage()))
     val state = _state
         .stateIn(
             scope = coroutineScope,
@@ -79,6 +82,10 @@ class ItemViewModel(
         .map { it.selectedCategory }
         .distinctUntilChanged()
 
+    private val languageFlow = state
+        .map { it.language }
+        .distinctUntilChanged()
+
     private var searchQueriesJob: Job? = null
     private var connectivityJob: Job? = null
 
@@ -89,10 +96,10 @@ class ItemViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val paging: Flow<PagingData<ItemSummary>> =
-        combine(query, categoryFlow) { query, category ->
-            Pair(query, category)
-        }.flatMapLatest { (query, category) ->
-            getPagedItemsUseCase(query, category, getCurrentAppLanguage())
+        combine(query, categoryFlow, languageFlow) { query, category, language ->
+            Triple(query, category, language)
+        }.flatMapLatest { (query, category, language) ->
+            getPagedItemsUseCase(query, category, language)
         }
             .cachedIn(coroutineScope)
             .catchAndLog { }
@@ -102,6 +109,7 @@ class ItemViewModel(
             is ItemAction.OnItemClick -> navigateToItem(action.id, action.name)
             is ItemAction.OnSearch -> handleSearch(action.query)
             is ItemAction.OnCategoryChange -> changeCategory(action.category)
+            is ItemAction.OnLanguageChange -> changeLanguage(action.language)
             ItemAction.OnRefresh -> refreshItems()
             ItemAction.OnClearSearchQuery -> clearSearchQuery()
             ItemAction.DeleteSearchQueries -> deleteSearchQueries(null)
@@ -111,21 +119,32 @@ class ItemViewModel(
                     SharedRes.strings.error_unknown
                 )
             )
+            ItemAction.OnScrollConsumed -> _state.update { it.copy(scrollToIndex = null) }
         }
     }
 
     private fun refreshItems() {
         coroutineScope.launch {
+            if (_state.value.isRefreshing) return@launch
+            _state.update { it.copy(isRefreshing = true) }
             runCatching {
-                itemCatalogSyncCoordinator.refresh(getCurrentAppLanguage(), force = true)
+                itemCatalogSyncCoordinator.refresh(_state.value.language, force = true)
             }.onFailure { throwable ->
                 throwable.rethrowIfCancellation()
                 sendSnackbarEvent(
                     throwable.toUserMessage(stringProvider)
                         ?: stringProvider.get(SharedRes.strings.error_unknown)
                 )
+            }.also {
+                _state.update { it.copy(isRefreshing = false) }
             }
         }
+    }
+
+    private fun changeLanguage(language: Language) {
+        if (_state.value.language == language) return
+        _state.update { it.copy(language = language) }
+        scrollToTop()
     }
 
     private fun changeCategory(category: ItemCategory?) {
@@ -149,7 +168,7 @@ class ItemViewModel(
 
         searchQueriesJob = getSearchQueriesUseCase()
             .distinctUntilChanged()
-            .map { queries -> queries.map { it.toUi() } }
+            .map { queries -> queries.map { it.toUi() }.toImmutableList() }
             .flowOn(Dispatchers.Default)
             .onEach { mappedQueries ->
                 updateSearchQueries(mappedQueries)
@@ -172,7 +191,9 @@ class ItemViewModel(
                     sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_search))
                 }.onSuccess {
                     val shouldScroll = _state.value.query != query
-                    _state.update { it.copy(query = query) }
+                    _state.update { current ->
+                        if (current.query == query) current else current.copy(query = query)
+                    }
                     if (shouldScroll) scrollToTop()
                 }
             }
@@ -203,8 +224,14 @@ class ItemViewModel(
         scrollToTop()
     }
 
-    private fun updateSearchQueries(mappedQueries: List<SearchQueryUi>) {
-        _state.update { it.copy(searchQueries = mappedQueries) }
+    private fun updateSearchQueries(mappedQueries: ImmutableList<SearchQueryUi>) {
+        _state.update { state ->
+            if (state.searchQueries == mappedQueries) {
+                state
+            } else {
+                state.copy(searchQueries = mappedQueries)
+            }
+        }
     }
 
     private fun observeConnectivity() {
@@ -212,15 +239,19 @@ class ItemViewModel(
 
         connectivityJob = connectivityObserver.isConnected
             .onEach { connected ->
-                _state.update { it.copy(isConnected = connected) }
+                _state.update { state ->
+                    if (state.isConnected == connected) {
+                        state
+                    } else {
+                        state.copy(isConnected = connected)
+                    }
+                }
             }
             .launchIn(coroutineScope)
     }
 
     private fun scrollToTop() {
-        coroutineScope.launch {
-            _uiEvent.send(UiEvent.OnScrollToIndex(0))
-        }
+        _state.update { it.copy(scrollToIndex = 0) }
     }
 
     private fun sendSnackbarEvent(

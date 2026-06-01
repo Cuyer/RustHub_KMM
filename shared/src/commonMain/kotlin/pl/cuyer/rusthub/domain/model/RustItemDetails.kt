@@ -137,7 +137,7 @@ data class StartingItem(
 
 @Serializable
 @Immutable
-data class RaidItem(
+data class RaidCalculatorItem(
     val icon: String? = null,
     val name: String? = null,
     val amount: Int? = null
@@ -145,7 +145,7 @@ data class RaidItem(
 
 @Serializable
 @Immutable
-data class RaidResource(
+data class RaidCalculatorResource(
     val icon: String? = null,
     val name: String? = null,
     val amount: Int? = null,
@@ -154,10 +154,64 @@ data class RaidResource(
 
 @Serializable
 @Immutable
-data class Raiding(
+data class RaidCalculatorEntry(
     val startingItem: StartingItem? = null,
     val timeToRaid: Int? = null,
-    val amount: List<RaidItem>? = null,
-    val rawMaterialCost: List<RaidResource>? = null
+    val amount: List<RaidCalculatorItem>? = null,
+    val rawMaterialCost: List<RaidCalculatorResource>? = null
 )
 
+@Serializable
+@Immutable
+data class RaidTool(
+    val icon: String? = null,
+    val name: String? = null,
+    val slug: String? = null,
+    val id: String? = null,
+)
+
+@Serializable
+@Immutable
+data class RaidBullet(
+    val id: String? = null,
+    val name: String? = null,
+    val slug: String? = null,
+)
+
+@Serializable
+@Immutable
+data class RaidCostResource(
+    val icon: String? = null,
+    val name: String? = null,
+    val slug: String? = null,
+    val amount: Double? = null,
+    val mixingTableAmount: Double? = null,
+)
+
+@Serializable
+@Immutable
+data class RaidingCostEntry(
+    val raidTool: RaidTool? = null,
+    val bullet: RaidBullet? = null,
+    val amount: Double? = null,
+    val timeToRaid: Int? = null,
+    val damageType: String? = null,
+    val extraInfoKey: String? = null,
+    val raidCost: List<RaidCostResource>? = null,
+    val rawMaterialCost: List<RaidCostResource>? = null,
+)
+
+@Serializable
+@Immutable
+data class RaidingCosts(
+    val explosive: List<RaidingCostEntry>? = null,
+    val bullet: List<RaidingCostEntry>? = null,
+    val melee: List<RaidingCostEntry>? = null,
+)
+
+@Serializable
+@Immutable
+data class Raiding(
+    val raidCalculator: List<RaidCalculatorEntry>? = null,
+    val raidingCosts: RaidingCosts? = null,
+)

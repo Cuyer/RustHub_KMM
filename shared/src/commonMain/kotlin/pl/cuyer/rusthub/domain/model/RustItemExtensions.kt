@@ -60,10 +60,42 @@ fun StartingItem.hasContent(): Boolean {
     return icon != null || name != null
 }
 
-fun Raiding.hasContent(): Boolean {
+fun RaidCalculatorEntry.hasContent(): Boolean {
     return startingItem?.hasContent() == true ||
         timeToRaid != null ||
         !amount.isNullOrEmpty() ||
         !rawMaterialCost.isNullOrEmpty()
 }
 
+fun RaidTool.hasContent(): Boolean {
+    return icon != null || name != null || slug != null || id != null
+}
+
+fun RaidCostResource.hasContent(): Boolean {
+    return icon != null ||
+        name != null ||
+        slug != null ||
+        amount != null ||
+        mixingTableAmount != null
+}
+
+fun RaidingCostEntry.hasContent(): Boolean {
+    return raidTool?.hasContent() == true ||
+        bullet != null ||
+        amount != null ||
+        timeToRaid != null ||
+        damageType != null ||
+        !raidCost.isNullOrEmpty() ||
+        !rawMaterialCost.isNullOrEmpty()
+}
+
+fun RaidingCosts.hasContent(): Boolean {
+    return !explosive.isNullOrEmpty() ||
+        !bullet.isNullOrEmpty() ||
+        !melee.isNullOrEmpty()
+}
+
+fun Raiding.hasContent(): Boolean {
+    return !raidCalculator.isNullOrEmpty() ||
+        raidingCosts?.hasContent() == true
+}

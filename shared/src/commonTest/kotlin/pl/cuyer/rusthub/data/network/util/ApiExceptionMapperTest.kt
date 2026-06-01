@@ -6,6 +6,10 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import pl.cuyer.rusthub.data.network.model.ErrorResponse
+import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
+import pl.cuyer.rusthub.domain.exception.RaidLimitException
+import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
 import pl.cuyer.rusthub.domain.exception.TimeoutException
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -41,5 +45,51 @@ class ApiExceptionMapperTest {
         )
 
         assertIs<TimeoutException>(mapped)
+    }
+
+    @Test
+    fun fromErrorResponseMapsBritishFavouriteLimitCause() {
+        val mapped = ApiExceptionMapper.fromErrorResponse(
+            ErrorResponse(
+                cause = "pl.cuyer.rusthub.domain.exception.FavouriteLimitException",
+                message = "Favourite limit reached",
+            )
+        )
+
+        assertIs<FavoriteLimitException>(mapped)
+    }
+
+    @Test
+    fun fromErrorResponseMapsSubscriptionLimitMessageFallback() {
+        val mapped = ApiExceptionMapper.fromErrorResponse(
+            ErrorResponse(
+                message = "Subscription quota reached",
+            )
+        )
+
+        assertIs<SubscriptionLimitException>(mapped)
+    }
+
+    @Test
+    fun fromErrorResponseMapsRaidLimitCause() {
+        val mapped = ApiExceptionMapper.fromErrorResponse(
+            ErrorResponse(
+                cause = "pl.cuyer.rusthub.domain.exception.RaidLimitException",
+                message = "Raid limit reached",
+            )
+        )
+
+        assertIs<RaidLimitException>(mapped)
+    }
+
+    @Test
+    fun fromErrorResponseMapsRaidLimitMessageFallback() {
+        val mapped = ApiExceptionMapper.fromErrorResponse(
+            ErrorResponse(
+                message = "Raid quota reached",
+            )
+        )
+
+        assertIs<RaidLimitException>(mapped)
     }
 }

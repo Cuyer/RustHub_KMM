@@ -1,8 +1,8 @@
 package pl.cuyer.rusthub.android.feature.settings
 
+// OnLifecycleEvent (deprecated) removed — use androidx.lifecycle.compose.LifecycleEventEffect
 import android.app.Activity
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,35 +63,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.navigation3.runtime.NavKey
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
 import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
-import androidx.compose.ui.res.stringResource
-import com.google.android.libraries.ads.mobile.sdk.MobileAds
-import com.google.android.libraries.ads.mobile.sdk.common.AdInspectorError
 import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.android.BuildConfig
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.features.settings.SettingsState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import pl.cuyer.rusthub.presentation.navigation.Onboarding
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.StoreNavigator
 
 @OptIn(
@@ -99,18 +96,13 @@ import pl.cuyer.rusthub.util.StoreNavigator
 )
 @Composable
 fun SettingsScreen(
-    onNavigate: (NavKey) -> Unit,
-    uiEvent: Flow<UiEvent>,
     state: State<SettingsState>,
     onAction: (SettingsAction) -> Unit
 ) {
-    ObserveAsEvents(uiEvent) { event ->
-        if (event is UiEvent.Navigate) onNavigate(event.destination)
-    }
-    OnLifecycleEvent { event ->
-        if (event == Lifecycle.Event.ON_RESUME) {
-            onAction(SettingsAction.OnResume)
-        }
+    LifecycleEventEffect(
+        Lifecycle.Event.ON_RESUME,
+    ) {
+        onAction(SettingsAction.OnResume)
     }
     val activity = LocalActivity.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)
@@ -122,6 +114,7 @@ fun SettingsScreen(
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
+        modifier = Modifier.testTag(TestTags.SETTINGS_ROOT),
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
@@ -166,6 +159,10 @@ fun SettingsScreen(
                     status = state.value.subscriptionStatus,
                     loading = state.value.isLoading,
                     isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
+                    isRewardedAdReady = state.value.isRewardedAdReady,
+                    canWatchRewardedAd = state.value.canWatchRewardedAd,
+                    isAdSuppressed = state.value.isAdSuppressed,
+                    suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                     onAction = onAction,
                     onThemeClick = { showThemeSheet = true },
                     onLanguageClick = { showLanguageSheet = true }
@@ -185,6 +182,10 @@ fun SettingsScreen(
                     status = state.value.subscriptionStatus,
                     loading = state.value.isLoading,
                     isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
+                    isRewardedAdReady = state.value.isRewardedAdReady,
+                    canWatchRewardedAd = state.value.canWatchRewardedAd,
+                    isAdSuppressed = state.value.isAdSuppressed,
+                    suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                     onAction = onAction,
                     onThemeClick = { showThemeSheet = true },
                     onLanguageClick = { showLanguageSheet = true }
@@ -241,6 +242,10 @@ private fun SettingsScreenCompact(
     status: String?,
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
+    isRewardedAdReady: Boolean,
+    canWatchRewardedAd: Boolean,
+    isAdSuppressed: Boolean,
+    suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
     onThemeClick: () -> Unit,
     onLanguageClick: () -> Unit
@@ -263,7 +268,15 @@ private fun SettingsScreenCompact(
             onAction = onAction
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
-        OtherSection(onAction, isPrivacyOptionsRequired)
+        OtherSection(
+            onAction = onAction,
+            isPrivacyOptionsRequired = isPrivacyOptionsRequired,
+            subscribed = subscribed,
+            isRewardedAdReady = isRewardedAdReady,
+            canWatchRewardedAd = canWatchRewardedAd,
+            isAdSuppressed = isAdSuppressed,
+            suppressionRemainingSeconds = suppressionRemainingSeconds,
+        )
     }
 }
 
@@ -279,6 +292,10 @@ private fun SettingsScreenExpanded(
     status: String?,
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
+    isRewardedAdReady: Boolean,
+    canWatchRewardedAd: Boolean,
+    isAdSuppressed: Boolean,
+    suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
     onThemeClick: () -> Unit,
     onLanguageClick: () -> Unit
@@ -313,7 +330,15 @@ private fun SettingsScreenExpanded(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
-            OtherSection(onAction, isPrivacyOptionsRequired)
+            OtherSection(
+                onAction = onAction,
+                isPrivacyOptionsRequired = isPrivacyOptionsRequired,
+                subscribed = subscribed,
+                isRewardedAdReady = isRewardedAdReady,
+                canWatchRewardedAd = canWatchRewardedAd,
+                isAdSuppressed = isAdSuppressed,
+                suppressionRemainingSeconds = suppressionRemainingSeconds,
+            )
         }
     }
 }
@@ -333,7 +358,8 @@ private fun PreferencesSection(
     SettingsButton(
         text = stringResource(SharedRes.strings.theme.resourceId),
         icon = Icons.Default.Palette,
-        onClick = onThemeClick
+        onClick = onThemeClick,
+        modifier = Modifier.testTag(TestTags.SETTINGS_THEME),
     )
 
     SettingsButton(
@@ -410,7 +436,7 @@ private fun AccountSection(
         }
     }
 
-    if (provider !in listOf(AuthProvider.ANONYMOUS, AuthProvider.GOOGLE)) {
+    if (provider?.isPasswordBased == true) {
         SettingsButton(
             text = stringResource(SharedRes.strings.change_password.resourceId),
             icon = Icons.Default.Lock,
@@ -419,7 +445,7 @@ private fun AccountSection(
         )
     }
 
-    if (provider != AuthProvider.ANONYMOUS) {
+    if (provider?.isAnonymous != true) {
         SettingsButton(
             text = stringResource(SharedRes.strings.subscription.resourceId),
             icon = Icons.Default.CreditCard,
@@ -428,7 +454,7 @@ private fun AccountSection(
         )
     }
 
-    if (provider == AuthProvider.ANONYMOUS) {
+    if (provider?.isAnonymous == true) {
         anonymousExpiration?.let {
             Text(
                 text = stringResource(SharedRes.strings.temporary_account_expiration.resourceId, it),
@@ -441,7 +467,8 @@ private fun AccountSection(
             text = stringResource(SharedRes.strings.upgrade_account.resourceId),
             icon = Icons.Default.ArrowUpward,
             contentDescription = stringResource(SharedRes.strings.upgrade_account_button.resourceId),
-            onClick = { onAction(SettingsAction.OnUpgradeAccount) }
+            onClick = { onAction(SettingsAction.OnUpgradeAccount) },
+            modifier = Modifier.testTag(TestTags.SETTINGS_UPGRADE),
         )
     } else {
         SettingsButton(
@@ -457,18 +484,45 @@ private fun AccountSection(
 @Composable
 private fun OtherSection(
     onAction: (SettingsAction) -> Unit,
-    isPrivacyOptionsRequired: Boolean
+    isPrivacyOptionsRequired: Boolean,
+    subscribed: Boolean,
+    isRewardedAdReady: Boolean,
+    canWatchRewardedAd: Boolean,
+    isAdSuppressed: Boolean,
+    suppressionRemainingSeconds: Int,
 ) {
-    val context = LocalContext.current
     val storeNavigator = koinInject<StoreNavigator>()
+    val activity = LocalActivity.current as Activity
     Text(
         text = stringResource(SharedRes.strings.other.resourceId),
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.padding(bottom = spacing.small)
     )
 
+    if (!subscribed) {
+        val buttonText = when {
+            isAdSuppressed -> stringResource(
+                SharedRes.strings.ad_suppression_active.resourceId,
+                (suppressionRemainingSeconds / 3_600).coerceAtLeast(1),
+            )
+            else -> stringResource(SharedRes.strings.remove_ads_for_duration.resourceId)
+        }
+        SettingsButton(
+            text = buttonText,
+            icon = Icons.Default.SmartDisplay,
+            contentDescription = stringResource(
+                SharedRes.strings.remove_ads_for_duration_button.resourceId
+            ),
+            enabled = canWatchRewardedAd && isRewardedAdReady,
+            onClick = {
+                if (canWatchRewardedAd && !isAdSuppressed) {
+                    onAction(SettingsAction.OnWatchRewardedAd(activity))
+                }
+            },
+        )
+    }
+
     if (isPrivacyOptionsRequired) {
-        val activity = LocalActivity.current as Activity
         SettingsButton(
             text = stringResource(SharedRes.strings.manage_privacy.resourceId),
             icon = Icons.Default.PrivacyTip,
@@ -513,11 +567,9 @@ private fun OtherSection(
             icon = Icons.Default.BugReport,
             contentDescription = stringResource(SharedRes.strings.ad_inspector_button.resourceId),
             onClick = {
-                // GMA Next-Gen SDK: openAdInspector no longer takes an
-                // Activity — it uses the application context internally.
-                MobileAds.openAdInspector { error: AdInspectorError? ->
+                MobileAds.openAdInspector { error ->
                     if (error != null) {
-                        Log.d("SettingsScreen", "Failed to open Ad Inspector: ${error.message}")
+                        Log.d("SettingsScreen", "Failed to open Ad Inspector: $error")
                     }
                 }
             }
@@ -532,9 +584,11 @@ private fun SettingsButton(
     icon: ImageVector,
     onClick: () -> Unit,
     contentDescription: String = text,
-    color: Color = MaterialTheme.colorScheme.onBackground
+    color: Color = MaterialTheme.colorScheme.onBackground,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
-    AppTextButton(onClick = onClick) {
+    AppTextButton(onClick = onClick, enabled = enabled, modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -656,8 +710,6 @@ private fun SettingsPreview() {
     val state = remember { mutableStateOf(SettingsState(isLoading = false)) }
     RustHubTheme {
         SettingsScreen(
-            onNavigate = {},
-            uiEvent = MutableStateFlow(UiEvent.Navigate(Onboarding)),
             state = state,
             onAction = {}
         )

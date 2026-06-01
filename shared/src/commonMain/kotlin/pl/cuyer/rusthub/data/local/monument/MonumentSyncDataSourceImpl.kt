@@ -1,7 +1,6 @@
 package pl.cuyer.rusthub.data.local.monument
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToOneOrNull
+import database.MonumentSyncEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -18,14 +17,23 @@ import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class MonumentSyncDataSourceImpl(db: RustHubDatabase) : MonumentSyncDataSource, Queries(db) {
+    private val monumentSyncDao = db.monumentSyncDao()
+
     override suspend fun setState(state: MonumentSyncState) {
-        withContext(Dispatchers.IO) { safeExecute { queries.upsertMonumentSync(id = Constants.DEFAULT_KEY, sync_state = state.name) } }
+        withContext(Dispatchers.IO) {
+            safeExecuteAsync {
+                monumentSyncDao.upsert(
+                    MonumentSyncEntity(
+                        id = Constants.DEFAULT_KEY,
+                        sync_state = state.name,
+                    )
+                )
+            }
+        }
     }
 
     override fun observeState(): Flow<MonumentSyncState?> {
-        return queries.getMonumentSync(Constants.DEFAULT_KEY)
-            .asFlow()
-            .mapToOneOrNull(Dispatchers.IO)
+        return monumentSyncDao.observe(Constants.DEFAULT_KEY)
             .map { it?.sync_state?.let { value -> MonumentSyncState.valueOf(value) } }
             .flowOn(Dispatchers.Default)
             .catch { e ->
@@ -36,6 +44,6 @@ class MonumentSyncDataSourceImpl(db: RustHubDatabase) : MonumentSyncDataSource, 
     }
 
     override suspend fun clearState() {
-        withContext(Dispatchers.IO) { safeExecute { queries.clearMonumentSync() } }
+        withContext(Dispatchers.IO) { safeExecuteAsync { monumentSyncDao.clear() } }
     }
 }

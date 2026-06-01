@@ -17,8 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun RustHubBackground(
     modifier: Modifier = Modifier,
@@ -32,8 +35,13 @@ fun RustHubBackground(
     }
 
     Box(
+        // `testTagsAsResourceId = true` propagates Compose `Modifier.testTag`
+        // values to the Android view-id surface that UIAutomator (and Robo
+        // scripts) query via `By.res(...)`. This is the single canonical
+        // place where the property is set so every screen below inherits it.
         modifier = modifier
             .fillMaxSize()
+            .semantics { testTagsAsResourceId = true }
     ) {
         Surface(
             color = Color.Transparent,

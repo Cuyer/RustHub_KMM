@@ -5,16 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -22,36 +18,41 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
-
+import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.PuzzleRequirement
-import pl.cuyer.rusthub.domain.model.SpawnGroup
-import pl.cuyer.rusthub.domain.model.SpawnOption
 import pl.cuyer.rusthub.presentation.features.monument.MonumentPuzzleUi
+import pl.cuyer.rusthub.presentation.features.monument.SpawnGroupUi
+import pl.cuyer.rusthub.presentation.features.monument.SpawnOptionUi
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MonumentPuzzlesPage(
-    puzzles: List<MonumentPuzzleUi>,
+    puzzles: ImmutableList<MonumentPuzzleUi>,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+        contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        items(puzzles) { puzzle ->
+        itemsIndexed(
+            items = puzzles,
+            key = { index, puzzle -> puzzle.key(index) },
+            contentType = { _, _ -> "puzzle" }
+        ) { _, puzzle ->
             PuzzleCard(
                 puzzle = puzzle,
                 modifier = Modifier
@@ -71,6 +72,7 @@ private fun PuzzleCard(
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
@@ -111,7 +113,7 @@ private fun PuzzleCard(
 @Composable
 private fun PuzzleRequirementRow(
     title: String,
-    requirements: List<PuzzleRequirement>
+    requirements: ImmutableList<PuzzleRequirement>
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
         Text(
@@ -134,7 +136,7 @@ private fun PuzzleRequirementRow(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PuzzleSpawnGroupRow(group: SpawnGroup) {
+private fun PuzzleSpawnGroupRow(group: SpawnGroupUi) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -144,7 +146,7 @@ private fun PuzzleSpawnGroupRow(group: SpawnGroup) {
             modifier = Modifier.weight(0.8f),
             verticalArrangement = Arrangement.spacedBy(spacing.small)
         ) {
-            group.options?.forEach { option ->
+            group.options.forEach { option ->
                 SpawnOptionRow(option)
             }
         }
@@ -159,17 +161,15 @@ private fun PuzzleSpawnGroupRow(group: SpawnGroup) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SpawnOptionRow(option: SpawnOption) {
+private fun SpawnOptionRow(option: SpawnOptionUi) {
+    val imageRequest = rememberImageRequest(option.image)
     Row(
         horizontalArrangement = Arrangement.spacedBy(spacing.medium),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SubcomposeAsyncImage(
             modifier = Modifier.size(48.dp),
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(option.image)
-                .crossfade(true)
-                .build(),
+            model = imageRequest,
             contentDescription = option.name,
             loading = {
                 Box(
@@ -201,4 +201,15 @@ private fun SpawnOptionRow(option: SpawnOption) {
             }
         }
     }
+}
+
+private fun MonumentPuzzleUi.key(index: Int): String {
+    val bringKey = needToBring.joinToString("|") { it.keyPart() }
+    val activateKey = needToActivate.joinToString("|") { it.keyPart() }
+    val entityKey = entityGroups.joinToString("|") { it.key }
+    return "puzzle-$index-$bringKey-$activateKey-$entityKey"
+}
+
+private fun PuzzleRequirement.keyPart(): String {
+    return "${name.orEmpty()}:${image.orEmpty()}:$amount"
 }

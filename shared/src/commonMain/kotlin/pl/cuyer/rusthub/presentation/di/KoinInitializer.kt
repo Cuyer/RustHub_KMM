@@ -2,7 +2,6 @@ package pl.cuyer.rusthub.presentation.di
 
 import io.github.aakira.napier.DebugAntilog
 import io.github.aakira.napier.Napier
-import pl.cuyer.rusthub.util.BuildType
 import kotlinx.serialization.json.Json
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -10,35 +9,41 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.data.local.auth.AuthDataSourceImpl
+import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
 import pl.cuyer.rusthub.data.local.favourite.FavouriteSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.filter.FiltersDataSourceImpl
 import pl.cuyer.rusthub.data.local.filtersOptions.FiltersOptionsDataSourceImpl
-import pl.cuyer.rusthub.data.local.search.SearchQueryDataSourceImpl
-import pl.cuyer.rusthub.data.local.search.ItemSearchQueryDataSourceImpl
-import pl.cuyer.rusthub.data.local.search.MonumentSearchQueryDataSourceImpl
-import pl.cuyer.rusthub.data.local.server.ServerDataSourceImpl
 import pl.cuyer.rusthub.data.local.item.ItemDataSourceImpl
 import pl.cuyer.rusthub.data.local.monument.MonumentDataSourceImpl
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
+import pl.cuyer.rusthub.data.local.presence.SteamPresenceDataSourceImpl
+import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
+import pl.cuyer.rusthub.data.local.raid.RaidDataSourceImpl
+import pl.cuyer.rusthub.data.local.search.ItemSearchQueryDataSourceImpl
+import pl.cuyer.rusthub.data.local.search.MonumentSearchQueryDataSourceImpl
+import pl.cuyer.rusthub.data.local.search.SearchQueryDataSourceImpl
+import pl.cuyer.rusthub.data.local.server.ServerDataSourceImpl
+import pl.cuyer.rusthub.data.local.steam.SteamUserDataSourceImpl
 import pl.cuyer.rusthub.data.local.subscription.SubscriptionSyncDataSourceImpl
-import pl.cuyer.rusthub.data.sync.item.ItemCatalogSyncCoordinatorImpl
-import pl.cuyer.rusthub.data.sync.server.ServerQuerySyncCoordinatorImpl
 import pl.cuyer.rusthub.data.network.auth.AuthRepositoryImpl
-import pl.cuyer.rusthub.data.network.config.ConfigRepositoryImpl
 import pl.cuyer.rusthub.data.network.favourite.FavouriteClientImpl
 import pl.cuyer.rusthub.data.network.filtersOptions.FiltersOptionsClientImpl
 import pl.cuyer.rusthub.data.network.item.ItemsClientImpl
 import pl.cuyer.rusthub.data.network.monument.MonumentsClientImpl
 import pl.cuyer.rusthub.data.network.notification.MessagingTokenClientImpl
+import pl.cuyer.rusthub.data.network.purchase.PurchaseRepositoryImpl
+import pl.cuyer.rusthub.data.network.raid.RaidClientImpl
 import pl.cuyer.rusthub.data.network.server.ServerClientImpl
 import pl.cuyer.rusthub.data.network.steam.SteamPresenceRepositoryImpl
+import pl.cuyer.rusthub.data.network.steam.SteamRepositoryImpl
 import pl.cuyer.rusthub.data.network.subscription.SubscriptionClientImpl
 import pl.cuyer.rusthub.data.network.user.UserRepositoryImpl
-import pl.cuyer.rusthub.data.network.steam.SteamRepositoryImpl
+import pl.cuyer.rusthub.data.sync.item.ItemCatalogSyncCoordinatorImpl
+import pl.cuyer.rusthub.data.sync.server.ServerQuerySyncCoordinatorImpl
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
-import pl.cuyer.rusthub.domain.repository.config.ConfigRepository
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
@@ -51,102 +56,104 @@ import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.notification.MessagingTokenRepository
+import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
+import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceRepository
+import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
+import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.domain.repository.raid.RaidRepository
-import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
+import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.domain.repository.search.ItemSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.MonumentSearchQueryDataSource
+import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
 import pl.cuyer.rusthub.domain.repository.server.ServerRepository
+import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
+import pl.cuyer.rusthub.domain.repository.steam.SteamUserDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
 import pl.cuyer.rusthub.domain.repository.user.UserRepository
-import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceRepository
-import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
 import pl.cuyer.rusthub.domain.usecase.AuthAnonymouslyUseCase
 import pl.cuyer.rusthub.domain.usecase.ChangePasswordUseCase
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.CheckUserExistsUseCase
 import pl.cuyer.rusthub.domain.usecase.ClearFiltersUseCase
-import pl.cuyer.rusthub.domain.usecase.EnsureDefaultFiltersUseCase
+import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
+import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteAccountUseCase
-import pl.cuyer.rusthub.domain.usecase.DeleteSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteItemSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteMonumentSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
+import pl.cuyer.rusthub.domain.usecase.DeleteSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.EnsureDefaultFiltersUseCase
+import pl.cuyer.rusthub.domain.usecase.EnsureMessagingTokenRegisteredUseCase
+import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
+import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetFiltersOptionsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetFiltersUseCase
-import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
-import pl.cuyer.rusthub.domain.usecase.GetPagedServersUseCase
+import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
+import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
+import pl.cuyer.rusthub.domain.usecase.GetMonumentSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedItemsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedMonumentsUseCase
+import pl.cuyer.rusthub.domain.usecase.GetPagedServersUseCase
+import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
-import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
-import pl.cuyer.rusthub.domain.usecase.GetMonumentSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
-import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
-import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
-import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
+import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
 import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
+import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
+import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
+import pl.cuyer.rusthub.domain.usecase.ObserveSteamUsersUseCase
+import pl.cuyer.rusthub.domain.usecase.PruneSteamPresenceUseCase
+import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RequestPasswordResetUseCase
 import pl.cuyer.rusthub.domain.usecase.ResendConfirmationUseCase
-import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
-import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveFiltersUseCase
-import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveItemSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveMonumentSearchQueryUseCase
+import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
+import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
+import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
+import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
+import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
+import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
+import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
-import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
-import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
-import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
+import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
-import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
-import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
-import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
-import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
-import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
-import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
-import pl.cuyer.rusthub.data.network.raid.RaidClientImpl
-import pl.cuyer.rusthub.data.local.raid.RaidDataSourceImpl
-import pl.cuyer.rusthub.data.local.presence.SteamPresenceDataSourceImpl
-import pl.cuyer.rusthub.data.local.steam.SteamUserDataSourceImpl
-import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
-import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
-import pl.cuyer.rusthub.domain.repository.steam.SteamUserDataSource
-import pl.cuyer.rusthub.domain.usecase.ObserveSteamUsersUseCase
-import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
-import pl.cuyer.rusthub.domain.usecase.PruneSteamPresenceUseCase
-import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
-import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
-import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
-import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
-import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
+import pl.cuyer.rusthub.domain.usecase.UpgradeWithVkUseCase
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
-import pl.cuyer.rusthub.common.user.UserEventController
-import pl.cuyer.rusthub.util.MessagingTokenManager
-import pl.cuyer.rusthub.util.TokenRefresher
-import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
+import pl.cuyer.rusthub.util.BuildType
+import pl.cuyer.rusthub.util.DataStoreReviewPromptStorage
+import pl.cuyer.rusthub.util.MessagingTokenManager
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewPromptStorage
+import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.util.validator.EmailValidator
 import pl.cuyer.rusthub.util.validator.PasswordValidator
 import pl.cuyer.rusthub.util.validator.UsernameValidator
-import pl.cuyer.rusthub.data.network.purchase.PurchaseRepositoryImpl
-import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
-import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
-import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
-import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
 
 val appModule = module {
     single<SnackbarController> { SnackbarController }
     single<UserEventController> { UserEventController }
-    single { AdsEntitlementCoordinator() }
+    single {
+        AdsEntitlementCoordinator(
+            adSuppressionStorage = get(),
+        )
+    }
+    single<ReviewPromptStorage> { DataStoreReviewPromptStorage(get()) }
+    single { ReviewPromptCoordinator(get(), get()) }
     single {
         Json {
             ignoreUnknownKeys = true
@@ -181,7 +188,6 @@ val appModule = module {
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     singleOf(::AuthDataSourceImpl) bind AuthDataSource::class
     singleOf(::UserRepositoryImpl) bind UserRepository::class
-    singleOf(::ConfigRepositoryImpl) bind ConfigRepository::class
     singleOf(::RaidDataSourceImpl) bind RaidDataSource::class
     singleOf(::RaidClientImpl) bind RaidRepository::class
     singleOf(::SteamUserDataSourceImpl) bind SteamUserDataSource::class
@@ -224,8 +230,9 @@ val appModule = module {
     single { RegisterUserUseCase(get(), get(), get(), get()) }
     single { LoginUserUseCase(get(), get(), get(), get()) }
     single { LoginWithGoogleUseCase(get(), get(), get(), get()) }
-    single { GetGoogleClientIdUseCase(get()) }
+    single { LoginWithVkUseCase(get(), get(), get(), get()) }
     single { AuthAnonymouslyUseCase(get(), get(), get(), get()) }
+    single { EnsureMessagingTokenRegisteredUseCase(get()) }
     single { CheckUserExistsUseCase(get()) }
     single { CheckEmailConfirmedUseCase(get()) }
     single { ResendConfirmationUseCase(get()) }
@@ -242,13 +249,13 @@ val appModule = module {
     single { RequestPasswordResetUseCase(get()) }
     single { UpgradeAccountUseCase(get(), get(), get(), get()) }
     single { UpgradeWithGoogleUseCase(get(), get(), get(), get()) }
-    single { ToggleFavouriteUseCase(get(), get(), get(), get()) }
-    single { ToggleSubscriptionUseCase(get(), get(), get(), get()) }
+    single { UpgradeWithVkUseCase(get(), get(), get(), get()) }
+    single { ToggleFavouriteUseCase(get(), get(), get(), get(), get()) }
+    single { ToggleSubscriptionUseCase(get(), get(), get(), get(), get()) }
     singleOf(::PurchaseRepositoryImpl) bind PurchaseRepository::class
     single { ConfirmPurchaseUseCase(get(), get(), get()) }
     single { GetActiveSubscriptionUseCase(get(), get()) }
     single { RefreshUserUseCase(get(), get(), get()) }
-    single { WarmUpNativeAdsUseCase(get()) }
 }
 
 expect fun platformModule(passphrase: String): Module

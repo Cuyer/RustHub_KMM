@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.local.purchase
 
+import database.PurchaseSyncEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -12,27 +13,30 @@ import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 class PurchaseSyncDataSourceImpl(
     db: RustHubDatabase
 ) : PurchaseSyncDataSource, Queries(db) {
+    private val purchaseSyncDao = db.purchaseSyncDao()
+
     override suspend fun upsertOperation(operation: PurchaseSyncOperation) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.upsertPurchaseSync(
-                    token = operation.token,
-                    product_id = operation.productId,
-                    sync_state = operation.syncState.name
+            safeExecuteAsync {
+                purchaseSyncDao.upsert(
+                    PurchaseSyncEntity(
+                        token = operation.token,
+                        product_id = operation.productId,
+                        sync_state = operation.syncState.name,
+                    )
                 )
             }
         }
     }
 
     override suspend fun deleteOperation(token: String) {
-        withContext(Dispatchers.IO) { safeExecute { queries.deletePurchaseSync(token = token) } }
+        withContext(Dispatchers.IO) { safeExecuteAsync { purchaseSyncDao.delete(token) } }
     }
 
     override suspend fun getPendingOperations(): List<PurchaseSyncOperation> {
         return withContext(Dispatchers.IO) {
-            safeQuery(emptyList()) {
-                queries.getPendingPurchaseSync()
-                    .executeAsList()
+            safeQueryAsync(emptyList()) {
+                purchaseSyncDao.getPending()
                     .map {
                         PurchaseSyncOperation(
                             token = it.token,
@@ -45,6 +49,6 @@ class PurchaseSyncDataSourceImpl(
     }
 
     override suspend fun clearOperations() {
-        withContext(Dispatchers.IO) { safeExecute { queries.clearPurchaseSync() } }
+        withContext(Dispatchers.IO) { safeExecuteAsync { purchaseSyncDao.clear() } }
     }
 }

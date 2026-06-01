@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.local.subscription
 
+import database.SubscriptionSyncEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -12,27 +13,30 @@ import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSourc
 class SubscriptionSyncDataSourceImpl(
     db: RustHubDatabase
 ) : SubscriptionSyncDataSource, Queries(db) {
+    private val subscriptionSyncDao = db.subscriptionSyncDao()
+
     override suspend fun upsertOperation(operation: SubscriptionSyncOperation) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.upsertSubscriptionSync(
-                    server_id = operation.serverId,
-                    action = if (operation.isAdd) 1L else 0L,
-                    sync_state = operation.syncState.name
+            safeExecuteAsync {
+                subscriptionSyncDao.upsert(
+                    SubscriptionSyncEntity(
+                        server_id = operation.serverId,
+                        action = if (operation.isAdd) 1L else 0L,
+                        sync_state = operation.syncState.name,
+                    )
                 )
             }
         }
     }
 
     override suspend fun deleteOperation(serverId: Long) {
-        withContext(Dispatchers.IO) { safeExecute { queries.deleteSubscriptionSync(server_id = serverId) } }
+        withContext(Dispatchers.IO) { safeExecuteAsync { subscriptionSyncDao.delete(serverId) } }
     }
 
     override suspend fun getPendingOperations(): List<SubscriptionSyncOperation> {
         return withContext(Dispatchers.IO) {
-            safeQuery(emptyList()) {
-                queries.getPendingSubscriptionSync()
-                    .executeAsList()
+            safeQueryAsync(emptyList()) {
+                subscriptionSyncDao.getPending()
                     .map {
                         SubscriptionSyncOperation(
                             serverId = it.server_id,
@@ -45,6 +49,6 @@ class SubscriptionSyncDataSourceImpl(
     }
 
     override suspend fun clearOperations() {
-        withContext(Dispatchers.IO) { safeExecute { queries.clearSubscriptionSync() } }
+        withContext(Dispatchers.IO) { safeExecuteAsync { subscriptionSyncDao.clear() } }
     }
 }

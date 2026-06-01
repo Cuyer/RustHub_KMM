@@ -24,6 +24,30 @@ data class FilterUi(
     val filter: ServerFilter = ServerFilter.ALL
 )
 
+@Immutable
+internal data class ServerTypeFilterSelection(
+    val official: Boolean?,
+    val modded: Boolean?,
+) {
+    val officialChecked: Boolean
+        get() = official == true
+
+    val moddedChecked: Boolean
+        get() = modded == true
+}
+
+internal fun normalizeServerTypeFilters(
+    official: Boolean?,
+    modded: Boolean?,
+): ServerTypeFilterSelection {
+    val moddedSelected = modded == true
+    val officialSelected = official == true && !moddedSelected
+    return ServerTypeFilterSelection(
+        official = true.takeIf { officialSelected },
+        modded = true.takeIf { moddedSelected },
+    )
+}
+
 fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
     val selectedMap = lists.getOrNull(0)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
     val selectedFlag = lists.getOrNull(1)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
@@ -32,8 +56,10 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
     val selectedWipeSchedule = lists.getOrNull(4)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
     val selectedOrder = lists.getOrNull(5)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
 
-    val official = checkboxes.getOrNull(0)?.isChecked
-    val modded = checkboxes.getOrNull(1)?.isChecked
+    val serverTypeFilters = normalizeServerTypeFilters(
+        official = checkboxes.getOrNull(0)?.isChecked,
+        modded = checkboxes.getOrNull(1)?.isChecked,
+    )
 
     val playerCountRaw = ranges.getOrNull(0)?.value?.toLong()
     val playerCount = if (playerCountRaw == 0L) null else playerCountRaw
@@ -49,8 +75,8 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
         difficulty = selectedDifficulty?.let { Difficulty.fromDisplayName(it) },
         wipeSchedule = selectedWipeSchedule?.let { WipeSchedule.fromDisplayName(it, stringProvider) },
         order = selectedOrder?.let { Order.fromDisplayName(it, stringProvider) } ?: Order.WIPE,
-        official = official,
-        modded = modded,
+        official = serverTypeFilters.official,
+        modded = serverTypeFilters.modded,
         playerCount = playerCount,
         groupLimit = groupLimit,
         ranking = ranking,

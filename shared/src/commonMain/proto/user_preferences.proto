@@ -10,4 +10,8 @@ enum ThemeProto {
 message UserPreferencesProto {
     ThemeProto theme_config = 1;
     bool use_dynamic_color = 2;
+    bool use_system_colors = 3;
+    int32 review_positive_interaction_count = 4;
+    int64 review_last_request_epoch_millis = 5;
+    string review_last_request_version_name = 6;
 }

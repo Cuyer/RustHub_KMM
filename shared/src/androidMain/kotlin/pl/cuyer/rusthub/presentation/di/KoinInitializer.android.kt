@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.presentation.di
 
+import android.os.StrictMode.allowThreadDiskReads
+import android.os.StrictMode.setThreadPolicy
 import androidx.credentials.CredentialManager
 import com.google.firebase.analytics.FirebaseAnalytics
 import dev.icerock.moko.permissions.PermissionsController
@@ -8,112 +10,113 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
+import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
+import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
+import pl.cuyer.rusthub.data.local.secure.AndroidSecureTokenStorage
+import pl.cuyer.rusthub.data.local.secure.SecureTokenStorage
 import pl.cuyer.rusthub.data.network.HttpClientFactory
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.Raid
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
+import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
+import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeViewModel
-import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
+import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
+import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
+import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerViewModel
 import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
-import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerViewModel
-import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
-import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
-import pl.cuyer.rusthub.domain.model.Raid
-import pl.cuyer.rusthub.common.user.UserEventController
+import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
+import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+import pl.cuyer.rusthub.presentation.navigation.AppDestination
+import pl.cuyer.rusthub.presentation.navigation.NavKey
+import pl.cuyer.rusthub.util.ActivityProvider
+import pl.cuyer.rusthub.util.AdSuppressionStorage
+import pl.cuyer.rusthub.util.AdsConsentManager
+import pl.cuyer.rusthub.util.AdsSdkInitializer
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
+import pl.cuyer.rusthub.util.BannerAdPreloadManager
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
+import pl.cuyer.rusthub.util.MonetizationAnalytics
+import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.util.PurchaseSyncScheduler
+import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.ReviewRequester
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
-import pl.cuyer.rusthub.util.AdsConsentManager
-import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.data.ads.NativeAdPoolManager
-import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
-import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
-import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
-import pl.cuyer.rusthub.util.PurchaseSyncScheduler
-import pl.cuyer.rusthub.util.UserSyncScheduler
-import pl.cuyer.rusthub.util.AlarmScheduler
-import pl.cuyer.rusthub.util.ActivityProvider
-import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
-import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
-import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
-import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
-import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
-import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
-import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.UrlOpener
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.MonetizationAnalytics
-import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.util.AdsSdkInitializer
-import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
-import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
-import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
-import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
-import pl.cuyer.rusthub.presentation.navigation.NavKey
-import pl.cuyer.rusthub.presentation.navigation.AppDestination
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.util.UserSyncScheduler
+import pl.cuyer.rusthub.util.VkAuthClient
 
+@Suppress("UNUSED_PARAMETER")
 actual fun platformModule(passphrase: String): Module {
-    val environmentConfig = AndroidEnvironmentConfigHolder.requireConfig()
+    // `passphrase` jest tu nadal akceptowany dla zachowania ABI z poziomu
+    // Swift/iOS, ale Android nie używa go już od czasu wyłączenia SQLCipher
+    // (Phase 2 — patrz docs/refactor-server-storage.md). Wrażliwe dane
+    // (tokeny) trafiają do SecureTokenStorage zamiast do bazy.
+    AndroidEnvironmentConfigHolder.requireConfig()
 
     return module {
         single<RustHubDatabase>(createdAtStart = true) {
-            if (environmentConfig.useEncryptedDb) {
-                DatabaseDriverFactory(androidContext(), passphrase).create()
-            } else {
-                DatabaseDriverFactory(androidContext()).create()
+            DatabaseDriverFactory(androidContext()).create()
+        }
+        single<SecureTokenStorage> { AndroidSecureTokenStorage(androidContext(), get()) }
+        single { AppCheckTokenProvider(get(), get()) }
+        single {
+            val previous = allowThreadDiskReads()
+            try {
+                HttpClientFactory(get(), get(), get(), get(), get()).create()
+            } finally {
+                setThreadPolicy(previous)
             }
         }
-        single { AppCheckTokenProvider(get(), get()) }
-        single { HttpClientFactory(get(), get(), get(), get(), get()).create() }
         single { ClipboardHandler(get()) }
         single { ShareHandler(get<ActivityProvider>()) }
         single { FirebaseAnalytics.getInstance(androidContext()) }
         single { MonetizationAnalytics() }
         single { AdsConsentManager.getInstance(get()) }
         single { AdsSessionCoordinator() }
-        single(createdAtStart = true) { AdsSdkInitializer(androidContext()) }
-        single { NativeAdPoolManager(get()) }
-        single<NativeAdRepository> { NativeAdRepositoryImpl(get()) }
-        factory { WarmUpNativeAdsUseCase(get()) }
-        factory { AcquireNativeAdUseCase(get()) }
-        factory { ReleaseNativeAdUseCase(get()) }
-        factory { ClearAllNativeAdsUseCase(get()) }
+        single { AdsSdkInitializer(androidContext()) }
+        single { AdSuppressionStorage(androidContext()) }
+        single { RewardedAdManager(get(), get()) }
+        single { BannerAdPreloadManager(get()) }
         viewModel { (placement: AdPlacement) ->
-            NativeAdPlacementViewModel(
+            AdPlacementViewModel(
                 placement = placement,
-                warmUpNativeAdsUseCase = get(),
-                acquireNativeAdUseCase = get(),
-                releaseNativeAdUseCase = get(),
                 getUserUseCase = get(),
                 remoteConfig = get(),
                 adsSessionCoordinator = get(),
                 adsEntitlementCoordinator = get(),
+                rewardedAdManager = get(),
             )
         }
         single { SyncScheduler(get()) }
@@ -134,7 +137,14 @@ actual fun platformModule(passphrase: String): Module {
         single { SystemDarkThemeObserver(androidContext()) }
         single { ConnectivityObserver(androidContext()) }
         single { CredentialManager.create(androidContext()) }
-        single { GoogleAuthClient(get(), get()) }
+        single {
+            GoogleAuthClient(
+                get(),
+                get(),
+                AndroidEnvironmentConfigHolder.requireConfig().googleClientId,
+            )
+        }
+        single { VkAuthClient() }
         single { RemoteConfig() }
         single { StringProvider(androidContext()) }
         single { PermissionsController(androidContext()) }
@@ -154,6 +164,7 @@ actual fun platformModule(passphrase: String): Module {
                 purchaseSyncScheduler = get(),
                 getActiveSubscriptionUseCase = get(),
                 adsEntitlementCoordinator = get(),
+                ensureMessagingTokenRegisteredUseCase = get(),
             )
         }
         viewModel {
@@ -161,12 +172,14 @@ actual fun platformModule(passphrase: String): Module {
                 authAnonymouslyUseCase = get(),
                 checkUserExistsUseCase = get(),
                 loginWithGoogleUseCase = get(),
-                getGoogleClientIdUseCase = get(),
+                loginWithVkUseCase = get(),
                 googleAuthClient = get(),
+                vkAuthClient = get(),
                 snackbarController = get(),
                 emailValidator = get(),
                 stringProvider = get(),
-                remoteConfig = get()
+                remoteConfig = get(),
+                connectivityObserver = get(),
             )
         }
         viewModel { (email: String, exists: Boolean, provider: AuthProvider?) ->
@@ -177,15 +190,19 @@ actual fun platformModule(passphrase: String): Module {
                 loginUserUseCase = get(),
                 registerUserUseCase = get(),
                 checkEmailConfirmedUseCase = get(),
+                setEmailConfirmedUseCase = get(),
+                setSubscribedUseCase = get(),
                 getUserUseCase = get(),
                 snackbarController = get(),
                 passwordValidator = get(),
                 usernameValidator = get(),
                 loginWithGoogleUseCase = get(),
-                getGoogleClientIdUseCase = get(),
+                loginWithVkUseCase = get(),
                 googleAuthClient = get(),
+                vkAuthClient = get(),
                 remoteConfig = get(),
-                stringProvider = get()
+                stringProvider = get(),
+                connectivityObserver = get(),
             )
         }
         viewModel {
@@ -244,6 +261,7 @@ actual fun platformModule(passphrase: String): Module {
                 getMonumentDetailsUseCase = get(),
                 stringProvider = get(),
                 slug = slug,
+                monumentSyncDataSource = get(),
             )
         }
         viewModel {
@@ -256,6 +274,7 @@ actual fun platformModule(passphrase: String): Module {
                 setUseSystemColorsPreferenceUseCase = get(),
                 permissionsController = get(),
                 googleAuthClient = get(),
+                vkAuthClient = get(),
                 snackbarController = get(),
                 stringProvider = get(),
                 systemDarkThemeObserver = get(),
@@ -268,6 +287,7 @@ actual fun platformModule(passphrase: String): Module {
                 connectivityObserver = get(),
                 adsSessionCoordinator = get(),
                 adsEntitlementCoordinator = get(),
+                rewardedAdManager = get(),
             )
         }
         viewModel {
@@ -300,6 +320,7 @@ actual fun platformModule(passphrase: String): Module {
                 observeRaidsUseCase = get(),
                 getUserUseCase = get(),
                 refreshUserUseCase = get(),
+                reviewPromptCoordinator = get(),
             )
         }
         viewModel { (raid: Raid) ->
@@ -349,14 +370,16 @@ actual fun platformModule(passphrase: String): Module {
             UpgradeViewModel(
                 upgradeAccountUseCase = get(),
                 upgradeWithGoogleUseCase = get(),
-                getGoogleClientIdUseCase = get(),
+                upgradeWithVkUseCase = get(),
                 googleAuthClient = get(),
+                vkAuthClient = get(),
                 snackbarController = get(),
                 usernameValidator = get(),
                 passwordValidator = get(),
                 emailValidator = get(),
                 stringProvider = get(),
                 remoteConfig = get(),
+                connectivityObserver = get(),
                 source = source
             )
         }
@@ -377,7 +400,6 @@ actual fun platformModule(passphrase: String): Module {
                 toggleFavouriteUseCase = get(),
                 toggleSubscriptionUseCase = get(),
                 getUserUseCase = get(),
-                resendConfirmationUseCase = get(),
                 permissionsController = get(),
                 stringProvider = get(),
                 serverName = serverName,
@@ -385,7 +407,7 @@ actual fun platformModule(passphrase: String): Module {
                 clipboardHandler = get(),
                 snackbarController = get(),
                 shareHandler = get(),
-                reviewRequester = get(),
+                reviewPromptCoordinator = get(),
                 connectivityObserver = get(),
             )
         }
@@ -401,6 +423,7 @@ actual fun platformModule(passphrase: String): Module {
                 connectivityObserver = get(),
                 monetizationAnalytics = get(),
                 adsEntitlementCoordinator = get(),
+                reviewPromptCoordinator = get(),
                 initialPlan = plan,
                 source = source
             )

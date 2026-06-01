@@ -34,4 +34,11 @@ expect class MonetizationAnalytics() {
         plan: SubscriptionPlan,
         source: String,
     )
+
+    // Rewarded-ad-for-suppression events
+    fun logRewardedAdLoaded()
+    fun logRewardedAdFailedToLoad(reason: String)
+    fun logRewardedAdShown()
+    fun logRewardedAdDismissed()
+    fun logRewardedAdEarned(suppressionDurationMs: Long)
 }

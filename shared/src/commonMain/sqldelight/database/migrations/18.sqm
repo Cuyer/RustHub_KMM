@@ -1,2 +1,0 @@
-ALTER TABLE raidEntity ADD COLUMN notificationsEnabled INTEGER NOT NULL DEFAULT 0;
-

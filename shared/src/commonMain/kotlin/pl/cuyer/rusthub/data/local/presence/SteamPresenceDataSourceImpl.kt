@@ -1,7 +1,5 @@
 package pl.cuyer.rusthub.data.local.presence
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
 import database.SteamPresenceEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -19,19 +17,18 @@ import pl.cuyer.rusthub.util.rethrowIfCancellation
 class SteamPresenceDataSourceImpl(
     db: RustHubDatabase,
 ) : SteamPresenceDataSource, Queries(db) {
+    private val steamPresenceDao = db.steamPresenceDao()
 
     override fun observePresence(
         steamId: String,
         fromEpochSeconds: Long,
         toEpochSeconds: Long,
     ): Flow<List<SteamPresenceEntry>> {
-        return queries.selectPresenceRange(
-            steam_id = steamId,
-            from_epoch = fromEpochSeconds,
-            to_epoch = toEpochSeconds,
+        return steamPresenceDao.observeRange(
+            steamId = steamId,
+            fromEpoch = fromEpochSeconds,
+            toEpoch = toEpochSeconds,
         )
-            .asFlow()
-            .mapToList(Dispatchers.IO)
             .map { list -> list.map { it.toDomain() } }
             .catch { e ->
                 e.rethrowIfCancellation()
@@ -45,35 +42,35 @@ class SteamPresenceDataSourceImpl(
         fromEpochSeconds: Long,
         toEpochSeconds: Long,
     ): List<SteamPresenceEntry> = withContext(Dispatchers.IO) {
-        safeQuery(emptyList()) {
-            queries.selectPresenceRange(
-                steam_id = steamId,
-                from_epoch = fromEpochSeconds,
-                to_epoch = toEpochSeconds,
-            ).executeAsList().map { it.toDomain() }
+        safeQueryAsync(emptyList()) {
+            steamPresenceDao.getRange(
+                steamId = steamId,
+                fromEpoch = fromEpochSeconds,
+                toEpoch = toEpochSeconds,
+            ).map { it.toDomain() }
         }
     }
 
     override suspend fun getLatestPresence(steamId: String): SteamPresenceEntry? =
         withContext(Dispatchers.IO) {
-            safeQuery(null) {
-                queries.getLatestPresence(steam_id = steamId)
-                    .executeAsOneOrNull()
-                    ?.toDomain()
+            safeQueryAsync(null) {
+                steamPresenceDao.getLatest(steamId)?.toDomain()
             }
         }
 
     override suspend fun upsertPresence(entries: List<SteamPresenceEntry>) {
         if (entries.isEmpty()) return
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.transaction {
+            safeExecuteAsync {
+                writeTransaction {
                     entries.forEach { entry ->
-                        queries.upsertSteamPresence(
-                            steam_id = entry.steamId,
-                            hour_epoch = entry.hourEpochSeconds,
-                            persona_state = entry.personaState.toLong(),
-                            recorded_at = entry.recordedAtEpochSeconds,
+                        steamPresenceDao.upsert(
+                            SteamPresenceEntity(
+                                steam_id = entry.steamId,
+                                hour_epoch = entry.hourEpochSeconds,
+                                persona_state = entry.personaState.toLong(),
+                                recorded_at = entry.recordedAtEpochSeconds,
+                            )
                         )
                     }
                 }
@@ -83,8 +80,8 @@ class SteamPresenceDataSourceImpl(
 
     override suspend fun pruneOlderThan(thresholdEpochSeconds: Long) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.pruneSteamPresenceOlderThan(threshold_epoch = thresholdEpochSeconds)
+            safeExecuteAsync {
+                steamPresenceDao.pruneOlderThan(thresholdEpochSeconds)
             }
         }
     }

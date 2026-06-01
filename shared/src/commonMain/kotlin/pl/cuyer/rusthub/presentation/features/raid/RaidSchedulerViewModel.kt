@@ -23,35 +23,37 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.exception.ConnectivityException
+import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.model.Raid
+import pl.cuyer.rusthub.domain.model.User
+import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isPasswordBased
+import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
-import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
-import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
-import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
-import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
-import pl.cuyer.rusthub.presentation.snackbar.Duration
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
+import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.navigation.UiEvent.*
-import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.domain.exception.ConnectivityException
-import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
-import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
+import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
@@ -109,63 +111,74 @@ class RaidSchedulerViewModel(
             RaidSchedulerAction.OnRefresh -> refreshData()
             RaidSchedulerAction.OnResume -> refreshData()
             is RaidSchedulerAction.OnNavigateToRaid -> navigateToRaid(raid = action.raid)
-            RaidSchedulerAction.OnUpgradeClick -> coroutineScope.launch {
-                val user = getUserUseCase().first()
-                when {
-                    user == null -> return@launch
-
-                    user.provider == AuthProvider.ANONYMOUS -> {
-                        _uiEvent.send(Navigate(UpgradeAccount(Subscription(source = RaidScheduler))))
-                    }
-
-                    !user.emailConfirmed -> {
-                        _uiEvent.send(Navigate(ConfirmEmail(source = RaidScheduler)))
-                    }
-
-                    else -> {
-                        _uiEvent.send(Navigate(Subscription(source = RaidScheduler)))
-                    }
-                }
-            }
+            RaidSchedulerAction.OnUpgradeClick -> navigateToEntitlementAction()
         }
     }
 
     private fun onAddClicked() {
         val current = _state.value
         if (!current.isPro && current.raids.isNotEmpty()) {
-            coroutineScope.launch {
-                snackbarController.sendEvent(
-                    SnackbarEvent(
-                        message = stringProvider.get(SharedRes.strings.raids_free_limit_reached),
-                        action = SnackbarAction(
-                            name = stringProvider.get(SharedRes.strings.upgrade),
-                        ) {
-                            coroutineScope.launch {
-                                val user = getUserUseCase().first()
-                                when {
-                                    user == null -> return@launch
-
-                                    user.provider == AuthProvider.ANONYMOUS -> {
-                                        _uiEvent.send(Navigate(UpgradeAccount(Subscription(source = RaidScheduler))))
-                                    }
-
-                                    !user.emailConfirmed -> {
-                                        _uiEvent.send(Navigate(ConfirmEmail(source = RaidScheduler)))
-                                    }
-
-                                    else -> {
-                                        _uiEvent.send(Navigate(Subscription(source = RaidScheduler)))
-                                    }
-                                }
-                            }
-                        },
-                        duration = Duration.LONG,
-                    )
-                )
-            }
+            showRaidLimitSnackbar()
             return
         }
         coroutineScope.launch { _uiEvent.send(Navigate(RaidForm())) }
+    }
+
+    private fun showRaidLimitSnackbar() {
+        coroutineScope.launch {
+            val user = getUserUseCase().first()
+            snackbarController.sendEvent(
+                SnackbarEvent(
+                    message = raidLimitMessage(user),
+                    action = entitlementSnackbarAction(user),
+                    duration = Duration.LONG,
+                )
+            )
+        }
+    }
+
+    private fun raidLimitMessage(user: User?): String {
+        return if (user?.provider?.isAnonymous == true) {
+            stringProvider.get(SharedRes.strings.anonymous_raids_free_limit_reached)
+        } else {
+            stringProvider.get(SharedRes.strings.raids_free_limit_reached)
+        }
+    }
+
+    private fun entitlementSnackbarAction(user: User?): SnackbarAction? {
+        user ?: return null
+        return SnackbarAction(entitlementActionLabel(user)) {
+            navigateToEntitlementAction()
+        }
+    }
+
+    private fun entitlementActionLabel(user: User): String {
+        return when {
+            user.provider.isAnonymous -> stringProvider.get(SharedRes.strings.create_new_account)
+            requiresEmailConfirmation(user) -> stringProvider.get(SharedRes.strings.resend)
+            else -> stringProvider.get(SharedRes.strings.subscription)
+        }
+    }
+
+    private fun navigateToEntitlementAction() {
+        coroutineScope.launch {
+            navigateToEntitlementAction(getUserUseCase().first())
+        }
+    }
+
+    private suspend fun navigateToEntitlementAction(user: User?) {
+        when {
+            user == null -> Unit
+            user.provider.isAnonymous -> _uiEvent.send(Navigate(UpgradeAccount(RaidScheduler)))
+            requiresEmailConfirmation(user) -> {
+                _uiEvent.send(Navigate(ConfirmEmail(source = RaidScheduler)))
+            }
+            else -> _uiEvent.send(Navigate(Subscription(source = RaidScheduler)))
+        }
+    }
+
+    private fun requiresEmailConfirmation(user: User): Boolean {
+        return user.provider.isPasswordBased && !user.emailConfirmed
     }
 
     private fun refreshSubscription() {

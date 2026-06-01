@@ -1,13 +1,19 @@
 package pl.cuyer.rusthub.presentation.features.item
 
-import pl.cuyer.rusthub.domain.model.ItemCategory
-import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import pl.cuyer.rusthub.domain.model.ItemCategory
+import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 
 @Immutable
 data class ItemState(
-    val searchQueries: List<SearchQueryUi> = emptyList(),
+    val searchQueries: ImmutableList<SearchQueryUi> = persistentListOf(),
     val selectedCategory: ItemCategory? = null,
+    val language: Language = Language.ENGLISH,
+    val isRefreshing: Boolean = false,
     val isConnected: Boolean = true,
     val query: String = "",
+    val scrollToIndex: Int? = null,
 )

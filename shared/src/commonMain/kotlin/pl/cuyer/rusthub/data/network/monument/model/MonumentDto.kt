@@ -11,6 +11,7 @@ data class MonumentDto(
     @SerialName("mapUrls") val mapUrls: List<String>? = null,
     val attributes: MonumentAttributesDto? = null,
     val spawns: MonumentSpawnsDto? = null,
+    @SerialName("cctvCameras") val cctvCameras: List<CctvCameraDto>? = null,
     @SerialName("usableEntities") val usableEntities: List<UsableEntityDto>? = null,
     val mining: MiningDto? = null,
     val puzzles: List<MonumentPuzzleDto>? = null,
@@ -44,13 +45,21 @@ data class MonumentSpawnsDto(
 @Serializable
 data class SpawnGroupDto(
     val options: List<SpawnOptionDto>? = null,
-    val amount: Int? = null
+    val amount: Int? = null,
+    val randomized: Boolean? = null
 )
 
 @Serializable
 data class SpawnOptionDto(
     val name: String? = null,
     val chance: Double? = null,
+    val image: String? = null,
+    val randomized: Boolean? = null
+)
+
+@Serializable
+data class CctvCameraDto(
+    val identifier: String? = null,
     val image: String? = null
 )
 

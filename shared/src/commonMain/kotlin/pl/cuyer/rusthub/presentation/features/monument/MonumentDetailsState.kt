@@ -6,11 +6,13 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentPuzzle
 import pl.cuyer.rusthub.domain.model.MonumentSpawns
 import pl.cuyer.rusthub.domain.model.PuzzleRequirement
 import pl.cuyer.rusthub.domain.model.SpawnGroup
+import pl.cuyer.rusthub.domain.model.SpawnOption
 import pl.cuyer.rusthub.domain.model.UsableEntity
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.domain.model.Mining as MonumentMiningModel
@@ -26,21 +28,26 @@ data class MonumentDetailsState(
 
 @Immutable
 sealed class MonumentDetailsPageUi(val title: StringResource) {
-    data class Map(val mapUrls: List<String>) :
+    @Immutable
+    data class Map(val mapUrls: ImmutableList<String>) :
         MonumentDetailsPageUi(SharedRes.strings.map)
-
+    @Immutable
     data class Attributes(val details: ImmutableList<DetailUi>) :
         MonumentDetailsPageUi(SharedRes.strings.attributes)
-
-    data class Spawns(val spawns: MonumentSpawns) :
+    @Immutable
+    data class Spawns(val spawns: MonumentSpawnsUi) :
         MonumentDetailsPageUi(SharedRes.strings.spawns)
-
-    data class UsableEntities(val entities: List<UsableEntity>) :
+    @Immutable
+    data class CctvCameras(val cameras: ImmutableList<CctvCamera>) :
+        MonumentDetailsPageUi(SharedRes.strings.cctv_cameras)
+    @Immutable
+    data class UsableEntities(val entities: ImmutableList<UsableEntity>) :
         MonumentDetailsPageUi(SharedRes.strings.usable_entities)
 
+    @Immutable
     data class MiningSection(val mining: MonumentMiningModel) :
         MonumentDetailsPageUi(SharedRes.strings.mining)
-
+    @Immutable
     data class PuzzlesSection(val puzzles: ImmutableList<MonumentPuzzleUi>) :
         MonumentDetailsPageUi(SharedRes.strings.puzzles)
 }
@@ -49,7 +56,38 @@ sealed class MonumentDetailsPageUi(val title: StringResource) {
 data class MonumentPuzzleUi(
     val needToBring: ImmutableList<PuzzleRequirement> = persistentListOf(),
     val needToActivate: ImmutableList<PuzzleRequirement> = persistentListOf(),
-    val entityGroups: ImmutableList<SpawnGroup> = persistentListOf(),
+    val entityGroups: ImmutableList<SpawnGroupUi> = persistentListOf(),
+)
+
+@Immutable
+data class MonumentSpawnsUi(
+    val container: ImmutableList<SpawnGroupUi> = persistentListOf(),
+    val collectable: ImmutableList<SpawnGroupUi> = persistentListOf(),
+    val scientist: ImmutableList<SpawnGroupUi> = persistentListOf(),
+    val vehicle: ImmutableList<SpawnGroupUi> = persistentListOf(),
+) {
+    val hasRandomized: Boolean
+        get() = container.any { it.randomized == true } ||
+            collectable.any { it.randomized == true } ||
+            scientist.any { it.randomized == true } ||
+            vehicle.any { it.randomized == true }
+}
+
+@Immutable
+data class SpawnGroupUi(
+    val key: String,
+    val options: ImmutableList<SpawnOptionUi> = persistentListOf(),
+    val amount: Int? = null,
+    val randomized: Boolean? = null,
+)
+
+@Immutable
+data class SpawnOptionUi(
+    val key: String,
+    val name: String? = null,
+    val chance: Double? = null,
+    val image: String? = null,
+    val randomized: Boolean? = null,
 )
 
 internal fun Monument.toMonumentDetailsPages(
@@ -58,15 +96,18 @@ internal fun Monument.toMonumentDetailsPages(
     return buildList {
         attributeDetails.takeIf { it.isNotEmpty() }
             ?.let { add(MonumentDetailsPageUi.Attributes(it)) }
-        spawns?.takeIf { it.hasContent() }?.let { add(MonumentDetailsPageUi.Spawns(it)) }
+        spawns?.takeIf { it.hasContent() }?.let { add(MonumentDetailsPageUi.Spawns(it.toUi())) }
+        cctvCameras?.takeIf { it.isNotEmpty() }
+            ?.let { add(MonumentDetailsPageUi.CctvCameras(it.toImmutableList())) }
         usableEntities?.takeIf { it.isNotEmpty() }
-            ?.let { add(MonumentDetailsPageUi.UsableEntities(it)) }
+            ?.let { add(MonumentDetailsPageUi.UsableEntities(it.toImmutableList())) }
         mining?.takeIf { it.hasContent() }?.let { add(MonumentDetailsPageUi.MiningSection(it)) }
         puzzles
             ?.map(MonumentPuzzle::toUi)
             ?.takeIf { it.isNotEmpty() }
             ?.let { add(MonumentDetailsPageUi.PuzzlesSection(it.toImmutableList())) }
-        mapUrls?.takeIf { it.isNotEmpty() }?.let { add(MonumentDetailsPageUi.Map(it)) }
+        mapUrls?.takeIf { it.isNotEmpty() }
+            ?.let { add(MonumentDetailsPageUi.Map(it.toImmutableList())) }
     }.toImmutableList()
 }
 
@@ -74,7 +115,50 @@ private fun MonumentPuzzle.toUi(): MonumentPuzzleUi {
     return MonumentPuzzleUi(
         needToBring = needToBring.orEmpty().toImmutableList(),
         needToActivate = needToActivate.orEmpty().toImmutableList(),
-        entityGroups = entities.orEmpty().flatten().toImmutableList()
+        entityGroups = entities.orEmpty().flatten().toSpawnGroupUi("puzzle")
+    )
+}
+
+private fun MonumentSpawns.toUi(): MonumentSpawnsUi {
+    return MonumentSpawnsUi(
+        container = container.toSpawnGroupUi("container"),
+        collectable = collectable.toSpawnGroupUi("collectable"),
+        scientist = scientist.toSpawnGroupUi("scientist"),
+        vehicle = vehicle.toSpawnGroupUi("vehicle"),
+    )
+}
+
+private fun List<SpawnGroup>?.toSpawnGroupUi(section: String): ImmutableList<SpawnGroupUi> {
+    return orEmpty()
+        .mapIndexed { index, group ->
+            SpawnGroupUi(
+                key = group.key(section, index),
+                options = group.options.orEmpty()
+                    .mapIndexed { optionIndex, option ->
+                        option.toUi("$section-$index-$optionIndex")
+                    }
+                    .toImmutableList(),
+                amount = group.amount,
+                randomized = group.randomized,
+            )
+        }
+        .toImmutableList()
+}
+
+private fun SpawnGroup.key(section: String, index: Int): String {
+    val optionsKey = options.orEmpty().joinToString("|") { option ->
+        "${option.name.orEmpty()}:${option.image.orEmpty()}:${option.chance}:${option.randomized}"
+    }
+    return "$section-$index-$amount-$randomized-$optionsKey"
+}
+
+private fun SpawnOption.toUi(prefix: String): SpawnOptionUi {
+    return SpawnOptionUi(
+        key = "$prefix-${name.orEmpty()}-${image.orEmpty()}-$chance-$randomized",
+        name = name,
+        chance = chance,
+        image = image,
+        randomized = randomized,
     )
 }
 
@@ -85,4 +169,3 @@ private fun MonumentSpawns.hasContent(): Boolean {
 private fun MonumentMiningModel.hasContent(): Boolean {
     return item != null || !productionItems.isNullOrEmpty() || timePerFuelSeconds != null
 }
-

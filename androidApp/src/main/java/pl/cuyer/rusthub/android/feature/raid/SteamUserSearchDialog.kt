@@ -2,7 +2,6 @@
 
 package pl.cuyer.rusthub.android.feature.raid
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,15 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,39 +36,50 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.flow.collect
-import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
-
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.SteamUser
-import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
-import pl.cuyer.rusthub.presentation.features.raid.RaidFormState
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Unit) {
-    if (!state.searchDialogVisible) return
+fun SteamUserSearchDialog(
+    visible: Boolean,
+    searchQuery: String,
+    searchLoading: Boolean,
+    foundUsers: ImmutableList<SteamUser>,
+    selectedFoundIds: ImmutableSet<String>,
+    searchNotFound: Boolean,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onToggleUser: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onAddUsers: () -> Unit,
+) {
+    if (!visible) return
 
     BasicAlertDialog(
-        onDismissRequest = { onAction(RaidFormAction.OnDismissSearch) },
+        onDismissRequest = onDismiss,
         properties = DialogProperties()
     ) {
         Surface(
@@ -86,11 +94,11 @@ fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Un
             ) {
                 val queryState = rememberTextFieldState()
                 LaunchedEffect(Unit) {
-                    queryState.setTextAndPlaceCursorAtEnd(state.searchQuery)
+                    queryState.setTextAndPlaceCursorAtEnd(searchQuery)
                 }
                 LaunchedEffect(queryState) {
                     snapshotFlow { queryState.text.toString() }
-                        .collect { onAction(RaidFormAction.OnSearchQueryChange(it)) }
+                        .collect { onQueryChange(it) }
                 }
                 Text(
                     text = stringResource(SharedRes.strings.search.resourceId),
@@ -105,14 +113,14 @@ fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Un
                     placeholderText = stringResource(SharedRes.strings.enter_steam_id_or_name.resourceId),
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Search,
-                    onSubmit = { onAction(RaidFormAction.OnSearchUser) },
+                    onSubmit = onSearch,
                     lineLimits = TextFieldLineLimits.SingleLine,
                     maxLength = 200,
                     showCharacterCounter = true,
                     requestFocus = true
                 )
                 when {
-                    state.searchLoading -> {
+                    searchLoading -> {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center
@@ -120,22 +128,22 @@ fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Un
                             CircularProgressIndicator()
                         }
                     }
-                    state.foundUsers.isNotEmpty() -> {
+                    foundUsers.isNotEmpty() -> {
                         Column(
                             modifier = Modifier
                                 .heightIn(max = 300.dp)
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(spacing.small)
                         ) {
-                            state.foundUsers.forEach { user ->
-                                val selected = user.steamId in state.selectedFoundIds
+                            foundUsers.forEach { user ->
+                                val selected = user.steamId in selectedFoundIds
                                 SteamUserCard(user = user, selected = selected) {
-                                    onAction(RaidFormAction.OnToggleFoundUser(user.steamId))
+                                    onToggleUser(user.steamId)
                                 }
                             }
                         }
                     }
-                    state.searchNotFound -> {
+                    searchNotFound -> {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center
@@ -155,13 +163,11 @@ fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Un
                             .height(48.dp)
                             .wrapContentWidth(),
                         shape = MaterialTheme.shapes.extraSmall,
-                        onClick = {
-                            onAction(RaidFormAction.OnDismissSearch)
-                        }
+                        onClick = onDismiss
                     ) {
                         Text(stringResource(SharedRes.strings.cancel.resourceId))
                     }
-                    if (state.foundUsers.isNotEmpty()) {
+                    if (foundUsers.isNotEmpty()) {
                         Button(
                             modifier = Modifier
                                 .wrapContentWidth()
@@ -171,7 +177,7 @@ fun SteamUserSearchDialog(state: RaidFormState, onAction: (RaidFormAction) -> Un
                                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
                             ),
-                            onClick = { onAction(RaidFormAction.OnAddFoundUsers) }
+                            onClick = onAddUsers
                         ) {
                             Text(stringResource(SharedRes.strings.add.resourceId))
                         }
@@ -193,6 +199,7 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
             ),
         elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall,
+        colors = appElevatedCardColors(),
         onClick = onClick
     ) {
         Row(

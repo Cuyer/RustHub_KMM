@@ -1,6 +1,6 @@
 package pl.cuyer.rusthub.presentation.di
 
-internal object AndroidEnvironmentConfigHolder {
+object AndroidEnvironmentConfigHolder {
     @Volatile
     private var environmentConfig: EnvironmentConfig? = null
 

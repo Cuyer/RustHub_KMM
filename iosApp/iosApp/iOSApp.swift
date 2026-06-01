@@ -1,18 +1,95 @@
+import Foundation
 import SwiftUI
 import shared
 import FirebaseCore
+import FirebaseAppCheck
+
+protocol AppModule {}
+
+final class AppModuleImpl: AppModule {}
 
 @main
 struct iOSApp: App {
     init() {
+        // App Check provider factory MUST be installed before
+        // `FirebaseApp.configure()` — otherwise Firebase falls back to its
+        // default factory and the explicit choice (DebugProvider on
+        // simulator, AppAttest in release) is ignored.
+        configureAppCheckProviderFactory()
+
         FirebaseApp.configure()
-        KoinInitializerKt.doInitKoin { _ in }
+
+        // Once Firebase is configured, wire the shared `AppCheckTokenProvider`
+        // bridge to FirebaseAppCheck so any shared HTTP request can attach an
+        // X-Firebase-AppCheck header.
+        IosAppCheckBridge.shared.configure { forceRefresh, completion in
+            AppCheck.appCheck().token(forcingRefresh: forceRefresh.boolValue) { token, error in
+                completion(token?.token, error?.localizedDescription)
+            }
+        }
+
+        CrashReporter.shared.configure(
+            log: { message in
+                CrashReporterBridge.log(message)
+            },
+            recordException: { message, details in
+                var userInfo: [String: Any] = [
+                    NSLocalizedDescriptionKey: message
+                ]
+                if let details {
+                    userInfo["KotlinException"] = details
+                }
+                CrashReporterBridge.record(
+                    error: NSError(
+                        domain: "pl.cuyer.rusthub.shared",
+                        code: 0,
+                        userInfo: userInfo
+                    )
+                )
+            },
+            setUserId: { userId in
+                CrashReporterBridge.setUserId(userId)
+            }
+        )
+        KoinInitializerKt.doInitKoin(passphrase: "") { _ in }
     }
+
+    private func configureAppCheckProviderFactory() {
+        #if DEBUG
+        // Debug builds (and the simulator, where AppAttest is unavailable)
+        // emit a debug token to stderr on first launch. Add it under the
+        // Firebase console → App Check → Debug tokens for the iOS app.
+        AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
+        #else
+        AppCheck.setAppCheckProviderFactory(AppAttestAppCheckProviderFactory())
+        #endif
+    }
+
     private var appModule: any AppModule = AppModuleImpl()
 
-	var body: some Scene {
-		WindowGroup {
-            ContentView(appModule: appModule)
-		}
-	}
+    var body: some Scene {
+        WindowGroup {
+            RootView(appModule: appModule)
+        }
+    }
 }
+
+#if !DEBUG
+/// AppAttest-backed provider factory for release builds.
+///
+/// FirebaseAppCheck ships `AppAttestProvider` but no factory wrapper for it
+/// (only `AppCheckDebugProviderFactory` and `DeviceCheckProviderFactory` are
+/// public). On iOS 14+ AppAttest is the recommended attestation backend; we
+/// fall back to DeviceCheck on devices/OS versions where AppAttest is not
+/// available so token requests still succeed.
+private final class AppAttestAppCheckProviderFactory: NSObject, AppCheckProviderFactory {
+    func createProvider(with app: FirebaseApp) -> AppCheckProvider? {
+        if #available(iOS 14.0, *) {
+            if let provider = AppAttestProvider(app: app) {
+                return provider
+            }
+        }
+        return DeviceCheckProvider(app: app)
+    }
+}
+#endif

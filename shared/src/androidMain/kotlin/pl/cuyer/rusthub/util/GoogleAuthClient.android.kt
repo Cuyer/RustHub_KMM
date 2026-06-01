@@ -1,13 +1,11 @@
 package pl.cuyer.rusthub.util
 
-import android.content.Context
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.Credential
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.NoCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
@@ -15,14 +13,13 @@ import kotlinx.coroutines.CancellationException
 
 actual class GoogleAuthClient(
     private val activityProvider: ActivityProvider,
-    private val manager: CredentialManager
+    private val manager: CredentialManager,
+    private val clientId: String,
 ) {
-    actual suspend fun getIdToken(clientId: String): String? {
+    actual suspend fun getIdToken(): String? {
+        if (clientId.isBlank()) return null
         val activity = activityProvider.currentActivity() ?: return null
-        val signIn = GetSignInWithGoogleOption.Builder(
-            clientId
-        )
-            .build()
+        val signIn = GetSignInWithGoogleOption.Builder(clientId).build()
 
         val trySignIn = GetCredentialRequest.Builder().addCredentialOption(signIn).build()
 

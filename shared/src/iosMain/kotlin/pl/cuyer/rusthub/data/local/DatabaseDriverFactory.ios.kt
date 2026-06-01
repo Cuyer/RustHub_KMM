@@ -1,49 +1,56 @@
 package pl.cuyer.rusthub.data.local
 
-import app.cash.sqldelight.EnumColumnAdapter
-import app.cash.sqldelight.driver.native.NativeSqliteDriver
-import database.FiltersEntity
-import database.ItemEntity
-import database.ItemSyncEntity
-import database.MonumentEntity
-import database.ServerEntity
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import pl.cuyer.rusthub.database.LegacyDatabase24ToRoom25Migration
+import pl.cuyer.rusthub.database.Room25To26Migration
 import pl.cuyer.rusthub.database.RustHubDatabase
+import platform.Foundation.NSDocumentDirectory
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSUserDomainMask
 
 actual class DatabaseDriverFactory {
     actual fun create(): RustHubDatabase {
-        val driver = NativeSqliteDriver(
-            schema = RustHubDatabase.Schema,
-            name = "RustHubDatabase.db"
-        )
-        return RustHubDatabase.Companion(
-            driver = driver,
-            serverEntityAdapter = ServerEntity.Adapter(
-                map_nameAdapter = EnumColumnAdapter(),
-                server_flagAdapter = EnumColumnAdapter(),
-                regionAdapter = EnumColumnAdapter(),
-                difficultyAdapter = EnumColumnAdapter(),
-                wipe_scheduleAdapter = EnumColumnAdapter(),
-                wipe_typeAdapter = EnumColumnAdapter(),
-                server_statusAdapter = EnumColumnAdapter()
-            ),
-            filtersEntityAdapter = FiltersEntity.Adapter(
-                map_nameAdapter = EnumColumnAdapter(),
-                server_flagAdapter = EnumColumnAdapter(),
-                regionAdapter = EnumColumnAdapter(),
-                difficultyAdapter = EnumColumnAdapter(),
-                wipe_scheduleAdapter = EnumColumnAdapter(),
-                sort_orderAdapter = EnumColumnAdapter(),
-                filterAdapter = EnumColumnAdapter()
-            ),
-            itemEntityAdapter = ItemEntity.Adapter(
-                languageAdapter = EnumColumnAdapter()
-            ),
-            itemSyncEntityAdapter = ItemSyncEntity.Adapter(
-                languageAdapter = EnumColumnAdapter()
-            ),
-            monumentEntityAdapter = MonumentEntity.Adapter(
-                languageAdapter = EnumColumnAdapter()
+        return databaseBuilder()
+            .setDriver(BundledSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .addMigrations(LegacyDatabase24ToRoom25Migration, Room25To26Migration)
+            .fallbackToDestructiveMigrationFrom(
+                true,
+                *SQLDELIGHT_LEGACY_DESTRUCTIVE_VERSIONS,
             )
+            .fallbackToDestructiveMigrationOnDowngrade(true)
+            .build()
+    }
+
+    private fun databaseBuilder(): RoomDatabase.Builder<RustHubDatabase> {
+        val dbFilePath = documentDirectory() + "/$DATABASE_NAME"
+        return Room.databaseBuilder<RustHubDatabase>(
+            name = dbFilePath,
+        )
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun documentDirectory(): String {
+        val documentDirectory = NSFileManager.defaultManager.URLForDirectory(
+            directory = NSDocumentDirectory,
+            inDomain = NSUserDomainMask,
+            appropriateForURL = null,
+            create = false,
+            error = null,
+        )
+        return requireNotNull(documentDirectory?.path)
+    }
+
+    private companion object {
+        private const val DATABASE_NAME = "RustHubDatabase.db"
+        private val SQLDELIGHT_LEGACY_DESTRUCTIVE_VERSIONS = intArrayOf(
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+            13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
         )
     }
 }

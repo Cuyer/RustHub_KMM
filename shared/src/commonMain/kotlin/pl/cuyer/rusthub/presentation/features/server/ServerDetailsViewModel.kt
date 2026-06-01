@@ -5,13 +5,13 @@ import dev.icerock.moko.permissions.DeniedException
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -22,47 +22,51 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
-import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.domain.usecase.ToggleActionResult
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
+import pl.cuyer.rusthub.domain.model.Flag
+import pl.cuyer.rusthub.domain.model.ServerStatus
+import pl.cuyer.rusthub.domain.model.User
+import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isPasswordBased
+import pl.cuyer.rusthub.domain.model.toUiModel
 import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.usecase.ToggleActionResult
 import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
-import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
-import pl.cuyer.rusthub.domain.usecase.ResendConfirmationUseCase
 import pl.cuyer.rusthub.presentation.model.ServerInfoUi
-import pl.cuyer.rusthub.domain.model.toUiModel
-import pl.cuyer.rusthub.presentation.navigation.Subscription
-import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
+import pl.cuyer.rusthub.presentation.navigation.ServerDetails
+import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.util.ClipboardHandler
-import pl.cuyer.rusthub.util.ShareHandler
-import pl.cuyer.rusthub.util.ReviewRequester
-import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewTrigger
+import pl.cuyer.rusthub.util.ShareHandler
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
-import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.domain.model.User
-import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
+import kotlin.math.roundToInt
 
 class ServerDetailsViewModel(
     private val clipboardHandler: ClipboardHandler,
     private val snackbarController: SnackbarController,
     private val shareHandler: ShareHandler,
-    private val reviewRequester: ReviewRequester,
+    private val reviewPromptCoordinator: ReviewPromptCoordinator,
     private val getServerDetailsUseCase: GetServerDetailsUseCase,
     private val toggleFavouriteUseCase: ToggleFavouriteUseCase,
     private val toggleSubscriptionUseCase: ToggleSubscriptionUseCase,
     private val getUserUseCase: GetUserUseCase,
-    private val resendConfirmationUseCase: ResendConfirmationUseCase,
     private val permissionsController: PermissionsController,
     private val stringProvider: StringProvider,
     private val serverName: String?,
@@ -85,7 +89,6 @@ class ServerDetailsViewModel(
     private var userJob: Job? = null
     private var connectivityJob: Job? = null
     private var emailConfirmed: Boolean = true
-    private var reviewRequested: Boolean = false
 
     // Przechowuje aktualnego użytkownika
     private var currentUser: User? = null
@@ -118,7 +121,6 @@ class ServerDetailsViewModel(
                 details = it.details
             )
         }
-        requestReviewOnEntry()
     }
 
     private fun assignInitialServerDetailsJob() {
@@ -168,7 +170,7 @@ class ServerDetailsViewModel(
         val details = state.value.details ?: return
         val add = details.isFavorite != true
 
-        if (!emailConfirmed) {
+        if (requiresEmailConfirmation()) {
             showUnconfirmedSnackbar()
             return
         }
@@ -205,6 +207,11 @@ class ServerDetailsViewModel(
                                     duration = Duration.SHORT
                                 )
                             )
+                            if (result is ToggleActionResult.Success && add) {
+                                reviewPromptCoordinator.onPositiveInteraction(
+                                    ReviewTrigger.SERVER_FAVOURITED
+                                )
+                            }
                             if (result is ToggleActionResult.Queued) {
                                 snackbarController.sendEvent(
                                     SnackbarEvent(
@@ -215,7 +222,9 @@ class ServerDetailsViewModel(
                             }
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
-                            is FavoriteLimitException -> navigateSubscription()
+                            is FavoriteLimitException -> showLimitSnackbar(
+                                message = favouriteLimitMessage()
+                            )
                             else -> showErrorSnackbar(
                                 stringProvider.get(
                                     if (add) SharedRes.strings.error_add_favourite
@@ -259,6 +268,11 @@ class ServerDetailsViewModel(
                                     duration = Duration.SHORT
                                 )
                             )
+                            if (result is ToggleActionResult.Success && subscribed) {
+                                reviewPromptCoordinator.onPositiveInteraction(
+                                    ReviewTrigger.SERVER_NOTIFICATIONS_ENABLED
+                                )
+                            }
                             if (result is ToggleActionResult.Queued) {
                                 snackbarController.sendEvent(
                                     SnackbarEvent(
@@ -269,7 +283,9 @@ class ServerDetailsViewModel(
                             }
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
-                            is SubscriptionLimitException -> navigateSubscription()
+                            is SubscriptionLimitException -> showLimitSnackbar(
+                                message = notificationLimitMessage()
+                            )
                             else -> showErrorSnackbar(
                                 stringProvider.get(
                                     if (subscribed) SharedRes.strings.error_subscribe_notifications
@@ -284,7 +300,7 @@ class ServerDetailsViewModel(
 
     private fun navigateSubscription() {
         coroutineScope.launch {
-            val isAnonymous = currentUser?.provider == AuthProvider.ANONYMOUS
+            val isAnonymous = currentUser?.provider?.isAnonymous == true
             val id = state.value.serverId ?: serverId ?: -1L
             val name = state.value.serverName ?: serverName ?: ""
             if (isAnonymous) {
@@ -321,7 +337,7 @@ class ServerDetailsViewModel(
 
     private fun handleSubscribeAction() {
         coroutineScope.launch {
-            if (!emailConfirmed) {
+            if (requiresEmailConfirmation()) {
                 showUnconfirmedSnackbar()
                 return@launch
             }
@@ -348,6 +364,53 @@ class ServerDetailsViewModel(
         snackbarController.sendEvent(
             SnackbarEvent(message = message, action = null)
         )
+    }
+
+    private fun showLimitSnackbar(message: String) {
+        coroutineScope.launch {
+            val actionLabel = if (requiresEmailConfirmation()) {
+                stringProvider.get(SharedRes.strings.resend)
+            } else if (currentUser?.provider?.isAnonymous == true) {
+                stringProvider.get(SharedRes.strings.create_new_account)
+            } else {
+                stringProvider.get(SharedRes.strings.subscription)
+            }
+            snackbarController.sendEvent(
+                SnackbarEvent(
+                    message = message,
+                    action = SnackbarAction(
+                        actionLabel
+                    ) {
+                        if (requiresEmailConfirmation()) {
+                            navigateConfirmEmail()
+                        } else {
+                            navigateSubscription()
+                        }
+                    },
+                    duration = Duration.LONG
+                )
+            )
+        }
+    }
+
+    private fun favouriteLimitMessage(): String {
+        return if (currentUser?.provider?.isAnonymous == true) {
+            stringProvider.get(SharedRes.strings.anonymous_favourite_limit_reached)
+        } else {
+            stringProvider.get(SharedRes.strings.favourite_limit_reached)
+        }
+    }
+
+    private fun notificationLimitMessage(): String {
+        return if (currentUser?.provider?.isAnonymous == true) {
+            stringProvider.get(SharedRes.strings.anonymous_notification_limit_reached)
+        } else {
+            stringProvider.get(SharedRes.strings.notification_limit_reached)
+        }
+    }
+
+    private fun requiresEmailConfirmation(): Boolean {
+        return currentUser?.provider?.isPasswordBased == true && !emailConfirmed
     }
 
     private fun showUnconfirmedSnackbar() {
@@ -398,6 +461,7 @@ class ServerDetailsViewModel(
         _state.update {
             it.copy(
                 details = details,
+                sections = details.toSections()
             )
         }
     }
@@ -410,9 +474,279 @@ class ServerDetailsViewModel(
         }
     }
 
-    private fun requestReviewOnEntry() {
-        if (reviewRequested) return
-        reviewRequested = true
-        reviewRequester.requestReview()
+
+    private fun ServerInfoUi?.toSections(): ServerDetailsSectionsUi {
+        this ?: return ServerDetailsSectionsUi()
+        val generalInfo = toGeneralInfoSection()
+        val settings = toSettingsSection()
+        val mapInfo = toMapInfoSection()
+        return ServerDetailsSectionsUi(
+            generalInfo = generalInfo.takeIf { it.hasContent() },
+            settings = settings.takeIf { it.cells.isNotEmpty() },
+            description = toDescriptionSection(),
+            mapInfo = mapInfo.takeIf { it.hasContent() }
+        )
+    }
+
+    private fun ServerInfoUi.toGeneralInfoSection(): ServerGeneralInfoSectionUi {
+        val cells = buildList {
+            ranking?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.ranking),
+                        value = it.toString()
+                    )
+                )
+            }
+            serverStatus?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.status),
+                        value = it.name,
+                        tone = if (it == ServerStatus.ONLINE) {
+                            ServerDetailValueTone.SUCCESS
+                        } else {
+                            ServerDetailValueTone.ERROR
+                        }
+                    )
+                )
+            }
+            serverFlag?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.country),
+                        value = it.displayName,
+                        flag = Flag.fromDisplayName(it.displayName)
+                    )
+                )
+            }
+            averageFps?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.average_fps),
+                        value = it.toString()
+                    )
+                )
+            }
+            lastWipe?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.last_wipe),
+                        value = it
+                    )
+                )
+            }
+            nextWipe?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.next_wipe),
+                        value = it
+                    )
+                )
+            }
+            nextMapWipe?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.next_map_wipe),
+                        value = it
+                    )
+                )
+            }
+            pve?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.pve),
+                        value = if (it) {
+                            stringProvider.get(SharedRes.strings.true_str)
+                        } else {
+                            stringProvider.get(SharedRes.strings.no)
+                        }
+                    )
+                )
+            }
+            isOfficial?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.official),
+                        value = if (it) {
+                            stringProvider.get(SharedRes.strings.true_str)
+                        } else {
+                            stringProvider.get(SharedRes.strings.false_str)
+                        }
+                    )
+                )
+            }
+            isPremium?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.premium),
+                        value = if (it) {
+                            stringProvider.get(SharedRes.strings.true_str)
+                        } else {
+                            stringProvider.get(SharedRes.strings.false_str)
+                        }
+                    )
+                )
+            }
+        }
+
+        return ServerGeneralInfoSectionUi(
+            title = stringProvider.get(SharedRes.strings.general_info),
+            headerImage = headerImage,
+            cells = cells.toImmutableList(),
+            ipAddress = serverIp,
+            website = website?.takeIf { it.isNotBlank() }?.let {
+                ServerLinkUi(
+                    label = stringProvider.get(SharedRes.strings.website),
+                    website = it
+                )
+            }
+        )
+    }
+
+    private fun ServerInfoUi.toSettingsSection(): ServerDetailSectionUi {
+        val cells = buildList {
+            maxGroup?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.group_limit),
+                        value = if (it == 999999L) {
+                            stringProvider.get(SharedRes.strings.none)
+                        } else {
+                            it.toString()
+                        }
+                    )
+                )
+            }
+            blueprints?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.blueprints),
+                        value = if (it) {
+                            stringProvider.get(SharedRes.strings.enabled)
+                        } else {
+                            stringProvider.get(SharedRes.strings.disabled)
+                        }
+                    )
+                )
+            }
+            kits?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.kits),
+                        value = if (it) {
+                            stringProvider.get(SharedRes.strings.yes)
+                        } else {
+                            stringProvider.get(SharedRes.strings.no_kits)
+                        }
+                    )
+                )
+            }
+            decay?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.decay),
+                        value = formatServerPercent(it)
+                    )
+                )
+            }
+            upkeep?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.upkeep),
+                        value = formatServerPercent(it)
+                    )
+                )
+            }
+            rates?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.rates),
+                        value = it.toString()
+                    )
+                )
+            }
+        }
+        return ServerDetailSectionUi(
+            title = stringProvider.get(SharedRes.strings.settings),
+            cells = cells.toImmutableList()
+        )
+    }
+
+    private fun ServerInfoUi.toDescriptionSection(): ServerDescriptionSectionUi? {
+        val html = description?.takeIf { it.isNotBlank() } ?: return null
+        return ServerDescriptionSectionUi(
+            title = stringProvider.get(SharedRes.strings.description),
+            html = html
+        )
+    }
+
+    private fun ServerInfoUi.toMapInfoSection(): ServerMapInfoSectionUi {
+        val cells = buildList {
+            seed?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.seed),
+                        value = it.toString()
+                    )
+                )
+            }
+            mapSize?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.map_size),
+                        value = it.toString()
+                    )
+                )
+            }
+            mapName?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.map_name),
+                        value = it.displayName
+                    )
+                )
+            }
+            monuments?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.monuments),
+                        value = it.toString()
+                    )
+                )
+            }
+        }
+        return ServerMapInfoSectionUi(
+            title = stringProvider.get(SharedRes.strings.map_information),
+            cells = cells.toImmutableList(),
+            mapUrl = mapUrl?.takeIf { it.isNotBlank() }?.let {
+                val label = stringProvider.get(
+                    SharedRes.strings.additional_information_available_at
+                )
+                ServerLinkUi(
+                    label = label,
+                    website = it,
+                    alias = stringProvider.get(SharedRes.strings.rustmaps)
+                )
+            },
+            mapImage = mapImage
+        )
+    }
+
+    private fun formatServerPercent(value: Float): String {
+        return "${(value * 100f).roundToInt()}%"
+    }
+
+    private fun ServerGeneralInfoSectionUi.hasContent(): Boolean {
+        return headerImage != null ||
+            cells.isNotEmpty() ||
+            ipAddress != null ||
+            website != null
+    }
+
+    private fun ServerMapInfoSectionUi.hasContent(): Boolean {
+        return cells.isNotEmpty() ||
+            mapUrl != null ||
+            mapImage != null
     }
 }

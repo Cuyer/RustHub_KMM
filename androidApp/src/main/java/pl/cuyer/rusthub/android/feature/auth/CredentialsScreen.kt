@@ -2,10 +2,10 @@ package pl.cuyer.rusthub.android.feature.auth
 
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,34 +49,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
-import kotlinx.coroutines.flow.Flow
+import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
-import pl.cuyer.rusthub.android.designsystem.SignProviderButton
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsAction
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsState
-import pl.cuyer.rusthub.presentation.navigation.ServerList
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
+
+private enum class CredentialsSocialAuthState {
+    Loading,
+    Enabled,
+    Disabled,
+}
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -84,33 +88,15 @@ import pl.cuyer.rusthub.presentation.navigation.UiEvent
 )
 @Composable
 fun CredentialsScreen(
-    onNavigate: (NavKey) -> Unit,
-    onResetTo: (NavKey) -> Unit,
-    uiEvent: Flow<UiEvent>,
     state: State<CredentialsState>,
     onAction: (CredentialsAction) -> Unit,
-    onNavigateUp: () -> Unit = {},
 ) {
+    val currentState = state.value
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }
     val activity = LocalActivity.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)
     val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
-    val currentState = state.value
-
-    ObserveAsEvents(uiEvent) { event ->
-        when (event) {
-            is UiEvent.Navigate -> {
-                if (event.destination == ServerList) {
-                    onResetTo(event.destination)
-                } else {
-                    onNavigate(event.destination)
-                }
-            }
-            is UiEvent.NavigateUp -> onNavigateUp()
-            else -> Unit
-        }
-    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -156,10 +142,11 @@ fun CredentialsScreen(
                 usernameError = currentState.usernameError,
                 passwordError = currentState.passwordError,
                 isLoading = currentState.isLoading,
-                googleLoading = currentState.googleLoading,
+                loadingAuthProvider = currentState.loadingAuthProvider,
+                isSocialAuthConfigResolved = currentState.isSocialAuthConfigResolved,
+                availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                 isExpanded = isTabletMode,
                 onAction = onAction,
-                focusManager = focusManager
             )
         }
     }
@@ -191,7 +178,7 @@ private fun CredentialsStaticContent(
             },
             style = MaterialTheme.typography.headlineLarge
         )
-        if (userExists && provider != AuthProvider.GOOGLE) {
+        if (userExists && provider?.isSocial != true) {
             Text(
                 text = stringResource(SharedRes.strings.enter_your_password.resourceId),
                 style = MaterialTheme.typography.headlineLarge
@@ -199,7 +186,7 @@ private fun CredentialsStaticContent(
         }
         Spacer(Modifier.height(spacing.small))
         Text(
-            text = if (userExists && provider == AuthProvider.GOOGLE) {
+            text = if (userExists && provider?.isSocial == true) {
                 stringResource(SharedRes.strings.this_rust_hub_account_is_already_connected_with_social_account.resourceId)
             } else if (userExists) {
                 stringResource(SharedRes.strings.use_your_password_to_sign_in_to_an_existing_account.resourceId)
@@ -239,10 +226,11 @@ private fun CredentialsContent(
     usernameError: String?,
     passwordError: String?,
     isLoading: Boolean,
-    googleLoading: Boolean,
+    loadingAuthProvider: AuthProvider?,
+    isSocialAuthConfigResolved: Boolean,
+    availableSocialAuthProviders: ImmutableList<AuthProvider>,
     isExpanded: Boolean,
     onAction: (CredentialsAction) -> Unit,
-    focusManager: FocusManager,
 ) {
     if (isExpanded) {
         Row(
@@ -269,9 +257,10 @@ private fun CredentialsContent(
                 usernameError = usernameError,
                 passwordError = passwordError,
                 isLoading = isLoading,
-                googleLoading = googleLoading,
+                loadingAuthProvider = loadingAuthProvider,
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+                availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
-                focusManager = focusManager,
             )
         }
     } else {
@@ -295,9 +284,10 @@ private fun CredentialsContent(
                 usernameError = usernameError,
                 passwordError = passwordError,
                 isLoading = isLoading,
-                googleLoading = googleLoading,
+                loadingAuthProvider = loadingAuthProvider,
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+                availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
-                focusManager = focusManager,
             )
         }
     }
@@ -314,13 +304,15 @@ private fun CredentialsForm(
     usernameError: String?,
     passwordError: String?,
     isLoading: Boolean,
-    googleLoading: Boolean,
+    loadingAuthProvider: AuthProvider?,
+    isSocialAuthConfigResolved: Boolean,
+    availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (CredentialsAction) -> Unit,
-    focusManager: FocusManager,
 ) {
     val usernameState = rememberSyncedTextFieldState(username)
     val passwordState = rememberSyncedTextFieldState(password)
 
+    val focusManager = LocalFocusManager.current
     val latestAction = rememberUpdatedState(onAction)
     val submitAction = remember(focusManager) {
         {
@@ -336,18 +328,43 @@ private fun CredentialsForm(
         verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
         val keyboardState = keyboardAsState()
-        if (userExists && provider == AuthProvider.GOOGLE) {
-            SignProviderButton(
-                image = getImageByFileName("ic_google").drawableResId,
-                contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
-                text = stringResource(SharedRes.strings.continue_with_google.resourceId),
-                modifier = Modifier.fillMaxWidth(),
-                isLoading = googleLoading,
-                backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
-                contentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
-            ) {
-                focusManager.clearFocus()
-                onAction(CredentialsAction.OnGoogleLogin)
+        if (userExists && provider?.isSocial == true) {
+            val socialAuthState = when {
+                !isSocialAuthConfigResolved -> CredentialsSocialAuthState.Loading
+                provider in availableSocialAuthProviders -> CredentialsSocialAuthState.Enabled
+                else -> CredentialsSocialAuthState.Disabled
+            }
+
+            AnimatedContent(
+                targetState = socialAuthState,
+                transitionSpec = { defaultFadeTransition() },
+                label = "credentials-social-auth-section",
+            ) { sectionState ->
+                when (sectionState) {
+                    CredentialsSocialAuthState.Loading -> {
+                        AuthProviderButtonsShimmer(buttonCount = 1)
+                    }
+
+                    CredentialsSocialAuthState.Enabled -> {
+                        AuthProviderButton(
+                            provider = provider,
+                            text = provider.continueText(),
+                            modifier = Modifier.fillMaxWidth(),
+                            isLoading = loadingAuthProvider == provider,
+                        ) {
+                            focusManager.clearFocus()
+                            onAction(CredentialsAction.OnSocialLogin(provider))
+                        }
+                    }
+
+                    CredentialsSocialAuthState.Disabled -> {
+                        Text(
+                            text = provider.signInDisabledText(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         } else {
             if (!userExists) {
@@ -361,41 +378,37 @@ private fun CredentialsForm(
                     modifier = Modifier.fillMaxWidth(),
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Next,
-                    focusManager = focusManager,
                     keyboardState = keyboardState,
                 )
             }
-            if (provider != AuthProvider.GOOGLE) {
-                AppSecureTextField(
-                    requestFocus = userExists,
-                    textFieldState = passwordState,
-                    labelText = stringResource(SharedRes.strings.password.resourceId),
-                    placeholderText = stringResource(SharedRes.strings.enter_your_password.resourceId),
-                    onSubmit = submitAction,
-                    isError = passwordError != null,
-                    errorText = passwordError,
-                    modifier = Modifier.fillMaxWidth(),
-                    imeAction = when (userExists) {
-                        true -> if (passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done
-                        false -> if (usernameState.text.isNotBlank() && passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done
+            AppSecureTextField(
+                requestFocus = userExists,
+                textFieldState = passwordState,
+                labelText = stringResource(SharedRes.strings.password.resourceId),
+                placeholderText = stringResource(SharedRes.strings.enter_your_password.resourceId),
+                onSubmit = submitAction,
+                isError = passwordError != null,
+                errorText = passwordError,
+                modifier = Modifier.fillMaxWidth(),
+                imeAction = when (userExists) {
+                    true -> if (passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done
+                    false -> if (usernameState.text.isNotBlank() && passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done
+                },
+                keyboardState = keyboardState,
+            )
+            if (userExists) {
+                AppTextButton(
+                    modifier = Modifier.align(Alignment.End),
+                    onClick = {
+                        focusManager.clearFocus()
+                        onAction(CredentialsAction.OnForgotPassword)
                     },
-                    focusManager = focusManager,
-                    keyboardState = keyboardState,
-                )
-                if (userExists) {
-                    AppTextButton(
-                        modifier = Modifier.align(Alignment.End),
-                        onClick = {
-                            focusManager.clearFocus()
-                            onAction(CredentialsAction.OnForgotPassword)
-                        },
-                    ) {
-                        Text(stringResource(SharedRes.strings.forgot_password.resourceId))
-                    }
+                ) {
+                    Text(stringResource(SharedRes.strings.forgot_password.resourceId))
                 }
             }
         }
-        if (provider != AuthProvider.GOOGLE) {
+        if (provider?.isSocial != true) {
             SubmitButton(
                 usernameState = usernameState,
                 passwordState = passwordState,
@@ -431,5 +444,25 @@ private fun SubmitButton(
             .fillMaxWidth(),
     ) {
         Text(stringResource(SharedRes.strings.continue_further.resourceId))
+    }
+}
+
+@Composable
+private fun AuthProvider.continueText(): String {
+    return when (this) {
+        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google.resourceId)
+        AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk.resourceId)
+        AuthProvider.LOCAL,
+        AuthProvider.ANONYMOUS -> ""
+    }
+}
+
+@Composable
+private fun AuthProvider.signInDisabledText(): String {
+    return when (this) {
+        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.google_sign_in_disabled.resourceId)
+        AuthProvider.VK -> stringResource(SharedRes.strings.vk_sign_in_disabled.resourceId)
+        AuthProvider.LOCAL,
+        AuthProvider.ANONYMOUS -> ""
     }
 }

@@ -1,35 +1,40 @@
 package pl.cuyer.rusthub.presentation.features.onboarding
 
-import pl.cuyer.rusthub.presentation.navigation.NavKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.usecase.AuthAnonymouslyUseCase
 import pl.cuyer.rusthub.domain.usecase.CheckUserExistsUseCase
-import pl.cuyer.rusthub.domain.usecase.GetGoogleClientIdUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
+import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
 import pl.cuyer.rusthub.presentation.navigation.Credentials
-import pl.cuyer.rusthub.presentation.navigation.ServerList
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.PrivacyPolicy
+import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.Terms
+import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
-import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.VkAuthClient
+import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
+import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.EmailValidator
 
@@ -37,12 +42,14 @@ class OnboardingViewModel(
     private val authAnonymouslyUseCase: AuthAnonymouslyUseCase,
     private val checkUserExistsUseCase: CheckUserExistsUseCase,
     private val loginWithGoogleUseCase: LoginWithGoogleUseCase,
-    private val getGoogleClientIdUseCase: GetGoogleClientIdUseCase,
+    private val loginWithVkUseCase: LoginWithVkUseCase,
     private val googleAuthClient: GoogleAuthClient,
+    private val vkAuthClient: VkAuthClient,
     private val snackbarController: SnackbarController,
     private val emailValidator: EmailValidator,
     private val stringProvider: StringProvider,
-    private val remoteConfig: RemoteConfig
+    private val remoteConfig: RemoteConfig,
+    private val connectivityObserver: ConnectivityObserver,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -56,14 +63,35 @@ class OnboardingViewModel(
 
     var authAnonymouslyJob: Job? = null
     var checkEmailJob: Job? = null
-    var googleJob: Job? = null
+    var socialAuthJob: Job? = null
+    private var connectivityJob: Job? = null
+    private var socialAuthConfigJob: Job? = null
+    private var isConnected: Boolean = true
+
+    init {
+        observeConnectivity()
+    }
+    private fun observeConnectivity() {
+        connectivityJob?.cancel()
+        connectivityJob = coroutineScope.launch {
+            connectivityObserver.isConnected.collectLatest { connected ->
+                val wasDisconnected = !isConnected && connected
+                isConnected = connected
+                val shouldRefresh = connected && (wasDisconnected || !_state.value.isSocialAuthConfigResolved)
+                if (shouldRefresh) {
+                    refreshAvailableSocialAuthProviders()
+                }
+            }
+        }
+    }
+
 
     fun onAction(action: OnboardingAction) {
         when (action) {
             OnboardingAction.OnContinueAsGuest -> continueAsGuest()
             is OnboardingAction.OnEmailChange -> updateEmail(action.email)
             OnboardingAction.OnContinueWithEmail -> continueWithEmail()
-            OnboardingAction.OnGoogleLogin -> startGoogleLogin()
+            is OnboardingAction.OnSocialLogin -> startSocialLogin(action.provider)
             OnboardingAction.OnPrivacyPolicy -> openPrivacyPolicy()
             OnboardingAction.OnTerms -> openTerms()
         }
@@ -96,7 +124,14 @@ class OnboardingViewModel(
     private fun continueWithEmail() {
         checkEmailJob?.cancel()
         checkEmailJob = coroutineScope.launch {
-            val email = _state.value.email
+            // Trim once at submit so the user isn't punished for a stray
+            // leading/trailing space (paste-in, soft-keyboard autocorrect).
+            // Update state too so the field reflects what we actually
+            // validated and what gets forwarded to the Credentials screen.
+            val email = _state.value.email.trim()
+            if (email != _state.value.email) {
+                _state.update { it.copy(email = email) }
+            }
             val emailResult = emailValidator.validate(email)
             _state.update {
                 it.copy(
@@ -133,38 +168,74 @@ class OnboardingViewModel(
         }
     }
 
-    private fun startGoogleLogin() {
-        googleJob?.cancel()
-        googleJob = coroutineScope.launch {
-            if (!remoteConfig.getBoolean(RemoteConfigKeys.GOOGLE_AUTH_ENABLED)) {
-                showErrorSnackbar(
-                    stringProvider.get(SharedRes.strings.google_sign_in_disabled)
-                )
-                return@launch
+    private fun startSocialLogin(provider: AuthProvider) {
+        socialAuthJob?.cancel()
+        socialAuthJob = coroutineScope.launch {
+            remoteConfig.fetchAndActivate()
+            updateAvailableSocialAuthProviders()
+            if (!remoteConfig.isSocialAuthProviderEnabled(provider)) return@launch
+            when (provider) {
+                AuthProvider.GOOGLE -> startGoogleLogin()
+                AuthProvider.VK -> startVkLogin()
+                AuthProvider.LOCAL,
+                AuthProvider.ANONYMOUS -> Unit
             }
-            updateGoogleLoading(true)
-            getGoogleClientIdUseCase()
-                .catchAndLog { e ->
-                    showErrorSnackbar(e.toUserMessage(stringProvider))
-                }
-                .collectLatest { result ->
-                    when (result) {
-                        is Result.Success -> {
-                            val token = googleAuthClient.getIdToken(result.data)
-                            if (token != null) {
-                                loginWithGoogleToken(token)
-                            } else {
-                                showErrorSnackbar(
-                                    stringProvider.get(SharedRes.strings.google_sign_in_failed)
-                                )
-                            }
-                        }
-                        is Result.Error -> showErrorSnackbar(
-                            result.exception.toUserMessage(stringProvider)
-                        )
+        }
+    }
+
+    private suspend fun startGoogleLogin() {
+        if (!remoteConfig.getBoolean(RemoteConfigKeys.GOOGLE_AUTH_ENABLED)) {
+            showErrorSnackbar(
+                stringProvider.get(SharedRes.strings.google_sign_in_disabled)
+            )
+            return
+        }
+
+        updateLoadingAuthProvider(AuthProvider.GOOGLE)
+        try {
+            val token = googleAuthClient.getIdToken()
+            if (token != null) {
+                loginWithGoogleToken(token)
+            } else {
+                showErrorSnackbar(
+                    stringProvider.get(SharedRes.strings.google_sign_in_failed)
+                )
+            }
+        } finally {
+            updateLoadingAuthProvider(null)
+        }
+    }
+
+    private suspend fun startVkLogin() {
+        if (!remoteConfig.getBoolean(RemoteConfigKeys.VK_AUTH_ENABLED)) {
+            showErrorSnackbar(
+                stringProvider.get(SharedRes.strings.vk_sign_in_disabled)
+            )
+            return
+        }
+
+        updateLoadingAuthProvider(AuthProvider.VK)
+        try {
+            val authCode = vkAuthClient.getAuthCode()
+            if (authCode != null) {
+                loginWithVkUseCase(authCode)
+                    .catchAndLog { e ->
+                        showErrorSnackbar(e.toUserMessage(stringProvider))
                     }
-                }
-            updateGoogleLoading(false)
+                    .collectLatest { result ->
+                        when (result) {
+                            is Result.Success -> navigate(ServerList)
+                            is Result.Error -> showErrorSnackbar(
+                                result.exception.toUserMessage(stringProvider)
+                                    ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
+                            )
+                        }
+                    }
+            } else {
+                showErrorSnackbar(stringProvider.get(SharedRes.strings.vk_sign_in_failed))
+            }
+        } finally {
+            updateLoadingAuthProvider(null)
         }
     }
 
@@ -193,8 +264,29 @@ class OnboardingViewModel(
         _state.update { it.copy(isLoading = isLoading) }
     }
 
-    private fun updateGoogleLoading(isLoading: Boolean) {
-        _state.update { it.copy(googleLoading = isLoading) }
+    private fun updateLoadingAuthProvider(provider: AuthProvider?) {
+        _state.update { it.copy(loadingAuthProvider = provider) }
+    }
+
+    private fun refreshAvailableSocialAuthProviders() {
+        socialAuthConfigJob?.cancel()
+        socialAuthConfigJob = coroutineScope.launch {
+            if (!_state.value.isSocialAuthConfigResolved) {
+                _state.update { it.copy(isSocialAuthConfigResolved = false) }
+            }
+            if (!isConnected) return@launch
+            remoteConfig.fetchAndActivate()
+            updateAvailableSocialAuthProviders()
+        }
+    }
+
+    private fun updateAvailableSocialAuthProviders() {
+        _state.update {
+            it.copy(
+                isSocialAuthConfigResolved = true,
+                availableSocialAuthProviders = remoteConfig.getEnabledSocialAuthProviders(),
+            )
+        }
     }
 
     private fun updateContinueAsGuestLoading(isLoading: Boolean) {

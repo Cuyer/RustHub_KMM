@@ -1,9 +1,6 @@
 package pl.cuyer.rusthub.data.local.server
 
 import androidx.paging.PagingSource
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToOneOrNull
-import app.cash.sqldelight.paging3.QueryPagingSource
 import database.ServerEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -13,66 +10,50 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.data.local.Queries
+import pl.cuyer.rusthub.data.local.mapper.PayloadJson
+import pl.cuyer.rusthub.data.local.mapper.toDetailPayload
 import pl.cuyer.rusthub.data.local.mapper.toEntity
+import pl.cuyer.rusthub.data.local.mapper.toListPayload
 import pl.cuyer.rusthub.data.local.mapper.toServerInfo
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.ServerInfo
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.rethrowIfCancellation
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
 class ServerDataSourceImpl(
     db: RustHubDatabase
 ) : ServerDataSource, Queries(db) {
+    private val serverDao = db.serverDao()
+    private val cacheDao = db.serverQueryCacheDao()
 
     override suspend fun upsertServers(
         servers: List<ServerInfo>
     ) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.transaction {
+            safeExecuteAsync {
+                val cachedAt = Clock.System.now().toEpochMilliseconds()
+                writeTransaction {
                     servers.forEach { info ->
-                        queries.upsertServers(
-                            id = info.id,
-                            name = info.name ?: "Undefined",
-                            wipe = info.wipe?.toString(),
-                            ranking = info.ranking,
-                            modded = info.modded == true,
-                            playerCount = info.playerCount,
-                            capacity = info.serverCapacity,
-                            mapName = info.mapName.toEntity(),
-                            cycle = info.cycle,
-                            serverFlag = info.serverFlag.toEntity(),
-                            region = info.region.toEntity(),
-                            maxGroup = info.maxGroup,
-                            difficulty = info.difficulty.toEntity(),
-                            wipeSchedule = info.wipeSchedule.toEntity(),
-                            isOfficial = info.isOfficial == true,
-                            ip = info.serverIp,
-                            description = info.description,
-                            server_status = info.serverStatus.toEntity(),
-                            wipe_type = info.wipeType.toEntity(),
-                            blueprints = info.blueprints == true,
-                            kits = info.kits == true,
-                            decay = info.decay?.toDouble(),
-                            upkeep = info.upkeep?.toDouble(),
-                            rates = info.rates?.toLong(),
-                            seed = info.seed,
-                            mapSize = info.mapSize?.toLong(),
-                            mapImage = info.mapImage,
-                            averageFps = info.averageFps,
-                            pve = info.pve == true,
-                            website = info.website,
-                            isPremium = info.isPremium == true,
-                            monuments = info.monuments?.toLong(),
-                            mapUrl = info.mapUrl,
-                            headerImage = info.headerImage,
-                            favourite = info.isFavorite == true,
-                            subscribed = info.isSubscribed == true,
-                            nextWipe = info.nextWipe?.toString(),
-                            nextMapWipe = info.nextMapWipe?.toString()
+                        val id = info.id ?: return@forEach
+                        val listPayload = PayloadJson.encodeToString(info.toListPayload())
+                        val detailPayload = PayloadJson.encodeToString(info.toDetailPayload())
+                        serverDao.upsert(
+                            ServerEntity(
+                                id = id,
+                                favourite = if (info.isFavorite == true) 1L else 0L,
+                                subscribed = if (info.isSubscribed == true) 1L else 0L,
+                                cached_at = cachedAt,
+                                name = info.name ?: "Undefined",
+                                server_ip = info.serverIp,
+                                server_status = info.serverStatus.toEntity(),
+                                server_flag = info.serverFlag.toEntity(),
+                                list_payload = listPayload,
+                                detail_payload = detailPayload,
+                            )
                         )
                     }
                 }
@@ -83,28 +64,12 @@ class ServerDataSourceImpl(
     override fun getServersPagingSource(
         cacheKey: String
     ): PagingSource<Int, ServerEntity> {
-        val pagingSource: PagingSource<Int, ServerEntity> = QueryPagingSource(
-            countQuery = queries.countPagedServersFiltered(
-                cache_key = cacheKey
-            ),
-            transacter = queries,
-            context = Dispatchers.IO,
-            queryProvider = { limit: Long, offset: Long ->
-                queries.findServersPagedFiltered(
-                    cache_key = cacheKey,
-                    limit = limit,
-                    offset = offset
-                )
-            }
-        )
-        return pagingSource
+        return serverDao.findServersPagedFiltered(cacheKey)
     }
 
     override fun getServerById(serverId: Long): Flow<ServerInfo?> {
-        return queries.getServerById(serverId)
-            .asFlow()
-            .mapToOneOrNull(Dispatchers.IO)
-            .map {  it?.toServerInfo() }
+        return serverDao.observeById(serverId)
+            .map { it?.toServerInfo() }
             .flowOn(Dispatchers.Default)
             .catch { e ->
                 e.rethrowIfCancellation()
@@ -115,25 +80,41 @@ class ServerDataSourceImpl(
 
     override suspend fun deleteServers() {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.transaction {
-                    queries.clearServerResults()
-                    queries.clearServerQueryCaches()
-                    queries.clearServers()
+            safeExecuteAsync {
+                writeTransaction {
+                    cacheDao.clearResults()
+                    cacheDao.clearCaches()
+                    serverDao.clear()
                 }
             }
         }
     }
 
     override suspend fun hasServers(): Boolean {
-        return withContext(Dispatchers.IO) { safeQuery(false) { queries.countServers().executeAsOne() > 0L } }
+        return withContext(Dispatchers.IO) {
+            safeQueryAsync(false) { serverDao.count() > 0L }
+        }
     }
 
-    override suspend fun updateFavourite(serverId: Long, favourite: Boolean) {
-        withContext(Dispatchers.IO) { safeExecute { queries.updateFavourite(id = serverId, favourite = favourite) } }
+    override suspend fun updateFavourite(serverId: Long, isFavourite: Boolean) {
+        withContext(Dispatchers.IO) {
+            safeExecuteAsync {
+                serverDao.updateFavourite(
+                    id = serverId,
+                    favourite = if (isFavourite) 1L else 0L,
+                )
+            }
+        }
     }
 
-    override suspend fun updateSubscription(serverId: Long, subscribed: Boolean) {
-        withContext(Dispatchers.IO) { safeExecute { queries.updateSubscription(id = serverId, subscribed = subscribed) } }
+    override suspend fun updateSubscription(serverId: Long, isSubscribed: Boolean) {
+        withContext(Dispatchers.IO) {
+            safeExecuteAsync {
+                serverDao.updateSubscription(
+                    id = serverId,
+                    subscribed = if (isSubscribed) 1L else 0L,
+                )
+            }
+        }
     }
 }

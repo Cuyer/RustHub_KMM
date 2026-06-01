@@ -14,8 +14,6 @@ private const val TAG = "ads_diag_session"
 actual class AdsSessionCoordinator : KoinComponent {
     private val adsConsentManager: AdsConsentManager
         get() = get()
-    private val monetizationAnalytics: MonetizationAnalytics
-        get() = get()
     private val adsSdkInitializer: AdsSdkInitializer
         get() = get()
 
@@ -59,21 +57,17 @@ actual class AdsSessionCoordinator : KoinComponent {
                 "isSdkReady=${updated.isSdkReady}, isInitialized=${updated.isInitialized}",
         )
 
-        // SDK initialization now starts eagerly in AdsSdkInitializer's init block
-        // (Application.onCreate → Koin). We only need to listen for completion to
-        // flip isSdkReady once consent is also resolved.
+        // Start SDK initialization lazily only after consent says ads may be
+        // requested. This avoids eagerly booting third-party ad/mediation code
+        // during application startup while still keeping ad readiness reactive.
         if (updated.canRequestAds && !updated.isSdkReady) {
+            adsSdkInitializer.ensureInitialized()
             adsSdkInitializer.onReady {
                 Napier.d(tag = TAG, message = "[$source] adsSdkInitializer.onReady callback fired")
                 publishState(isInitialized = true)
             }
         }
 
-        monetizationAnalytics.logAdsConsentUpdated(
-            source = source,
-            canRequestAds = updated.canRequestAds,
-            isPrivacyOptionsRequired = updated.isPrivacyOptionsRequired,
-        )
     }
 
     private fun publishState(isInitialized: Boolean) {

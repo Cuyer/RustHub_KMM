@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="NightAdjusted.Theme.Splash" parent="Theme.SplashScreen">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.RustHub.Splash" parent="NightAdjusted.Theme.Splash">
+        <item name="windowSplashScreenBackground">@android:color/system_accent1_100</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/rusthub_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.RustHub</item>
+    </style>
+
+</resources>
+

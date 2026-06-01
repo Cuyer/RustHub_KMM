@@ -1,6 +1,11 @@
 package pl.cuyer.rusthub.presentation.features.item
 
+import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -8,14 +13,24 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.domain.model.RaidCalculatorEntry
+import pl.cuyer.rusthub.domain.model.RaidCalculatorItem
+import pl.cuyer.rusthub.domain.model.RaidCalculatorResource
+import pl.cuyer.rusthub.domain.model.RaidCostResource
+import pl.cuyer.rusthub.domain.model.RaidingCostEntry
+import pl.cuyer.rusthub.domain.model.RaidingCosts
+import pl.cuyer.rusthub.domain.model.RustItem
+import pl.cuyer.rusthub.domain.model.hasContent
 import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
 import pl.cuyer.rusthub.presentation.model.toDetailUi
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
+import kotlin.math.roundToInt
 
 class ItemDetailsViewModel(
     private val getItemDetailsUseCase: GetItemDetailsUseCase,
@@ -24,7 +39,11 @@ class ItemDetailsViewModel(
     private val name: String?,
 ) : BaseViewModel() {
 
-    private val initialState = ItemDetailsState(id = id, name = name)
+    private val initialState = ItemDetailsState(
+        id = id,
+        name = name,
+        language = getCurrentAppLanguage()
+    )
     private val _state = MutableStateFlow(initialState)
     private var detailsJob: Job? = null
     val state = _state.stateIn(
@@ -37,10 +56,47 @@ class ItemDetailsViewModel(
         id?.let { observeItem(it) }
     }
 
+    fun onAction(action: ItemDetailsAction) {
+        when (action) {
+            ItemDetailsAction.OnRefresh -> refresh()
+            is ItemDetailsAction.OnLanguageChange -> refreshIfLanguageChanged(action.language)
+            is ItemDetailsAction.OnRaidTargetQuantityChange -> updateRaidingState {
+                it.copy(raidTargetQuantity = action.quantity.coerceAtLeast(1))
+            }
+            is ItemDetailsAction.OnRaidHpChange -> updateRaidingState {
+                val maxHealth = it.item?.health ?: 0
+                it.copy(raidHp = action.hp.coerceIn(0, maxHealth))
+            }
+            is ItemDetailsAction.OnRaidCostFilterChange -> updateRaidingState {
+                it.copy(selectedRaidCostFilter = action.filter)
+            }
+            is ItemDetailsAction.OnRaidCalculatorExpandedChange -> updateRaidingState {
+                it.copy(
+                    expandedRaidCalculatorIds = it.expandedRaidCalculatorIds.withExpanded(
+                        action.id,
+                        action.expanded
+                    )
+                )
+            }
+            is ItemDetailsAction.OnRaidCostExpandedChange -> updateRaidingState {
+                it.copy(
+                    expandedRaidCostIds = it.expandedRaidCostIds.withExpanded(
+                        action.id,
+                        action.expanded
+                    )
+                )
+            }
+        }
+    }
+
     private fun observeItem(id: Long) {
+        observeItem(id, getCurrentAppLanguage())
+    }
+
+    private fun observeItem(id: Long, language: Language) {
         detailsJob?.cancel()
         updateLoading(true)
-        detailsJob = getItemDetailsUseCase(id, getCurrentAppLanguage())
+        detailsJob = getItemDetailsUseCase(id, language)
             .catch { e ->
                 if (e is CancellationException) throw e
                 updateLoading(false)
@@ -51,14 +107,18 @@ class ItemDetailsViewModel(
                         val tableRecipeDetails = result.data.attributes
                             ?.toDetailUi(stringProvider)
                             ?: persistentListOf()
+                        val raidHp = it.raidHp
+                            .takeIf { currentHp -> currentHp > 0 }
+                            ?: (result.data.health ?: 0)
                         it.copy(
                             item = result.data,
                             isLoading = false,
                             id = id,
                             name = result.data.name ?: it.name,
+                            language = language,
                             tableRecipeDetails = tableRecipeDetails,
-                            pages = result.data.toItemDetailsPages(tableRecipeDetails)
-                        )
+                            raidHp = raidHp.coerceIn(0, result.data.health ?: 0),
+                        ).withBuiltPages()
                     }
                     is Result.Error -> updateLoading(false)
                 }
@@ -70,7 +130,312 @@ class ItemDetailsViewModel(
         (_state.value.id ?: id)?.let { observeItem(it) }
     }
 
+    private fun refreshIfLanguageChanged(language: Language) {
+        val current = _state.value
+        if (current.language == language) return
+        (current.id ?: id)?.let { observeItem(it, language) }
+    }
+
     private fun updateLoading(loading: Boolean) {
         _state.update { it.copy(isLoading = loading) }
+    }
+
+    private fun updateRaidingState(transform: (ItemDetailsState) -> ItemDetailsState) {
+        _state.update { current ->
+            val updated = transform(current)
+            if (updated == current) {
+                current
+            } else {
+                updated.withBuiltPages()
+            }
+        }
+    }
+
+    private fun ItemDetailsState.withBuiltPages(): ItemDetailsState {
+        val item = item ?: return copy(pages = persistentListOf())
+        return copy(pages = item.toItemDetailsPages(this))
+    }
+
+    private fun RustItem.toItemDetailsPages(
+        state: ItemDetailsState
+    ) = buildList {
+        looting?.takeIf { it.isNotEmpty() }?.let {
+            add(ItemDetailsPageUi.Looting(it.toImmutableList()))
+        }
+        whereToFind?.takeIf { it.isNotEmpty() }?.let {
+            add(ItemDetailsPageUi.WhereToFind(it.toImmutableList()))
+        }
+        lootContents?.takeIf { it.isNotEmpty() }?.let {
+            add(ItemDetailsPageUi.Contents(it.toImmutableList()))
+        }
+        crafting?.takeIf { it.hasContent() }?.let { add(ItemDetailsPageUi.Crafting(it)) }
+        tableRecipe?.takeIf { it.hasContent() }?.let {
+            add(ItemDetailsPageUi.TableRecipe(it, state.tableRecipeDetails))
+        }
+        recycling?.takeIf { it.hasContent() }?.let { add(ItemDetailsPageUi.Recycling(it)) }
+        raiding?.takeIf { it.hasContent() }?.let {
+            add(buildRaidingPage(this@toItemDetailsPages, state))
+        }
+    }.toImmutableList()
+
+    private fun buildRaidingPage(
+        item: RustItem,
+        state: ItemDetailsState
+    ): ItemDetailsPageUi.Raiding {
+        val maxHealth = item.health ?: 0
+        val hp = state.raidHp.coerceIn(0, maxHealth)
+        val targetQuantity = state.raidTargetQuantity.coerceAtLeast(1)
+        val multiplier = if (targetQuantity == 1) {
+            if (maxHealth > 0) hp.toFloat() / maxHealth.toFloat() else 1f
+        } else {
+            targetQuantity.toFloat()
+        }
+        val raiding = item.raiding
+        val detailedRows = when (state.selectedRaidCostFilter) {
+            RaidCostFilterUi.ALL -> raiding?.raidingCosts?.allEntries().orEmpty()
+            RaidCostFilterUi.EXPLOSIVE -> raiding?.raidingCosts?.explosive.orEmpty()
+            RaidCostFilterUi.BULLET -> raiding?.raidingCosts?.bullet.orEmpty()
+            RaidCostFilterUi.MELEE -> raiding?.raidingCosts?.melee.orEmpty()
+        }.distinctBy { it.identityKey() }
+        val calculatorRows = raiding?.raidCalculator.orEmpty()
+            .distinctBy { it.identityKey() }
+
+        return ItemDetailsPageUi.Raiding(
+            iconUrl = item.iconUrl ?: item.image,
+            maxHealth = maxHealth,
+            hp = hp,
+            targetQuantity = targetQuantity,
+            showHpSlider = targetQuantity == 1,
+            selectedFilter = state.selectedRaidCostFilter,
+            hasRaidCosts = raiding?.raidingCosts?.hasContent() == true,
+            raidCalculator = calculatorRows
+                .map { entry ->
+                    val id = "calculator-${entry.identityKey()}"
+                    entry.toUi(
+                        id = id,
+                        multiplier = multiplier,
+                        expanded = state.expandedRaidCalculatorIds.contains(id)
+                    )
+                }
+                .toImmutableList(),
+            raidCosts = detailedRows
+                .map { entry ->
+                    val id = "cost-${entry.identityKey()}"
+                    entry.toUi(
+                        id = id,
+                        multiplier = multiplier,
+                        expanded = state.expandedRaidCostIds.contains(id)
+                    )
+                }
+                .toImmutableList()
+        )
+    }
+
+    private fun RaidCalculatorEntry.toUi(
+        id: String,
+        multiplier: Float,
+        expanded: Boolean
+    ): RaidCalculatorEntryUi {
+        return RaidCalculatorEntryUi(
+            id = id,
+            icon = startingItem?.icon,
+            title = startingItem?.name.orEmpty(),
+            timeToRaidText = timeToRaid?.let {
+                formatRaidDuration((it * multiplier).roundToInt())
+            },
+            amountText = amount
+                ?.firstOrNull { it.name == startingItem?.name }
+                ?.amount
+                ?.takeIf { it > 0 }
+                ?.let { formatRaidAmount(it.toDouble(), multiplier) },
+            amount = amount.orEmpty()
+                .filter { it.amount.hasVisibleAmount() }
+                .map { it.toUi(multiplier) }
+                .toImmutableList(),
+            rawMaterialCost = rawMaterialCost.orEmpty()
+                .filter { it.amount.hasVisibleAmount() }
+                .map { it.toResourceUi(multiplier) }
+                .toImmutableList(),
+            expanded = expanded
+        )
+    }
+
+    private fun RaidingCostEntry.toUi(
+        id: String,
+        multiplier: Float,
+        expanded: Boolean
+    ): RaidCostEntryUi {
+        return RaidCostEntryUi(
+            id = id,
+            icon = raidTool?.icon,
+            title = raidTool?.name.orEmpty(),
+            subtitle = bullet?.name,
+            subtitleResource = extraInfoKey
+                ?.takeIf { bullet == null }
+                ?.toExtraInfoSubtitleResource(),
+            amountText = amount?.takeIf { it > 0.0 }?.let { formatRaidAmount(it, multiplier) },
+            timeToRaidText = timeToRaid?.let {
+                formatRaidDuration((it * multiplier).roundToInt())
+            },
+            raidCost = raidCost.orEmpty()
+                .filter { it.amount.hasVisibleAmount() }
+                .map { it.toResourceUi(multiplier) }
+                .toImmutableList(),
+            rawMaterialCost = rawMaterialCost.orEmpty()
+                .filter { it.amount.hasVisibleAmount() }
+                .map { it.toResourceUi(multiplier) }
+                .toImmutableList(),
+            expanded = expanded
+        )
+    }
+
+    private fun String.toExtraInfoSubtitleResource(): StringResource? {
+        return when (this) {
+            "TorchLit" -> SharedRes.strings.torch_lit
+            "JackhammerRefill" -> SharedRes.strings.jackhammer_workbench_refill
+            "GrenadeThrownLeftClick" -> SharedRes.strings.grenade_thrown_left_click
+            "Deployed" -> SharedRes.strings.deployed
+            "LaunchedFromCatapult" -> SharedRes.strings.launched_from_catapult
+            "CostToRepairHead" -> SharedRes.strings.cost_to_repair_head
+            "GunUsedSemiRifle" -> SharedRes.strings.using_semi_automatic_rifle
+            "GrenadeStuckRightClick" -> SharedRes.strings.grenade_stuck_right_click
+            else -> null
+        }
+    }
+
+    private fun RaidCalculatorItem.toUi(multiplier: Float): RaidResourceUi {
+        return RaidResourceUi(
+            icon = icon,
+            name = name,
+            amountText = amount
+                ?.takeIf { it > 0 }
+                ?.let { formatRaidAmount(it.toDouble(), multiplier) },
+            tooltipText = name
+        )
+    }
+
+    private fun RaidCalculatorResource.toResourceUi(multiplier: Float): RaidResourceUi {
+        return RaidResourceUi(
+            icon = icon,
+            name = name,
+            amountText = amount
+                ?.takeIf { it > 0 }
+                ?.let { formatRaidAmount(it.toDouble(), multiplier) },
+            tooltipText = buildResourceTooltip(
+                name = name,
+                icon = icon,
+                slug = null,
+                amount = amount?.toDouble(),
+                mixingTableAmount = mixingTableAmount?.toDouble(),
+                multiplier = multiplier
+            )
+        )
+    }
+
+    private fun RaidCostResource.toResourceUi(multiplier: Float): RaidResourceUi {
+        return RaidResourceUi(
+            icon = icon,
+            name = name,
+            amountText = amount?.takeIf { it > 0.0 }?.let { formatRaidAmount(it, multiplier) },
+            tooltipText = buildResourceTooltip(
+                name = name,
+                icon = icon,
+                slug = slug,
+                amount = amount,
+                mixingTableAmount = mixingTableAmount,
+                multiplier = multiplier
+            )
+        )
+    }
+
+    private fun buildResourceTooltip(
+        name: String?,
+        icon: String?,
+        slug: String?,
+        amount: Double?,
+        mixingTableAmount: Double?,
+        multiplier: Float
+    ): String? {
+        name ?: return null
+        val mixing = mixingTableAmount ?: amount
+            ?.takeIf {
+                slug?.contains("charcoal", ignoreCase = true) == true ||
+                    icon?.contains("charcoal", ignoreCase = true) == true ||
+                    name.equals("Charcoal", ignoreCase = true)
+            }
+            ?.times(2.0 / 3.0)
+        val scaledMixing = mixing?.let { (it * multiplier).roundToInt() } ?: return name
+        return "$name\n" + stringProvider.get(SharedRes.strings.using_mixing_table, scaledMixing)
+    }
+
+    private fun RaidingCosts.allEntries(): List<RaidingCostEntry> {
+        return explosive.orEmpty() + bullet.orEmpty() + melee.orEmpty()
+    }
+
+    private fun RaidCalculatorEntry.identityKey(): String {
+        return listOf(
+            startingItem?.icon.orEmpty(),
+            timeToRaid?.toString().orEmpty(),
+            amount.orEmpty().joinToString(";") {
+                listOf(it.icon.orEmpty(), it.amount?.toString().orEmpty()).joinToString(":")
+            },
+            rawMaterialCost.orEmpty().joinToString(";") {
+                listOf(
+                    it.icon.orEmpty(),
+                    it.amount?.toString().orEmpty(),
+                    it.mixingTableAmount?.toString().orEmpty()
+                ).joinToString(":")
+            }
+        ).joinToString("|")
+    }
+
+    private fun RaidingCostEntry.identityKey(): String {
+        return listOf(
+            raidTool?.id ?: raidTool?.slug ?: raidTool?.icon ?: raidTool?.name.orEmpty(),
+            bullet?.id ?: bullet?.slug ?: bullet?.name.orEmpty(),
+            amount?.toString().orEmpty(),
+            timeToRaid?.toString().orEmpty(),
+            damageType.orEmpty(),
+            extraInfoKey.orEmpty(),
+            raidCost.orEmpty().joinToString(";") { it.identityKey() },
+            rawMaterialCost.orEmpty().joinToString(";") { it.identityKey() }
+        ).joinToString("|")
+    }
+
+    private fun RaidCostResource.identityKey(): String {
+        return listOf(
+            slug ?: icon ?: name.orEmpty(),
+            amount?.toString().orEmpty(),
+            mixingTableAmount?.toString().orEmpty()
+        ).joinToString(":")
+    }
+
+    private fun ImmutableSet<String>.withExpanded(id: String, expanded: Boolean): ImmutableSet<String> {
+        return if (expanded) (this + id).toImmutableSet() else (this - id).toImmutableSet()
+    }
+
+    private fun formatRaidAmount(amount: Double, multiplier: Float): String {
+        return "x${(amount * multiplier).roundToInt()}"
+    }
+
+    private fun formatRaidDuration(seconds: Int): String {
+        val totalMinutes = seconds / 60
+        val hours = totalMinutes / 60
+        val minutes = totalMinutes % 60
+        val remainingSeconds = seconds % 60
+
+        return when {
+            hours > 0 -> "${hours}h ${minutes}m"
+            totalMinutes > 0 -> "${minutes}m ${remainingSeconds}s"
+            else -> "${seconds}s"
+        }
+    }
+
+    private fun Int?.hasVisibleAmount(): Boolean {
+        return this == null || this > 0
+    }
+
+    private fun Double?.hasVisibleAmount(): Boolean {
+        return this == null || this > 0.0
     }
 }

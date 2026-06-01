@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.presentation.features.auth.credentials
 
 import androidx.compose.runtime.Immutable
+import pl.cuyer.rusthub.domain.model.AuthProvider
 
 @Immutable
 sealed interface CredentialsAction {
@@ -15,5 +16,5 @@ sealed interface CredentialsAction {
     @Immutable
     data object OnNavigateUp : CredentialsAction
     @Immutable
-    data object OnGoogleLogin : CredentialsAction
+    data class OnSocialLogin(val provider: AuthProvider) : CredentialsAction
 }

@@ -3,73 +3,73 @@ package pl.cuyer.rusthub.presentation.di
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
+import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
+import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
+import pl.cuyer.rusthub.data.local.secure.IosSecureTokenStorage
+import pl.cuyer.rusthub.data.local.secure.SecureTokenStorage
 import pl.cuyer.rusthub.data.network.HttpClientFactory
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.Raid
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
+import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
+import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeViewModel
+import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
+import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
+import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
+import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidDetailViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidFormViewModel
+import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerViewModel
+import pl.cuyer.rusthub.presentation.features.server.ServerDetailsViewModel
+import pl.cuyer.rusthub.presentation.features.server.ServerViewModel
 import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
-import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
-import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
-import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
+import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
+import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+import pl.cuyer.rusthub.util.AdSuppressionStorage
+import pl.cuyer.rusthub.util.AdsConsentManager
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.ClipboardHandler
+import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
+import pl.cuyer.rusthub.util.MonetizationAnalytics
+import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.util.PurchaseSyncScheduler
+import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.ReviewRequester
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.UrlOpener
-import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
-import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
-import pl.cuyer.rusthub.util.PurchaseSyncScheduler
+import pl.cuyer.rusthub.util.TokenRefresher
+import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.UserSyncScheduler
-import pl.cuyer.rusthub.util.AlarmScheduler
-import pl.cuyer.rusthub.util.AdsConsentManager
-import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
-import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
-import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
-import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
-import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
-import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.MonetizationAnalytics
-import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
-import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
-import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
-import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
-import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
-import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
-import pl.cuyer.rusthub.common.user.UserEventController
-import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
-import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
-import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
-import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
+import pl.cuyer.rusthub.util.VkAuthClient
 
 @Suppress("UNUSED_PARAMETER")
 actual fun platformModule(passphrase: String): Module = module {
     single<RustHubDatabase> { DatabaseDriverFactory().create() }
+    single<SecureTokenStorage> { IosSecureTokenStorage(json = get()) }
     single { AppCheckTokenProvider(get(), get()) }
     single { HttpClientFactory(get(), get(), get(), get(), get()).create() }
     single { TokenRefresher() }
@@ -93,26 +93,22 @@ actual fun platformModule(passphrase: String): Module = module {
     single { SystemDarkThemeObserver() }
     single { ConnectivityObserver() }
     single { GoogleAuthClient() }
+    single { VkAuthClient() }
     single { RemoteConfig() }
     single { MonetizationAnalytics() }
     single { AdsSessionCoordinator() }
+    single { AdSuppressionStorage() }
+    single { RewardedAdManager() }
     single { StringProvider() }
     single { AdsConsentManager() }
-    single<NativeAdRepository> { NativeAdRepositoryImpl() }
-    factory { WarmUpNativeAdsUseCase(get()) }
-    factory { AcquireNativeAdUseCase(get()) }
-    factory { ReleaseNativeAdUseCase(get()) }
-    factory { ClearAllNativeAdsUseCase(get()) }
     factory { (placement: AdPlacement) ->
-        NativeAdPlacementViewModel(
+        AdPlacementViewModel(
             placement = placement,
-            warmUpNativeAdsUseCase = get(),
-            acquireNativeAdUseCase = get(),
-            releaseNativeAdUseCase = get(),
             getUserUseCase = get(),
             remoteConfig = get(),
             adsSessionCoordinator = get(),
             adsEntitlementCoordinator = get(),
+            rewardedAdManager = get(),
         )
     }
     factory {
@@ -131,6 +127,7 @@ actual fun platformModule(passphrase: String): Module = module {
             purchaseSyncScheduler = get(),
             getActiveSubscriptionUseCase = get(),
             adsEntitlementCoordinator = get(),
+            ensureMessagingTokenRegisteredUseCase = get(),
         )
     }
     factory {
@@ -170,6 +167,7 @@ actual fun platformModule(passphrase: String): Module = module {
             getMonumentDetailsUseCase = get(),
             stringProvider = get(),
             slug = slug,
+            monumentSyncDataSource = get(),
         )
     }
     factory {
@@ -187,12 +185,14 @@ actual fun platformModule(passphrase: String): Module = module {
             authAnonymouslyUseCase = get(),
             checkUserExistsUseCase = get(),
             loginWithGoogleUseCase = get(),
-            getGoogleClientIdUseCase = get(),
+            loginWithVkUseCase = get(),
             googleAuthClient = get(),
+            vkAuthClient = get(),
             snackbarController = get(),
             emailValidator = get(),
             stringProvider = get(),
-            remoteConfig = get()
+            remoteConfig = get(),
+            connectivityObserver = get(),
         )
     }
     factory { (email: String, exists: Boolean, provider: AuthProvider?) ->
@@ -203,15 +203,19 @@ actual fun platformModule(passphrase: String): Module = module {
             loginUserUseCase = get(),
             registerUserUseCase = get(),
             checkEmailConfirmedUseCase = get(),
+            setEmailConfirmedUseCase = get(),
+            setSubscribedUseCase = get(),
             getUserUseCase = get(),
             snackbarController = get(),
             passwordValidator = get(),
             usernameValidator = get(),
             loginWithGoogleUseCase = get(),
-            getGoogleClientIdUseCase = get(),
+            loginWithVkUseCase = get(),
             googleAuthClient = get(),
+            vkAuthClient = get(),
             remoteConfig = get(),
-            stringProvider = get()
+            stringProvider = get(),
+            connectivityObserver = get(),
         )
     }
     factory {
@@ -224,6 +228,7 @@ actual fun platformModule(passphrase: String): Module = module {
             setUseSystemColorsPreferenceUseCase = get(),
             permissionsController = get(),
             googleAuthClient = get(),
+            vkAuthClient = get(),
             snackbarController = get(),
             stringProvider = get(),
             systemDarkThemeObserver = get(),
@@ -236,6 +241,7 @@ actual fun platformModule(passphrase: String): Module = module {
             connectivityObserver = get(),
             adsSessionCoordinator = get(),
             adsEntitlementCoordinator = get(),
+            rewardedAdManager = get(),
         )
     }
     factory {
@@ -270,17 +276,19 @@ actual fun platformModule(passphrase: String): Module = module {
         UpgradeViewModel(
             upgradeAccountUseCase = get(),
             upgradeWithGoogleUseCase = get(),
-            getGoogleClientIdUseCase = get(),
+            upgradeWithVkUseCase = get(),
             googleAuthClient = get(),
+            vkAuthClient = get(),
             snackbarController = get(),
             usernameValidator = get(),
             passwordValidator = get(),
             emailValidator = get(),
             stringProvider = get(),
-            remoteConfig = get()
+            remoteConfig = get(),
+            connectivityObserver = get(),
         )
     }
-    factory { (plan: SubscriptionPlan?, source: String) ->
+    factory { (plan: SubscriptionPlan?) ->
         SubscriptionViewModel(
             billingRepository = get(),
             confirmPurchaseUseCase = get(),
@@ -292,8 +300,95 @@ actual fun platformModule(passphrase: String): Module = module {
             connectivityObserver = get(),
             monetizationAnalytics = get(),
             adsEntitlementCoordinator = get(),
+            reviewPromptCoordinator = get(),
             initialPlan = plan,
-            source = source
+            source = null,
+        )
+    }
+    // --- Block 03: Server -------------------------------------------------
+    factory {
+        ServerViewModel(
+            clipboardHandler = get(),
+            snackbarController = get(),
+            getPagedServersUseCase = get(),
+            serverQuerySyncCoordinator = get(),
+            getFiltersUseCase = get(),
+            getFiltersOptions = get(),
+            saveFiltersUseCase = get(),
+            clearFiltersUseCase = get(),
+            saveSearchQueryUseCase = get(),
+            getSearchQueriesUseCase = get(),
+            deleteSearchQueriesUseCase = get(),
+            ensureDefaultFiltersUseCase = get(),
+            stringProvider = get(),
+            getUserUseCase = get(),
+            connectivityObserver = get(),
+        )
+    }
+    factory { (id: Long, name: String) ->
+        ServerDetailsViewModel(
+            clipboardHandler = get(),
+            snackbarController = get(),
+            shareHandler = get(),
+            reviewPromptCoordinator = get(),
+            getServerDetailsUseCase = get(),
+            toggleFavouriteUseCase = get(),
+            toggleSubscriptionUseCase = get(),
+            getUserUseCase = get(),
+            permissionsController = get(),
+            stringProvider = get(),
+            serverName = name,
+            serverId = id,
+            connectivityObserver = get(),
+        )
+    }
+    // --- Block 06: Raid ---------------------------------------------------
+    factory {
+        RaidSchedulerViewModel(
+            getRaidsUseCase = get(),
+            observeRaidsUseCase = get(),
+            deleteRaidUseCase = get(),
+            snackbarController = get(),
+            stringProvider = get(),
+            createRaidUseCase = get(),
+            searchSteamUserUseCase = get(),
+            alarmScheduler = get(),
+            connectivityObserver = get(),
+            getActiveSubscriptionUseCase = get(),
+            getUserUseCase = get(),
+            refreshUserUseCase = get(),
+        )
+    }
+    factory { (raid: Raid?) ->
+        RaidFormViewModel(
+            raid = raid,
+            createRaidUseCase = get(),
+            updateRaidUseCase = get(),
+            searchSteamUserUseCase = get(),
+            alarmScheduler = get(),
+            permissionsController = get(),
+            snackbarController = get(),
+            stringProvider = get(),
+            getActiveSubscriptionUseCase = get(),
+            observeRaidsUseCase = get(),
+            getUserUseCase = get(),
+            refreshUserUseCase = get(),
+            reviewPromptCoordinator = get(),
+        )
+    }
+    factory { (raid: Raid) ->
+        RaidDetailViewModel(
+            raid = raid,
+            searchSteamUserUseCase = get(),
+            observeSteamUsersUseCase = get(),
+            observeSteamPresenceUseCase = get(),
+            fetchSteamPresenceUseCase = get(),
+            deleteRaidUseCase = get(),
+            observeRaidsUseCase = get(),
+            alarmScheduler = get(),
+            connectivityObserver = get(),
+            snackbarController = get(),
+            stringProvider = get(),
         )
     }
 }

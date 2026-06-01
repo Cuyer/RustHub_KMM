@@ -21,7 +21,7 @@
     <string name="play_store_sign_in_required">Потрібен обліковий запис Google Play Store. Будь ласка, увійдіть.</string>
     <string name="wipe">Витирати</string>
     <string name="days">дні</string>
-    <string name="three_max">2</string>
+    <string name="three_max">1</string>
     <string name="four_hours_ago">4 години тому</string>
     <string name="six_eight_days">6,8 днів</string>
     <string name="minutes_ago">%s хвилини тому</string>
@@ -62,6 +62,7 @@
     <string name="continue_further">Продовжувати</string>
     <string name="continue_as_guest">Продовжуйте як гість</string>
     <string name="continue_with_google">Продовжуйте з Google</string>
+    <string name="continue_with_vk">Продовжити з VK ID</string>
     <string name="continue_with_e_mail">Продовжити електронною поштою</string>
     <string name="copy_ips">Копіювати IPS</string>
     <string name="country">Країна</string>
@@ -108,6 +109,7 @@
     <string name="get_notified_about_all_your_servers">Отримайте сповіщення про всі ваші сервери.</string>
     <string name="get_unlimited_access_to_premium_features">Отримайте необмежений доступ до функцій преміум -класу.</string>
     <string name="google_logo">Логотип Google</string>
+    <string name="vk_logo">Логотип VK</string>
     <string name="max_player_count">Максимум гравців</string>
     <string name="max_ranking">Максимальний рейтинг</string>
     <string name="group_limit">Груповий ліміт</string>
@@ -141,6 +143,7 @@
     <string name="map_information">Інформація про карту</string>
     <string name="map_legend">Легенда</string>
     <string name="map_creator_credit">Велика подяка творцю цих карт</string>
+    <string name="monument_map_preview_notice">Після оновлення Meta Shift ці карти доступні лише для попереднього перегляду. Реальне розташування та кількість науковців і ящиків можуть суттєво відрізнятися.</string>
     <string name="map_name">Назва карти</string>
     <string name="map_size">Розмір карти</string>
     <string name="modded">Модифікований</string>
@@ -152,6 +155,11 @@
     <string name="monument_medium">Середній</string>
     <string name="monument_roadside">На узбіччі</string>
     <string name="monument_offshore">Офшорний</string>
+    <string name="monument_deep_sea">Глибоке море</string>
+    <string name="cctv_cameras">Камери CCTV</string>
+    <string name="cctv_camera">Камера CCTV</string>
+    <string name="copy_code">Скопіювати код</string>
+    <string name="monument_spawns_randomized_notice">Цей монумент має випадкові спавни. Кількості приблизні.</string>
     <string name="monument_large">Великий</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Звужте пошук за допомогою розширених параметрів фільтрації.</string>
     <string name="navigate_up">Навігація вгору</string>
@@ -189,7 +197,7 @@
     <string name="privacy_policy_button">Кнопка політики конфіденційності</string>
     <string name="onboarding_disclaimer">Створюючи обліковий запис, ви підтверджуєте, що ви прочитали та приймаєте нашу Політику конфіденційності та умови та умови.</string>
     <string name="protect_your_account_by_providing_a_strong_password">Захистіть свій обліковий запис, надаючи сильний пароль.</string>
-    <string name="provide_credentials_or_connect_google_account_to_upgrade">Введіть свої облікові дані або підключіть свій обліковий запис Google для оновлення.</string>
+    <string name="provide_credentials_or_connect_google_account_to_upgrade">Введіть свої облікові дані або підключіть соціальний акаунт для оновлення.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Скопіюйте IP -адреси сервера та надсилайте своїм друзям.</string>
     <string name="ranking">Рейтинг</string>
     <string name="rate_application">Застосування оцінки</string>
@@ -223,6 +231,7 @@
     <string name="australia">Австралія</string>
     <string name="remove_from_favourites">Видаліть з фаворитів</string>
     <string name="resend_email">Потрапити електронну пошту</string>
+    <string name="resend_email_in_seconds">Потрапити електронну пошту (%s с)</string>
     <string name="reset_filters">Скинути фільтри</string>
     <string name="reset_password">Скиньте пароль</string>
     <string name="faq_include_answer">Rubthub Pro включає необмежене додавання серверів до улюблених та сповіщень, а також досвід без реклами.</string>
@@ -320,6 +329,7 @@
     <string name="upgrade_account">Оновлення облікового запису</string>
     <string name="upgrade_account_button">Кнопка оновлення облікового запису</string>
     <string name="upgrade_with_google">Оновлення в Google</string>
+    <string name="upgrade_with_vk">Оновити з VK ID</string>
     <string name="upgrade_your_account">Оновіть свій рахунок</string>
     <string name="temporary_account_expiration">Ваш тимчасовий рахунок закінчується в %s. Оновіть, щоб зберегти улюблені та протирання сповіщення.</string>
     <string name="confirmation_email_sent">Надісланий електронний лист із підтвердженням</string>
@@ -362,6 +372,9 @@
     <string name="google_sign_in_failed">Google ввійти в невдалі</string>
     <string name="error_google_sign_in">Під час входу Google сталася помилка.</string>
     <string name="google_sign_in_disabled">Увійти в Google наразі відключений</string>
+    <string name="vk_sign_in_failed">Не вдалося увійти через VK ID</string>
+    <string name="error_vk_sign_in">Під час входу через VK ID сталася помилка.</string>
+    <string name="vk_sign_in_disabled">Вхід через VK ID наразі вимкнений</string>
     <string name="unable_to_get_client_id">Неможливо отримати ідентифікатор клієнта</string>
     <string name="error_creating_guest_account">Під час створення гостьового облікового запису сталася помилка.</string>
     <string name="provided_credentials_incorrect">За умови, що облікові дані неправильні.</string>
@@ -389,6 +402,10 @@
     <string name="error_remove_favourite">Помилка сталася при спробі видалення сервера з вибраних</string>
     <string name="error_subscribe_notifications">Помилка сталася при спробі підписатися на сповіщення</string>
     <string name="error_unsubscribe_notifications">Помилка сталася при спробі скасувати підписку на сповіщення</string>
+    <string name="favourite_limit_reached">Досягнуто ліміт обраного. Оновіть акаунт для необмеженої кількості обраних.</string>
+    <string name="notification_limit_reached">Досягнуто ліміт сповіщень. Оновіть акаунт для необмеженої кількості сповіщень.</string>
+    <string name="anonymous_favourite_limit_reached">Досягнуто ліміту обраного для тимчасового облікового запису. Спочатку створіть обліковий запис; вищі ліміти доступні з підпискою.</string>
+    <string name="anonymous_notification_limit_reached">Досягнуто ліміту сповіщень для тимчасового облікового запису. Спочатку створіть обліковий запис; вищі ліміти доступні з підпискою.</string>
     <string name="no_wipe_for_subscription">Не вдається підписатися - Сервер не має розкладу для витрат</string>
     <string name="email_not_confirmed">Електронна пошта не підтверджена</string>
     <string name="resend">Відновлювати</string>
@@ -458,6 +475,23 @@
     <string name="table_recipe">Рецепт таблиці</string>
     <string name="recycling">Переробка</string>
     <string name="raiding">Набіги</string>
+    <string name="most_efficient">Найефективніше</string>
+    <string name="target_amount">Кількість цілей</string>
+    <string name="increase_target_amount">Збільшити кількість цілей</string>
+    <string name="decrease_target_amount">Зменшити кількість цілей</string>
+    <string name="raid_tool">Інструмент рейду</string>
+    <string name="raid_cost">Вартість рейду</string>
+    <string name="explosive">Вибухове</string>
+    <string name="bullet">Кулі</string>
+    <string name="torch_lit">Запалений факел</string>
+    <string name="jackhammer_workbench_refill">Дозаправка jackhammer на верстаку</string>
+    <string name="grenade_thrown_left_click">Граната кинута лівою кнопкою</string>
+    <string name="deployed">Розміщено</string>
+    <string name="launched_from_catapult">Запущено з катапульти</string>
+    <string name="cost_to_repair_head">Ремонт голови тарана</string>
+    <string name="using_semi_automatic_rifle">З напівавтоматичною гвинтівкою</string>
+    <string name="grenade_stuck_right_click">Граната зафіксована правою кнопкою</string>
+    <string name="melee">Ближній бій</string>
     <string name="crafting_recipe">Рецепт</string>
     <string name="recipe">Рецепт</string>
     <string name="total_cost">Загальна вартість</string>
@@ -470,8 +504,9 @@
     <string name="multiplier_format">x %1$d</string>
     <string name="percentage_format">%1$d %%</string>
     <string name="time_per_fuel">Час на пальне: %1$d s</string>
-    <string name="raw_material_cost">Вартість сировини</string>
+    <string name="raw_material_cost">Витрати сировини</string>
     <string name="using_mixing_table">Використання змішування таблиці X %1$d</string>
+    <string name="time_to_raid_label">Час рейду</string>
     <string name="time_to_raid">Час на рейд: %1$s</string>
     <string name="hp">HP</string>
     <string name="update_ready">Оновлення, готове до встановлення</string>
@@ -590,9 +625,11 @@
     <string name="raid_start_reminder_support">Надішліть push, коли рейд починається. Потрібні точні нагадування та доступ до сповіщень.</string>
     <string name="raid_notifications_label">Сповіщення про рейд</string>
     <string name="raid_notifications_pro_only">Нагадування про рейди та сповіщення про присутність — функція Pro. Оновіть, щоб увімкнути їх.</string>
+    <string name="anonymous_raid_notifications_pro_only">Тимчасові облікові записи не можуть використовувати нагадування про рейди та сповіщення про присутність. Спочатку створіть обліковий запис; для цих сповіщень потрібна підписка.</string>
     <string name="raid_notifications_support">Використовуйте push-сповіщення для нагадувань про початок рейду та online/offline-сповіщень гравців.</string>
     <string name="raid_players">Гравці</string>
     <string name="raids_free_limit_reached">Безкоштовний план дозволяє 1 рейд. Перейдіть на Pro, щоб планувати більше.</string>
+    <string name="anonymous_raids_free_limit_reached">Досягнуто ліміту рейдів для тимчасового облікового запису. Спочатку створіть обліковий запис; більше рейдів доступно з підпискою.</string>
     <string name="raids_free_short">1</string>
     <string name="raids_pro_banner">Безкоштовний план: 1 рейд. Торкніться, щоб розблокувати необмежені рейди з Pro.</string>
     <string name="raids_pro_feature">Планувальник рейдів</string>
@@ -604,4 +641,13 @@
     <string name="benefit_raid_alarms_desc">Отримуйте push-нагадування саме тоді, коли рейд має початися</string>
     <string name="benefit_raid_alarms_icon">Піктограма сповіщень про рейди</string>
     <string name="upgrade_account_required">Вам потрібно оновити обліковий запис, щоб отримати доступ до цієї функції.</string>
+    <string name="remove_ads_for_duration">Прибрати рекламу на 24 години</string>
+    <string name="remove_ads_for_duration_button">Прибрати рекламу, переглянувши рекламу з винагородою</string>
+    <string name="ad_suppression_active">Реклама прихована — залишилось %1$d год.</string>
+    <string name="rewarded_ad_not_ready">Реклама ще не готова, спробуйте ще раз за мить</string>
+    <string name="rewarded_ad_failed">Не вдалося завантажити рекламу, спробуйте пізніше</string>
+    <string name="remove_ads_dialog_title">Прибрати рекламу на 24 години</string>
+    <string name="remove_ads_dialog_body">Перегляньте коротку рекламу з винагородою, щоб приховати всю рекламу на наступні 24 години.</string>
+    <string name="remove_ads_dialog_confirm">Переглянути рекламу</string>
+    <string name="remove_ads_dialog_cancel">Ні, дякую</string>
 </resources>

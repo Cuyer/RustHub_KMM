@@ -1,12 +1,11 @@
 package pl.cuyer.rusthub.presentation.features.settings
 
+import androidx.compose.runtime.Immutable
+import pl.cuyer.rusthub.domain.model.ActiveSubscription
 import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.User
-import pl.cuyer.rusthub.domain.model.ActiveSubscription
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import androidx.compose.runtime.Immutable
 
 @Immutable
 data class SettingsState(
@@ -27,4 +26,34 @@ data class SettingsState(
     val currentSubscription: ActiveSubscription? = null,
     val currentUser: User? = null,
     val isConnected: Boolean = true,
-)
+    val isRewardedAdReady: Boolean = false,
+    val isAdsEntitlementResolved: Boolean = false,
+    val isAdSuppressed: Boolean = false,
+    val suppressionRemainingSeconds: Int = 0,
+) {
+    val canWatchRewardedAd: Boolean
+        get() = isRewardedAdWatchAllowed(
+            currentUser = currentUser,
+            isAdsEntitlementResolved = isAdsEntitlementResolved,
+            subscribed = subscribed,
+            isAdSuppressed = isAdSuppressed,
+            isLoggingOut = isLoggingOut,
+        )
+}
+
+internal fun isRewardedAdWatchAllowed(
+    currentUser: User?,
+    isAdsEntitlementResolved: Boolean,
+    subscribed: Boolean,
+    isAdSuppressed: Boolean,
+    isLoggingOut: Boolean = false,
+): Boolean {
+    val hasRequiredUserInfo = currentUser?.let { user ->
+        user.provider == AuthProvider.ANONYMOUS || !user.obfuscatedId.isNullOrBlank()
+    } == true
+    return hasRequiredUserInfo &&
+        isAdsEntitlementResolved &&
+        !subscribed &&
+        !isAdSuppressed &&
+        !isLoggingOut
+}

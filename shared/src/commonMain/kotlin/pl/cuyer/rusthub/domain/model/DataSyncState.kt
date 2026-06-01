@@ -37,5 +37,5 @@ fun ServerQueryCacheMetadata.isFresh(ttl: Duration, now: Instant): Boolean {
 @OptIn(ExperimentalTime::class)
 fun ItemSyncMetadata.isFresh(ttl: Duration, now: Instant): Boolean {
     val lastSuccess = lastSuccessAt ?: return false
-    return syncState != DataSyncState.FAILED && now - lastSuccess < ttl
+    return syncState == DataSyncState.DONE && now - lastSuccess < ttl
 }

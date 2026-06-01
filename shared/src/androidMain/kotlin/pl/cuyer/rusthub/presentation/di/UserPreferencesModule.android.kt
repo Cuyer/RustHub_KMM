@@ -14,7 +14,6 @@ import org.koin.dsl.module
 import pl.cuyer.rusthub.UserPreferencesProto
 import pl.cuyer.rusthub.data.local.user.RustHubPreferencesDataSource
 import pl.cuyer.rusthub.data.local.user.UserPreferencesRepositoryImpl
-import pl.cuyer.rusthub.presentation.di.UserPreferencesSerializer
 import pl.cuyer.rusthub.domain.repository.user.UserPreferencesRepository
 
 private fun createUserPreferencesDataStore(
@@ -29,8 +28,10 @@ private fun createUserPreferencesDataStore(
     }
 
 actual val userPreferencesModule: Module = module {
-    single { UserPreferencesSerializer() }
-    single<DataStore<UserPreferencesProto>> { createUserPreferencesDataStore(androidContext(), get()) }
-    single { RustHubPreferencesDataSource(get()) }
-    single { UserPreferencesRepositoryImpl(get()) } bind UserPreferencesRepository::class
+    single(createdAtStart = true) { UserPreferencesSerializer() }
+    single<DataStore<UserPreferencesProto>>(createdAtStart = true) {
+        createUserPreferencesDataStore(androidContext(), get())
+    }
+    single(createdAtStart = true) { RustHubPreferencesDataSource(get()) }
+    single(createdAtStart = true) { UserPreferencesRepositoryImpl(get()) } bind UserPreferencesRepository::class
 }

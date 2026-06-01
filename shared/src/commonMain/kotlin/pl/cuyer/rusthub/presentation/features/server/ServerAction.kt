@@ -33,4 +33,6 @@ sealed interface ServerAction {
     data class OnRangeChange(val index: Int, val value: Int?) : ServerAction
     @Immutable
     data object RefreshOptions : ServerAction
+    @Immutable
+    data object OnScrollConsumed : ServerAction
 }

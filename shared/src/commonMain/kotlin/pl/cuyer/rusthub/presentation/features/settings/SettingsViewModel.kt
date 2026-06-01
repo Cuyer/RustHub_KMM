@@ -4,70 +4,76 @@ import dev.icerock.moko.permissions.PermissionsController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.common.user.UserEvent
+import pl.cuyer.rusthub.common.user.UserEventController
+import pl.cuyer.rusthub.domain.model.ActiveSubscription
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.User
+import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isSocial
+import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
+import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
+import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
-import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
-import pl.cuyer.rusthub.presentation.navigation.ChangePassword
-import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
-import pl.cuyer.rusthub.presentation.navigation.Onboarding
-import pl.cuyer.rusthub.presentation.navigation.PrivacyPolicy
-import pl.cuyer.rusthub.presentation.navigation.Terms
-import pl.cuyer.rusthub.presentation.navigation.Subscription
-import pl.cuyer.rusthub.presentation.navigation.Settings
 import pl.cuyer.rusthub.presentation.navigation.About
+import pl.cuyer.rusthub.presentation.navigation.ChangePassword
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
+import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
+import pl.cuyer.rusthub.presentation.navigation.PrivacyPolicy
+import pl.cuyer.rusthub.presentation.navigation.Settings
+import pl.cuyer.rusthub.presentation.navigation.Subscription
+import pl.cuyer.rusthub.presentation.navigation.Terms
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
-import pl.cuyer.rusthub.common.user.UserEvent
-import pl.cuyer.rusthub.common.user.UserEventController
+import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.AuthLogoutLogger
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
+import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
+import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.anonymousAccountExpiresIn
+import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.formatExpiration
 import pl.cuyer.rusthub.util.formatLocalDateTime
-import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import pl.cuyer.rusthub.domain.model.ActiveSubscription
-import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
-import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
-import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.updateAppLanguage
-import pl.cuyer.rusthub.domain.model.MonumentSyncState
-import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -80,6 +86,7 @@ class SettingsViewModel(
     private val setUseSystemColorsPreferenceUseCase: SetUseSystemColorsPreferenceUseCase,
     private val permissionsController: PermissionsController,
     private val googleAuthClient: GoogleAuthClient,
+    private val vkAuthClient: VkAuthClient,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val systemDarkThemeObserver: SystemDarkThemeObserver,
@@ -92,6 +99,7 @@ class SettingsViewModel(
     private val connectivityObserver: ConnectivityObserver,
     private val adsSessionCoordinator: AdsSessionCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
+    private val rewardedAdManager: RewardedAdManager,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -104,6 +112,7 @@ class SettingsViewModel(
     private var preferencesJob: Job? = null
     private var connectivityJob: Job? = null
     private var adsSessionJob: Job? = null
+    private var suppressionCountdownJob: Job? = null
     private val _state = MutableStateFlow(SettingsState())
     val state = _state.stateIn(
         scope = coroutineScope,
@@ -116,6 +125,9 @@ class SettingsViewModel(
         observePreferences()
         observeConnectivity()
         observeAdsSession()
+        observeRewardedAdReady()
+        observeAdSuppression()
+        rewardedAdManager.startPreloading()
     }
 
     fun onAction(action: SettingsAction) {
@@ -150,6 +162,7 @@ class SettingsViewModel(
             is SettingsAction.OnDynamicColorsChange -> setDynamicColors(action.enabled)
             is SettingsAction.OnUseSystemColorsChange -> setUseSystemColors(action.enabled)
             is SettingsAction.OnLanguageChange -> changeLanguage(action.language)
+            is SettingsAction.OnWatchRewardedAd -> watchRewardedAd(action.activity)
         }
     }
 
@@ -217,6 +230,7 @@ class SettingsViewModel(
 
         userJob = getUserUseCase()
             .onEach { user ->
+                if (_state.value.isLoggingOut) return@onEach
                 _state.update { it.copy(currentUser = user) }
                 updateUser(user, state.value.currentSubscription)
             }
@@ -228,7 +242,7 @@ class SettingsViewModel(
         val subscribed = subscription.grantsAdFreeAccess()
         _state.update { current ->
             val anonymousExpiration = user?.let { u ->
-                if (u.provider == AuthProvider.ANONYMOUS) {
+                if (u.provider.isAnonymous) {
                     anonymousAccountExpiresIn(u.accessToken)?.let { formatExpiration(it, stringProvider) }
                 } else {
                     null
@@ -238,7 +252,11 @@ class SettingsViewModel(
                 formatLocalDateTime(it.toLocalDateTime(TimeZone.currentSystemDefault()))
             }
             current.copy(
-                username = if (user?.provider == AuthProvider.GOOGLE) user.username.substringBefore("-") else user?.username,
+                username = if (user?.provider?.isSocial == true) {
+                    user.username.substringBefore("-")
+                } else {
+                    user?.username
+                },
                 provider = user?.provider,
                 subscribed = subscribed,
                 currentPlan = subscription?.plan,
@@ -254,28 +272,62 @@ class SettingsViewModel(
     }
 
     private fun logout() {
+        AuthLogoutLogger.debug(
+            event = "settings.logout.action",
+            details = "hadActiveJob=${logoutJob?.isActive == true} " +
+                AuthLogoutLogger.userSnapshot(state.value.currentUser)
+        )
         logoutJob?.cancel()
         logoutJob = coroutineScope.launch {
+            AuthLogoutLogger.debug("settings.logout.job_start")
             updateLoggingOut(true)
             logoutUserUseCase()
                 .catchAndLog { e ->
+                    AuthLogoutLogger.warn(
+                        event = "settings.logout.flow_exception",
+                        details = AuthLogoutLogger.throwableSummary(e),
+                        throwable = e
+                    )
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
                     when (result) {
                         is Result.Success -> {
-                            if (state.value.provider == AuthProvider.GOOGLE) {
-                                googleAuthClient.signOut()
+                            AuthLogoutLogger.debug(
+                                event = "settings.logout.result_success",
+                                details = "provider=${state.value.provider}"
+                            )
+                            when (state.value.provider) {
+                                AuthProvider.GOOGLE -> {
+                                    AuthLogoutLogger.debug("settings.logout.google_signout_start")
+                                    googleAuthClient.signOut()
+                                    AuthLogoutLogger.debug("settings.logout.google_signout_done")
+                                }
+                                AuthProvider.VK -> {
+                                    AuthLogoutLogger.debug("settings.logout.vk_signout_start")
+                                    vkAuthClient.signOut()
+                                    AuthLogoutLogger.debug("settings.logout.vk_signout_done")
+                                }
+                                else -> Unit
                             }
                             adsEntitlementCoordinator.markResolved(isSubscribed = false)
+                            AuthLogoutLogger.debug("settings.logout.user_event_logged_out_send")
                             userEventController.sendEvent(UserEvent.LoggedOut)
                         }
 
-                        is Result.Error -> showErrorSnackbar(stringProvider.get(SharedRes.strings.logout_error))
+                        is Result.Error -> {
+                            AuthLogoutLogger.warn(
+                                event = "settings.logout.result_error",
+                                details = AuthLogoutLogger.throwableSummary(result.exception),
+                                throwable = result.exception
+                            )
+                            showErrorSnackbar(stringProvider.get(SharedRes.strings.logout_error))
+                        }
 
                     }
                 }
             updateLoggingOut(false)
+            AuthLogoutLogger.debug("settings.logout.job_done")
         }
     }
 
@@ -303,9 +355,21 @@ class SettingsViewModel(
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
             val user = getUserUseCase().first()
-            if (user?.provider == AuthProvider.ANONYMOUS) {
+            if (user == null) {
+                updateLoading(false)
+                adsEntitlementCoordinator.markUnknown()
+                updateUser(user, null)
+                return@launch
+            }
+            if (user.provider.isAnonymous) {
                 updateLoading(false)
                 adsEntitlementCoordinator.markResolved(isSubscribed = false)
+                updateUser(user, null)
+                return@launch
+            }
+            if (user.obfuscatedId.isNullOrBlank()) {
+                updateLoading(false)
+                adsEntitlementCoordinator.markUnknown()
                 updateUser(user, null)
                 return@launch
             }
@@ -330,6 +394,81 @@ class SettingsViewModel(
             if (shouldShowLoading) updateLoading(false)
         }
     }
+
+    private fun observeRewardedAdReady() {
+        rewardedAdManager.isReady
+            .onEach { ready -> _state.update { it.copy(isRewardedAdReady = ready) } }
+            .launchIn(coroutineScope)
+    }
+
+    private fun observeAdSuppression() {
+        adsEntitlementCoordinator.state
+            .onEach { entitlementState ->
+                val suppressed = entitlementState.isTemporarilySuppressed
+                val expiresAt = entitlementState.suppressionExpiresAt
+                val remaining = if (suppressed && expiresAt > 0) {
+                    ((expiresAt - currentTimeMs()) / 1_000L).toInt().coerceAtLeast(0)
+                } else {
+                    0
+                }
+                _state.update {
+                    it.copy(
+                        isAdsEntitlementResolved = entitlementState.isResolved,
+                        isAdSuppressed = suppressed,
+                        suppressionRemainingSeconds = remaining,
+                    )
+                }
+                if (suppressed) {
+                    startSuppressionCountdown(expiresAt)
+                } else {
+                    suppressionCountdownJob?.cancel()
+                }
+            }
+            .launchIn(coroutineScope)
+    }
+
+    private fun startSuppressionCountdown(expiresAt: Long) {
+        suppressionCountdownJob?.cancel()
+        suppressionCountdownJob = coroutineScope.launch {
+            while (true) {
+                // Tick every minute — display unit is hours, sub-minute precision is unnecessary.
+                delay(60_000L)
+                val remaining = ((expiresAt - currentTimeMs()) / 1_000L)
+                    .toInt()
+                    .coerceAtLeast(0)
+                _state.update { it.copy(suppressionRemainingSeconds = remaining) }
+                if (remaining == 0) break
+            }
+        }
+    }
+
+    private fun watchRewardedAd(activity: Any) {
+        val currentState = state.value
+        if (!currentState.canWatchRewardedAd) {
+            if (!currentState.subscribed && !currentState.isAdSuppressed) {
+                showErrorSnackbar(stringProvider.get(SharedRes.strings.fetch_user_error))
+            }
+            return
+        }
+        if (!rewardedAdManager.isReady.value) {
+            showErrorSnackbar(stringProvider.get(SharedRes.strings.rewarded_ad_not_ready))
+            return
+        }
+        rewardedAdManager.showAd(
+            activity = activity,
+            onRewarded = { durationMs ->
+                adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
+            },
+            onDismissed = {
+                // User closed the ad before earning the reward — no suppression granted.
+            },
+            onFailed = { reason ->
+                showErrorSnackbar(stringProvider.get(SharedRes.strings.rewarded_ad_failed))
+            },
+        )
+    }
+
+    private fun currentTimeMs(): Long = Clock.System.now().toEpochMilliseconds()
 
     private fun showPrivacyOptionsForm(activity: Any) {
         adsSessionCoordinator.showPrivacyOptionsForm(

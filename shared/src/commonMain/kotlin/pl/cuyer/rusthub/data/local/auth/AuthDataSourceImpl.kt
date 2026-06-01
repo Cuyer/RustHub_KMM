@@ -1,7 +1,6 @@
 package pl.cuyer.rusthub.data.local.auth
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToOneOrNull
+import database.UserEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -12,7 +11,10 @@ import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.common.Constants
 import pl.cuyer.rusthub.data.local.Queries
 import pl.cuyer.rusthub.data.local.mapper.toUser
+import pl.cuyer.rusthub.data.local.secure.SecureTokenStorage
+import pl.cuyer.rusthub.data.local.secure.SecureTokens
 import pl.cuyer.rusthub.database.RustHubDatabase
+import pl.cuyer.rusthub.domain.exception.SessionPersistenceException
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
@@ -20,17 +22,19 @@ import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
 import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsDataSource
 import pl.cuyer.rusthub.domain.repository.search.ItemSearchQueryDataSource
-import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.MonumentSearchQueryDataSource
+import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
+import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class AuthDataSourceImpl(
-    private val db: RustHubDatabase,
+    db: RustHubDatabase,
     val tokenRefresher: TokenRefresher,
+    private val secureTokenStorage: SecureTokenStorage,
     private val serverDataSource: ServerDataSource,
     private val filtersDataSource: FiltersDataSource,
     private val filtersOptionsDataSource: FiltersOptionsDataSource,
@@ -40,6 +44,7 @@ class AuthDataSourceImpl(
     private val favouriteSyncDataSource: FavouriteSyncDataSource,
     private val subscriptionSyncDataSource: SubscriptionSyncDataSource,
 ) : AuthDataSource, Queries(db) {
+    private val authDao = db.authDao()
 
     override suspend fun insertUser(
         email: String?,
@@ -52,18 +57,33 @@ class AuthDataSourceImpl(
         emailConfirmed: Boolean,
     ) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.insertUser(
-                    id = Constants.DEFAULT_KEY,
-                    email = email,
-                    username = username,
-                    accessToken = accessToken,
-                    refreshToken = refreshToken,
-                    obfuscatedId = obfuscatedId,
-                    provider = provider.name,
-                    subscribed = if (subscribed) 1L else 0L,
-                    emailConfirmed = if (emailConfirmed) 1L else 0L
+            val tokens = SecureTokens(
+                accessToken = accessToken,
+                refreshToken = refreshToken,
+                obfuscatedId = obfuscatedId,
+            )
+            try {
+                secureTokenStorage.save(tokens)
+                authDao.upsertUser(
+                    UserEntity(
+                        id = Constants.DEFAULT_KEY,
+                        email = email,
+                        username = username,
+                        provider = provider.name,
+                        subscribed = if (subscribed) 1L else 0L,
+                        email_confirmed = if (emailConfirmed) 1L else 0L,
+                    )
                 )
+                authDao.clearLegacyTokens()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                CrashReporter.recordException(e)
+                runCatching { secureTokenStorage.clear() }
+                    .onFailure { clearError ->
+                        clearError.rethrowIfCancellation()
+                        CrashReporter.recordException(clearError)
+                    }
+                throw SessionPersistenceException("Failed to persist authenticated session", e)
             }
             filtersDataSource.ensureDefaultFilters()
             CrashReporter.setUserId(username)
@@ -72,25 +92,45 @@ class AuthDataSourceImpl(
 
     override suspend fun deleteUser() {
         withContext(Dispatchers.IO) {
-            safeExecute { queries.deleteUser() }
-            serverDataSource.deleteServers()
-            filtersDataSource.clearFilters()
-            filtersOptionsDataSource.clearFiltersOptions()
-            searchQueryDataSource.clearQueries()
-            itemSearchQueryDataSource.clearQueries()
-            monumentSearchQueryDataSource.clearQueries()
-            favouriteSyncDataSource.clearOperations()
-            subscriptionSyncDataSource.clearOperations()
-            tokenRefresher.clear()
+            AuthLogoutLogger.debug(
+                event = "local.deleteUser.start",
+                details = AuthLogoutLogger.userSnapshot(getUserOnce())
+            )
+            deleteStep("delete_user_row") { authDao.deleteUser() }
+            deleteStep("clear_legacy_tokens") { authDao.clearLegacyTokens() }
+            deleteStep("clear_secure_tokens") { secureTokenStorage.clear() }
+            deleteStep("delete_servers") { serverDataSource.deleteServers() }
+            deleteStep("clear_filters") { filtersDataSource.clearFilters() }
+            deleteStep("clear_filter_options") { filtersOptionsDataSource.clearFiltersOptions() }
+            deleteStep("clear_search_queries") { searchQueryDataSource.clearQueries() }
+            deleteStep("clear_item_search_queries") { itemSearchQueryDataSource.clearQueries() }
+            deleteStep("clear_monument_search_queries") { monumentSearchQueryDataSource.clearQueries() }
+            deleteStep("clear_favourite_sync") { favouriteSyncDataSource.clearOperations() }
+            deleteStep("clear_subscription_sync") { subscriptionSyncDataSource.clearOperations() }
+            deleteStep("clear_token_refresher") { tokenRefresher.clear() }
             CrashReporter.setUserId(null)
+            AuthLogoutLogger.debug(
+                event = "local.deleteUser.done",
+                details = AuthLogoutLogger.userSnapshot(getUserOnce())
+            )
         }
     }
 
     override fun getUser(): Flow<User?> {
-        return queries.getUser()
-            .asFlow()
-            .mapToOneOrNull(Dispatchers.IO)
-            .map { it?.toUser() }
+        return authDao.observeUser()
+            .map { entity ->
+                if (entity == null) return@map null
+                val tokens = loadTokensWithLegacyFallback()
+                if (tokens == null) {
+                    // Wiersz w userEntity jest, ale tokenów brak — niespójny
+                    // stan (np. po reinstalacji aplikacji albo skasowaniu
+                    // wpisu w Keychain). Czyścimy resztę i zwracamy null —
+                    // UI potraktuje to jak brak zalogowanego użytkownika.
+                    safeExecuteAsync { authDao.deleteUser() }
+                    return@map null
+                }
+                entity.toUser(tokens)
+            }
             .flowOn(Dispatchers.Default)
             .catch { e ->
                 e.rethrowIfCancellation()
@@ -100,15 +140,28 @@ class AuthDataSourceImpl(
     }
 
     override suspend fun getUserOnce(): User? {
-        return withContext(Dispatchers.IO) { safeQuery(null) { queries.getUser().executeAsOneOrNull()?.toUser() } }
+        return withContext(Dispatchers.IO) {
+            val entity = safeQueryAsync(null) { authDao.getUser() } ?: return@withContext null
+            val tokens = try {
+                loadTokensWithLegacyFallback()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                CrashReporter.recordException(e)
+                throw e
+            } ?: run {
+                safeExecuteAsync { authDao.deleteUser() }
+                return@withContext null
+            }
+            entity.toUser(tokens)
+        }
     }
 
     override suspend fun updateEmailConfirmed(confirmed: Boolean) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.updateEmailConfirmed(
+            safeExecuteAsync {
+                authDao.updateEmailConfirmed(
                     id = Constants.DEFAULT_KEY,
-                    confirmed = confirmed
+                    confirmed = if (confirmed) 1L else 0L,
                 )
             }
         }
@@ -116,13 +169,55 @@ class AuthDataSourceImpl(
 
     override suspend fun updateSubscribed(subscribed: Boolean) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.updateSubscribed(
+            safeExecuteAsync {
+                authDao.updateSubscribed(
                     id = Constants.DEFAULT_KEY,
-                    subscribed = subscribed
+                    subscribed = if (subscribed) 1L else 0L,
                 )
             }
         }
     }
 
+    private suspend fun loadTokensWithLegacyFallback(): SecureTokens? {
+        secureTokenStorage.load()?.let {
+            safeExecuteAsync { authDao.clearLegacyTokens() }
+            return it
+        }
+
+        val legacy = safeQueryAsync(null) { authDao.selectLegacyTokens() }
+            ?: return null
+        val accessToken = legacy.access_token
+        if (accessToken.isNullOrBlank()) {
+            safeExecuteAsync { authDao.clearLegacyTokens() }
+            return null
+        }
+
+        val tokens = SecureTokens(
+            accessToken = accessToken,
+            refreshToken = legacy.refresh_token,
+            obfuscatedId = legacy.obfuscated_id,
+        )
+        secureTokenStorage.save(tokens)
+        safeExecuteAsync { authDao.clearLegacyTokens() }
+        return tokens
+    }
+
+    private suspend fun deleteStep(
+        name: String,
+        block: suspend () -> Unit,
+    ) {
+        AuthLogoutLogger.debug("local.deleteUser.$name.start")
+        try {
+            block()
+            AuthLogoutLogger.debug("local.deleteUser.$name.done")
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            AuthLogoutLogger.warn(
+                event = "local.deleteUser.$name.failed",
+                details = AuthLogoutLogger.throwableSummary(e),
+                throwable = e
+            )
+            CrashReporter.recordException(e)
+        }
+    }
 }

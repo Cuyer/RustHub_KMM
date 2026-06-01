@@ -1,16 +1,22 @@
 package pl.cuyer.rusthub.android.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,27 +29,57 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil3.compose.SubcomposeAsyncImage
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
 
 @Composable
 fun MapDialog(
-    imageModel: Any,
+    imageUrl: String,
+    contentDescription: String,
+    onDismiss: () -> Unit
+) {
+    ZoomableImageDialog(
+        imageModel = ZoomableImageModel.Url(imageUrl),
+        contentDescription = contentDescription,
+        onDismiss = onDismiss
+    )
+}
+
+@Composable
+fun DrawableMapDialog(
+    imageResId: Int,
+    contentDescription: String,
+    onDismiss: () -> Unit
+) {
+    ZoomableImageDialog(
+        imageModel = ZoomableImageModel.DrawableResource(imageResId),
+        contentDescription = contentDescription,
+        onDismiss = onDismiss
+    )
+}
+
+@Immutable
+private sealed interface ZoomableImageModel {
+    @Immutable
+    data class Url(val value: String) : ZoomableImageModel
+
+    @Immutable
+    data class DrawableResource(val resId: Int) : ZoomableImageModel
+}
+
+@Composable
+private fun ZoomableImageDialog(
+    imageModel: ZoomableImageModel,
+    contentDescription: String,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -52,17 +88,34 @@ fun MapDialog(
     ) {
         var zoom by remember { mutableFloatStateOf(1f) }
         var offset by remember { mutableStateOf(Offset.Zero) }
+        fun updateZoom(targetZoom: Float, focus: Offset? = null) {
+            val oldZoom = zoom
+            val newZoom = targetZoom.coerceIn(1f, 5f)
+            if (focus != null) {
+                offset = (offset + focus / oldZoom) - (focus / newZoom)
+            }
+            zoom = newZoom
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black)
                 .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = { tapPosition ->
+                            if (zoom > 1f) {
+                                zoom = 1f
+                                offset = Offset.Zero
+                            } else {
+                                updateZoom(2.5f, tapPosition)
+                            }
+                        }
+                    )
+                }
+                .pointerInput(Unit) {
                     detectTransformGestures { centroid, pan, gestureZoom, _ ->
-                        // Clamp zoom
                         val oldZoom = zoom
                         val newZoom = (zoom * gestureZoom).coerceIn(1f, 5f)
-                        // Offset update logic to keep centroid under the fingers
-                        // This will make the zoom "feel natural"
                         offset = (offset + centroid / oldZoom) - (centroid / newZoom + pan / oldZoom)
                         zoom = newZoom
                     }
@@ -73,19 +126,22 @@ fun MapDialog(
             SubcomposeAsyncImage(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .semantics {
-                        stateDescription = sd
-                    }
                     .graphicsLayer {
-                        // Center image on screen, then apply pan/zoom
                         translationX = -offset.x * zoom
                         translationY = -offset.y * zoom
                         scaleX = zoom
                         scaleY = zoom
                         transformOrigin = TransformOrigin(0f, 0f)
-                    },
-                model = imageModel,
-                contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
+                    }
+                    .semantics {
+                        stateDescription = sd
+                },
+                model = when (imageModel) {
+                    is ZoomableImageModel.DrawableResource -> imageModel.resId
+                    is ZoomableImageModel.Url -> imageModel.value
+                },
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
                 loading = {
                     Box(
                         modifier = Modifier

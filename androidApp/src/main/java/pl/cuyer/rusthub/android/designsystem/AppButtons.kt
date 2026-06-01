@@ -1,18 +1,15 @@
 package pl.cuyer.rusthub.android.designsystem
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.ButtonColors
@@ -30,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.res.stringResource
 
@@ -61,26 +57,11 @@ fun AppButton(
         shape = MaterialTheme.shapes.extraSmall,
         colors = colors
     ) {
-        Crossfade(
-            modifier = Modifier.fillMaxSize(),
-            targetState = isLoading,
-            animationSpec = spring(
-                stiffness = Spring.StiffnessLow,
-                dampingRatio = Spring.DampingRatioLowBouncy
-            )
-        ) { loading ->
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (loading) {
-                    loadingIndicator()
-                } else {
-                    content()
-                }
-            }
-        }
+        LoadingButtonContent(
+            isLoading = isLoading,
+            loadingIndicator = loadingIndicator,
+            content = content,
+        )
     }
 }
 
@@ -102,29 +83,16 @@ fun AppOutlinedButton(
         shape = MaterialTheme.shapes.extraSmall,
         colors = colors
     ) {
-        Crossfade(
-            modifier = Modifier.fillMaxSize(),
-            targetState = isLoading,
-            animationSpec = spring(
-                stiffness = Spring.StiffnessLow,
-                dampingRatio = Spring.DampingRatioLowBouncy
-            )
-        ) { loading ->
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    content()
-                }
-            }
-        }
+        LoadingButtonContent(
+            isLoading = isLoading,
+            loadingIndicator = {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp
+                )
+            },
+            content = content,
+        )
     }
 }
 
@@ -148,10 +116,8 @@ fun AppTextButton(
     ) {
         Crossfade(
             targetState = isLoading,
-            animationSpec = spring(
-                stiffness = Spring.StiffnessLow,
-                dampingRatio = Spring.DampingRatioLowBouncy
-            )
+            animationSpec = tween(durationMillis = 120),
+            label = "text-button-loading"
         ) { loading ->
             if (loading) {
                 CircularProgressIndicator(
@@ -160,6 +126,43 @@ fun AppTextButton(
                 )
             } else {
                 content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoadingButtonContent(
+    isLoading: Boolean,
+    loadingIndicator: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Crossfade(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 24.dp),
+            targetState = isLoading,
+            animationSpec = tween(durationMillis = 120),
+            label = "button-loading",
+        ) { loading ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 24.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (loading) {
+                    loadingIndicator()
+                } else {
+                    content()
+                }
             }
         }
     }

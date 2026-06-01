@@ -122,14 +122,66 @@ class AdsPolicyTest {
     }
 
     @Test
+    fun decodesRemoteAdPolicyJsonWithoutFallingBackToDefaults() {
+        val policy = decodeAdRemotePolicy(
+            """
+                {
+                  "feed": {
+                    "inline": {
+                      "insertAfter": 4,
+                      "interval": 10,
+                      "maxCount": 4
+                    }
+                  }
+                }
+            """.trimIndent(),
+        )
+
+        assertEquals(4, policy.feed.inline.insertAfter)
+        assertEquals(10, policy.feed.inline.interval)
+        assertEquals(4, policy.feed.inline.maxCount)
+    }
+
+    @Test
+    fun resolvesRemoteInlinePolicyWithoutClampingInsertPositionToMinimumOrganicCount() {
+        val policy = InlineAdPolicy(
+            insertAfter = 4,
+            interval = 10,
+            maxCount = 4,
+        )
+
+        assertEquals(4, policy.resolvedInsertAfter())
+        assertEquals(10, policy.resolvedInterval())
+        assertEquals(4, policy.resolvedMaxCount())
+    }
+
+    @Test
     fun insertsInlineAdAfterTheFifthOrganicItemWhenListIsEligible() {
         assertEquals(5, inlineAdInsertIndex(organicItemCount = 8, insertAfter = 5))
         assertEquals(5, inlineAdInsertIndex(organicItemCount = 25, insertAfter = 5))
     }
 
     @Test
+    fun allowsInlineAdAfterFourthOrganicItemWhenRemotePolicyRequestsIt() {
+        assertEquals(
+            listOf(4, 15, 26),
+            inlineAdInsertIndices(
+                organicItemCount = 25,
+                firstAfter = 4,
+                intervalN = 10,
+                maxAds = 4,
+            ),
+        )
+    }
+
+    @Test
     fun doesNotInsertInlineAdForShortListsOrInvalidPositions() {
-        assertNull(inlineAdInsertIndex(organicItemCount = 7, insertAfter = 5))
+        assertNull(
+            inlineAdInsertIndex(
+                organicItemCount = MIN_INLINE_AD_ORGANIC_ITEMS - 1,
+                insertAfter = 5,
+            ),
+        )
         assertNull(inlineAdInsertIndex(organicItemCount = 8, insertAfter = 0))
         assertNull(inlineAdInsertIndex(organicItemCount = 8, insertAfter = 8))
     }
@@ -139,7 +191,7 @@ class AdsPolicyTest {
         assertEquals(
             emptyList(),
             inlineAdInsertIndices(
-                organicItemCount = 7,
+                organicItemCount = MIN_INLINE_AD_ORGANIC_ITEMS - 1,
                 firstAfter = 5,
                 intervalN = 5,
                 maxAds = 3,

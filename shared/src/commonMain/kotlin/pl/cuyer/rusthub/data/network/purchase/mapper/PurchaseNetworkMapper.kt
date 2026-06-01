@@ -2,14 +2,15 @@
 
 package pl.cuyer.rusthub.data.network.purchase.mapper
 
-import kotlin.time.Instant
 import pl.cuyer.rusthub.data.network.purchase.model.PurchaseInfoDto
 import pl.cuyer.rusthub.data.network.purchase.model.PurchaseStateDto
 import pl.cuyer.rusthub.data.network.purchase.model.SubscriptionStateDto
 import pl.cuyer.rusthub.domain.model.ActiveSubscription
 import pl.cuyer.rusthub.domain.model.SubscriptionState
+import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 fun PurchaseInfoDto.toDomain(): ActiveSubscription? {
     val subItem = subscriptionInfo?.lineItems?.firstOrNull()
@@ -28,6 +29,11 @@ fun PurchaseInfoDto.toDomain(): ActiveSubscription? {
     return plan?.let { ActiveSubscription(it, expiration, state) }
 }
 
+fun List<PurchaseInfoDto>.toBestActiveSubscription(): ActiveSubscription? {
+    return mapNotNull { it.toDomain() }
+        .maxWithOrNull(::compareActiveSubscriptions)
+}
+
 fun SubscriptionStateDto.toDomain(): SubscriptionState = when (this) {
     SubscriptionStateDto.ACTIVE -> SubscriptionState.ACTIVE
     SubscriptionStateDto.PAUSED -> SubscriptionState.PAUSED
@@ -44,4 +50,19 @@ fun PurchaseStateDto.toDomain(): SubscriptionState = when (this) {
     PurchaseStateDto.PENDING -> SubscriptionState.PENDING
     PurchaseStateDto.CANCELED -> SubscriptionState.CANCELED
     PurchaseStateDto.UNSPECIFIED -> SubscriptionState.UNSPECIFIED
+}
+
+private fun compareActiveSubscriptions(
+    left: ActiveSubscription,
+    right: ActiveSubscription,
+): Int {
+    val adFreeCompare = left.grantsAdFreeAccess().compareTo(right.grantsAdFreeAccess())
+    if (adFreeCompare != 0) return adFreeCompare
+
+    val lifetimeCompare = (left.expiration == null).compareTo(right.expiration == null)
+    if (lifetimeCompare != 0) return lifetimeCompare
+
+    val leftExpiration = left.expiration ?: return 0
+    val rightExpiration = right.expiration ?: return 0
+    return leftExpiration.compareTo(rightExpiration)
 }

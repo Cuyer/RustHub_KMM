@@ -8,7 +8,6 @@ import kotlinx.io.IOException
 import pl.cuyer.rusthub.data.network.model.ErrorResponse
 import pl.cuyer.rusthub.domain.exception.AnonymousUpgradeException
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
-import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
 import pl.cuyer.rusthub.domain.exception.FiltersOptionsException
 import pl.cuyer.rusthub.domain.exception.ForbiddenException
 import pl.cuyer.rusthub.domain.exception.HttpStatusException
@@ -16,17 +15,24 @@ import pl.cuyer.rusthub.domain.exception.InvalidCredentialsException
 import pl.cuyer.rusthub.domain.exception.InvalidRefreshTokenException
 import pl.cuyer.rusthub.domain.exception.NetworkUnavailableException
 import pl.cuyer.rusthub.domain.exception.NotFoundException
+import pl.cuyer.rusthub.domain.exception.RaidLimitException
 import pl.cuyer.rusthub.domain.exception.ServersQueryException
+import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
+import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
 import pl.cuyer.rusthub.domain.exception.TimeoutException
+import pl.cuyer.rusthub.domain.exception.TooManyRequestsException
 import pl.cuyer.rusthub.domain.exception.UnauthorizedException
 import pl.cuyer.rusthub.domain.exception.UserAlreadyExistsException
-import pl.cuyer.rusthub.domain.exception.TooManyRequestsException
-import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 object ApiExceptionMapper {
     fun fromErrorResponse(errorResponse: ErrorResponse): Throwable {
-        return when (errorResponse.cause) {
+        // Normalize cause so API variations (fully-qualified names or British/American
+        // spelling differences like "FavouriteLimitException") are handled.
+        val simpleCause = errorResponse.cause?.substringAfterLast('.')
+        val normalizedCause = simpleCause?.replace("Favourite", "Favorite")
+
+        return when (normalizedCause) {
             UserAlreadyExistsException::class.simpleName -> UserAlreadyExistsException(
                 errorResponse.message ?: "User already exists"
             )
@@ -51,7 +57,11 @@ object ApiExceptionMapper {
             SubscriptionLimitException::class.simpleName -> SubscriptionLimitException(
                 errorResponse.message ?: "Subscription limit error"
             )
-            else -> Exception(errorResponse.message)
+            RaidLimitException::class.simpleName -> RaidLimitException(
+                errorResponse.message ?: "Raid limit error"
+            )
+            else -> fromLimitPayload(errorResponse)
+                ?: Exception(errorResponse.message)
         }
     }
 
@@ -80,5 +90,28 @@ object ApiExceptionMapper {
                 throwable
             }
         }
+    }
+}
+
+private fun fromLimitPayload(errorResponse: ErrorResponse): Throwable? {
+    val text = listOfNotNull(errorResponse.cause, errorResponse.message)
+        .joinToString(separator = " ")
+        .lowercase()
+    val isLimit = text.contains("limit") ||
+        text.contains("quota") ||
+        text.contains("maximum")
+    if (!isLimit) return null
+
+    return when {
+        text.contains("favorite") || text.contains("favourite") -> FavoriteLimitException(
+            errorResponse.message ?: "Favorite limit error"
+        )
+        text.contains("subscription") || text.contains("subscribed") -> SubscriptionLimitException(
+            errorResponse.message ?: "Subscription limit error"
+        )
+        text.contains("raid") -> RaidLimitException(
+            errorResponse.message ?: "Raid limit error"
+        )
+        else -> null
     }
 }

@@ -129,3 +129,5 @@ fabric.properties
 /.idea/
 /.kotlin/
 fastlane/service-account.json
+
+iosApp/Pods

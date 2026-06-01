@@ -11,4 +11,5 @@ sealed interface MonumentAction {
     data object OnClearSearchQuery : MonumentAction
     data object DeleteSearchQueries : MonumentAction
     data class DeleteSearchQueryByQuery(val query: String) : MonumentAction
+    data object OnScrollConsumed : MonumentAction
 }

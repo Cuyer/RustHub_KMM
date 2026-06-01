@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
@@ -27,20 +27,21 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import pl.cuyer.rusthub.util.CrashReporter
-import pl.cuyer.rusthub.util.catchAndLog
-import pl.cuyer.rusthub.util.rethrowIfCancellation
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
-import pl.cuyer.rusthub.domain.model.SearchQuery
-import pl.cuyer.rusthub.domain.model.ServerFilter
-import pl.cuyer.rusthub.domain.model.toCacheKey
-import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.CountryRegionMapper
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.Region
-import pl.cuyer.rusthub.domain.model.CountryRegionMapper
+import pl.cuyer.rusthub.domain.model.SearchQuery
+import pl.cuyer.rusthub.domain.model.ServerFilter
+import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
+import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.toCacheKey
+import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
 import pl.cuyer.rusthub.domain.usecase.ClearFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.EnsureDefaultFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.GetFiltersOptionsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedServersUseCase
@@ -48,15 +49,12 @@ import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
-import pl.cuyer.rusthub.domain.usecase.EnsureDefaultFiltersUseCase
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.ServerListItemUi
 import pl.cuyer.rusthub.presentation.model.activeFiltersCount
 import pl.cuyer.rusthub.presentation.model.toDomain
 import pl.cuyer.rusthub.presentation.model.toUi
-import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
-import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
@@ -64,12 +62,13 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.ClipboardHandler
-import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.domain.model.ServerQuery
-import kotlin.time.Clock.System
+import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
+import kotlin.time.Clock.System
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 
@@ -195,10 +194,12 @@ class ServerViewModel(
     }
 
     private fun updateSearchQuery(mappedQuery: ImmutableList<SearchQueryUi>) {
-        _state.update {
-            it.copy(
-                searchQueries = mappedQuery
-            )
+        _state.update { state ->
+            if (state.searchQueries == mappedQuery) {
+                state
+            } else {
+                state.copy(searchQueries = mappedQuery)
+            }
         }
     }
 
@@ -314,6 +315,7 @@ class ServerViewModel(
             is ServerAction.OnCheckboxChange -> updateCheckbox(action.index, action.isChecked)
             is ServerAction.OnRangeChange -> updateRange(action.index, action.value)
             is ServerAction.RefreshOptions -> refreshOptions()
+            ServerAction.OnScrollConsumed -> _state.update { it.copy(scrollToIndex = null) }
         }
     }
 
@@ -483,9 +485,7 @@ class ServerViewModel(
     }
 
     private fun scrollToTop() {
-        coroutineScope.launch {
-            _uiEvent.send(UiEvent.OnScrollToIndex(0))
-        }
+        _state.update { it.copy(scrollToIndex = 0) }
     }
 
     private fun updateIsLoadingFilters(loading: Boolean) {
@@ -559,6 +559,12 @@ class ServerViewModel(
                 return@update state
             }
             updated[index] = option.copy(isChecked = isChecked)
+            if (isChecked) {
+                when (index) {
+                    0 -> updated.getOrNull(1)?.let { updated[1] = it.copy(isChecked = false) }
+                    1 -> updated.getOrNull(0)?.let { updated[0] = it.copy(isChecked = false) }
+                }
+            }
             didChange = true
             state.copyWithFilters(current.copy(checkboxes = updated))
         }

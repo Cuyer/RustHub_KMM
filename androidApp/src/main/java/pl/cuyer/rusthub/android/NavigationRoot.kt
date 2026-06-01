@@ -36,19 +36,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.collectLatest
 import pl.cuyer.rusthub.android.navigation.BottomNavKey
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
-import pl.cuyer.rusthub.android.navigation.Navigator
 import pl.cuyer.rusthub.android.navigation.NavigationState
+import pl.cuyer.rusthub.android.navigation.Navigator
+import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.navigation.bottomNavItems
 import pl.cuyer.rusthub.android.navigation.toEntries
-import pl.cuyer.rusthub.android.rememberNavigationEntryProvider
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.presentation.navigation.About
@@ -69,6 +69,7 @@ import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
+import pl.cuyer.rusthub.util.AuthLogoutLogger
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -105,7 +106,13 @@ fun NavigationRoot(navigationState: NavigationState) {
 
     ObserveAsEvents(flow = UserEventController.events, key1 = navigationState) { event ->
         if (event is UserEvent.LoggedOut) {
+            AuthLogoutLogger.debug(
+                event = "navigation.logged_out_event",
+                details = "currentTopLevel=${navigationState.currentTopLevelKey} " +
+                    "currentKey=${navigationState.currentKey}"
+            )
             navigationState.resetTo(Onboarding)
+            AuthLogoutLogger.debug("navigation.reset_to_onboarding_done")
         }
     }
 
@@ -232,15 +239,19 @@ private fun BottomBarItems(
 
     bottomNavItems.forEach { item ->
         NavigationSuiteItem(
+            // Test tags drive macrobenchmark journeys via `By.res(...)` —
+            // localized content descriptions can't be relied on across the
+            // 8 supported locales, so we anchor automation here.
+            modifier = Modifier.testTag(item.testTag),
             selected = current == item,
             onClick = { safeNavigate(item) },
             icon = {
                 Icon(
                     imageVector = item.icon,
-                    contentDescription = stringResource(item.label.resourceId)
+                    contentDescription = stringResource(item.labelResId)
                 )
             },
-            label = { Text(stringResource(item.label.resourceId)) }
+            label = { Text(stringResource(item.labelResId)) }
         )
     }
 }
@@ -250,7 +261,7 @@ private fun NavKey?.toBottomNavKey(): BottomNavKey? = when (this) {
     ItemList, is ItemDetails -> BottomNavKey.Items
     MonumentList, is MonumentDetails -> BottomNavKey.Monuments
     RaidScheduler, is RaidForm -> BottomNavKey.Raids
-    Settings, ChangePassword, DeleteAccount, UpgradeAccount, About, is Subscription ->
+    Settings, ChangePassword, DeleteAccount, is UpgradeAccount, About, is Subscription ->
         BottomNavKey.Settings
 
     else -> null

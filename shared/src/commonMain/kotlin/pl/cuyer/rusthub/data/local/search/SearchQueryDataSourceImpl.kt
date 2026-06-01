@@ -1,7 +1,5 @@
 package pl.cuyer.rusthub.data.local.search
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -21,11 +19,10 @@ import kotlin.time.ExperimentalTime
 class SearchQueryDataSourceImpl(
     db: RustHubDatabase
 ) : SearchQueryDataSource, Queries(db) {
+    private val searchQueryDao = db.searchQueryDao()
 
     override fun getQueries(): Flow<List<SearchQuery>> {
-        return queries.getSearchQueries()
-            .asFlow()
-            .mapToList(Dispatchers.IO)
+        return searchQueryDao.observe()
             .map { list ->
                 list.map {
                     it.toDomain()
@@ -40,20 +37,20 @@ class SearchQueryDataSourceImpl(
 
     override suspend fun upsertQuery(query: SearchQuery) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.upsertSearchQuery(
+            safeExecuteAsync {
+                searchQueryDao.upsert(
                     query = query.query,
-                    timestamp = query.timestamp.toString()
+                    timestamp = query.timestamp.toString(),
                 )
             }
         }
     }
 
     override suspend fun clearQueries() {
-        withContext(Dispatchers.IO) { safeExecute { queries.clearSearchQueries() } }
+        withContext(Dispatchers.IO) { safeExecuteAsync { searchQueryDao.clear() } }
     }
 
     override suspend fun deleteByQuery(query: String) {
-        withContext(Dispatchers.IO) { safeExecute { queries.deleteSearchQueryByQuery(query) } }
+        withContext(Dispatchers.IO) { safeExecuteAsync { searchQueryDao.deleteByQuery(query) } }
     }
 }

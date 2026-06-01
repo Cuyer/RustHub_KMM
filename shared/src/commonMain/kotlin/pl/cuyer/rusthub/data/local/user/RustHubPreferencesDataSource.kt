@@ -1,10 +1,10 @@
 package pl.cuyer.rusthub.data.local.user
 
 import androidx.datastore.core.DataStore
-import pl.cuyer.rusthub.ThemeProto
-import pl.cuyer.rusthub.UserPreferencesProto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import pl.cuyer.rusthub.ThemeProto
+import pl.cuyer.rusthub.UserPreferencesProto
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
 

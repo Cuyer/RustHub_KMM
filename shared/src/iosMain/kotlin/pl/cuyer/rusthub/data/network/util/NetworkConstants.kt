@@ -5,10 +5,6 @@ import kotlin.experimental.ExperimentalNativeApi
 actual object NetworkConstants {
     @OptIn(ExperimentalNativeApi::class)
     actual val BASE_URL: String
-        get() = if (Platform.isDebugBinary) {
-            "https://api.dev.rusthub.me/"
-        } else {
-            "https://api.rusthub.me/"
-        }
+        get() = "https://api.rusthub.me/"
 }
 

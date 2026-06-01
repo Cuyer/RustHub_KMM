@@ -2,6 +2,9 @@ package pl.cuyer.rusthub.android
 
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Trace
+import android.provider.Settings
+import android.util.Log
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,6 +22,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,12 +36,11 @@ import pl.cuyer.rusthub.android.navigation.rememberNavigationState
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.util.composeUtil.isSystemInDarkTheme
 import pl.cuyer.rusthub.domain.model.Theme
+import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
-import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.InAppUpdateManager
-import pl.cuyer.rusthub.presentation.di.RustHubApplication
 
 class MainActivity : AppCompatActivity() {
     private lateinit var startupViewModel: StartupViewModel
@@ -47,6 +50,10 @@ class MainActivity : AppCompatActivity() {
 
     @OptIn(ExperimentalComposeApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Macrobenchmark TraceSectionMetric("MainActivity.onCreate") attributes
+        // wall-clock here against the cold-start metric. Keep the section
+        // name stable.
+        Trace.beginSection("MainActivity.onCreate")
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
@@ -57,6 +64,17 @@ class MainActivity : AppCompatActivity() {
                     (this::startupViewModel.isInitialized && startupViewModel.state.value.isLoading)
         }
 
+        // Read the benchmark/baseline-profile bypass flag once. Tests set it
+        // via `adb shell settings put system rusthub_skip_consent 1` before
+        // starting the activity. When set we skip the UMP consent dialog and
+        // the in-app update prompt because both can race the journey UI.
+        val skipForBenchmark = runCatching {
+            Settings.System.getString(contentResolver, SETTINGS_KEY_SKIP_CONSENT) == "1"
+        }.getOrElse { false }
+        if (skipForBenchmark) {
+            Log.d(TAG, "rusthub_skip_consent=1 → benchmark/profile mode, skipping UMP + IAU")
+        }
+
         updateLauncher =
             registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
                 if (this::inAppUpdateManager.isInitialized) {
@@ -65,103 +83,112 @@ class MainActivity : AppCompatActivity() {
             }
 
         lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                app.koinReady.await()
-                startupViewModel = getViewModel()
-                inAppUpdateManager = get()
+            app.koinReady.await()
+            startupViewModel = getViewModel()
 
-                var themeSettings by mutableStateOf(
-                    ThemeSettings(
-                        darkTheme = false,
-                        dynamicColor = true
-                    )
+            var themeSettings by mutableStateOf(
+                ThemeSettings(
+                    darkTheme = false,
+                    dynamicColor = true
                 )
+            )
 
-                launch {
-                    lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                        combine(
-                            isSystemInDarkTheme(),
-                            startupViewModel.state
-                        ) { systemDark, uiState ->
-                            ThemeSettings(
-                                darkTheme = when (uiState.theme) {
-                                    Theme.SYSTEM -> systemDark
-                                    Theme.LIGHT -> false
-                                    Theme.DARK -> true
-                                },
-                                dynamicColor = uiState.dynamicColors
-                            )
-                        }.onEach { themeSettings = it }
-                            .map { it.darkTheme }
-                            .distinctUntilChanged()
-                            .collect { darkTheme ->
-                                enableEdgeToEdge(
-                                    navigationBarStyle = if (darkTheme) {
-                                        SystemBarStyle.dark(
-                                            scrim = Color.TRANSPARENT
-                                        )
-                                    } else {
-                                        SystemBarStyle.light(
-                                            scrim = Color.TRANSPARENT,
-                                            darkScrim = Color.TRANSPARENT
-                                        )
-                                    },
-                                    statusBarStyle = if (darkTheme) {
-                                        SystemBarStyle.dark(
-                                            scrim = Color.TRANSPARENT
-                                        )
-                                    } else {
-                                        SystemBarStyle.light(
-                                            scrim = Color.TRANSPARENT,
-                                            darkScrim = Color.TRANSPARENT
-                                        )
-                                    }
+            launch {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    combine(
+                        isSystemInDarkTheme(),
+                        startupViewModel.state
+                    ) { systemDark, uiState ->
+                        ThemeSettings(
+                            darkTheme = when (uiState.theme) {
+                                Theme.SYSTEM -> systemDark
+                                Theme.LIGHT -> false
+                                Theme.DARK -> true
+                            },
+                            dynamicColor = uiState.dynamicColors
+                        )
+                    }.onEach { themeSettings = it }
+                        .map { it.darkTheme }
+                        .distinctUntilChanged()
+                        .collect { darkTheme ->
+                            val barStyle = if (darkTheme) {
+                                SystemBarStyle.dark(scrim = Color.TRANSPARENT)
+                            } else {
+                                SystemBarStyle.light(
+                                    scrim = Color.TRANSPARENT,
+                                    darkScrim = Color.TRANSPARENT
                                 )
                             }
-                    }
-                }
-
-                launch(Dispatchers.Main.immediate) {
-                    get<AdsSessionCoordinator>().gatherConsent(
-                        activity = this@MainActivity,
-                        source = "app_launch"
-                    )
-                }
-
-                inAppUpdateManager.setLauncher(
-                    updateLauncher,
-                    this@MainActivity
-                )
-                // Run in a separate coroutine so it does not
-                // block setContent while talking to Play Core.
-                launch {
-                    inAppUpdateManager.check(this@MainActivity)
-                }
-
-                setContent {
-                    RustHubTheme(
-                        darkTheme = themeSettings.darkTheme,
-                        dynamicColor = themeSettings.dynamicColor
-                    ) {
-                        val state = startupViewModel.state.collectAsStateWithLifecycle()
-                        if (!state.value.isLoading) {
-                            val navigationState = rememberNavigationState(
-                                startKey = state.value.startDestination,
-                                topLevelKeys = (bottomNavItems.map { it.root } + Onboarding).toSet(),
+                            enableEdgeToEdge(
+                                navigationBarStyle = barStyle,
+                                statusBarStyle = barStyle
                             )
+                        }
+                }
+            }
 
-                            RustHubBackground {
-                                NavigationRoot(navigationState = navigationState)
-                            }
+            setContent {
+                RustHubTheme(
+                    darkTheme = themeSettings.darkTheme,
+                    dynamicColor = themeSettings.dynamicColor
+                ) {
+                    val state = startupViewModel.state.collectAsStateWithLifecycle()
+                    if (!state.value.isLoading) {
+                        val navigationState = rememberNavigationState(
+                            startKey = state.value.startDestination,
+                            topLevelKeys = (bottomNavItems.map { it.root } + Onboarding).toImmutableSet(),
+                        )
+
+                        RustHubBackground {
+                            NavigationRoot(navigationState = navigationState)
                         }
                     }
                 }
+            }
 
-                splashScreen.setKeepOnScreenCondition {
-                    startupViewModel.state.value.isLoading
+
+            window.decorView.post {
+                if (isFinishing || isDestroyed) return@post
+
+                lifecycleScope.launch(Dispatchers.Main.immediate) {
+                    if (isFinishing || isDestroyed) return@launch
+
+                    if (skipForBenchmark) {
+                        // Even with DEBUG_GEOGRAPHY_NOT_EEA the SDK still
+                        // performs a network call inside requestConsentInfoUpdate
+                        // — for a baseline-profile run we want zero races, so
+                        // bypass it entirely. AdsConsentManager.android.kt also
+                        // honours this flag SDK-side as belt-and-braces.
+                        Log.d(TAG, "Benchmark flag set, skipping AdsSessionCoordinator.gatherConsent")
+                    } else {
+                        runCatching {
+                            get<AdsSessionCoordinator>().gatherConsent(
+                                activity = this@MainActivity,
+                                source = "app_launch"
+                            )
+                        }.onFailure { throwable ->
+                            Log.e(TAG, "App-launch ads consent failed", throwable)
+                        }
+                    }
+
+                    if (skipForBenchmark) {
+                        // In-app update can pop a system dialog mid-journey.
+                        // Skip during automation.
+                        Log.d(TAG, "Benchmark flag set, skipping inAppUpdateManager.check")
+                    } else {
+                        inAppUpdateManager = get()
+                        inAppUpdateManager.setLauncher(
+                            updateLauncher,
+                            this@MainActivity
+                        )
+                        launch {
+                            inAppUpdateManager.check(this@MainActivity)
+                        }
+                    }
                 }
             }
         }
+        Trace.endSection()
     }
 
     override fun onResume() {
@@ -172,13 +199,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) {
-            val app = application as RustHubApplication
-            if (app.koinReady.isCompleted) {
-                runCatching { get<ClearAllNativeAdsUseCase>()() }
-            }
-        }
         super.onDestroy()
+    }
+
+    private companion object {
+        private const val TAG = "MainActivity"
+        // Read-only bypass flag set by the macrobenchmark / baseline-profile
+        // setupBlock via `adb shell settings put system rusthub_skip_consent 1`.
+        // Mirror of the constants in `AdsConsentManager.android.kt` and
+        // `RustHubApplication.kt` — keep all three in sync.
+        private const val SETTINGS_KEY_SKIP_CONSENT = "rusthub_skip_consent"
     }
 }
 

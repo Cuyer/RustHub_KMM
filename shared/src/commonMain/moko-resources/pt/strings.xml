@@ -21,7 +21,7 @@
     <string name="play_store_sign_in_required">É necessária uma conta no Google Play Store. Faça login.</string>
     <string name="wipe">Limpar</string>
     <string name="days">dias</string>
-    <string name="three_max">2</string>
+    <string name="three_max">1</string>
     <string name="four_hours_ago">4 horas atrás</string>
     <string name="six_eight_days">6,8 dias</string>
     <string name="minutes_ago">%s minutos atrás</string>
@@ -62,6 +62,7 @@
     <string name="continue_further">Continuar</string>
     <string name="continue_as_guest">Continue como convidado</string>
     <string name="continue_with_google">Continue com o Google</string>
+    <string name="continue_with_vk">Continue com VK ID</string>
     <string name="continue_with_e_mail">Continue com e -mail</string>
     <string name="copy_ips">Copie IPS</string>
     <string name="country">País</string>
@@ -107,6 +108,7 @@
     <string name="get_notified_about_all_your_servers">Seja notificado sobre todos os seus servidores.</string>
     <string name="get_unlimited_access_to_premium_features">Obtenha acesso ilimitado a recursos premium.</string>
     <string name="google_logo">Logotipo do Google</string>
+    <string name="vk_logo">Logotipo do VK</string>
     <string name="max_player_count">Contagem máxima de jogadores</string>
     <string name="max_ranking">Ranking máximo</string>
     <string name="group_limit">Limite do grupo</string>
@@ -140,6 +142,7 @@
     <string name="map_information">Informações do mapa</string>
     <string name="map_legend">Legenda</string>
     <string name="map_creator_credit">Muito obrigado ao criador destes mapas</string>
+    <string name="monument_map_preview_notice">Após a atualização Meta Shift, estes mapas são apenas para visualização. A posição real e a quantidade de cientistas e caixas podem variar bastante.</string>
     <string name="map_name">Nome do mapa</string>
     <string name="map_size">Tamanho do mapa</string>
     <string name="modded">Modded</string>
@@ -151,6 +154,11 @@
     <string name="monument_medium">Médio</string>
     <string name="monument_roadside">Beira da estrada</string>
     <string name="monument_offshore">Offshore</string>
+    <string name="monument_deep_sea">Mar profundo</string>
+    <string name="cctv_cameras">Câmeras CCTV</string>
+    <string name="cctv_camera">Câmera CCTV</string>
+    <string name="copy_code">Copiar código</string>
+    <string name="monument_spawns_randomized_notice">Este monumento usa spawns aleatórios. As quantidades são aproximadas.</string>
     <string name="monument_large">Grande</string>
     <string name="narrow_your_search_using_advanced_filtering_options">Restringir sua pesquisa usando opções avançadas de filtragem.</string>
     <string name="navigate_up">Navegue para cima</string>
@@ -188,7 +196,7 @@
     <string name="privacy_policy_button">Botão de política de privacidade</string>
     <string name="onboarding_disclaimer">Ao criar uma conta, você confirma que leu e aceita nossa política de privacidade e termos e condições.</string>
     <string name="protect_your_account_by_providing_a_strong_password">Proteja sua conta, fornecendo uma senha forte.</string>
-    <string name="provide_credentials_or_connect_google_account_to_upgrade">Digite suas credenciais ou conecte sua conta do Google para atualizar.</string>
+    <string name="provide_credentials_or_connect_google_account_to_upgrade">Digite suas credenciais ou conecte uma conta social para atualizar.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Copie os endereços IP do servidor e envie para seus amigos.</string>
     <string name="ranking">Ranking</string>
     <string name="rate_application">Aplicação de avaliação</string>
@@ -222,6 +230,7 @@
     <string name="australia">Austrália</string>
     <string name="remove_from_favourites">Remova dos favoritos</string>
     <string name="resend_email">Reenviar o email</string>
+    <string name="resend_email_in_seconds">Reenviar o email (%s s)</string>
     <string name="reset_filters">Redefinir filtros</string>
     <string name="reset_password">Redefinir senha</string>
     <string name="faq_include_answer">O Rusthub Pro inclui a adição ilimitada de servidores a favoritos e notificações, além de uma experiência sem anúncios.</string>
@@ -319,6 +328,7 @@
     <string name="upgrade_account">Conta de atualização</string>
     <string name="upgrade_account_button">Botão da conta de atualização</string>
     <string name="upgrade_with_google">Atualizar com o Google</string>
+    <string name="upgrade_with_vk">Atualizar com VK ID</string>
     <string name="upgrade_your_account">Atualize sua conta</string>
     <string name="temporary_account_expiration">Sua conta temporária expira em %s. Atualize para manter os favoritos e limpar alertas.</string>
     <string name="confirmation_email_sent">Email de confirmação enviado</string>
@@ -361,6 +371,9 @@
     <string name="google_sign_in_failed">Falha no Google</string>
     <string name="error_google_sign_in">Ocorreu um erro durante o login do Google.</string>
     <string name="google_sign_in_disabled">Assinando com o Google está atualmente desativado</string>
+    <string name="vk_sign_in_failed">Falha no login com VK ID</string>
+    <string name="error_vk_sign_in">Ocorreu um erro durante o login com VK ID.</string>
+    <string name="vk_sign_in_disabled">Login com VK ID está atualmente desativado</string>
     <string name="unable_to_get_client_id">Não é possível obter o ID do cliente</string>
     <string name="error_creating_guest_account">Ocorreu um erro ao criar uma conta de convidado.</string>
     <string name="provided_credentials_incorrect">As credenciais desde que estão incorretas.</string>
@@ -388,6 +401,10 @@
     <string name="error_remove_favourite">Ocorreu um erro ao tentar remover o servidor dos favoritos</string>
     <string name="error_subscribe_notifications">Ocorreu um erro ao tentar assinar notificações</string>
     <string name="error_unsubscribe_notifications">Ocorreu um erro ao tentar cancelar a inscrição de notificações</string>
+    <string name="favourite_limit_reached">Limite de favoritos atingido. Faça upgrade para favoritos ilimitados.</string>
+    <string name="notification_limit_reached">Limite de notificações atingido. Faça upgrade para notificações ilimitadas.</string>
+    <string name="anonymous_favourite_limit_reached">Limite de favoritos da conta temporária atingido. Crie uma conta primeiro; limites maiores estão disponíveis com uma assinatura.</string>
+    <string name="anonymous_notification_limit_reached">Limite de notificações da conta temporária atingido. Crie uma conta primeiro; limites maiores estão disponíveis com uma assinatura.</string>
     <string name="no_wipe_for_subscription">Não pode se inscrever - o servidor não tem um cronograma de limpeza</string>
     <string name="email_not_confirmed">E -mail não confirmado</string>
     <string name="resend">Reenviar</string>
@@ -457,6 +474,23 @@
     <string name="table_recipe">Receita de tabela</string>
     <string name="recycling">Reciclagem</string>
     <string name="raiding">Invasão</string>
+    <string name="most_efficient">Mais eficiente</string>
+    <string name="target_amount">Quantidade de alvos</string>
+    <string name="increase_target_amount">Aumentar quantidade de alvos</string>
+    <string name="decrease_target_amount">Reduzir quantidade de alvos</string>
+    <string name="raid_tool">Ferramenta de raid</string>
+    <string name="raid_cost">Custo do raid</string>
+    <string name="explosive">Explosivo</string>
+    <string name="bullet">Balas</string>
+    <string name="torch_lit">Tocha acesa</string>
+    <string name="jackhammer_workbench_refill">Recarga da bancada do jackhammer</string>
+    <string name="grenade_thrown_left_click">Granada lançada com clique esquerdo</string>
+    <string name="deployed">Posicionado</string>
+    <string name="launched_from_catapult">Lançado pela catapulta</string>
+    <string name="cost_to_repair_head">Reparo da cabeça do aríete</string>
+    <string name="using_semi_automatic_rifle">Usando rifle semiautomático</string>
+    <string name="grenade_stuck_right_click">Granada presa com clique direito</string>
+    <string name="melee">Corpo a corpo</string>
     <string name="crafting_recipe">Receita de criação</string>
     <string name="recipe">Receita</string>
     <string name="total_cost">Custo total</string>
@@ -469,8 +503,9 @@
     <string name="multiplier_format">x%1$d</string>
     <string name="percentage_format">%1$d%%</string>
     <string name="time_per_fuel">Tempo por combustível: %1$d s</string>
-    <string name="raw_material_cost">Custo da matéria -prima</string>
+    <string name="raw_material_cost">Custos de matérias-primas</string>
     <string name="using_mixing_table">Usando a tabela de mistura X%1$d</string>
+    <string name="time_to_raid_label">Tempo de raid</string>
     <string name="time_to_raid">Hora de invadir: %1$s</string>
     <string name="hp">HP</string>
     <string name="update_ready">Atualizar pronto para instalar</string>
@@ -589,9 +624,11 @@
     <string name="raid_start_reminder_support">Envie uma notificação push quando o raid começar. Requer alarmes exatos e acesso a notificações.</string>
     <string name="raid_notifications_label">Notificações de incursão</string>
     <string name="raid_notifications_pro_only">Lembretes de raid e alertas de presença são um recurso Pro. Faça upgrade para ativá-los.</string>
+    <string name="anonymous_raid_notifications_pro_only">Contas temporárias não podem usar lembretes de raid nem alertas de presença. Crie uma conta primeiro; esses alertas exigem uma assinatura.</string>
     <string name="raid_notifications_support">Use notificações push para lembretes de início do raid e alertas online/offline dos jogadores.</string>
     <string name="raid_players">Jogadores</string>
     <string name="raids_free_limit_reached">O plano gratuito permite apenas 1 incursão. Faça upgrade para Pro para planear mais.</string>
+    <string name="anonymous_raids_free_limit_reached">Limite de raids da conta temporária atingido. Crie uma conta primeiro; mais raids estão disponíveis com uma assinatura.</string>
     <string name="raids_free_short">1</string>
     <string name="raids_pro_banner">Plano gratuito: 1 incursão. Toque para desbloquear incursões ilimitadas com Pro.</string>
     <string name="raids_pro_feature">Planeador de incursões</string>
@@ -603,4 +640,13 @@
     <string name="benefit_raid_alarms_desc">Recebe um lembrete push no momento exato em que cada incursão vai começar</string>
     <string name="benefit_raid_alarms_icon">Ícone de alarmes de incursão</string>
     <string name="upgrade_account_required">Você precisa atualizar sua conta para acessar este recurso.</string>
+    <string name="remove_ads_for_duration">Remover anúncios por 24 horas</string>
+    <string name="remove_ads_for_duration_button">Remover anúncios assistindo a um anúncio recompensado</string>
+    <string name="ad_suppression_active">Anúncios ocultos — %1$d h restantes</string>
+    <string name="rewarded_ad_not_ready">Anúncio ainda não pronto, tente novamente em breve</string>
+    <string name="rewarded_ad_failed">Não foi possível carregar o anúncio, tente novamente mais tarde</string>
+    <string name="remove_ads_dialog_title">Remover anúncios por 24 horas</string>
+    <string name="remove_ads_dialog_body">Assista a um breve anúncio recompensado para ocultar todos os anúncios pelas próximas 24 horas.</string>
+    <string name="remove_ads_dialog_confirm">Assistir anúncio</string>
+    <string name="remove_ads_dialog_cancel">Não, obrigado</string>
 </resources>

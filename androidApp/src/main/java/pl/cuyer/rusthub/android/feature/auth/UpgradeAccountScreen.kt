@@ -2,11 +2,10 @@ package pl.cuyer.rusthub.android.feature.auth
 
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateBounds
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,51 +27,53 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.Flow
+import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.designsystem.AppTextField
-import pl.cuyer.rusthub.android.designsystem.SignProviderButton
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
+import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeAction
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeState
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import androidx.compose.ui.res.stringResource
+
+private enum class UpgradeSocialAuthSectionState {
+    Loading,
+    Visible,
+    Hidden,
+}
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class,
@@ -79,10 +82,8 @@ import androidx.compose.ui.res.stringResource
 )
 @Composable
 fun UpgradeAccountScreen(
-    uiEvent: Flow<UiEvent>,
     state: State<UpgradeState>,
     onAction: (UpgradeAction) -> Unit,
-    onNavigateUp: () -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -90,10 +91,6 @@ fun UpgradeAccountScreen(
     val windowSizeClass = calculateWindowSizeClass(activity)
     val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
     val currentState = state.value
-
-    ObserveAsEvents(uiEvent) { event ->
-        if (event is UiEvent.NavigateUp) onNavigateUp()
-    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -135,7 +132,9 @@ fun UpgradeAccountScreen(
                     password = currentState.password,
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
-                    googleLoading = currentState.googleLoading,
+                    loadingAuthProvider = currentState.loadingAuthProvider,
+                    isSocialAuthConfigResolved = currentState.isSocialAuthConfigResolved,
+                    availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                     onAction = onAction
                 )
             } else {
@@ -147,7 +146,9 @@ fun UpgradeAccountScreen(
                     password = currentState.password,
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
-                    googleLoading = currentState.googleLoading,
+                    loadingAuthProvider = currentState.loadingAuthProvider,
+                    isSocialAuthConfigResolved = currentState.isSocialAuthConfigResolved,
+                    availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                     onAction = onAction
                 )
             }
@@ -164,7 +165,9 @@ private fun UpgradeScreenCompact(
     password: String,
     passwordError: String?,
     isLoading: Boolean,
-    googleLoading: Boolean,
+    loadingAuthProvider: AuthProvider?,
+    isSocialAuthConfigResolved: Boolean,
+    availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (UpgradeAction) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -197,7 +200,6 @@ private fun UpgradeScreenCompact(
             emailError = emailError,
             passwordState = passwordState,
             passwordError = passwordError,
-            focusManager = focusManager,
             onSubmit = submitAction,
         )
         SubmitButton(
@@ -208,26 +210,11 @@ private fun UpgradeScreenCompact(
             onSubmit = submitAction,
         )
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.small)
-        ) {
-            HorizontalDivider(modifier = Modifier.weight(1f))
-            Text(stringResource(SharedRes.strings.or_str.resourceId))
-            HorizontalDivider(modifier = Modifier.weight(1f))
-        }
-
-        SignProviderButton(
-            image = getImageByFileName("ic_google").drawableResId,
-            contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
-            text = stringResource(SharedRes.strings.upgrade_with_google.resourceId),
-            modifier = Modifier.fillMaxWidth(),
-            isLoading = googleLoading,
-            backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
-            contentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
-            onClick = {
-                onAction(UpgradeAction.OnGoogleLogin)
-            }
+        UpgradeSocialAuthSection(
+            isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+            availableSocialAuthProviders = availableSocialAuthProviders,
+            loadingAuthProvider = loadingAuthProvider,
+            onAction = onAction,
         )
     }
 }
@@ -241,7 +228,9 @@ private fun UpgradeScreenExpanded(
     password: String,
     passwordError: String?,
     isLoading: Boolean,
-    googleLoading: Boolean,
+    loadingAuthProvider: AuthProvider?,
+    isSocialAuthConfigResolved: Boolean,
+    availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (UpgradeAction) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -272,43 +261,90 @@ private fun UpgradeScreenExpanded(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.small)
         ) {
-        UpgradeFields(
-            usernameState = usernameState,
-            usernameError = usernameError,
-            emailState = emailState,
-            emailError = emailError,
-            passwordState = passwordState,
-            passwordError = passwordError,
-            focusManager = focusManager,
-            onSubmit = submitAction,
-        )
-        SubmitButton(
-            usernameState = usernameState,
-            emailState = emailState,
-            passwordState = passwordState,
-            isLoading = isLoading,
-            onSubmit = submitAction,
-        )
+            UpgradeFields(
+                usernameState = usernameState,
+                usernameError = usernameError,
+                emailState = emailState,
+                emailError = emailError,
+                passwordState = passwordState,
+                passwordError = passwordError,
+                onSubmit = submitAction,
+            )
+            SubmitButton(
+                usernameState = usernameState,
+                emailState = emailState,
+                passwordState = passwordState,
+                isLoading = isLoading,
+                onSubmit = submitAction,
+            )
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.small)
-            ) {
-                HorizontalDivider(modifier = Modifier.weight(1f))
-                Text(stringResource(SharedRes.strings.or_str.resourceId))
-                HorizontalDivider(modifier = Modifier.weight(1f))
+            UpgradeSocialAuthSection(
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+                availableSocialAuthProviders = availableSocialAuthProviders,
+                loadingAuthProvider = loadingAuthProvider,
+                onAction = onAction,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpgradeSocialAuthSection(
+    isSocialAuthConfigResolved: Boolean,
+    availableSocialAuthProviders: ImmutableList<AuthProvider>,
+    loadingAuthProvider: AuthProvider?,
+    onAction: (UpgradeAction) -> Unit,
+) {
+    val sectionState = when {
+        !isSocialAuthConfigResolved -> UpgradeSocialAuthSectionState.Loading
+        availableSocialAuthProviders.isNotEmpty() -> UpgradeSocialAuthSectionState.Visible
+        else -> UpgradeSocialAuthSectionState.Hidden
+    }
+
+    AnimatedContent(
+        targetState = sectionState,
+        transitionSpec = { defaultFadeTransition() },
+        label = "upgrade-social-auth-section",
+    ) { currentState ->
+        when (currentState) {
+            UpgradeSocialAuthSectionState.Loading -> {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.small),
+                ) {
+                    OrDivider()
+                    AuthProviderButtonsShimmer()
+                }
             }
 
-            SignProviderButton(
-                image = getImageByFileName("ic_google").drawableResId,
-                contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
-                text = stringResource(SharedRes.strings.upgrade_with_google.resourceId),
-                modifier = Modifier.fillMaxWidth(),
-                isLoading = googleLoading,
-                backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
-                contentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
-            ) { onAction(UpgradeAction.OnGoogleLogin) }
+            UpgradeSocialAuthSectionState.Visible -> {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.small),
+                ) {
+                    OrDivider()
+                    UpgradeSocialAuthButtons(
+                        providers = availableSocialAuthProviders,
+                        loadingAuthProvider = loadingAuthProvider,
+                        onAction = onAction,
+                    )
+                }
+            }
+
+            UpgradeSocialAuthSectionState.Hidden -> Unit
         }
+    }
+}
+
+@Composable
+private fun OrDivider() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small)
+    ) {
+        HorizontalDivider(modifier = Modifier.weight(1f))
+        Text(stringResource(SharedRes.strings.or_str.resourceId))
+        HorizontalDivider(modifier = Modifier.weight(1f))
     }
 }
 
@@ -336,7 +372,6 @@ private fun UpgradeFields(
     emailError: String?,
     passwordState: TextFieldState,
     passwordError: String?,
-    focusManager: FocusManager,
     onSubmit: () -> Unit,
 ) {
     Column(
@@ -354,7 +389,6 @@ private fun UpgradeFields(
             modifier = Modifier.fillMaxWidth(),
             imeAction = ImeAction.Next,
             keyboardType = KeyboardType.Text,
-            focusManager = focusManager,
             keyboardState = keyboardState,
         )
         AppTextField(
@@ -366,7 +400,6 @@ private fun UpgradeFields(
             modifier = Modifier.fillMaxWidth(),
             imeAction = ImeAction.Next,
             keyboardType = KeyboardType.Email,
-            focusManager = focusManager,
             keyboardState = keyboardState,
         )
         AppSecureTextField(
@@ -382,7 +415,6 @@ private fun UpgradeFields(
                     emailState.text.isNotBlank() &&
                     passwordState.text.isNotBlank()
             ) ImeAction.Send else ImeAction.Done,
-            focusManager = focusManager,
             keyboardState = keyboardState,
         )
     }
@@ -414,6 +446,38 @@ private fun SubmitButton(
 }
 
 @Composable
+private fun UpgradeSocialAuthButtons(
+    providers: ImmutableList<AuthProvider>,
+    loadingAuthProvider: AuthProvider?,
+    onAction: (UpgradeAction) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+    ) {
+        providers.forEach { provider ->
+            AuthProviderButton(
+                provider = provider,
+                text = provider.upgradeText(),
+                modifier = Modifier.fillMaxWidth(),
+                isLoading = loadingAuthProvider == provider,
+                onClick = { onAction(UpgradeAction.OnSocialLogin(provider)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthProvider.upgradeText(): String {
+    return when (this) {
+        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.upgrade_with_google.resourceId)
+        AuthProvider.VK -> stringResource(SharedRes.strings.upgrade_with_vk.resourceId)
+        AuthProvider.LOCAL,
+        AuthProvider.ANONYMOUS -> ""
+    }
+}
+
+@Composable
 private fun rememberSyncedTextFieldState(value: String): TextFieldState {
     val state = rememberTextFieldState(value)
     LaunchedEffect(value) {
@@ -423,4 +487,3 @@ private fun rememberSyncedTextFieldState(value: String): TextFieldState {
     }
     return state
 }
-

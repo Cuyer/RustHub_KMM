@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,13 +33,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
-import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
+import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toDrawable
@@ -66,6 +67,7 @@ fun ServerListItem(
     }
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
             .wrapContentHeight()
@@ -133,6 +135,7 @@ fun ServerListItem(
 fun ServerListItemShimmer(modifier: Modifier = Modifier) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier.wrapContentHeight()
     ) {

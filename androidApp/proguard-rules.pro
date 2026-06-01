@@ -22,16 +22,11 @@
 -keep class com.facebook.ads.** { *; }
 
 # ---------------------------------------------------------------------------
-# Google Mobile Ads (Next-Gen + legacy compat shim used by mediation adapters)
+# Google Mobile Ads Next-Gen SDK + mediation adapters
 # ---------------------------------------------------------------------------
-# The Next-Gen SDK (com.google.android.libraries.ads.mobile.sdk) ships its own
-# copy of the legacy `com.google.android.gms.ads.mediation.*` API for backward
-# compatibility with third-party adapters. Mediation mappers (e.g. Yandex,
-# Meta, InMobi, Vungle) extend abstract classes from that compat layer and are
-# instantiated reflectively by the SDK. R8 must not rewrite these or any of
-# their methods, otherwise it can produce self-referential overrides that
-# blow the stack on the first ad load (StackOverflowError on
-# YandexNativeAdMapper.setMediaView observed in the field).
+# The Next-Gen SDK ships a legacy GMS mediation compatibility layer used by
+# third-party adapters. Keep both the Next-Gen surface and compat mediation
+# classes stable for R8.
 -keep class com.google.android.libraries.ads.mobile.sdk.** { *; }
 -keep class com.google.android.gms.ads.** { *; }
 -keep class com.google.android.gms.ads.mediation.** { *; }
@@ -69,11 +64,21 @@
 -dontwarn com.monetization.**
 
 # ---------------------------------------------------------------------------
-# Other AdMob mediation adapters in use (InMobi / Meta / Vungle)
+# Other AdMob mediation adapters in use (InMobi / Meta / Vungle / myTarget)
 # ---------------------------------------------------------------------------
 -keep class com.google.ads.mediation.** { *; }
 -keep class com.inmobi.** { *; }
 -keep class com.vungle.** { *; }
+-keep class com.my.target.** { *; }
 -dontwarn com.google.ads.mediation.**
 -dontwarn com.inmobi.**
 -dontwarn com.vungle.**
+-dontwarn com.my.target.**
+
+# VK ID SDK
+-keep class com.vk.id.** { *; }
+-dontwarn com.vk.**
+-dontwarn com.my.tracker.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**

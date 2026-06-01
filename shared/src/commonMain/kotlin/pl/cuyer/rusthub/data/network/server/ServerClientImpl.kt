@@ -8,10 +8,12 @@ import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.server.mapper.toDomain
 import pl.cuyer.rusthub.data.network.server.model.PagedServerInfoDto
+import pl.cuyer.rusthub.data.network.server.model.ServerInfoDto
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
 import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.data.network.util.appendNonNull
 import pl.cuyer.rusthub.domain.model.PagedServerInfo
+import pl.cuyer.rusthub.domain.model.ServerInfo
 import pl.cuyer.rusthub.domain.model.ServerQuery
 import pl.cuyer.rusthub.domain.repository.server.ServerRepository
 import kotlin.time.ExperimentalTime
@@ -49,6 +51,17 @@ class ServerClientImpl(
                     appendNonNull("filter" to query.filter)
                 }
             }
+        }.map { result ->
+            when (result) {
+                is Result.Success -> Result.Success(result.data.toDomain())
+                is Result.Error -> result
+            }
+        }
+    }
+
+    override fun getServer(serverId: Long): Flow<Result<ServerInfo>> {
+        return safeApiCall<ServerInfoDto> {
+            httpClient.get(NetworkConstants.BASE_URL + "servers?id=$serverId")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(result.data.toDomain())

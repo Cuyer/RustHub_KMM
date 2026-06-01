@@ -3,7 +3,6 @@ package pl.cuyer.rusthub.android.designsystem
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,6 +30,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.toDrawable
 
@@ -103,7 +102,7 @@ fun AppExposedDropdownMenu(
                     .height(dropdownHeight)
             ) {
                 if (allowEmptySelection) {
-                    item(key = "empty") {
+                    item(key = "empty", contentType = "empty") {
                         DropdownMenuItem(
                             text = { Text("", style = MaterialTheme.typography.bodyLarge) },
                             onClick = {
@@ -117,7 +116,8 @@ fun AppExposedDropdownMenu(
                 }
                 itemsIndexed(
                     items = options,
-                    key = { index, option -> "${option}_$index" }
+                    key = { index, option -> "${option}_$index" },
+                    contentType = { _, _ -> "option" }
                 ) { index, option ->
                     DropdownMenuItem(
                         text = { Text(option, style = MaterialTheme.typography.bodyLarge) },

@@ -21,4 +21,10 @@ data class UserPreferencesProto(
     val useDynamicColor: Boolean = true,
     @SerialName("use_system_colors")
     val useSystemColors: Boolean = true,
+    @SerialName("review_positive_interaction_count")
+    val reviewPositiveInteractionCount: Int = 0,
+    @SerialName("review_last_request_epoch_millis")
+    val reviewLastRequestEpochMillis: Long = 0L,
+    @SerialName("review_last_request_version_name")
+    val reviewLastRequestVersionName: String = "",
 )

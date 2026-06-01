@@ -8,15 +8,19 @@
 
 package pl.cuyer.rusthub.android.feature.raid
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -28,11 +32,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -43,7 +49,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,6 +78,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -80,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -88,40 +96,31 @@ import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.OnLifecycleEvent
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerState
-import pl.cuyer.rusthub.presentation.navigation.NavKey
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import kotlin.time.Clock
 
 @Composable
 fun RaidSchedulerScreen(
-    onNavigate: (NavKey) -> Unit,
     state: State<RaidSchedulerState>,
     onAction: (RaidSchedulerAction) -> Unit,
-    uiEvent: Flow<UiEvent>,
 ) {
-    ObserveAsEvents(uiEvent) { event ->
-        if (event is UiEvent.Navigate) onNavigate(event.destination)
-    }
-    OnLifecycleEvent { event ->
-        if (event == Lifecycle.Event.ON_RESUME) {
-            onAction(RaidSchedulerAction.OnResume)
-        }
+    LifecycleEventEffect(
+        Lifecycle.Event.ON_RESUME,
+    ) {
+        onAction(RaidSchedulerAction.OnResume)
     }
 
     val listState = rememberLazyListState()
@@ -134,7 +133,10 @@ fun RaidSchedulerScreen(
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(onClick = { onAction(RaidSchedulerAction.OnAddClick) }) {
+            FloatingActionButton(
+                onClick = { onAction(RaidSchedulerAction.OnAddClick) },
+                modifier = Modifier.testTag(TestTags.RAID_FAB),
+            ) {
                 Icon(Icons.Filled.Add, contentDescription = null)
             }
         },
@@ -235,124 +237,173 @@ fun RaidSchedulerScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
+                .testTag(TestTags.RAID_LIST)
         ) {
-            when {
-                state.value.isInitialLoading -> {
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
-                            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-                            start = 0.dp,
-                            end = 0.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(8) {
-                            RaidItemShimmer(
-                                modifier = Modifier
-                                    .animateItem()
-                                    .fillMaxWidth()
-                            )
+            val contentState = resolveRaidListContentState(
+                isInitialLoading = state.value.isInitialLoading,
+                hasError = state.value.hasError,
+                isEmpty = raids.isEmpty(),
+            )
+            AnimatedContent(
+                targetState = contentState,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(300)) togetherWith
+                        fadeOut(animationSpec = tween(300))
+                },
+                label = "RaidContentTransition"
+            ) { raidState ->
+                when (raidState) {
+                    RaidListContentState.Loading -> {
+                        LazyColumn(
+                            contentPadding = PaddingValues(
+                                top = 0.dp,
+                                bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+                                start = 0.dp,
+                                end = 0.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(TestTags.RAID_LIST),
+                        ) {
+                            items(
+                                count = 8,
+                                key = { index -> "raid-shimmer-$index" },
+                                contentType = { "shimmer" }
+                            ) {
+                                RaidItemShimmer(
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .fillMaxWidth()
+                                )
+                            }
                         }
                     }
-                }
-                state.value.hasError -> {
-                    if (!state.value.isInitialLoading) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                    RaidListContentState.Error -> {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(TestTags.RAID_LIST),
+                            contentPadding = WindowInsets.safeDrawing
+                                .only(WindowInsetsSides.Bottom)
+                                .asPaddingValues(),
                         ) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "(×_×)",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
-                                    )
-                                    Text(
-                                        text = stringResource(SharedRes.strings.error_oops.resourceId),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        textAlign = TextAlign.Center
+                            item(key = "error", contentType = "error") {
+                                Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                                    RaidStateMessage(
+                                        icon = "(×_×)",
+                                        message = stringResource(SharedRes.strings.error_oops.resourceId),
                                     )
                                 }
                             }
                         }
                     }
-                }
-                raids.isEmpty() -> {
-                    if (!state.value.isInitialLoading) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                    RaidListContentState.Empty -> {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(TestTags.RAID_LIST),
+                            contentPadding = WindowInsets.safeDrawing
+                                .only(WindowInsetsSides.Bottom)
+                                .asPaddingValues(),
                         ) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "( •_•)?",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
-                                    )
+                            item(key = "empty", contentType = "empty") {
+                                Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                                     val message = if (!state.value.isConnected) {
                                         stringResource(SharedRes.strings.no_raids_available_offline.resourceId)
                                     } else {
                                         stringResource(SharedRes.strings.no_raids_available.resourceId)
                                     }
-                                    Text(
-                                        text = message,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        textAlign = TextAlign.Center
+                                    RaidStateMessage(
+                                        icon = "( •_•)?",
+                                        message = message,
                                     )
                                 }
                             }
                         }
                     }
-                }
-                else -> {
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(
-                            top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
-                            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-                            start = 0.dp,
-                            end = 0.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        itemsIndexed(raids, key = { _, raid -> raid.id }) { _, raid ->
-                            RaidItem(
-                                modifier = Modifier
-                                    .animateItem(),
-                                raid = raid,
-                                users = state.value.users,
-                                selected = raid.id in selectedIds,
-                                selectionMode = selectionMode,
-                                onLongClick = { onAction(RaidSchedulerAction.OnRaidLongClick(raid.id)) },
-                                onClick = {
-                                    if (selectionMode) {
-                                        onAction(RaidSchedulerAction.OnRaidLongClick(raid.id))
-                                    } else {
-                                        onAction(RaidSchedulerAction.OnNavigateToRaid(raid))
-                                    }
-                                },
-                                onDismiss = { onAction(RaidSchedulerAction.OnRaidSwiped(raid.id)) }
-                            )
+                    RaidListContentState.Content -> {
+                        LazyColumn(
+                            state = listState,
+                            contentPadding = PaddingValues(
+                                bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+                                start = 0.dp,
+                                end = 0.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(TestTags.RAID_LIST)
+                        ) {
+                            itemsIndexed(raids, key = { _, raid -> raid.id }) { _, raid ->
+                                RaidItem(
+                                    modifier = Modifier
+                                        .animateItem(),
+                                    raid = raid,
+                                    users = state.value.users,
+                                    selected = raid.id in selectedIds,
+                                    selectionMode = selectionMode,
+                                    onLongClick = { onAction(RaidSchedulerAction.OnRaidLongClick(raid.id)) },
+                                    onClick = {
+                                        if (selectionMode) {
+                                            onAction(RaidSchedulerAction.OnRaidLongClick(raid.id))
+                                        } else {
+                                            onAction(RaidSchedulerAction.OnNavigateToRaid(raid))
+                                        }
+                                    },
+                                    onDismiss = { onAction(RaidSchedulerAction.OnRaidSwiped(raid.id)) }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RaidStateMessage(
+    icon: String,
+    message: String,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = icon,
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center,
+            fontSize = 96.sp
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+private enum class RaidListContentState {
+    Loading,
+    Error,
+    Empty,
+    Content
+}
+
+private fun resolveRaidListContentState(
+    isInitialLoading: Boolean,
+    hasError: Boolean,
+    isEmpty: Boolean,
+): RaidListContentState {
+    return when {
+        isInitialLoading -> RaidListContentState.Loading
+        hasError -> RaidListContentState.Error
+        isEmpty -> RaidListContentState.Empty
+        else -> RaidListContentState.Content
     }
 }
 
@@ -417,8 +468,8 @@ private fun RaidItem(
             ElevatedCard(
                 elevation = appElevatedCardElevation(),
                 shape = MaterialTheme.shapes.extraSmall,
-                colors = CardDefaults.elevatedCardColors(
-                    containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
+                colors = appElevatedCardColors(
+                    containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
                 ),
                 modifier = modifier
                     .fillMaxWidth()
@@ -556,6 +607,7 @@ private fun RaidItemShimmer(modifier: Modifier = Modifier) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         shape = RectangleShape,
+        colors = appElevatedCardColors(),
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(

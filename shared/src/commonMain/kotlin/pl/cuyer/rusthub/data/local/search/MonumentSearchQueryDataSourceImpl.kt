@@ -1,7 +1,5 @@
 package pl.cuyer.rusthub.data.local.search
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -21,11 +19,10 @@ import kotlin.time.ExperimentalTime
 class MonumentSearchQueryDataSourceImpl(
     db: RustHubDatabase
 ) : MonumentSearchQueryDataSource, Queries(db) {
+    private val monumentSearchQueryDao = db.monumentSearchQueryDao()
 
     override fun getQueries(): Flow<List<SearchQuery>> {
-        return queries.getMonumentSearchQueries()
-            .asFlow()
-            .mapToList(Dispatchers.IO)
+        return monumentSearchQueryDao.observe()
             .map { list -> list.map { it.toDomain() } }
             .catch { e ->
                 e.rethrowIfCancellation()
@@ -36,20 +33,20 @@ class MonumentSearchQueryDataSourceImpl(
 
     override suspend fun upsertQuery(query: SearchQuery) {
         withContext(Dispatchers.IO) {
-            safeExecute {
-                queries.upsertMonumentSearchQuery(
+            safeExecuteAsync {
+                monumentSearchQueryDao.upsert(
                     query = query.query,
-                    timestamp = query.timestamp.toString()
+                    timestamp = query.timestamp.toString(),
                 )
             }
         }
     }
 
     override suspend fun clearQueries() {
-        withContext(Dispatchers.IO) { safeExecute { queries.clearMonumentSearchQueries() } }
+        withContext(Dispatchers.IO) { safeExecuteAsync { monumentSearchQueryDao.clear() } }
     }
 
     override suspend fun deleteByQuery(query: String) {
-        withContext(Dispatchers.IO) { safeExecute { queries.deleteMonumentSearchQueryByQuery(query) } }
+        withContext(Dispatchers.IO) { safeExecuteAsync { monumentSearchQueryDao.deleteByQuery(query) } }
     }
 }

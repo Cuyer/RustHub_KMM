@@ -1,34 +1,29 @@
 package pl.cuyer.rusthub.android.feature.onboarding
 
 import android.app.Activity
-import android.util.Log
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateBounds
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,8 +34,11 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FilterList
@@ -49,7 +47,6 @@ import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,6 +56,7 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -66,60 +64,51 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
-import androidx.navigation3.runtime.NavKey
 import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import androidx.compose.ui.res.stringResource
-import pl.cuyer.rusthub.android.util.prefersReducedMotion
 import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppOutlinedButton
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
-import pl.cuyer.rusthub.android.designsystem.SignProviderButton
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
+import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
+import pl.cuyer.rusthub.android.util.prefersReducedMotion
 import pl.cuyer.rusthub.common.getImageByFileName
-import pl.cuyer.rusthub.domain.model.Theme
+import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingAction
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingState
-import pl.cuyer.rusthub.presentation.navigation.ServerList
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -127,21 +116,9 @@ import pl.cuyer.rusthub.presentation.navigation.UiEvent
 )
 @Composable
 fun OnboardingScreen(
-    onNavigate: (NavKey) -> Unit,
-    onResetTo: (NavKey) -> Unit,
     state: State<OnboardingState>,
     onAction: (OnboardingAction) -> Unit,
-    uiEvent: Flow<UiEvent>
 ) {
-    ObserveAsEvents(uiEvent) { event ->
-        if (event is UiEvent.Navigate) {
-            if (event.destination == ServerList) {
-                onResetTo(event.destination)
-            } else {
-                onNavigate(event.destination)
-            }
-        }
-    }
 
     val activity = LocalActivity.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)
@@ -149,7 +126,11 @@ fun OnboardingScreen(
 
     Box(
         modifier = Modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            // Anchor used by baseline-profile generation to detect that the
+            // onboarding screen is visible (waitForAppReady() polls for
+            // either this tag or SERVER_LIST).
+            .testTag(TestTags.ONBOARDING_ROOT),
         contentAlignment = Alignment.Center
     ) {
         if (isTabletMode) {
@@ -158,7 +139,9 @@ fun OnboardingScreen(
                 email = { state.value.email },
                 emailError = { state.value.emailError },
                 isLoading = { state.value.isLoading },
-                googleLoading = { state.value.googleLoading },
+                loadingAuthProvider = { state.value.loadingAuthProvider },
+                isSocialAuthConfigResolved = { state.value.isSocialAuthConfigResolved },
+                availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
                 continueAsGuestLoading = { state.value.continueAsGuestLoading }
             )
         } else {
@@ -167,7 +150,9 @@ fun OnboardingScreen(
                 email = { state.value.email },
                 emailError = { state.value.emailError },
                 isLoading = { state.value.isLoading },
-                googleLoading = { state.value.googleLoading },
+                loadingAuthProvider = { state.value.loadingAuthProvider },
+                isSocialAuthConfigResolved = { state.value.isSocialAuthConfigResolved },
+                availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
                 continueAsGuestLoading = { state.value.continueAsGuestLoading }
             )
         }
@@ -180,6 +165,12 @@ private data class Feature(
     val title: StringResource,
     val description: StringResource
 )
+
+private enum class SocialAuthSectionState {
+    Loading,
+    Visible,
+    Hidden,
+}
 
 private val features = listOf(
     Feature(
@@ -231,21 +222,28 @@ private fun OnboardingContent(
     email: () -> String,
     emailError: () -> String?,
     isLoading: () -> Boolean,
-    googleLoading: () -> Boolean,
+    loadingAuthProvider: () -> AuthProvider?,
+    isSocialAuthConfigResolved: () -> Boolean,
+    availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
-    val interactionSource = remember { MutableInteractionSource() }
     val pagerState = rememberPagerState(pageCount = { features.size })
 
     Column(
         modifier = Modifier
             .statusBarsPadding()
-            .semantics { hideFromAccessibility() }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null
-            ) { focusManager.clearFocus() }
+            // Tap-anywhere-to-dismiss-keyboard. Implemented via `pointerInput`
+            // rather than `clickable + hideFromAccessibility()` because
+            // `hideFromAccessibility()` prunes the entire subtree from the
+            // accessibility tree — which both hurts real screen-reader users
+            // and makes UIAutomator unable to find the test-tagged buttons
+            // beneath this Column. `pointerInput` doesn't add semantics, so
+            // TalkBack ignores it and our automation can still see the
+            // children.
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { focusManager.clearFocus() })
+            }
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(spacing.medium),
@@ -260,7 +258,9 @@ private fun OnboardingContent(
             email = email,
             emailError = emailError,
             isLoading = isLoading,
-            googleLoading = googleLoading,
+            loadingAuthProvider = loadingAuthProvider,
+            isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+            availableSocialAuthProviders = availableSocialAuthProviders,
             continueAsGuestLoading = continueAsGuestLoading,
             onAction = onAction
         )
@@ -274,20 +274,21 @@ private fun OnboardingContentExpanded(
     email: () -> String,
     emailError: () -> String?,
     isLoading: () -> Boolean,
-    googleLoading: () -> Boolean,
+    loadingAuthProvider: () -> AuthProvider?,
+    isSocialAuthConfigResolved: () -> Boolean,
+    availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
-    val interactionSource = remember { MutableInteractionSource() }
     val pagerState = rememberPagerState(pageCount = { features.size })
 
     Row(
         modifier = Modifier
-            .semantics { hideFromAccessibility() }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null
-            ) { focusManager.clearFocus() }
+            // See OnboardingContent for why this is `pointerInput` rather
+            // than `clickable + hideFromAccessibility()`.
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { focusManager.clearFocus() })
+            }
             .fillMaxSize()
             .padding(spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(spacing.large),
@@ -322,7 +323,9 @@ private fun OnboardingContentExpanded(
                 email = email,
                 emailError = emailError,
                 isLoading = isLoading,
-                googleLoading = googleLoading,
+                loadingAuthProvider = loadingAuthProvider,
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+                availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
                 continueAsGuestLoading = continueAsGuestLoading
             )
@@ -335,7 +338,11 @@ private fun FeatureCarousel(pagerState: PagerState) {
     SubcomposeLayout { constraints ->
         val itemHeights = features.map { feature ->
             val placeable = subcompose("featureItem_${feature.hashCode()}") {
-                FeatureItem(feature.icon, feature.title, feature.description)
+                FeatureItem(
+                    icon = feature.icon,
+                    titleResId = feature.title.resourceId,
+                    descriptionResId = feature.description.resourceId
+                )
             }.map { it.measure(constraints) }
             placeable.maxOf { it.height }
         }
@@ -352,7 +359,11 @@ private fun FeatureCarousel(pagerState: PagerState) {
                         .height(with(LocalDensity.current) { maxHeight.toDp() })
                 ) { page ->
                     val feature = features[page]
-                    FeatureItem(feature.icon, feature.title, feature.description)
+                    FeatureItem(
+                        icon = feature.icon,
+                        titleResId = feature.title.resourceId,
+                        descriptionResId = feature.description.resourceId
+                    )
                 }
 
                 CarouselAutoPlayHandler(pagerState, features.size)
@@ -394,10 +405,13 @@ private fun AuthSection(
     email: () -> String,
     emailError: () -> String?,
     isLoading: () -> Boolean,
-    googleLoading: () -> Boolean,
+    loadingAuthProvider: () -> AuthProvider?,
+    isSocialAuthConfigResolved: () -> Boolean,
+    availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean,
     onAction: (OnboardingAction) -> Unit
 ) {
+
     Column(
         modifier = Modifier
             .fillMaxWidth(),
@@ -411,7 +425,6 @@ private fun AuthSection(
             email = email,
             emailError = emailError,
             onAction = onAction,
-            focusManager = focusManager
         )
 
         ContinueWithEmailButton(
@@ -420,15 +433,46 @@ private fun AuthSection(
             onAction = onAction
         )
 
-        OrDivider()
+        AnimatedContent(
+            targetState = when {
+                !isSocialAuthConfigResolved() -> SocialAuthSectionState.Loading
+                availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
+                else -> SocialAuthSectionState.Hidden
+            },
+            transitionSpec = { defaultFadeTransition() },
+            label = "onboarding-social-auth-section",
+        ) { sectionState ->
+            when (sectionState) {
+                SocialAuthSectionState.Loading -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                    ) {
+                        OrDivider()
+                        AuthProviderButtonsShimmer()
+                    }
+                }
 
-        GoogleButton(
-            isLoading = googleLoading,
-            onClick = {
-                focusManager.clearFocus()
-                onAction(OnboardingAction.OnGoogleLogin)
+                SocialAuthSectionState.Visible -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                    ) {
+                        OrDivider()
+                        SocialAuthButtons(
+                            providers = availableSocialAuthProviders(),
+                            loadingAuthProvider = loadingAuthProvider,
+                            onProviderClick = { provider ->
+                                focusManager.clearFocus()
+                                onAction(OnboardingAction.OnSocialLogin(provider))
+                            },
+                        )
+                    }
+                }
+
+                SocialAuthSectionState.Hidden -> Unit
             }
-        )
+        }
 
         OtherOptionsToggle(
             continueAsGuestLoading = continueAsGuestLoading,
@@ -461,7 +505,6 @@ private fun EmailTextField(
     email: () -> String,
     emailError: () -> String?,
     onAction: (OnboardingAction) -> Unit,
-    focusManager: FocusManager
 ) {
     val emailState = rememberTextFieldState(email())
     LaunchedEffect(email) { emailState.setTextAndPlaceCursorAtEnd(email()) }
@@ -484,9 +527,9 @@ private fun EmailTextField(
         onSubmit = {
             onAction(OnboardingAction.OnContinueWithEmail)
         },
-        modifier = Modifier.fillMaxWidth(),
-        keyboardState = keyboardAsState(),
-        focusManager = focusManager
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(TestTags.ONBOARDING_EMAIL_FIELD),
     )
 }
 
@@ -503,7 +546,9 @@ private fun ContinueWithEmailButton(
             onAction(OnboardingAction.OnContinueWithEmail)
         },
         isLoading = isLoading(),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(TestTags.ONBOARDING_CONTINUE_EMAIL),
         enabled = email().isNotBlank()
     ) {
         Text(stringResource(SharedRes.strings.continue_with_e_mail.resourceId))
@@ -538,9 +583,10 @@ private fun OtherOptionsToggle(
     ) {
         AppTextButton(
             onClick = {
-                onClick
+                onClick()
                 showOtherOptions = !showOtherOptions
-            }
+            },
+            modifier = Modifier.testTag(TestTags.ONBOARDING_OTHER_OPTIONS),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -548,7 +594,7 @@ private fun OtherOptionsToggle(
             ) {
                 Text(stringResource(SharedRes.strings.other_options.resourceId))
                 Icon(
-                    modifier = Modifier.rotate(rotation),
+                    modifier = Modifier.graphicsLayer { rotationZ = rotation },
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = stringResource(SharedRes.strings.arrow_down.resourceId)
                 )
@@ -557,15 +603,17 @@ private fun OtherOptionsToggle(
 
         AnimatedVisibility(
             visible = showOtherOptions,
-            enter = slideInVertically(
-                animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy)
-            ) + scaleIn(
-                animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy)
+            enter = expandVertically(
+                expandFrom = Alignment.Top,
+                animationSpec = tween(durationMillis = 160)
+            ) + fadeIn(
+                animationSpec = tween(durationMillis = 100)
             ),
-            exit = slideOutVertically(
-                animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy)
-            ) + scaleOut(
-                animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy)
+            exit = shrinkVertically(
+                shrinkTowards = Alignment.Top,
+                animationSpec = tween(durationMillis = 120)
+            ) + fadeOut(
+                animationSpec = tween(durationMillis = 90)
             )
         ) {
             ActionButtons(
@@ -578,20 +626,35 @@ private fun OtherOptionsToggle(
 
 
 @Composable
-private fun GoogleButton(
-    isLoading: () -> Boolean,
-    onClick: () -> Unit
+private fun SocialAuthButtons(
+    providers: ImmutableList<AuthProvider>,
+    loadingAuthProvider: () -> AuthProvider?,
+    onProviderClick: (AuthProvider) -> Unit,
 ) {
-    SignProviderButton(
-        image = getImageByFileName("ic_google").drawableResId,
-        contentDescription = stringResource(SharedRes.strings.google_logo.resourceId),
-        text = stringResource(SharedRes.strings.continue_with_google.resourceId),
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        isLoading = isLoading(),
-        backgroundColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
-        contentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
-        onClick = onClick
-    )
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+    ) {
+        providers.forEach { provider ->
+            AuthProviderButton(
+                provider = provider,
+                text = provider.continueText(),
+                modifier = Modifier.fillMaxWidth(),
+                isLoading = loadingAuthProvider() == provider,
+                onClick = { onProviderClick(provider) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthProvider.continueText(): String {
+    return when (this) {
+        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google.resourceId)
+        AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk.resourceId)
+        AuthProvider.LOCAL,
+        AuthProvider.ANONYMOUS -> ""
+    }
 }
 
 
@@ -622,7 +685,9 @@ private fun ActionButtons(
     continueAsGuestLoading: () -> Boolean
 ) {
     AppOutlinedButton(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(TestTags.ONBOARDING_CONTINUE_GUEST),
         onClick = { onAction(OnboardingAction.OnContinueAsGuest) },
         isLoading = continueAsGuestLoading()
     ) {
@@ -657,7 +722,11 @@ private fun PoliciesDisclaimer(
 }
 
 @Composable
-private fun FeatureItem(icon: ImageVector, title: StringResource, description: StringResource) {
+private fun FeatureItem(
+    icon: ImageVector,
+    @StringRes titleResId: Int,
+    @StringRes descriptionResId: Int
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -670,7 +739,7 @@ private fun FeatureItem(icon: ImageVector, title: StringResource, description: S
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = stringResource(title.resourceId),
+                contentDescription = stringResource(titleResId),
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -680,9 +749,9 @@ private fun FeatureItem(icon: ImageVector, title: StringResource, description: S
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = stringResource(title.resourceId), style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(titleResId), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = stringResource(description.resourceId),
+                text = stringResource(descriptionResId),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -733,11 +802,8 @@ private fun OnboardingPrev() {
     val state = remember { mutableStateOf(OnboardingState()) }
     RustHubTheme {
         OnboardingScreen(
-            onNavigate = {},
-            onResetTo = {},
             state = state,
             onAction = {},
-            uiEvent = MutableStateFlow(UiEvent.Navigate(object : NavKey {}))
         )
     }
 }

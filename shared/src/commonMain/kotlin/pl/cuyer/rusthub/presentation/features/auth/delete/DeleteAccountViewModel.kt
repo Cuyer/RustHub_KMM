@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.domain.usecase.DeleteAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
@@ -47,6 +47,7 @@ class DeleteAccountViewModel(
     )
 
     var deleteJob: Job? = null
+    private var observeUserJob: Job? = null
 
     init {
         observeUser()
@@ -75,9 +76,13 @@ class DeleteAccountViewModel(
     }
 
     private fun observeUser() {
-        getUserUseCase()
+        observeUserJob?.cancel()
+        observeUserJob = getUserUseCase()
             .distinctUntilChanged()
-            .onEach { user -> _state.update { it.copy(provider = user?.provider) } }
+            .onEach { user ->
+                if (_state.value.isLoading) return@onEach
+                _state.update { it.copy(provider = user?.provider) }
+            }
             .launchIn(coroutineScope)
     }
 
@@ -93,7 +98,7 @@ class DeleteAccountViewModel(
     private fun delete() {
         deleteJob?.cancel()
         deleteJob = coroutineScope.launch {
-            val password = if (_state.value.provider == AuthProvider.GOOGLE) {
+            val password = if (_state.value.provider?.isSocial == true) {
                 ""
             } else {
                 val password = _state.value.password

@@ -1,5 +1,17 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
+import dev.icerock.moko.permissions.DeniedAlwaysException
+import dev.icerock.moko.permissions.DeniedException
+import dev.icerock.moko.permissions.Permission
+import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.RequestCanceledException
+import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
+import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
@@ -19,45 +31,39 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.exception.RaidLimitException
 import pl.cuyer.rusthub.domain.model.Raid
-import pl.cuyer.rusthub.domain.model.SteamUser
+import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
-import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
-import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
-import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
-import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
+import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
+import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
+import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
+import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.presentation.snackbar.Duration
-import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.util.toUserMessage
-import dev.icerock.moko.permissions.Permission
-import dev.icerock.moko.permissions.PermissionsController
-import dev.icerock.moko.permissions.DeniedException
-import dev.icerock.moko.permissions.DeniedAlwaysException
-import dev.icerock.moko.permissions.RequestCanceledException
-import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
-import dev.icerock.moko.resources.StringResource
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.collections.immutable.toImmutableMap
-import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
-import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
-import pl.cuyer.rusthub.presentation.navigation.RaidForm
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
+import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewTrigger
+import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.rethrowIfCancellation
+import pl.cuyer.rusthub.util.toUserMessage
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -74,6 +80,7 @@ class RaidFormViewModel(
     private val observeRaidsUseCase: ObserveRaidsUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
+    private val reviewPromptCoordinator: ReviewPromptCoordinator,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -106,6 +113,7 @@ class RaidFormViewModel(
     private var refreshUserJob: Job? = null
     private var userJob: Job? = null
     private var existingRaidCount: Int = 0
+    private var currentUser: User? = null
 
     init {
         if (_state.value.steamIds.isNotEmpty()) {
@@ -167,7 +175,10 @@ class RaidFormViewModel(
         userJob?.cancel()
         userJob = getUserUseCase()
             .distinctUntilChanged()
-            .onEach { refreshSubscription() }
+            .onEach { user ->
+                currentUser = user
+                refreshSubscription()
+            }
             .launchIn(coroutineScope)
     }
 
@@ -187,9 +198,12 @@ class RaidFormViewModel(
             is RaidFormAction.OnSearchQueryChange -> _state.update { it.copy(searchQuery = action.value) }
             RaidFormAction.OnSearchUser -> searchUser()
             is RaidFormAction.OnToggleFoundUser -> _state.update { state ->
-                val new = state.selectedFoundIds.toMutableSet()
-                if (!new.add(action.id)) new.remove(action.id)
-                state.copy(selectedFoundIds = new)
+                val selectedFoundIds = if (action.id in state.selectedFoundIds) {
+                    state.selectedFoundIds - action.id
+                } else {
+                    state.selectedFoundIds + action.id
+                }
+                state.copy(selectedFoundIds = selectedFoundIds.toImmutableSet())
             }
             RaidFormAction.OnAddFoundUsers -> addFoundUsers()
             RaidFormAction.OnDismissSearch -> _state.update {
@@ -197,7 +211,7 @@ class RaidFormViewModel(
                     searchDialogVisible = false,
                     searchQuery = "",
                     foundUsers = persistentListOf(),
-                    selectedFoundIds = emptySet(),
+                    selectedFoundIds = persistentSetOf(),
                     searchNotFound = false
                 )
             }
@@ -222,7 +236,7 @@ class RaidFormViewModel(
     private fun onToggleRaidStartReminder(enabled: Boolean) {
         val current = _state.value
         if (enabled && !current.isPro) {
-            showProOnlyMessage()
+            showRaidNotificationsProOnlySnackbar()
             return
         }
         if (!enabled) {
@@ -241,7 +255,7 @@ class RaidFormViewModel(
     private fun onTogglePresenceOfflineToOnline(enabled: Boolean) {
         val current = _state.value
         if (enabled && !current.isPro) {
-            showProOnlyMessage()
+            showRaidNotificationsProOnlySnackbar()
             return
         }
         if (!enabled) {
@@ -256,7 +270,7 @@ class RaidFormViewModel(
     private fun onTogglePresenceOnlineToOffline(enabled: Boolean) {
         val current = _state.value
         if (enabled && !current.isPro) {
-            showProOnlyMessage()
+            showRaidNotificationsProOnlySnackbar()
             return
         }
         if (!enabled) {
@@ -342,12 +356,14 @@ class RaidFormViewModel(
         )
     }
 
-    private fun showProOnlyMessage() {
+    private fun showRaidNotificationsProOnlySnackbar() {
         coroutineScope.launch {
+            val user = currentUser ?: getUserUseCase().first()
             snackbarController.sendEvent(
                 SnackbarEvent(
-                    message = stringProvider.get(SharedRes.strings.raid_notifications_pro_only),
-                    duration = Duration.SHORT,
+                    message = raidNotificationsProOnlyMessage(user),
+                    action = entitlementSnackbarAction(user),
+                    duration = Duration.LONG,
                 )
             )
         }
@@ -355,13 +371,13 @@ class RaidFormViewModel(
 
     private fun navigateToUpgrade() {
         coroutineScope.launch {
-            val user = getUserUseCase().first()
+            val user = currentUser ?: getUserUseCase().first()
             when {
                 user == null -> return@launch
-                user.provider == AuthProvider.ANONYMOUS -> {
-                    _uiEvent.send(UiEvent.Navigate(UpgradeAccount(Subscription(source = RaidForm()))))
+                user.provider.isAnonymous -> {
+                    _uiEvent.send(UiEvent.Navigate(UpgradeAccount(RaidForm())))
                 }
-                !user.emailConfirmed -> {
+                requiresEmailConfirmation(user) -> {
                     _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = RaidForm())))
                 }
                 else -> {
@@ -369,6 +385,54 @@ class RaidFormViewModel(
                 }
             }
         }
+    }
+
+    private fun raidNotificationsProOnlyMessage(user: User?): String {
+        return if (user?.provider?.isAnonymous == true) {
+            stringProvider.get(SharedRes.strings.anonymous_raid_notifications_pro_only)
+        } else {
+            stringProvider.get(SharedRes.strings.raid_notifications_pro_only)
+        }
+    }
+
+    private fun showRaidLimitSnackbar() {
+        coroutineScope.launch {
+            val user = currentUser ?: getUserUseCase().first()
+            snackbarController.sendEvent(
+                SnackbarEvent(
+                    message = raidLimitMessage(user),
+                    action = entitlementSnackbarAction(user),
+                    duration = Duration.LONG,
+                )
+            )
+        }
+    }
+
+    private fun raidLimitMessage(user: User?): String {
+        return if (user?.provider?.isAnonymous == true) {
+            stringProvider.get(SharedRes.strings.anonymous_raids_free_limit_reached)
+        } else {
+            stringProvider.get(SharedRes.strings.raids_free_limit_reached)
+        }
+    }
+
+    private fun entitlementSnackbarAction(user: User?): SnackbarAction? {
+        user ?: return null
+        return SnackbarAction(entitlementActionLabel(user)) {
+            navigateToUpgrade()
+        }
+    }
+
+    private fun entitlementActionLabel(user: User): String {
+        return when {
+            user.provider.isAnonymous -> stringProvider.get(SharedRes.strings.create_new_account)
+            requiresEmailConfirmation(user) -> stringProvider.get(SharedRes.strings.resend)
+            else -> stringProvider.get(SharedRes.strings.subscription)
+        }
+    }
+
+    private fun requiresEmailConfirmation(user: User): Boolean {
+        return user.provider.isPasswordBased && !user.emailConfirmed
     }
 
     private fun prefetchKnownUsers(ids: List<String>) {
@@ -398,7 +462,7 @@ class RaidFormViewModel(
             .filter { it.isNotBlank() }
         if (queries.isEmpty()) {
             _state.update {
-                it.copy(searchNotFound = true, selectedFoundIds = emptySet())
+                it.copy(searchNotFound = true, selectedFoundIds = persistentSetOf())
             }
             return
         }
@@ -408,7 +472,7 @@ class RaidFormViewModel(
                     searchLoading = true,
                     foundUsers = persistentListOf(),
                     searchNotFound = false,
-                    selectedFoundIds = emptySet()
+                    selectedFoundIds = persistentSetOf()
                 )
             }
             when (val result = searchSteamUserUseCase(queries).first()) {
@@ -442,7 +506,7 @@ class RaidFormViewModel(
                 searchDialogVisible = false,
                 searchQuery = "",
                 foundUsers = persistentListOf(),
-                selectedFoundIds = emptySet(),
+                selectedFoundIds = persistentSetOf(),
                 searchNotFound = false
             )
         }
@@ -456,25 +520,13 @@ class RaidFormViewModel(
         }
         val isCreating = current.id == null
         if (isCreating && !current.isPro && existingRaidCount >= 1) {
-            coroutineScope.launch {
-                snackbarController.sendEvent(
-                    SnackbarEvent(
-                        message = stringProvider.get(SharedRes.strings.raids_free_limit_reached),
-                        action = SnackbarAction(
-                            name = stringProvider.get(SharedRes.strings.upgrade),
-                        ) {
-                            navigateToUpgrade()
-                        },
-                        duration = Duration.LONG
-                    )
-                )
-            }
+            showRaidLimitSnackbar()
             return
         }
         val id = current.id ?: Clock.System.now().toEpochMilliseconds().toString()
         val dateTime = try {
             LocalDateTime.parse(current.dateTime.replace(' ', 'T'))
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             LocalDateTime.parse("1970-01-01T00:00")
         }
         if (dateTime.toInstant(TimeZone.currentSystemDefault()) <= Clock.System.now()) {
@@ -513,6 +565,7 @@ class RaidFormViewModel(
                 current.presenceOnlineToOfflineEnabled && current.isPro,
         )
         saveJob?.cancel()
+        val isNewRaid = current.id == null
         saveJob = coroutineScope.launch {
             val flow = if (current.id == null) {
                 createRaidUseCase(raid)
@@ -523,13 +576,17 @@ class RaidFormViewModel(
             flow
                 .catch { e ->
                     e.rethrowIfCancellation()
-                    snackbarController.sendEvent(
-                        SnackbarEvent(
-                            message = e.toUserMessage(stringProvider)
-                                ?: stringProvider.get(SharedRes.strings.error_unknown),
-                            duration = Duration.SHORT
+                    if (e is RaidLimitException) {
+                        showRaidLimitSnackbar()
+                    } else {
+                        snackbarController.sendEvent(
+                            SnackbarEvent(
+                                message = e.toUserMessage(stringProvider)
+                                    ?: stringProvider.get(SharedRes.strings.error_unknown),
+                                duration = Duration.SHORT
+                            )
                         )
-                    )
+                    }
                 }
                 .collectLatest { result ->
                     when (result) {
@@ -537,6 +594,9 @@ class RaidFormViewModel(
                             alarmScheduler.cancel(raid)
                             if (raid.raidStartReminderEnabled) {
                                 alarmScheduler.schedule(raid)
+                            }
+                            if (isNewRaid) {
+                                reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.RAID_CREATED)
                             }
                             val showNotificationSettings =
                                 raid.hasPresenceAlertsEnabled() &&
@@ -546,13 +606,19 @@ class RaidFormViewModel(
                                 showPresenceAlertNotificationSettingsSnackbar()
                             }
                         }
-                        is Result.Error -> snackbarController.sendEvent(
-                            SnackbarEvent(
-                                message = result.exception.toUserMessage(stringProvider)
-                                    ?: stringProvider.get(SharedRes.strings.error_unknown),
-                                duration = Duration.SHORT
-                            )
-                        )
+                        is Result.Error -> {
+                            if (result.exception is RaidLimitException) {
+                                showRaidLimitSnackbar()
+                            } else {
+                                snackbarController.sendEvent(
+                                    SnackbarEvent(
+                                        message = result.exception.toUserMessage(stringProvider)
+                                            ?: stringProvider.get(SharedRes.strings.error_unknown),
+                                        duration = Duration.SHORT
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
             _state.update { it.copy(isSaving = false) }

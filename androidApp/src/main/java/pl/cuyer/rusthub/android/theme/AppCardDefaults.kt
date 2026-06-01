@@ -1,15 +1,18 @@
 package pl.cuyer.rusthub.android.theme
 
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 
 @Composable
-fun appElevatedCardElevation() = CardDefaults.elevatedCardElevation(
-    defaultElevation = 16.dp,
-    focusedElevation = 16.dp,
-    pressedElevation = 16.dp,
-    hoveredElevation = 16.dp,
-    draggedElevation = 20.dp,
-    disabledElevation = 0.dp
+fun appElevatedCardElevation() = CardDefaults.elevatedCardElevation()
+
+@Composable
+fun appElevatedCardColors(
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+) = CardDefaults.elevatedCardColors(
+    containerColor = containerColor,
+    contentColor = contentColorFor(containerColor),
 )

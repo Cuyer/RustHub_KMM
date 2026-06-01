@@ -23,6 +23,7 @@ fun LabelRow(
         modifier = modifier
             .fillMaxWidth()
             .wrapContentHeight(),
+        verticalArrangement = Arrangement.spacedBy(space = spacing.xsmall, alignment = Alignment.Top),
         horizontalArrangement = Arrangement.spacedBy(space = spacing.small, alignment = Alignment.Start)
     ) {
         labels.forEachIndexed { index, label ->

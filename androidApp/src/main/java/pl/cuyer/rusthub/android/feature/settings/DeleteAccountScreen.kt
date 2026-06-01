@@ -62,10 +62,10 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.focus.FocusManager
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountAction
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountState
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
@@ -191,7 +191,7 @@ private fun DeleteAccountScreenCompact(
     }
     val buttonEnabled by remember(provider, passState) {
         derivedStateOf {
-            if (provider == AuthProvider.GOOGLE) true else passState.text.isNotBlank()
+            if (provider?.isSocial == true) true else passState.text.isNotBlank()
         }
     }
     Column(
@@ -205,7 +205,6 @@ private fun DeleteAccountScreenCompact(
             passwordState = passState,
             passwordError = passwordError,
             onDelete = onDelete,
-            focusManager = focusManager
         )
         AppButton(
             modifier = Modifier
@@ -238,7 +237,7 @@ private fun DeleteAccountScreenExpanded(
     }
     val buttonEnabled by remember(provider, passState) {
         derivedStateOf {
-            if (provider == AuthProvider.GOOGLE) true else passState.text.isNotBlank()
+            if (provider?.isSocial == true) true else passState.text.isNotBlank()
         }
     }
     Row(
@@ -257,7 +256,6 @@ private fun DeleteAccountScreenExpanded(
                 passwordState = passState,
                 passwordError = passwordError,
                 onDelete = onDelete,
-                focusManager = focusManager
             )
             AppButton(
                 modifier = Modifier
@@ -292,14 +290,13 @@ private fun DeleteAccountFields(
     passwordState: TextFieldState,
     passwordError: String?,
     onDelete: () -> Unit,
-    focusManager: FocusManager
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
         val keyboardState = keyboardAsState()
-        if (provider != AuthProvider.GOOGLE) {
+        if (provider?.isSocial != true) {
             AppSecureTextField(
                 textFieldState = passwordState,
                 labelText = stringResource(SharedRes.strings.password.resourceId),
@@ -309,7 +306,6 @@ private fun DeleteAccountFields(
                 errorText = passwordError,
                 modifier = Modifier.fillMaxWidth(),
                 imeAction = if (passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done,
-                focusManager = focusManager,
                 keyboardState = keyboardState
             )
         }

@@ -1,0 +1,136 @@
+package pl.cuyer.rusthub.util
+
+import android.app.Activity
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.libraries.ads.mobile.sdk.rewarded.OnUserEarnedRewardListener
+import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAd
+import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdEventCallback
+import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
+
+private const val TAG = "ads_diag_rewarded"
+
+actual class RewardedAdManager(
+    private val adsSdkInitializer: AdsSdkInitializer,
+    private val monetizationAnalytics: MonetizationAnalytics,
+) {
+    private val adUnitId: String
+        get() = AndroidEnvironmentConfigHolder.requireConfig().rewardedAdUnitId
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _isReady = MutableStateFlow(false)
+    actual val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
+
+    private var currentAd: RewardedAd? = null
+
+    @Volatile
+    private var loadStarted = false
+
+    actual fun startPreloading() {
+        if (adUnitId.isBlank()) {
+            Napier.w(tag = TAG, message = "rewardedAdUnitId is blank — skipping preload")
+            return
+        }
+        if (loadStarted) return
+        loadStarted = true
+        scope.launch {
+            adsSdkInitializer.awaitReady()
+            loadNextAd()
+        }
+    }
+
+    actual fun showAd(
+        activity: Any,
+        onRewarded: (durationMs: Long) -> Unit,
+        onDismissed: () -> Unit,
+        onFailed: (reason: String) -> Unit,
+    ) {
+        val ad = currentAd
+        if (ad == null) {
+            Napier.w(tag = TAG, message = "showAd called but no ad is ready")
+            onFailed("No rewarded ad ready")
+            return
+        }
+
+        // Claim the ad so concurrent calls don't reuse it.
+        currentAd = null
+        _isReady.value = false
+
+        var rewardEarned = false
+
+        ad.adEventCallback = object : RewardedAdEventCallback {
+            override fun onAdShowedFullScreenContent() {
+                Napier.d(tag = TAG, message = "onAdShowedFullScreenContent")
+                monetizationAnalytics.logRewardedAdShown()
+            }
+
+            override fun onAdDismissedFullScreenContent() {
+                Napier.d(tag = TAG, message = "onAdDismissedFullScreenContent, rewardEarned=$rewardEarned")
+                if (!rewardEarned) {
+                    monetizationAnalytics.logRewardedAdDismissed()
+                    onDismissed()
+                }
+                // Always queue the next ad after the user closes the overlay.
+                loadNextAd()
+            }
+
+            override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) {
+                Napier.w(tag = TAG, message = "onAdFailedToShowFullScreenContent: ${error.message}")
+                onFailed(error.message)
+                loadNextAd()
+            }
+        }
+
+        ad.show(
+            activity as Activity,
+        ) { rewardItem ->
+            rewardEarned = true
+            Napier.d(
+                tag = TAG,
+                message = "onUserEarnedReward: type=${rewardItem.type}, " +
+                        "amount=${rewardItem.amount}, " +
+                        "suppressionDurationMs=$AD_FREE_DURATION_MS",
+            )
+            monetizationAnalytics.logRewardedAdEarned(AD_FREE_DURATION_MS)
+            onRewarded(AD_FREE_DURATION_MS)
+        }
+    }
+
+    private fun loadNextAd() {
+        if (adUnitId.isBlank()) return
+        Napier.d(tag = TAG, message = "loadNextAd: adUnitId=$adUnitId")
+        RewardedAd.load(
+            AdRequest.Builder(adUnitId).build(),
+            object : AdLoadCallback<RewardedAd> {
+                override fun onAdLoaded(ad: RewardedAd) {
+                    Napier.d(tag = TAG, message = "onAdLoaded")
+                    currentAd = ad
+                    _isReady.value = true
+                    monetizationAnalytics.logRewardedAdLoaded()
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    Napier.w(tag = TAG, message = "onAdFailedToLoad: ${error.message}")
+                    currentAd = null
+                    _isReady.value = false
+                    monetizationAnalytics.logRewardedAdFailedToLoad(error.message)
+                }
+            },
+        )
+    }
+
+    actual companion object {
+        actual const val AD_FREE_DURATION_MS: Long = 24 * 60 * 60 * 1000L // 24 hours
+    }
+}

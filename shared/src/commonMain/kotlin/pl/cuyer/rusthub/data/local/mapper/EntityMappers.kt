@@ -25,6 +25,10 @@ import pl.cuyer.rusthub.data.local.model.ServerFilterEntity
 import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
 import pl.cuyer.rusthub.data.local.model.WipeScheduleEntity
 import pl.cuyer.rusthub.data.local.model.WipeTypeEntity
+import pl.cuyer.rusthub.data.local.payload.FiltersPayload
+import pl.cuyer.rusthub.data.local.payload.ServerDetailPayload
+import pl.cuyer.rusthub.data.local.payload.ServerListPayload
+import pl.cuyer.rusthub.data.local.secure.SecureTokens
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Difficulty
 import pl.cuyer.rusthub.domain.model.FiltersOptions
@@ -46,6 +50,7 @@ import pl.cuyer.rusthub.domain.model.WipeType
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.Monument
+import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.domain.model.MonumentAttributes
 import pl.cuyer.rusthub.domain.model.MonumentSpawns
 import pl.cuyer.rusthub.domain.model.Raid
@@ -56,8 +61,18 @@ import kotlin.time.Instant
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.time.ExperimentalTime
+
+/** Pojedyncza instancja Json do (de)serializacji bloków [serverEntity.list_payload],
+ *  [serverEntity.detail_payload] i [filtersEntity.payload]. `ignoreUnknownKeys`
+ *  pozwala dorzucać nowe pola do payloadów bez migracji.
+ */
+val PayloadJson: Json = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = false
+}
 
 fun DifficultyEntity?.toDomain(): Difficulty? = this?.let { Difficulty.valueOf(it.name) }
 fun Difficulty?.toEntity(): DifficultyEntity? = this?.let { DifficultyEntity.valueOf(it.name) }
@@ -106,66 +121,140 @@ fun MonumentSearchQueryEntity.toDomain(): SearchQuery {
     )
 }
 
-fun FiltersEntity.toServerQuery(): ServerQuery {
-    return ServerQuery(
-        wipe = wipe?.let { Instant.parse(it) },
-        ranking = ranking,
-        modded = modded == 1L,
-        playerCount = player_count,
-        flag = server_flag.toDomain(),
-        region = region.toDomain(),
-        groupLimit = group_limit,
-        difficulty = difficulty.toDomain(),
-        wipeSchedule = wipe_schedule.toDomain(),
-        official = is_official == 1L,
-        order = sort_order.toDomain() ?: Order.WIPE,
-        map = map_name.toDomain(),
-        filter = filter.toDomain() ?: ServerFilter.ALL
-    )
-}
+// ============================================================================
+// ServerInfo <-> serverEntity (slim columns + JSON blobs)
+// ============================================================================
 
+/**
+ * Wyciąga z [ServerInfo] tylko te pola, które trzymamy w `list_payload`.
+ * Reszta idzie do [ServerInfo.toDetailPayload].
+ */
+fun ServerInfo.toListPayload(): ServerListPayload = ServerListPayload(
+    wipe = wipe?.toString(),
+    ranking = ranking,
+    modded = modded,
+    playerCount = playerCount,
+    serverCapacity = serverCapacity,
+    mapName = mapName,
+    cycle = cycle,
+    isOfficial = isOfficial,
+    difficulty = difficulty,
+    wipeSchedule = wipeSchedule,
+    wipeType = wipeType,
+)
+
+fun ServerInfo.toDetailPayload(): ServerDetailPayload = ServerDetailPayload(
+    maxGroup = maxGroup,
+    region = region,
+    mapImage = mapImage,
+    description = description,
+    blueprints = blueprints,
+    kits = kits,
+    decay = decay,
+    upkeep = upkeep,
+    rates = rates,
+    seed = seed,
+    mapSize = mapSize,
+    monuments = monuments,
+    averageFps = averageFps,
+    pve = pve,
+    website = website,
+    isPremium = isPremium,
+    mapUrl = mapUrl,
+    headerImage = headerImage,
+    nextWipe = nextWipe?.toString(),
+    nextMapWipe = nextMapWipe?.toString(),
+)
+
+/**
+ * Składa [ServerInfo] z chudych kolumn + obu payloadów. Jeśli `detail_payload`
+ * jest `NULL` (np. wiersz utworzony tylko po stronie listy), pola detalu
+ * pozostają jako `null` — UI sobie z tym poradzi, tak jak dziś z brakującymi
+ * polami z serwera.
+ */
 fun ServerEntity.toServerInfo(): ServerInfo {
+    val list = PayloadJson.decodeFromString<ServerListPayload>(list_payload)
+    val detail = detail_payload?.let { PayloadJson.decodeFromString<ServerDetailPayload>(it) }
     return ServerInfo(
         id = id,
         name = name,
-        wipe = wipe?.let { Instant.parse(it) },
-        ranking = ranking,
-        modded = modded == 1L ,
-        playerCount = player_count,
-        serverCapacity = capacity,
-        mapName = map_name.toDomain(),
-        cycle = cycle,
+        wipe = list.wipe?.let { Instant.parse(it) },
+        ranking = list.ranking,
+        modded = list.modded,
+        playerCount = list.playerCount,
+        serverCapacity = list.serverCapacity,
+        mapName = list.mapName,
+        cycle = list.cycle,
         serverFlag = server_flag.toDomain(),
-        region = region.toDomain(),
-        maxGroup = max_group,
-        difficulty = difficulty.toDomain(),
-        wipeSchedule = wipe_schedule.toDomain(),
-        isOfficial = is_official == 1L,
-        serverIp = ip,
-        mapImage = map_image,
-        description = description,
+        region = detail?.region,
+        maxGroup = detail?.maxGroup,
+        difficulty = list.difficulty,
+        wipeSchedule = list.wipeSchedule,
+        isOfficial = list.isOfficial,
+        serverIp = server_ip,
+        mapImage = detail?.mapImage,
+        description = detail?.description,
         serverStatus = server_status.toDomain(),
-        wipeType = wipe_type.toDomain(),
-        blueprints = blueprints == 1L,
-        kits = kits == 1L,
-        decay = decay?.toFloat(),
-        upkeep = upkeep?.toFloat(),
-        rates = rates?.toInt(),
-        seed = seed,
-        mapSize = map_size?.toInt(),
-        monuments = monuments?.toInt(),
-        averageFps = average_fps,
-        pve = pve == 1L,
-        website = website,
-        isPremium = is_premium == 1L,
-        mapUrl = map_url,
-        headerImage = header_image,
+        wipeType = list.wipeType,
+        blueprints = detail?.blueprints,
+        kits = detail?.kits,
+        decay = detail?.decay,
+        upkeep = detail?.upkeep,
+        rates = detail?.rates,
+        seed = detail?.seed,
+        mapSize = detail?.mapSize,
+        monuments = detail?.monuments,
+        averageFps = detail?.averageFps,
+        pve = detail?.pve,
+        website = detail?.website,
+        isPremium = detail?.isPremium,
+        mapUrl = detail?.mapUrl,
+        headerImage = detail?.headerImage,
         isFavorite = favourite == 1L,
         isSubscribed = subscribed == 1L,
-        nextWipe = rust_next_wipe?.let { Instant.parse(it) },
-        nextMapWipe = rust_next_map_wipe?.let { Instant.parse(it) }
+        nextWipe = detail?.nextWipe?.let { Instant.parse(it) },
+        nextMapWipe = detail?.nextMapWipe?.let { Instant.parse(it) },
     )
 }
+
+// ============================================================================
+// ServerQuery <-> filtersEntity (id, payload)
+// ============================================================================
+
+fun ServerQuery.toPayload(): FiltersPayload = FiltersPayload(
+    wipe = wipe?.toString(),
+    ranking = ranking,
+    modded = modded,
+    playerCount = playerCount,
+    map = map,
+    flag = flag,
+    region = region,
+    groupLimit = groupLimit,
+    difficulty = difficulty,
+    wipeSchedule = wipeSchedule,
+    official = official,
+    order = order,
+    filter = filter,
+)
+
+fun FiltersPayload.toServerQuery(): ServerQuery = ServerQuery(
+    wipe = wipe?.let { Instant.parse(it) },
+    ranking = ranking,
+    modded = modded,
+    playerCount = playerCount,
+    map = map,
+    flag = flag,
+    region = region,
+    groupLimit = groupLimit,
+    difficulty = difficulty,
+    wipeSchedule = wipeSchedule,
+    official = official,
+    order = order,
+    filter = filter,
+)
+
+fun FiltersEntity.toServerQuery(): ServerQuery =
+    PayloadJson.decodeFromString<FiltersPayload>(payload).toServerQuery()
 
 fun FiltersOptionsEntity?.toDomain(): FiltersOptions {
     return this?.let { Json.decodeFromString<FiltersOptions>(it.options) }
@@ -174,15 +263,19 @@ fun FiltersOptionsEntity?.toDomain(): FiltersOptions {
 
 fun SearchQueryEntity.toDomain(): SearchQuery = SearchQuery(id, query, Instant.parse(timestamp))
 
-fun UserEntity.toUser(): User = User(
-    email,
-    username,
-    access_token,
-    refresh_token,
-    obfuscated_id,
-    AuthProvider.valueOf(provider),
+// ============================================================================
+// User <-> userEntity (+ SecureTokens, bo tokeny żyją poza bazą)
+// ============================================================================
+
+fun UserEntity.toUser(tokens: SecureTokens): User = User(
+    email = email,
+    username = username,
+    accessToken = tokens.accessToken,
+    refreshToken = tokens.refreshToken,
+    obfuscatedId = tokens.obfuscatedId,
+    provider = AuthProvider.valueOf(provider),
     subscribed = subscribed == 1L,
-    emailConfirmed = email_confirmed == 1L
+    emailConfirmed = email_confirmed == 1L,
 )
 
 
@@ -209,6 +302,9 @@ fun MonumentEntity.toMonument(json: Json): Monument {
         },
         attributes = attributes?.let { json.decodeFromString(MonumentAttributes.serializer(), it) },
         spawns = spawns?.let { json.decodeFromString(MonumentSpawns.serializer(), it) },
+        cctvCameras = cctv_cameras?.let {
+            json.decodeFromString(ListSerializer(CctvCamera.serializer()), it)
+        },
         usableEntities = usable_entities?.let {
             json.decodeFromString(ListSerializer(UsableEntity.serializer()), it)
         },
@@ -232,7 +328,3 @@ fun RaidEntity.toRaid(): Raid {
         presenceOnlineToOfflineEnabled = presenceOnlineToOfflineEnabled == 1L,
     )
 }
-
-
-
-

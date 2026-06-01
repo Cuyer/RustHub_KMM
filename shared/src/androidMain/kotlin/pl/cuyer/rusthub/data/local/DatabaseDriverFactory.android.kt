@@ -1,142 +1,131 @@
 package pl.cuyer.rusthub.data.local
 
 import android.content.Context
-import android.database.sqlite.SQLiteException
-import android.os.Build
-import android.util.Base64
-import android.util.Log
-import app.cash.sqldelight.EnumColumnAdapter
-import app.cash.sqldelight.driver.android.AndroidSqliteDriver
-import database.FiltersEntity
-import database.ItemEntity
-import database.ItemSyncEntity
-import database.MonumentEntity
-import database.ServerEntity
-import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
+import io.github.aakira.napier.Napier
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import pl.cuyer.rusthub.database.LegacyDatabase24ToRoom25Migration
+import pl.cuyer.rusthub.database.Room25To26Migration
 import pl.cuyer.rusthub.database.RustHubDatabase
-import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
+import pl.cuyer.rusthub.util.CrashReporter
+import java.io.File
 
 actual class DatabaseDriverFactory(
     private val context: Context,
-    private val passphrase: String? = null
 ) {
     actual fun create(): RustHubDatabase {
-        val driver = try {
-            createDriver()
-        } catch (e: SQLiteException) {
-            context.deleteDatabase(DATABASE_NAME)
-            createDriver()
+        val appContext = context.applicationContext
+        val driver = BundledSQLiteDriver()
+        runBlocking(Dispatchers.IO) {
+            recoverUnreadableLegacyDatabase(appContext, driver)
         }
-
-        return RustHubDatabase.Companion(
-            driver = driver,
-            serverEntityAdapter = ServerEntity.Adapter(
-                map_nameAdapter = EnumColumnAdapter(),
-                server_flagAdapter = EnumColumnAdapter(),
-                regionAdapter = EnumColumnAdapter(),
-                difficultyAdapter = EnumColumnAdapter(),
-                wipe_scheduleAdapter = EnumColumnAdapter(),
-                wipe_typeAdapter = EnumColumnAdapter(),
-                server_statusAdapter = EnumColumnAdapter()
-            ),
-            filtersEntityAdapter = FiltersEntity.Adapter(
-                map_nameAdapter = EnumColumnAdapter(),
-                server_flagAdapter = EnumColumnAdapter(),
-                regionAdapter = EnumColumnAdapter(),
-                difficultyAdapter = EnumColumnAdapter(),
-                wipe_scheduleAdapter = EnumColumnAdapter(),
-                sort_orderAdapter = EnumColumnAdapter(),
-                filterAdapter = EnumColumnAdapter()
-            ),
-            itemEntityAdapter = ItemEntity.Adapter(
-                languageAdapter = EnumColumnAdapter()
-            ),
-            itemSyncEntityAdapter = ItemSyncEntity.Adapter(
-                languageAdapter = EnumColumnAdapter()
-            ),
-            monumentEntityAdapter = MonumentEntity.Adapter(
-                languageAdapter = EnumColumnAdapter(),
+        return databaseBuilder(appContext)
+            .setDriver(driver)
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .addMigrations(LegacyDatabase24ToRoom25Migration, Room25To26Migration)
+            .fallbackToDestructiveMigrationFrom(
+                true,
+                *SQLDELIGHT_LEGACY_DESTRUCTIVE_VERSIONS,
             )
+            .fallbackToDestructiveMigrationOnDowngrade(true)
+            .build()
+    }
+
+    private fun databaseBuilder(context: Context): RoomDatabase.Builder<RustHubDatabase> {
+        val appContext = context.applicationContext
+        val dbFile = appContext.getDatabasePath(DATABASE_NAME)
+        return Room.databaseBuilder<RustHubDatabase>(
+            context = appContext,
+            name = dbFile.absolutePath,
         )
     }
 
-    private fun createDriver(): AndroidSqliteDriver {
-        if (!AndroidEnvironmentConfigHolder.requireConfig().useEncryptedDb) {
-            return createUnencryptedDriver()
-        }
+    private fun recoverUnreadableLegacyDatabase(
+        context: Context,
+        driver: BundledSQLiteDriver,
+    ) {
+        val dbFile = context.getDatabasePath(DATABASE_NAME)
+        if (!dbFile.exists() || isReadablePlainSQLiteDatabase(dbFile, driver)) return
 
-        if (!isSqlCipherSupportedAbi()) {
-            Log.w(
-                TAG,
-                "SQLCipher disabled: unsupported ABI(s) ${Build.SUPPORTED_ABIS.joinToString()}. " +
-                    "Opening unencrypted database for compatibility."
-            )
-            return createUnencryptedDriver()
-        }
-
-        return try {
-            loadSqlCipherLibraries()
-            createEncryptedDriver()
-        } catch (e: UnsatisfiedLinkError) {
-            Log.e(
-                TAG,
-                "SQLCipher failed to load on supported ABI(s). Refusing to downgrade encryption.",
-                e
-            )
-            throw e
-        }
+        val deletedByContext = context.deleteDatabase(DATABASE_NAME)
+        val deletedFiles = deleteDatabaseFiles(dbFile)
+        val message = "[db_diag] reset_unreadable_database " +
+            "deletedByContext=$deletedByContext deletedFiles=$deletedFiles"
+        Napier.w(tag = TAG, message = message)
+        CrashReporter.log(message)
     }
 
-    private fun loadSqlCipherLibraries() {
-        if (sqlCipherLoaded) {
-            return
-        }
+    private fun isReadablePlainSQLiteDatabase(
+        dbFile: File,
+        driver: BundledSQLiteDriver,
+    ): Boolean {
+        return hasPlainSQLiteHeader(dbFile) && canPrepareSQLiteStatement(dbFile, driver)
+    }
 
-        synchronized(lock) {
-            if (sqlCipherLoaded) {
-                return
+    private fun hasPlainSQLiteHeader(dbFile: File): Boolean {
+        if (dbFile.length() < SQLITE_HEADER.size) return false
+
+        return runCatching {
+            dbFile.inputStream().use { input ->
+                val header = ByteArray(SQLITE_HEADER.size)
+                val read = input.read(header)
+                read == SQLITE_HEADER.size && header.contentEquals(SQLITE_HEADER)
             }
-
-            runCatching {
-                System.loadLibrary("sqlcipher")
-            }.onSuccess {
-                sqlCipherLoaded = true
-            }.onFailure { loadError ->
-                Log.e(TAG, "Unable to load SQLCipher native library", loadError)
-                throw loadError
-            }
+        }.getOrElse { throwable ->
+            Napier.w(
+                tag = TAG,
+                message = "[db_diag] sqlite_header_read_failed",
+                throwable = throwable,
+            )
+            false
         }
     }
 
-    private fun createEncryptedDriver(): AndroidSqliteDriver {
-        val factory = SupportOpenHelperFactory(
-            Base64.decode(requireNotNull(passphrase), Base64.NO_WRAP)
-        )
-        return AndroidSqliteDriver(
-            schema = RustHubDatabase.Schema,
-            context = context,
-            name = DATABASE_NAME,
-            factory = factory
-        )
+    private fun canPrepareSQLiteStatement(
+        dbFile: File,
+        driver: BundledSQLiteDriver,
+    ): Boolean {
+        return runCatching {
+            val connection = driver.open(dbFile.absolutePath, SQLITE_OPEN_READONLY)
+            connection.use { connection ->
+                val statement = connection.prepare("PRAGMA user_version")
+                statement.use { statement ->
+                    statement.step()
+                }
+            }
+            true
+        }.getOrElse { throwable ->
+            Napier.w(
+                tag = TAG,
+                message = "[db_diag] sqlite_probe_failed",
+                throwable = throwable,
+            )
+            false
+        }
     }
 
-    private fun createUnencryptedDriver(): AndroidSqliteDriver {
-        return AndroidSqliteDriver(
-            schema = RustHubDatabase.Schema,
-            context = context,
-            name = DATABASE_NAME
-        )
-    }
-
-    private fun isSqlCipherSupportedAbi(): Boolean {
-        val supportedAbis = setOf("arm64-v8a", "armeabi-v7a")
-        return Build.SUPPORTED_ABIS.any { it in supportedAbis }
+    private fun deleteDatabaseFiles(dbFile: File): Int {
+        return listOf(
+            dbFile,
+            File("${dbFile.absolutePath}-journal"),
+            File("${dbFile.absolutePath}-shm"),
+            File("${dbFile.absolutePath}-wal"),
+        ).count { file ->
+            file.exists() && file.delete()
+        }
     }
 
     private companion object {
+        private const val TAG = "db_diag"
         private const val DATABASE_NAME = "RustHubDatabase.db"
-        private const val TAG = "DatabaseDriverFactory"
-        private val lock = Any()
-        @Volatile private var sqlCipherLoaded = false
+        private val SQLITE_HEADER = "SQLite format 3\u0000".encodeToByteArray()
+        private val SQLDELIGHT_LEGACY_DESTRUCTIVE_VERSIONS = intArrayOf(
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+            13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+        )
     }
 }

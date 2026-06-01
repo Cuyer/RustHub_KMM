@@ -10,5 +10,6 @@ fun MonumentType.displayName(stringProvider: StringProvider): String = when (thi
     MonumentType.MEDIUM -> stringProvider.get(SharedRes.strings.monument_medium)
     MonumentType.ROADSIDE -> stringProvider.get(SharedRes.strings.monument_roadside)
     MonumentType.OFFSHORE -> stringProvider.get(SharedRes.strings.monument_offshore)
+    MonumentType.DEEP_SEA -> stringProvider.get(SharedRes.strings.monument_deep_sea)
     MonumentType.LARGE -> stringProvider.get(SharedRes.strings.monument_large)
 }

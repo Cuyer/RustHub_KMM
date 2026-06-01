@@ -6,13 +6,33 @@ plugins {
     alias(libs.plugins.crashlytics)
     alias(libs.plugins.performance)
     alias(libs.plugins.ossLicenses)
+    alias(libs.plugins.compose.stability.analyzer)
+    alias(libs.plugins.vkidManifestPlaceholders)
+    alias(libs.plugins.baselineprofile)
 }
 
 composeCompiler {
-/*    reportsDestination = layout.buildDirectory.dir("composeReports")
-    metricsDestination = layout.buildDirectory.dir("composeMetrics")
-    includeSourceInformation.set(true)*/
     stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
+}
+
+composeStabilityAnalyzer {
+    stabilityValidation {
+        stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
+        ignoreNonRegressiveChanges.set(true)
+    }
+}
+
+configurations.configureEach {
+    exclude(group = "com.google.android.gms", module = "play-services-ads")
+    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
+    // Force a single, current androidx.webkit so the prefetch/prerender boundary
+    // callback contract matches newer System WebView builds. An older transitive
+    // version (via the next-gen Google Mobile Ads SDK) crashes with a
+    // NullPointerException in PrefetchOperationCallbackAdapter on some OEM
+    // devices (Xiaomi/Oppo/Infinix/Tecno). Started in app v1.4.43.
+    resolutionStrategy {
+        force("androidx.webkit:webkit:${libs.versions.webkit.get()}")
+    }
 }
 
 android {
@@ -25,8 +45,18 @@ android {
 
     val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
     val productionAdMobAppId = "ca-app-pub-4286204280518303~8742406086"
-    val testNativeAdUnitId = "ca-app-pub-3940256099942544/2247696110"
-    val debugAdMobTestDeviceIds = providers.environmentVariable("ADMOB_TEST_DEVICE_IDS").orNull ?: ""
+    val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
+    val debugAdMobTestDeviceIds =
+        providers.environmentVariable("ADMOB_TEST_DEVICE_IDS").orNull ?: ""
+    val vkIdClientId = providers.gradleProperty("VKID_CLIENT_ID")
+        .orElse(providers.environmentVariable("VKID_CLIENT_ID"))
+        .orNull ?: ""
+    val vkIdClientSecret = providers.gradleProperty("VKID_CLIENT_SECRET")
+        .orElse(providers.environmentVariable("VKID_CLIENT_SECRET"))
+        .orNull ?: ""
+    val googleClientId = providers.gradleProperty("GOOGLE_CLIENT_ID")
+        .orElse(providers.environmentVariable("GOOGLE_CLIENT_ID"))
+        .orNull ?: ""
 
     defaultConfig {
         applicationId = "pl.cuyer.rusthub.android"
@@ -36,17 +66,26 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 183
+        versionCode = 248
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
-        buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-        buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-        buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-        buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-        buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-        buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
+        buildConfigField("String", "VKID_CLIENT_ID", "\"$vkIdClientId\"")
+        buildConfigField("String", "VKID_CLIENT_SECRET", "\"$vkIdClientSecret\"")
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
+        buildConfigField("String", "SERVER_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "ITEM_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "MONUMENT_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "SERVER_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "ITEM_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
+        // Google test rewarded ad unit ID — replaced per-flavor in production.
+        buildConfigField(
+            "String",
+            "REWARDED_AD_UNIT_ID",
+            "\"ca-app-pub-3940256099942544/5224354917\"",
+        )
     }
 
     androidResources {
@@ -64,6 +103,7 @@ android {
         }
     }
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -112,35 +152,39 @@ android {
             )
             buildConfigField(
                 "String",
-                "SERVER_LIST_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/4096035325\"",
+                "SERVER_LIST_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/9455691951\""
             )
             buildConfigField(
                 "String",
-                "ITEM_LIST_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/1469871989\"",
+                "ITEM_LIST_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/2546063435\""
             )
             buildConfigField(
                 "String",
-                "MONUMENT_LIST_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/8411157612\"",
+                "MONUMENT_LIST_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/9657048103\""
             )
             buildConfigField(
                 "String",
-                "SERVER_DETAILS_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/3287007495\"",
+                "SERVER_DETAILS_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/5516446940\""
             )
             buildConfigField(
                 "String",
-                "ITEM_DETAILS_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/7712265838\"",
+                "ITEM_DETAILS_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/2877235925\""
             )
             buildConfigField(
                 "String",
-                "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/4846204006\"",
+                "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID",
+                "\"ca-app-pub-4286204280518303/2873366499\""
             )
-            buildConfigField("Boolean", "USE_ENCRYPTED_DB", "true")
+            buildConfigField(
+                "String",
+                "REWARDED_AD_UNIT_ID",
+                "\"ca-app-pub-4286204280518303/4301537816\"",
+            )
             signingConfig = signingConfigs.getByName("production")
         }
         create("development") {
@@ -163,7 +207,6 @@ android {
                 "TERMS_URL",
                 "\"http://localhost:5173/terms\"",
             )
-            buildConfigField("Boolean", "USE_ENCRYPTED_DB", "false")
             signingConfig = signingConfigs.getByName("development")
         }
     }
@@ -184,18 +227,53 @@ android {
             isMinifyEnabled = false
             manifestPlaceholders["adMobAppId"] = testAdMobAppId
             buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
-            buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
+            buildConfigField("String", "SERVER_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+            buildConfigField("String", "ITEM_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+            buildConfigField(
+                "String",
+                "MONUMENT_LIST_ADMOB_BANNER_AD_ID",
+                "\"$testBannerAdUnitId\""
+            )
+            buildConfigField(
+                "String",
+                "SERVER_DETAILS_ADMOB_BANNER_AD_ID",
+                "\"$testBannerAdUnitId\""
+            )
+            buildConfigField("String", "ITEM_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+            buildConfigField(
+                "String",
+                "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID",
+                "\"$testBannerAdUnitId\""
+            )
+            buildConfigField(
+                "String",
+                "DEBUG_ADMOB_TEST_DEVICE_IDS",
+                "\"$debugAdMobTestDeviceIds\""
+            )
         }
+
+        // The `androidx.baselineprofile` plugin auto-generates two derived
+        // build types from `release`:
+        //   * `nonMinifiedRelease` — used to collect the profile (minify off
+        //     so the recorded class/method signatures resolve cleanly).
+        //   * `benchmarkRelease`   — used to run macrobenchmarks (release-
+        //     equivalent + automatic <profileable android:shell="true"/>).
+        // Both inherit signing, manifestPlaceholders, proguardFiles and
+        // BuildConfig fields from `release`, so we don't need to declare a
+        // custom build type. See:
+        // https://developer.android.com/topic/performance/baselineprofiles/configure-baselineprofiles
     }
 }
 
+
+baselineProfile {
+    automaticGenerationDuringBuild = false
+    dexLayoutOptimization = true
+}
+
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.immutable.list)
     implementation(projects.shared)
     implementation(libs.androidx.datastore.preferences)
@@ -230,6 +308,7 @@ dependencies {
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.appcheck.playintegrity)
+    "baselineProfile"(project(":baselineprofile"))
     debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.firebase.performance)
     implementation(libs.google.auth)
@@ -240,42 +319,17 @@ dependencies {
     implementation(libs.google.play.app.update)
     implementation(libs.google.play.app.update.ktx)
     implementation(libs.androidx.appcompat)
-    implementation(libs.ads.mobile.sdk)
-    // NOTE: Yandex AdMob adapter is intentionally disabled. Up to and
-    // including com.yandex.ads.adapter:admob-mobileads:8.0.0.0 (Apr 2026),
-    // YandexNativeAdMapper still `extends UnifiedNativeAdMapper` and overrides
-    // `setMediaView(android.view.View)`. In ads-mobile-sdk:1.0.0 (the GMA
-    // Next-Gen SDK we migrated to) that method is final on the bundled compat
-    // copy of UnifiedNativeAdMapper, so loading the class throws
-    // `LinkageError` (or, with R8 minify, a self-referential override that
-    // blows the stack on first ad load). There is no workaround on our side —
-    // the adapter must be re-released against the new mediation API. Re-enable
-    // once Yandex publishes a build that targets either NativeAdMapper (new)
-    // or no longer overrides setMediaView(View).
-    // implementation(libs.yandex.admob.adapter)
+    // Pinned explicitly to override the older androidx.webkit pulled in
+    // transitively by the next-gen Google Mobile Ads SDK. See the resolution
+    // force below and the note in libs.versions.toml.
+    implementation(libs.androidx.webkit)
+    implementation(libs.ads.mobile.sdk.nextgen)
+    implementation(libs.yandex.admob.adapter)
     implementation(libs.inmobi.admob.adapter)
     implementation(libs.meta.admob.adapter)
     implementation(libs.vungle.admob.adapter)
+    implementation(libs.unity.admob.adapter)
+    implementation(libs.unity.ads.sdk)
     implementation(libs.play.services.oss.licenses)
-    implementation(libs.sqlcipher.android)
     debugImplementation(libs.compose.ui.tooling)
 }
-
-configurations.configureEach {
-    exclude(group = "com.google.android.gms", module = "play-services-ads")
-    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
-}
-
-/*tasks.register("printComposeMetrics") {
-    group = "compose"
-    description = "Prints Compose compiler metrics and reports"
-    dependsOn("assemble")
-    doLast {
-        val metricsDir = layout.buildDirectory.dir("composeMetrics").get().asFile
-        val reportsDir = layout.buildDirectory.dir("composeReports").get().asFile
-        println("Compose metrics location: $metricsDir")
-        metricsDir.walk().filter { it.isFile }.forEach { println(it.readText()) }
-        println("Compose reports location: $reportsDir")
-        reportsDir.walk().filter { it.isFile }.forEach { println(it.readText()) }
-    }
-}*/

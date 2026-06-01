@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.flow.collectLatest
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
+import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
@@ -15,10 +16,15 @@ class MonumentsWorker(
     params: WorkerParameters,
     private val repository: MonumentRepository,
     private val dataSource: MonumentDataSource,
-    private val syncDataSource: MonumentSyncDataSource
+    private val syncDataSource: MonumentSyncDataSource,
+    private val authDataSource: AuthDataSource,
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        if (authDataSource.getUserOnce() == null) {
+            syncDataSource.setState(MonumentSyncState.DONE)
+            return Result.success()
+        }
         var workResult: Result = Result.success()
         repository.getMonuments().collectLatest { result ->
             when (result) {

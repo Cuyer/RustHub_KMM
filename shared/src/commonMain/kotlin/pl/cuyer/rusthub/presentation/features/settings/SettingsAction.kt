@@ -40,4 +40,6 @@ sealed interface SettingsAction {
     data class OnUseSystemColorsChange(val enabled: Boolean) : SettingsAction
     @Immutable
     data class OnLanguageChange(val language: Language) : SettingsAction
+    @Immutable
+    data class OnWatchRewardedAd(val activity: Any) : SettingsAction
 }

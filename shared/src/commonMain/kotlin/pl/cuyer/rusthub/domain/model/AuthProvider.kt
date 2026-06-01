@@ -8,5 +8,15 @@ import androidx.compose.runtime.Immutable
 enum class AuthProvider {
     LOCAL,
     GOOGLE,
+    VK,
     ANONYMOUS
 }
+
+val AuthProvider.isPasswordBased: Boolean
+    get() = this == AuthProvider.LOCAL
+
+val AuthProvider.isAnonymous: Boolean
+    get() = this == AuthProvider.ANONYMOUS
+
+val AuthProvider.isSocial: Boolean
+    get() = this == AuthProvider.GOOGLE || this == AuthProvider.VK
