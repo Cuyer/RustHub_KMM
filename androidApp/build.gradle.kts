@@ -66,19 +66,14 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 248
+        versionCode = 249
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
         buildConfigField("String", "VKID_CLIENT_ID", "\"$vkIdClientId\"")
         buildConfigField("String", "VKID_CLIENT_SECRET", "\"$vkIdClientSecret\"")
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
-        buildConfigField("String", "SERVER_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
-        buildConfigField("String", "ITEM_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
-        buildConfigField("String", "MONUMENT_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
-        buildConfigField("String", "SERVER_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
-        buildConfigField("String", "ITEM_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
-        buildConfigField("String", "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
         // Google test rewarded ad unit ID — replaced per-flavor in production.
         buildConfigField(
@@ -152,33 +147,8 @@ android {
             )
             buildConfigField(
                 "String",
-                "SERVER_LIST_ADMOB_BANNER_AD_ID",
+                "ADMOB_BANNER_AD_ID",
                 "\"ca-app-pub-4286204280518303/9455691951\""
-            )
-            buildConfigField(
-                "String",
-                "ITEM_LIST_ADMOB_BANNER_AD_ID",
-                "\"ca-app-pub-4286204280518303/2546063435\""
-            )
-            buildConfigField(
-                "String",
-                "MONUMENT_LIST_ADMOB_BANNER_AD_ID",
-                "\"ca-app-pub-4286204280518303/9657048103\""
-            )
-            buildConfigField(
-                "String",
-                "SERVER_DETAILS_ADMOB_BANNER_AD_ID",
-                "\"ca-app-pub-4286204280518303/5516446940\""
-            )
-            buildConfigField(
-                "String",
-                "ITEM_DETAILS_ADMOB_BANNER_AD_ID",
-                "\"ca-app-pub-4286204280518303/2877235925\""
-            )
-            buildConfigField(
-                "String",
-                "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID",
-                "\"ca-app-pub-4286204280518303/2873366499\""
             )
             buildConfigField(
                 "String",
@@ -227,24 +197,7 @@ android {
             isMinifyEnabled = false
             manifestPlaceholders["adMobAppId"] = testAdMobAppId
             buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
-            buildConfigField("String", "SERVER_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
-            buildConfigField("String", "ITEM_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
-            buildConfigField(
-                "String",
-                "MONUMENT_LIST_ADMOB_BANNER_AD_ID",
-                "\"$testBannerAdUnitId\""
-            )
-            buildConfigField(
-                "String",
-                "SERVER_DETAILS_ADMOB_BANNER_AD_ID",
-                "\"$testBannerAdUnitId\""
-            )
-            buildConfigField("String", "ITEM_DETAILS_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
-            buildConfigField(
-                "String",
-                "MONUMENT_DETAILS_ADMOB_BANNER_AD_ID",
-                "\"$testBannerAdUnitId\""
-            )
+            buildConfigField("String", "ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
             buildConfigField(
                 "String",
                 "DEBUG_ADMOB_TEST_DEVICE_IDS",

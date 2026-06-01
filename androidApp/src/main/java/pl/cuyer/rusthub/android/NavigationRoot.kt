@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,9 +41,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.collectLatest
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+import pl.cuyer.rusthub.android.ads.BannerAdCard
 import pl.cuyer.rusthub.android.navigation.BottomNavKey
 import pl.cuyer.rusthub.android.navigation.NavigationState
 import pl.cuyer.rusthub.android.navigation.Navigator
@@ -51,6 +56,8 @@ import pl.cuyer.rusthub.android.navigation.bottomNavItems
 import pl.cuyer.rusthub.android.navigation.toEntries
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.navigation.About
 import pl.cuyer.rusthub.presentation.navigation.ChangePassword
 import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
@@ -163,6 +170,7 @@ private fun AppScaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
+        bottomBar = { if (hasBottomNav) GlobalBottomBannerAd() },
         snackbarHost = {
             val snackbarModifier = if (hasBottomNav) {
                 Modifier
@@ -224,6 +232,25 @@ private fun AppScaffold(
             }
         },
     )
+}
+
+/**
+ * The single banner anchored above the bottom navigation bar. Rendered as the
+ * inner [Scaffold]'s bottom bar so content padding reserves space for it and
+ * list content is never covered. Emits nothing until ads are eligible.
+ */
+@Composable
+private fun GlobalBottomBannerAd() {
+    val adViewModel = koinViewModel<AdPlacementViewModel>(key = AdPlacement.BANNER.name) {
+        parametersOf(AdPlacement.BANNER)
+    }
+    val adState by adViewModel.state.collectAsStateWithLifecycle()
+    if (adState.showAds) {
+        BannerAdCard(
+            placement = AdPlacement.BANNER,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable

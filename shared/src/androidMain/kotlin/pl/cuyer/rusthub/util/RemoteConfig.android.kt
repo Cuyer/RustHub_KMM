@@ -4,7 +4,6 @@ import android.util.Log
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import kotlinx.coroutines.tasks.await
-import pl.cuyer.rusthub.domain.model.ads.DEFAULT_AD_REMOTE_POLICY_JSON
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 
 actual class RemoteConfig actual constructor() {
@@ -22,13 +21,7 @@ actual class RemoteConfig actual constructor() {
                 RemoteConfigKeys.VK_AUTH_ENABLED to false,
                 RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED to true,
                 RemoteConfigKeys.FEATURE_ADS_ENABLED to true,
-                RemoteConfigKeys.ADS_SERVER_LIST_ENABLED to true,
-                RemoteConfigKeys.ADS_ITEM_LIST_ENABLED to true,
-                RemoteConfigKeys.ADS_MONUMENT_LIST_ENABLED to true,
-                RemoteConfigKeys.ADS_SERVER_DETAILS_ENABLED to true,
-                RemoteConfigKeys.ADS_ITEM_DETAILS_ENABLED to true,
-                RemoteConfigKeys.ADS_MONUMENT_DETAILS_ENABLED to true,
-                RemoteConfigKeys.ADS_POLICY_JSON to DEFAULT_AD_REMOTE_POLICY_JSON,
+                RemoteConfigKeys.ADS_BANNER_ENABLED to true,
             )
         )
         fetchAndActivate().addOnCompleteListener { task ->

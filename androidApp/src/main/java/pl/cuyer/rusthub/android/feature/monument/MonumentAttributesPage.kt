@@ -12,13 +12,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.ImmutableList
-import pl.cuyer.rusthub.android.ads.SquareBannerAdCard
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.presentation.model.DetailUi
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -26,8 +24,6 @@ import pl.cuyer.rusthub.presentation.model.DetailUi
 fun MonumentAttributesPage(
     details: ImmutableList<DetailUi>,
     modifier: Modifier = Modifier,
-    showAds: Boolean = false,
-    onDismissClick: (() -> Unit)? = null,
 ) {
     val scrollState = rememberScrollState()
     Column(
@@ -43,15 +39,6 @@ fun MonumentAttributesPage(
                 .fillMaxWidth()
                 .padding(horizontal = spacing.xmedium)
         )
-        if (showAds) {
-            SquareBannerAdCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.medium),
-                placement = AdPlacement.MONUMENT_DETAILS,
-                onDismissClick = onDismissClick,
-            )
-        }
     }
 }
 

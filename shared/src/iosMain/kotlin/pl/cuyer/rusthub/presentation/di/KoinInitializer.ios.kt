@@ -108,7 +108,6 @@ actual fun platformModule(passphrase: String): Module = module {
             remoteConfig = get(),
             adsSessionCoordinator = get(),
             adsEntitlementCoordinator = get(),
-            rewardedAdManager = get(),
         )
     }
     factory {

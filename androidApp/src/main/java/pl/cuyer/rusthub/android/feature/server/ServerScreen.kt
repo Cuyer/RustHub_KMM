@@ -84,8 +84,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.ads.BannerAdCard
-import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.ServerListItem
@@ -96,10 +94,6 @@ import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.ServerFilter
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
-import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.presentation.features.server.ServerState
 import pl.cuyer.rusthub.presentation.model.FilterUi
@@ -114,9 +108,7 @@ import pl.cuyer.rusthub.presentation.model.ServerListItemUi
 fun ServerScreen(
     state: State<ServerState>,
     onAction: (ServerAction) -> Unit,
-    pagedList: LazyPagingItems<ServerListItemUi>,
-    adState: State<AdPlacementState>,
-    onAdAction: (AdAction) -> Unit
+    pagedList: LazyPagingItems<ServerListItemUi>
 ) {
     val searchQueries by remember(state) { derivedStateOf { state.value.searchQueries } }
     val selectedFilter by remember(state) { derivedStateOf { state.value.selectedFilter } }
@@ -149,15 +141,6 @@ fun ServerScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    // Keep inline ad state as a State wrapper to avoid dereferencing the whole object here.
-    // This allows downstream composables to pick only the fragments they need and
-    // prevents whole-list recompositions when individual ad slots update.
-    val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
-    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
-    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
-    if (showRemoveAdsOffer) {
-        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
-    }
     val itemCount by remember(pagedList) { derivedStateOf { pagedList.itemCount } }
     val refreshNotLoading by remember(pagedList) {
         derivedStateOf { pagedList.loadState.refresh is LoadState.NotLoading }
@@ -179,7 +162,6 @@ fun ServerScreen(
         }
     }
     val currentOnAction by rememberUpdatedState(onAction)
-    val currentOnAdAction by rememberUpdatedState(onAdAction)
     val onRefresh = remember { { currentOnAction(ServerAction.OnRefresh) } }
     val onDismissSheet = remember { { showSheet = false } }
     val onLongServerClick = remember {
@@ -194,16 +176,6 @@ fun ServerScreen(
     }
     val getServerItem = remember(pagedList) {
         { index: Int -> runCatching { pagedList[index] }.getOrNull() }
-    }
-
-    LaunchedEffect(itemCount, refreshNotLoading) {
-        currentOnAdAction(
-            AdAction.OnInlineFeedSnapshot(
-                placement = AdPlacement.SERVER_LIST,
-                organicItemCount = itemCount,
-                refreshNotLoading = refreshNotLoading,
-            )
-        )
     }
 
     LaunchedEffect(refreshError) {
@@ -273,7 +245,6 @@ fun ServerScreen(
                     peekItem = peekServerItem,
                     getItem = getServerItem,
                     lazyListState = lazyListState,
-                    inlineAdState = inlineAdStateState,
                     onServerLongClick = onLongServerClick,
                     onServerClick = onServerClick
                 )
@@ -411,36 +382,6 @@ private enum class ServerListContentState {
     Content
 }
 
-private data class ServerInlineAdMapping(
-    private val indices: ImmutableList<Int>,
-    private val adSet: Set<Int>,
-    private val ordinalMap: Map<Int, Int>
-) {
-    val adsBeforeCount: Int = indices.size
-
-    fun isAd(displayIndex: Int): Boolean = displayIndex in adSet
-
-    fun getOrdinal(displayIndex: Int): Int = ordinalMap[displayIndex] ?: -1
-
-    fun getOrganicIndex(displayIndex: Int): Int {
-        var shift = 0
-        for (index in indices) {
-            if (index < displayIndex) shift++ else break
-        }
-        return displayIndex - shift
-    }
-
-    companion object {
-        fun from(indices: ImmutableList<Int>): ServerInlineAdMapping {
-            return ServerInlineAdMapping(
-                indices = indices,
-                adSet = indices.toSet(),
-                ordinalMap = indices.withIndex().associate { it.value to it.index }
-            )
-        }
-    }
-}
-
 private fun resolveServerListContentState(
     itemCount: Int,
     refresh: LoadState,
@@ -562,19 +503,9 @@ private fun ServerPagedListContent(
     peekItem: (Int) -> ServerListItemUi?,
     getItem: (Int) -> ServerListItemUi?,
     lazyListState: LazyListState,
-    inlineAdState: State<InlineFeedAdUiState>,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
-    val insertIndices by remember(inlineAdState) {
-        derivedStateOf { inlineAdState.value.insertIndices }
-    }
-    val adMapping = remember(insertIndices) {
-        ServerInlineAdMapping.from(insertIndices)
-    }
-
-    val totalCount = itemCount + adMapping.adsBeforeCount
-
     LazyColumn(
         state = lazyListState,
         modifier = Modifier
@@ -588,37 +519,15 @@ private fun ServerPagedListContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items(
-            count = totalCount,
-            key = { displayIndex ->
-                if (adMapping.isAd(displayIndex)) {
-                    "server-inline-ad-${adMapping.getOrdinal(displayIndex)}"
-                } else {
-                    val itemIndex = adMapping.getOrganicIndex(displayIndex)
-                    val item = if (itemIndex in 0 until itemCount) peekItem(itemIndex) else null
-                    item?.id?.let { "server-$it" } ?: "server-placeholder-$itemIndex"
-                }
+            count = itemCount,
+            key = { itemIndex ->
+                val item = if (itemIndex in 0 until itemCount) peekItem(itemIndex) else null
+                item?.id?.let { "server-$it" } ?: "server-placeholder-$itemIndex"
             },
-            contentType = { displayIndex ->
-                if (adMapping.isAd(displayIndex)) {
-                    "ad"
-                } else {
-                    val itemIndex = adMapping.getOrganicIndex(displayIndex)
-                    if (itemIndex in 0 until itemCount && peekItem(itemIndex) != null) "item" else "placeholder"
-                }
+            contentType = { itemIndex ->
+                if (itemIndex in 0 until itemCount && peekItem(itemIndex) != null) "item" else "placeholder"
             }
-        ) { displayIndex ->
-            if (adMapping.isAd(displayIndex)) {
-                ServerInlineAdItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.xmedium),
-                )
-                return@items
-            }
-
-            val itemIndex = adMapping.getOrganicIndex(displayIndex)
-            if (itemIndex !in 0 until itemCount) return@items
-
+        ) { itemIndex ->
             val item = getItem(itemIndex)
             if (item == null) {
                 ServerListItemShimmer(modifier = Modifier.padding(horizontal = spacing.xmedium))
@@ -671,16 +580,6 @@ private fun ServerAppendLoadingItem(
     ) {
         CircularProgressIndicator()
     }
-}
-
-@Composable
-private fun ServerInlineAdItem(
-    modifier: Modifier = Modifier,
-) {
-    BannerAdCard(
-        modifier = modifier,
-        placement = AdPlacement.SERVER_LIST,
-    )
 }
 
 @Composable
@@ -760,9 +659,7 @@ private fun ServerScreenPreview() {
                 state = state,
                 onAction = {},
                 pagedList = flowOf(PagingData.from(emptyList<ServerListItemUi>()))
-                    .collectAsLazyPagingItems(),
-                adState = remember { mutableStateOf(AdPlacementState()) },
-                onAdAction = {}
+                    .collectAsLazyPagingItems()
             )
         }
     }

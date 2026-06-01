@@ -83,8 +83,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
-import pl.cuyer.rusthub.android.ads.SquareBannerAdCard
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
@@ -103,9 +101,6 @@ import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.ResearchTableCost
 import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
 import pl.cuyer.rusthub.domain.model.TechTreeCost
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsAction
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
@@ -127,8 +122,6 @@ fun ItemDetailsScreen(
     state: State<ItemDetailsState>,
     onNavigateUp: () -> Unit,
     onAction: (ItemDetailsAction) -> Unit,
-    adState: State<AdPlacementState>,
-    onAdAction: (AdAction) -> Unit,
 ) {
     val title by remember(state) { derivedStateOf { state.value.item?.name ?: state.value.name } }
     val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
@@ -137,23 +130,9 @@ fun ItemDetailsScreen(
     val pageTitleResIds by remember(state) {
         derivedStateOf { state.value.pages.map { it.title.resourceId }.toImmutableList() }
     }
-    val adPageIndex by remember(state) {
-        derivedStateOf {
-            val pages = state.value.pages
-            pages.indexOfFirst { page ->
-                page is ItemDetailsPageUi.Raiding && page.raidCalculator.isNotEmpty()
-            }.takeIf { it >= 0 } ?: 0
-        }
-    }
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val showAds by remember(adState) { derivedStateOf { adState.value.showAds } }
-    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
-    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
-    if (showRemoveAdsOffer) {
-        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
-    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         onAction(ItemDetailsAction.OnLanguageChange(getCurrentAppLanguage()))
@@ -283,9 +262,7 @@ fun ItemDetailsScreen(
                                 ) {
                                     CurrentDetailsContent(
                                         data = state.value.pages.getOrNull(page),
-                                        showAds = showAds && page == adPageIndex,
                                         onAction = onAction,
-                                        onDismissClick = { onAdAction(AdAction.RequestRemoveAds) },
                                     )
                                 }
                             }
@@ -355,25 +332,19 @@ private fun resolveItemDetailsContentState(
 @Composable
 private fun CurrentDetailsContent(
     data: ItemDetailsPageUi?,
-    showAds: Boolean = false,
     onAction: (ItemDetailsAction) -> Unit,
-    onDismissClick: (() -> Unit)? = null,
 ) {
     data ?: return
     DetailsContent(
         data = data,
-        showAds = showAds,
         onAction = onAction,
-        onDismissClick = onDismissClick,
     )
 }
 
 @Composable
 private fun DetailsContent(
     data: ItemDetailsPageUi,
-    showAds: Boolean = false,
     onAction: (ItemDetailsAction) -> Unit,
-    onDismissClick: (() -> Unit)? = null,
 ) {
     when (data) {
         is ItemDetailsPageUi.Looting -> {
@@ -390,7 +361,7 @@ private fun DetailsContent(
                             "${item.chance}-${item.amount?.min}-${item.amount?.max}-$index"
                     },
                     contentType = { _, _ -> "looting" }
-                ) { index, item ->
+                ) { _, item ->
                     LootingListItem(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -398,14 +369,6 @@ private fun DetailsContent(
                             .padding(horizontal = spacing.xmedium),
                         looting = item
                     )
-                    if (index == 0) {
-                        ItemDetailsInlineAd(showAds = showAds, onDismissClick = onDismissClick)
-                    }
-                }
-                if (looting.isEmpty()) {
-                    item(key = "item-details-ad", contentType = "native_ad") {
-                        ItemDetailsInlineAd(showAds = showAds, onDismissClick = onDismissClick)
-                    }
                 }
             }
         }
@@ -424,7 +387,7 @@ private fun DetailsContent(
                             "${item.amount?.min}-${item.amount?.max}-$index"
                     },
                     contentType = { _, _ -> "where_to_find" }
-                ) { index, item ->
+                ) { _, item ->
                     WhereToFindListItem(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -432,14 +395,6 @@ private fun DetailsContent(
                             .padding(horizontal = spacing.xmedium),
                         item = item
                     )
-                    if (index == 0) {
-                        ItemDetailsInlineAd(showAds = showAds, onDismissClick = onDismissClick)
-                    }
-                }
-                if (places.isEmpty()) {
-                    item(key = "item-details-ad", contentType = "native_ad") {
-                        ItemDetailsInlineAd(showAds = showAds, onDismissClick = onDismissClick)
-                    }
                 }
             }
         }
@@ -459,7 +414,7 @@ private fun DetailsContent(
                             "${item.amount?.min}-${item.amount?.max}-$index"
                     },
                     contentType = { _, _ -> "contents" }
-                ) { index, item ->
+                ) { _, item ->
                     LootContentListItem(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -467,19 +422,11 @@ private fun DetailsContent(
                             .padding(horizontal = spacing.xmedium),
                         content = item
                     )
-                    if (index == 0) {
-                        ItemDetailsInlineAd(showAds = showAds, onDismissClick = onDismissClick)
-                    }
-                }
-                if (contents.isEmpty()) {
-                    item(key = "item-details-ad", contentType = "native_ad") {
-                        ItemDetailsInlineAd(showAds = showAds, onDismissClick = onDismissClick)
-                    }
                 }
             }
         }
 
-        is ItemDetailsPageUi.Crafting -> CraftingContent(data.crafting, showAds, onDismissClick)
+        is ItemDetailsPageUi.Crafting -> CraftingContent(data.crafting)
 
         is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe, data.details)
 
@@ -488,48 +435,15 @@ private fun DetailsContent(
         is ItemDetailsPageUi.Raiding -> {
             RaidingContent(
                 data = data,
-                showAds = showAds,
                 onAction = onAction,
-                onDismissClick = onDismissClick,
             )
         }
     }
 }
 
 @Composable
-private fun ItemDetailsInlineAd(
-    showAds: Boolean,
-    matchRaidCards: Boolean = false,
-    onDismissClick: (() -> Unit)? = null,
-) {
-    if (!showAds) return
-    val shape = if (matchRaidCards) {
-        MaterialTheme.shapes.extraSmall
-    } else {
-        MaterialTheme.shapes.medium
-    }
-    SquareBannerAdCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = spacing.xmedium,
-                end = spacing.xmedium,
-                top = spacing.medium,
-                bottom = spacing.xsmall,
-            ),
-        placement = AdPlacement.ITEM_DETAILS,
-        shape = shape,
-        shadowElevation = 1.dp,
-        tonalElevation = 0.dp,
-        onDismissClick = onDismissClick,
-    )
-}
-
-@Composable
 private fun CraftingContent(
     crafting: CraftingModel,
-    showAds: Boolean = false,
-    onDismissClick: (() -> Unit)? = null,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -545,11 +459,6 @@ private fun CraftingContent(
                         .padding(horizontal = spacing.xmedium),
                     recipe = recipe
                 )
-            }
-            if (showAds) {
-                item(key = "item-details-ad", contentType = "native_ad") {
-                    ItemDetailsInlineAd(showAds = showAds, onDismissClick = onDismissClick)
-                }
             }
         }
 
@@ -1204,9 +1113,7 @@ private fun RecyclerOutputRow(
 @Composable
 private fun RaidingContent(
     data: ItemDetailsPageUi.Raiding,
-    showAds: Boolean = false,
     onAction: (ItemDetailsAction) -> Unit,
-    onDismissClick: (() -> Unit)? = null,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1259,14 +1166,6 @@ private fun RaidingContent(
                             ItemDetailsAction.OnRaidCalculatorExpandedChange(item.id, it)
                         )
                     }
-                )
-            }
-
-            item(key = "raid-most-efficient-ad", contentType = "native_ad") {
-                ItemDetailsInlineAd(
-                    showAds = showAds,
-                    matchRaidCards = true,
-                    onDismissClick = onDismissClick,
                 )
             }
         }

@@ -81,8 +81,6 @@ import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
-import pl.cuyer.rusthub.android.ads.SquareBannerAdCard
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
 import pl.cuyer.rusthub.android.designsystem.ServerWebsite
@@ -93,11 +91,8 @@ import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toDrawable
-import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
 import pl.cuyer.rusthub.presentation.features.server.ServerDescriptionSectionUi
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailCellUi
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailSectionUi
@@ -118,8 +113,6 @@ fun ServerDetailsScreen(
     onNavigateUp: () -> Unit,
     state: State<ServerDetailsState>,
     onAction: (ServerDetailsAction) -> Unit,
-    adState: State<AdPlacementState>,
-    onAdAction: (AdAction) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val serverName by remember(state) { derivedStateOf { state.value.serverName.orEmpty() } }
@@ -137,12 +130,6 @@ fun ServerDetailsScreen(
     }
     val showMap by remember(state) { derivedStateOf { state.value.showMap } }
     val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
-    val showAds by remember(adState) { derivedStateOf { adState.value.showAds } }
-    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
-    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
-    if (showRemoveAdsOffer) {
-        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
-    }
 
     val permissionsController = koinInject<PermissionsController>()
     BindEffect(permissionsController)
@@ -190,12 +177,10 @@ fun ServerDetailsScreen(
             hasDetails = hasDetails,
             sections = sections,
             isConnected = isConnected,
-            showAds = showAds,
             onSaveToClipboard = {
                 onAction(ServerDetailsAction.OnSaveToClipboard(it))
             },
             onShowMap = { onAction(ServerDetailsAction.OnShowMap) },
-            onDismissAdClick = { onAdAction(AdAction.RequestRemoveAds) },
         )
     }
 }
@@ -339,10 +324,8 @@ private fun ServerDetailsContent(
     hasDetails: Boolean,
     sections: ServerDetailsSectionsUi,
     isConnected: Boolean,
-    showAds: Boolean,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit,
-    onDismissAdClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -354,10 +337,8 @@ private fun ServerDetailsContent(
         if (hasDetails) {
             ServerDetailsListContent(
                 sections = sections,
-                showAds = showAds,
                 onSaveToClipboard = onSaveToClipboard,
                 onShowMap = onShowMap,
-                onDismissAdClick = onDismissAdClick,
             )
         }
     }
@@ -396,14 +377,9 @@ private fun ServerDetailsOfflineBanner(isVisible: Boolean) {
 @Composable
 private fun ServerDetailsListContent(
     sections: ServerDetailsSectionsUi,
-    showAds: Boolean,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit,
-    onDismissAdClick: () -> Unit,
 ) {
-    // NOTE: We deliberately use Column + verticalScroll here instead of
-    // LazyColumn so the banner AdView is retained (rather than destroyed and
-    // re-created) when scrolled out of the viewport.
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -413,15 +389,6 @@ private fun ServerDetailsListContent(
             ServerGeneralInfoSection(
                 section = it,
                 onSaveToClipboard = onSaveToClipboard
-            )
-        }
-        if (showAds) {
-            SquareBannerAdCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.medium),
-                placement = AdPlacement.SERVER_DETAILS,
-                onDismissClick = onDismissAdClick,
             )
         }
         sections.settings?.let { ServerSettingsSection(section = it) }
@@ -855,8 +822,6 @@ private fun ServerDetailsPrev() {
                 onNavigateUp = {},
                 state = remember { mutableStateOf(ServerDetailsState()) },
                 onAction = {},
-                adState = remember { mutableStateOf(AdPlacementState()) },
-                onAdAction = {},
             )
         }
     }
