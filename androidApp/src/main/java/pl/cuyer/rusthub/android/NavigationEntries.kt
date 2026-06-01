@@ -37,8 +37,6 @@ import pl.cuyer.rusthub.android.feature.subscription.SubscriptionScreen
 import pl.cuyer.rusthub.android.navigation.Navigator
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.common.Urls
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
@@ -166,12 +164,8 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
 ) {
     entry<ServerList>(metadata = ListDetailSceneStrategy.listPane()) {
         val viewModel = koinViewModel<ServerViewModel>()
-        val adViewModel = koinViewModel<AdPlacementViewModel>(
-            key = AdPlacement.SERVER_LIST.name
-        ) { parametersOf(AdPlacement.SERVER_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
-        val adState = adViewModel.state.collectAsStateWithLifecycle()
         ObserveAsEvents(viewModel.uiEvent) { event ->
             if (event is UiEvent.Navigate) navigator.navigate(event.destination)
         }
@@ -179,8 +173,6 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             state = state,
             onAction = viewModel::onAction,
             pagedList = paging,
-            adState = adState,
-            onAdAction = adViewModel::onAction
         )
     }
     entry<ServerDetails>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
@@ -188,10 +180,6 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             key = key.id.toString()
         ) { parametersOf(key.id, key.name) }
         val state = viewModel.state.collectAsStateWithLifecycle()
-        val adViewModel = koinViewModel<AdPlacementViewModel>(
-            key = AdPlacement.SERVER_DETAILS.name
-        ) { parametersOf(AdPlacement.SERVER_DETAILS) }
-        val adState = adViewModel.state.collectAsStateWithLifecycle()
         ObserveAsEvents(viewModel.uiEvent) { event ->
             if (event is UiEvent.Navigate) navigator.navigate(event.destination)
         }
@@ -199,8 +187,6 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             state = state,
             onAction = viewModel::onAction,
             onNavigateUp = { navigator.goBack() },
-            adState = adState,
-            onAdAction = adViewModel::onAction,
         )
     }
 }
@@ -210,12 +196,8 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
 ) {
     entry<ItemList>(metadata = ListDetailSceneStrategy.listPane()) {
         val viewModel = koinViewModel<ItemViewModel>()
-        val adViewModel = koinViewModel<AdPlacementViewModel>(
-            key = AdPlacement.ITEM_LIST.name
-        ) { parametersOf(AdPlacement.ITEM_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
-        val adState = adViewModel.state.collectAsStateWithLifecycle()
         ObserveAsEvents(viewModel.uiEvent) { event ->
             if (event is UiEvent.Navigate) navigator.navigate(event.destination)
         }
@@ -223,8 +205,6 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
             state = state,
             pagedList = paging,
             onAction = viewModel::onAction,
-            adState = adState,
-            onAdAction = adViewModel::onAction
         )
     }
     entry<ItemDetails>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
@@ -232,16 +212,10 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
             parametersOf(key.id, key.name)
         }
         val state = viewModel.state.collectAsStateWithLifecycle()
-        val adViewModel = koinViewModel<AdPlacementViewModel>(
-            key = AdPlacement.ITEM_DETAILS.name
-        ) { parametersOf(AdPlacement.ITEM_DETAILS) }
-        val adState = adViewModel.state.collectAsStateWithLifecycle()
         ItemDetailsScreen(
             state = state,
             onNavigateUp = { navigator.goBack() },
             onAction = viewModel::onAction,
-            adState = adState,
-            onAdAction = adViewModel::onAction,
         )
     }
 }
@@ -251,12 +225,8 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
 ) {
     entry<MonumentList>(metadata = ListDetailSceneStrategy.listPane()) {
         val viewModel = koinViewModel<MonumentViewModel>()
-        val adViewModel = koinViewModel<AdPlacementViewModel>(
-            key = AdPlacement.MONUMENT_LIST.name
-        ) { parametersOf(AdPlacement.MONUMENT_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
-        val adState = adViewModel.state.collectAsStateWithLifecycle()
         ObserveAsEvents(viewModel.uiEvent) { event ->
             if (event is UiEvent.Navigate) navigator.navigate(event.destination)
         }
@@ -264,23 +234,15 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
             state = state,
             onAction = viewModel::onAction,
             pagedList = paging,
-            adState = adState,
-            onAdAction = adViewModel::onAction
         )
     }
     entry<MonumentDetails>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
         val viewModel: MonumentDetailsViewModel =
             koinViewModel(key = key.slug) { parametersOf(key.slug) }
         val state = viewModel.state.collectAsStateWithLifecycle()
-        val adViewModel = koinViewModel<AdPlacementViewModel>(
-            key = AdPlacement.MONUMENT_DETAILS.name
-        ) { parametersOf(AdPlacement.MONUMENT_DETAILS) }
-        val adState = adViewModel.state.collectAsStateWithLifecycle()
         MonumentDetailsScreen(
             state = state,
             onNavigateUp = { navigator.goBack() },
-            adState = adState,
-            onAdAction = adViewModel::onAction,
         )
     }
 }

@@ -84,8 +84,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.ads.BannerAdCard
-import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -97,11 +95,7 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.displayName
-import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
-import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
 import pl.cuyer.rusthub.presentation.features.item.ItemAction
 import pl.cuyer.rusthub.presentation.features.item.ItemState
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
@@ -116,9 +110,7 @@ import pl.cuyer.rusthub.util.getCurrentAppLanguage
 fun ItemScreen(
     state: State<ItemState>,
     onAction: (ItemAction) -> Unit,
-    pagedList: LazyPagingItems<ItemSummary>,
-    adState: State<AdPlacementState>,
-    onAdAction: (AdAction) -> Unit
+    pagedList: LazyPagingItems<ItemSummary>
 ) {
     val searchQueryUi by remember(state) { derivedStateOf { state.value.searchQueries } }
     val selectedCategory by remember(state) { derivedStateOf { state.value.selectedCategory } }
@@ -139,7 +131,6 @@ fun ItemScreen(
         with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
     }
     val currentOnAction by rememberUpdatedState(onAction)
-    val currentOnAdAction by rememberUpdatedState(onAdAction)
 
     LaunchedEffect(lazyListState) {
         snapshotFlow {
@@ -161,13 +152,6 @@ fun ItemScreen(
         currentOnAction(ItemAction.OnLanguageChange(getCurrentAppLanguage()))
     }
 
-    // Keep inline ad state as a State wrapper to avoid dereferencing the whole object here.
-    val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
-    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
-    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
-    if (showRemoveAdsOffer) {
-        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
-    }
     val itemCount by remember(pagedList) { derivedStateOf { pagedList.itemCount } }
     val refreshNotLoading by remember(pagedList) {
         derivedStateOf { pagedList.loadState.refresh is LoadState.NotLoading }
@@ -210,16 +194,6 @@ fun ItemScreen(
     }
     val getListItem = remember(pagedList) {
         { index: Int -> runCatching { pagedList[index] }.getOrNull() }
-    }
-
-    LaunchedEffect(itemCount, refreshNotLoading) {
-        currentOnAdAction(
-            AdAction.OnInlineFeedSnapshot(
-                placement = AdPlacement.ITEM_LIST,
-                organicItemCount = itemCount,
-                refreshNotLoading = refreshNotLoading,
-            )
-        )
     }
 
     LaunchedEffect(refreshError) {
@@ -276,7 +250,6 @@ fun ItemScreen(
                     peekItem = peekListItem,
                     getItem = getListItem,
                     lazyListState = lazyListState,
-                    inlineAdState = inlineAdStateState,
                     onItemClick = onItemClick
                 )
             },
@@ -395,36 +368,6 @@ private enum class ItemListContentState {
     Error,
     Empty,
     Content
-}
-
-private data class ItemInlineAdMapping(
-    private val indices: ImmutableList<Int>,
-    private val adSet: Set<Int>,
-    private val ordinalMap: Map<Int, Int>
-) {
-    val adsBeforeCount: Int = indices.size
-
-    fun isAd(displayIndex: Int): Boolean = displayIndex in adSet
-
-    fun getOrdinal(displayIndex: Int): Int = ordinalMap[displayIndex] ?: -1
-
-    fun getOrganicIndex(displayIndex: Int): Int {
-        var shift = 0
-        for (index in indices) {
-            if (index < displayIndex) shift++ else break
-        }
-        return displayIndex - shift
-    }
-
-    companion object {
-        fun from(indices: ImmutableList<Int>): ItemInlineAdMapping {
-            return ItemInlineAdMapping(
-                indices = indices,
-                adSet = indices.toSet(),
-                ordinalMap = indices.withIndex().associate { it.value to it.index }
-            )
-        }
-    }
 }
 
 private fun resolveItemListContentState(
@@ -550,18 +493,8 @@ private fun ItemPagedListContent(
     peekItem: (Int) -> ItemSummary?,
     getItem: (Int) -> ItemSummary?,
     lazyListState: LazyListState,
-    inlineAdState: State<InlineFeedAdUiState>,
     onItemClick: (Long, String) -> Unit
 ) {
-    val insertIndices by remember(inlineAdState) {
-        derivedStateOf { inlineAdState.value.insertIndices }
-    }
-    val adMapping = remember(insertIndices) {
-        ItemInlineAdMapping.from(insertIndices)
-    }
-
-    val totalCount = itemCount + adMapping.adsBeforeCount
-
     LazyColumn(
         state = lazyListState,
         modifier = Modifier
@@ -574,37 +507,15 @@ private fun ItemPagedListContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items(
-            count = totalCount,
-            key = { displayIndex ->
-                if (adMapping.isAd(displayIndex)) {
-                    "item-inline-ad-${adMapping.getOrdinal(displayIndex)}"
-                } else {
-                    val itemIndex = adMapping.getOrganicIndex(displayIndex)
-                    val item = if (itemIndex in 0 until itemCount) peekItem(itemIndex) else null
-                    item?.id?.let { "item-$it" } ?: "item-placeholder-$itemIndex"
-                }
+            count = itemCount,
+            key = { itemIndex ->
+                val item = if (itemIndex in 0 until itemCount) peekItem(itemIndex) else null
+                item?.id?.let { "item-$it" } ?: "item-placeholder-$itemIndex"
             },
-            contentType = { displayIndex ->
-                if (adMapping.isAd(displayIndex)) {
-                    "ad"
-                } else {
-                    val itemIndex = adMapping.getOrganicIndex(displayIndex)
-                    if (itemIndex in 0 until itemCount && peekItem(itemIndex) != null) "item" else "placeholder"
-                }
+            contentType = { itemIndex ->
+                if (itemIndex in 0 until itemCount && peekItem(itemIndex) != null) "item" else "placeholder"
             }
-        ) { displayIndex ->
-            if (adMapping.isAd(displayIndex)) {
-                ItemInlineAdItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.xmedium),
-                )
-                return@items
-            }
-
-            val itemIndex = adMapping.getOrganicIndex(displayIndex)
-            if (itemIndex !in 0 until itemCount) return@items
-
+        ) { itemIndex ->
             val item = getItem(itemIndex) ?: return@items
 
             ItemListItem(
@@ -667,17 +578,6 @@ private fun ItemOfflineBanner(isVisible: Boolean) {
     }
 }
 
-
-@Composable
-private fun ItemInlineAdItem(
-    modifier: Modifier = Modifier,
-) {
-    BannerAdCard(
-        modifier = modifier,
-        placement = AdPlacement.ITEM_LIST,
-    )
-}
-
 @Composable
 private fun ItemCategoryChips(
     selected: ItemCategory?,
@@ -718,9 +618,7 @@ private fun ItemScreenPreview() {
         ItemScreen(
             state = state,
             onAction = {},
-            pagedList = flowOf(PagingData.from(emptyList<ItemSummary>())).collectAsLazyPagingItems(),
-            adState = remember { mutableStateOf(AdPlacementState()) },
-            onAdAction = {}
+            pagedList = flowOf(PagingData.from(emptyList<ItemSummary>())).collectAsLazyPagingItems()
         )
     }
 }

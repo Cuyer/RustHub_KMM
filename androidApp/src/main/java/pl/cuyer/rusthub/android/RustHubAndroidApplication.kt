@@ -15,12 +15,7 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
             .split(',')
             .map { it.trim() }
             .filter { it.isNotEmpty() },
-        serverListBannerAdUnitId = BuildConfig.SERVER_LIST_ADMOB_BANNER_AD_ID,
-        itemListBannerAdUnitId = BuildConfig.ITEM_LIST_ADMOB_BANNER_AD_ID,
-        monumentListBannerAdUnitId = BuildConfig.MONUMENT_LIST_ADMOB_BANNER_AD_ID,
-        serverDetailsBannerAdUnitId = BuildConfig.SERVER_DETAILS_ADMOB_BANNER_AD_ID,
-        itemDetailsBannerAdUnitId = BuildConfig.ITEM_DETAILS_ADMOB_BANNER_AD_ID,
-        monumentDetailsBannerAdUnitId = BuildConfig.MONUMENT_DETAILS_ADMOB_BANNER_AD_ID,
+        bannerAdUnitId = BuildConfig.ADMOB_BANNER_AD_ID,
         vkIdClientId = BuildConfig.VKID_CLIENT_ID,
         vkIdClientSecret = BuildConfig.VKID_CLIENT_SECRET,
         googleClientId = BuildConfig.GOOGLE_CLIENT_ID,

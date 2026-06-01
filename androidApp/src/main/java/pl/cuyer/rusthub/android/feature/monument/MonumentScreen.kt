@@ -74,8 +74,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.ads.BannerAdCard
-import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
 import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -86,11 +84,7 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.displayName
-import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
-import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentAction
 import pl.cuyer.rusthub.presentation.features.monument.MonumentState
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
@@ -104,8 +98,6 @@ fun MonumentScreen(
     state: State<MonumentState>,
     onAction: (MonumentAction) -> Unit,
     pagedList: LazyPagingItems<Monument>,
-    adState: State<AdPlacementState>,
-    onAdAction: (AdAction) -> Unit,
 ) {
     val searchQueryUi by remember(state) { derivedStateOf { state.value.searchQueries } }
     val selectedType by remember(state) { derivedStateOf { state.value.selectedType } }
@@ -125,7 +117,6 @@ fun MonumentScreen(
         with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
     }
     val currentOnAction by rememberUpdatedState(onAction)
-    val currentOnAdAction by rememberUpdatedState(onAdAction)
 
     LaunchedEffect(lazyListState) {
         snapshotFlow {
@@ -136,17 +127,7 @@ fun MonumentScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    // Keep inline ad state as State wrapper to avoid dereferencing the whole object here.
-    val inlineAdStateState = remember(adState) { derivedStateOf { adState.value.inlineFeedAd } }
-    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
-    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
-    if (showRemoveAdsOffer) {
-        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
-    }
     val itemCount by remember(pagedList) { derivedStateOf { pagedList.itemCount } }
-    val refreshNotLoading by remember(pagedList) {
-        derivedStateOf { pagedList.loadState.refresh is LoadState.NotLoading }
-    }
     val appendLoadingState = remember(pagedList) {
         derivedStateOf { pagedList.loadState.append is LoadState.Loading }
     }
@@ -202,16 +183,6 @@ fun MonumentScreen(
         { index: Int -> runCatching { pagedList[index] }.getOrNull() }
     }
 
-    LaunchedEffect(itemCount, refreshNotLoading) {
-        currentOnAdAction(
-            AdAction.OnInlineFeedSnapshot(
-                placement = AdPlacement.MONUMENT_LIST,
-                organicItemCount = itemCount,
-                refreshNotLoading = refreshNotLoading,
-            )
-        )
-    }
-
     LaunchedEffect(refreshError) {
         refreshError?.let { currentOnAction(MonumentAction.OnError(it)) }
     }
@@ -264,7 +235,6 @@ fun MonumentScreen(
                     peekItem = peekMonument,
                     getItem = getMonument,
                     lazyListState = lazyListState,
-                    inlineAdState = inlineAdStateState,
                     onMonumentClick = onMonumentClick,
                 )
             },
@@ -384,36 +354,6 @@ private enum class MonumentListContentState {
     Content
 }
 
-private data class MonumentInlineAdMapping(
-    private val indices: ImmutableList<Int>,
-    private val adSet: Set<Int>,
-    private val ordinalMap: Map<Int, Int>
-) {
-    val adsBeforeCount: Int = indices.size
-
-    fun isAd(displayIndex: Int): Boolean = displayIndex in adSet
-
-    fun getOrdinal(displayIndex: Int): Int = ordinalMap[displayIndex] ?: -1
-
-    fun getOrganicIndex(displayIndex: Int): Int {
-        var shift = 0
-        for (index in indices) {
-            if (index < displayIndex) shift++ else break
-        }
-        return displayIndex - shift
-    }
-
-    companion object {
-        fun from(indices: ImmutableList<Int>): MonumentInlineAdMapping {
-            return MonumentInlineAdMapping(
-                indices = indices,
-                adSet = indices.toSet(),
-                ordinalMap = indices.withIndex().associate { it.value to it.index }
-            )
-        }
-    }
-}
-
 private fun resolveMonumentListContentState(
     itemCount: Int,
     refresh: LoadState,
@@ -530,18 +470,8 @@ private fun MonumentPagedListContent(
     peekItem: (Int) -> Monument?,
     getItem: (Int) -> Monument?,
     lazyListState: LazyListState,
-    inlineAdState: State<InlineFeedAdUiState>,
     onMonumentClick: (String) -> Unit
 ) {
-    val insertIndices by remember(inlineAdState) {
-        derivedStateOf { inlineAdState.value.insertIndices }
-    }
-    val adMapping = remember(insertIndices) {
-        MonumentInlineAdMapping.from(insertIndices)
-    }
-
-    val totalCount = itemCount + adMapping.adsBeforeCount
-
     LazyColumn(
         state = lazyListState,
         modifier = Modifier
@@ -555,39 +485,17 @@ private fun MonumentPagedListContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items(
-            count = totalCount,
-            key = { displayIndex ->
-                if (adMapping.isAd(displayIndex)) {
-                    "monument-inline-ad-${adMapping.getOrdinal(displayIndex)}"
-                } else {
-                    val itemIndex = adMapping.getOrganicIndex(displayIndex)
-                    val monument = if (itemIndex in 0 until itemCount) peekItem(itemIndex) else null
-                    monument?.let {
-                        it.slug ?: "${it.name.orEmpty()}|${it.iconUrl.orEmpty()}"
-                    } ?: "monument-placeholder-$itemIndex"
-                }
+            count = itemCount,
+            key = { itemIndex ->
+                val monument = if (itemIndex in 0 until itemCount) peekItem(itemIndex) else null
+                monument?.let {
+                    it.slug ?: "${it.name.orEmpty()}|${it.iconUrl.orEmpty()}"
+                } ?: "monument-placeholder-$itemIndex"
             },
-            contentType = { displayIndex ->
-                if (adMapping.isAd(displayIndex)) {
-                    "ad"
-                } else {
-                    val itemIndex = adMapping.getOrganicIndex(displayIndex)
-                    if (itemIndex in 0 until itemCount && peekItem(itemIndex) != null) "item" else "placeholder"
-                }
+            contentType = { itemIndex ->
+                if (itemIndex in 0 until itemCount && peekItem(itemIndex) != null) "item" else "placeholder"
             }
-        ) { displayIndex ->
-            if (adMapping.isAd(displayIndex)) {
-                MonumentInlineAdItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.xmedium),
-                )
-                return@items
-            }
-
-            val itemIndex = adMapping.getOrganicIndex(displayIndex)
-            if (itemIndex !in 0 until itemCount) return@items
-
+        ) { itemIndex ->
             val monument = getItem(itemIndex) ?: return@items
 
             MonumentListItem(
@@ -618,16 +526,6 @@ private fun MonumentAppendLoadingItem(
     ) {
         CircularProgressIndicator()
     }
-}
-
-@Composable
-private fun MonumentInlineAdItem(
-    modifier: Modifier = Modifier,
-) {
-    BannerAdCard(
-        modifier = modifier,
-        placement = AdPlacement.MONUMENT_LIST,
-    )
 }
 
 @Composable

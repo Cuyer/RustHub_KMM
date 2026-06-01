@@ -6,10 +6,6 @@ import androidx.compose.runtime.Immutable
 enum class AdPlacement(
     val analyticsName: String
 ) {
-    SERVER_LIST("server_list"),
-    ITEM_LIST("item_list"),
-    MONUMENT_LIST("monument_list"),
-    SERVER_DETAILS("server_details"),
-    ITEM_DETAILS("item_details"),
-    MONUMENT_DETAILS("monument_details"),
+    /** The single banner anchored above the bottom navigation bar. */
+    BANNER("banner"),
 }

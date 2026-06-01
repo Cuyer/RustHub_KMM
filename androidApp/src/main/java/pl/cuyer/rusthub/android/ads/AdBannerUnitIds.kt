@@ -12,11 +12,6 @@ import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 fun AdPlacement.bannerAdUnitId(): String {
     val config = AndroidEnvironmentConfigHolder.getConfigOrNull() ?: return ""
     return when (this) {
-        AdPlacement.SERVER_LIST -> config.serverListBannerAdUnitId
-        AdPlacement.ITEM_LIST -> config.itemListBannerAdUnitId
-        AdPlacement.MONUMENT_LIST -> config.monumentListBannerAdUnitId
-        AdPlacement.SERVER_DETAILS -> config.serverDetailsBannerAdUnitId
-        AdPlacement.ITEM_DETAILS -> config.itemDetailsBannerAdUnitId
-        AdPlacement.MONUMENT_DETAILS -> config.monumentDetailsBannerAdUnitId
+        AdPlacement.BANNER -> config.bannerAdUnitId
     }
 }

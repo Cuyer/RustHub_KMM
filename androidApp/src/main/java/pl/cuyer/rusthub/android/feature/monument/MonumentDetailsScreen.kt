@@ -31,10 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.testing.TestTags
-import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 
@@ -43,8 +40,6 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 fun MonumentDetailsScreen(
     state: State<MonumentDetailsState>,
     onNavigateUp: () -> Unit,
-    adState: State<AdPlacementState>,
-    onAdAction: (AdAction) -> Unit,
 ) {
     val title by remember(state) { derivedStateOf { state.value.monument?.name.orEmpty() } }
     val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
@@ -53,12 +48,6 @@ fun MonumentDetailsScreen(
     }
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
-    val showAds by remember(adState) { derivedStateOf { adState.value.showAds } }
-    val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
-    val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
-    if (showRemoveAdsOffer) {
-        RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
-    }
 
     Scaffold(
         modifier = Modifier.testTag(TestTags.MONUMENT_DETAILS_ROOT),
@@ -116,8 +105,6 @@ fun MonumentDetailsScreen(
                 ) { page ->
                     CurrentMonumentDetailsContent(
                         data = state.value.pages.getOrNull(page),
-                        showAds = showAds && page == 0,
-                        onDismissClick = { onAdAction(AdAction.RequestRemoveAds) },
                     )
                 }
             }
@@ -128,16 +115,12 @@ fun MonumentDetailsScreen(
 @Composable
 private fun CurrentMonumentDetailsContent(
     data: MonumentDetailsPageUi?,
-    showAds: Boolean,
-    onDismissClick: (() -> Unit)? = null,
 ) {
     data ?: return
     when (data) {
         is MonumentDetailsPageUi.Attributes -> MonumentAttributesPage(
             details = data.details,
             modifier = Modifier.fillMaxSize(),
-            showAds = showAds,
-            onDismissClick = onDismissClick,
         )
 
         is MonumentDetailsPageUi.Spawns -> MonumentSpawnsPage(
