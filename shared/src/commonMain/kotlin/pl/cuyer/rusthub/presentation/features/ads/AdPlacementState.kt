@@ -12,9 +12,6 @@ data class AdPlacementState(
      * directly off this flag.
      */
     val showAds: Boolean = false,
-    val adInsertAfter: Int = 1,
-    val adInterval: Int = 0,
-    val adMaxCount: Int = 1,
     val inlineFeedAd: InlineFeedAdUiState = InlineFeedAdUiState(),
     /** True while the rewarded-ad offer dialog should be shown. */
     val showRemoveAdsOffer: Boolean = false,

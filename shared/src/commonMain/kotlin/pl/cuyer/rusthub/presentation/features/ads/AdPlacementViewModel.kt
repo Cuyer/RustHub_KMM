@@ -108,9 +108,6 @@ class AdPlacementViewModel(
         val shouldRender = canShow && insertIndices.isNotEmpty() && snapshot.refreshNotLoading
         AdPlacementState(
             showAds = canShow,
-            adInsertAfter = inlinePolicy.resolvedInsertAfter(),
-            adInterval = inlinePolicy.resolvedInterval(),
-            adMaxCount = inlinePolicy.resolvedMaxCount(),
             inlineFeedAd = InlineFeedAdUiState(
                 insertIndices = if (shouldRender) insertIndices else persistentListOf(),
                 shouldRender = shouldRender,
@@ -124,11 +121,7 @@ class AdPlacementViewModel(
         .stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = AdPlacementState(
-                adInsertAfter = adPolicy.value.feed.inline.resolvedInsertAfter(),
-                adInterval = adPolicy.value.feed.inline.resolvedInterval(),
-                adMaxCount = adPolicy.value.feed.inline.resolvedMaxCount(),
-            ),
+            initialValue = AdPlacementState(),
         )
 
     init {
