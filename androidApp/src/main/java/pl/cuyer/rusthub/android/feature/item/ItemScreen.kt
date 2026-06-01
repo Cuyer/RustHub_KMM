@@ -52,7 +52,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -85,7 +84,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.BannerAdCard
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
@@ -102,8 +101,8 @@ import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
 import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.item.ItemAction
 import pl.cuyer.rusthub.presentation.features.item.ItemState
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
@@ -119,7 +118,7 @@ fun ItemScreen(
     state: State<ItemState>,
     onAction: (ItemAction) -> Unit,
     pagedList: LazyPagingItems<ItemSummary>,
-    adState: State<NativeAdState>,
+    adState: State<AdPlacementState>,
     onAdAction: (AdAction) -> Unit
 ) {
     val searchQueryUi by remember(state) { derivedStateOf { state.value.searchQueries } }
@@ -207,7 +206,6 @@ fun ItemScreen(
     val onItemClick = remember {
         { id: Long, name: String -> currentOnAction(ItemAction.OnItemClick(id, name)) }
     }
-    val onListAdAction = remember { { action: AdAction -> currentOnAdAction(action) } }
     val peekListItem = remember(pagedList) {
         { index: Int -> runCatching { pagedList.peek(index) }.getOrNull() }
     }
@@ -280,7 +278,6 @@ fun ItemScreen(
                     getItem = getListItem,
                     lazyListState = lazyListState,
                     inlineAdState = inlineAdStateState,
-                    onAdAction = onListAdAction,
                     onItemClick = onItemClick
                 )
             },
@@ -555,7 +552,6 @@ private fun ItemPagedListContent(
     getItem: (Int) -> ItemSummary?,
     lazyListState: LazyListState,
     inlineAdState: State<InlineFeedAdUiState>,
-    onAdAction: (AdAction) -> Unit,
     onItemClick: (Long, String) -> Unit
 ) {
     val insertIndices by remember(inlineAdState) {
@@ -603,9 +599,6 @@ private fun ItemPagedListContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ordinal = adMapping.getOrdinal(displayIndex),
-                    adState = inlineAdState,
-                    onAdAction = onAdAction,
                 )
                 return@items
             }
@@ -678,43 +671,12 @@ private fun ItemOfflineBanner(isVisible: Boolean) {
 
 @Composable
 private fun ItemInlineAdItem(
-    ordinal: Int,
-    adState: State<InlineFeedAdUiState>,
-    onAdAction: (AdAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val activeSlot by remember(ordinal) {
-        derivedStateOf { adState.value.slots[ordinal] }
-    }
-    val hasFailed by remember { derivedStateOf { adState.value.hasFailed } }
-    val activeAd = activeSlot?.ad
-    val activeAdId = activeSlot?.adId
-
-    NativeAdCard(
+    BannerAdCard(
         modifier = modifier,
-        nativeAd = activeAd?.nativeAd,
-        adId = activeAdId,
-        isLoading = activeAd == null && !hasFailed,
-        hasFailed = hasFailed,
-        bannerAdUnitId = AdPlacement.ITEM_LIST.bannerAdUnitId(),
-        onDismissClick = { onAdAction(AdAction.RequestRemoveAds) },
+        adUnitId = AdPlacement.ITEM_LIST.bannerAdUnitId(),
     )
-
-    val currentOnAdAction by rememberUpdatedState(onAdAction)
-    DisposableEffect(ordinal, activeAdId) {
-        onDispose {
-            activeAdId?.let { adId ->
-                currentOnAdAction(
-                    AdAction.Release(
-                        placement = AdPlacement.ITEM_LIST,
-                        slotKey = "inline_$ordinal",
-                        adInstanceId = adId,
-                        destroy = false,
-                    )
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -758,7 +720,7 @@ private fun ItemScreenPreview() {
             state = state,
             onAction = {},
             pagedList = flowOf(PagingData.from(emptyList<ItemSummary>())).collectAsLazyPagingItems(),
-            adState = remember { mutableStateOf(NativeAdState()) },
+            adState = remember { mutableStateOf(AdPlacementState()) },
             onAdAction = {}
         )
     }

@@ -2,21 +2,19 @@ package pl.cuyer.rusthub.presentation.features.ads
 
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdActiveSlot
-import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 
 @Immutable
-data class NativeAdState(
+data class AdPlacementState(
+    /**
+     * Whether ads may be shown for this placement (consent + entitlement +
+     * remote-config gating all satisfied). Detail screens render their banner
+     * directly off this flag.
+     */
     val showAds: Boolean = false,
     val adInsertAfter: Int = 1,
     val adInterval: Int = 0,
     val adMaxCount: Int = 1,
-    val adSlotState: NativeAdSlotState? = null,
-    val ads: Map<AdPlacement, NativeAdSlotState> = emptyMap(),
     val inlineFeedAd: InlineFeedAdUiState = InlineFeedAdUiState(),
     /** True while the rewarded-ad offer dialog should be shown. */
     val showRemoveAdsOffer: Boolean = false,
@@ -26,11 +24,11 @@ data class NativeAdState(
 
 @Immutable
 data class InlineFeedAdUiState(
+    /**
+     * Display-list indices (after ads have been spliced in) at which a banner
+     * ad row should be inserted in a feed.
+     */
     val insertIndices: ImmutableList<Int> = persistentListOf(),
-    val slots: ImmutableMap<Int, NativeAdActiveSlot> = persistentMapOf(),
     val shouldRender: Boolean = false,
     val totalDisplayCount: Int = 0,
-    /** True when the native ad pool has reached a terminal failure for this
-     *  placement, so the slot should display a banner fallback instead. */
-    val hasFailed: Boolean = false,
 )

@@ -1,6 +1,5 @@
 package pl.cuyer.rusthub.android.ads
 
-import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SmartDisplay
@@ -15,12 +14,12 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 
 /**
- * Shown when the user taps the X button on a native ad card.
+ * Shown when the user taps the X button on a banner ad.
  * Offers to remove all ads for 24 hours in exchange for watching a rewarded ad.
  *
  * @param isAdReady Whether a rewarded ad is preloaded and ready to show immediately.
  * @param onAction Delegates [AdAction.WatchRewardedAd] and [AdAction.DismissRemoveAdsOffer] back
- *                 to the [NativeAdPlacementViewModel].
+ *                 to the AdPlacementViewModel.
  */
 @Composable
 fun RemoveAdsOfferDialog(

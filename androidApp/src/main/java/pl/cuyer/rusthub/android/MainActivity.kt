@@ -36,12 +36,11 @@ import pl.cuyer.rusthub.android.navigation.rememberNavigationState
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.util.composeUtil.isSystemInDarkTheme
 import pl.cuyer.rusthub.domain.model.Theme
+import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
-import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.InAppUpdateManager
-import pl.cuyer.rusthub.presentation.di.RustHubApplication
 
 class MainActivity : AppCompatActivity() {
     private lateinit var startupViewModel: StartupViewModel
@@ -200,12 +199,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) {
-            val app = application as RustHubApplication
-            if (app.koinReady.isCompleted) {
-                runCatching { get<ClearAllNativeAdsUseCase>()() }
-            }
-        }
         super.onDestroy()
     }
 

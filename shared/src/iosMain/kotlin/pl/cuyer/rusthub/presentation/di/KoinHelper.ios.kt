@@ -6,7 +6,7 @@ import org.koin.mp.KoinPlatformTools
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
@@ -86,7 +86,7 @@ object KoinHelper {
     fun subscription(plan: SubscriptionPlan?): SubscriptionViewModel =
         koin.get { parametersOf(plan) }
 
-    fun nativeAdPlacement(placement: AdPlacement): NativeAdPlacementViewModel =
+    fun adPlacement(placement: AdPlacement): AdPlacementViewModel =
         koin.get { parametersOf(placement) }
 
     // --- Block 03: Server -------------------------------------------------

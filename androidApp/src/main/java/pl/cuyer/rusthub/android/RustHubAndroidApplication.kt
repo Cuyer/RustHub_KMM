@@ -15,12 +15,6 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
             .split(',')
             .map { it.trim() }
             .filter { it.isNotEmpty() },
-        serverListNativeAdUnitId = BuildConfig.SERVER_LIST_ADMOB_NATIVE_AD_ID,
-        itemListNativeAdUnitId = BuildConfig.ITEM_LIST_ADMOB_NATIVE_AD_ID,
-        monumentListNativeAdUnitId = BuildConfig.MONUMENT_LIST_ADMOB_NATIVE_AD_ID,
-        serverDetailsNativeAdUnitId = BuildConfig.SERVER_DETAILS_ADMOB_NATIVE_AD_ID,
-        itemDetailsNativeAdUnitId = BuildConfig.ITEM_DETAILS_ADMOB_NATIVE_AD_ID,
-        monumentDetailsNativeAdUnitId = BuildConfig.MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID,
         serverListBannerAdUnitId = BuildConfig.SERVER_LIST_ADMOB_BANNER_AD_ID,
         itemListBannerAdUnitId = BuildConfig.ITEM_LIST_ADMOB_BANNER_AD_ID,
         monumentListBannerAdUnitId = BuildConfig.MONUMENT_LIST_ADMOB_BANNER_AD_ID,

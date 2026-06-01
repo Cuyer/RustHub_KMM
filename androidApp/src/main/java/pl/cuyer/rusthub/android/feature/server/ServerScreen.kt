@@ -54,7 +54,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -85,7 +84,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.BannerAdCard
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
@@ -100,8 +99,8 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
 import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.presentation.features.server.ServerState
 import pl.cuyer.rusthub.presentation.model.FilterUi
@@ -117,7 +116,7 @@ fun ServerScreen(
     state: State<ServerState>,
     onAction: (ServerAction) -> Unit,
     pagedList: LazyPagingItems<ServerListItemUi>,
-    adState: State<NativeAdState>,
+    adState: State<AdPlacementState>,
     onAdAction: (AdAction) -> Unit
 ) {
     val searchQueries by remember(state) { derivedStateOf { state.value.searchQueries } }
@@ -191,7 +190,6 @@ fun ServerScreen(
         { id: Long, name: String -> currentOnAction(ServerAction.OnServerClick(id, name)) }
     }
     val onContentAction = remember { { action: ServerAction -> currentOnAction(action) } }
-    val onListAdAction = remember { { action: AdAction -> currentOnAdAction(action) } }
     val peekServerItem = remember(pagedList) {
         { index: Int -> runCatching { pagedList.peek(index) }.getOrNull() }
     }
@@ -277,7 +275,6 @@ fun ServerScreen(
                     getItem = getServerItem,
                     lazyListState = lazyListState,
                     inlineAdState = inlineAdStateState,
-                    onAdAction = onListAdAction,
                     onServerLongClick = onLongServerClick,
                     onServerClick = onServerClick
                 )
@@ -567,7 +564,6 @@ private fun ServerPagedListContent(
     getItem: (Int) -> ServerListItemUi?,
     lazyListState: LazyListState,
     inlineAdState: State<InlineFeedAdUiState>,
-    onAdAction: (AdAction) -> Unit,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit
 ) {
@@ -617,9 +613,6 @@ private fun ServerPagedListContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ordinal = adMapping.getOrdinal(displayIndex),
-                    adState = inlineAdState,
-                    onAdAction = onAdAction,
                 )
                 return@items
             }
@@ -683,45 +676,12 @@ private fun ServerAppendLoadingItem(
 
 @Composable
 private fun ServerInlineAdItem(
-    ordinal: Int,
-    adState: State<InlineFeedAdUiState>,
-    onAdAction: (AdAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Only observe the specific slot for this ordinal. This keeps recomposition
-    // granularity to the single ad row when its slot updates.
-    val activeSlot by remember(ordinal) {
-        derivedStateOf { adState.value.slots[ordinal] }
-    }
-    val hasFailed by remember { derivedStateOf { adState.value.hasFailed } }
-    val activeAd = activeSlot?.ad
-    val activeAdId = activeSlot?.adId
-
-    NativeAdCard(
+    BannerAdCard(
         modifier = modifier,
-        nativeAd = activeAd?.nativeAd,
-        adId = activeAdId,
-        isLoading = activeAd == null && !hasFailed,
-        hasFailed = hasFailed,
-        bannerAdUnitId = AdPlacement.SERVER_LIST.bannerAdUnitId(),
-        onDismissClick = { onAdAction(AdAction.RequestRemoveAds) },
+        adUnitId = AdPlacement.SERVER_LIST.bannerAdUnitId(),
     )
-
-    val currentOnAdAction by rememberUpdatedState(onAdAction)
-    DisposableEffect(ordinal, activeAdId) {
-        onDispose {
-            activeAdId?.let { adId ->
-                currentOnAdAction(
-                    AdAction.Release(
-                        placement = AdPlacement.SERVER_LIST,
-                        slotKey = "inline_$ordinal",
-                        adInstanceId = adId,
-                        destroy = false,
-                    )
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -802,7 +762,7 @@ private fun ServerScreenPreview() {
                 onAction = {},
                 pagedList = flowOf(PagingData.from(emptyList<ServerListItemUi>()))
                     .collectAsLazyPagingItems(),
-                adState = remember { mutableStateOf(NativeAdState()) },
+                adState = remember { mutableStateOf(AdPlacementState()) },
                 onAdAction = {}
             )
         }

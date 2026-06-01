@@ -10,8 +10,6 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
-import pl.cuyer.rusthub.data.ads.NativeAdPoolManager
-import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
 import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
@@ -23,14 +21,10 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
-import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
@@ -54,11 +48,10 @@ import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.presentation.navigation.AppDestination
 import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.util.ActivityProvider
+import pl.cuyer.rusthub.util.AdSuppressionStorage
 import pl.cuyer.rusthub.util.AdsConsentManager
 import pl.cuyer.rusthub.util.AdsSdkInitializer
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.util.AdSuppressionStorage
-import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.ClipboardHandler
@@ -72,6 +65,7 @@ import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.ReviewRequester
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StringProvider
@@ -113,17 +107,9 @@ actual fun platformModule(passphrase: String): Module {
         single { AdsSdkInitializer(androidContext()) }
         single { AdSuppressionStorage(androidContext()) }
         single { RewardedAdManager(get(), get()) }
-        single { NativeAdPoolManager(get(), get(), get()) }
-        single<NativeAdRepository> { NativeAdRepositoryImpl(get()) }
-        factory { WarmUpNativeAdsUseCase(get()) }
-        factory { AcquireNativeAdUseCase(get()) }
-        factory { ReleaseNativeAdUseCase(get()) }
         viewModel { (placement: AdPlacement) ->
-            NativeAdPlacementViewModel(
+            AdPlacementViewModel(
                 placement = placement,
-                warmUpNativeAdsUseCase = get(),
-                acquireNativeAdUseCase = get(),
-                releaseNativeAdUseCase = get(),
                 getUserUseCase = get(),
                 remoteConfig = get(),
                 adsSessionCoordinator = get(),

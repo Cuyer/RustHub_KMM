@@ -22,35 +22,6 @@ fun canShowAds(
         eligibilityState.isSdkReady
 }
 
-internal fun visibleAdSlotState(
-    canShow: Boolean,
-    slotState: NativeAdSlotState?,
-): NativeAdSlotState? {
-    return slotState.takeIf { canShow }
-}
-
-internal fun hasTerminalInlineAdFailure(
-    hasFailed: Boolean,
-    isLoading: Boolean,
-    hasActiveSlots: Boolean,
-): Boolean {
-    return hasFailed && !isLoading && !hasActiveSlots
-}
-
-internal fun shouldRenderInlineAdSlot(
-    canRequest: Boolean,
-    hasFailed: Boolean,
-    isLoading: Boolean,
-    hasActiveSlots: Boolean,
-): Boolean {
-    // Keep the slot visible when native has failed terminally so that the
-    // banner-ad fallback can occupy the reserved space in the feed.
-    if (hasTerminalInlineAdFailure(hasFailed = hasFailed, isLoading = isLoading, hasActiveSlots = hasActiveSlots)) {
-        return true
-    }
-    return canRequest || isLoading || hasActiveSlots
-}
-
 /**
  * Returns the single inline-ad insertion index for a feed.
  *

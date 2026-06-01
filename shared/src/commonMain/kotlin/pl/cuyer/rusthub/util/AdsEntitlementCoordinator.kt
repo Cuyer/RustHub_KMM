@@ -17,7 +17,6 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val TAG = "ads_diag_entitlement"
 
 class AdsEntitlementCoordinator(
-    private val clearAllNativeAds: () -> Unit,
     private val adSuppressionStorage: AdSuppressionStorage,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -64,7 +63,7 @@ class AdsEntitlementCoordinator(
 
     fun markResolved(isSubscribed: Boolean) {
         Napier.d(tag = TAG, message = "markResolved(isSubscribed=$isSubscribed)")
-        val shouldClearNativeAds = isSubscribed && !_state.value.isSubscribed
+        val justSubscribed = isSubscribed && !_state.value.isSubscribed
         _state.update { current ->
             AdsEntitlementState(
                 isResolved = true,
@@ -74,9 +73,8 @@ class AdsEntitlementCoordinator(
                 suppressionExpiresAt = if (isSubscribed) 0L else current.suppressionExpiresAt,
             )
         }
-        if (shouldClearNativeAds) {
+        if (justSubscribed) {
             suppressionJob?.cancel()
-            clearAllNativeAds()
             // Clear persisted suppression when user subscribes.
             scope.launch { adSuppressionStorage.setExpiresAt(0L) }
         }
@@ -84,10 +82,9 @@ class AdsEntitlementCoordinator(
 
     /**
      * Grants a temporary ad-free window lasting [durationMs] milliseconds.
-     * Existing native ads are cleared immediately. The suppression auto-expires
-     * when the timer elapses; calling this again before expiry replaces the
-     * active timer. The expiry timestamp is persisted to DataStore so it
-     * survives app restarts.
+     * The suppression auto-expires when the timer elapses; calling this again
+     * before expiry replaces the active timer. The expiry timestamp is
+     * persisted to DataStore so it survives app restarts.
      */
     fun grantTemporarySuppression(durationMs: Long) {
         val expiresAt = currentTimeMs() + durationMs
@@ -95,7 +92,6 @@ class AdsEntitlementCoordinator(
         _state.update { current ->
             current.copy(isTemporarilySuppressed = true, suppressionExpiresAt = expiresAt)
         }
-        clearAllNativeAds()
         scope.launch { adSuppressionStorage.setExpiresAt(expiresAt) }
         scheduleAutoExpiry(durationMs)
     }

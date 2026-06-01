@@ -75,7 +75,7 @@ to domain via `network/<feature>/mapper`. Never leak DTOs out of `data/`.
 |----------------|----------------|
 | `model/`       | Pure Kotlin domain models (`Server`, `Item`, `Monument`, `Raid`, `User`, `Subscription`, `AuthProvider`, `Flag`, `Region`, etc.). `model/ads/` holds ad-domain shapes. |
 | `repository/`  | Interfaces only. One package per feature mirrors `data/`. Local-only repos live under `<feature>/local/`. |
-| `usecase/`     | One class per use case, `operator fun invoke(...)` pattern. **61 use cases** today, e.g. `GetPagedServersUseCase`, `LoginWithGoogleUseCase`, `CreateRaidUseCase`, `FetchSteamPresenceUseCase`, `WarmUpNativeAdsUseCase`. |
+| `usecase/`     | One class per use case, `operator fun invoke(...)` pattern, e.g. `GetPagedServersUseCase`, `LoginWithGoogleUseCase`, `CreateRaidUseCase`, `FetchSteamPresenceUseCase`. |
 | `exception/`   | Domain exceptions surfaced through `toUserMessage` / `catchAndLog`. |
 
 ### 3.3 Presentation layer  (`shared/src/commonMain/kotlin/pl/cuyer/rusthub/presentation/`)
@@ -127,8 +127,8 @@ are already cross-platform; only the iOS host UI is missing for most of them.
 | 8 | About         | (no VM — static content)                                    | ✅ done   | ⚠️ stub |
 | 9 | Subscription  | `SubscriptionViewModel`                                     | ✅ done   | ⚠️ stub |
 
-Cross-cutting: `StartupViewModel` (pre-flight checks), `NativeAdPlacementViewModel`
-(per-placement ads), `SnackbarController`, `UserEventController`.
+Cross-cutting: `StartupViewModel` (pre-flight checks), `AdPlacementViewModel`
+(per-placement banner ads + rewarded "remove ads" offer), `SnackbarController`, `UserEventController`.
 
 > **iOS migration is broken into 9 blocks.** Each has a runbook under
 > `.claude/skills/ios-migration/blocks/`. See §10 and the skill's `SKILL.md`.

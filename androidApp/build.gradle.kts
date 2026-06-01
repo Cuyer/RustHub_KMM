@@ -25,6 +25,14 @@ composeStabilityAnalyzer {
 configurations.configureEach {
     exclude(group = "com.google.android.gms", module = "play-services-ads")
     exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
+    // Force a single, current androidx.webkit so the prefetch/prerender boundary
+    // callback contract matches newer System WebView builds. An older transitive
+    // version (via the next-gen Google Mobile Ads SDK) crashes with a
+    // NullPointerException in PrefetchOperationCallbackAdapter on some OEM
+    // devices (Xiaomi/Oppo/Infinix/Tecno). Started in app v1.4.43.
+    resolutionStrategy {
+        force("androidx.webkit:webkit:${libs.versions.webkit.get()}")
+    }
 }
 
 android {
@@ -37,7 +45,6 @@ android {
 
     val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
     val productionAdMobAppId = "ca-app-pub-4286204280518303~8742406086"
-    val testNativeAdUnitId = "ca-app-pub-3940256099942544/2247696110"
     val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
     val debugAdMobTestDeviceIds =
         providers.environmentVariable("ADMOB_TEST_DEVICE_IDS").orNull ?: ""
@@ -59,19 +66,13 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 245
+        versionCode = 248
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
         buildConfigField("String", "VKID_CLIENT_ID", "\"$vkIdClientId\"")
         buildConfigField("String", "VKID_CLIENT_SECRET", "\"$vkIdClientSecret\"")
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
-        buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-        buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-        buildConfigField("String", "MONUMENT_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-        buildConfigField("String", "SERVER_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-        buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-        buildConfigField("String", "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
         buildConfigField("String", "SERVER_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "ITEM_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "MONUMENT_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
@@ -151,36 +152,6 @@ android {
             )
             buildConfigField(
                 "String",
-                "SERVER_LIST_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/4096035325\"",
-            )
-            buildConfigField(
-                "String",
-                "ITEM_LIST_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/1469871989\"",
-            )
-            buildConfigField(
-                "String",
-                "MONUMENT_LIST_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/8411157612\"",
-            )
-            buildConfigField(
-                "String",
-                "SERVER_DETAILS_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/3287007495\"",
-            )
-            buildConfigField(
-                "String",
-                "ITEM_DETAILS_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/7712265838\"",
-            )
-            buildConfigField(
-                "String",
-                "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID",
-                "\"ca-app-pub-4286204280518303/4846204006\"",
-            )
-            buildConfigField(
-                "String",
                 "SERVER_LIST_ADMOB_BANNER_AD_ID",
                 "\"ca-app-pub-4286204280518303/9455691951\""
             )
@@ -256,24 +227,6 @@ android {
             isMinifyEnabled = false
             manifestPlaceholders["adMobAppId"] = testAdMobAppId
             buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
-            buildConfigField("String", "SERVER_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField("String", "ITEM_LIST_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField(
-                "String",
-                "MONUMENT_LIST_ADMOB_NATIVE_AD_ID",
-                "\"$testNativeAdUnitId\""
-            )
-            buildConfigField(
-                "String",
-                "SERVER_DETAILS_ADMOB_NATIVE_AD_ID",
-                "\"$testNativeAdUnitId\""
-            )
-            buildConfigField("String", "ITEM_DETAILS_ADMOB_NATIVE_AD_ID", "\"$testNativeAdUnitId\"")
-            buildConfigField(
-                "String",
-                "MONUMENT_DETAILS_ADMOB_NATIVE_AD_ID",
-                "\"$testNativeAdUnitId\""
-            )
             buildConfigField("String", "SERVER_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
             buildConfigField("String", "ITEM_LIST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
             buildConfigField(
@@ -366,8 +319,12 @@ dependencies {
     implementation(libs.google.play.app.update)
     implementation(libs.google.play.app.update.ktx)
     implementation(libs.androidx.appcompat)
+    // Pinned explicitly to override the older androidx.webkit pulled in
+    // transitively by the next-gen Google Mobile Ads SDK. See the resolution
+    // force below and the note in libs.versions.toml.
+    implementation(libs.androidx.webkit)
     implementation(libs.ads.mobile.sdk.nextgen)
-    //implementation(libs.yandex.admob.adapter)
+    implementation(libs.yandex.admob.adapter)
     implementation(libs.inmobi.admob.adapter)
     implementation(libs.meta.admob.adapter)
     implementation(libs.vungle.admob.adapter)

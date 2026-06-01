@@ -3,7 +3,6 @@ package pl.cuyer.rusthub.presentation.di
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
-import pl.cuyer.rusthub.data.ads.NativeAdRepositoryImpl
 import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
@@ -15,14 +14,10 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.repository.ads.NativeAdRepository
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
-import pl.cuyer.rusthub.domain.usecase.ads.AcquireNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.ReleaseNativeAdUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
@@ -43,6 +38,7 @@ import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+import pl.cuyer.rusthub.util.AdSuppressionStorage
 import pl.cuyer.rusthub.util.AdsConsentManager
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AlarmScheduler
@@ -58,6 +54,7 @@ import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.ReviewRequester
+import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StringProvider
@@ -67,8 +64,6 @@ import pl.cuyer.rusthub.util.SystemDarkThemeObserver
 import pl.cuyer.rusthub.util.TokenRefresher
 import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.UserSyncScheduler
-import pl.cuyer.rusthub.util.AdSuppressionStorage
-import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.VkAuthClient
 
 @Suppress("UNUSED_PARAMETER")
@@ -106,16 +101,9 @@ actual fun platformModule(passphrase: String): Module = module {
     single { RewardedAdManager() }
     single { StringProvider() }
     single { AdsConsentManager() }
-    single<NativeAdRepository> { NativeAdRepositoryImpl() }
-    factory { WarmUpNativeAdsUseCase(get()) }
-    factory { AcquireNativeAdUseCase(get()) }
-    factory { ReleaseNativeAdUseCase(get()) }
     factory { (placement: AdPlacement) ->
-        NativeAdPlacementViewModel(
+        AdPlacementViewModel(
             placement = placement,
-            warmUpNativeAdsUseCase = get(),
-            acquireNativeAdUseCase = get(),
-            releaseNativeAdUseCase = get(),
             getUserUseCase = get(),
             remoteConfig = get(),
             adsSessionCoordinator = get(),

@@ -122,100 +122,6 @@ class AdsPolicyTest {
     }
 
     @Test
-    fun hidesDetailAdSlotStateWhenAdsAreBlocked() {
-        val slotState = NativeAdSlotState(
-            activeAdId = "active-ad",
-            isLoading = true,
-        )
-
-        assertNull(visibleAdSlotState(canShow = false, slotState = slotState))
-    }
-
-    @Test
-    fun exposesDetailAdSlotStateWhenAdsCanShow() {
-        val slotState = NativeAdSlotState(isLoading = true)
-
-        assertEquals(
-            slotState,
-            visibleAdSlotState(canShow = true, slotState = slotState),
-        )
-    }
-
-    @Test
-    fun rendersInlineAdSlotWhileRequestIsLoading() {
-        assertTrue(
-            shouldRenderInlineAdSlot(
-                canRequest = true,
-                hasFailed = true,
-                isLoading = true,
-                hasActiveSlots = false,
-            ),
-        )
-    }
-
-    @Test
-    fun keepsInlineAdSlotVisibleWhileRefreshTemporarilyBlocksRequests() {
-        assertTrue(
-            shouldRenderInlineAdSlot(
-                canRequest = false,
-                hasFailed = false,
-                isLoading = false,
-                hasActiveSlots = true,
-            ),
-        )
-    }
-
-    @Test
-    fun keepsInlineAdPlaceholderVisibleWhileRequestIsAlreadyLoading() {
-        assertTrue(
-            shouldRenderInlineAdSlot(
-                canRequest = false,
-                hasFailed = false,
-                isLoading = true,
-                hasActiveSlots = false,
-            ),
-        )
-    }
-
-    @Test
-    fun hidesInlineAdSlotWhenRequestsAreBlockedAndNothingCanRender() {
-        assertFalse(
-            shouldRenderInlineAdSlot(
-                canRequest = false,
-                hasFailed = false,
-                isLoading = false,
-                hasActiveSlots = false,
-            ),
-        )
-    }
-
-    @Test
-    fun keepsInlineAdSlotVisibleAfterTerminalFailureForBannerFallback() {
-        // When native fails terminally the slot stays visible so the banner
-        // fallback composable can occupy the reserved space in the feed.
-        assertTrue(
-            shouldRenderInlineAdSlot(
-                canRequest = true,
-                hasFailed = true,
-                isLoading = false,
-                hasActiveSlots = false,
-            ),
-        )
-    }
-
-    @Test
-    fun keepsInlineAdSlotVisibleWhenFailedWarmupHasActiveAd() {
-        assertTrue(
-            shouldRenderInlineAdSlot(
-                canRequest = true,
-                hasFailed = true,
-                isLoading = false,
-                hasActiveSlots = true,
-            ),
-        )
-    }
-
-    @Test
     fun decodesRemoteAdPolicyJsonWithoutFallingBackToDefaults() {
         val policy = decodeAdRemotePolicy(
             """
@@ -225,20 +131,6 @@ class AdsPolicyTest {
                       "insertAfter": 4,
                       "interval": 10,
                       "maxCount": 4
-                    },
-                    "native": {
-                      "targetPoolSize": 4,
-                      "maxAdsPerLoad": 2,
-                      "cacheTtlMinutes": 50,
-                      "startMuted": true
-                    }
-                  },
-                  "detail": {
-                    "native": {
-                      "targetPoolSize": 1,
-                      "maxAdsPerLoad": 1,
-                      "cacheTtlMinutes": 50,
-                      "startMuted": true
                     }
                   }
                 }
@@ -248,8 +140,6 @@ class AdsPolicyTest {
         assertEquals(4, policy.feed.inline.insertAfter)
         assertEquals(10, policy.feed.inline.interval)
         assertEquals(4, policy.feed.inline.maxCount)
-        assertEquals(4, policy.feed.native.targetPoolSize)
-        assertEquals(2, policy.feed.native.maxAdsPerLoad)
     }
 
     @Test

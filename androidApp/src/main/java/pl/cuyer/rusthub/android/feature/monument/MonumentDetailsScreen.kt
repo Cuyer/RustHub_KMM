@@ -17,7 +17,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -29,17 +28,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.testing.TestTags
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 
@@ -48,7 +43,7 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 fun MonumentDetailsScreen(
     state: State<MonumentDetailsState>,
     onNavigateUp: () -> Unit,
-    adState: State<NativeAdState>,
+    adState: State<AdPlacementState>,
     onAdAction: (AdAction) -> Unit,
 ) {
     val title by remember(state) { derivedStateOf { state.value.monument?.name.orEmpty() } }
@@ -58,39 +53,11 @@ fun MonumentDetailsScreen(
     }
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
-    val adSlotState by remember(adState) { derivedStateOf { adState.value.adSlotState } }
+    val showAds by remember(adState) { derivedStateOf { adState.value.showAds } }
     val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
     val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
     if (showRemoveAdsOffer) {
         RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
-    }
-
-    // Trigger warm-up and acquire when the screen lifecycle reaches START
-    // using the native LifecycleEventEffect.
-    LifecycleEventEffect(
-        Lifecycle.Event.ON_START,
-    ) {
-        onAdAction(AdAction.WarmUp(AdPlacement.MONUMENT_DETAILS))
-        onAdAction(AdAction.Acquire(AdPlacement.MONUMENT_DETAILS))
-    }
-
-    DisposableEffect(adSlotState?.activeAdId) {
-        // Capture the current activeAdId so that when this effect is
-        // disposed it releases the exact ad instance it observed when
-        // the effect was created. Referencing `adSlotState` inside
-        // onDispose can point to a different id due to recomposition.
-        val capturedAdId = adSlotState?.activeAdId
-        onDispose {
-            capturedAdId?.let { adId ->
-                onAdAction(
-                    AdAction.Release(
-                        placement = AdPlacement.MONUMENT_DETAILS,
-                        adInstanceId = adId,
-                        destroy = true,
-                    )
-                )
-            }
-        }
     }
 
     Scaffold(
@@ -149,7 +116,7 @@ fun MonumentDetailsScreen(
                 ) { page ->
                     CurrentMonumentDetailsContent(
                         data = state.value.pages.getOrNull(page),
-                        adSlotState = adSlotState.takeIf { page == 0 },
+                        showAds = showAds && page == 0,
                         onDismissClick = { onAdAction(AdAction.RequestRemoveAds) },
                     )
                 }
@@ -161,7 +128,7 @@ fun MonumentDetailsScreen(
 @Composable
 private fun CurrentMonumentDetailsContent(
     data: MonumentDetailsPageUi?,
-    adSlotState: NativeAdSlotState?,
+    showAds: Boolean,
     onDismissClick: (() -> Unit)? = null,
 ) {
     data ?: return
@@ -169,7 +136,7 @@ private fun CurrentMonumentDetailsContent(
         is MonumentDetailsPageUi.Attributes -> MonumentAttributesPage(
             details = data.details,
             modifier = Modifier.fillMaxSize(),
-            adSlotState = adSlotState,
+            showAds = showAds,
             onDismissClick = onDismissClick,
         )
 

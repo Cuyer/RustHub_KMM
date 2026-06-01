@@ -103,8 +103,8 @@ final class KoinDI {
         return KoinHelper.shared.subscription(plan: plan)
     }
 
-    func nativeAdPlacement(placement: AdPlacement) -> NativeAdPlacementViewModel {
-        return KoinHelper.shared.nativeAdPlacement(placement: placement)
+    func adPlacement(placement: AdPlacement) -> AdPlacementViewModel {
+        return KoinHelper.shared.adPlacement(placement: placement)
     }
 
     // MARK: - Block 03: Server

@@ -49,7 +49,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -75,7 +74,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.ads.NativeAdCard
+import pl.cuyer.rusthub.android.ads.BannerAdCard
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
@@ -91,8 +90,8 @@ import pl.cuyer.rusthub.domain.model.MonumentType
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
 import pl.cuyer.rusthub.presentation.features.ads.InlineFeedAdUiState
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
 import pl.cuyer.rusthub.presentation.features.monument.MonumentAction
 import pl.cuyer.rusthub.presentation.features.monument.MonumentState
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
@@ -106,7 +105,7 @@ fun MonumentScreen(
     state: State<MonumentState>,
     onAction: (MonumentAction) -> Unit,
     pagedList: LazyPagingItems<Monument>,
-    adState: State<NativeAdState>,
+    adState: State<AdPlacementState>,
     onAdAction: (AdAction) -> Unit,
 ) {
     val searchQueryUi by remember(state) { derivedStateOf { state.value.searchQueries } }
@@ -197,7 +196,6 @@ fun MonumentScreen(
     val onMonumentClick = remember {
         { slug: String -> currentOnAction(MonumentAction.OnMonumentClick(slug)) }
     }
-    val onListAdAction = remember { { action: AdAction -> currentOnAdAction(action) } }
     val peekMonument = remember(pagedList) {
         { index: Int -> runCatching { pagedList.peek(index) }.getOrNull() }
     }
@@ -268,7 +266,6 @@ fun MonumentScreen(
                     getItem = getMonument,
                     lazyListState = lazyListState,
                     inlineAdState = inlineAdStateState,
-                    onAdAction = onListAdAction,
                     onMonumentClick = onMonumentClick,
                 )
             },
@@ -535,7 +532,6 @@ private fun MonumentPagedListContent(
     getItem: (Int) -> Monument?,
     lazyListState: LazyListState,
     inlineAdState: State<InlineFeedAdUiState>,
-    onAdAction: (AdAction) -> Unit,
     onMonumentClick: (String) -> Unit
 ) {
     val insertIndices by remember(inlineAdState) {
@@ -586,9 +582,6 @@ private fun MonumentPagedListContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
-                    ordinal = adMapping.getOrdinal(displayIndex),
-                    adState = inlineAdState,
-                    onAdAction = onAdAction,
                 )
                 return@items
             }
@@ -630,43 +623,12 @@ private fun MonumentAppendLoadingItem(
 
 @Composable
 private fun MonumentInlineAdItem(
-    ordinal: Int,
-    adState: State<InlineFeedAdUiState>,
-    onAdAction: (AdAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val activeSlot by remember(ordinal) {
-        derivedStateOf { adState.value.slots[ordinal] }
-    }
-    val hasFailed by remember { derivedStateOf { adState.value.hasFailed } }
-    val activeAd = activeSlot?.ad
-    val activeAdId = activeSlot?.adId
-
-    NativeAdCard(
+    BannerAdCard(
         modifier = modifier,
-        nativeAd = activeAd?.nativeAd,
-        adId = activeAdId,
-        isLoading = activeAd == null && !hasFailed,
-        hasFailed = hasFailed,
-        bannerAdUnitId = AdPlacement.MONUMENT_LIST.bannerAdUnitId(),
-        onDismissClick = { onAdAction(AdAction.RequestRemoveAds) },
+        adUnitId = AdPlacement.MONUMENT_LIST.bannerAdUnitId(),
     )
-
-    val currentOnAdAction by rememberUpdatedState(onAdAction)
-    DisposableEffect(ordinal, activeAdId) {
-        onDispose {
-            activeAdId?.let { adId ->
-                currentOnAdAction(
-                    AdAction.Release(
-                        placement = AdPlacement.MONUMENT_LIST,
-                        slotKey = "inline_$ordinal",
-                        adInstanceId = adId,
-                        destroy = false,
-                    )
-                )
-            }
-        }
-    }
 }
 
 @Composable

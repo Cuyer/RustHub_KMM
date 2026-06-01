@@ -132,10 +132,7 @@ import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithVkUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.ClearAllNativeAdsUseCase
-import pl.cuyer.rusthub.domain.usecase.ads.WarmUpNativeAdsUseCase
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
-import pl.cuyer.rusthub.util.AdSuppressionStorage
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.BuildType
 import pl.cuyer.rusthub.util.DataStoreReviewPromptStorage
@@ -152,7 +149,6 @@ val appModule = module {
     single<UserEventController> { UserEventController }
     single {
         AdsEntitlementCoordinator(
-            clearAllNativeAds = { get<ClearAllNativeAdsUseCase>()() },
             adSuppressionStorage = get(),
         )
     }
@@ -260,8 +256,6 @@ val appModule = module {
     single { ConfirmPurchaseUseCase(get(), get(), get()) }
     single { GetActiveSubscriptionUseCase(get(), get()) }
     single { RefreshUserUseCase(get(), get(), get()) }
-    single { WarmUpNativeAdsUseCase(get()) }
-    single { ClearAllNativeAdsUseCase(get()) }
 }
 
 expect fun platformModule(passphrase: String): Module

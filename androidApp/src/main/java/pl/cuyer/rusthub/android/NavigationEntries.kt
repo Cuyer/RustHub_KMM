@@ -38,7 +38,7 @@ import pl.cuyer.rusthub.android.navigation.Navigator
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.common.Urls
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdPlacementViewModel
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
@@ -166,7 +166,7 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
 ) {
     entry<ServerList>(metadata = ListDetailSceneStrategy.listPane()) {
         val viewModel = koinViewModel<ServerViewModel>()
-        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+        val adViewModel = koinViewModel<AdPlacementViewModel>(
             key = AdPlacement.SERVER_LIST.name
         ) { parametersOf(AdPlacement.SERVER_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
@@ -188,7 +188,7 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             key = key.id.toString()
         ) { parametersOf(key.id, key.name) }
         val state = viewModel.state.collectAsStateWithLifecycle()
-        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+        val adViewModel = koinViewModel<AdPlacementViewModel>(
             key = AdPlacement.SERVER_DETAILS.name
         ) { parametersOf(AdPlacement.SERVER_DETAILS) }
         val adState = adViewModel.state.collectAsStateWithLifecycle()
@@ -210,7 +210,7 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
 ) {
     entry<ItemList>(metadata = ListDetailSceneStrategy.listPane()) {
         val viewModel = koinViewModel<ItemViewModel>()
-        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+        val adViewModel = koinViewModel<AdPlacementViewModel>(
             key = AdPlacement.ITEM_LIST.name
         ) { parametersOf(AdPlacement.ITEM_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
@@ -232,7 +232,7 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
             parametersOf(key.id, key.name)
         }
         val state = viewModel.state.collectAsStateWithLifecycle()
-        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+        val adViewModel = koinViewModel<AdPlacementViewModel>(
             key = AdPlacement.ITEM_DETAILS.name
         ) { parametersOf(AdPlacement.ITEM_DETAILS) }
         val adState = adViewModel.state.collectAsStateWithLifecycle()
@@ -251,7 +251,7 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
 ) {
     entry<MonumentList>(metadata = ListDetailSceneStrategy.listPane()) {
         val viewModel = koinViewModel<MonumentViewModel>()
-        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+        val adViewModel = koinViewModel<AdPlacementViewModel>(
             key = AdPlacement.MONUMENT_LIST.name
         ) { parametersOf(AdPlacement.MONUMENT_LIST) }
         val state = viewModel.state.collectAsStateWithLifecycle()
@@ -272,7 +272,7 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
         val viewModel: MonumentDetailsViewModel =
             koinViewModel(key = key.slug) { parametersOf(key.slug) }
         val state = viewModel.state.collectAsStateWithLifecycle()
-        val adViewModel = koinViewModel<NativeAdPlacementViewModel>(
+        val adViewModel = koinViewModel<AdPlacementViewModel>(
             key = AdPlacement.MONUMENT_DETAILS.name
         ) { parametersOf(AdPlacement.MONUMENT_DETAILS) }
         val adState = adViewModel.state.collectAsStateWithLifecycle()

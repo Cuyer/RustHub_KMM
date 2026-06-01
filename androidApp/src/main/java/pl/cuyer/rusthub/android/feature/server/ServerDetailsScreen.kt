@@ -52,7 +52,6 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -76,16 +75,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import coil3.compose.SubcomposeAsyncImage
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.ads.NativeAdDetailCard
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
+import pl.cuyer.rusthub.android.ads.SquareBannerAdCard
 import pl.cuyer.rusthub.android.ads.bannerAdUnitId
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
@@ -98,11 +95,10 @@ import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.domain.model.ads.NativeAdSlotState
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toDrawable
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.NativeAdState
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementState
 import pl.cuyer.rusthub.presentation.features.server.ServerDescriptionSectionUi
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailCellUi
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailSectionUi
@@ -123,7 +119,7 @@ fun ServerDetailsScreen(
     onNavigateUp: () -> Unit,
     state: State<ServerDetailsState>,
     onAction: (ServerDetailsAction) -> Unit,
-    adState: State<NativeAdState>,
+    adState: State<AdPlacementState>,
     onAdAction: (AdAction) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -142,38 +138,11 @@ fun ServerDetailsScreen(
     }
     val showMap by remember(state) { derivedStateOf { state.value.showMap } }
     val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
-    val adSlotState by remember(adState) { derivedStateOf { adState.value.adSlotState } }
+    val showAds by remember(adState) { derivedStateOf { adState.value.showAds } }
     val showRemoveAdsOffer by remember(adState) { derivedStateOf { adState.value.showRemoveAdsOffer } }
     val isRewardedAdReady by remember(adState) { derivedStateOf { adState.value.isRewardedAdReady } }
     if (showRemoveAdsOffer) {
         RemoveAdsOfferDialog(isAdReady = isRewardedAdReady, onAction = onAdAction)
-    }
-
-    // Trigger warm-up and acquire when the screen lifecycle reaches START
-    // using the native LifecycleEventEffect.
-    LifecycleEventEffect(
-        Lifecycle.Event.ON_START,
-    ) {
-        onAdAction(AdAction.WarmUp(AdPlacement.SERVER_DETAILS))
-        onAdAction(AdAction.Acquire(AdPlacement.SERVER_DETAILS))
-    }
-
-    DisposableEffect(adSlotState?.activeAdId) {
-        // Capture the currently active ad id so disposal releases the
-        // correct instance. Referencing adSlotState inside onDispose
-        // can lead to releasing a newer id when recomposition occurs.
-        val capturedAdId = adSlotState?.activeAdId
-        onDispose {
-            capturedAdId?.let { adId ->
-                onAdAction(
-                    AdAction.Release(
-                        placement = AdPlacement.SERVER_DETAILS,
-                        adInstanceId = adId,
-                        destroy = true,
-                    )
-                )
-            }
-        }
     }
 
     val permissionsController = koinInject<PermissionsController>()
@@ -222,7 +191,7 @@ fun ServerDetailsScreen(
             hasDetails = hasDetails,
             sections = sections,
             isConnected = isConnected,
-            adSlotState = adSlotState,
+            showAds = showAds,
             onSaveToClipboard = {
                 onAction(ServerDetailsAction.OnSaveToClipboard(it))
             },
@@ -371,7 +340,7 @@ private fun ServerDetailsContent(
     hasDetails: Boolean,
     sections: ServerDetailsSectionsUi,
     isConnected: Boolean,
-    adSlotState: NativeAdSlotState?,
+    showAds: Boolean,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit,
     onDismissAdClick: () -> Unit,
@@ -386,7 +355,7 @@ private fun ServerDetailsContent(
         if (hasDetails) {
             ServerDetailsListContent(
                 sections = sections,
-                adSlotState = adSlotState,
+                showAds = showAds,
                 onSaveToClipboard = onSaveToClipboard,
                 onShowMap = onShowMap,
                 onDismissAdClick = onDismissAdClick,
@@ -428,19 +397,14 @@ private fun ServerDetailsOfflineBanner(isVisible: Boolean) {
 @Composable
 private fun ServerDetailsListContent(
     sections: ServerDetailsSectionsUi,
-    adSlotState: NativeAdSlotState?,
+    showAds: Boolean,
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit,
     onDismissAdClick: () -> Unit,
 ) {
     // NOTE: We deliberately use Column + verticalScroll here instead of
-    // LazyColumn. The native ad with a MediaView (NativeAdDetailCard) cannot
-    // tolerate having its NativeAdView/MediaView destroyed and re-created
-    // when scrolled out of the viewport — many mediation networks bind their
-    // video player to the original MediaView and won't re-bind to a fresh
-    // one on `setNativeAd`, so the video disappears for the rest of the
-    // screen's lifetime. With Column + verticalScroll, all sections stay
-    // composed and the AndroidView hierarchy is retained across scroll.
+    // LazyColumn so the banner AdView is retained (rather than destroyed and
+    // re-created) when scrolled out of the viewport.
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -452,18 +416,12 @@ private fun ServerDetailsListContent(
                 onSaveToClipboard = onSaveToClipboard
             )
         }
-        if (adSlotState != null &&
-            (adSlotState.activeAd != null || adSlotState.isLoading || adSlotState.hasFailed)
-        ) {
-            NativeAdDetailCard(
+        if (showAds) {
+            SquareBannerAdCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.medium),
-                nativeAd = adSlotState.activeAd?.nativeAd,
-                adId = adSlotState.activeAdId,
-                isLoading = adSlotState.isLoading,
-                hasFailed = adSlotState.hasFailed,
-                bannerAdUnitId = AdPlacement.SERVER_DETAILS.bannerAdUnitId(),
+                adUnitId = AdPlacement.SERVER_DETAILS.bannerAdUnitId(),
                 onDismissClick = onDismissAdClick,
             )
         }
@@ -898,7 +856,7 @@ private fun ServerDetailsPrev() {
                 onNavigateUp = {},
                 state = remember { mutableStateOf(ServerDetailsState()) },
                 onAction = {},
-                adState = remember { mutableStateOf(NativeAdState()) },
+                adState = remember { mutableStateOf(AdPlacementState()) },
                 onAdAction = {},
             )
         }
