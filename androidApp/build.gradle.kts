@@ -25,14 +25,6 @@ composeStabilityAnalyzer {
 configurations.configureEach {
     exclude(group = "com.google.android.gms", module = "play-services-ads")
     exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
-    // Force a single, current androidx.webkit so the prefetch/prerender boundary
-    // callback contract matches newer System WebView builds. An older transitive
-    // version (via the next-gen Google Mobile Ads SDK) crashes with a
-    // NullPointerException in PrefetchOperationCallbackAdapter on some OEM
-    // devices (Xiaomi/Oppo/Infinix/Tecno). Started in app v1.4.43.
-    resolutionStrategy {
-        force("androidx.webkit:webkit:${libs.versions.webkit.get()}")
-    }
 }
 
 android {
@@ -66,7 +58,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 251
+        versionCode = 252
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
@@ -272,10 +264,6 @@ dependencies {
     implementation(libs.google.play.app.update)
     implementation(libs.google.play.app.update.ktx)
     implementation(libs.androidx.appcompat)
-    // Pinned explicitly to override the older androidx.webkit pulled in
-    // transitively by the next-gen Google Mobile Ads SDK. See the resolution
-    // force below and the note in libs.versions.toml.
-    implementation(libs.androidx.webkit)
     implementation(libs.ads.mobile.sdk.nextgen)
     implementation(libs.yandex.admob.adapter)
     implementation(libs.inmobi.admob.adapter)
