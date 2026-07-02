@@ -63,7 +63,7 @@ benchmarkMacroJunit4 = "1.4.1"
 baselineprofile = "1.5.0-alpha07"
 profileinstaller = "1.4.1"
 desugar-jdk-libs = "2.1.5"
-unityAdsAdapter = "4.19.0.0"
+unityAdsAdapter = "4.18.1.0"
 unityAdsSdk = "4.18.1"
 
 [libraries]

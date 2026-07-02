@@ -5,15 +5,11 @@ import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpRequestTimeoutException
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.http.HttpMethod
 import kotlinx.io.IOException
 import kotlin.random.Random
 
 private const val MAX_RETRIES = 3
-private const val CONNECT_TIMEOUT_MILLIS = 30_000L
-private const val REQUEST_TIMEOUT_MILLIS = 30_000L
-private const val SOCKET_TIMEOUT_MILLIS = 30_000L
 
 private const val BASE_DELAY_MILLIS = 300L
 private const val MAX_DELAY_MILLIS = 3_000L
@@ -30,12 +26,6 @@ internal fun HttpClientConfig<*>.installRustHubNetworkResilience() {
         delayMillis(respectRetryAfterHeader = true) { retry ->
             fullJitterDelay(retry)
         }
-    }
-
-    install(HttpTimeout) {
-        connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
-        requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
-        socketTimeoutMillis = SOCKET_TIMEOUT_MILLIS
     }
 }
 
