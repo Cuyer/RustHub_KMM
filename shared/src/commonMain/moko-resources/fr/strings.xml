@@ -641,14 +641,14 @@
     <string name="benefit_raid_alarms_desc">Recevez un rappel push juste au moment où chaque raid commence</string>
     <string name="benefit_raid_alarms_icon">Icône des alarmes de raid</string>
     <string name="upgrade_account_required">Vous devez mettre à niveau votre compte pour accéder à cette fonctionnalité.</string>
-    <string name="remove_ads_for_duration">Supprimer les publicités pendant 24 heures</string>
+    <string name="remove_ads_for_duration">Supprimer les publicités pendant 3 jours</string>
     <string name="remove_ads_for_duration_button">Supprimer les publicités en regardant une annonce récompensée</string>
     <string name="remove_ads_button">Supprimer les publicités</string>
     <string name="ad_suppression_active">Publicités masquées — %1$d h restantes</string>
     <string name="rewarded_ad_not_ready">L'annonce n'est pas encore prête, veuillez réessayer dans un instant</string>
     <string name="rewarded_ad_failed">Impossible de charger l'annonce, veuillez réessayer plus tard</string>
-    <string name="remove_ads_dialog_title">Supprimer les publicités pendant 24 heures</string>
-    <string name="remove_ads_dialog_body">Regardez une courte annonce récompensée pour masquer toutes les publicités pendant les 24 prochaines heures.</string>
+    <string name="remove_ads_dialog_title">Supprimer les publicités pendant 3 jours</string>
+    <string name="remove_ads_dialog_body">Regardez une courte annonce récompensée pour masquer toutes les publicités pendant les 3 prochains jours.</string>
     <string name="remove_ads_dialog_confirm">Regarder l'annonce</string>
     <string name="remove_ads_dialog_cancel">Non merci</string>
 </resources>

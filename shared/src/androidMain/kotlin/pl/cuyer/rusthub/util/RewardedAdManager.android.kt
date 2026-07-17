@@ -5,7 +5,6 @@ import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
-import com.google.android.libraries.ads.mobile.sdk.rewarded.OnUserEarnedRewardListener
 import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAd
 import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdEventCallback
 import io.github.aakira.napier.Napier
@@ -131,6 +130,6 @@ actual class RewardedAdManager(
     }
 
     actual companion object {
-        actual const val AD_FREE_DURATION_MS: Long = 24 * 60 * 60 * 1000L // 24 hours
+        actual const val AD_FREE_DURATION_MS: Long = 3 * 24 * 60 * 60 * 1000L // 3 days
     }
 }

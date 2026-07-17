@@ -640,14 +640,14 @@
     <string name="benefit_raid_alarms_desc">Otrzymuj push o starcie rajdu oraz alerty, gdy śledzeni gracze pojawią się online lub zejdą offline</string>
     <string name="benefit_raid_alarms_icon">Ikona alarmów rajdów</string>
     <string name="upgrade_account_required">Musisz ulepszyć konto, aby uzyskać dostęp do tej funkcji.</string>
-    <string name="remove_ads_for_duration">Usuń reklamy na 24 godziny</string>
+    <string name="remove_ads_for_duration">Usuń reklamy na 3 dni</string>
     <string name="remove_ads_for_duration_button">Usuń reklamy, oglądając reklamę z nagrodą</string>
     <string name="remove_ads_button">Usuń reklamy</string>
     <string name="ad_suppression_active">Reklamy ukryte — pozostało %1$d godz.</string>
     <string name="rewarded_ad_not_ready">Reklama nie jest jeszcze gotowa, spróbuj ponownie za chwilę</string>
     <string name="rewarded_ad_failed">Nie udało się załadować reklamy, spróbuj ponownie później</string>
-    <string name="remove_ads_dialog_title">Usuń reklamy na 24 godziny</string>
-    <string name="remove_ads_dialog_body">Obejrzyj krótką reklamę z nagrodą, aby ukryć wszystkie reklamy przez następne 24 godziny.</string>
+    <string name="remove_ads_dialog_title">Usuń reklamy na 3 dni</string>
+    <string name="remove_ads_dialog_body">Obejrzyj krótką reklamę z nagrodą, aby ukryć wszystkie reklamy przez następne 3 dni.</string>
     <string name="remove_ads_dialog_confirm">Obejrzyj reklamę</string>
     <string name="remove_ads_dialog_cancel">Nie, dziękuję</string>
 </resources>
