@@ -1,11 +1,13 @@
 package pl.cuyer.rusthub.database
 
-import androidx.room.ConstructedBy
-import androidx.room.Database
-import androidx.room.RoomDatabase
-import androidx.room.RoomDatabaseConstructor
-import androidx.room.TypeConverter
-import androidx.room.TypeConverters
+import androidx.room3.ColumnTypeConverter
+import androidx.room3.ColumnTypeConverters
+import androidx.room3.ConstructedBy
+import androidx.room3.DaoReturnTypeConverters
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+import androidx.room3.RoomDatabaseConstructor
+import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 import database.FavouriteSyncEntity
 import database.FiltersEntity
 import database.FiltersOptionsEntity
@@ -58,7 +60,8 @@ import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
     version = 26,
     exportSchema = true,
 )
-@TypeConverters(RustHubTypeConverters::class)
+@ColumnTypeConverters(RustHubTypeConverters::class)
+@DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
 @ConstructedBy(RustHubDatabaseConstructor::class)
 abstract class RustHubDatabase : RoomDatabase() {
     abstract fun serverDao(): ServerDao
@@ -87,24 +90,24 @@ expect object RustHubDatabaseConstructor : RoomDatabaseConstructor<RustHubDataba
 }
 
 class RustHubTypeConverters {
-    @TypeConverter
+    @ColumnTypeConverter
     fun serverStatusToString(value: ServerStatusEntity?): String? = value?.name
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun stringToServerStatus(value: String?): ServerStatusEntity? =
         value?.let(ServerStatusEntity::valueOf)
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun flagToString(value: FlagEntity?): String? = value?.name
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun stringToFlag(value: String?): FlagEntity? =
         value?.let(FlagEntity::valueOf)
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun languageToString(value: LanguageEntity?): String? = value?.name
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun stringToLanguage(value: String?): LanguageEntity? =
         value?.let(LanguageEntity::valueOf)
 }

@@ -148,7 +148,7 @@ buildkonfig {
     }
 }
 
-room {
+room3 {
     schemaDirectory("$projectDir/schemas")
 }
 

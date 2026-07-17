@@ -1,11 +1,11 @@
 package pl.cuyer.rusthub.database
 
-import androidx.room.migration.Migration
+import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
 object Room25To26Migration : Migration(25, 26) {
-    override fun migrate(connection: SQLiteConnection) {
+    override suspend fun migrate(connection: SQLiteConnection) {
         connection.execSQL("""
             DELETE FROM searchQueryEntity
             WHERE id NOT IN (
@@ -66,7 +66,7 @@ object Room25To26Migration : Migration(25, 26) {
 }
 
 object LegacyDatabase24ToRoom25Migration : Migration(24, 26) {
-    override fun migrate(connection: SQLiteConnection) {
+    override suspend fun migrate(connection: SQLiteConnection) {
         connection.execSQL("""
             DELETE FROM searchQueryEntity
             WHERE id NOT IN (
