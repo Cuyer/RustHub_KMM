@@ -88,7 +88,15 @@ data class UsableEntity(
 data class MonumentNpc(
     val name: String? = null,
     val image: String? = null,
-    val photo: String? = null
+    val photo: String? = null,
+    val missions: List<NpcMission>? = null
+)
+
+@Serializable
+@Immutable
+data class NpcMission(
+    val name: String? = null,
+    val image: String? = null
 )
 
 @Serializable

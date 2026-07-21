@@ -254,6 +254,7 @@
     <string name="scientist">Вчений</string>
     <string name="usable_entities">Корисні сутності</string>
     <string name="npc_location">Розташування NPC</string>
+    <string name="available_missions">Доступні місії</string>
     <string name="vending_machines">Торгові автомати</string>
     <string name="vending_machine_location">Розташування автомата</string>
     <string name="for_sale">Продається</string>

@@ -254,6 +254,7 @@
     <string name="scientist">Naukowiec</string>
     <string name="usable_entities">Interaktywne obiekty</string>
     <string name="npc_location">Lokalizacja NPC</string>
+    <string name="available_missions">Dostępne misje</string>
     <string name="vending_machines">Automaty</string>
     <string name="vending_machine_location">Lokalizacja automatu</string>
     <string name="for_sale">Na sprzedaż</string>

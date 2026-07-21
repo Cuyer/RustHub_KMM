@@ -323,6 +323,25 @@ private struct MonumentNpcsPageView: View {
                                 .font(.subheadline.weight(.medium))
                             Spacer()
                         }
+                        ForEach(
+                            Array((npc.missions ?? []).enumerated()),
+                            id: \.offset
+                        ) { _, mission in
+                            HStack(spacing: 6) {
+                                if let icon = mission.image, let url = URL(string: icon) {
+                                    AsyncImage(url: url) { image in
+                                        image.resizable().aspectRatio(contentMode: .fit)
+                                    } placeholder: {
+                                        Rectangle().fill(Color.secondary.opacity(0.18))
+                                    }
+                                    .frame(width: 20, height: 20)
+                                }
+                                Text(mission.name ?? "Mission")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.leading, 8)
+                        }
                         if let photo = npc.photo, let url = URL(string: photo) {
                             AsyncImage(url: url) { image in
                                 image.resizable().aspectRatio(contentMode: .fit)

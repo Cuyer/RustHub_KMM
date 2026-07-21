@@ -254,6 +254,7 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 id = id,
                 name = name,
+                reviewPromptCoordinator = get(),
             )
         }
         viewModel { (slug: String) ->
@@ -262,6 +263,7 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 slug = slug,
                 monumentSyncDataSource = get(),
+                reviewPromptCoordinator = get(),
             )
         }
         viewModel {

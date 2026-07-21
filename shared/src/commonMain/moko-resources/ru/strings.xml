@@ -254,6 +254,7 @@
     <string name="scientist">Учёный</string>
     <string name="usable_entities">Используемые объекты</string>
     <string name="npc_location">Местоположение NPC</string>
+    <string name="available_missions">Доступные миссии</string>
     <string name="vending_machines">Торговые автоматы</string>
     <string name="vending_machine_location">Местоположение автомата</string>
     <string name="for_sale">Продаётся</string>

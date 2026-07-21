@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
 import pl.cuyer.rusthub.presentation.model.toDetailUi
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
@@ -23,6 +25,7 @@ class MonumentDetailsViewModel(
     private val stringProvider: StringProvider,
     private val slug: String?,
     private val monumentSyncDataSource: MonumentSyncDataSource,
+    private val reviewPromptCoordinator: ReviewPromptCoordinator,
 ) : BaseViewModel() {
 
     private val _state = MutableStateFlow(MonumentDetailsState())
@@ -33,6 +36,7 @@ class MonumentDetailsViewModel(
     )
 
     private var monumentJob: Job? = null
+    private var browseReported = false
 
     init {
         slug?.let { s ->
@@ -55,6 +59,10 @@ class MonumentDetailsViewModel(
                 updateLoading(false)
             }
             .onEach { monument ->
+                if (monument != null && !browseReported) {
+                    browseReported = true
+                    reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.CONTENT_BROWSED)
+                }
                 _state.update {
                     val attributeDetails = monument?.attributes
                         ?.toDetailUi(stringProvider)

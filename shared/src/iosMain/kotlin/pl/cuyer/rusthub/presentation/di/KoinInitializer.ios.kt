@@ -160,6 +160,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             id = id,
             name = name,
+            reviewPromptCoordinator = get(),
         )
     }
     factory { (slug: String) ->
@@ -168,6 +169,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             slug = slug,
             monumentSyncDataSource = get(),
+            reviewPromptCoordinator = get(),
         )
     }
     factory {

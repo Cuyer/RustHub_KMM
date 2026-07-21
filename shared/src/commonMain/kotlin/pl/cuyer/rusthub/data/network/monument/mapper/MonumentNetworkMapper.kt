@@ -83,7 +83,16 @@ fun UsableEntityDto.toDomain(): UsableEntity {
 }
 
 fun MonumentNpcDto.toDomain(): MonumentNpc {
-    return MonumentNpc(name = name, image = image, photo = photo)
+    return MonumentNpc(
+        name = name,
+        image = image,
+        photo = photo,
+        missions = missions?.map { it.toDomain() }
+    )
+}
+
+fun NpcMissionDto.toDomain(): NpcMission {
+    return NpcMission(name = name, image = image)
 }
 
 fun VendingShopDto.toDomain(): VendingShop {

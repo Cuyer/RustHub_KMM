@@ -254,6 +254,7 @@
     <string name="scientist">Wissenschaftler</string>
     <string name="usable_entities">Benutzbare Objekte</string>
     <string name="npc_location">NPC-Standort</string>
+    <string name="available_missions">Verfügbare Missionen</string>
     <string name="vending_machines">Verkaufsautomaten</string>
     <string name="vending_machine_location">Standort des Automaten</string>
     <string name="for_sale">Zum Verkauf</string>

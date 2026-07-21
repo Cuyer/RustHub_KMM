@@ -269,6 +269,7 @@
     <string name="usable_entities">Usable Entities</string>
     <string name="npcs" translatable="false">NPCs</string>
     <string name="npc_location">NPC location</string>
+    <string name="available_missions">Available missions</string>
     <string name="vending_machines">Vending Machines</string>
     <string name="vending_machine_location">Vending machine location</string>
     <string name="for_sale">For sale</string>

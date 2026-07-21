@@ -79,7 +79,14 @@ data class UsableEntityDto(
 data class MonumentNpcDto(
     val name: String? = null,
     val image: String? = null,
-    val photo: String? = null
+    val photo: String? = null,
+    val missions: List<NpcMissionDto>? = null
+)
+
+@Serializable
+data class NpcMissionDto(
+    val name: String? = null,
+    val image: String? = null
 )
 
 @Serializable

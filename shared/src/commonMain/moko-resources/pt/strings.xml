@@ -253,6 +253,7 @@
     <string name="scientist">Cientista</string>
     <string name="usable_entities">Entidades utilizáveis</string>
     <string name="npc_location">Localização do NPC</string>
+    <string name="available_missions">Missões disponíveis</string>
     <string name="vending_machines">Máquinas de venda</string>
     <string name="vending_machine_location">Localização da máquina</string>
     <string name="for_sale">À venda</string>

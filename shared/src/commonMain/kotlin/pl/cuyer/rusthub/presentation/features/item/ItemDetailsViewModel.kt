@@ -28,6 +28,8 @@ import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.domain.model.hasContent
 import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
 import pl.cuyer.rusthub.presentation.model.toDetailUi
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import kotlin.math.roundToInt
@@ -37,7 +39,10 @@ class ItemDetailsViewModel(
     private val stringProvider: StringProvider,
     private val id: Long?,
     private val name: String?,
+    private val reviewPromptCoordinator: ReviewPromptCoordinator,
 ) : BaseViewModel() {
+
+    private var browseReported = false
 
     private val initialState = ItemDetailsState(
         id = id,
@@ -103,22 +108,30 @@ class ItemDetailsViewModel(
             }
             .onEach { result ->
                 when (result) {
-                    is Result.Success -> _state.update {
-                        val tableRecipeDetails = result.data.attributes
-                            ?.toDetailUi(stringProvider)
-                            ?: persistentListOf()
-                        val raidHp = it.raidHp
-                            .takeIf { currentHp -> currentHp > 0 }
-                            ?: (result.data.health ?: 0)
-                        it.copy(
-                            item = result.data,
-                            isLoading = false,
-                            id = id,
-                            name = result.data.name ?: it.name,
-                            language = language,
-                            tableRecipeDetails = tableRecipeDetails,
-                            raidHp = raidHp.coerceIn(0, result.data.health ?: 0),
-                        ).withBuiltPages()
+                    is Result.Success -> {
+                        if (!browseReported) {
+                            browseReported = true
+                            reviewPromptCoordinator.onPositiveInteraction(
+                                ReviewTrigger.CONTENT_BROWSED
+                            )
+                        }
+                        _state.update {
+                            val tableRecipeDetails = result.data.attributes
+                                ?.toDetailUi(stringProvider)
+                                ?: persistentListOf()
+                            val raidHp = it.raidHp
+                                .takeIf { currentHp -> currentHp > 0 }
+                                ?: (result.data.health ?: 0)
+                            it.copy(
+                                item = result.data,
+                                isLoading = false,
+                                id = id,
+                                name = result.data.name ?: it.name,
+                                language = language,
+                                tableRecipeDetails = tableRecipeDetails,
+                                raidHp = raidHp.coerceIn(0, result.data.health ?: 0),
+                            ).withBuiltPages()
+                        }
                     }
                     is Result.Error -> updateLoading(false)
                 }

@@ -84,6 +84,7 @@ class ServerDetailsViewModel(
     )
 
     private var toggleJob: Job? = null
+    private var browseReported = false
     private var subscriptionJob: Job? = null
     private var serverDetailsJob: Job? = null
     private var userJob: Job? = null
@@ -436,6 +437,10 @@ class ServerDetailsViewModel(
             .onEach { mappedDetails ->
                 updateDetails(mappedDetails)
                 changeIsLoading(false)
+                if (mappedDetails != null && !browseReported) {
+                    browseReported = true
+                    reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.CONTENT_BROWSED)
+                }
             }
             .catchAndLog { e ->
                 changeIsLoading(false)

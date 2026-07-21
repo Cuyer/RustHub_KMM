@@ -254,6 +254,7 @@
     <string name="scientist">Scientifique</string>
     <string name="usable_entities">Entités utilisables</string>
     <string name="npc_location">Emplacement du PNJ</string>
+    <string name="available_missions">Missions disponibles</string>
     <string name="vending_machines">Distributeurs</string>
     <string name="vending_machine_location">Emplacement du distributeur</string>
     <string name="for_sale">En vente</string>

@@ -6,10 +6,13 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 
 enum class ReviewTrigger(val weight: Int) {
-    SERVER_FAVOURITED(weight = 1),
-    SERVER_NOTIFICATIONS_ENABLED(weight = 1),
-    RAID_CREATED(weight = 1),
-    SUBSCRIPTION_PURCHASE_COMPLETED(weight = 2),
+    // Fired when a details screen (server/item/monument) is opened — the one
+    // thing virtually every user does, so the prompt can actually surface.
+    CONTENT_BROWSED(weight = 1),
+    SERVER_FAVOURITED(weight = 2),
+    SERVER_NOTIFICATIONS_ENABLED(weight = 2),
+    RAID_CREATED(weight = 2),
+    SUBSCRIPTION_PURCHASE_COMPLETED(weight = 3),
 }
 
 class ReviewPromptCoordinator(
@@ -57,8 +60,11 @@ class ReviewPromptCoordinator(
         currentState: ReviewPromptState,
         positiveInteractionCount: Int,
     ): Boolean {
+        // No once-per-version gate: requesting is cheap and the Play/App Store
+        // in-app review APIs apply their own display quota, so an unlucky user
+        // (dialog suppressed by the quota) gets another chance after the
+        // cooldown instead of waiting for the next app release.
         if (positiveInteractionCount < MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT) return false
-        if (currentState.lastReviewRequestVersionName == AppInfo.versionName) return false
 
         val lastReviewRequestEpochMillis = currentState.lastReviewRequestEpochMillis
         if (lastReviewRequestEpochMillis <= 0L) return true
@@ -69,7 +75,7 @@ class ReviewPromptCoordinator(
 
     private companion object {
         const val MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT = 3
-        val REVIEW_REQUEST_COOLDOWN = 90.days
+        val REVIEW_REQUEST_COOLDOWN = 30.days
     }
 }
 
