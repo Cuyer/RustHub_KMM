@@ -119,6 +119,9 @@ struct MonumentDetailsView: View {
         switch page {
         case is MonumentDetailsPageUi.Attributes:     return "Attributes"
         case is MonumentDetailsPageUi.Spawns:         return "Spawns"
+        case is MonumentDetailsPageUi.Renting:        return "Renting"
+        case is MonumentDetailsPageUi.Npcs:           return "NPCs"
+        case is MonumentDetailsPageUi.VendingMachines: return "Vending"
         case is MonumentDetailsPageUi.CctvCameras:    return "CCTV"
         case is MonumentDetailsPageUi.UsableEntities: return "Entities"
         case is MonumentDetailsPageUi.MiningSection:  return "Mining"
@@ -145,6 +148,12 @@ private struct MonumentPageRouter: View {
             MonumentCctvPageView(cameras: Array(p.cameras))
         case let p as MonumentDetailsPageUi.UsableEntities:
             MonumentUsableEntitiesPageView(entities: Array(p.entities))
+        case let p as MonumentDetailsPageUi.Npcs:
+            MonumentNpcsPageView(npcs: Array(p.npcs))
+        case let p as MonumentDetailsPageUi.VendingMachines:
+            MonumentVendingMachinesPageView(shops: Array(p.shops))
+        case let p as MonumentDetailsPageUi.Renting:
+            MonumentRentingPageView(types: Array(p.types))
         case let p as MonumentDetailsPageUi.MiningSection:
             MonumentMiningPageView(mining: p.mining)
         case let p as MonumentDetailsPageUi.PuzzlesSection:
@@ -192,6 +201,7 @@ private struct MonumentSpawnsPageView: View {
             section("Collectables", groups: Array(spawns.collectable))
             section("Scientists", groups: Array(spawns.scientist))
             section("Vehicles", groups: Array(spawns.vehicle))
+            section("Other", groups: Array(spawns.other))
             if spawns.hasRandomized {
                 Text("Some spawns are randomized.")
                     .font(.caption)
@@ -286,6 +296,209 @@ private struct MonumentUsableEntitiesPageView: View {
                     }
                 }
             }
+        }
+    }
+}
+
+private struct MonumentNpcsPageView: View {
+    let npcs: [MonumentNpc]
+
+    var body: some View {
+        if npcs.isEmpty {
+            Text("No NPCs").foregroundStyle(.secondary).font(.subheadline)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(npcs.enumerated()), id: \.offset) { _, npc in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            if let icon = npc.image, let url = URL(string: icon) {
+                                AsyncImage(url: url) { image in
+                                    image.resizable().aspectRatio(contentMode: .fit)
+                                } placeholder: {
+                                    Rectangle().fill(Color.secondary.opacity(0.18))
+                                }
+                                .frame(width: 32, height: 32)
+                            }
+                            Text(npc.name ?? "NPC")
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                        }
+                        if let photo = npc.photo, let url = URL(string: photo) {
+                            AsyncImage(url: url) { image in
+                                image.resizable().aspectRatio(contentMode: .fit)
+                            } placeholder: {
+                                Rectangle()
+                                    .fill(Color.secondary.opacity(0.18))
+                                    .frame(height: 140)
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct MonumentVendingMachinesPageView: View {
+    let shops: [VendingShop]
+
+    var body: some View {
+        if shops.isEmpty {
+            Text("No vending machines").foregroundStyle(.secondary).font(.subheadline)
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(Array(shops.enumerated()), id: \.offset) { _, shop in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(shop.name ?? "Shop").font(.headline)
+                        if let photo = shop.photo, let url = URL(string: photo) {
+                            AsyncImage(url: url) { image in
+                                image.resizable().aspectRatio(contentMode: .fit)
+                            } placeholder: {
+                                Rectangle()
+                                    .fill(Color.secondary.opacity(0.18))
+                                    .frame(height: 140)
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        ForEach(
+                            Array((shop.items ?? []).enumerated()),
+                            id: \.offset
+                        ) { _, offer in
+                            HStack(spacing: 8) {
+                                vendingItem(offer.forSale, showName: true)
+                                Spacer()
+                                vendingItem(offer.cost, showName: false)
+                                if let restock = offer.restock {
+                                    Text(restock)
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func vendingItem(_ item: VendingItem?, showName: Bool) -> some View {
+        if let item {
+            HStack(spacing: 4) {
+                if let icon = item.image, let url = URL(string: icon) {
+                    AsyncImage(url: url) { image in
+                        image.resizable().aspectRatio(contentMode: .fit)
+                    } placeholder: {
+                        Rectangle().fill(Color.secondary.opacity(0.18))
+                    }
+                    .frame(width: 24, height: 24)
+                }
+                if showName {
+                    Text(item.name ?? "Item").font(.subheadline)
+                }
+                if let amount = item.amount?.intValue, amount > 1 || !showName {
+                    Text("×\(amount)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+private struct MonumentRentingPageView: View {
+    let types: [RentingType]
+
+    var body: some View {
+        if types.isEmpty {
+            Text("No rentables").foregroundStyle(.secondary).font(.subheadline)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(types.enumerated()), id: \.offset) { _, type in
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if let photo = type.image, let url = URL(string: photo) {
+                                AsyncImage(url: url) { image in
+                                    image.resizable().aspectRatio(contentMode: .fit)
+                                } placeholder: {
+                                    Rectangle()
+                                        .fill(Color.secondary.opacity(0.18))
+                                        .frame(height: 140)
+                                }
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                            }
+                            if let slots = type.storageSlots?.intValue {
+                                HStack {
+                                    Text("Storage slots").foregroundStyle(.secondary)
+                                    Spacer()
+                                    Text("\(slots)")
+                                }
+                                .font(.subheadline)
+                            }
+                            ForEach(
+                                Array((type.entities ?? []).enumerated()),
+                                id: \.offset
+                            ) { _, entity in
+                                HStack(spacing: 8) {
+                                    if let icon = entity.image, let url = URL(string: icon) {
+                                        AsyncImage(url: url) { image in
+                                            image.resizable().aspectRatio(contentMode: .fit)
+                                        } placeholder: {
+                                            Rectangle().fill(Color.secondary.opacity(0.18))
+                                        }
+                                        .frame(width: 24, height: 24)
+                                    }
+                                    Text(entity.name ?? "Entity").font(.subheadline)
+                                    Spacer()
+                                    if let amount = entity.amount?.intValue {
+                                        Text("×\(amount)")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.top, 4)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(type.name ?? "Rentable")
+                                    .font(.subheadline.weight(.medium))
+                                Spacer()
+                                if let units = type.unitsAvailable?.intValue {
+                                    Text("×\(units)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            HStack(spacing: 12) {
+                                rentingCost(label: "Buy", cost: type.purchaseCost)
+                                rentingCost(label: "Rent/day", cost: type.rentCostPerDay)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func rentingCost(label: String, cost: RentingCost?) -> some View {
+        if let cost {
+            HStack(spacing: 4) {
+                Text(label).foregroundStyle(.secondary)
+                if let icon = cost.image, let url = URL(string: icon) {
+                    AsyncImage(url: url) { image in
+                        image.resizable().aspectRatio(contentMode: .fit)
+                    } placeholder: {
+                        Rectangle().fill(Color.secondary.opacity(0.18))
+                    }
+                    .frame(width: 16, height: 16)
+                }
+                Text("×\(cost.amount?.intValue ?? 0)")
+            }
+            .font(.caption)
         }
     }
 }

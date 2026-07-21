@@ -13,6 +13,9 @@ data class MonumentDto(
     val spawns: MonumentSpawnsDto? = null,
     @SerialName("cctvCameras") val cctvCameras: List<CctvCameraDto>? = null,
     @SerialName("usableEntities") val usableEntities: List<UsableEntityDto>? = null,
+    val npcs: List<MonumentNpcDto>? = null,
+    val vendingMachines: List<VendingShopDto>? = null,
+    val renting: List<RentingTypeDto>? = null,
     val mining: MiningDto? = null,
     val puzzles: List<MonumentPuzzleDto>? = null,
     val language: String? = null
@@ -39,14 +42,16 @@ data class MonumentSpawnsDto(
     val container: List<SpawnGroupDto>? = null,
     val collectable: List<SpawnGroupDto>? = null,
     val scientist: List<SpawnGroupDto>? = null,
-    val vehicle: List<SpawnGroupDto>? = null
+    val vehicle: List<SpawnGroupDto>? = null,
+    val other: List<SpawnGroupDto>? = null
 )
 
 @Serializable
 data class SpawnGroupDto(
     val options: List<SpawnOptionDto>? = null,
     val amount: Int? = null,
-    val randomized: Boolean? = null
+    val randomized: Boolean? = null,
+    val respawn: String? = null
 )
 
 @Serializable
@@ -65,6 +70,53 @@ data class CctvCameraDto(
 
 @Serializable
 data class UsableEntityDto(
+    val name: String? = null,
+    val amount: Int? = null,
+    val image: String? = null
+)
+
+@Serializable
+data class MonumentNpcDto(
+    val name: String? = null,
+    val image: String? = null,
+    val photo: String? = null
+)
+
+@Serializable
+data class VendingShopDto(
+    val name: String? = null,
+    val photo: String? = null,
+    val items: List<VendingOfferDto>? = null
+)
+
+@Serializable
+data class VendingOfferDto(
+    val forSale: VendingItemDto? = null,
+    val cost: VendingItemDto? = null,
+    val restock: String? = null
+)
+
+@Serializable
+data class VendingItemDto(
+    val name: String? = null,
+    val amount: Int? = null,
+    val image: String? = null
+)
+
+@Serializable
+data class RentingTypeDto(
+    val type: String? = null,
+    val name: String? = null,
+    val image: String? = null,
+    val purchaseCost: RentingCostDto? = null,
+    val rentCostPerDay: RentingCostDto? = null,
+    val unitsAvailable: Int? = null,
+    val storageSlots: Int? = null,
+    val entities: List<UsableEntityDto>? = null
+)
+
+@Serializable
+data class RentingCostDto(
     val name: String? = null,
     val amount: Int? = null,
     val image: String? = null

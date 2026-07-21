@@ -138,6 +138,21 @@ private fun CurrentMonumentDetailsContent(
             modifier = Modifier.fillMaxSize()
         )
 
+        is MonumentDetailsPageUi.Npcs -> MonumentNpcsPage(
+            npcs = data.npcs,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        is MonumentDetailsPageUi.VendingMachines -> MonumentVendingMachinesPage(
+            shops = data.shops,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        is MonumentDetailsPageUi.Renting -> MonumentRentingPage(
+            types = data.types,
+            modifier = Modifier.fillMaxSize()
+        )
+
         is MonumentDetailsPageUi.MiningSection -> MonumentMiningSection(
             page = data,
             modifier = Modifier.fillMaxSize()

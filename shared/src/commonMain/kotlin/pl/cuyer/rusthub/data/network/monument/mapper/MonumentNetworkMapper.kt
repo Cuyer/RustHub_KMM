@@ -13,6 +13,9 @@ fun MonumentDto.toDomain(): Monument {
         spawns = spawns?.toDomain(),
         cctvCameras = cctvCameras?.map { it.toDomain() },
         usableEntities = usableEntities?.map { it.toDomain() },
+        npcs = npcs?.map { it.toDomain() },
+        vendingMachines = vendingMachines?.map { it.toDomain() },
+        renting = renting?.map { it.toDomain() },
         mining = mining?.toDomain(),
         puzzles = puzzles?.map { it.toDomain() },
         language = language?.toLanguage() ?: Language.ENGLISH
@@ -53,7 +56,8 @@ fun MonumentSpawnsDto.toDomain(): MonumentSpawns {
         container = container?.map { it.toDomain() },
         collectable = collectable?.map { it.toDomain() },
         scientist = scientist?.map { it.toDomain() },
-        vehicle = vehicle?.map { it.toDomain() }
+        vehicle = vehicle?.map { it.toDomain() },
+        other = other?.map { it.toDomain() }
     )
 }
 
@@ -61,7 +65,8 @@ fun SpawnGroupDto.toDomain(): SpawnGroup {
     return SpawnGroup(
         options = options?.map { it.toDomain() },
         amount = amount,
-        randomized = randomized
+        randomized = randomized,
+        respawn = respawn
     )
 }
 
@@ -75,6 +80,47 @@ fun CctvCameraDto.toDomain(): CctvCamera {
 
 fun UsableEntityDto.toDomain(): UsableEntity {
     return UsableEntity(name = name, amount = amount, image = image)
+}
+
+fun MonumentNpcDto.toDomain(): MonumentNpc {
+    return MonumentNpc(name = name, image = image, photo = photo)
+}
+
+fun VendingShopDto.toDomain(): VendingShop {
+    return VendingShop(
+        name = name,
+        photo = photo,
+        items = items?.map { it.toDomain() }
+    )
+}
+
+fun VendingOfferDto.toDomain(): VendingOffer {
+    return VendingOffer(
+        forSale = forSale?.toDomain(),
+        cost = cost?.toDomain(),
+        restock = restock
+    )
+}
+
+fun VendingItemDto.toDomain(): VendingItem {
+    return VendingItem(name = name, amount = amount, image = image)
+}
+
+fun RentingTypeDto.toDomain(): RentingType {
+    return RentingType(
+        type = type,
+        name = name,
+        image = image,
+        purchaseCost = purchaseCost?.toDomain(),
+        rentCostPerDay = rentCostPerDay?.toDomain(),
+        unitsAvailable = unitsAvailable,
+        storageSlots = storageSlots,
+        entities = entities?.map { it.toDomain() }
+    )
+}
+
+fun RentingCostDto.toDomain(): RentingCost {
+    return RentingCost(name = name, amount = amount, image = image)
 }
 
 fun MiningDto.toDomain(): Mining {

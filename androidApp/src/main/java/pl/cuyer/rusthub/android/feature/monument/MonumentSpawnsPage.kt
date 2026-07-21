@@ -72,6 +72,7 @@ fun MonumentSpawnsPage(
         spawnSection(spawns.collectable, SharedRes.strings.collectable)
         spawnSection(spawns.vehicle, SharedRes.strings.vehicle)
         spawnSection(spawns.scientist, SharedRes.strings.scientist)
+        spawnSection(spawns.other, SharedRes.strings.other)
     }
 }
 
@@ -130,11 +131,23 @@ private fun SpawnGroupCard(
                     SpawnOptionRow(option)
                 }
             }
-            group.amount?.let { amount ->
-                Text(
-                    text = "${if (group.randomized == true) "~ " else ""}x$amount",
-                    style = MaterialTheme.typography.bodyLarge
-                )
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
+            ) {
+                group.amount?.let { amount ->
+                    Text(
+                        text = "${if (group.randomized == true) "~ " else ""}x$amount",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+                group.respawn?.let { respawn ->
+                    Text(
+                        text = respawn,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

@@ -8,12 +8,15 @@ import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.domain.model.Monument
+import pl.cuyer.rusthub.domain.model.MonumentNpc
 import pl.cuyer.rusthub.domain.model.MonumentPuzzle
 import pl.cuyer.rusthub.domain.model.MonumentSpawns
 import pl.cuyer.rusthub.domain.model.PuzzleRequirement
+import pl.cuyer.rusthub.domain.model.RentingType
 import pl.cuyer.rusthub.domain.model.SpawnGroup
 import pl.cuyer.rusthub.domain.model.SpawnOption
 import pl.cuyer.rusthub.domain.model.UsableEntity
+import pl.cuyer.rusthub.domain.model.VendingShop
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.domain.model.Mining as MonumentMiningModel
 
@@ -43,6 +46,15 @@ sealed class MonumentDetailsPageUi(val title: StringResource) {
     @Immutable
     data class UsableEntities(val entities: ImmutableList<UsableEntity>) :
         MonumentDetailsPageUi(SharedRes.strings.usable_entities)
+    @Immutable
+    data class Npcs(val npcs: ImmutableList<MonumentNpc>) :
+        MonumentDetailsPageUi(SharedRes.strings.npcs)
+    @Immutable
+    data class VendingMachines(val shops: ImmutableList<VendingShop>) :
+        MonumentDetailsPageUi(SharedRes.strings.vending_machines)
+    @Immutable
+    data class Renting(val types: ImmutableList<RentingType>) :
+        MonumentDetailsPageUi(SharedRes.strings.renting)
 
     @Immutable
     data class MiningSection(val mining: MonumentMiningModel) :
@@ -65,12 +77,14 @@ data class MonumentSpawnsUi(
     val collectable: ImmutableList<SpawnGroupUi> = persistentListOf(),
     val scientist: ImmutableList<SpawnGroupUi> = persistentListOf(),
     val vehicle: ImmutableList<SpawnGroupUi> = persistentListOf(),
+    val other: ImmutableList<SpawnGroupUi> = persistentListOf(),
 ) {
     val hasRandomized: Boolean
         get() = container.any { it.randomized == true } ||
             collectable.any { it.randomized == true } ||
             scientist.any { it.randomized == true } ||
-            vehicle.any { it.randomized == true }
+            vehicle.any { it.randomized == true } ||
+            other.any { it.randomized == true }
 }
 
 @Immutable
@@ -79,6 +93,7 @@ data class SpawnGroupUi(
     val options: ImmutableList<SpawnOptionUi> = persistentListOf(),
     val amount: Int? = null,
     val randomized: Boolean? = null,
+    val respawn: String? = null,
 )
 
 @Immutable
@@ -97,6 +112,12 @@ internal fun Monument.toMonumentDetailsPages(
         attributeDetails.takeIf { it.isNotEmpty() }
             ?.let { add(MonumentDetailsPageUi.Attributes(it)) }
         spawns?.takeIf { it.hasContent() }?.let { add(MonumentDetailsPageUi.Spawns(it.toUi())) }
+        renting?.takeIf { it.isNotEmpty() }
+            ?.let { add(MonumentDetailsPageUi.Renting(it.toImmutableList())) }
+        npcs?.takeIf { it.isNotEmpty() }
+            ?.let { add(MonumentDetailsPageUi.Npcs(it.toImmutableList())) }
+        vendingMachines?.takeIf { it.isNotEmpty() }
+            ?.let { add(MonumentDetailsPageUi.VendingMachines(it.toImmutableList())) }
         cctvCameras?.takeIf { it.isNotEmpty() }
             ?.let { add(MonumentDetailsPageUi.CctvCameras(it.toImmutableList())) }
         usableEntities?.takeIf { it.isNotEmpty() }
@@ -125,6 +146,7 @@ private fun MonumentSpawns.toUi(): MonumentSpawnsUi {
         collectable = collectable.toSpawnGroupUi("collectable"),
         scientist = scientist.toSpawnGroupUi("scientist"),
         vehicle = vehicle.toSpawnGroupUi("vehicle"),
+        other = other.toSpawnGroupUi("other"),
     )
 }
 
@@ -140,6 +162,7 @@ private fun List<SpawnGroup>?.toSpawnGroupUi(section: String): ImmutableList<Spa
                     .toImmutableList(),
                 amount = group.amount,
                 randomized = group.randomized,
+                respawn = group.respawn,
             )
         }
         .toImmutableList()
@@ -149,7 +172,7 @@ private fun SpawnGroup.key(section: String, index: Int): String {
     val optionsKey = options.orEmpty().joinToString("|") { option ->
         "${option.name.orEmpty()}:${option.image.orEmpty()}:${option.chance}:${option.randomized}"
     }
-    return "$section-$index-$amount-$randomized-$optionsKey"
+    return "$section-$index-$amount-$randomized-$respawn-$optionsKey"
 }
 
 private fun SpawnOption.toUi(prefix: String): SpawnOptionUi {

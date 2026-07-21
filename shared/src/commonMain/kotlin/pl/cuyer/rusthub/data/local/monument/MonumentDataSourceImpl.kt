@@ -19,9 +19,12 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Monument
+import pl.cuyer.rusthub.domain.model.MonumentNpc
 import pl.cuyer.rusthub.domain.model.MonumentPuzzle
 import pl.cuyer.rusthub.domain.model.MonumentType
+import pl.cuyer.rusthub.domain.model.RentingType
 import pl.cuyer.rusthub.domain.model.UsableEntity
+import pl.cuyer.rusthub.domain.model.VendingShop
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.rethrowIfCancellation
@@ -52,6 +55,15 @@ class MonumentDataSourceImpl(
                                 },
                                 usable_entities = monument.usableEntities?.let {
                                     json.encodeToString(ListSerializer(UsableEntity.serializer()), it)
+                                },
+                                npcs = monument.npcs?.let {
+                                    json.encodeToString(ListSerializer(MonumentNpc.serializer()), it)
+                                },
+                                vending_machines = monument.vendingMachines?.let {
+                                    json.encodeToString(ListSerializer(VendingShop.serializer()), it)
+                                },
+                                renting = monument.renting?.let {
+                                    json.encodeToString(ListSerializer(RentingType.serializer()), it)
                                 },
                                 mining = monument.mining?.let { json.encodeToString(it) },
                                 puzzles = monument.puzzles?.let {

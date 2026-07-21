@@ -4,6 +4,14 @@ import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
+object Room26To27Migration : Migration(26, 27) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE monumentEntity ADD COLUMN npcs TEXT")
+        connection.execSQL("ALTER TABLE monumentEntity ADD COLUMN vending_machines TEXT")
+        connection.execSQL("ALTER TABLE monumentEntity ADD COLUMN renting TEXT")
+    }
+}
+
 object Room25To26Migration : Migration(25, 26) {
     override suspend fun migrate(connection: SQLiteConnection) {
         connection.execSQL("""

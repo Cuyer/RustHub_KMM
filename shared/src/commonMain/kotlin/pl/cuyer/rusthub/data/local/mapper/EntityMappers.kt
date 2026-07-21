@@ -55,6 +55,9 @@ import pl.cuyer.rusthub.domain.model.MonumentAttributes
 import pl.cuyer.rusthub.domain.model.MonumentSpawns
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.MonumentPuzzle
+import pl.cuyer.rusthub.domain.model.MonumentNpc
+import pl.cuyer.rusthub.domain.model.RentingType
+import pl.cuyer.rusthub.domain.model.VendingShop
 import pl.cuyer.rusthub.domain.model.UsableEntity
 import pl.cuyer.rusthub.domain.model.Mining
 import kotlin.time.Instant
@@ -307,6 +310,15 @@ fun MonumentEntity.toMonument(json: Json): Monument {
         },
         usableEntities = usable_entities?.let {
             json.decodeFromString(ListSerializer(UsableEntity.serializer()), it)
+        },
+        npcs = npcs?.let {
+            json.decodeFromString(ListSerializer(MonumentNpc.serializer()), it)
+        },
+        vendingMachines = vending_machines?.let {
+            json.decodeFromString(ListSerializer(VendingShop.serializer()), it)
+        },
+        renting = renting?.let {
+            json.decodeFromString(ListSerializer(RentingType.serializer()), it)
         },
         mining = mining?.let { json.decodeFromString(Mining.serializer(), it) },
         puzzles = puzzles?.let {

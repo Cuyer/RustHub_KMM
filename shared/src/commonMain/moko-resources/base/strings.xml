@@ -267,6 +267,20 @@
     <string name="vehicle">Vehicle</string>
     <string name="scientist">Scientist</string>
     <string name="usable_entities">Usable Entities</string>
+    <string name="npcs" translatable="false">NPCs</string>
+    <string name="npc_location">NPC location</string>
+    <string name="vending_machines">Vending Machines</string>
+    <string name="vending_machine_location">Vending machine location</string>
+    <string name="for_sale">For sale</string>
+    <string name="cost">Cost</string>
+    <string name="restock_interval">Restock</string>
+    <string name="renting">Renting</string>
+    <string name="renting_preview">Rentable preview</string>
+    <string name="initial_purchase_cost">Initial purchase cost</string>
+    <string name="rent_cost_per_day">Rent cost per day</string>
+    <string name="units_available">Units available</string>
+    <string name="storage_slots">Storage slots</string>
+    <string name="respawn">Respawn</string>
     <string name="mining">Mining</string>
     <string name="puzzles">Puzzles</string>
     <string name="need_to_bring">Need to bring</string>

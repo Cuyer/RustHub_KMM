@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.bottomSheetNestedScroll
@@ -32,7 +31,6 @@ import pl.cuyer.rusthub.android.designsystem.settleCompat
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Language
-import pl.cuyer.rusthub.util.StringProvider
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.displayName
 
@@ -45,7 +43,6 @@ fun LanguageBottomSheet(
     onDismiss: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val stringProvider = koinInject<StringProvider>()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -77,7 +74,7 @@ fun LanguageBottomSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(language.displayName(stringProvider))
+                        Text(language.displayName)
                         if (language == current) {
                             Icon(
                                 imageVector = Icons.Default.Check,

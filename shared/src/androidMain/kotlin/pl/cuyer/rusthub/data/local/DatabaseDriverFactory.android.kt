@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import pl.cuyer.rusthub.database.LegacyDatabase24ToRoom25Migration
 import pl.cuyer.rusthub.database.Room25To26Migration
+import pl.cuyer.rusthub.database.Room26To27Migration
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.util.CrashReporter
 import java.io.File
@@ -26,7 +27,11 @@ actual class DatabaseDriverFactory(
         return databaseBuilder(appContext)
             .setDriver(driver)
             .setQueryCoroutineContext(Dispatchers.IO)
-            .addMigrations(LegacyDatabase24ToRoom25Migration, Room25To26Migration)
+            .addMigrations(
+                LegacyDatabase24ToRoom25Migration,
+                Room25To26Migration,
+                Room26To27Migration,
+            )
             .fallbackToDestructiveMigrationFrom(
                 true,
                 *SQLDELIGHT_LEGACY_DESTRUCTIVE_VERSIONS,

@@ -1,7 +1,5 @@
 package pl.cuyer.rusthub.domain.model
 
-import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.util.StringProvider
 import androidx.compose.runtime.Immutable
 
 @Immutable
@@ -16,20 +14,22 @@ enum class Language {
     UKRAINIAN;
 
     companion object {
-        fun fromDisplayName(displayName: String, stringProvider: StringProvider): Language? {
-            return entries.firstOrNull { it.displayName(stringProvider) == displayName }
+        fun fromDisplayName(displayName: String): Language? {
+            return entries.firstOrNull { it.displayName == displayName }
         }
     }
 }
 
-fun Language.displayName(stringProvider: StringProvider): String =
-    when (this) {
-        Language.ENGLISH -> stringProvider.get(SharedRes.strings.english)
-        Language.POLISH -> stringProvider.get(SharedRes.strings.polish)
-        Language.GERMAN -> stringProvider.get(SharedRes.strings.german)
-        Language.FRENCH -> stringProvider.get(SharedRes.strings.french)
-        Language.RUSSIAN -> stringProvider.get(SharedRes.strings.russian)
-        Language.PORTUGUESE -> stringProvider.get(SharedRes.strings.portuguese)
-        Language.SPANISH -> stringProvider.get(SharedRes.strings.spanish)
-        Language.UKRAINIAN -> stringProvider.get(SharedRes.strings.ukrainian)
+// Each language is shown as its own endonym so every user can find their
+// language in the picker regardless of the currently selected app language.
+val Language.displayName: String
+    get() = when (this) {
+        Language.ENGLISH -> "English"
+        Language.POLISH -> "Polski"
+        Language.GERMAN -> "Deutsch"
+        Language.FRENCH -> "Français"
+        Language.RUSSIAN -> "Русский"
+        Language.PORTUGUESE -> "Português"
+        Language.SPANISH -> "Español"
+        Language.UKRAINIAN -> "Українська"
     }
