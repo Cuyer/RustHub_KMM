@@ -9,6 +9,7 @@ import kotlinx.coroutines.IO
 import pl.cuyer.rusthub.database.LegacyDatabase24ToRoom25Migration
 import pl.cuyer.rusthub.database.Room25To26Migration
 import pl.cuyer.rusthub.database.Room26To27Migration
+import pl.cuyer.rusthub.database.Room27To28Migration
 import pl.cuyer.rusthub.database.RustHubDatabase
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -23,6 +24,7 @@ actual class DatabaseDriverFactory {
                 LegacyDatabase24ToRoom25Migration,
                 Room25To26Migration,
                 Room26To27Migration,
+                Room27To28Migration,
             )
             .fallbackToDestructiveMigrationFrom(
                 true,

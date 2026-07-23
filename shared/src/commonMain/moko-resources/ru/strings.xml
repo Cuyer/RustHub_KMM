@@ -665,4 +665,8 @@
     <string name="remove_ads_dialog_body">Посмотрите короткую рекламу с вознаграждением, чтобы скрыть все рекламные объявления на следующие 3 дня.</string>
     <string name="remove_ads_dialog_confirm">Смотреть рекламу</string>
     <string name="remove_ads_dialog_cancel">Нет, спасибо</string>
+    <string name="server_type">Тип сервера</string>
+    <string name="active_filters">Активные</string>
+    <string name="limits">Лимиты</string>
+    <string name="show_servers">Показать %1$d серверов</string>
 </resources>

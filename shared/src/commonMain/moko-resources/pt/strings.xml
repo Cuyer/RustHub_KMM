@@ -664,4 +664,8 @@
     <string name="remove_ads_dialog_body">Assista a um breve anúncio recompensado para ocultar todos os anúncios pelos próximos 3 dias.</string>
     <string name="remove_ads_dialog_confirm">Assistir anúncio</string>
     <string name="remove_ads_dialog_cancel">Não, obrigado</string>
+    <string name="server_type">Tipo de servidor</string>
+    <string name="active_filters">Ativos</string>
+    <string name="limits">Limites</string>
+    <string name="show_servers">Ver %1$d servidores</string>
 </resources>

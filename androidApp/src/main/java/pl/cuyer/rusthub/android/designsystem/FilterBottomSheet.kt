@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -11,13 +13,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,13 +41,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -48,7 +60,6 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
@@ -66,16 +77,30 @@ import kotlin.math.roundToInt
 
 private const val RANGE_SLIDER_DEBOUNCE_MS = 1_000L
 
+// Indices into FilterUi.lists (see FilterUiMapper): the sheet arranges them into
+// chip groups and dropdowns instead of one flat stack of dropdowns.
+private const val LIST_MAP = 0
+private const val LIST_COUNTRY = 1
+private const val LIST_REGION = 2
+private const val LIST_DIFFICULTY = 3
+private const val LIST_WIPE = 4
+private const val LIST_ORDER = 5
+
+private data class ActiveFilterChip(
+    val label: String,
+    val onRemove: () -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilterBottomSheet(
     filters: FilterUi?,
     isLoadingFilters: Boolean,
+    resultCount: Int?,
     onDismiss: () -> Unit,
     onAction: (ServerAction) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scrollState = rememberScrollState()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -118,159 +143,326 @@ fun FilterBottomSheet(
                         )
                     }
                 } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxHeight(0.85f)
-                            .verticalScroll(scrollState)
-                    ) {
-                        val listOptions = remember(filters.lists) {
-                            filters.lists.toImmutableList()
-                        }
-                        val checkboxOptions = remember(filters.checkboxes) {
-                            filters.checkboxes.toImmutableList()
-                        }
-                        val rangeOptions = remember(filters.ranges) {
-                            filters.ranges.toImmutableList()
-                        }
-                        val onListChange: (Int, Int?) -> Unit = remember(onAction) {
-                            { index, selected ->
-                                onAction(ServerAction.OnDropdownChange(index, selected))
-                            }
-                        }
-                        val onCheckboxChange: (Int, Boolean) -> Unit = remember(onAction) {
-                            { index, checked ->
-                                onAction(ServerAction.OnCheckboxChange(index, checked))
-                            }
-                        }
-                        val onRangeChange: (Int, Int?) -> Unit = remember(onAction) {
-                            { index, value ->
-                                onAction(ServerAction.OnRangeChange(index, value))
-                            }
-                        }
-                        FilterBottomSheetContent(
-                            lists = listOptions,
-                            onListChange = onListChange,
-                            checkboxes = checkboxOptions,
-                            onCheckboxChange = onCheckboxChange,
-                            ranges = rangeOptions,
-                            onRangeChange = onRangeChange
-                        )
-                        Spacer(Modifier.height(spacing.medium))
-                        ButtonsSection(
-                            modifier = Modifier.fillMaxWidth(),
-                            onAction = onAction,
-                            onDismiss = onDismiss
-                        )
+                    FilterBottomSheetLoaded(
+                        filters = filters,
+                        resultCount = resultCount,
+                        onAction = onAction,
+                        onDismiss = onDismiss
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FilterBottomSheetLoaded(
+    filters: FilterUi,
+    resultCount: Int?,
+    onAction: (ServerAction) -> Unit,
+    onDismiss: () -> Unit,
+    stringProvider: StringProvider = koinInject()
+) {
+    Column(modifier = Modifier.fillMaxHeight(0.85f)) {
+        val scrollState = rememberScrollState()
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .padding(horizontal = spacing.medium)
+        ) {
+            ActiveFiltersSection(filters = filters, onAction = onAction)
+
+            FilterSection(title = stringResource(SharedRes.strings.server_type.resourceId)) {
+                ServerTypeSegmented(
+                    checkboxes = remember(filters.checkboxes) {
+                        filters.checkboxes.toImmutableList()
+                    },
+                    onAction = onAction
+                )
+            }
+
+            filters.lists.getOrNull(LIST_REGION)?.let { region ->
+                FilterSection(title = region.label) {
+                    FilterChipGroup(option = region, index = LIST_REGION, onAction = onAction)
+                }
+            }
+
+            filters.lists.getOrNull(LIST_COUNTRY)?.let { country ->
+                val selectedRegion = filters.lists.getOrNull(LIST_REGION)?.let { opt ->
+                    opt.selectedIndex?.let { idx ->
+                        opt.options.getOrNull(idx)?.let { Region.fromDisplayName(it, stringProvider) }
                     }
                 }
+                FilterSection(title = country.label) {
+                    AppExposedDropdownMenu(
+                        modifier = Modifier.fillMaxWidth(),
+                        label = country.label,
+                        options = remember(country.options) { country.options.toImmutableList() },
+                        selectedValue = country.selectedIndex,
+                        onSelectionChanged = { selected ->
+                            onAction(ServerAction.OnDropdownChange(LIST_COUNTRY, selected))
+                        },
+                        allowEmptySelection = true,
+                        enabledForIndex = { idx ->
+                            selectedRegion?.let { region ->
+                                Flag.fromDisplayName(country.options[idx])?.let { flag ->
+                                    CountryRegionMapper.regionForFlag(flag) == region
+                                } ?: false
+                            } ?: true
+                        }
+                    )
+                }
             }
+
+            filters.lists.getOrNull(LIST_MAP)?.let { map ->
+                FilterSection(title = map.label) {
+                    AppExposedDropdownMenu(
+                        modifier = Modifier.fillMaxWidth(),
+                        label = map.label,
+                        options = remember(map.options) { map.options.toImmutableList() },
+                        selectedValue = map.selectedIndex,
+                        onSelectionChanged = { selected ->
+                            onAction(ServerAction.OnDropdownChange(LIST_MAP, selected))
+                        },
+                        allowEmptySelection = true
+                    )
+                }
+            }
+
+            filters.lists.getOrNull(LIST_DIFFICULTY)?.let { difficulty ->
+                FilterSection(title = difficulty.label) {
+                    FilterChipGroup(option = difficulty, index = LIST_DIFFICULTY, onAction = onAction)
+                }
+            }
+
+            filters.lists.getOrNull(LIST_WIPE)?.let { wipe ->
+                FilterSection(title = wipe.label) {
+                    FilterChipGroup(option = wipe, index = LIST_WIPE, onAction = onAction)
+                }
+            }
+
+            if (filters.ranges.isNotEmpty()) {
+                FilterSection(title = stringResource(SharedRes.strings.limits.resourceId)) {
+                    RangeFilters(
+                        options = remember(filters.ranges) { filters.ranges.toImmutableList() },
+                        onOptionsChange = { index, value ->
+                            onAction(ServerAction.OnRangeChange(index, value))
+                        }
+                    )
+                }
+            }
+
+            filters.lists.getOrNull(LIST_ORDER)?.let { order ->
+                FilterSection(title = order.label) {
+                    AppExposedDropdownMenu(
+                        modifier = Modifier.fillMaxWidth(),
+                        label = order.label,
+                        options = remember(order.options) { order.options.toImmutableList() },
+                        selectedValue = order.selectedIndex,
+                        onSelectionChanged = { selected ->
+                            onAction(ServerAction.OnDropdownChange(LIST_ORDER, selected))
+                        },
+                        allowEmptySelection = true
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(spacing.medium))
         }
+
+        FilterApplyBar(
+            resultCount = resultCount,
+            onReset = { onAction(ServerAction.OnClearFilters) },
+            onApply = onDismiss
+        )
     }
 }
 
 @Composable
-fun FilterBottomSheetContent(
-    lists: ImmutableList<FilterDropdownOption>,
-    onListChange: (Int, Int?) -> Unit,
-    checkboxes: ImmutableList<FilterCheckboxOption>,
-    onCheckboxChange: (Int, Boolean) -> Unit,
-    ranges: ImmutableList<FilterRangeOption>,
-    onRangeChange: (Int, Int?) -> Unit
+private fun FilterSection(
+    title: String,
+    content: @Composable () -> Unit
 ) {
     Column(
-        modifier = Modifier.padding(spacing.medium),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = spacing.medium)
     ) {
-        DropdownFilters(
-            options = lists,
-            onOptionChange = onListChange
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() }
         )
-        CheckboxFilters(
-            options = checkboxes,
-            onOptionChange = onCheckboxChange
-        )
-        RangeFilters(
-            options = ranges,
-            onOptionsChange = onRangeChange
-        )
+        Spacer(Modifier.height(spacing.small))
+        content()
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DropdownFilters(
-    options: ImmutableList<FilterDropdownOption>,
-    onOptionChange: (Int, Int?) -> Unit
+private fun ActiveFiltersSection(
+    filters: FilterUi,
+    onAction: (ServerAction) -> Unit
 ) {
-    val stringProvider = koinInject<StringProvider>()
-    val selectedCountry = options.getOrNull(1)?.let { opt ->
-        opt.selectedIndex?.let { idx ->
-            opt.options.getOrNull(idx)?.let { Flag.fromDisplayName(it) }
+    val chips = buildList {
+        filters.lists.forEachIndexed { index, opt ->
+            if (index == LIST_ORDER) return@forEachIndexed
+            val selected = opt.selectedIndex ?: return@forEachIndexed
+            val label = opt.options.getOrNull(selected) ?: return@forEachIndexed
+            add(ActiveFilterChip(label) { onAction(ServerAction.OnDropdownChange(index, null)) })
         }
-    }
-    val selectedRegion = options.getOrNull(2)?.let { opt ->
-        opt.selectedIndex?.let { idx ->
-            opt.options.getOrNull(idx)?.let { Region.fromDisplayName(it, stringProvider) }
-        }
-    }
-    options.forEachIndexed { index, option ->
-        key(option.label) {
-            val enabledForIndex: (Int) -> Boolean = when (index) {
-                1 -> { idx ->
-                    selectedRegion?.let { region ->
-                        Flag.fromDisplayName(option.options[idx])?.let { flag ->
-                            CountryRegionMapper.regionForFlag(flag) == region
-                        } ?: false
-                    } ?: true
-                }
-
-                2 -> { idx ->
-                    selectedCountry?.let { flag ->
-                        val countryRegion = CountryRegionMapper.regionForFlag(flag)
-                        val region = Region.fromDisplayName(option.options[idx], stringProvider)
-                        countryRegion == region
-                    } ?: true
-                }
-
-                else -> { _ -> true }
+        filters.checkboxes.forEachIndexed { index, checkbox ->
+            if (checkbox.isChecked) {
+                add(ActiveFilterChip(checkbox.label) {
+                    onAction(ServerAction.OnCheckboxChange(index, false))
+                })
             }
-            AppExposedDropdownMenu(
-                label = option.label,
-                options = remember(option.options) { option.options.toImmutableList() },
-                selectedValue = option.selectedIndex,
-                onSelectionChanged = { selected ->
-                    onOptionChange(index, selected)
+        }
+        filters.ranges.forEachIndexed { index, range ->
+            val value = range.value
+            if (value != null && value != 0) {
+                add(ActiveFilterChip("${range.label}: $value") {
+                    onAction(ServerAction.OnRangeChange(index, null))
+                })
+            }
+        }
+    }
+    if (chips.isEmpty()) return
+    FilterSection(title = stringResource(SharedRes.strings.active_filters.resourceId)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.small)
+        ) {
+            chips.forEach { chip ->
+                key(chip.label) {
+                    InputChip(
+                        selected = true,
+                        onClick = chip.onRemove,
+                        label = { Text(chip.label) },
+                        trailingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ServerTypeSegmented(
+    checkboxes: ImmutableList<FilterCheckboxOption>,
+    onAction: (ServerAction) -> Unit
+) {
+    val official = checkboxes.getOrNull(0)?.isChecked == true
+    val modded = checkboxes.getOrNull(1)?.isChecked == true
+    val selectedIndex = when {
+        modded -> 2
+        official -> 1
+        else -> 0
+    }
+    val labels = listOf(
+        stringResource(SharedRes.strings.all.resourceId),
+        stringResource(SharedRes.strings.official.resourceId),
+        stringResource(SharedRes.strings.modded.resourceId)
+    )
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        labels.forEachIndexed { index, label ->
+            SegmentedButton(
+                selected = selectedIndex == index,
+                onClick = {
+                    when (index) {
+                        0 -> {
+                            if (official) onAction(ServerAction.OnCheckboxChange(0, false))
+                            if (modded) onAction(ServerAction.OnCheckboxChange(1, false))
+                        }
+
+                        1 -> onAction(ServerAction.OnCheckboxChange(0, true))
+                        else -> onAction(ServerAction.OnCheckboxChange(1, true))
+                    }
                 },
-                allowEmptySelection = true,
-                enabledForIndex = enabledForIndex
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = labels.size),
+                label = { Text(label) }
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CheckboxFilters(
-    options: ImmutableList<FilterCheckboxOption>,
-    onOptionChange: (Int, Boolean) -> Unit
+private fun FilterChipGroup(
+    option: FilterDropdownOption,
+    index: Int,
+    onAction: (ServerAction) -> Unit
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
+        horizontalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
-        options.forEachIndexed { index, option ->
-            key(option.label) {
-                Column(
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    SwitchWithText(
-                        text = option.label,
-                        isChecked = { option.isChecked },
-                        onCheckedChange = { newChecked ->
-                            onOptionChange(index, newChecked)
-                        }
-                    )
-                }
+        option.options.forEachIndexed { optionIndex, label ->
+            key(label) {
+                val selected = option.selectedIndex == optionIndex
+                FilterChip(
+                    selected = selected,
+                    onClick = {
+                        onAction(
+                            ServerAction.OnDropdownChange(
+                                index,
+                                if (selected) null else optionIndex
+                            )
+                        )
+                    },
+                    label = { Text(label) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterApplyBar(
+    resultCount: Int?,
+    onReset: () -> Unit,
+    onApply: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.large, vertical = spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(spacing.small),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppOutlinedButton(
+                onClick = onReset,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(text = stringResource(SharedRes.strings.reset_filters.resourceId))
+            }
+            AppButton(
+                onClick = onApply,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.elevatedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                Text(
+                    text = resultCount?.let {
+                        stringResource(SharedRes.strings.show_servers.resourceId, it)
+                    } ?: stringResource(SharedRes.strings.apply_filters.resourceId)
+                )
             }
         }
     }
@@ -491,35 +683,6 @@ private fun RangeFilters(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ButtonsSection(
-    modifier: Modifier = Modifier,
-    onAction: (ServerAction) -> Unit,
-    onDismiss: () -> Unit
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.large, vertical = spacing.small),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
-    ) {
-        AppButton(
-            onClick = {
-                onAction(ServerAction.OnClearFilters)
-                onDismiss()
-            },
-            modifier = Modifier
-                .fillMaxWidth(),
-        ) {
-            Text(
-                text = stringResource(SharedRes.strings.reset_filters.resourceId),
-            )
-        }
-    }
-}
-
 @Composable
 private fun FilterBottomSheetShimmer(modifier: Modifier = Modifier) {
     Column(
@@ -545,8 +708,6 @@ private fun FilterBottomSheetShimmer(modifier: Modifier = Modifier) {
 @Preview
 @Composable
 private fun FilterBottomSheetPreview() {
-    val sheetState = rememberModalBottomSheetState()
-    val coroutineScope = rememberCoroutineScope()
     RustHubTheme {
         Surface(
             modifier = Modifier
@@ -554,14 +715,73 @@ private fun FilterBottomSheetPreview() {
             color = MaterialTheme.colorScheme.background
         ) {
             FilterBottomSheet(
-                onDismiss = {
-                    coroutineScope.launch {
-                        sheetState.hide()
-                    }
-                },
+                onDismiss = { },
                 filters = FilterUi(),
+                resultCount = 142,
                 onAction = { },
                 isLoadingFilters = false
+            )
+        }
+    }
+}
+
+private fun sampleFilterUi(): FilterUi = FilterUi(
+    lists = listOf(
+        FilterDropdownOption(
+            label = "Map",
+            options = listOf("Procedural", "Barren", "Custom"),
+            selectedIndex = 0,
+        ),
+        FilterDropdownOption(
+            label = "Country",
+            options = listOf("Germany", "France", "United States"),
+            selectedIndex = null,
+        ),
+        FilterDropdownOption(
+            label = "Region",
+            options = listOf("Europe", "North America", "Asia"),
+            selectedIndex = 0,
+        ),
+        FilterDropdownOption(
+            label = "Difficulty",
+            options = listOf("Vanilla", "Softcore", "Hardcore", "PvE"),
+            selectedIndex = 0,
+        ),
+        FilterDropdownOption(
+            label = "Wipe schedule",
+            options = listOf("Weekly", "Biweekly", "Monthly"),
+            selectedIndex = null,
+        ),
+        FilterDropdownOption(
+            label = "Sort",
+            options = listOf("Rank", "Players", "Wipe"),
+            selectedIndex = 0,
+        ),
+    ),
+    checkboxes = listOf(
+        FilterCheckboxOption(label = "Official", isChecked = true),
+        FilterCheckboxOption(label = "Modded", isChecked = false),
+    ),
+    ranges = listOf(
+        FilterRangeOption(label = "Max player count", max = 2000, value = 200),
+        FilterRangeOption(label = "Group limit", max = 8, value = null),
+        FilterRangeOption(label = "Max ranking", max = 3500, value = null),
+    ),
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Preview(name = "Filters — loaded", showBackground = true, heightDp = 920)
+@Composable
+private fun FilterBottomSheetLoadedPreview() {
+    val context = LocalContext.current
+    RustHubTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            FilterBottomSheetLoaded(
+                filters = sampleFilterUi(),
+                resultCount = 142,
+                onAction = { },
+                onDismiss = { },
+                stringProvider = StringProvider(context),
             )
         }
     }

@@ -669,4 +669,8 @@
     <string name="benefit_raid_alarms_desc">Get push reminders for raid start and alerts when tracked players come online or go offline</string>
     <string name="benefit_raid_alarms_icon">Raid alarms icon</string>
     <string name="upgrade_account_required">You need to upgrade your account to access this feature.</string>
+    <string name="server_type">Server type</string>
+    <string name="active_filters">Active</string>
+    <string name="limits">Limits</string>
+    <string name="show_servers">Show %1$d servers</string>
 </resources>

@@ -4,6 +4,16 @@ import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
+object Room27To28Migration : Migration(27, 28) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        // Nullable column, no default — mirrors the npcs/vending_machines pattern
+        // in Room26To27Migration so post-migration TableInfo validation passes.
+        connection.execSQL(
+            "ALTER TABLE serverQueryCacheEntity ADD COLUMN total_items INTEGER"
+        )
+    }
+}
+
 object Room26To27Migration : Migration(26, 27) {
     override suspend fun migrate(connection: SQLiteConnection) {
         connection.execSQL("ALTER TABLE monumentEntity ADD COLUMN npcs TEXT")

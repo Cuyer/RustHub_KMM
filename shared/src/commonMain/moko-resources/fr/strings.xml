@@ -665,4 +665,8 @@
     <string name="remove_ads_dialog_body">Regardez une courte annonce récompensée pour masquer toutes les publicités pendant les 3 prochains jours.</string>
     <string name="remove_ads_dialog_confirm">Regarder l'annonce</string>
     <string name="remove_ads_dialog_cancel">Non merci</string>
+    <string name="server_type">Type de serveur</string>
+    <string name="active_filters">Actifs</string>
+    <string name="limits">Limites</string>
+    <string name="show_servers">Afficher %1$d serveurs</string>
 </resources>

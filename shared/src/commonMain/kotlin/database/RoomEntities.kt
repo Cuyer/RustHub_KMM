@@ -30,6 +30,7 @@ data class ServerQueryCacheEntity(
     @ColumnInfo(defaultValue = "0") val active_generation: Long = 0L,
     @ColumnInfo(defaultValue = "0") val next_page: Long = 0L,
     @ColumnInfo(defaultValue = "0") val end_reached: Long = 0L,
+    val total_items: Long? = null,
 )
 
 @Entity(

@@ -5,15 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
@@ -36,6 +36,7 @@ import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.util.BannerAdPreloadManager
 
@@ -78,9 +79,7 @@ fun BannerAdCard(
     // required by the adaptive banner size API.
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val widthDp = maxWidth.value.toInt().coerceAtLeast(1)
-        val adSize = remember(widthDp) {
-            AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)
-        }
+        val adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)
         val preloadId = remember(placement, adSize) {
             "${placement.analyticsName}-${adSize.width}x${adSize.height}"
         }
@@ -102,32 +101,12 @@ fun BannerAdCard(
         val current = ad
         if (current != null && activity != null) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                // The "remove ads" control lives in its own row above the ad and
-                // never overlaps the creative. Placing a tappable element over
-                // the ad surface invites accidental clicks and is against AdMob
-                // banner policy.
+                // The "remove ads" control shares a slim chrome bar with the "Ad"
+                // attribution label. It sits above the creative and never overlaps
+                // it (per AdMob banner policy), but the attribution fills the
+                // otherwise-empty left side so the row no longer wastes space.
                 if (onDismissClick != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TextButton(
-                            onClick = onDismissClick,
-                            contentPadding = PaddingValues(
-                                horizontal = 8.dp,
-                                vertical = 0.dp,
-                            ),
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    SharedRes.strings.remove_ads_button.resourceId,
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    RemoveAdsChromeBar(onDismissClick = onDismissClick)
                     Spacer(modifier = Modifier.height(4.dp))
                 }
 
@@ -163,6 +142,59 @@ fun BannerAdCard(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Slim chrome bar shown above the banner creative: an "Ad" attribution label on
+ * the left and a compact "Remove ads" pill on the right. Kept off the creative
+ * (per AdMob banner policy) while filling the row so no vertical space is wasted.
+ */
+@Composable
+private fun RemoveAdsChromeBar(
+    onDismissClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraSmall,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ) {
+            Text(
+                text = stringResource(SharedRes.strings.ad_label.resourceId),
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        }
+        Surface(
+            onClick = onDismissClick,
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
+            Text(
+                text = stringResource(SharedRes.strings.remove_ads_button.resourceId),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun RemoveAdsChromeBarPreview() {
+    RustHubTheme {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            RemoveAdsChromeBar(onDismissClick = {})
         }
     }
 }

@@ -68,6 +68,9 @@ interface ServerQueryCacheDao {
     @Query("SELECT * FROM serverQueryCacheEntity WHERE cache_key = :cacheKey")
     suspend fun get(cacheKey: String): ServerQueryCacheEntity?
 
+    @Query("SELECT total_items FROM serverQueryCacheEntity WHERE cache_key = :cacheKey")
+    fun observeResultCount(cacheKey: String): Flow<Long?>
+
     @Upsert
     suspend fun upsert(entity: ServerQueryCacheEntity)
 

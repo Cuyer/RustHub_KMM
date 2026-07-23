@@ -5,6 +5,8 @@ import database.ServerQueryCacheEntity
 import database.ServerResultEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.data.local.Queries
 import pl.cuyer.rusthub.data.local.mapper.PayloadJson
@@ -40,6 +42,10 @@ class ServerQueryCacheDataSourceImpl(
         }
     }
 
+    override fun observeResultCount(cacheKey: String): Flow<Int?> {
+        return cacheDao.observeResultCount(cacheKey).map { it?.toInt() }
+    }
+
     override suspend fun markFailed(cacheKey: String) {
         withContext(Dispatchers.IO) {
             safeExecuteAsync {
@@ -52,6 +58,7 @@ class ServerQueryCacheDataSourceImpl(
                         active_generation = existing?.active_generation ?: 0L,
                         next_page = existing?.next_page ?: 0L,
                         end_reached = existing?.end_reached ?: 0L,
+                        total_items = existing?.total_items,
                     )
                 )
             }
@@ -63,6 +70,7 @@ class ServerQueryCacheDataSourceImpl(
         servers: List<ServerInfo>,
         pageSize: Int,
         totalPages: Int,
+        totalItems: Int,
         syncedAt: Instant,
         updateMetadataWhenUnchanged: Boolean
     ) {
@@ -104,6 +112,7 @@ class ServerQueryCacheDataSourceImpl(
                             active_generation = generation,
                             next_page = if (endReached) 0L else 1L,
                             end_reached = if (endReached) 1L else 0L,
+                            total_items = totalItems.toLong(),
                         )
                     )
                     cacheDao.deleteStaleResults(cacheKey, generation)
@@ -118,6 +127,7 @@ class ServerQueryCacheDataSourceImpl(
         servers: List<ServerInfo>,
         pageSize: Int,
         totalPages: Int,
+        totalItems: Int,
         syncedAt: Instant
     ) {
         withContext(Dispatchers.IO) {
@@ -156,6 +166,7 @@ class ServerQueryCacheDataSourceImpl(
                             active_generation = existing.active_generation,
                             next_page = if (endReached) 0L else (page + 1).toLong(),
                             end_reached = if (endReached) 1L else 0L,
+                            total_items = totalItems.toLong(),
                         )
                     )
                     return@safeExecuteAsync
@@ -185,6 +196,7 @@ class ServerQueryCacheDataSourceImpl(
                             active_generation = existing.active_generation,
                             next_page = if (endReached) 0L else (page + 1).toLong(),
                             end_reached = if (endReached) 1L else 0L,
+                            total_items = totalItems.toLong(),
                         )
                     )
                 }

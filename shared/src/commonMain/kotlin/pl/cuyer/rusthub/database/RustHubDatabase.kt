@@ -57,7 +57,7 @@ import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
         SteamPresenceEntity::class,
         RaidPresenceAlertStateEntity::class,
     ],
-    version = 27,
+    version = 28,
     exportSchema = true,
 )
 @ColumnTypeConverters(RustHubTypeConverters::class)

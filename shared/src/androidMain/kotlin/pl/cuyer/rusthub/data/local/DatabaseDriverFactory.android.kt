@@ -11,6 +11,7 @@ import kotlinx.coroutines.runBlocking
 import pl.cuyer.rusthub.database.LegacyDatabase24ToRoom25Migration
 import pl.cuyer.rusthub.database.Room25To26Migration
 import pl.cuyer.rusthub.database.Room26To27Migration
+import pl.cuyer.rusthub.database.Room27To28Migration
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.util.CrashReporter
 import java.io.File
@@ -31,6 +32,7 @@ actual class DatabaseDriverFactory(
                 LegacyDatabase24ToRoom25Migration,
                 Room25To26Migration,
                 Room26To27Migration,
+                Room27To28Migration,
             )
             .fallbackToDestructiveMigrationFrom(
                 true,

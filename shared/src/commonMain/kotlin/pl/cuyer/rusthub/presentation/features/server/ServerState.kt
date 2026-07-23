@@ -18,4 +18,5 @@ data class ServerState(
     val query: String = "",
     val isConnected: Boolean = true,
     val scrollToIndex: Int? = null,
+    val resultCount: Int? = null,
 )

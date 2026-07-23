@@ -117,6 +117,7 @@ fun ServerScreen(
     val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
     val filters by remember(state) { derivedStateOf { state.value.filters } }
     val isLoadingFilters by remember(state) { derivedStateOf { state.value.isLoadingFilters } }
+    val resultCount by remember(state) { derivedStateOf { state.value.resultCount } }
     val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState()
@@ -235,6 +236,7 @@ fun ServerScreen(
             showSheet = showSheet,
             filters = filters,
             isLoadingFilters = isLoadingFilters,
+            resultCount = resultCount,
             onRefresh = onRefresh,
             onDismissSheet = onDismissSheet,
             onAction = onContentAction,
@@ -332,6 +334,7 @@ private fun ServerScreenContent(
     showSheet: Boolean,
     filters: FilterUi?,
     isLoadingFilters: Boolean,
+    resultCount: Int?,
     onRefresh: () -> Unit,
     onDismissSheet: () -> Unit,
     onAction: (ServerAction) -> Unit,
@@ -368,6 +371,7 @@ private fun ServerScreenContent(
             FilterBottomSheet(
                 filters = filters,
                 isLoadingFilters = isLoadingFilters,
+                resultCount = resultCount,
                 onDismiss = onDismissSheet,
                 onAction = onAction
             )

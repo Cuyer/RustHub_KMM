@@ -664,4 +664,8 @@
     <string name="remove_ads_dialog_body">Obejrzyj krótką reklamę z nagrodą, aby ukryć wszystkie reklamy przez następne 3 dni.</string>
     <string name="remove_ads_dialog_confirm">Obejrzyj reklamę</string>
     <string name="remove_ads_dialog_cancel">Nie, dziękuję</string>
+    <string name="server_type">Typ serwera</string>
+    <string name="active_filters">Aktywne</string>
+    <string name="limits">Limity</string>
+    <string name="show_servers">Pokaż %1$d serwerów</string>
 </resources>

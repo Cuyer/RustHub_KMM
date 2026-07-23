@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.sync.server
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.ConnectivityException
@@ -24,6 +25,11 @@ class ServerQuerySyncCoordinatorImpl(
     private val cacheDataSource: ServerQueryCacheDataSource
 ) : ServerQuerySyncCoordinator {
     private val runner = KeyedSingleFlightRunner<ServerQuerySyncResult>()
+
+    // Delegates to the cache, which persists the API-reported total_items per
+    // cache key (survives restart / offline). Emits null until the first fetch.
+    override fun observeResultCount(cacheKey: String): Flow<Int?> =
+        cacheDataSource.observeResultCount(cacheKey)
 
     override suspend fun refresh(
         cacheKey: String,
@@ -52,6 +58,7 @@ class ServerQuerySyncCoordinatorImpl(
                         servers = result.data.servers,
                         pageSize = SERVER_PAGE_SIZE,
                         totalPages = result.data.totalPages,
+                        totalItems = result.data.totalItems,
                         syncedAt = now,
                         updateMetadataWhenUnchanged = !force
                     )
@@ -98,6 +105,7 @@ class ServerQuerySyncCoordinatorImpl(
                         servers = result.data.servers,
                         pageSize = SERVER_PAGE_SIZE,
                         totalPages = result.data.totalPages,
+                        totalItems = result.data.totalItems,
                         syncedAt = now
                     )
                     ServerQuerySyncResult(endReached = page >= result.data.totalPages - 1)

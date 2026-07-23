@@ -115,6 +115,7 @@ class ServerViewModel(
         observeSession()
         observeSearchQueries()
         observeConnectivity()
+        observeResultCount()
         coroutineScope.launch {
             ensureDefaultFiltersUseCase()
         }
@@ -125,6 +126,7 @@ class ServerViewModel(
     private var connectivityJob: Job? = null
     private var sessionJob: Job? = null
     private var filterSaveJob: Job? = null
+    private var resultCountJob: Job? = null
 
     private data class ServerFiltersUiState(
         val filters: FilterUi?,
@@ -633,6 +635,31 @@ class ServerViewModel(
         connectivityJob = connectivityObserver.isConnected
             .onEach { connected ->
                 _state.update { it.copy(isConnected = connected) }
+            }
+            .launchIn(coroutineScope)
+    }
+
+    // Surfaces the API-reported match count (total_items) for the currently applied
+    // filters. Emits null until the first fetch for a given filter combination lands,
+    // which the sheet renders as "count unknown".
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeResultCount() {
+        resultCountJob?.cancel()
+
+        resultCountJob = combine(filtersFlow, queryFlow) { filters, query ->
+            filters?.toCacheKey(query)
+        }
+            .distinctUntilChanged()
+            .flatMapLatest { cacheKey ->
+                if (cacheKey == null) {
+                    flowOf<Int?>(null)
+                } else {
+                    serverQuerySyncCoordinator.observeResultCount(cacheKey)
+                }
+            }
+            .distinctUntilChanged()
+            .onEach { count ->
+                _state.update { it.copy(resultCount = count) }
             }
             .launchIn(coroutineScope)
     }
