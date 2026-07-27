@@ -31,7 +31,8 @@
     <string name="force_wipe_widget_description">Compte à rebours avant le prochain force wipe de Rust</string>
     <string name="force_wipe_widget_a11y">Compte à rebours force wipe RustHub</string>
     <string name="days"> jours</string>
-    <string name="three_max">1</string>
+    <string name="favourites_free_limit_short">5</string>
+    <string name="notifications_free_limit_short">3</string>
     <string name="four_hours_ago">il y a 4 h</string>
     <string name="six_eight_days">6,8 jours</string>
     <string name="minutes_ago">il y a %s min</string>
@@ -655,9 +656,9 @@
     <string name="anonymous_raid_notifications_pro_only">Les comptes temporaires ne peuvent pas utiliser les rappels de raid ni les alertes de présence. Créez d’abord un compte; ces alertes nécessitent un abonnement.</string>
     <string name="raid_notifications_support">Utilisez les notifications push pour les rappels de début de raid et les alertes en ligne/hors ligne des joueurs.</string>
     <string name="raid_players">Joueurs</string>
-    <string name="raids_free_limit_reached">Le plan gratuit est limité à 1 raid. Passez à Pro pour en planifier davantage.</string>
+    <string name="raids_free_limit_reached">Le plan gratuit est limité à %d raids. Passez à Pro pour en planifier plus.</string>
     <string name="anonymous_raids_free_limit_reached">La limite de raids du compte temporaire est atteinte. Créez d’abord un compte; davantage de raids sont disponibles avec un abonnement.</string>
-    <string name="raids_free_short">1</string>
+    <string name="raids_free_short">2</string>
     <string name="raids_pro_banner">Plan gratuit : 1 raid. Appuyez pour débloquer des raids illimités avec Pro.</string>
     <string name="raids_pro_feature">Planificateur de raids</string>
     <string name="remove_player">Supprimer le joueur</string>

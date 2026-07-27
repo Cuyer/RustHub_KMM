@@ -712,7 +712,7 @@ private fun ComparisonSection() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(SharedRes.strings.add_notifications.resourceId), modifier = Modifier.weight(0.5f))
-                Text(stringResource(SharedRes.strings.three_max.resourceId), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
+                Text(stringResource(SharedRes.strings.favourites_free_limit_short.resourceId), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = stringResource(SharedRes.strings.yes.resourceId),
@@ -727,7 +727,7 @@ private fun ComparisonSection() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(SharedRes.strings.add_to_favourites.resourceId), modifier = Modifier.weight(0.5f))
-                Text(stringResource(SharedRes.strings.three_max.resourceId), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
+                Text(stringResource(SharedRes.strings.notifications_free_limit_short.resourceId), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = stringResource(SharedRes.strings.yes.resourceId),

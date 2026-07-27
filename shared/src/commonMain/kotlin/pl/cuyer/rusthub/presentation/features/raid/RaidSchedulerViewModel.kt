@@ -26,6 +26,7 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.ConnectivityException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
+import pl.cuyer.rusthub.domain.model.FreeTierLimits
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
@@ -120,7 +121,7 @@ class RaidSchedulerViewModel(
 
     private fun onAddClicked() {
         val current = _state.value
-        if (!current.isPro && current.raids.isNotEmpty()) {
+        if (!current.isPro && current.raids.size >= FreeTierLimits.RAIDS) {
             showRaidLimitSnackbar()
             return
         }
@@ -150,7 +151,7 @@ class RaidSchedulerViewModel(
         return if (user?.provider?.isAnonymous == true) {
             stringProvider.get(SharedRes.strings.anonymous_raids_free_limit_reached)
         } else {
-            stringProvider.get(SharedRes.strings.raids_free_limit_reached)
+            stringProvider.get(SharedRes.strings.raids_free_limit_reached, FreeTierLimits.RAIDS)
         }
     }
 

@@ -35,6 +35,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.RaidLimitException
+import pl.cuyer.rusthub.domain.model.FreeTierLimits
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
@@ -421,7 +422,7 @@ class RaidFormViewModel(
         return if (user?.provider?.isAnonymous == true) {
             stringProvider.get(SharedRes.strings.anonymous_raids_free_limit_reached)
         } else {
-            stringProvider.get(SharedRes.strings.raids_free_limit_reached)
+            stringProvider.get(SharedRes.strings.raids_free_limit_reached, FreeTierLimits.RAIDS)
         }
     }
 
@@ -528,7 +529,7 @@ class RaidFormViewModel(
             return
         }
         val isCreating = current.id == null
-        if (isCreating && !current.isPro && existingRaidCount >= 1) {
+        if (isCreating && !current.isPro && existingRaidCount >= FreeTierLimits.RAIDS) {
             showRaidLimitSnackbar()
             return
         }

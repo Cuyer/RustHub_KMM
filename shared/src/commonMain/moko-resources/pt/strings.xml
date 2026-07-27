@@ -31,7 +31,8 @@
     <string name="force_wipe_widget_description">Contagem regressiva para o próximo force wipe do Rust</string>
     <string name="force_wipe_widget_a11y">Contagem regressiva de force wipe do RustHub</string>
     <string name="days">dias</string>
-    <string name="three_max">1</string>
+    <string name="favourites_free_limit_short">5</string>
+    <string name="notifications_free_limit_short">3</string>
     <string name="four_hours_ago">4 horas atrás</string>
     <string name="six_eight_days">6,8 dias</string>
     <string name="minutes_ago">%s minutos atrás</string>
@@ -655,9 +656,9 @@
     <string name="anonymous_raid_notifications_pro_only">Contas temporárias não podem usar lembretes de raid nem alertas de presença. Crie uma conta primeiro; esses alertas exigem uma assinatura.</string>
     <string name="raid_notifications_support">Use notificações push para lembretes de início do raid e alertas online/offline dos jogadores.</string>
     <string name="raid_players">Jogadores</string>
-    <string name="raids_free_limit_reached">O plano gratuito permite apenas 1 incursão. Faça upgrade para Pro para planear mais.</string>
+    <string name="raids_free_limit_reached">O plano gratuito permite %d raids. Mude para Pro para agendar mais.</string>
     <string name="anonymous_raids_free_limit_reached">Limite de raids da conta temporária atingido. Crie uma conta primeiro; mais raids estão disponíveis com uma assinatura.</string>
-    <string name="raids_free_short">1</string>
+    <string name="raids_free_short">2</string>
     <string name="raids_pro_banner">Plano gratuito: 1 incursão. Toque para desbloquear incursões ilimitadas com Pro.</string>
     <string name="raids_pro_feature">Planeador de incursões</string>
     <string name="remove_player">Remover jogador</string>

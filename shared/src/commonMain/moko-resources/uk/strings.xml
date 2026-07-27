@@ -31,7 +31,8 @@
     <string name="force_wipe_widget_description">Відлік до наступного форс-вайпу в Rust</string>
     <string name="force_wipe_widget_a11y">Відлік форс-вайпу RustHub</string>
     <string name="days">дні</string>
-    <string name="three_max">1</string>
+    <string name="favourites_free_limit_short">5</string>
+    <string name="notifications_free_limit_short">3</string>
     <string name="four_hours_ago">4 години тому</string>
     <string name="six_eight_days">6,8 днів</string>
     <string name="minutes_ago">%s хвилини тому</string>
@@ -656,9 +657,9 @@
     <string name="anonymous_raid_notifications_pro_only">Тимчасові облікові записи не можуть використовувати нагадування про рейди та сповіщення про присутність. Спочатку створіть обліковий запис; для цих сповіщень потрібна підписка.</string>
     <string name="raid_notifications_support">Використовуйте push-сповіщення для нагадувань про початок рейду та online/offline-сповіщень гравців.</string>
     <string name="raid_players">Гравці</string>
-    <string name="raids_free_limit_reached">Безкоштовний план дозволяє 1 рейд. Перейдіть на Pro, щоб планувати більше.</string>
+    <string name="raids_free_limit_reached">Безкоштовний план обмежено %d рейдами. Оформіть Pro, щоб планувати більше.</string>
     <string name="anonymous_raids_free_limit_reached">Досягнуто ліміту рейдів для тимчасового облікового запису. Спочатку створіть обліковий запис; більше рейдів доступно з підпискою.</string>
-    <string name="raids_free_short">1</string>
+    <string name="raids_free_short">2</string>
     <string name="raids_pro_banner">Безкоштовний план: 1 рейд. Торкніться, щоб розблокувати необмежені рейди з Pro.</string>
     <string name="raids_pro_feature">Планувальник рейдів</string>
     <string name="remove_player">Видалити гравця</string>

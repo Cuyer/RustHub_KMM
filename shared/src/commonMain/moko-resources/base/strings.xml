@@ -31,7 +31,8 @@
     <string name="force_wipe_widget_description">Countdown to the next Rust force wipe</string>
     <string name="force_wipe_widget_a11y">RustHub force wipe countdown</string>
     <string name="days"> days</string>
-    <string name="three_max">1</string>
+    <string name="favourites_free_limit_short">5</string>
+    <string name="notifications_free_limit_short">3</string>
     <string name="four_hours_ago">4hrs ago</string>
     <string name="six_eight_days">6.8 days</string>
     <string name="minutes_ago">%s minutes ago</string>
@@ -642,7 +643,7 @@
     <string name="minutes_short">m</string>
     <string name="raid_notification_scheduled">You will be reminded about the raid at %1$s. Presence alerts can be enabled separately below.</string>
     <string name="exact_alarm_permission_required">Enable exact alarms to schedule the raid start reminder.</string>
-    <string name="raids_free_limit_reached">Free plan is limited to 1 raid. Upgrade to Pro to schedule more.</string>
+    <string name="raids_free_limit_reached">Free plan is limited to %d raids. Upgrade to Pro to schedule more.</string>
     <string name="anonymous_raids_free_limit_reached">Temporary account raid limit reached. Create an account first; more raids are available with a subscription.</string>
     <string name="raid_notifications_label">Raid notifications</string>
     <string name="raid_notifications_support">Use push notifications for raid start reminders and player online/offline alerts.</string>
@@ -650,7 +651,7 @@
     <string name="anonymous_raid_notifications_pro_only">Temporary accounts cannot use raid reminders or presence alerts. Create an account first; these alerts require a subscription.</string>
     <string name="raids_pro_banner">Free plan: 1 raid. Tap to unlock unlimited raids with Pro.</string>
     <string name="raids_pro_feature">Raid planner</string>
-    <string name="raids_free_short">1</string>
+    <string name="raids_free_short">2</string>
     <string name="got_it">Got it</string>
     <string name="pro_badge">Pro</string>
     <string name="its_time_to_raid">It's time to raid!</string>
