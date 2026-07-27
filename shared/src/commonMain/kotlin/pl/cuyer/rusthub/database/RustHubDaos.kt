@@ -182,6 +182,20 @@ interface SearchQueryDao {
 
     @Query("DELETE FROM searchQueryEntity WHERE query = :query")
     suspend fun deleteByQuery(query: String)
+
+    /**
+     * Drops everything past the [keep] most recent entries. The table had no
+     * pruning at all, so it grew for the life of the install.
+     */
+    @Query(
+        """
+        DELETE FROM searchQueryEntity
+        WHERE query NOT IN (
+            SELECT query FROM searchQueryEntity ORDER BY timestamp DESC LIMIT :keep
+        )
+        """,
+    )
+    suspend fun trimTo(keep: Int)
 }
 
 @Dao

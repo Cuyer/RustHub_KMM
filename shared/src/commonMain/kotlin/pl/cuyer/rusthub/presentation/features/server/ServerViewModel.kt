@@ -736,9 +736,9 @@ class ServerViewModel(
 /**
  * How many filter dimensions the user has actually set. `order` and `filter`
  * are excluded: they are the sort and the All/Favourites/Subscribed tab, not
- * filters. `wipe` is never populated by any UI control today.
+ * filters.
  */
 private fun ServerQuery.activeDimensionCount(): Int = listOf(
-    wipe, ranking, modded, playerCount, map, flag,
+    ranking, modded, playerCount, map, flag,
     region, groupLimit, difficulty, wipeSchedule, official,
 ).count { it != null }

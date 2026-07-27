@@ -21,10 +21,10 @@ to both Android and iOS from one shared codebase.
 - **Platforms shipped:** Android (production), iOS (skeleton — see §10).
 - **Languages:** Kotlin (shared + Android), Swift (iOS host).
 - **Min Android SDK:** 30 · **Compile SDK:** 37 · **iOS deployment target:** 16.0
-- **Kotlin:** 2.3.21 · **Koin:** 4.2.1 · **Ktor:** 3.4.3 · **SQLDelight:** 2.3.2
+- **Kotlin:** 2.3.21 · **Koin:** 4.2.1 · **Ktor:** 3.4.3 · **Room:** 3.0.0 (KMP)
 - **JVM toolchain:** 17
 
-The app is offline-first: SQLDelight + DataStore back the cache, Ktor talks to
+The app is offline-first: Room + DataStore back the cache, Ktor talks to
 `api.rusthub.me`, and per-feature sync coordinators reconcile in the background.
 
 ---
@@ -61,7 +61,7 @@ not skip layers, even when a direct call is faster.
 | Subpackage    | Responsibility |
 |---------------|----------------|
 | `network/…`   | Ktor clients per feature (`ServerClientImpl`, `ItemsClientImpl`, `RaidClientImpl`, `AuthRepositoryImpl`, etc.) plus DTOs and DTO↔domain mappers. |
-| `local/…`     | SQLDelight-backed data sources, DataStore preferences, secure token storage. One package per feature: `server`, `item`, `monument`, `raid`, `presence`, `steam`, `subscription`, `purchase`, `favourite`, `filter`, `filtersOptions`, `search`, `auth`, `secure`, `user`, `cache`. |
+| `local/…`     | Room-backed data sources, DataStore preferences, secure token storage. One package per feature: `server`, `item`, `monument`, `raid`, `presence`, `steam`, `subscription`, `purchase`, `favourite`, `filter`, `filtersOptions`, `search`, `auth`, `secure`, `user`, `cache`. |
 | `sync/…`      | Coordinators that reconcile remote ↔ local for paged or syncable feature sets (`ServerQuerySyncCoordinatorImpl`, `ItemCatalogSyncCoordinatorImpl`). |
 | `ads/…`       | Native ad repository implementation (placement-aware). |
 | `billing/…`   | Platform billing impls (Google Play on Android, StoreKit-shaped stub on iOS). |
@@ -119,10 +119,10 @@ are already cross-platform; only the iOS host UI is missing for most of them.
 |---|---------------|-------------------------------------------------------------|-----------|---------------|
 | 1 | Onboarding    | `OnboardingViewModel`                                       | ✅ done   | ⚠️ stub `Text("Onboarding")` |
 | 2 | Auth          | `CredentialsViewModel`, `ConfirmEmailViewModel`, `ChangePasswordViewModel`, `ResetPasswordViewModel`, `DeleteAccountViewModel`, `UpgradeViewModel` | ✅ done | ⚠️ stubs only |
-| 3 | Server        | `ServerViewModel`, `ServerDetailsViewModel`                 | ✅ done   | ⚠️ stubs (Koin VMs **not yet registered** on iOS) |
+| 3 | Server        | `ServerViewModel`, `ServerDetailsViewModel`                 | ✅ done   | ⚠️ SwiftUI stubs only — Koin VMs **are** registered |
 | 4 | Item          | `ItemViewModel`, `ItemDetailsViewModel`                     | ✅ done   | ⚠️ stubs (Koin VMs registered) |
-| 5 | Monument      | `MonumentViewModel`, `MonumentDetailsViewModel` (+ 7 sub-pages: cctv, mining, puzzles, attributes, spawns, map, usable entities) | ✅ done | ⚠️ stubs (Koin VMs registered) |
-| 6 | Raid          | `RaidSchedulerViewModel`, `RaidFormViewModel`, `RaidDetailViewModel` (+ Steam user search, presence timeline) | ✅ done | ❌ no stub, no Koin VMs on iOS |
+| 5 | Monument      | `MonumentViewModel`, `MonumentDetailsViewModel` (+ 10 sub-pages: attributes, spawns, renting, npcs, vending machines, cctv, usable entities, mining, puzzles, map) | ✅ done | ⚠️ stubs (Koin VMs registered) |
+| 6 | Raid          | `RaidSchedulerViewModel`, `RaidFormViewModel`, `RaidDetailViewModel` (+ Steam user search, presence timeline) | ✅ done | ⚠️ no SwiftUI stub — Koin VMs **are** registered |
 | 7 | Settings      | `SettingsViewModel` (+ theme/language sheets)               | ✅ done   | ⚠️ stubs |
 | 8 | About         | (no VM — static content)                                    | ✅ done   | ⚠️ stub |
 | 9 | Subscription  | `SubscriptionViewModel`                                     | ✅ done   | ⚠️ stub |
@@ -148,7 +148,8 @@ Cross-cutting: `StartupViewModel` (pre-flight checks), `AdPlacementViewModel`
 ### Shared
 - `shared/src/commonMain/kotlin/pl/cuyer/rusthub/` — see §3.
 - `shared/src/commonMain/moko-resources/` — strings, images, fonts (locales: `base, de, es, fr, pl, pt, ru, uk`; flag SVGs).
-- `shared/src/commonMain/sqldelight/` — `.sq` schema files (database `RustHubDatabase`, package `pl.cuyer.rusthub.database`).
+- `shared/src/commonMain/kotlin/database/RoomEntities.kt` — Room `@Entity` definitions.
+- `shared/src/commonMain/kotlin/pl/cuyer/rusthub/database/` — `RustHubDatabase` (hand-written `@Database`, currently version 28) and `RustHubDaos.kt`. Schema history is hand-written migrations; see `DatabaseDriverFactory.android.kt`.
 - `shared/src/commonMain/proto/` — DataStore proto schema (`UserPreferencesProto`).
 - `shared/src/{android,ios}Main/kotlin/pl/cuyer/rusthub/` — platform actuals + per-platform Koin module.
 - `shared/src/{android,ios}Main/kotlin/pl/cuyer/rusthub/presentation/di/KoinInitializer.{android,ios}.kt` — `actual fun platformModule(...)`.
@@ -166,7 +167,7 @@ Cross-cutting: `StartupViewModel` (pre-flight checks), `AdPlacementViewModel`
 - `gradle/libs.versions.toml` — single source of truth for dependencies.
 - `build.gradle.kts` (root) — plugin aliases, VKID manifest placeholders.
 - `settings.gradle.kts` — modules, Maven repos (Google, Maven Central, VK Artifactory).
-- `shared/build.gradle.kts` — KMP targets, CocoaPods, SQLDelight, Moko, BuildKonfig.
+- `shared/build.gradle.kts` — KMP targets, CocoaPods, Room (KSP), Moko, BuildKonfig.
 - `androidApp/build.gradle.kts` — Compose config, AdMob ids, signing configs, flavors (`development`, `production`).
 - `gradle.properties`, `local.properties`, `stability_config.conf`.
 - `fastlane/` — release automation.
@@ -267,10 +268,15 @@ class FooViewModel(
   `Subscription(plan, source)`, `RaidForm(raid?)`, `RaidDetail(raid)`) are
   registered with a `parametersOf(...)`-style factory.
 
-> **Watch out:** iOS `platformModule` is missing several VMs that Android has
-> (`ServerViewModel`, `ServerDetailsViewModel`, `RaidFormViewModel`,
-> `RaidDetailViewModel`, `RaidSchedulerViewModel`). Adding them is part of the
-> Server / Raid migration blocks — see the skill.
+> **Watch out:** iOS DI is *not* the gap it used to be — `ServerViewModel`,
+> `ServerDetailsViewModel`, `RaidFormViewModel`, `RaidDetailViewModel` and
+> `RaidSchedulerViewModel` are all registered in `KoinInitializer.ios.kt`.
+> What is missing is the SwiftUI screens in `iosApp/iosApp/Navigation.swift`.
+>
+> Also note `MessagingTokenManager.ios.kt` returns `false`/`null`
+> unconditionally: **push notifications are not implemented on iOS at all**, so
+> anything depending on them (deep links, wipe alerts, force-wipe broadcasts)
+> is Android-only until that is built.
 
 ---
 
@@ -368,7 +374,7 @@ Do not edit the following without an explicit request:
 - Build outputs (`build/`, `.gradle/`, `.kotlin/`)
 - Keystore files (`keystore-*.jks`, `keystore-*.gpg`)
 - `.DS_Store`, `local.properties`
-- Generated SQLDelight, Moko, BuildKonfig outputs
+- Generated Room, Moko, BuildKonfig outputs
 
 Treat the current git worktree as user-owned. Ignore unrelated dirty files and
 do not clean them up on your own. Keep changes tightly scoped to the feature

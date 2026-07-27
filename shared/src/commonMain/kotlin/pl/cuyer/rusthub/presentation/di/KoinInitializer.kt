@@ -112,7 +112,6 @@ import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamUsersUseCase
-import pl.cuyer.rusthub.domain.usecase.PruneSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RequestPasswordResetUseCase
@@ -211,7 +210,6 @@ val appModule = module {
     single { SearchSteamUserUseCase(get(), get()) }
     single { ObserveSteamUsersUseCase(get()) }
     single { ObserveSteamPresenceUseCase(get()) }
-    single { PruneSteamPresenceUseCase(get()) }
     single { FetchSteamPresenceUseCase(get(), get()) }
     single { GetFiltersUseCase(get()) }
     single { SaveFiltersUseCase(get()) }

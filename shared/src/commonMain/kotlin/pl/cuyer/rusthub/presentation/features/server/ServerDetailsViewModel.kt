@@ -546,6 +546,16 @@ class ServerDetailsViewModel(
                     )
                 )
             }
+            // Fetched from the API and persisted since forever, but never
+            // rendered anywhere - the only "region" in the UI was the filter.
+            region?.let {
+                add(
+                    ServerDetailCellUi(
+                        label = stringProvider.get(SharedRes.strings.region),
+                        value = it.displayName(stringProvider)
+                    )
+                )
+            }
             averageFps?.let {
                 add(
                     ServerDetailCellUi(

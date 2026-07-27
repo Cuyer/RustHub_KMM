@@ -1,13 +1,9 @@
 package pl.cuyer.rusthub.domain.model
 
-import kotlin.time.Instant
 import androidx.compose.runtime.Immutable
-import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
 @Immutable
 data class ServerQuery(
-    val wipe: Instant? = null,
     val ranking: Long? = null,
     val modded: Boolean? = null,
     val playerCount: Long? = null,

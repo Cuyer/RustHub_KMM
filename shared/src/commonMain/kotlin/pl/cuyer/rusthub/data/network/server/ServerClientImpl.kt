@@ -35,7 +35,6 @@ class ServerClientImpl(
                 url {
                     appendNonNull("page" to page)
                     appendNonNull("size" to size)
-                    appendNonNull("wipe" to query.wipe)
                     appendNonNull("ranking" to query.ranking)
                     appendNonNull("playerCount" to query.playerCount)
                     appendNonNull("map" to query.map)
