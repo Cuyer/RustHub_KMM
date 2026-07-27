@@ -35,6 +35,7 @@ import pl.cuyer.rusthub.data.network.monument.MonumentsClientImpl
 import pl.cuyer.rusthub.data.network.notification.MessagingTokenClientImpl
 import pl.cuyer.rusthub.data.network.purchase.PurchaseRepositoryImpl
 import pl.cuyer.rusthub.data.network.raid.RaidClientImpl
+import pl.cuyer.rusthub.data.network.config.AppLimitsClientImpl
 import pl.cuyer.rusthub.data.network.server.ServerClientImpl
 import pl.cuyer.rusthub.data.network.steam.SteamPresenceRepositoryImpl
 import pl.cuyer.rusthub.data.network.steam.SteamRepositoryImpl
@@ -68,6 +69,7 @@ import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
+import pl.cuyer.rusthub.domain.repository.config.AppLimitsRepository
 import pl.cuyer.rusthub.domain.repository.server.ServerRepository
 import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
 import pl.cuyer.rusthub.domain.repository.steam.SteamUserDataSource
@@ -122,6 +124,7 @@ import pl.cuyer.rusthub.domain.usecase.SaveMonumentSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
+import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
 import pl.cuyer.rusthub.domain.usecase.SetForceWipeRemindersUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
@@ -165,6 +168,7 @@ val appModule = module {
     }
     singleOf(::TokenRefresher)
     singleOf(::ServerClientImpl) bind ServerRepository::class
+    singleOf(::AppLimitsClientImpl) bind AppLimitsRepository::class
     singleOf(::ItemsClientImpl) bind ItemRepository::class
     singleOf(::MonumentsClientImpl) bind MonumentRepository::class
     singleOf(::FavouriteClientImpl) bind FavouriteRepository::class
@@ -244,6 +248,7 @@ val appModule = module {
     single { GetUserPreferencesUseCase(get()) }
     single { SetThemeConfigUseCase(get()) }
     single { SetDynamicColorPreferenceUseCase(get()) }
+    single { RefreshAppLimitsUseCase(get(), get()) }
     single { SetForceWipeRemindersUseCase(get(), get()) }
     single { SyncForceWipeTopicsUseCase(get(), get()) }
     single { SetUseSystemColorsPreferenceUseCase(get()) }

@@ -9,6 +9,9 @@ import FirebaseAnalytics
 /// `CrashReporterBridge`.
 @objc public class AnalyticsBridge: NSObject {
 
+    /// Firebase's own limit for string parameter values.
+    private static let maxParameterLength = 100
+
     /// Firebase accepts `String`, `Int`, `Double` and `Bool` (as `NSNumber`)
     /// parameter values. Kotlin `Boolean` arrives as `NSNumber` already, so the
     /// map only needs unsupported types coerced to `String`.
@@ -19,7 +22,10 @@ import FirebaseAnalytics
         for (key, value) in parameters {
             switch value {
             case let value as String:
-                sanitized[key] = value
+                // Match the Android actual, which caps at 100 chars. Firebase
+                // truncates anyway, but doing it here keeps the two platforms
+                // reporting identical values.
+                sanitized[key] = String(value.prefix(maxParameterLength))
             case let value as NSNumber:
                 sanitized[key] = value
             default:

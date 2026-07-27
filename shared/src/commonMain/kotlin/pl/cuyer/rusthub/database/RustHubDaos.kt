@@ -15,7 +15,6 @@ import database.MonumentSearchQueryEntity
 import database.MonumentSyncEntity
 import database.PurchaseSyncEntity
 import database.RaidEntity
-import database.RaidPresenceAlertStateEntity
 import database.SearchQueryEntity
 import database.ServerEntity
 import database.ServerQueryCacheEntity
@@ -347,6 +346,13 @@ interface ItemDao {
           -- weapon, not every display name that happens to contain those
           -- letters. itemEntity_language_short_name_index already exists for
           -- this column and had no query using it.
+          --
+          -- Tradeoff, measured with EXPLAIN QUERY PLAN: sorting on an
+          -- expression costs the index-ordered scan `ORDER BY name` used to
+          -- get, adding USE TEMP B-TREE FOR ORDER BY. Accepted because search
+          -- runs on submit rather than per keystroke, so it is one sort per
+          -- search over a catalog of a few thousand rows. Revisit with an
+          -- expression index if the catalog grows a lot.
           CASE WHEN short_name LIKE '%' || :name || '%' COLLATE NOCASE THEN 0 ELSE 1 END,
           name
         """,
@@ -374,7 +380,7 @@ interface MonumentDao {
         SELECT *
         FROM monumentEntity
         WHERE (name LIKE '%' || :name || '%' COLLATE NOCASE)
-          AND (:type IS NULL OR attributes LIKE '%' || :type || '%')
+          AND (:type IS NULL OR type = :type)
           AND language = :language
         ORDER BY name
         """,
@@ -480,17 +486,3 @@ interface SteamPresenceDao {
     suspend fun clear()
 }
 
-@Dao
-interface RaidPresenceAlertStateDao {
-    @Upsert
-    suspend fun upsert(entity: RaidPresenceAlertStateEntity)
-
-    @Query(
-        """
-        SELECT * FROM raidPresenceAlertStateEntity
-        WHERE raid_id = :raidId
-          AND steam_id = :steamId
-        """,
-    )
-    suspend fun get(raidId: String, steamId: String): RaidPresenceAlertStateEntity?
-}

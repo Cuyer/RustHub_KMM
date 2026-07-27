@@ -40,6 +40,7 @@ import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ForceWipe
 import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
 import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.resolvePresets
 import pl.cuyer.rusthub.domain.model.toCacheKey
 import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
@@ -75,12 +76,15 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import kotlin.time.Duration as TimeDuration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.Clock.System
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 private const val FILTER_SAVE_DEBOUNCE_MS = 150L
 
@@ -144,14 +148,18 @@ class ServerViewModel(
         forceWipeJob?.cancel()
         forceWipeJob = coroutineScope.launch {
             while (isActive) {
-                val remaining = ForceWipe.timeUntilNext()
-                _state.update { it.copy(forceWipe = remaining.toForceWipeUi()) }
+                // One clock read for both the countdown and the date label:
+                // taking `now` twice can straddle the release instant and show
+                // "0m" against next month's date.
+                val now = Clock.System.now()
+                val remaining = ForceWipe.timeUntilNext(now)
+                _state.update { it.copy(forceWipe = remaining.toForceWipeUi(now)) }
                 delay(remaining.untilNextMinuteTick())
             }
         }
     }
 
-    private fun TimeDuration.toForceWipeUi(): ForceWipeUi {
+    private fun TimeDuration.toForceWipeUi(now: Instant): ForceWipeUi {
         val days = inWholeDays
         val hours = inWholeHours % 24
         val minutes = inWholeMinutes % 60
@@ -167,7 +175,7 @@ class ServerViewModel(
             append(minutes)
             append(stringProvider.get(SharedRes.strings.minutes_short))
         }
-        val target = ForceWipe.nextAfter().toLocalDateTime(TimeZone.currentSystemDefault())
+        val target = ForceWipe.nextAfter(now).toLocalDateTime(TimeZone.currentSystemDefault())
         return ForceWipeUi(
             countdown = countdown,
             dateLabel = formatLocalDateTime(target),
@@ -177,7 +185,9 @@ class ServerViewModel(
     /** Time to the next whole-minute boundary of the countdown. */
     private fun TimeDuration.untilNextMinuteTick(): TimeDuration {
         val remainder = this - inWholeMinutes.minutes
-        return if (remainder <= TimeDuration.ZERO) 1.minutes else remainder
+        // A remainder of a few nanoseconds would otherwise schedule a
+        // near-instant wake-up and burn a couple of loop iterations.
+        return if (remainder < 1.seconds) 1.minutes else remainder
     }
 
     private var forceWipeJob: Job? = null
@@ -711,7 +721,10 @@ class ServerViewModel(
         resultCountJob?.cancel()
 
         resultCountJob = combine(filtersFlow, queryFlow) { filters, query ->
-            filters?.toCacheKey(query)
+            // Must resolve presets exactly as GetPagedServersUseCase does, or the
+            // key differs from the one the mediator writes under and the count
+            // never appears - which is what happened for WIPING_SOON.
+            filters?.resolvePresets()?.toCacheKey(query)
         }
             .distinctUntilChanged()
             .flatMapLatest { cacheKey ->

@@ -168,6 +168,7 @@ actual fun platformModule(passphrase: String): Module {
                 adsEntitlementCoordinator = get(),
                 ensureMessagingTokenRegisteredUseCase = get(),
                 syncForceWipeTopicsUseCase = get(),
+                refreshAppLimitsUseCase = get(),
             )
         }
         viewModel {
@@ -437,6 +438,7 @@ actual fun platformModule(passphrase: String): Module {
                 snackbarController = get(),
                 stringProvider = get(),
                 getActiveSubscriptionUseCase = get(),
+                getUserPreferencesUseCase = get(),
                 connectivityObserver = get(),
                 analytics = get(),
                 adsEntitlementCoordinator = get(),

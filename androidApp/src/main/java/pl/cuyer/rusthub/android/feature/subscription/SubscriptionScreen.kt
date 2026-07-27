@@ -111,6 +111,7 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.prefersReducedMotion
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.BillingProduct
+import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionAction
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
@@ -285,6 +286,7 @@ fun SubscriptionScreen(
                         isLoading = state.value.isLoading,
                         hasProductsError = state.value.hasProductsError,
                         currentPlan = state.value.currentPlan,
+                        limits = state.value.limits,
                         onAction = onAction
                     )
                 } else {
@@ -300,6 +302,7 @@ fun SubscriptionScreen(
                         isLoading = state.value.isLoading,
                         hasProductsError = state.value.hasProductsError,
                         currentPlan = state.value.currentPlan,
+                        limits = state.value.limits,
                         onAction = onAction
                     )
                 }
@@ -333,6 +336,7 @@ private fun SubscriptionScreenCompact(
     isLoading: Boolean,
     hasProductsError: Boolean,
     currentPlan: SubscriptionPlan?,
+    limits: AppLimits,
     onAction: (SubscriptionAction) -> Unit
 ) {
     val activity = LocalActivity.current
@@ -373,7 +377,7 @@ private fun SubscriptionScreenCompact(
             activity?.let { onAction(SubscriptionAction.Subscribe(selectedPlan(), it)) }
         }
         Spacer(modifier = Modifier.height(spacing.medium))
-        ComparisonSection()
+        ComparisonSection(limits = limits)
         Spacer(modifier = Modifier.height(spacing.medium))
         FaqSection()
     }
@@ -392,6 +396,7 @@ private fun SubscriptionScreenExpanded(
     isLoading: Boolean,
     hasProductsError: Boolean,
     currentPlan: SubscriptionPlan?,
+    limits: AppLimits,
     onAction: (SubscriptionAction) -> Unit
 ) {
     val activity = LocalActivity.current
@@ -444,7 +449,7 @@ private fun SubscriptionScreenExpanded(
             verticalArrangement = Arrangement.spacedBy(spacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            ComparisonSection()
+            ComparisonSection(limits = limits)
             Spacer(modifier = Modifier.height(spacing.medium))
             FaqSection()
         }
@@ -669,7 +674,7 @@ private fun SubscribeActions(
 
 
 @Composable
-private fun ComparisonSection() {
+private fun ComparisonSection(limits: AppLimits) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
@@ -712,7 +717,7 @@ private fun ComparisonSection() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(SharedRes.strings.add_notifications.resourceId), modifier = Modifier.weight(0.5f))
-                Text(stringResource(SharedRes.strings.favourites_free_limit_short.resourceId), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
+                Text(limits.subscriptions.toString(), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = stringResource(SharedRes.strings.yes.resourceId),
@@ -727,7 +732,7 @@ private fun ComparisonSection() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(SharedRes.strings.add_to_favourites.resourceId), modifier = Modifier.weight(0.5f))
-                Text(stringResource(SharedRes.strings.notifications_free_limit_short.resourceId), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
+                Text(limits.favourites.toString(), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = stringResource(SharedRes.strings.yes.resourceId),
@@ -955,7 +960,7 @@ private fun FaqSectionPreview() {
 @Composable
 private fun ComparisonSectionPreview() {
     RustHubTheme {
-        ComparisonSection()
+        ComparisonSection(limits = AppLimits())
     }}
 
 @Composable

@@ -32,4 +32,11 @@ data class UserPreferencesProto(
     // order.
     @SerialName("force_wipe_reminders")
     val forceWipeReminders: Boolean = false,
+    // Appended in declaration order so these take fields 8 and 9. 0 means the
+    // limits have not been fetched yet and the client falls back to
+    // FreeTierLimits.
+    @SerialName("free_favourites_limit")
+    val freeFavouritesLimit: Int = 0,
+    @SerialName("free_subscriptions_limit")
+    val freeSubscriptionsLimit: Int = 0,
 )

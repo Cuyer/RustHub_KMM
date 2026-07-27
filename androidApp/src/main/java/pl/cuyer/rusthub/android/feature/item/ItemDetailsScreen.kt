@@ -1268,7 +1268,10 @@ private fun RecyclerOutputRow(
                     } else {
                         stringResource(
                             SharedRes.strings.multiplier_format.resourceId,
-                            (output.amount ?: 0.0).times(quantity).toInt()
+                            // roundToInt, not toInt: amounts are Doubles and can be
+                            // fractional, where truncation makes the total jump
+                            // non-linearly (0.5 -> 0, 1, 1, 2 across quantities).
+                            (output.amount ?: 0.0).times(quantity).roundToInt()
                         )
                     }
 

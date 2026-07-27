@@ -131,6 +131,7 @@ actual fun platformModule(passphrase: String): Module = module {
             adsEntitlementCoordinator = get(),
             ensureMessagingTokenRegisteredUseCase = get(),
             syncForceWipeTopicsUseCase = get(),
+            refreshAppLimitsUseCase = get(),
         )
     }
     factory {
@@ -308,6 +309,7 @@ actual fun platformModule(passphrase: String): Module = module {
             refreshUserUseCase = get(),
             getUserUseCase = get(),
             getActiveSubscriptionUseCase = get(),
+            getUserPreferencesUseCase = get(),
             snackbarController = get(),
             stringProvider = get(),
             connectivityObserver = get(),

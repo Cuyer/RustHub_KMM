@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.domain.repository.user
 
 import kotlinx.coroutines.flow.Flow
+import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
 
@@ -28,4 +29,7 @@ interface UserPreferencesRepository {
      * Opts in or out of the monthly force-wipe broadcasts.
      */
     suspend fun setForceWipeReminders(enabled: Boolean)
+
+    /** Caches the limits reported by `GET /config/limits`. */
+    suspend fun setLimits(limits: AppLimits)
 }

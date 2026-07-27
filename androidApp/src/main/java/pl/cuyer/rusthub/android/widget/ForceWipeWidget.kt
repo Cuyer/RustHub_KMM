@@ -57,6 +57,10 @@ class ForceWipeWidget : GlanceAppWidget() {
         setOf(
             DpSize(110.dp, 40.dp),
             DpSize(180.dp, 80.dp),
+            // Matches maxResizeWidth/Height in force_wipe_widget_info.xml -
+            // without it, dragging to the allowed maximum just anchors the
+            // 180x80 layout in blank space.
+            DpSize(250.dp, 110.dp),
         )
     )
 

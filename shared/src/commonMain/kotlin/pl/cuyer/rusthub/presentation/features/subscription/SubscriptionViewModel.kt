@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -28,7 +29,9 @@ import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.toMessage
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
+import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
@@ -53,7 +56,9 @@ data class SubscriptionState(
     val currentPlan: SubscriptionPlan? = null,
     val hasError: Boolean = false,
     val hasProductsError: Boolean = false,
-    val isConnected: Boolean = true
+    val isConnected: Boolean = true,
+    /** Server-reported, so the comparison table stops guessing. */
+    val limits: AppLimits = AppLimits(),
 )
 
 sealed interface SubscriptionAction {
@@ -66,6 +71,7 @@ class SubscriptionViewModel(
     private val refreshUserUseCase: RefreshUserUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
+    private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val connectivityObserver: ConnectivityObserver,
@@ -93,6 +99,7 @@ class SubscriptionViewModel(
 
     init {
         analytics.log(AnalyticsEvent.SubscriptionScreenView(source?.toString() ?: "unknown"))
+        observeLimits()
         refreshSubscription(showLoading = false)
         loadProducts()
         observePurchases()
@@ -104,6 +111,14 @@ class SubscriptionViewModel(
         when (action) {
             is SubscriptionAction.Subscribe -> subscribe(action.plan, action.activity)
         }
+    }
+
+    private fun observeLimits() {
+        getUserPreferencesUseCase()
+            .map { it.limits }
+            .distinctUntilChanged()
+            .onEach { limits -> _state.update { it.copy(limits = limits) } }
+            .launchIn(coroutineScope)
     }
 
     private fun loadProducts() {
