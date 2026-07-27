@@ -31,6 +31,7 @@ import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.EnsureMessagingTokenRegisteredUseCase
+import pl.cuyer.rusthub.domain.usecase.SyncForceWipeTopicsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -64,6 +65,7 @@ class StartupViewModel(
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val ensureMessagingTokenRegisteredUseCase: EnsureMessagingTokenRegisteredUseCase,
+    private val syncForceWipeTopicsUseCase: SyncForceWipeTopicsUseCase,
 ) : BaseViewModel() {
 
     private val initializationJob = coroutineScope.launch(start = CoroutineStart.LAZY) {
@@ -166,6 +168,10 @@ class StartupViewModel(
                 recoverMessagingTokenAfterStartup(user) {
                     ensureMessagingTokenRegisteredUseCase()
                 }
+                // Topic membership lives on the FCM installation, not with the
+                // local opt-in, so the two can drift apart after a data clear
+                // or a restore. Re-asserting here is cheap; Firebase dedupes.
+                syncForceWipeTopicsUseCase()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 CrashReporter.recordException(e)

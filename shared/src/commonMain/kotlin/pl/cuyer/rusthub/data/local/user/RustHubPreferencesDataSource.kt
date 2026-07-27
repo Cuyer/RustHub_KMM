@@ -20,6 +20,7 @@ class RustHubPreferencesDataSource(
             },
             useDynamicColor = it.useDynamicColor,
             useSystemColors = it.useSystemColors,
+            forceWipeReminders = it.forceWipeReminders,
         )
     }
 
@@ -44,6 +45,12 @@ class RustHubPreferencesDataSource(
     suspend fun setUseSystemColors(useSystemColors: Boolean) {
         userPreferences.updateData {
             it.copy(useSystemColors = useSystemColors)
+        }
+    }
+
+    suspend fun setForceWipeReminders(enabled: Boolean) {
+        userPreferences.updateData {
+            it.copy(forceWipeReminders = enabled)
         }
     }
 }

@@ -27,4 +27,8 @@ class UserPreferencesRepositoryImpl(
     override suspend fun setUseSystemColors(useSystemColors: Boolean) {
         dataSource.setUseSystemColors(useSystemColors)
     }
+
+    override suspend fun setForceWipeReminders(enabled: Boolean) {
+        dataSource.setForceWipeReminders(enabled)
+    }
 }

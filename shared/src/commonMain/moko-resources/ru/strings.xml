@@ -23,6 +23,11 @@
     <string name="wiping_soon">Скоро вайп</string>
     <string name="order_locked_by_wiping_soon">Задано вкладкой «Скоро вайп»</string>
     <string name="force_wipe">Форс-вайп</string>
+    <string name="force_wipe_notification_channel_name">Форс-вайп</string>
+    <string name="force_wipe_reminders_label">Напоминания о форс-вайпе</string>
+    <string name="force_wipe_reminders_support">Получать уведомления перед ежемесячным форс-вайпом</string>
+    <string name="force_wipe_notification_title">Скоро форс-вайп</string>
+    <string name="force_wipe_notification_body">Форс-вайп в Rust через %s</string>
     <string name="force_wipe_widget_description">Отсчёт до следующего форс-вайпа в Rust</string>
     <string name="force_wipe_widget_a11y">Отсчёт форс-вайпа RustHub</string>
     <string name="days"> дней</string>

@@ -78,6 +78,7 @@ import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.designsystem.SwitchWithTextHorizontal
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
@@ -165,7 +166,8 @@ fun SettingsScreen(
                     suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                     onAction = onAction,
                     onThemeClick = { showThemeSheet = true },
-                    onLanguageClick = { showLanguageSheet = true }
+                    onLanguageClick = { showLanguageSheet = true },
+                    forceWipeReminders = state.value.forceWipeReminders,
                 )
             } else {
                 SettingsScreenCompact(
@@ -188,7 +190,8 @@ fun SettingsScreen(
                     suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                     onAction = onAction,
                     onThemeClick = { showThemeSheet = true },
-                    onLanguageClick = { showLanguageSheet = true }
+                    onLanguageClick = { showLanguageSheet = true },
+                    forceWipeReminders = state.value.forceWipeReminders,
                 )
             }
             if (showThemeSheet) {
@@ -249,13 +252,15 @@ private fun SettingsScreenCompact(
     onAction: (SettingsAction) -> Unit,
     onThemeClick: () -> Unit,
     onLanguageClick: () -> Unit
+,
+    forceWipeReminders: Boolean,
 ) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
         GreetingSection(username)
-        PreferencesSection(onAction, onThemeClick, onLanguageClick)
+        PreferencesSection(onAction, onThemeClick, onLanguageClick, forceWipeReminders)
         HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
         AccountSection(
             provider = provider,
@@ -299,6 +304,8 @@ private fun SettingsScreenExpanded(
     onAction: (SettingsAction) -> Unit,
     onThemeClick: () -> Unit,
     onLanguageClick: () -> Unit
+,
+    forceWipeReminders: Boolean,
 ) {
     Row(
         modifier = modifier,
@@ -311,7 +318,7 @@ private fun SettingsScreenExpanded(
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
             GreetingSection(username)
-            PreferencesSection(onAction, onThemeClick, onLanguageClick)
+            PreferencesSection(onAction, onThemeClick, onLanguageClick, forceWipeReminders)
             HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
             AccountSection(
                 provider = provider,
@@ -347,7 +354,8 @@ private fun SettingsScreenExpanded(
 private fun PreferencesSection(
     onAction: (SettingsAction) -> Unit,
     onThemeClick: () -> Unit,
-    onLanguageClick: () -> Unit
+    onLanguageClick: () -> Unit,
+    forceWipeReminders: Boolean,
 ) {
     Text(
         text = stringResource(SharedRes.strings.preferences.resourceId),
@@ -374,6 +382,22 @@ private fun PreferencesSection(
         contentDescription = stringResource(SharedRes.strings.notifications_toggle.resourceId),
         onClick = { onAction(SettingsAction.OnNotificationsClick) }
     )
+
+    // Opt-in rather than on by default: this subscribes the install to an FCM
+    // topic, and the app's other alerts are opt-in per server too.
+    Column(modifier = Modifier.padding(vertical = spacing.small)) {
+        SwitchWithTextHorizontal(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(SharedRes.strings.force_wipe_reminders_label.resourceId),
+            isChecked = { forceWipeReminders },
+            onCheckedChange = { onAction(SettingsAction.OnForceWipeRemindersChange(it)) },
+        )
+        Text(
+            text = stringResource(SharedRes.strings.force_wipe_reminders_support.resourceId),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 

@@ -23,6 +23,11 @@
     <string name="wiping_soon">Wipe em breve</string>
     <string name="order_locked_by_wiping_soon">Definido pela aba Wipe em breve</string>
     <string name="force_wipe">Force wipe</string>
+    <string name="force_wipe_notification_channel_name">Force wipe</string>
+    <string name="force_wipe_reminders_label">Lembretes de force wipe</string>
+    <string name="force_wipe_reminders_support">Receba um aviso antes do force wipe mensal</string>
+    <string name="force_wipe_notification_title">Force wipe chegando</string>
+    <string name="force_wipe_notification_body">Force wipe do Rust em %s</string>
     <string name="force_wipe_widget_description">Contagem regressiva para o próximo force wipe do Rust</string>
     <string name="force_wipe_widget_a11y">Contagem regressiva de force wipe do RustHub</string>
     <string name="days">dias</string>

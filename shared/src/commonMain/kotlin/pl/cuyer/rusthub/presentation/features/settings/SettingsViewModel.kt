@@ -41,6 +41,7 @@ import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
+import pl.cuyer.rusthub.domain.usecase.SetForceWipeRemindersUseCase
 import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
 import pl.cuyer.rusthub.presentation.navigation.About
 import pl.cuyer.rusthub.presentation.navigation.ChangePassword
@@ -84,6 +85,7 @@ class SettingsViewModel(
     private val setThemeConfigUseCase: SetThemeConfigUseCase,
     private val setDynamicColorPreferenceUseCase: SetDynamicColorPreferenceUseCase,
     private val setUseSystemColorsPreferenceUseCase: SetUseSystemColorsPreferenceUseCase,
+    private val setForceWipeRemindersUseCase: SetForceWipeRemindersUseCase,
     private val permissionsController: PermissionsController,
     private val googleAuthClient: GoogleAuthClient,
     private val vkAuthClient: VkAuthClient,
@@ -161,6 +163,8 @@ class SettingsViewModel(
             is SettingsAction.OnThemeChange -> setTheme(action.theme)
             is SettingsAction.OnDynamicColorsChange -> setDynamicColors(action.enabled)
             is SettingsAction.OnUseSystemColorsChange -> setUseSystemColors(action.enabled)
+            is SettingsAction.OnForceWipeRemindersChange ->
+                setForceWipeReminders(action.enabled)
             is SettingsAction.OnLanguageChange -> changeLanguage(action.language)
             is SettingsAction.OnWatchRewardedAd -> watchRewardedAd(action.activity)
         }
@@ -191,10 +195,17 @@ class SettingsViewModel(
                         else -> prefs.themeConfig
                     }
                 }
-                Triple(theme, prefs.useDynamicColor, prefs.useSystemColors)
+                prefs to theme
             }
-            .onEach { (theme, dynamic, systemColors) ->
-                _state.update { it.copy(theme = theme, dynamicColors = dynamic, useSystemColors = systemColors) }
+            .onEach { (prefs, theme) ->
+                _state.update {
+                    it.copy(
+                        theme = theme,
+                        dynamicColors = prefs.useDynamicColor,
+                        useSystemColors = prefs.useSystemColors,
+                        forceWipeReminders = prefs.forceWipeReminders,
+                    )
+                }
             }
             .launchIn(coroutineScope)
     }
@@ -345,6 +356,10 @@ class SettingsViewModel(
 
     private fun setDynamicColors(enabled: Boolean) {
         coroutineScope.launch { setDynamicColorPreferenceUseCase(enabled) }
+    }
+
+    private fun setForceWipeReminders(enabled: Boolean) {
+        coroutineScope.launch { setForceWipeRemindersUseCase(enabled) }
     }
 
     private fun setUseSystemColors(enabled: Boolean) {

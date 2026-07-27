@@ -23,4 +23,9 @@ interface UserPreferencesRepository {
      * Sets whether the app should follow system color scheme.
      */
     suspend fun setUseSystemColors(useSystemColors: Boolean)
+
+    /**
+     * Opts in or out of the monthly force-wipe broadcasts.
+     */
+    suspend fun setForceWipeReminders(enabled: Boolean)
 }

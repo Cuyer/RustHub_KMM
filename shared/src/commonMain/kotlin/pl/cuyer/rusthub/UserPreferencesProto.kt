@@ -27,4 +27,9 @@ data class UserPreferencesProto(
     val reviewLastRequestEpochMillis: Long = 0L,
     @SerialName("review_last_request_version_name")
     val reviewLastRequestVersionName: String = "",
+    // Appended last so it takes proto field 7 and existing stored payloads
+    // keep deserializing - kotlinx protobuf derives indices from declaration
+    // order.
+    @SerialName("force_wipe_reminders")
+    val forceWipeReminders: Boolean = false,
 )

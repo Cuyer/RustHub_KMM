@@ -60,6 +60,15 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
                 val timestamp = message.data["timestamp"] ?: return
                 presenter.show(name, type, timestamp, message.data.toServerDeepLink(name))
             }
+            NotificationType.ForceWipe -> {
+                // Topic broadcast, so there is no server or raid to target.
+                // `name` carries the human-readable time remaining. No deep
+                // link needed: the app opens on the server list, which is
+                // where the force-wipe countdown card lives.
+                val remaining = message.data["name"] ?: return
+                val timestamp = message.data["timestamp"] ?: return
+                presenter.show(remaining, type, timestamp, deepLink = null)
+            }
         }
     }
 

@@ -62,6 +62,7 @@ import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.TopicSubscriber
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
@@ -103,6 +104,7 @@ actual fun platformModule(passphrase: String): Module {
         single { ShareHandler(get<ActivityProvider>()) }
         single { FirebaseAnalytics.getInstance(androidContext()) }
         single { AppAnalytics() }
+        single { TopicSubscriber() }
         single { AdsConsentManager.getInstance(get()) }
         single { AdsSessionCoordinator() }
         single { AdsSdkInitializer(androidContext()) }
@@ -165,6 +167,7 @@ actual fun platformModule(passphrase: String): Module {
                 getActiveSubscriptionUseCase = get(),
                 adsEntitlementCoordinator = get(),
                 ensureMessagingTokenRegisteredUseCase = get(),
+                syncForceWipeTopicsUseCase = get(),
             )
         }
         viewModel {
@@ -281,6 +284,7 @@ actual fun platformModule(passphrase: String): Module {
                 setThemeConfigUseCase = get(),
                 setDynamicColorPreferenceUseCase = get(),
                 setUseSystemColorsPreferenceUseCase = get(),
+                setForceWipeRemindersUseCase = get(),
                 permissionsController = get(),
                 googleAuthClient = get(),
                 vkAuthClient = get(),

@@ -50,6 +50,7 @@ import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.TopicSubscriber
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
@@ -96,6 +97,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single { VkAuthClient() }
     single { RemoteConfig() }
     single { AppAnalytics() }
+    single { TopicSubscriber() }
     single { AdsSessionCoordinator() }
     single { AdSuppressionStorage() }
     single { RewardedAdManager() }
@@ -128,6 +130,7 @@ actual fun platformModule(passphrase: String): Module = module {
             getActiveSubscriptionUseCase = get(),
             adsEntitlementCoordinator = get(),
             ensureMessagingTokenRegisteredUseCase = get(),
+            syncForceWipeTopicsUseCase = get(),
         )
     }
     factory {
@@ -234,6 +237,7 @@ actual fun platformModule(passphrase: String): Module = module {
             setThemeConfigUseCase = get(),
             setDynamicColorPreferenceUseCase = get(),
             setUseSystemColorsPreferenceUseCase = get(),
+            setForceWipeRemindersUseCase = get(),
             permissionsController = get(),
             googleAuthClient = get(),
             vkAuthClient = get(),

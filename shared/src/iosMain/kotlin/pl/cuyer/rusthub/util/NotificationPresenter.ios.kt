@@ -95,6 +95,11 @@ actual class NotificationPresenter {
 
             NotificationType.RaidPresenceOnline,
             NotificationType.RaidPresenceOffline -> ""
+            // Broadcast: `name` carries the remaining time, not a server name.
+            NotificationType.ForceWipe -> stringProvider.get(
+                SharedRes.strings.force_wipe_notification_body,
+                name,
+            )
         }
 
     private fun createPresenceBody(
@@ -137,7 +142,8 @@ actual class NotificationPresenter {
             }
 
             NotificationType.MapWipe,
-            NotificationType.Wipe -> ""
+            NotificationType.Wipe,
+            NotificationType.ForceWipe -> ""
         }
         val summary = presenceSummary
             .toStatusSummaryOrNull(changedPlayersCount = playerNames.size)
@@ -170,6 +176,8 @@ actual class NotificationPresenter {
             stringProvider.get(SharedRes.strings.raid_presence_online_notification_title)
         NotificationType.RaidPresenceOffline ->
             stringProvider.get(SharedRes.strings.raid_presence_offline_notification_title)
+        NotificationType.ForceWipe ->
+            stringProvider.get(SharedRes.strings.force_wipe_notification_title)
     }
 }
 

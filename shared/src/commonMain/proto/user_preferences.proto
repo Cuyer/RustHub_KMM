@@ -14,4 +14,6 @@ message UserPreferencesProto {
     int32 review_positive_interaction_count = 4;
     int64 review_last_request_epoch_millis = 5;
     string review_last_request_version_name = 6;
+    // Opt-in for the monthly force-wipe FCM topic broadcasts.
+    bool force_wipe_reminders = 7;
 }

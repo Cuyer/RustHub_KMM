@@ -23,6 +23,11 @@
     <string name="wiping_soon">Bald Wipe</string>
     <string name="order_locked_by_wiping_soon">Durch den Tab „Bald Wipe“ festgelegt</string>
     <string name="force_wipe">Force Wipe</string>
+    <string name="force_wipe_notification_channel_name">Force Wipe</string>
+    <string name="force_wipe_reminders_label">Force-Wipe-Erinnerungen</string>
+    <string name="force_wipe_reminders_support">Vor dem monatlichen Force Wipe benachrichtigt werden</string>
+    <string name="force_wipe_notification_title">Force Wipe steht bevor</string>
+    <string name="force_wipe_notification_body">Rust Force Wipe in %s</string>
     <string name="force_wipe_widget_description">Countdown bis zum nächsten Rust Force Wipe</string>
     <string name="force_wipe_widget_a11y">RustHub Force-Wipe-Countdown</string>
     <string name="days"> Tage</string>
