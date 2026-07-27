@@ -375,6 +375,7 @@ actual fun platformModule(passphrase: String): Module = module {
             getUserUseCase = get(),
             refreshUserUseCase = get(),
             analytics = get(),
+            getUserPreferencesUseCase = get(),
         )
     }
     factory { (raid: Raid?) ->
@@ -393,6 +394,7 @@ actual fun platformModule(passphrase: String): Module = module {
             refreshUserUseCase = get(),
             reviewPromptCoordinator = get(),
             analytics = get(),
+            getUserPreferencesUseCase = get(),
         )
     }
     factory { (raid: Raid) ->

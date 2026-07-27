@@ -20,4 +20,5 @@ message UserPreferencesProto {
     // real numbers offline. 0 means "not fetched yet".
     int32 free_favourites_limit = 8;
     int32 free_subscriptions_limit = 9;
+    int32 free_raids_limit = 10;
 }

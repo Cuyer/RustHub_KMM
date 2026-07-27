@@ -39,4 +39,6 @@ data class UserPreferencesProto(
     val freeFavouritesLimit: Int = 0,
     @SerialName("free_subscriptions_limit")
     val freeSubscriptionsLimit: Int = 0,
+    @SerialName("free_raids_limit")
+    val freeRaidsLimit: Int = 0,
 )

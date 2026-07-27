@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -27,6 +28,7 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.ConnectivityException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.model.FreeTierLimits
+import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
@@ -77,7 +79,11 @@ class RaidSchedulerViewModel(
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
     private val analytics: AppAnalytics,
+    private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
 ) : BaseViewModel() {
+
+    /** Server-reported ceiling; see RaidFormViewModel for why it is cached. */
+    private var raidLimit: Int = FreeTierLimits.RAIDS
 
     private var recentlyDeleted: List<Raid> = emptyList()
 
@@ -99,6 +105,11 @@ class RaidSchedulerViewModel(
     private var userJob: Job? = null
 
     init {
+        getUserPreferencesUseCase()
+            .map { it.limits.raids }
+            .distinctUntilChanged()
+            .onEach { raidLimit = it }
+            .launchIn(coroutineScope)
         observeUser()
         observeConnectivity()
         refreshSubscription()
@@ -121,7 +132,7 @@ class RaidSchedulerViewModel(
 
     private fun onAddClicked() {
         val current = _state.value
-        if (!current.isPro && current.raids.size >= FreeTierLimits.RAIDS) {
+        if (!current.isPro && current.raids.size >= raidLimit) {
             showRaidLimitSnackbar()
             return
         }
@@ -151,7 +162,7 @@ class RaidSchedulerViewModel(
         return if (user?.provider?.isAnonymous == true) {
             stringProvider.get(SharedRes.strings.anonymous_raids_free_limit_reached)
         } else {
-            stringProvider.get(SharedRes.strings.raids_free_limit_reached, FreeTierLimits.RAIDS)
+            stringProvider.get(SharedRes.strings.raids_free_limit_reached, raidLimit)
         }
     }
 

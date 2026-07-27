@@ -29,6 +29,7 @@ class RustHubPreferencesDataSource(
                     ?: FreeTierLimits.FAVOURITES,
                 subscriptions = it.freeSubscriptionsLimit.takeIf { v -> v > 0 }
                     ?: FreeTierLimits.NOTIFICATIONS,
+                raids = it.freeRaidsLimit.takeIf { v -> v > 0 } ?: FreeTierLimits.RAIDS,
             ),
         )
     }
@@ -68,6 +69,7 @@ class RustHubPreferencesDataSource(
             it.copy(
                 freeFavouritesLimit = limits.favourites,
                 freeSubscriptionsLimit = limits.subscriptions,
+                freeRaidsLimit = limits.raids,
             )
         }
     }

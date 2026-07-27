@@ -319,6 +319,7 @@ actual fun platformModule(passphrase: String): Module {
                 getUserUseCase = get(),
                 refreshUserUseCase = get(),
                 analytics = get(),
+                getUserPreferencesUseCase = get(),
             )
         }
         viewModel { (raid: Raid?) ->
@@ -337,6 +338,7 @@ actual fun platformModule(passphrase: String): Module {
                 refreshUserUseCase = get(),
                 reviewPromptCoordinator = get(),
                 analytics = get(),
+                getUserPreferencesUseCase = get(),
             )
         }
         viewModel { (raid: Raid) ->

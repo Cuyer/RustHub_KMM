@@ -2,8 +2,8 @@ package pl.cuyer.rusthub.domain.model
 
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -51,13 +51,8 @@ object ForceWipe {
         val thursday = (1..7)
             .map { LocalDate(year, month, it) }
             .first { it.dayOfWeek == DayOfWeek.THURSDAY }
-        return LocalDateTime(
-            year = thursday.year,
-            monthNumber = thursday.monthNumber,
-            dayOfMonth = thursday.dayOfMonth,
-            hour = RELEASE_HOUR_UTC,
-            minute = 0,
-        ).toInstant(TimeZone.UTC)
+        // atTime avoids the deprecated monthNumber/dayOfMonth constructor.
+        return thursday.atTime(hour = RELEASE_HOUR_UTC, minute = 0).toInstant(TimeZone.UTC)
     }
 
     private const val DECEMBER = 12

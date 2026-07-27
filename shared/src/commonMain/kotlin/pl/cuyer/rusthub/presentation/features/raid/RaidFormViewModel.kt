@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -36,6 +37,7 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.RaidLimitException
 import pl.cuyer.rusthub.domain.model.FreeTierLimits
+import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
@@ -85,7 +87,14 @@ class RaidFormViewModel(
     private val refreshUserUseCase: RefreshUserUseCase,
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
     private val analytics: AppAnalytics,
+    private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
 ) : BaseViewModel() {
+
+    /**
+     * Server-reported ceiling, defaulting until the first fetch. The API
+     * enforces this too, so a stale value here only costs a round trip.
+     */
+    private var raidLimit: Int = FreeTierLimits.RAIDS
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -120,6 +129,11 @@ class RaidFormViewModel(
     private var currentUser: User? = null
 
     init {
+        getUserPreferencesUseCase()
+            .map { it.limits.raids }
+            .distinctUntilChanged()
+            .onEach { raidLimit = it }
+            .launchIn(coroutineScope)
         if (_state.value.steamIds.isNotEmpty()) {
             prefetchKnownUsers(_state.value.steamIds)
         }
@@ -422,7 +436,7 @@ class RaidFormViewModel(
         return if (user?.provider?.isAnonymous == true) {
             stringProvider.get(SharedRes.strings.anonymous_raids_free_limit_reached)
         } else {
-            stringProvider.get(SharedRes.strings.raids_free_limit_reached, FreeTierLimits.RAIDS)
+            stringProvider.get(SharedRes.strings.raids_free_limit_reached, raidLimit)
         }
     }
 
@@ -529,7 +543,7 @@ class RaidFormViewModel(
             return
         }
         val isCreating = current.id == null
-        if (isCreating && !current.isPro && existingRaidCount >= FreeTierLimits.RAIDS) {
+        if (isCreating && !current.isPro && existingRaidCount >= raidLimit) {
             showRaidLimitSnackbar()
             return
         }

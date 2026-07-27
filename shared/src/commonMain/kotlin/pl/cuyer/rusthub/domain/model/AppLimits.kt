@@ -5,15 +5,14 @@ import androidx.compose.runtime.Immutable
 /**
  * Free-plan ceilings as reported by the API.
  *
- * Favourites and subscriptions are enforced server-side, so these are the only
- * trustworthy numbers to show the user. [FreeTierLimits] supplies the fallback
- * used before the first successful fetch and while offline.
- *
- * Raids are absent on purpose: nothing server-side enforces them, so that limit
- * stays a client constant.
+ * All three are enforced server-side, so these are the numbers to show and to
+ * check against. [FreeTierLimits] supplies the fallback used before the first
+ * successful fetch and while offline - the client check is a courtesy that
+ * saves a round trip, not the authority.
  */
 @Immutable
 data class AppLimits(
     val favourites: Int = FreeTierLimits.FAVOURITES,
     val subscriptions: Int = FreeTierLimits.NOTIFICATIONS,
+    val raids: Int = FreeTierLimits.RAIDS,
 )
