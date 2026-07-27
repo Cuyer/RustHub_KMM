@@ -72,6 +72,9 @@ class ItemDetailsViewModel(
             is ItemDetailsAction.OnRaidTargetQuantityChange -> updateRaidingState {
                 it.copy(raidTargetQuantity = action.quantity.coerceAtLeast(1))
             }
+            is ItemDetailsAction.OnRecyclingQuantityChange -> updateRaidingState {
+                it.copy(recyclingQuantity = action.quantity.coerceAtLeast(1))
+            }
             is ItemDetailsAction.OnRaidHpChange -> updateRaidingState {
                 val maxHealth = it.item?.health ?: 0
                 it.copy(raidHp = action.hp.coerceIn(0, maxHealth))
@@ -196,7 +199,9 @@ class ItemDetailsViewModel(
         tableRecipe?.takeIf { it.hasContent() }?.let {
             add(ItemDetailsPageUi.TableRecipe(it))
         }
-        recycling?.takeIf { it.hasContent() }?.let { add(ItemDetailsPageUi.Recycling(it)) }
+        recycling?.takeIf { it.hasContent() }?.let {
+            add(ItemDetailsPageUi.Recycling(it, state.recyclingQuantity))
+        }
         raiding?.takeIf { it.hasContent() }?.let {
             add(buildRaidingPage(this@toItemDetailsPages, state))
         }

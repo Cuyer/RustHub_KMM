@@ -28,6 +28,8 @@ data class ItemDetailsState(
     val header: ItemHeaderUi? = null,
     val pages: ImmutableList<ItemDetailsPageUi> = persistentListOf(),
     val raidTargetQuantity: Int = 1,
+    /** How many of this item the player has, for the recycling output. */
+    val recyclingQuantity: Int = 1,
     val raidHp: Int = 0,
     val selectedRaidCostFilter: RaidCostFilterUi = RaidCostFilterUi.ALL,
     val expandedRaidCalculatorIds: ImmutableSet<String> = persistentSetOf(),
@@ -61,6 +63,9 @@ sealed interface ItemDetailsAction {
 
     @Immutable
     data class OnRaidTargetQuantityChange(val quantity: Int) : ItemDetailsAction
+
+    @Immutable
+    data class OnRecyclingQuantityChange(val quantity: Int) : ItemDetailsAction
 
     @Immutable
     data class OnRaidHpChange(val hp: Int) : ItemDetailsAction
@@ -154,9 +159,15 @@ sealed class ItemDetailsPageUi(val title: StringResource) {
     data class TableRecipe(val tableRecipe: ItemTableRecipe) :
         ItemDetailsPageUi(SharedRes.strings.table_recipe)
 
+    /**
+     * [quantity] scales the guaranteed output only. Extra-chance output is a
+     * per-item probability, not a count, so multiplying it would be meaningless.
+     */
     @Immutable
-    data class Recycling(val recycling: ItemRecycling) :
-        ItemDetailsPageUi(SharedRes.strings.recycling)
+    data class Recycling(
+        val recycling: ItemRecycling,
+        val quantity: Int,
+    ) : ItemDetailsPageUi(SharedRes.strings.recycling)
 
     @Immutable
     data class Raiding(

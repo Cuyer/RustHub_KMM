@@ -323,9 +323,18 @@ interface ItemDao {
         SELECT *
         FROM itemEntity
         WHERE (:category IS NULL OR categories LIKE '%' || :category || '%')
-          AND (name LIKE '%' || :name || '%' COLLATE NOCASE)
+          AND (
+            name LIKE '%' || :name || '%' COLLATE NOCASE
+            OR short_name LIKE '%' || :name || '%' COLLATE NOCASE
+          )
           AND language = :language
-        ORDER BY name
+        ORDER BY
+          -- Short-name hits first: someone typing "ak" or "sar" wants the
+          -- weapon, not every display name that happens to contain those
+          -- letters. itemEntity_language_short_name_index already exists for
+          -- this column and had no query using it.
+          CASE WHEN short_name LIKE '%' || :name || '%' COLLATE NOCASE THEN 0 ELSE 1 END,
+          name
         """,
     )
     fun findPagedFiltered(

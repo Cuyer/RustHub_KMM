@@ -500,6 +500,8 @@
     <string name="crafting">Manejo</string>
     <string name="table_recipe">Receta de mesa</string>
     <string name="recycling">Reciclaje</string>
+    <string name="recycling_quantity_label">¿Cuántos tienes?</string>
+    <string name="recycling_chance_note">La probabilidad es por objeto, no se multiplica</string>
     <string name="raiding">Asalto</string>
     <string name="most_efficient">Más eficiente</string>
     <string name="target_amount">Cantidad de objetivos</string>

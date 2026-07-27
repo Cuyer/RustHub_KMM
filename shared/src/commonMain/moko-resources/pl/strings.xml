@@ -499,6 +499,8 @@
     <string name="crafting">Craftowanie</string>
     <string name="table_recipe">Przepis stołu</string>
     <string name="recycling">Recykling</string>
+    <string name="recycling_quantity_label">Ile masz sztuk?</string>
+    <string name="recycling_chance_note">Szansa dotyczy jednej sztuki i się nie mnoży</string>
     <string name="raiding">Rajdowanie</string>
     <string name="most_efficient">Najbardziej efektywne</string>
     <string name="target_amount">Ilość celu</string>

@@ -432,7 +432,11 @@ private fun DetailsContent(
 
         is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe)
 
-        is ItemDetailsPageUi.Recycling -> RecyclingContent(data.recycling)
+        is ItemDetailsPageUi.Recycling -> RecyclingContent(
+            recycling = data.recycling,
+            quantity = data.quantity,
+            onAction = onAction,
+        )
 
         is ItemDetailsPageUi.Raiding -> {
             RaidingContent(
@@ -1029,12 +1033,28 @@ private fun TableRecipeRow(
 }
 
 @Composable
-private fun RecyclingContent(recycling: RecyclingModel) {
+private fun RecyclingContent(
+    recycling: RecyclingModel,
+    quantity: Int,
+    onAction: (ItemDetailsAction) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
+        item(key = "recycling_quantity", contentType = "quantity") {
+            RecyclingQuantityCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium),
+                quantity = quantity,
+                onQuantityChange = {
+                    onAction(ItemDetailsAction.OnRecyclingQuantityChange(it))
+                },
+            )
+        }
         recycling.safezoneRecycler?.let { recycler ->
             item(key = "safezone_recycler", contentType = "recycler") {
                 RecyclerItem(
@@ -1043,6 +1063,7 @@ private fun RecyclingContent(recycling: RecyclingModel) {
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
                     recycler = recycler,
+                    quantity = quantity,
                     title = stringResource(SharedRes.strings.safezone_recycler.resourceId)
                 )
             }
@@ -1056,6 +1077,7 @@ private fun RecyclingContent(recycling: RecyclingModel) {
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
                     recycler = recycler,
+                    quantity = quantity,
                     title = stringResource(SharedRes.strings.radtown_recycler.resourceId)
                 )
             }
@@ -1064,10 +1086,85 @@ private fun RecyclingContent(recycling: RecyclingModel) {
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * "How many do you have?" for the recycler output.
+ *
+ * Only the guaranteed output scales with this. Extra-chance output is a
+ * per-item probability rather than a count, so multiplying it would produce
+ * nonsense like a 250% chance - the note below the stepper says as much.
+ */
+@Composable
+private fun RecyclingQuantityCard(
+    modifier: Modifier = Modifier,
+    quantity: Int,
+    onQuantityChange: (Int) -> Unit,
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.xmedium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.small)
+        ) {
+            Text(
+                text = stringResource(SharedRes.strings.recycling_quantity_label.resourceId),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    enabled = quantity > 1,
+                    onClick = { onQuantityChange(quantity - 1) }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Remove,
+                        contentDescription = stringResource(
+                            SharedRes.strings.decrease_target_amount.resourceId
+                        )
+                    )
+                }
+                val animatedQuantity by animateIntAsState(
+                    targetValue = quantity,
+                    label = "recycling_qty"
+                )
+                Text(
+                    text = "x$animatedQuantity",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                IconButton(onClick = { onQuantityChange(quantity + 1) }) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(
+                            SharedRes.strings.increase_target_amount.resourceId
+                        )
+                    )
+                }
+            }
+            Text(
+                text = stringResource(SharedRes.strings.recycling_chance_note.resourceId),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
 @Composable
 private fun RecyclerItem(
     modifier: Modifier = Modifier,
     recycler: Recycler,
+    quantity: Int,
     title: String
 ) {
     ElevatedCard(
@@ -1114,6 +1211,7 @@ private fun RecyclerItem(
                         .padding(vertical = spacing.medium)
                         .fillMaxWidth(),
                     outputs = it.toImmutableList(),
+                    quantity = quantity,
                     label = stringResource(SharedRes.strings.guaranteed_output.resourceId)
                 )
             }
@@ -1139,6 +1237,7 @@ private fun RecyclerOutputRow(
     modifier: Modifier = Modifier,
     outputs: ImmutableList<RecyclerOutput>,
     label: String,
+    quantity: Int = 1,
     extraChance: Boolean = false
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.small)) {
@@ -1169,7 +1268,7 @@ private fun RecyclerOutputRow(
                     } else {
                         stringResource(
                             SharedRes.strings.multiplier_format.resourceId,
-                            output.amount?.toInt() ?: 0
+                            (output.amount ?: 0.0).times(quantity).toInt()
                         )
                     }
 

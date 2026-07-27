@@ -499,6 +499,8 @@
     <string name="crafting">Крафт</string>
     <string name="table_recipe">Рецепт стола</string>
     <string name="recycling">Переработка</string>
+    <string name="recycling_quantity_label">Сколько у вас есть?</string>
+    <string name="recycling_chance_note">Шанс указан на один предмет и не умножается</string>
     <string name="raiding">Рейды</string>
     <string name="most_efficient">Самое эффективное</string>
     <string name="target_amount">Количество целей</string>

@@ -500,6 +500,8 @@
     <string name="crafting">Майстерність</string>
     <string name="table_recipe">Рецепт таблиці</string>
     <string name="recycling">Переробка</string>
+    <string name="recycling_quantity_label">Скільки у вас є?</string>
+    <string name="recycling_chance_note">Шанс вказано на один предмет і не множиться</string>
     <string name="raiding">Набіги</string>
     <string name="most_efficient">Найефективніше</string>
     <string name="target_amount">Кількість цілей</string>

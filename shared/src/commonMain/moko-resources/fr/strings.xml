@@ -498,6 +498,8 @@
     <string name="crafting">Fabrication</string>
     <string name="table_recipe">Recette de table</string>
     <string name="recycling">Recyclage</string>
+    <string name="recycling_quantity_label">Combien en avez-vous ?</string>
+    <string name="recycling_chance_note">La chance est par objet et ne se multiplie pas</string>
     <string name="raiding">Raid</string>
     <string name="most_efficient">Le plus efficace</string>
     <string name="target_amount">Nombre de cibles</string>

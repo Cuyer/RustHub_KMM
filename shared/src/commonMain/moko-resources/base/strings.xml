@@ -515,6 +515,8 @@
     <string name="crafting">Crafting</string>
     <string name="table_recipe">Table Recipe</string>
     <string name="recycling">Recycling</string>
+    <string name="recycling_quantity_label">How many do you have?</string>
+    <string name="recycling_chance_note">Chance is per item, so it does not scale</string>
     <string name="raiding">Raiding</string>
     <string name="most_efficient">Most efficient</string>
     <string name="target_amount">Target amount</string>
