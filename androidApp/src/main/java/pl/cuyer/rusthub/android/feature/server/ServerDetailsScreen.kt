@@ -41,7 +41,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
@@ -71,6 +74,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -125,6 +129,7 @@ fun ServerDetailsScreen(
         derivedStateOf { state.value.details?.isSubscribed == true }
     }
     val sections by remember(state) { derivedStateOf { state.value.sections } }
+    val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
     val showNotificationInfo by remember(state) {
         derivedStateOf { state.value.showNotificationInfo }
     }
@@ -175,6 +180,8 @@ fun ServerDetailsScreen(
         ServerDetailsContent(
             innerPadding = innerPadding,
             hasDetails = hasDetails,
+            isLoading = isLoading,
+            onRefresh = { onAction(ServerDetailsAction.OnRefresh) },
             sections = sections,
             isConnected = isConnected,
             onSaveToClipboard = {
@@ -322,6 +329,8 @@ private fun ServerDetailsMoreActions(
 private fun ServerDetailsContent(
     innerPadding: PaddingValues,
     hasDetails: Boolean,
+    isLoading: Boolean,
+    onRefresh: () -> Unit,
     sections: ServerDetailsSectionsUi,
     isConnected: Boolean,
     onSaveToClipboard: (String) -> Unit,
@@ -334,12 +343,65 @@ private fun ServerDetailsContent(
             .fillMaxSize()
     ) {
         ServerDetailsOfflineBanner(isVisible = !isConnected)
-        if (hasDetails) {
-            ServerDetailsListContent(
+        when {
+            hasDetails -> ServerDetailsListContent(
                 sections = sections,
                 onSaveToClipboard = onSaveToClipboard,
                 onShowMap = onShowMap,
             )
+            isLoading -> ServerDetailsLoading()
+            // Reachable since notification deep links can open a server that
+            // was never cached and whose fetch failed. This branch used to
+            // render nothing at all, leaving a blank screen.
+            else -> ServerDetailsUnavailable(onRefresh = onRefresh)
+        }
+    }
+}
+
+@Composable
+private fun ServerDetailsLoading() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator()
+    }
+}
+
+/** Swipe down to retry, matching the item details error/empty states. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ServerDetailsUnavailable(onRefresh: () -> Unit) {
+    val pullToRefreshState = rememberPullToRefreshState()
+    PullToRefreshBox(
+        isRefreshing = false,
+        onRefresh = onRefresh,
+        state = pullToRefreshState
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(spacing.xmedium),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(spacing.medium)
+            ) {
+                Text(
+                    text = "(×_×)",
+                    style = MaterialTheme.typography.headlineLarge,
+                    textAlign = TextAlign.Center,
+                    fontSize = 96.sp
+                )
+                Text(
+                    text = stringResource(SharedRes.strings.error_fetching_server_data.resourceId),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

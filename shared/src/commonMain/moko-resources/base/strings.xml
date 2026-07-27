@@ -261,6 +261,8 @@
     <string name="search_items">Search items...</string>
     <string name="search_monuments">Search monuments...</string>
     <string name="attributes">Attributes</string>
+    <string name="stack_size">Stack size</string>
+    <string name="no_additional_details">No additional details for this item yet.</string>
     <string name="spawns">Spawns</string>
     <string name="container">Container</string>
     <string name="collectable">Collectable</string>

@@ -7,21 +7,27 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Context.NOTIFICATION_SERVICE
 import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.getImageByFileName
+import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
-import kotlin.random.Random
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 @OptIn(ExperimentalTime::class)
 actual class NotificationPresenter(private val context: Context) {
-    actual fun show(name: String, type: NotificationType, timestamp: String) {
-        buildNotification(type, name, timestamp)
+    actual fun show(
+        name: String,
+        type: NotificationType,
+        timestamp: String,
+        deepLink: NotificationDeepLink?,
+    ) {
+        buildNotification(type, name, timestamp, deepLink)
     }
 
     actual fun showRaidPresence(
@@ -29,10 +35,13 @@ actual class NotificationPresenter(private val context: Context) {
         playerNames: List<String>,
         type: NotificationType,
         presenceSummary: RaidPresenceSummary,
+        deepLink: NotificationDeepLink?,
     ) {
         rusthubNotificationManager().notify(
             (type.name + raidName + playerNames.joinToString()).hashCode(),
-            presenceNotificationBuilder(raidName, playerNames, type, presenceSummary).build()
+            presenceNotificationBuilder(
+                raidName, playerNames, type, presenceSummary, deepLink
+            ).build()
         )
     }
 
@@ -62,23 +71,29 @@ actual class NotificationPresenter(private val context: Context) {
         }
     }
 
-    private fun buildNotification(type: NotificationType, name: String, timestamp: String) {
+    private fun buildNotification(
+        type: NotificationType,
+        name: String,
+        timestamp: String,
+        deepLink: NotificationDeepLink?,
+    ) {
         rusthubNotificationManager().notify(
             (type.name + name + timestamp).hashCode(),
-            notificationBuilder(type, name, timestamp).build()
+            notificationBuilder(type, name, timestamp, deepLink).build()
         )
     }
 
     private fun notificationBuilder(
         type: NotificationType,
         name: String,
-        timestamp: String
+        timestamp: String,
+        deepLink: NotificationDeepLink?,
     ): NotificationCompat.Builder {
         return NotificationCompat.Builder(context, channelId(type))
             .setSmallIcon(getImageByFileName("rusthub_notification_icon").drawableResId)
             .setContentTitle(createTitle(type))
             .setContentText(createBody(name, type, timestamp))
-            .setContentIntent(createPendingIntent())
+            .setContentIntent(createPendingIntent(type, deepLink))
             .setAutoCancel(true)
     }
 
@@ -87,6 +102,7 @@ actual class NotificationPresenter(private val context: Context) {
         playerNames: List<String>,
         type: NotificationType,
         presenceSummary: RaidPresenceSummary,
+        deepLink: NotificationDeepLink?,
     ): NotificationCompat.Builder {
         val body = createPresenceBody(raidName, playerNames, type, presenceSummary)
         return NotificationCompat.Builder(context, channelId(type))
@@ -94,7 +110,7 @@ actual class NotificationPresenter(private val context: Context) {
             .setContentTitle(createTitle(type))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(createPendingIntent())
+            .setContentIntent(createPendingIntent(type, deepLink))
             .setAutoCancel(true)
     }
 
@@ -233,24 +249,60 @@ actual class NotificationPresenter(private val context: Context) {
     private fun rusthubNotificationManager(): NotificationManager =
         context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
 
-    private fun createPendingIntent(): PendingIntent {
+    /**
+     * Builds the tap target.
+     *
+     * When [deepLink] is present the intent carries a `rusthub://open/...` URI
+     * that the host resolves to a destination; otherwise it falls back to a
+     * plain launch. The component stays explicit so the URI cannot be picked up
+     * by another app.
+     *
+     * `FLAG_ACTIVITY_CLEAR_TASK` is deliberately absent — it used to tear down
+     * whatever the user was doing. `CLEAR_TOP` reuses the existing task and
+     * lets `onNewIntent` deliver the link.
+     */
+    private fun createPendingIntent(
+        type: NotificationType,
+        deepLink: NotificationDeepLink?,
+    ): PendingIntent {
         val packageName = context.packageName
         val intent = Intent().apply {
             component = ComponentName(
                 packageName,
                 "pl.cuyer.rusthub.android.MainActivity"
             )
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            deepLink?.let {
+                action = Intent.ACTION_VIEW
+                data = it.toUri()
+            }
+            putExtra(EXTRA_NOTIFICATION_TYPE, type.name)
         }
         return PendingIntent.getActivity(
             context,
-            Random.nextInt(),
+            // Stable per target so re-notifying updates the pending intent
+            // instead of leaking a new one each time (was Random.nextInt()).
+            (type.name + deepLink?.path.orEmpty()).hashCode(),
             intent,
-            PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
     }
 
+    private fun NotificationDeepLink.toUri(): Uri =
+        Uri.Builder()
+            .scheme(NotificationDeepLink.SCHEME)
+            .authority(NotificationDeepLink.HOST)
+            .appendEncodedPath(path)
+            .apply {
+                if (this@toUri is NotificationDeepLink.Server && !name.isNullOrBlank()) {
+                    appendQueryParameter(NotificationDeepLink.QUERY_NAME, name)
+                }
+            }
+            .build()
+
     companion object {
+        /** Read back by the host to attribute a `push_opened` event. */
+        const val EXTRA_NOTIFICATION_TYPE = "rusthub.notification.type"
         const val DEFAULT_CHANNEL_ID = "notification_channel_name"
         private const val RAID_PRESENCE_CHANNEL_ID = "raid_presence_alerts"
         private const val PRESENCE_MONITORING_NOTIFICATION_ID = 8802

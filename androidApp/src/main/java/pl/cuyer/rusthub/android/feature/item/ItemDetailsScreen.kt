@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import coil3.compose.SubcomposeAsyncImage
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -89,6 +90,7 @@ import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.LootContentListItem
 import pl.cuyer.rusthub.android.designsystem.LootingListItem
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
@@ -104,6 +106,7 @@ import pl.cuyer.rusthub.domain.model.TechTreeCost
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsAction
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
+import pl.cuyer.rusthub.presentation.features.item.ItemHeaderUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCalculatorEntryUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCostFilterUi
 import pl.cuyer.rusthub.presentation.features.item.RaidResourceUi
@@ -127,6 +130,7 @@ fun ItemDetailsScreen(
     val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
     val hasItem by remember(state) { derivedStateOf { state.value.item != null } }
     val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
+    val header by remember(state) { derivedStateOf { state.value.header } }
     val pageTitleResIds by remember(state) {
         derivedStateOf { state.value.pages.map { it.title.resourceId }.toImmutableList() }
     }
@@ -233,6 +237,7 @@ fun ItemDetailsScreen(
                         Column(
                             modifier = Modifier.fillMaxSize()
                         ) {
+                            header?.let { ItemHeader(header = it) }
                             PrimaryScrollableTabRow(
                                 selectedTabIndex = pagerState.currentPage
                             ) {
@@ -269,37 +274,32 @@ fun ItemDetailsScreen(
                         }
                     }
 
+                    // The item loaded, it simply has none of the seven optional
+                    // data sets. Its name, image and description are still worth
+                    // showing — this used to render a sad face over loaded data.
                     ItemDetailsContentState.Empty -> {
                         PullToRefreshBox(
                             isRefreshing = false,
                             onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
                             state = pullToRefreshState
                         ) {
-                            Box(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .verticalScroll(rememberScrollState()),
-                                contentAlignment = Alignment.Center
+                                    .verticalScroll(rememberScrollState())
                             ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "( •_•)?",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            SharedRes.strings.error_item_unavailable.resourceId
-                                        ),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
+                                header?.let { ItemHeader(header = it) }
+                                Text(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(spacing.xmedium),
+                                    text = stringResource(
+                                        SharedRes.strings.no_additional_details.resourceId
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
@@ -428,7 +428,9 @@ private fun DetailsContent(
 
         is ItemDetailsPageUi.Crafting -> CraftingContent(data.crafting)
 
-        is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe, data.details)
+        is ItemDetailsPageUi.Attributes -> AttributesContent(data.details)
+
+        is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe)
 
         is ItemDetailsPageUi.Recycling -> RecyclingContent(data.recycling)
 
@@ -755,24 +757,12 @@ private fun TechTreeCostRow(
 @Composable
 private fun TableRecipeContent(
     tableRecipe: TableRecipeModel,
-    details: ImmutableList<DetailUi>
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        if (details.isNotEmpty()) {
-            item(key = "attributes", contentType = "attributes") {
-                TableRecipeAttributesItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem()
-                        .padding(horizontal = spacing.xmedium),
-                    details = details
-                )
-            }
-        }
         tableRecipe.ingredients?.let { ingredients ->
             item(key = "recipe", contentType = "recipe") {
                 TableRecipeItemList(
@@ -813,6 +803,91 @@ private fun TableRecipeContent(
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Identity block shown above the tab pager on every content state.
+ *
+ * The screen previously rendered only the pager, so these fields were fetched
+ * from the API and never displayed.
+ */
+@Composable
+private fun ItemHeader(
+    modifier: Modifier = Modifier,
+    header: ItemHeaderUi,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xmedium, vertical = spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        header.image?.let { image ->
+            SubcomposeAsyncImage(
+                modifier = Modifier.size(64.dp),
+                model = rememberImageRequest(image),
+                contentDescription = null,
+                loading = {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .shimmer()
+                    )
+                }
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+        ) {
+            Text(
+                text = header.name,
+                style = MaterialTheme.typography.titleMedium
+            )
+            header.description?.let { description ->
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            val meta = listOfNotNull(
+                header.categories.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                header.stackSize?.let {
+                    "${stringResource(SharedRes.strings.stack_size.resourceId)}: $it"
+                },
+                header.shortName,
+            )
+            if (meta.isNotEmpty()) {
+                Text(
+                    text = meta.joinToString("  ·  "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/** Item stats, previously reachable only through the Table Recipe tab. */
+@Composable
+private fun AttributesContent(details: ImmutableList<DetailUi>) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = appDetailsContentPadding(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    ) {
+        item(key = "attributes", contentType = "attributes") {
+            TableRecipeAttributesItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium),
+                details = details
+            )
+        }
+    }
+}
+
 @Composable
 private fun TableRecipeAttributesItem(
     modifier: Modifier = Modifier,

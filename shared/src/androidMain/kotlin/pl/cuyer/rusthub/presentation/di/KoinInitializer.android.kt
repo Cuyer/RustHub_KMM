@@ -61,7 +61,7 @@ import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
-import pl.cuyer.rusthub.util.MonetizationAnalytics
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
@@ -102,7 +102,7 @@ actual fun platformModule(passphrase: String): Module {
         single { ClipboardHandler(get()) }
         single { ShareHandler(get<ActivityProvider>()) }
         single { FirebaseAnalytics.getInstance(androidContext()) }
-        single { MonetizationAnalytics() }
+        single { AppAnalytics() }
         single { AdsConsentManager.getInstance(get()) }
         single { AdsSessionCoordinator() }
         single { AdsSdkInitializer(androidContext()) }
@@ -180,6 +180,7 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 remoteConfig = get(),
                 connectivityObserver = get(),
+                analytics = get(),
             )
         }
         viewModel { (email: String, exists: Boolean, provider: AuthProvider?) ->
@@ -203,6 +204,7 @@ actual fun platformModule(passphrase: String): Module {
                 remoteConfig = get(),
                 stringProvider = get(),
                 connectivityObserver = get(),
+                analytics = get(),
             )
         }
         viewModel {
@@ -222,6 +224,7 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 connectivityObserver = get(),
                 getUserUseCase = get(),
+                analytics = get(),
             )
         }
         viewModel {
@@ -234,6 +237,7 @@ actual fun platformModule(passphrase: String): Module {
                 getSearchQueriesUseCase = get(),
                 deleteSearchQueriesUseCase = get(),
                 connectivityObserver = get(),
+                analytics = get(),
             )
         }
         viewModel {
@@ -246,6 +250,7 @@ actual fun platformModule(passphrase: String): Module {
                 saveSearchQueryUseCase = get(),
                 getSearchQueriesUseCase = get(),
                 deleteSearchQueriesUseCase = get(),
+                analytics = get(),
             )
         }
         viewModel { (id: Long, name: String?) ->
@@ -255,6 +260,7 @@ actual fun platformModule(passphrase: String): Module {
                 id = id,
                 name = name,
                 reviewPromptCoordinator = get(),
+                analytics = get(),
             )
         }
         viewModel { (slug: String) ->
@@ -264,6 +270,7 @@ actual fun platformModule(passphrase: String): Module {
                 slug = slug,
                 monumentSyncDataSource = get(),
                 reviewPromptCoordinator = get(),
+                analytics = get(),
             )
         }
         viewModel {
@@ -306,6 +313,7 @@ actual fun platformModule(passphrase: String): Module {
                 getActiveSubscriptionUseCase = get(),
                 getUserUseCase = get(),
                 refreshUserUseCase = get(),
+                analytics = get(),
             )
         }
         viewModel { (raid: Raid?) ->
@@ -323,6 +331,7 @@ actual fun platformModule(passphrase: String): Module {
                 getUserUseCase = get(),
                 refreshUserUseCase = get(),
                 reviewPromptCoordinator = get(),
+                analytics = get(),
             )
         }
         viewModel { (raid: Raid) ->
@@ -382,7 +391,8 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 remoteConfig = get(),
                 connectivityObserver = get(),
-                source = source
+                source = source,
+                analytics = get(),
             )
         }
         viewModel { (source: AppDestination?) ->
@@ -411,6 +421,7 @@ actual fun platformModule(passphrase: String): Module {
                 shareHandler = get(),
                 reviewPromptCoordinator = get(),
                 connectivityObserver = get(),
+                analytics = get(),
             )
         }
         viewModel { (plan: SubscriptionPlan?, source: AppDestination?) ->
@@ -423,7 +434,7 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 getActiveSubscriptionUseCase = get(),
                 connectivityObserver = get(),
-                monetizationAnalytics = get(),
+                analytics = get(),
                 adsEntitlementCoordinator = get(),
                 reviewPromptCoordinator = get(),
                 initialPlan = plan,

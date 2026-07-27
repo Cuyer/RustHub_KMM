@@ -20,6 +20,9 @@ actual class AlarmScheduler(private val context: Context) {
             // Stable identity: requestCode can be 0 when using unique data URI
             data = "rusthub://raid-alarm/${raid.id}".toUri()
             putExtra(RaidAlarmReceiver.EXTRA_NAME, raid.name)
+            // Safe for the schedule()/cancel() pairing: PendingIntent matching
+            // uses Intent.filterEquals, which ignores extras.
+            putExtra(RaidAlarmReceiver.EXTRA_RAID_ID, raid.id)
         }
 
     actual fun canScheduleExactAlarms(): Boolean {

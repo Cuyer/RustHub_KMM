@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -44,7 +45,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.android.ads.BannerAdCard
@@ -57,7 +61,11 @@ import pl.cuyer.rusthub.android.navigation.bottomNavItems
 import pl.cuyer.rusthub.android.navigation.toEntries
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
+import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.model.analytics.toAnalyticsScreenName
+import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.navigation.About
@@ -68,6 +76,7 @@ import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
 import pl.cuyer.rusthub.presentation.navigation.MonumentList
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
+import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
@@ -78,6 +87,7 @@ import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AuthLogoutLogger
 
 @OptIn(
@@ -86,12 +96,59 @@ import pl.cuyer.rusthub.util.AuthLogoutLogger
     ExperimentalMaterial3AdaptiveApi::class
 )
 @Composable
-fun NavigationRoot(navigationState: NavigationState) {
+fun NavigationRoot(
+    navigationState: NavigationState,
+    deepLinks: MutableStateFlow<NotificationDeepLink?> = remember { MutableStateFlow(null) },
+) {
     val snackbarHostState = remember { SnackbarHostState() }
     var snackbarType by remember { mutableStateOf(SnackbarType.Default) }
     val keyboardController by rememberUpdatedState(LocalSoftwareKeyboardController.current)
     val updatedNavigationState by rememberUpdatedState(navigationState)
     val navigator = Navigator(updatedNavigationState)
+    val analytics: AppAnalytics = koinInject()
+    val getRaidById: GetRaidByIdUseCase = koinInject()
+
+    // Notification taps. Each link is consumed exactly once — the tab is
+    // selected first, then the detail pushed onto that tab's stack, so Back
+    // lands on the list rather than exiting the app.
+    LaunchedEffect(navigationState) {
+        deepLinks.filterNotNull().collect { link ->
+            // Auth gate. `startKey` is Onboarding until a successful sign-in
+            // calls resetTo(ServerList), so this is how we know the user is not
+            // signed in. Without it a notification tap drops a logged-out user
+            // straight into the app shell, past onboarding.
+            if (navigationState.startKey == Onboarding) {
+                deepLinks.value = null
+                return@collect
+            }
+            when (link) {
+                is NotificationDeepLink.Server -> {
+                    navigator.navigate(ServerList)
+                    navigator.navigate(
+                        ServerDetails(id = link.id, name = link.name.orEmpty())
+                    )
+                }
+
+                is NotificationDeepLink.Raid -> {
+                    navigator.navigate(RaidScheduler)
+                    // Absent only if the raid was deleted since the push was
+                    // sent; the scheduler list is the sensible landing spot.
+                    getRaidById(link.id)?.let { navigator.navigate(RaidDetail(it)) }
+                }
+            }
+            deepLinks.value = null
+        }
+    }
+
+    // Single integration point for screen tracking: `currentKey` is already a
+    // derivedStateOf, so this fires once per destination change for every
+    // screen in the app.
+    LaunchedEffect(navigationState) {
+        snapshotFlow { navigationState.currentKey }
+            .collect { key ->
+                analytics.log(AnalyticsEvent.ScreenView(key.toAnalyticsScreenName()))
+            }
+    }
 
     LaunchedEffect(snackbarHostState) {
         SnackbarController.events.collectLatest { event ->

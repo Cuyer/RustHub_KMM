@@ -101,6 +101,7 @@ import pl.cuyer.rusthub.domain.usecase.GetPagedMonumentsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedServersUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
 import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -224,7 +225,8 @@ val appModule = module {
     single { DeleteSearchQueriesUseCase(get()) }
     single { DeleteItemSearchQueriesUseCase(get()) }
     single { DeleteMonumentSearchQueriesUseCase(get()) }
-    single { GetServerDetailsUseCase(get()) }
+    single { GetRaidByIdUseCase(get()) }
+    single { GetServerDetailsUseCase(get(), get()) }
     single { GetItemDetailsUseCase(get()) }
     single { GetMonumentDetailsUseCase(get()) }
     single { RegisterUserUseCase(get(), get(), get(), get()) }

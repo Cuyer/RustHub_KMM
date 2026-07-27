@@ -23,6 +23,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.BillingProduct
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.toMessage
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
@@ -37,8 +38,8 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.util.MonetizationAnalytics
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
@@ -68,7 +69,7 @@ class SubscriptionViewModel(
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val connectivityObserver: ConnectivityObserver,
-    private val monetizationAnalytics: MonetizationAnalytics,
+    private val analytics: AppAnalytics,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
     initialPlan: SubscriptionPlan? = null,
@@ -91,7 +92,7 @@ class SubscriptionViewModel(
     private var connectivityJob: Job? = null
 
     init {
-        monetizationAnalytics.logSubscriptionScreenView(source?.toString() ?: "unknown")
+        analytics.log(AnalyticsEvent.SubscriptionScreenView(source?.toString() ?: "unknown"))
         refreshSubscription(showLoading = false)
         loadProducts()
         observePurchases()
@@ -203,7 +204,9 @@ class SubscriptionViewModel(
             }
             val id = plan.basePlanId ?: plan.productId
             val obfuscated = getUserUseCase().first()?.obfuscatedId
-            monetizationAnalytics.logSubscriptionPurchaseStarted(plan, source?.toString() ?: "unknown")
+            analytics.log(
+                AnalyticsEvent.SubscriptionPurchaseStarted(plan, source?.toString() ?: "unknown")
+            )
             billingRepository.launchBillingFlow(activity, id, obfuscated)
         }
     }
@@ -223,7 +226,12 @@ class SubscriptionViewModel(
                         is Result.Success -> {
                             adsEntitlementCoordinator.markResolved(isSubscribed = true)
                             plan?.let {
-                                monetizationAnalytics.logSubscriptionPurchaseCompleted(it, source?.toString() ?: "unknown")
+                                analytics.log(
+                                    AnalyticsEvent.SubscriptionPurchaseCompleted(
+                                        it,
+                                        source?.toString() ?: "unknown",
+                                    )
+                                )
                             }
                             reviewPromptCoordinator.onPositiveInteraction(
                                 ReviewTrigger.SUBSCRIPTION_PURCHASE_COMPLETED

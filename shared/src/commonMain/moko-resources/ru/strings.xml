@@ -247,6 +247,8 @@
     <string name="search_items">Поиск предметов...</string>
     <string name="search_monuments">Поиск монументов...</string>
     <string name="attributes">Атрибуты</string>
+    <string name="stack_size">Размер стака</string>
+    <string name="no_additional_details">Пока нет дополнительных сведений об этом предмете.</string>
     <string name="spawns">Спавны</string>
     <string name="container">Контейнер</string>
     <string name="collectable">Коллекционный предмет</string>

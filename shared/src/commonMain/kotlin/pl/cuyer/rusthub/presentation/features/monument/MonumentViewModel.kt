@@ -42,6 +42,8 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
@@ -57,6 +59,7 @@ class MonumentViewModel(
     private val monumentsScheduler: MonumentsScheduler,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
+    private val analytics: AppAnalytics,
     private val saveSearchQueryUseCase: SaveMonumentSearchQueryUseCase,
     private val getSearchQueriesUseCase: GetMonumentSearchQueriesUseCase,
     private val deleteSearchQueriesUseCase: DeleteMonumentSearchQueriesUseCase,
@@ -125,6 +128,7 @@ class MonumentViewModel(
 
     private fun handleSearch(query: String) {
         if (query.isNotEmpty()) {
+            analytics.log(AnalyticsEvent.SearchPerformed(SEARCH_FEATURE))
             coroutineScope.launch {
                 runCatching {
                     saveSearchQueryUseCase(
@@ -262,5 +266,9 @@ class MonumentViewModel(
                 )
             )
         }
+    }
+
+    private companion object {
+        const val SEARCH_FEATURE = "monuments"
     }
 }

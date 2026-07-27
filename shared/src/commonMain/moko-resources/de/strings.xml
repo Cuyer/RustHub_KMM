@@ -247,6 +247,8 @@
     <string name="search_items">Gegenst\u00e4nde suchen...</string>
     <string name="search_monuments">Monumente suchen...</string>
     <string name="attributes">Attribute</string>
+    <string name="stack_size">Stapelgröße</string>
+    <string name="no_additional_details">Noch keine weiteren Details zu diesem Gegenstand.</string>
     <string name="spawns">Spawnpunkte</string>
     <string name="container">Behälter</string>
     <string name="collectable">Sammelobjekt</string>

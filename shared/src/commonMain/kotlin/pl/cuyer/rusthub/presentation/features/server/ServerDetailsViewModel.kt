@@ -27,6 +27,7 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
 import pl.cuyer.rusthub.domain.model.Flag
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.ServerStatus
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.displayName
@@ -48,6 +49,7 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
@@ -72,6 +74,7 @@ class ServerDetailsViewModel(
     private val serverName: String?,
     private val serverId: Long?,
     private val connectivityObserver: ConnectivityObserver,
+    private val analytics: AppAnalytics,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -111,6 +114,7 @@ class ServerDetailsViewModel(
             ServerDetailsAction.OnShare -> shareServer()
             ServerDetailsAction.OnShowMap -> showMapDialog(true)
             ServerDetailsAction.OnDismissMap -> showMapDialog(false)
+            ServerDetailsAction.OnRefresh -> refreshDetails()
         }
     }
 
@@ -122,6 +126,12 @@ class ServerDetailsViewModel(
                 details = it.details
             )
         }
+    }
+
+    private fun refreshDetails() {
+        val id = state.value.serverId ?: serverId ?: return
+        changeIsLoading(true)
+        serverDetailsJob = observeServerDetails(id)
     }
 
     private fun assignInitialServerDetailsJob() {
@@ -209,6 +219,7 @@ class ServerDetailsViewModel(
                                 )
                             )
                             if (result is ToggleActionResult.Success && add) {
+                                analytics.log(AnalyticsEvent.FavouriteAdded(id))
                                 reviewPromptCoordinator.onPositiveInteraction(
                                     ReviewTrigger.SERVER_FAVOURITED
                                 )
@@ -224,7 +235,8 @@ class ServerDetailsViewModel(
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
                             is FavoriteLimitException -> showLimitSnackbar(
-                                message = favouriteLimitMessage()
+                                message = favouriteLimitMessage(),
+                                limit = AnalyticsEvent.Limit.FAVOURITE
                             )
                             else -> showErrorSnackbar(
                                 stringProvider.get(
@@ -270,6 +282,7 @@ class ServerDetailsViewModel(
                                 )
                             )
                             if (result is ToggleActionResult.Success && subscribed) {
+                                analytics.log(AnalyticsEvent.NotificationSubscribed(id))
                                 reviewPromptCoordinator.onPositiveInteraction(
                                     ReviewTrigger.SERVER_NOTIFICATIONS_ENABLED
                                 )
@@ -285,7 +298,8 @@ class ServerDetailsViewModel(
                         }
                         is ToggleActionResult.Error -> when (result.exception) {
                             is SubscriptionLimitException -> showLimitSnackbar(
-                                message = notificationLimitMessage()
+                                message = notificationLimitMessage(),
+                                limit = AnalyticsEvent.Limit.NOTIFICATION
                             )
                             else -> showErrorSnackbar(
                                 stringProvider.get(
@@ -367,7 +381,13 @@ class ServerDetailsViewModel(
         )
     }
 
-    private fun showLimitSnackbar(message: String) {
+    private fun showLimitSnackbar(message: String, limit: AnalyticsEvent.Limit) {
+        analytics.log(
+            AnalyticsEvent.LimitHit(
+                limit = limit,
+                isAnonymous = currentUser?.provider?.isAnonymous == true,
+            )
+        )
         coroutineScope.launch {
             val actionLabel = if (requiresEmailConfirmation()) {
                 stringProvider.get(SharedRes.strings.resend)
@@ -439,6 +459,7 @@ class ServerDetailsViewModel(
                 changeIsLoading(false)
                 if (mappedDetails != null && !browseReported) {
                     browseReported = true
+                    serverId?.let { analytics.log(AnalyticsEvent.ServerViewed(it)) }
                     reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.CONTENT_BROWSED)
                 }
             }

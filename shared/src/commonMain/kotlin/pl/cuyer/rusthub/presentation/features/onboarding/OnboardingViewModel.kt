@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.usecase.AuthAnonymouslyUseCase
 import pl.cuyer.rusthub.domain.usecase.CheckUserExistsUseCase
@@ -30,6 +31,7 @@ import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
@@ -39,6 +41,7 @@ import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.EmailValidator
 
 class OnboardingViewModel(
+    private val analytics: AppAnalytics,
     private val authAnonymouslyUseCase: AuthAnonymouslyUseCase,
     private val checkUserExistsUseCase: CheckUserExistsUseCase,
     private val loginWithGoogleUseCase: LoginWithGoogleUseCase,
@@ -101,16 +104,30 @@ class OnboardingViewModel(
         authAnonymouslyJob?.cancel()
         authAnonymouslyJob = coroutineScope.launch {
             updateContinueAsGuestLoading(true)
+            analytics.log(AnalyticsEvent.AuthStarted(AUTH_METHOD_GUEST))
             authAnonymouslyUseCase()
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
                     when (result) {
-                        is Result.Success -> navigate(ServerList)
-                        is Result.Error -> showErrorSnackbar(
-                            stringProvider.get(SharedRes.strings.error_creating_guest_account)
-                        )
+                        is Result.Success -> {
+                            analytics.log(
+                                AnalyticsEvent.AuthCompleted(AUTH_METHOD_GUEST, isNewUser = true)
+                            )
+                            navigate(ServerList)
+                        }
+                        is Result.Error -> {
+                            analytics.log(
+                                AnalyticsEvent.AuthFailed(
+                                    method = AUTH_METHOD_GUEST,
+                                    reason = result.exception::class.simpleName ?: "unknown",
+                                )
+                            )
+                            showErrorSnackbar(
+                                stringProvider.get(SharedRes.strings.error_creating_guest_account)
+                            )
+                        }
                     }
                 }
             updateContinueAsGuestLoading(false)
@@ -169,6 +186,15 @@ class OnboardingViewModel(
     }
 
     private fun startSocialLogin(provider: AuthProvider) {
+        analytics.log(
+            AnalyticsEvent.AuthStarted(
+                when (provider) {
+                    AuthProvider.GOOGLE -> AUTH_METHOD_GOOGLE
+                    AuthProvider.VK -> AUTH_METHOD_VK
+                    else -> provider.name.lowercase()
+                }
+            )
+        )
         socialAuthJob?.cancel()
         socialAuthJob = coroutineScope.launch {
             remoteConfig.fetchAndActivate()
@@ -224,11 +250,27 @@ class OnboardingViewModel(
                     }
                     .collectLatest { result ->
                         when (result) {
-                            is Result.Success -> navigate(ServerList)
-                            is Result.Error -> showErrorSnackbar(
-                                result.exception.toUserMessage(stringProvider)
-                                    ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
-                            )
+                            is Result.Success -> {
+                                analytics.log(
+                                    AnalyticsEvent.AuthCompleted(
+                                        method = AUTH_METHOD_VK,
+                                        isNewUser = false,
+                                    )
+                                )
+                                navigate(ServerList)
+                            }
+                            is Result.Error -> {
+                                analytics.log(
+                                    AnalyticsEvent.AuthFailed(
+                                        method = AUTH_METHOD_VK,
+                                        reason = result.exception::class.simpleName ?: "unknown",
+                                    )
+                                )
+                                showErrorSnackbar(
+                                    result.exception.toUserMessage(stringProvider)
+                                        ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
+                                )
+                            }
                         }
                     }
             } else {
@@ -246,11 +288,24 @@ class OnboardingViewModel(
             }
             .collectLatest { result ->
                 when (result) {
-                    is Result.Success -> navigate(ServerList)
-                    is Result.Error -> showErrorSnackbar(
-                        result.exception.toUserMessage(stringProvider)
-                            ?: stringProvider.get(SharedRes.strings.error_google_sign_in)
-                    )
+                    is Result.Success -> {
+                        analytics.log(
+                            AnalyticsEvent.AuthCompleted(AUTH_METHOD_GOOGLE, isNewUser = false)
+                        )
+                        navigate(ServerList)
+                    }
+                    is Result.Error -> {
+                        analytics.log(
+                            AnalyticsEvent.AuthFailed(
+                                method = AUTH_METHOD_GOOGLE,
+                                reason = result.exception::class.simpleName ?: "unknown",
+                            )
+                        )
+                        showErrorSnackbar(
+                            result.exception.toUserMessage(stringProvider)
+                                ?: stringProvider.get(SharedRes.strings.error_google_sign_in)
+                        )
+                    }
                 }
             }
     }
@@ -305,5 +360,11 @@ class OnboardingViewModel(
         coroutineScope.launch {
             _uiEvent.send(UiEvent.Navigate(destination))
         }
+    }
+
+    private companion object {
+        const val AUTH_METHOD_GUEST = "guest"
+        const val AUTH_METHOD_GOOGLE = "google"
+        const val AUTH_METHOD_VK = "vk"
     }
 }

@@ -25,11 +25,14 @@ import pl.cuyer.rusthub.domain.model.RaidCostResource
 import pl.cuyer.rusthub.domain.model.RaidingCostEntry
 import pl.cuyer.rusthub.domain.model.RaidingCosts
 import pl.cuyer.rusthub.domain.model.RustItem
+import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.hasContent
 import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
 import pl.cuyer.rusthub.presentation.model.toDetailUi
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import kotlin.math.roundToInt
@@ -40,6 +43,7 @@ class ItemDetailsViewModel(
     private val id: Long?,
     private val name: String?,
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
+    private val analytics: AppAnalytics,
 ) : BaseViewModel() {
 
     private var browseReported = false
@@ -111,12 +115,15 @@ class ItemDetailsViewModel(
                     is Result.Success -> {
                         if (!browseReported) {
                             browseReported = true
+                            result.data.slug?.let {
+                                analytics.log(AnalyticsEvent.ItemViewed(it))
+                            }
                             reviewPromptCoordinator.onPositiveInteraction(
                                 ReviewTrigger.CONTENT_BROWSED
                             )
                         }
                         _state.update {
-                            val tableRecipeDetails = result.data.attributes
+                            val attributeDetails = result.data.attributes
                                 ?.toDetailUi(stringProvider)
                                 ?: persistentListOf()
                             val raidHp = it.raidHp
@@ -128,7 +135,8 @@ class ItemDetailsViewModel(
                                 id = id,
                                 name = result.data.name ?: it.name,
                                 language = language,
-                                tableRecipeDetails = tableRecipeDetails,
+                                attributeDetails = attributeDetails,
+                                header = result.data.toHeaderUi(),
                                 raidHp = raidHp.coerceIn(0, result.data.health ?: 0),
                             ).withBuiltPages()
                         }
@@ -181,15 +189,30 @@ class ItemDetailsViewModel(
         lootContents?.takeIf { it.isNotEmpty() }?.let {
             add(ItemDetailsPageUi.Contents(it.toImmutableList()))
         }
+        state.attributeDetails.takeIf { it.isNotEmpty() }?.let {
+            add(ItemDetailsPageUi.Attributes(it))
+        }
         crafting?.takeIf { it.hasContent() }?.let { add(ItemDetailsPageUi.Crafting(it)) }
         tableRecipe?.takeIf { it.hasContent() }?.let {
-            add(ItemDetailsPageUi.TableRecipe(it, state.tableRecipeDetails))
+            add(ItemDetailsPageUi.TableRecipe(it))
         }
         recycling?.takeIf { it.hasContent() }?.let { add(ItemDetailsPageUi.Recycling(it)) }
         raiding?.takeIf { it.hasContent() }?.let {
             add(buildRaidingPage(this@toItemDetailsPages, state))
         }
     }.toImmutableList()
+
+    private fun RustItem.toHeaderUi(): ItemHeaderUi = ItemHeaderUi(
+        name = name.orEmpty(),
+        image = image ?: iconUrl,
+        description = description?.takeIf { it.isNotBlank() },
+        categories = categories
+            ?.map { it.displayName(stringProvider) }
+            ?.toImmutableList()
+            ?: persistentListOf(),
+        stackSize = stackSize?.takeIf { it > 1 },
+        shortName = shortName?.takeIf { it.isNotBlank() },
+    )
 
     private fun buildRaidingPage(
         item: RustItem,

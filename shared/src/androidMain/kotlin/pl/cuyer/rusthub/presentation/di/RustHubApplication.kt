@@ -55,6 +55,8 @@ abstract class RustHubApplication : Application() {
                         purchaseSyncDataSource = get(),
                         userRepository = get(),
                         authDataSource = get(),
+                        raidDataSource = get(),
+                        alarmScheduler = get(),
                     )
                 },
             )

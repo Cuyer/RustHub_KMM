@@ -9,6 +9,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
+import android.content.Intent
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -24,6 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -39,12 +41,25 @@ import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
+import pl.cuyer.rusthub.domain.model.NotificationDeepLink
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.util.InAppUpdateManager
 
 class MainActivity : AppCompatActivity() {
     private lateinit var startupViewModel: StartupViewModel
     private lateinit var inAppUpdateManager: InAppUpdateManager
+
+    /**
+     * Pending notification tap, consumed once by [NavigationRoot].
+     *
+     * Held here rather than passed straight through because the intent can
+     * arrive before the nav graph exists (cold start) or while it is already
+     * composed (`onNewIntent`).
+     */
+    private val pendingDeepLink = MutableStateFlow<NotificationDeepLink?>(null)
 
     private lateinit var updateLauncher: ActivityResultLauncher<IntentSenderRequest>
 
@@ -85,6 +100,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             app.koinReady.await()
             startupViewModel = getViewModel()
+            consumeDeepLink(intent)
 
             var themeSettings by mutableStateOf(
                 ThemeSettings(
@@ -140,7 +156,10 @@ class MainActivity : AppCompatActivity() {
                         )
 
                         RustHubBackground {
-                            NavigationRoot(navigationState = navigationState)
+                            NavigationRoot(
+                                navigationState = navigationState,
+                                deepLinks = pendingDeepLink,
+                            )
                         }
                     }
                 }
@@ -189,6 +208,44 @@ class MainActivity : AppCompatActivity() {
             }
         }
         Trace.endSection()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeDeepLink(intent)
+    }
+
+    /**
+     * Handles a notification tap: logs the open, then queues any
+     * `rusthub://open/...` target for [NavigationRoot] to route.
+     *
+     * `push_opened` is logged even when there is no deep link so the open rate
+     * stays comparable across payloads that predate the deep-link keys.
+     */
+    private fun consumeDeepLink(intent: Intent?) {
+        intent ?: return
+        val uri = intent.data
+        val link = uri
+            ?.takeIf {
+                it.scheme == NotificationDeepLink.SCHEME && it.host == NotificationDeepLink.HOST
+            }
+            ?.let {
+                NotificationDeepLink.fromPathSegments(
+                    segments = it.pathSegments.orEmpty(),
+                    name = it.getQueryParameter(NotificationDeepLink.QUERY_NAME),
+                )
+            }
+
+        intent.getStringExtra(NotificationPresenter.EXTRA_NOTIFICATION_TYPE)?.let { type ->
+            get<AppAnalytics>().log(
+                AnalyticsEvent.PushOpened(type = type, hadDeepLink = link != null)
+            )
+            // Consumed — otherwise a config change re-delivers the same intent
+            // and double-counts the open.
+            intent.removeExtra(NotificationPresenter.EXTRA_NOTIFICATION_TYPE)
+        }
+        link?.let { pendingDeepLink.value = it }
     }
 
     override fun onResume() {

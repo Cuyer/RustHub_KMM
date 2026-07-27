@@ -247,6 +247,8 @@
     <string name="search_items">Artículos de búsqueda ...</string>
     <string name="search_monuments">Buscar monumentos ...</string>
     <string name="attributes">Atributos</string>
+    <string name="stack_size">Tamaño de pila</string>
+    <string name="no_additional_details">Aún no hay más detalles sobre este objeto.</string>
     <string name="spawns">Desglose</string>
     <string name="container">Recipiente</string>
     <string name="collectable">Coleccionable</string>

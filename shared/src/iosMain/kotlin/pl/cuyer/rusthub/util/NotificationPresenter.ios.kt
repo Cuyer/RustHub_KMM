@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.util
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
 import platform.UserNotifications.UNAuthorizationOptionAlert
@@ -18,11 +19,17 @@ import kotlin.time.Instant
 actual class NotificationPresenter {
     private val stringProvider = StringProvider()
 
-    actual fun show(name: String, type: NotificationType, timestamp: String) {
+    actual fun show(
+        name: String,
+        type: NotificationType,
+        timestamp: String,
+        deepLink: NotificationDeepLink?,
+    ) {
         showNotification(
             identifier = (type.name + name + timestamp).hashCode().toString(),
             title = createTitle(type),
             body = createBody(name, type, timestamp),
+            deepLink = deepLink,
         )
     }
 
@@ -31,20 +38,31 @@ actual class NotificationPresenter {
         playerNames: List<String>,
         type: NotificationType,
         presenceSummary: RaidPresenceSummary,
+        deepLink: NotificationDeepLink?,
     ) {
         showNotification(
             identifier = (type.name + raidName + playerNames.joinToString()).hashCode().toString(),
             title = createTitle(type),
             body = createPresenceBody(raidName, playerNames, type, presenceSummary),
+            deepLink = deepLink,
         )
     }
 
-    private fun showNotification(identifier: String, title: String, body: String) {
+    private fun showNotification(
+        identifier: String,
+        title: String,
+        body: String,
+        deepLink: NotificationDeepLink?,
+    ) {
         val center = UNUserNotificationCenter.currentNotificationCenter()
         val content = UNMutableNotificationContent().apply {
             setTitle(title)
             setBody(body)
             setSound(UNNotificationSound.defaultSound())
+            // Carried through so the SwiftUI host can route the tap once the
+            // iOS screens exist. Unused today: the iOS app has no push
+            // registration (MessagingTokenManager.ios.kt is a stub).
+            deepLink?.let { setUserInfo(mapOf(USER_INFO_DEEP_LINK to it.path)) }
         }
         val request = UNNotificationRequest.requestWithIdentifier(
             identifier = identifier,
@@ -138,6 +156,10 @@ actual class NotificationPresenter {
         val instant = Instant.parse(wipeTimeString)
         val localDateTime = instant.toLocalDateTime(TimeZone.currentSystemDefault())
         return "${localDateTime.hour.twoDigits()}:${localDateTime.minute.twoDigits()}"
+    }
+
+    private companion object {
+        const val USER_INFO_DEEP_LINK = "rusthub.deepLink"
     }
 
     private fun createTitle(type: NotificationType): String = when (type) {

@@ -16,6 +16,8 @@ import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
 import pl.cuyer.rusthub.presentation.model.toDetailUi
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
@@ -26,6 +28,7 @@ class MonumentDetailsViewModel(
     private val slug: String?,
     private val monumentSyncDataSource: MonumentSyncDataSource,
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
+    private val analytics: AppAnalytics,
 ) : BaseViewModel() {
 
     private val _state = MutableStateFlow(MonumentDetailsState())
@@ -61,6 +64,7 @@ class MonumentDetailsViewModel(
             .onEach { monument ->
                 if (monument != null && !browseReported) {
                     browseReported = true
+                    monument.slug?.let { analytics.log(AnalyticsEvent.MonumentViewed(it)) }
                     reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.CONTENT_BROWSED)
                 }
                 _state.update {

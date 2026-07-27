@@ -1,0 +1,203 @@
+package pl.cuyer.rusthub.domain.model.analytics
+
+import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+
+/**
+ * Every analytics event the app can emit.
+ *
+ * Names and parameter keys are declared once here so they cannot drift between
+ * platforms. Constraints imposed by Firebase Analytics, which both actuals
+ * target: event names are <= 40 chars, alphanumeric + underscore, and must not
+ * collide with a reserved name. Parameter values are truncated to 100 chars by
+ * the platform actual.
+ *
+ * Deliberately absent: `session_start` (Firebase collects sessions
+ * automatically) and `ad_impression` / `ad_paid` (collected automatically once
+ * AdMob and Firebase are linked — logging them by hand would collide).
+ */
+sealed class AnalyticsEvent(
+    val name: String,
+    val params: Map<String, Any> = emptyMap(),
+) {
+
+    // ---- Lifecycle ----------------------------------------------------------
+
+    /** Emitted from the host navigation root whenever the destination changes. */
+    data class ScreenView(val screenName: String) : AnalyticsEvent(
+        name = "screen_view",
+        params = mapOf(PARAM_SCREEN_NAME to screenName),
+    )
+
+    // ---- Auth funnel --------------------------------------------------------
+
+    data class AuthStarted(val method: String) : AnalyticsEvent(
+        name = "auth_started",
+        params = mapOf(PARAM_METHOD to method),
+    )
+
+    data class AuthCompleted(val method: String, val isNewUser: Boolean) : AnalyticsEvent(
+        name = "auth_completed",
+        params = mapOf(PARAM_METHOD to method, PARAM_IS_NEW_USER to isNewUser),
+    )
+
+    data class AuthFailed(val method: String, val reason: String) : AnalyticsEvent(
+        name = "auth_failed",
+        params = mapOf(PARAM_METHOD to method, PARAM_REASON to reason),
+    )
+
+    data class AccountUpgraded(val toMethod: String) : AnalyticsEvent(
+        name = "account_upgraded",
+        params = mapOf(PARAM_METHOD to toMethod),
+    )
+
+    // ---- Engagement ---------------------------------------------------------
+
+    /**
+     * [feature] is one of `servers`, `items`, `monuments`.
+     *
+     * Deliberately carries no result count: all three catalogs are Paging3
+     * flows, so no count exists at the moment the search is submitted. The raw
+     * query is also omitted — it is free-form user input.
+     */
+    data class SearchPerformed(val feature: String) : AnalyticsEvent(
+        name = "search_performed",
+        params = mapOf(PARAM_FEATURE to feature),
+    )
+
+    /** [dimensionCount] is how many filter dimensions were active on apply. */
+    data class FilterApplied(val dimensionCount: Int) : AnalyticsEvent(
+        name = "filter_applied",
+        params = mapOf(PARAM_DIMENSION_COUNT to dimensionCount),
+    )
+
+    data class ServerViewed(val serverId: Long) : AnalyticsEvent(
+        name = "server_viewed",
+        params = mapOf(PARAM_SERVER_ID to serverId),
+    )
+
+    data class ItemViewed(val slug: String) : AnalyticsEvent(
+        name = "item_viewed",
+        params = mapOf(PARAM_SLUG to slug),
+    )
+
+    data class MonumentViewed(val slug: String) : AnalyticsEvent(
+        name = "monument_viewed",
+        params = mapOf(PARAM_SLUG to slug),
+    )
+
+    data class RaidCreated(
+        val playerCount: Int,
+        val hasStartReminder: Boolean,
+    ) : AnalyticsEvent(
+        name = "raid_created",
+        params = mapOf(
+            PARAM_PLAYER_COUNT to playerCount,
+            PARAM_HAS_START_REMINDER to hasStartReminder,
+        ),
+    )
+
+    // ---- Retention ----------------------------------------------------------
+
+    data class FavouriteAdded(val serverId: Long) : AnalyticsEvent(
+        name = "favourite_added",
+        params = mapOf(PARAM_SERVER_ID to serverId),
+    )
+
+    data class NotificationSubscribed(val serverId: Long) : AnalyticsEvent(
+        name = "notification_subscribed",
+        params = mapOf(PARAM_SERVER_ID to serverId),
+    )
+
+    /**
+     * Named `push_*` rather than `notification_*` because Firebase reserves
+     * `notification_receive` / `notification_open` for its own FCM-generated
+     * events; keeping ours distinct avoids conflating the two in reporting.
+     */
+    data class PushReceived(val type: String) : AnalyticsEvent(
+        name = "push_received",
+        params = mapOf(PARAM_TYPE to type),
+    )
+
+    /** [hadDeepLink] is what proves the deep-link work landed. */
+    data class PushOpened(val type: String, val hadDeepLink: Boolean) : AnalyticsEvent(
+        name = "push_opened",
+        params = mapOf(PARAM_TYPE to type, PARAM_HAD_DEEP_LINK to hadDeepLink),
+    )
+
+    // ---- Monetization -------------------------------------------------------
+
+    /** Which free-tier ceiling the user ran into. */
+    enum class Limit(val analyticsName: String) {
+        FAVOURITE("favourite"),
+        NOTIFICATION("notification"),
+        RAID("raid"),
+    }
+
+    data class LimitHit(val limit: Limit, val isAnonymous: Boolean) : AnalyticsEvent(
+        name = "limit_hit",
+        params = mapOf(PARAM_LIMIT to limit.analyticsName, PARAM_IS_ANONYMOUS to isAnonymous),
+    )
+
+    data class SubscriptionScreenView(val source: String) : AnalyticsEvent(
+        name = "subscription_screen_view",
+        params = mapOf(PARAM_SOURCE to source),
+    )
+
+    data class SubscriptionPurchaseStarted(
+        val plan: SubscriptionPlan,
+        val source: String,
+    ) : AnalyticsEvent(
+        name = "subscription_purchase_started",
+        params = mapOf(PARAM_PLAN to plan.name.lowercase(), PARAM_SOURCE to source),
+    )
+
+    data class SubscriptionPurchaseCompleted(
+        val plan: SubscriptionPlan,
+        val source: String,
+    ) : AnalyticsEvent(
+        name = "subscription_purchase_completed",
+        params = mapOf(PARAM_PLAN to plan.name.lowercase(), PARAM_SOURCE to source),
+    )
+
+    data object RewardedAdLoaded : AnalyticsEvent(name = "rewarded_ad_loaded")
+
+    data class RewardedAdFailedToLoad(val reason: String) : AnalyticsEvent(
+        name = "rewarded_ad_failed_to_load",
+        params = mapOf(PARAM_REASON to reason),
+    )
+
+    data object RewardedAdShown : AnalyticsEvent(name = "rewarded_ad_shown")
+
+    data object RewardedAdDismissed : AnalyticsEvent(name = "rewarded_ad_dismissed")
+
+    data class RewardedAdEarned(val suppressionDurationMs: Long) : AnalyticsEvent(
+        name = "rewarded_ad_earned",
+        params = mapOf(PARAM_SUPPRESSION_DURATION_MS to suppressionDurationMs),
+    )
+
+    companion object {
+        const val PARAM_SCREEN_NAME = "screen_name"
+        const val PARAM_METHOD = "method"
+        const val PARAM_IS_NEW_USER = "is_new_user"
+        const val PARAM_REASON = "reason"
+        const val PARAM_FEATURE = "feature"
+        const val PARAM_DIMENSION_COUNT = "dimension_count"
+        const val PARAM_SERVER_ID = "server_id"
+        const val PARAM_SLUG = "slug"
+        const val PARAM_PLAYER_COUNT = "player_count"
+        const val PARAM_HAS_START_REMINDER = "has_start_reminder"
+        const val PARAM_TYPE = "type"
+        const val PARAM_HAD_DEEP_LINK = "had_deep_link"
+        const val PARAM_LIMIT = "limit"
+        const val PARAM_IS_ANONYMOUS = "is_anonymous"
+        const val PARAM_SOURCE = "source"
+        const val PARAM_PLAN = "plan"
+        const val PARAM_SUPPRESSION_DURATION_MS = "suppression_duration_ms"
+
+        /** Firebase truncates string parameter values beyond this length. */
+        const val MAX_PARAM_VALUE_LENGTH = 100
+    }
+}
+
+/** Stable, low-cardinality screen name for a navigation key. */
+fun Any.toAnalyticsScreenName(): String = this::class.simpleName ?: "unknown"

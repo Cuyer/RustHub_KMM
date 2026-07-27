@@ -247,6 +247,8 @@
     <string name="search_items">Пошук елементів ...</string>
     <string name="search_monuments">Пам'ятники пошуку ...</string>
     <string name="attributes">Атрибути</string>
+    <string name="stack_size">Розмір стаку</string>
+    <string name="no_additional_details">Поки немає додаткових відомостей про цей предмет.</string>
     <string name="spawns">Нереста</string>
     <string name="container">Контейнер</string>
     <string name="collectable">Колекційний</string>

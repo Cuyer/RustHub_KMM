@@ -64,6 +64,9 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.domain.model.ServerQuery
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
@@ -84,6 +87,7 @@ class ServerViewModel(
     private val getFiltersOptions: GetFiltersOptionsUseCase,
     private val saveFiltersUseCase: SaveFiltersUseCase,
     private val clearFiltersUseCase: ClearFiltersUseCase,
+    private val analytics: AppAnalytics,
     private val saveSearchQueryUseCase: SaveSearchQueryUseCase,
     private val getSearchQueriesUseCase: GetSearchQueriesUseCase,
     private val deleteSearchQueriesUseCase: DeleteSearchQueriesUseCase,
@@ -368,6 +372,7 @@ class ServerViewModel(
 
     private fun handleSearch(query: String) {
         if (query.isNotEmpty()) {
+            analytics.log(AnalyticsEvent.SearchPerformed(SEARCH_FEATURE))
             coroutineScope.launch {
                 runCatching {
                     saveSearchQueryUseCase(
@@ -605,6 +610,9 @@ class ServerViewModel(
             runCatching {
                 if (filtersFlow.first() != current) {
                     saveFiltersUseCase(current)
+                    analytics.log(
+                        AnalyticsEvent.FilterApplied(current.activeDimensionCount())
+                    )
                 }
             }.onFailure {
                 it.rethrowIfCancellation()
@@ -663,4 +671,18 @@ class ServerViewModel(
             }
             .launchIn(coroutineScope)
     }
+
+    private companion object {
+        const val SEARCH_FEATURE = "servers"
+    }
 }
+
+/**
+ * How many filter dimensions the user has actually set. `order` and `filter`
+ * are excluded: they are the sort and the All/Favourites/Subscribed tab, not
+ * filters. `wipe` is never populated by any UI control today.
+ */
+private fun ServerQuery.activeDimensionCount(): Int = listOf(
+    wipe, ranking, modded, playerCount, map, flag,
+    region, groupLimit, difficulty, wipeSchedule, official,
+).count { it != null }

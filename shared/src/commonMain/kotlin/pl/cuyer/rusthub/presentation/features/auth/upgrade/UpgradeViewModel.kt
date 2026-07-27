@@ -26,6 +26,8 @@ import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
@@ -47,6 +49,7 @@ class UpgradeViewModel(
     private val passwordValidator: PasswordValidator,
     private val emailValidator: EmailValidator,
     private val stringProvider: StringProvider,
+    private val analytics: AppAnalytics,
     private val remoteConfig: RemoteConfig,
     private val connectivityObserver: ConnectivityObserver,
     source: NavKey? = null,
@@ -160,6 +163,9 @@ class UpgradeViewModel(
                 .collectLatest { result ->
                     when (result) {
                         is Result.Success -> {
+                            analytics.log(
+                                AnalyticsEvent.AccountUpgraded(UPGRADE_METHOD_EMAIL)
+                            )
                             snackbarController.sendEvent(
                                 SnackbarEvent(
                                     stringProvider.get(SharedRes.strings.account_upgraded_successfully)
@@ -232,7 +238,7 @@ class UpgradeViewModel(
                     }
                     .collectLatest { result ->
                         when (result) {
-                            is Result.Success -> handleUpgradeSuccess()
+                            is Result.Success -> handleUpgradeSuccess(UPGRADE_METHOD_VK)
                             is Result.Error -> showErrorSnackbar(
                                 result.exception.toUserMessage(stringProvider)
                                     ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
@@ -254,7 +260,7 @@ class UpgradeViewModel(
             }
             .collectLatest { result ->
                 when (result) {
-                    is Result.Success -> handleUpgradeSuccess()
+                    is Result.Success -> handleUpgradeSuccess(UPGRADE_METHOD_GOOGLE)
                     is Result.Error -> showErrorSnackbar(
                         result.exception.toUserMessage(stringProvider)
                     )
@@ -262,7 +268,8 @@ class UpgradeViewModel(
             }
     }
 
-    private suspend fun handleUpgradeSuccess() {
+    private suspend fun handleUpgradeSuccess(method: String) {
+        analytics.log(AnalyticsEvent.AccountUpgraded(method))
         snackbarController.sendEvent(
             SnackbarEvent(
                 stringProvider.get(SharedRes.strings.account_upgraded_successfully)
@@ -304,4 +311,11 @@ class UpgradeViewModel(
         message ?: return
         coroutineScope.launch { snackbarController.sendEvent(SnackbarEvent(message)) }
     }
+
+    private companion object {
+        const val UPGRADE_METHOD_EMAIL = "email"
+        const val UPGRADE_METHOD_GOOGLE = "google"
+        const val UPGRADE_METHOD_VK = "vk"
+    }
+
 }

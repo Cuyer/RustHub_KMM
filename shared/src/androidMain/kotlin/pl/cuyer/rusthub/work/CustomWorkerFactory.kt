@@ -11,12 +11,14 @@ import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
+import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
 import pl.cuyer.rusthub.domain.repository.user.UserRepository
+import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.MessagingTokenManager
 
 class CustomWorkerFactory(
@@ -38,6 +40,8 @@ class CustomWorkerFactory(
         val purchaseSyncDataSource: PurchaseSyncDataSource,
         val userRepository: UserRepository,
         val authDataSource: AuthDataSource,
+        val raidDataSource: RaidDataSource,
+        val alarmScheduler: AlarmScheduler,
     )
 
     override fun createWorker(
@@ -46,6 +50,15 @@ class CustomWorkerFactory(
         workerParameters: WorkerParameters
     ): ListenableWorker? {
         return when (workerClassName) {
+            RaidAlarmRestoreWorker::class.qualifiedName -> {
+                val dependencies = dependenciesProvider()
+                RaidAlarmRestoreWorker(
+                    appContext,
+                    workerParameters,
+                    dependencies.raidDataSource,
+                    dependencies.alarmScheduler,
+                )
+            }
             FavouriteSyncWorker::class.qualifiedName -> {
                 val dependencies = dependenciesProvider()
                 FavouriteSyncWorker(

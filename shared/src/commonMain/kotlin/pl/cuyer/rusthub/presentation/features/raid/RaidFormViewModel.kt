@@ -57,7 +57,9 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
@@ -81,6 +83,7 @@ class RaidFormViewModel(
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
+    private val analytics: AppAnalytics,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -398,6 +401,12 @@ class RaidFormViewModel(
     private fun showRaidLimitSnackbar() {
         coroutineScope.launch {
             val user = currentUser ?: getUserUseCase().first()
+            analytics.log(
+                AnalyticsEvent.LimitHit(
+                    limit = AnalyticsEvent.Limit.RAID,
+                    isAnonymous = user?.provider?.isAnonymous == true,
+                )
+            )
             snackbarController.sendEvent(
                 SnackbarEvent(
                     message = raidLimitMessage(user),
@@ -596,6 +605,12 @@ class RaidFormViewModel(
                                 alarmScheduler.schedule(raid)
                             }
                             if (isNewRaid) {
+                                analytics.log(
+                                    AnalyticsEvent.RaidCreated(
+                                        playerCount = raid.steamIds.size,
+                                        hasStartReminder = raid.raidStartReminderEnabled,
+                                    )
+                                )
                                 reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.RAID_CREATED)
                             }
                             val showNotificationSettings =

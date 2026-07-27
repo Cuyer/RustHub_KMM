@@ -563,7 +563,9 @@ private fun ServerPagedListContent(
                 flag = item.flag,
                 labels = item.labels,
                 details = item.details,
-                isOnline = item.isOnline
+                isOnline = item.isOnline,
+                isFavourite = item.isFavourite,
+                isSubscribed = item.isSubscribed
             )
         }
         item(key = "append", contentType = "append") {

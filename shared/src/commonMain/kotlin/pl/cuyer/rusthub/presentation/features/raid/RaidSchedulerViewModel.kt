@@ -51,7 +51,9 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
@@ -73,6 +75,7 @@ class RaidSchedulerViewModel(
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
+    private val analytics: AppAnalytics,
 ) : BaseViewModel() {
 
     private var recentlyDeleted: List<Raid> = emptyList()
@@ -127,6 +130,12 @@ class RaidSchedulerViewModel(
     private fun showRaidLimitSnackbar() {
         coroutineScope.launch {
             val user = getUserUseCase().first()
+            analytics.log(
+                AnalyticsEvent.LimitHit(
+                    limit = AnalyticsEvent.Limit.RAID,
+                    isAnonymous = user?.provider?.isAnonymous == true,
+                )
+            )
             snackbarController.sendEvent(
                 SnackbarEvent(
                     message = raidLimitMessage(user),

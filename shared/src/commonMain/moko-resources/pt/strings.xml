@@ -246,6 +246,8 @@
     <string name="search_items">Itens de pesquisa ...</string>
     <string name="search_monuments">Monumentos de pesquisa ...</string>
     <string name="attributes">Atributos</string>
+    <string name="stack_size">Tamanho da pilha</string>
+    <string name="no_additional_details">Ainda não há mais detalhes sobre este item.</string>
     <string name="spawns">Spawns</string>
     <string name="container">Recipiente</string>
     <string name="collectable">Colecionável</string>
