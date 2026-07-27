@@ -20,6 +20,11 @@
     <string name="play_services_required">Потрібні сервіси Google Play. Будь ласка, встановіть або оновіть їх.</string>
     <string name="play_store_sign_in_required">Потрібен обліковий запис Google Play Store. Будь ласка, увійдіть.</string>
     <string name="wipe">Витирати</string>
+    <string name="wiping_soon">Скоро вайп</string>
+    <string name="order_locked_by_wiping_soon">Задано вкладкою «Скоро вайп»</string>
+    <string name="force_wipe">Форс-вайп</string>
+    <string name="force_wipe_widget_description">Відлік до наступного форс-вайпу в Rust</string>
+    <string name="force_wipe_widget_a11y">Відлік форс-вайпу RustHub</string>
     <string name="days">дні</string>
     <string name="three_max">1</string>
     <string name="four_hours_ago">4 години тому</string>

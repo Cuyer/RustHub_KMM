@@ -19,4 +19,17 @@ data class ServerState(
     val isConnected: Boolean = true,
     val scrollToIndex: Int? = null,
     val resultCount: Int? = null,
+    val forceWipe: ForceWipeUi? = null,
+)
+
+/**
+ * Countdown to the monthly force wipe, shown above the server list.
+ *
+ * Pre-formatted in the ViewModel so both platform hosts render the same
+ * strings and neither needs date-formatting logic.
+ */
+@Immutable
+data class ForceWipeUi(
+    val countdown: String,
+    val dateLabel: String,
 )

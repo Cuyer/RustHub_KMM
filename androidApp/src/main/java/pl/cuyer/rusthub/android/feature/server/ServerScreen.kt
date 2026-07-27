@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -37,6 +38,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -92,8 +94,11 @@ import pl.cuyer.rusthub.android.designsystem.animateReveal
 import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
+import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.ServerFilter
+import pl.cuyer.rusthub.presentation.features.server.ForceWipeUi
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.presentation.features.server.ServerState
 import pl.cuyer.rusthub.presentation.model.FilterUi
@@ -119,6 +124,7 @@ fun ServerScreen(
     val isLoadingFilters by remember(state) { derivedStateOf { state.value.isLoadingFilters } }
     val resultCount by remember(state) { derivedStateOf { state.value.resultCount } }
     val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
+    val forceWipe by remember(state) { derivedStateOf { state.value.forceWipe } }
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState()
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
@@ -212,6 +218,7 @@ fun ServerScreen(
                 selectedFilter = selectedFilter,
                 activeFiltersCount = activeFiltersCount,
                 isConnected = isConnected,
+                forceWipe = forceWipe,
                 onSearchTriggered = {
                     onAction(ServerAction.OnSearch(textFieldState.text.toString()))
                 },
@@ -262,6 +269,7 @@ private fun ServerScreenTopBar(
     selectedFilter: ServerFilter,
     activeFiltersCount: Int,
     isConnected: Boolean,
+    forceWipe: ForceWipeUi?,
     onSearchTriggered: () -> Unit,
     onOpenFilters: () -> Unit,
     onDelete: (String) -> Unit,
@@ -280,6 +288,15 @@ private fun ServerScreenTopBar(
             showFiltersIcon = true,
             activeFiltersCount = activeFiltersCount,
         )
+        forceWipe?.let {
+            ForceWipeCard(
+                forceWipe = it,
+                modifier = Modifier.padding(
+                    horizontal = spacing.xmedium,
+                    vertical = spacing.small,
+                )
+            )
+        }
         ServerFilterChips(
             selected = selectedFilter,
             onSelectedChange = onSelectedFilterChange,
@@ -647,6 +664,58 @@ private fun ServerFilterChips(
                 selected = selected == ServerFilter.SUBSCRIBED,
                 onClick = { onSelectedChange(ServerFilter.SUBSCRIBED) },
                 label = { Text(stringResource(SharedRes.strings.subscribed.resourceId)) }
+            )
+        }
+        item(key = "server-filter-wiping-soon", contentType = "filter_chip") {
+            FilterChip(
+                selected = selected == ServerFilter.WIPING_SOON,
+                onClick = { onSelectedChange(ServerFilter.WIPING_SOON) },
+                label = { Text(stringResource(SharedRes.strings.wiping_soon.resourceId)) }
+            )
+        }
+    }
+}
+
+/**
+ * Countdown to the monthly force wipe.
+ *
+ * Sits on the server list because that is the app's start destination, so it
+ * is seen on every launch - the point of the whole surface.
+ */
+@Composable
+private fun ForceWipeCard(
+    forceWipe: ForceWipeUi,
+    modifier: Modifier = Modifier,
+) {
+    ElevatedCard(
+        modifier = modifier.fillMaxWidth(),
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.xmedium),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = stringResource(SharedRes.strings.force_wipe.resourceId).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = forceWipe.countdown,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Text(
+                text = forceWipe.dateLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

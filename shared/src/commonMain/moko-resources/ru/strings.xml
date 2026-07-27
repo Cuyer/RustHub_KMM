@@ -20,6 +20,11 @@
     <string name="play_services_required">Требуются сервисы Google Play. Пожалуйста, установите или обновите их.</string>
     <string name="play_store_sign_in_required">Требуется аккаунт Google Play Store. Пожалуйста, войдите.</string>
     <string name="wipe">Вайп</string>
+    <string name="wiping_soon">Скоро вайп</string>
+    <string name="order_locked_by_wiping_soon">Задано вкладкой «Скоро вайп»</string>
+    <string name="force_wipe">Форс-вайп</string>
+    <string name="force_wipe_widget_description">Отсчёт до следующего форс-вайпа в Rust</string>
+    <string name="force_wipe_widget_a11y">Отсчёт форс-вайпа RustHub</string>
     <string name="days"> дней</string>
     <string name="three_max">1</string>
     <string name="four_hours_ago">4 ч назад</string>

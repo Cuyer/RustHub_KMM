@@ -51,6 +51,8 @@ fun AppExposedDropdownMenu(
     modifier: Modifier = Modifier,
     maxVisibleItems: Int = 8,
     allowEmptySelection: Boolean = false,
+    enabled: Boolean = true,
+    supportingText: String? = null,
     enabledForIndex: (Int) -> Boolean = { true }
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -66,9 +68,15 @@ fun AppExposedDropdownMenu(
         if (!expanded) focusManager.clearFocus(true)
     }
 
+    // A disabled control must not be left stuck open if it is disabled while
+    // the menu is showing.
+    LaunchedEffect(enabled) {
+        if (!enabled) expanded = false
+    }
+
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { expanded = it }
+        onExpandedChange = { if (enabled) expanded = it }
     ) {
         OutlinedTextField(
             modifier = Modifier
@@ -76,8 +84,10 @@ fun AppExposedDropdownMenu(
                 .onSizeChanged { textFieldWidth = it.width },
             state = textFieldState,
             readOnly = true,
+            enabled = enabled,
             lineLimits = TextFieldLineLimits.SingleLine,
             label = { Text(label) },
+            supportingText = supportingText?.let { { Text(it) } },
             trailingIcon = {
                 val description = if (expanded) stringResource(SharedRes.strings.expanded.resourceId)
                 else stringResource(SharedRes.strings.collapsed.resourceId)

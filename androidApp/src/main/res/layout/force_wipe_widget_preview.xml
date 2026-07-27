@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Static preview shown in the widget picker. The Glance content only exists
+    once the widget is placed, so this mirrors that layout with representative
+    values.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/widget_preview_background"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_marginEnd="6dp"
+            android:src="@mipmap/ic_launcher"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/force_wipe"
+            android:textAllCaps="true"
+            android:textSize="11sp"
+            android:textColor="@color/widget_preview_on_surface_variant" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="6d 04h"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:textColor="@color/widget_preview_accent" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Aug 6, 2026, 9:00 PM"
+        android:textSize="12sp"
+        android:textColor="@color/widget_preview_on_surface_variant" />
+</LinearLayout>

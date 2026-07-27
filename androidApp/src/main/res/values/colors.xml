@@ -7,4 +7,11 @@
     <color name="oss_on_secondary">#FBF7FF</color>
     <color name="oss_background">#EDFFE1</color>
     <color name="oss_on_background">#1D3916</color>
+    <!-- Static palette for the app-widget picker preview. Mirrors what the
+         Glance widget renders so the preview does not misrepresent it; kept in
+         values/ and values-night/ so it follows the system theme the same way
+         the real widget does. -->
+    <color name="widget_preview_background">#F4F3F7</color>
+    <color name="widget_preview_on_surface_variant">#45464F</color>
+    <color name="widget_preview_accent">#3B5BA5</color>
 </resources>

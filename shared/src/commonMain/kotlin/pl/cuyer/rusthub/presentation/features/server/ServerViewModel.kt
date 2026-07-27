@@ -11,6 +11,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.delay
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.CountryRegionMapper
@@ -34,6 +37,7 @@ import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.Region
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.ServerFilter
+import pl.cuyer.rusthub.domain.model.ForceWipe
 import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toCacheKey
@@ -68,6 +72,9 @@ import pl.cuyer.rusthub.domain.model.ServerQuery
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.formatLocalDateTime
+import kotlin.time.Duration as TimeDuration
+import kotlin.time.Duration.Companion.minutes
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
@@ -120,11 +127,60 @@ class ServerViewModel(
         observeSearchQueries()
         observeConnectivity()
         observeResultCount()
+        observeForceWipe()
         coroutineScope.launch {
             ensureDefaultFiltersUseCase()
         }
     }
 
+    /**
+     * Ticks the force-wipe countdown once a minute.
+     *
+     * Aligned to the minute boundary so the displayed value changes when the
+     * minute actually rolls over rather than drifting by however long the
+     * screen has been open.
+     */
+    private fun observeForceWipe() {
+        forceWipeJob?.cancel()
+        forceWipeJob = coroutineScope.launch {
+            while (isActive) {
+                val remaining = ForceWipe.timeUntilNext()
+                _state.update { it.copy(forceWipe = remaining.toForceWipeUi()) }
+                delay(remaining.untilNextMinuteTick())
+            }
+        }
+    }
+
+    private fun TimeDuration.toForceWipeUi(): ForceWipeUi {
+        val days = inWholeDays
+        val hours = inWholeHours % 24
+        val minutes = inWholeMinutes % 60
+        val countdown = buildString {
+            if (days > 0) {
+                append(days)
+                append(stringProvider.get(SharedRes.strings.days_short))
+                append(' ')
+            }
+            append(hours)
+            append(stringProvider.get(SharedRes.strings.hours_short))
+            append(' ')
+            append(minutes)
+            append(stringProvider.get(SharedRes.strings.minutes_short))
+        }
+        val target = ForceWipe.nextAfter().toLocalDateTime(TimeZone.currentSystemDefault())
+        return ForceWipeUi(
+            countdown = countdown,
+            dateLabel = formatLocalDateTime(target),
+        )
+    }
+
+    /** Time to the next whole-minute boundary of the countdown. */
+    private fun TimeDuration.untilNextMinuteTick(): TimeDuration {
+        val remainder = this - inWholeMinutes.minutes
+        return if (remainder <= TimeDuration.ZERO) 1.minutes else remainder
+    }
+
+    private var forceWipeJob: Job? = null
     private var filtersJob: Job? = null
     private var searchQueriesJob: Job? = null
     private var connectivityJob: Job? = null

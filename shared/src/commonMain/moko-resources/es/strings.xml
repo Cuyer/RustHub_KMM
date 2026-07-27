@@ -20,6 +20,11 @@
     <string name="play_services_required">Se requieren los servicios de Google Play. Instálalos o actualízalos.</string>
     <string name="play_store_sign_in_required">Se requiere una cuenta de Google Play Store. Inicia sesión.</string>
     <string name="wipe">Limpiar</string>
+    <string name="wiping_soon">Wipe pronto</string>
+    <string name="order_locked_by_wiping_soon">Definido por la pestaña Wipe pronto</string>
+    <string name="force_wipe">Force wipe</string>
+    <string name="force_wipe_widget_description">Cuenta atrás para el próximo force wipe de Rust</string>
+    <string name="force_wipe_widget_a11y">Cuenta atrás de force wipe de RustHub</string>
     <string name="days">días</string>
     <string name="three_max">1</string>
     <string name="four_hours_ago">Hace 4 horas</string>
