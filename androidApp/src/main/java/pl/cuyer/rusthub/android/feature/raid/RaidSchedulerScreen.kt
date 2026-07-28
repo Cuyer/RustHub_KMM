@@ -15,7 +15,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +41,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
@@ -97,13 +95,13 @@ import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Raid
@@ -254,7 +252,7 @@ fun RaidSchedulerScreen(
                                 start = 0.dp,
                                 end = 0.dp
                             ),
-                            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                            verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag(TestTags.RAID_LIST),
@@ -330,7 +328,7 @@ fun RaidSchedulerScreen(
                                 start = 0.dp,
                                 end = 0.dp
                             ),
-                            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                            verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag(TestTags.RAID_LIST)
@@ -387,15 +385,15 @@ private fun RaidStateMessage(
             style = MaterialTheme.typography.displayLargeEmphasized,
             textAlign = TextAlign.Center
         )
-        AppFilledButton(onClick = onRetry) {
-            Text(stringResource(SharedRes.strings.refresh.resourceId))
-        }
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+        AppFilledButton(onClick = onRetry) {
+            Text(stringResource(SharedRes.strings.refresh.resourceId))
+        }
     }
 }
 
@@ -433,7 +431,7 @@ private fun RaidItem(
     val dismissState = rememberSwipeToDismissBoxState()
     val deleteLabel = stringResource(SharedRes.strings.delete.resourceId)
     SwipeToDismissBox(
-        modifier = Modifier.semantics {
+        modifier = modifier.semantics {
             customActions = listOf(
                 CustomAccessibilityAction(deleteLabel) {
                     onDismiss()
@@ -486,46 +484,38 @@ private fun RaidItem(
                     }
                 }
             }
-            ElevatedCard(
-                elevation = appElevatedCardElevation(),
-                shape = MaterialTheme.shapes.extraSmall,
-                colors = appElevatedCardColors(
-                    containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
+            AppListItem(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                colors = AppListItemDefaults.colors(
+                    containerColor = if (selected) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
                 ),
-                modifier = modifier
+                modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.medium)
-                    .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(spacing.medium),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AnimatedVisibility(
-                        visible = selectionMode,
-                        enter = slideInHorizontally(
-                            initialOffsetX = { -it },
-                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                        ) + scaleIn(
-                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                        ),
-                        exit = slideOutHorizontally(
-                            targetOffsetX = { -it },
-                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                        ),
-                    ) {
+                    .padding(horizontal = spacing.medium),
+                leadingContent = if (selectionMode) {
+                    {
                         Checkbox(checked = selected, onCheckedChange = { onLongClick() })
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            raid.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                } else {
+                    null
+                },
+                trailingContent = if (raid.steamIds.isNotEmpty()) {
+                    {
+                        RaidPlayersPreview(
+                            steamIds = raid.steamIds.toImmutableList(),
+                            users = users,
                         )
+                    }
+                } else {
+                    null
+                },
+                supportingContent = {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
                         Text(
                             formatLocalDateTime(raid.dateTime),
                             style = MaterialTheme.typography.bodyMedium,
@@ -539,13 +529,14 @@ private fun RaidItem(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (raid.steamIds.isNotEmpty()) {
-                        RaidPlayersPreview(
-                            steamIds = raid.steamIds.toImmutableList(),
-                            users = users,
-                        )
-                    }
-                }
+                },
+            ) {
+                Text(
+                    raid.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     )
@@ -619,51 +610,15 @@ private fun RaidPlayersPreview(
 
 @Composable
 private fun RaidItemShimmer(modifier: Modifier = Modifier) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        shape = MaterialTheme.shapes.extraSmall,
-        colors = appElevatedCardColors(),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(spacing.medium)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(spacing.small),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.5f)
-                        .height(20.dp)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .shimmer()
-                        .clearAndSetSemantics {},
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.35f)
-                        .height(16.dp)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .shimmer()
-                        .clearAndSetSemantics {},
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.45f)
-                        .height(16.dp)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .shimmer()
-                        .clearAndSetSemantics {},
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(-spacing.small),
-            ) {
+    AppListItem(
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.medium),
+        trailingContent = {
+            Row(horizontalArrangement = Arrangement.spacedBy(-spacing.small)) {
                 repeat(3) {
                     Box(
                         modifier = Modifier
@@ -674,6 +629,36 @@ private fun RaidItemShimmer(modifier: Modifier = Modifier) {
                     )
                 }
             }
+        },
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.5f)
+                    .height(20.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .shimmer()
+                    .clearAndSetSemantics {},
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.35f)
+                    .height(16.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .shimmer()
+                    .clearAndSetSemantics {},
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.45f)
+                    .height(16.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .shimmer()
+                    .clearAndSetSemantics {},
+            )
         }
     }
 }

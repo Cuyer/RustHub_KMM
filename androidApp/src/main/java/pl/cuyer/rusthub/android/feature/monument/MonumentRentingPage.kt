@@ -1,10 +1,8 @@
 package pl.cuyer.rusthub.android.feature.monument
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,10 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,23 +24,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.MapDialog
-import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
-import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.RentingCost
 import pl.cuyer.rusthub.domain.model.RentingType
 import pl.cuyer.rusthub.domain.model.UsableEntity
@@ -95,69 +91,75 @@ private fun RentingTypeCard(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier.fillMaxWidth()
     ) {
         Column {
-            Row(
+            AppListItem(
+                onClick = { expanded = !expanded },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded }
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shape = MaterialTheme.shapes.extraSmall
-                    )
-                    .padding(spacing.xmedium),
-                horizontalArrangement = Arrangement.spacedBy(spacing.small),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
-                ) {
-                    Text(
-                        text = type.name.orEmpty(),
-                        style = MaterialTheme.typography.titleMediumEmphasized
-                    )
-                    type.unitsAvailable?.let { units ->
+                    .fillMaxWidth(),
+                supportingContent = type.unitsAvailable?.let { units ->
+                    {
                         Text(
-                            text = "${stringResource(SharedRes.strings.units_available.resourceId)}: $units",
+                            text = stringResource(
+                                SharedRes.strings.units_available.resourceId
+                            ) + ": $units",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
-                AppExpandCollapseChevron(
-                    expanded = expanded,
-                    contentDescription = if (expanded) {
-                        stringResource(SharedRes.strings.expanded.resourceId)
-                    } else {
-                        stringResource(SharedRes.strings.collapsed.resourceId)
-                    },
+                },
+                trailingContent = {
+                    AppExpandCollapseChevron(
+                        expanded = expanded,
+                        contentDescription = if (expanded) {
+                            stringResource(SharedRes.strings.expanded.resourceId)
+                        } else {
+                            stringResource(SharedRes.strings.collapsed.resourceId)
+                        },
+                    )
+                },
+                colors = AppListItemDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
+            ) {
+                Text(
+                    modifier = Modifier.semantics { heading() },
+                    text = type.name.orEmpty(),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(spacing.xmedium),
-                horizontalArrangement = Arrangement.spacedBy(spacing.large)
-            ) {
-                type.purchaseCost?.let { cost ->
-                    RentingCostColumn(
-                        label = stringResource(SharedRes.strings.initial_purchase_cost.resourceId),
-                        cost = cost,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                type.rentCostPerDay?.let { cost ->
-                    RentingCostColumn(
-                        label = stringResource(SharedRes.strings.rent_cost_per_day.resourceId),
-                        cost = cost,
-                        modifier = Modifier.weight(1f)
-                    )
+            if (type.purchaseCost != null || type.rentCostPerDay != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(spacing.xmedium),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+                ) {
+                    type.purchaseCost?.let { cost ->
+                        RentingCostColumn(
+                            label = stringResource(
+                                SharedRes.strings.initial_purchase_cost.resourceId
+                            ),
+                            cost = cost,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    type.rentCostPerDay?.let { cost ->
+                        RentingCostColumn(
+                            label = stringResource(
+                                SharedRes.strings.rent_cost_per_day.resourceId
+                            ),
+                            cost = cost,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
             AppExpandableContent(expanded = expanded) {
@@ -178,26 +180,34 @@ private fun RentingTypeCard(
                         )
                     }
                     type.storageSlots?.let { slots ->
-                        Row(
+                        AppListItem(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            trailingContent = {
+                                Text(
+                                    text = "$slots",
+                                    style = MaterialTheme.typography.titleMediumEmphasized,
+                                )
+                            },
+                            colors = AppListItemDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            ),
                         ) {
                             Text(
                                 text = stringResource(SharedRes.strings.storage_slots.resourceId),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "$slots",
-                                style = MaterialTheme.typography.titleMediumEmphasized
+                                style = MaterialTheme.typography.titleMediumEmphasized,
                             )
                         }
                     }
                     type.entities?.takeIf { it.isNotEmpty() }?.let { entities ->
-                        HorizontalDivider()
-                        entities.forEach { entity ->
-                            RentingEntityRow(entity = entity)
+                        Text(
+                            modifier = Modifier.semantics { heading() },
+                            text = stringResource(SharedRes.strings.entities.resourceId),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+                            entities.forEach { entity ->
+                                RentingEntityRow(entity = entity)
+                            }
                         }
                     }
                 }
@@ -213,47 +223,39 @@ private fun RentingCostColumn(
     cost: RentingCost,
     modifier: Modifier = Modifier,
 ) {
-    val imageRequest = rememberImageRequest(cost.image)
-    Column(
+    Surface(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.extraSmall,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(spacing.small),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.padding(spacing.xmedium),
+            verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
         ) {
-            if (cost.image != null) {
-                SubcomposeAsyncImage(
-                    modifier = Modifier.size(32.dp),
-                    model = imageRequest,
-                    contentDescription = cost.name,
-                    loading = {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .shimmer()
-                        )
-                    },
-                    error = {
-                        Image(
-                            painter = painterResource(
-                                getImageByFileName("ic_fallback").drawableResId
-                            ),
-                            contentDescription = cost.name,
-                            modifier = Modifier.matchParentSize()
-                        )
-                    }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (cost.image != null) {
+                    AppAsyncImage(
+                        imageUrl = cost.image,
+                        contentDescription = cost.name,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        SharedRes.strings.multiplier_format.resourceId,
+                        cost.amount ?: 0,
+                    ),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                 )
             }
-            Text(
-                text = "x${cost.amount ?: 0}",
-                style = MaterialTheme.typography.titleMediumEmphasized
-            )
         }
     }
 }
@@ -263,41 +265,15 @@ private fun RentingPhoto(
     image: String,
     onClick: () -> Unit,
 ) {
-    val photoRequest = rememberImageRequest(image)
-    SubcomposeAsyncImage(
+    AppAsyncImage(
         modifier = Modifier
             .fillMaxWidth()
             .height(200.dp)
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .clickable { onClick() },
-        model = photoRequest,
-        contentScale = ContentScale.Fit,
+        imageUrl = image,
         contentDescription = stringResource(SharedRes.strings.renting_preview.resourceId),
-        loading = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .shimmer()
-            )
-        },
-        error = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(
-                        getImageByFileName("ic_fallback").drawableResId
-                    ),
-                    contentDescription = stringResource(
-                        SharedRes.strings.renting_preview.resourceId
-                    ),
-                    modifier = Modifier.size(96.dp)
-                )
-            }
-        }
     )
 }
 
@@ -307,55 +283,35 @@ private fun RentingEntityRow(
     entity: UsableEntity,
     modifier: Modifier = Modifier,
 ) {
-    val imageRequest = rememberImageRequest(entity.image)
-    Row(
+    AppListItem(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(modifier = Modifier.size(40.dp)) {
-            if (entity.image != null) {
-                SubcomposeAsyncImage(
-                    modifier = Modifier.matchParentSize(),
-                    model = imageRequest,
-                    contentDescription = entity.name,
-                    loading = {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .shimmer()
-                        )
-                    },
-                    error = {
-                        Image(
-                            painter = painterResource(
-                                getImageByFileName("ic_fallback").drawableResId
-                            ),
-                            contentDescription = entity.name,
-                            modifier = Modifier.matchParentSize()
-                        )
-                    }
-                )
-            } else {
-                Image(
-                    painter = painterResource(
-                        getImageByFileName("ic_fallback").drawableResId
+        leadingContent = {
+            AppAsyncImage(
+                imageUrl = entity.image,
+                contentDescription = entity.name,
+                modifier = Modifier.size(40.dp),
+            )
+        },
+        trailingContent = entity.amount?.let { amount ->
+            {
+                Text(
+                    text = stringResource(
+                        SharedRes.strings.multiplier_format.resourceId,
+                        amount,
                     ),
-                    contentDescription = entity.name,
-                    modifier = Modifier.matchParentSize()
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                 )
             }
-        }
+        },
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+    ) {
         Text(
-            modifier = Modifier.weight(1f),
             text = entity.name.orEmpty(),
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
-        entity.amount?.let { amount ->
-            Text(
-                text = "x$amount",
-                style = MaterialTheme.typography.bodyLarge
-            )
-        }
     }
 }

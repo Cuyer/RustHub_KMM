@@ -5,6 +5,8 @@ import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,11 +26,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -41,9 +44,12 @@ import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
@@ -86,9 +92,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppOutlinedButton
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
@@ -105,6 +113,9 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingAction
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingState
 
+private val OnboardingCompactMaxWidth = 560.dp
+private val OnboardingExpandedMaxWidth = 1200.dp
+
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class
@@ -117,18 +128,22 @@ fun OnboardingScreen(
 
     val activity = LocalActivity.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)
-    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
+    val isExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
             // Anchor used by baseline-profile generation to detect that the
             // onboarding screen is visible (waitForAppReady() polls for
             // either this tag or SERVER_LIST).
             .testTag(TestTags.ONBOARDING_ROOT),
         contentAlignment = Alignment.Center
     ) {
-        if (isTabletMode) {
+        if (isExpanded) {
             OnboardingContentExpanded(
                 onAction = onAction,
                 email = { state.value.email },
@@ -227,7 +242,6 @@ private fun OnboardingContent(
 
     Column(
         modifier = Modifier
-            .statusBarsPadding()
             // Tap-anywhere-to-dismiss-keyboard. Implemented via `pointerInput`
             // rather than `clickable + hideFromAccessibility()` because
             // `hideFromAccessibility()` prunes the entire subtree from the
@@ -239,17 +253,16 @@ private fun OnboardingContent(
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { focusManager.clearFocus() })
             }
-            .fillMaxSize()
-            .imePadding()
+            .widthIn(max = OnboardingCompactMaxWidth)
+            .fillMaxWidth()
+            .fillMaxHeight()
             .verticalScroll(rememberScrollState())
-            .padding(spacing.medium),
+            .padding(horizontal = spacing.medium, vertical = spacing.large),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.spacedBy(spacing.large, Alignment.CenterVertically)
     ) {
-        HeaderSection()
-        Spacer(modifier = Modifier.height(spacing.medium))
+        HeaderSection(expanded = false)
         FeatureCarousel(pagerState = pagerState)
-        Spacer(modifier = Modifier.height(spacing.medium))
         AuthSection(
             email = email,
             emailError = emailError,
@@ -285,30 +298,36 @@ private fun OnboardingContentExpanded(
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { focusManager.clearFocus() })
             }
+            .widthIn(max = OnboardingExpandedMaxWidth)
             .fillMaxSize()
-            .imePadding()
-            .padding(spacing.medium),
+            .padding(horizontal = spacing.large, vertical = spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(spacing.large),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
             modifier = Modifier
-                .weight(1f)
+                .weight(1.1f)
+                .fillMaxHeight()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(
-                spacing.medium,
+                spacing.large,
                 Alignment.CenterVertically
             )
         ) {
-            HeaderSection()
-            Spacer(modifier = Modifier.height(spacing.medium))
+            HeaderSection(expanded = true)
             FeatureCarousel(pagerState = pagerState)
         }
 
+        VerticalDivider(
+            modifier = Modifier.fillMaxHeight(0.72f),
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+
         Column(
             modifier = Modifier
-                .weight(1f)
+                .weight(0.9f)
+                .fillMaxHeight()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(
@@ -330,6 +349,7 @@ private fun OnboardingContentExpanded(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FeatureCarousel(pagerState: PagerState) {
     SubcomposeLayout { constraints ->
@@ -359,7 +379,10 @@ private fun FeatureCarousel(pagerState: PagerState) {
                     FeatureItem(
                         icon = feature.icon,
                         titleResId = feature.title.resourceId,
-                        descriptionResId = feature.description.resourceId
+                        descriptionResId = feature.description.resourceId,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(with(LocalDensity.current) { maxHeight.toDp() }),
                     )
                 }
 
@@ -377,12 +400,27 @@ private fun FeatureCarousel(pagerState: PagerState) {
                             features.size
                         )
                         val selected = pagerState.currentPage == index
+                        val indicatorWidth by animateDpAsState(
+                            targetValue = if (selected) 28.dp else spacing.xxmedium,
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                            label = "onboarding-indicator-width",
+                        )
+                        val indicatorColor by animateColorAsState(
+                            targetValue = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            },
+                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                            label = "onboarding-indicator-color",
+                        )
                         Box(
                             modifier = Modifier
-                                .size(if (selected) spacing.xxmedium else spacing.small)
+                                .width(indicatorWidth)
+                                .height(spacing.xsmall)
                                 .background(
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    shape = CircleShape
+                                    color = indicatorColor,
+                                    shape = MaterialTheme.shapes.extraSmall,
                                 )
                                 .semantics { contentDescription = cd }
                         )
@@ -408,92 +446,98 @@ private fun AuthSection(
     continueAsGuestLoading: () -> Boolean,
     onAction: (OnboardingAction) -> Unit
 ) {
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        val focusManager = LocalFocusManager.current
-        EmailIntroText()
+        Column(
+            modifier = Modifier.padding(spacing.medium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.medium)
+        ) {
+            val focusManager = LocalFocusManager.current
+            EmailIntroText()
 
-        EmailTextField(
-            email = email,
-            emailError = emailError,
-            onAction = onAction,
-        )
+            EmailTextField(
+                email = email,
+                emailError = emailError,
+                onAction = onAction,
+            )
 
-        ContinueWithEmailButton(
-            email = email,
-            isLoading = isLoading,
-            onAction = onAction
-        )
+            ContinueWithEmailButton(
+                email = email,
+                isLoading = isLoading,
+                onAction = onAction
+            )
 
-        val fadeTransition = defaultFadeTransition()
-        AnimatedContent(
-            targetState = when {
-                !isSocialAuthConfigResolved() -> SocialAuthSectionState.Loading
-                availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
-                else -> SocialAuthSectionState.Hidden
-            },
-            transitionSpec = { fadeTransition },
-            label = "onboarding-social-auth-section",
-        ) { sectionState ->
-            when (sectionState) {
-                SocialAuthSectionState.Loading -> {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                    ) {
-                        OrDivider()
-                        AuthProviderButtonsShimmer()
+            val fadeTransition = defaultFadeTransition()
+            AnimatedContent(
+                targetState = when {
+                    !isSocialAuthConfigResolved() -> SocialAuthSectionState.Loading
+                    availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
+                    else -> SocialAuthSectionState.Hidden
+                },
+                transitionSpec = { fadeTransition },
+                label = "onboarding-social-auth-section",
+            ) { sectionState ->
+                when (sectionState) {
+                    SocialAuthSectionState.Loading -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                        ) {
+                            OrDivider()
+                            AuthProviderButtonsShimmer()
+                        }
                     }
-                }
 
-                SocialAuthSectionState.Visible -> {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                    ) {
-                        OrDivider()
-                        SocialAuthButtons(
-                            providers = availableSocialAuthProviders(),
-                            loadingAuthProvider = loadingAuthProvider,
-                            onProviderClick = { provider ->
-                                focusManager.clearFocus()
-                                onAction(OnboardingAction.OnSocialLogin(provider))
-                            },
-                        )
+                    SocialAuthSectionState.Visible -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                        ) {
+                            OrDivider()
+                            SocialAuthButtons(
+                                providers = availableSocialAuthProviders(),
+                                loadingAuthProvider = loadingAuthProvider,
+                                onProviderClick = { provider ->
+                                    focusManager.clearFocus()
+                                    onAction(OnboardingAction.OnSocialLogin(provider))
+                                },
+                            )
+                        }
                     }
-                }
 
-                SocialAuthSectionState.Hidden -> Unit
+                    SocialAuthSectionState.Hidden -> Unit
+                }
             }
+
+            OtherOptionsToggle(
+                continueAsGuestLoading = continueAsGuestLoading,
+                onAction = onAction,
+                onClick = {
+                    focusManager.clearFocus()
+                }
+            )
+
+            PoliciesDisclaimer(
+                onPrivacyPolicy = { onAction(OnboardingAction.OnPrivacyPolicy) },
+                onTerms = { onAction(OnboardingAction.OnTerms) },
+            )
         }
-
-        OtherOptionsToggle(
-            continueAsGuestLoading = continueAsGuestLoading,
-            onAction = onAction,
-            onClick = {
-                focusManager.clearFocus()
-            }
-        )
-
-        PoliciesDisclaimer(
-            onPrivacyPolicy = { onAction(OnboardingAction.OnPrivacyPolicy) },
-            onTerms = { onAction(OnboardingAction.OnTerms) },
-            modifier = Modifier.navigationBarsPadding()
-        )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EmailIntroText() {
     Text(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { heading() },
         text = stringResource(SharedRes.strings.let_s_start_with_your_email.resourceId),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        style = MaterialTheme.typography.titleLargeEmphasized,
     )
 }
 
@@ -538,7 +582,7 @@ private fun ContinueWithEmailButton(
     onAction: (OnboardingAction) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
-    AppButton(
+    AppFilledButton(
         onClick = {
             focusManager.clearFocus()
             onAction(OnboardingAction.OnContinueWithEmail)
@@ -608,7 +652,7 @@ private fun SocialAuthButtons(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+        verticalArrangement = Arrangement.spacedBy(spacing.xxmedium)
     ) {
         providers.forEach { provider ->
             AuthProviderButton(
@@ -633,26 +677,47 @@ private fun AuthProvider.continueText(): String {
 }
 
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun HeaderSection() {
-    Image(
-        painter = painterResource(id = getImageByFileName("rusthub_logo").drawableResId),
-        contentDescription = stringResource(SharedRes.strings.application_logo.resourceId)
-    )
+private fun HeaderSection(expanded: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painter = painterResource(
+                id = getImageByFileName("rusthub_logo").drawableResId
+            ),
+            contentDescription = stringResource(
+                SharedRes.strings.application_logo.resourceId
+            ),
+            modifier = Modifier.size(if (expanded) 88.dp else 72.dp),
+        )
 
-    Text(
-        modifier = Modifier.semantics { heading() },
-        text = stringResource(SharedRes.strings.welcome_to_rusthub.resourceId),
-        style = MaterialTheme.typography.headlineLarge,
-        textAlign = TextAlign.Center
-    )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
+        ) {
+            Text(
+                modifier = Modifier.semantics { heading() },
+                text = stringResource(SharedRes.strings.welcome_to_rusthub.resourceId),
+                style = if (expanded) {
+                    MaterialTheme.typography.headlineLargeEmphasized
+                } else {
+                    MaterialTheme.typography.headlineMediumEmphasized
+                },
+            )
 
-    Text(
-        text = stringResource(SharedRes.strings.your_gateway_to_the_rust_server_world.resourceId),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center
-    )
+            Text(
+                text = stringResource(
+                    SharedRes.strings.your_gateway_to_the_rust_server_world.resourceId
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @Composable
@@ -679,59 +744,86 @@ private fun PoliciesDisclaimer(
 ) {
     Column(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
     ) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Text(
             text = stringResource(SharedRes.strings.onboarding_disclaimer.resourceId),
             style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
-            AppTextButton(onClick = onPrivacyPolicy) {
-                Text(stringResource(SharedRes.strings.privacy_policy.resourceId))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+        ) {
+            AppTextButton(
+                modifier = Modifier.weight(1f),
+                onClick = onPrivacyPolicy,
+            ) {
+                Text(
+                    text = stringResource(SharedRes.strings.privacy_policy.resourceId),
+                    textAlign = TextAlign.Center,
+                )
             }
-            AppTextButton(onClick = onTerms) {
-                Text(stringResource(SharedRes.strings.terms_conditions.resourceId))
+            AppTextButton(
+                modifier = Modifier.weight(1f),
+                onClick = onTerms,
+            ) {
+                Text(
+                    text = stringResource(SharedRes.strings.terms_conditions.resourceId),
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FeatureItem(
     icon: ImageVector,
     @StringRes titleResId: Int,
-    @StringRes descriptionResId: Int
+    @StringRes descriptionResId: Int,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
+    AppListItem(
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier.size(40.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = stringResource(titleResId),
-                modifier = Modifier.size(24.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.width(spacing.xmedium))
-
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(text = stringResource(titleResId), style = MaterialTheme.typography.titleMedium)
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        leadingContent = {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = MaterialTheme.shapes.extraSmall,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        },
+        supportingContent = {
             Text(
                 text = stringResource(descriptionResId),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
+        },
+    ) {
+        Text(
+            text = stringResource(titleResId),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
     }
 }
 

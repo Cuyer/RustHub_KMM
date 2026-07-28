@@ -18,9 +18,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import pl.cuyer.rusthub.SharedRes
@@ -66,15 +70,20 @@ fun LanguageBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(spacing.xxxsmall),
             ) {
                 Language.entries.forEach { language ->
-                    val selected = language == current
+                    val isSelected = language == current
                     ListItem(
-                        selected = selected,
+                        selected = isSelected,
                         onClick = {
                             onSelect(language)
                             onDismiss()
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        trailingContent = if (selected) {
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                role = Role.RadioButton
+                                this.selected = isSelected
+                            },
+                        trailingContent = if (isSelected) {
                             {
                                 Icon(
                                     imageVector = Icons.Default.Check,
@@ -84,6 +93,7 @@ fun LanguageBottomSheet(
                         } else {
                             null
                         },
+                        verticalAlignment = Alignment.CenterVertically,
                         shapes = AppListItemDefaults.shapes(),
                         colors = AppListItemDefaults.colors(),
                         elevation = ListItemDefaults.elevation(),

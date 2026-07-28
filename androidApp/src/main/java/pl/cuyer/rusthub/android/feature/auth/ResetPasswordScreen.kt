@@ -3,19 +3,17 @@ package pl.cuyer.rusthub.android.feature.auth
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -29,11 +27,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -48,15 +44,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
+import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
@@ -79,18 +76,18 @@ fun ResetPasswordScreen(
     val activity = LocalActivity.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)
     val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
-    val interactionSource = remember { MutableInteractionSource() }
     val focusManager = LocalFocusManager.current
 
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = { Text(
                     text = stringResource(SharedRes.strings.reset_password.resourceId),
                     style = MaterialTheme.typography.titleLargeEmphasized
                 ) },
+                colors = appTopAppBarColors(),
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateUp,
@@ -98,7 +95,6 @@ fun ResetPasswordScreen(
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
-                            tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
@@ -108,35 +104,41 @@ fun ResetPasswordScreen(
         }
     ) { innerPadding ->
         val currentState = state.value
-        if (isTabletMode) {
-            ResetPasswordScreenExpanded(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding)
-                    .imePadding()
-                    .fillMaxSize()
-                    .padding(spacing.medium)
-                    .clickable(interactionSource, null) { focusManager.clearFocus() },
-                email = currentState.email,
-                emailError = currentState.emailError,
-                isLoading = currentState.isLoading,
-                onAction = onAction,
-            )
-        } else {
-            ResetPasswordScreenCompact(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding)
-                    .imePadding()
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(spacing.medium)
-                    .clickable(interactionSource, null) { focusManager.clearFocus() },
-                email = currentState.email,
-                emailError = currentState.emailError,
-                isLoading = currentState.isLoading,
-                onAction = onAction,
-            )
+        Box(
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { focusManager.clearFocus() })
+                },
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            if (isTabletMode) {
+                ResetPasswordScreenExpanded(
+                    modifier = Modifier
+                        .widthIn(max = AuthExpandedMaxWidth)
+                        .fillMaxSize()
+                        .padding(spacing.medium),
+                    email = currentState.email,
+                    emailError = currentState.emailError,
+                    isLoading = currentState.isLoading,
+                    onAction = onAction,
+                )
+            } else {
+                ResetPasswordScreenCompact(
+                    modifier = Modifier
+                        .widthIn(max = AuthCompactMaxWidth)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(spacing.medium),
+                    email = currentState.email,
+                    emailError = currentState.emailError,
+                    isLoading = currentState.isLoading,
+                    onAction = onAction,
+                )
+            }
         }
     }
 }
@@ -166,21 +168,22 @@ private fun ResetPasswordScreenCompact(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
         ResetPasswordStaticContent()
-        ResetPasswordField(
-            emailState = emailState,
-            emailError = emailError,
-            onSubmit = sendAction,
-        )
-        AppButton(
-            modifier = Modifier
-                .fillMaxWidth(),
-            enabled = buttonEnabled,
-            isLoading = isLoading,
-            onClick = sendAction
-        ) { Text(stringResource(SharedRes.strings.send_email.resourceId)) }
+        AuthPanel(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+            ResetPasswordField(
+                emailState = emailState,
+                emailError = emailError,
+                onSubmit = sendAction,
+            )
+            AppFilledButton(
+                modifier = Modifier.fillMaxWidth(),
+                enabled = buttonEnabled,
+                isLoading = isLoading,
+                onClick = sendAction,
+            ) { Text(stringResource(SharedRes.strings.send_email.resourceId)) }
+        }
     }
 }
 
@@ -207,21 +210,22 @@ private fun ResetPasswordScreenExpanded(
     }
     Row(
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(spacing.large),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         ResetPasswordStaticContent(modifier = Modifier.weight(1f))
-        Column(
+        AuthPanel(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(spacing.small)
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
         ) {
             ResetPasswordField(
                 emailState = emailState,
                 emailError = emailError,
                 onSubmit = sendAction,
             )
-            AppButton(
+            AppFilledButton(
                 modifier = Modifier
                     .fillMaxWidth(),
                 enabled = buttonEnabled,
@@ -234,16 +238,19 @@ private fun ResetPasswordScreenExpanded(
 
 @Composable
 private fun ResetPasswordStaticContent(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Icon(
-            modifier = Modifier.size(64.dp),
+    AuthPanel(
+        modifier = modifier,
+        accented = true,
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+    ) {
+        AuthHeroImage(
             painter = painterResource(getImageByFileName("ic_padlock").drawableResId),
-            contentDescription = stringResource(SharedRes.strings.forgot_password_icon.resourceId)
+            contentDescription = stringResource(SharedRes.strings.forgot_password_icon.resourceId),
         )
-        Spacer(modifier = Modifier.height(spacing.small))
         Text(
             text = stringResource(SharedRes.strings.enter_your_e_mail_to_receive_password_reset_link.resourceId),
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

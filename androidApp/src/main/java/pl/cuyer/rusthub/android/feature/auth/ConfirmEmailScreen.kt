@@ -5,9 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,23 +27,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -54,10 +48,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailAction
@@ -76,8 +71,6 @@ fun ConfirmEmailScreen(
     val activity = LocalActivity.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)
     val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
-    val interactionSource = remember { MutableInteractionSource() }
-    val focusManager = LocalFocusManager.current
     BackHandler {
         onAction(ConfirmEmailAction.OnBack)
     }
@@ -86,13 +79,14 @@ fun ConfirmEmailScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = {
                     Text(
                         text = stringResource(SharedRes.strings.confirm_your_email.resourceId),
                         style = MaterialTheme.typography.titleLargeEmphasized
                     )
                 },
+                colors = appTopAppBarColors(),
                 navigationIcon = {
                     IconButton(
                         onClick = { onAction(ConfirmEmailAction.OnBack) },
@@ -100,7 +94,6 @@ fun ConfirmEmailScreen(
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
-                            tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
@@ -113,8 +106,7 @@ fun ConfirmEmailScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
-                .fillMaxSize()
-                .clickable(interactionSource, null) { focusManager.clearFocus() },
+                .fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             val fadeTransition = defaultFadeTransition()
@@ -163,24 +155,29 @@ private fun ConfirmEmailScreenCompact(
 ) {
     Column(
         modifier = Modifier
+            .widthIn(max = AuthCompactMaxWidth)
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(spacing.small),
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ConfirmEmailStaticContent(email)
-        AppButton(
-            onClick = { onAction(ConfirmEmailAction.OnConfirm) },
-            isLoading = isLoading(),
-            modifier = Modifier
-                .fillMaxWidth()
-        ) { Text(stringResource(SharedRes.strings.confirmed.resourceId)) }
-        ResendEmailButton(
-            canResend = canResend,
-            resendCooldownSeconds = resendCooldownSeconds,
-            onAction = onAction,
-        )
+        AuthPanel(
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AppFilledButton(
+                onClick = { onAction(ConfirmEmailAction.OnConfirm) },
+                isLoading = isLoading(),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(SharedRes.strings.confirmed.resourceId)) }
+            ResendEmailButton(
+                canResend = canResend,
+                resendCooldownSeconds = resendCooldownSeconds,
+                onAction = onAction,
+            )
+        }
     }
 }
 
@@ -195,20 +192,21 @@ private fun ConfirmEmailScreenExpanded(
 ) {
     Row(
         modifier = Modifier
+            .widthIn(max = AuthExpandedMaxWidth)
             .fillMaxSize()
             .padding(spacing.medium),
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(spacing.large),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         ConfirmEmailStaticContent(email, Modifier.weight(1f))
-        Column(
+        AuthPanel(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.small),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.size(spacing.medium))
-            AppButton(
+            AppFilledButton(
                 onClick = { onAction(ConfirmEmailAction.OnConfirm) },
                 isLoading = isLoading(),
                 modifier = Modifier
@@ -255,13 +253,15 @@ private fun ResendEmailButton(
 
 @Composable
 private fun ConfirmEmailStaticContent(email: () -> String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
-        Image(
-            modifier = Modifier.size(64.dp),
+    AuthPanel(
+        modifier = modifier,
+        accented = true,
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+    ) {
+        AuthHeroImage(
             painter = painterResource(getImageByFileName("ic_mail").drawableResId),
             contentDescription = stringResource(SharedRes.strings.mail_icon.resourceId),
         )
-        Spacer(Modifier.size(spacing.small))
 
         val template = stringResource(SharedRes.strings.confirmation_sent_message.resourceId)
         val parts = template.split("%s")
@@ -274,7 +274,8 @@ private fun ConfirmEmailStaticContent(email: () -> String, modifier: Modifier = 
 
         Text(
             text = annotated,
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

@@ -1,20 +1,17 @@
 package pl.cuyer.rusthub.android.feature.settings
 
-import android.app.Activity
-import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -29,14 +26,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -47,47 +40,63 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
+import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordAction
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordState
 
-@OptIn(
-    ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalSharedTransitionApi::class
-)
+private val PasswordFormMaxWidth = 640.dp
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ChangePasswordScreen(
     onNavigateUp: () -> Unit,
     state: State<ChangePasswordState>,
     onAction: (ChangePasswordAction) -> Unit
 ) {
-
-    val activity = LocalActivity.current as Activity
-    val windowSizeClass = calculateWindowSizeClass(activity)
-    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
-    val interactionSource = remember { MutableInteractionSource() }
     val focusManager = LocalFocusManager.current
+    val oldState = rememberSyncedTextFieldState(state.value.oldPassword)
+    val newState = rememberSyncedTextFieldState(state.value.newPassword)
+    val latestAction = rememberUpdatedState(onAction)
+    val submitAction = remember(focusManager, oldState, newState) {
+        {
+            focusManager.clearFocus()
+            latestAction.value(
+                ChangePasswordAction.OnOldPasswordChange(oldState.text.toString())
+            )
+            latestAction.value(
+                ChangePasswordAction.OnNewPasswordChange(newState.text.toString())
+            )
+            latestAction.value(ChangePasswordAction.OnChange)
+        }
+    }
+    val buttonEnabled by remember(oldState, newState) {
+        derivedStateOf { oldState.text.isNotBlank() && newState.text.isNotBlank() }
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
-                title = { Text(
-                    text = stringResource(SharedRes.strings.change_password.resourceId),
-                    style = MaterialTheme.typography.titleLargeEmphasized
-                ) },
+                colors = appTopAppBarColors(),
+                title = {
+                    Text(
+                        text = stringResource(SharedRes.strings.change_password.resourceId),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                    )
+                },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateUp,
@@ -95,178 +104,105 @@ fun ChangePasswordScreen(
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
-                            tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
+                            contentDescription = stringResource(
+                                SharedRes.strings.navigate_up.resourceId
+                            ),
                         )
                     }
                 }
             )
         }
     ) { innerPadding ->
-        if (isTabletMode) {
-            ChangePasswordScreenExpanded(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .imePadding()
-                    .padding(spacing.medium)
-                    .clickable(interactionSource, null) { focusManager.clearFocus() },
-                oldPassword = { state.value.oldPassword },
-                newPassword = { state.value.newPassword },
-                oldPasswordError = { state.value.oldPasswordError },
-                newPasswordError = { state.value.newPasswordError },
-                isLoading = { state.value.isLoading },
-                onAction = onAction
-            )
-        } else {
-            ChangePasswordScreenCompact(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(innerPadding)
-                    .padding(spacing.medium)
-                    .clickable(interactionSource, null) { focusManager.clearFocus() },
-                oldPassword = { state.value.oldPassword },
-                newPassword = { state.value.newPassword },
-                oldPasswordError = { state.value.oldPasswordError },
-                newPasswordError = { state.value.newPasswordError },
-                isLoading = { state.value.isLoading },
-                onAction = onAction
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChangePasswordScreenCompact(
-    modifier: Modifier = Modifier,
-    oldPassword: () -> String,
-    newPassword: () -> String,
-    oldPasswordError: () -> String?,
-    newPasswordError: () -> String?,
-    isLoading: () -> Boolean,
-    onAction: (ChangePasswordAction) -> Unit
-) {
-    val focusManager = LocalFocusManager.current
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
-    ) {
-        val oldState = rememberSyncedTextFieldState(oldPassword())
-        val newState = rememberSyncedTextFieldState(newPassword())
-
-        val latestAction = rememberUpdatedState(onAction)
-        val submitAction = remember(focusManager) {
-            {
-                focusManager.clearFocus()
-                latestAction.value(
-                    ChangePasswordAction.OnOldPasswordChange(oldState.text.toString())
-                )
-                latestAction.value(
-                    ChangePasswordAction.OnNewPasswordChange(newState.text.toString())
-                )
-                latestAction.value(ChangePasswordAction.OnChange)
-            }
-        }
-
-        ChangePasswordStaticContent()
-        ChangePasswordFields(
-            oldPasswordState = oldState,
-            newPasswordState = newState,
-            oldPasswordError = oldPasswordError,
-            newPasswordError = newPasswordError,
-            onSubmit = submitAction,
-        )
-        val buttonEnabled by remember {
-            derivedStateOf { oldState.text.isNotBlank() && newState.text.isNotBlank() }
-        }
-
-        AppButton(
+        Box(
             modifier = Modifier
-                .fillMaxWidth(),
-            enabled = buttonEnabled,
-            isLoading = isLoading(),
-            onClick = submitAction
-        ) { Text(stringResource(SharedRes.strings.change_password.resourceId)) }
-    }
-}
-
-@Composable
-private fun ChangePasswordScreenExpanded(
-    modifier: Modifier = Modifier,
-    oldPassword: () -> String,
-    newPassword: () -> String,
-    oldPasswordError: () -> String?,
-    newPasswordError: () -> String?,
-    isLoading: () -> Boolean,
-    onAction: (ChangePasswordAction) -> Unit
-) {
-    val focusManager = LocalFocusManager.current
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ChangePasswordStaticContent(modifier = Modifier.weight(1f))
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(spacing.small)
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { focusManager.clearFocus() })
+                },
+            contentAlignment = Alignment.TopCenter,
         ) {
-            val oldState = rememberSyncedTextFieldState(oldPassword())
-            val newState = rememberSyncedTextFieldState(newPassword())
-
-            val latestAction = rememberUpdatedState(onAction)
-            val submitAction = remember(focusManager) {
-                {
-                    focusManager.clearFocus()
-                    latestAction.value(
-                        ChangePasswordAction.OnOldPasswordChange(oldState.text.toString())
-                    )
-                    latestAction.value(
-                        ChangePasswordAction.OnNewPasswordChange(newState.text.toString())
-                    )
-                    latestAction.value(ChangePasswordAction.OnChange)
+            Column(
+                modifier = Modifier
+                    .widthIn(max = PasswordFormMaxWidth)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(spacing.medium),
+            ) {
+                PasswordIntro()
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(spacing.medium),
+                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                    ) {
+                        ChangePasswordFields(
+                            oldPasswordState = oldState,
+                            newPasswordState = newState,
+                            oldPasswordError = state.value.oldPasswordError,
+                            newPasswordError = state.value.newPasswordError,
+                            onSubmit = submitAction,
+                        )
+                        AppFilledButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = buttonEnabled,
+                            isLoading = state.value.isLoading,
+                            onClick = submitAction,
+                        ) {
+                            Text(stringResource(SharedRes.strings.change_password.resourceId))
+                        }
+                    }
                 }
             }
-            ChangePasswordFields(
-                oldPasswordState = oldState,
-                newPasswordState = newState,
-                oldPasswordError = oldPasswordError,
-                newPasswordError = newPasswordError,
-                onSubmit = submitAction,
-            )
-            val buttonEnabled by remember {
-                derivedStateOf { oldState.text.isNotBlank() && newState.text.isNotBlank() }
-            }
-
-            AppButton(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                enabled = buttonEnabled,
-                isLoading = isLoading(),
-                onClick = submitAction
-            ) { Text(stringResource(SharedRes.strings.change_password.resourceId)) }
         }
     }
 }
 
 @Composable
-private fun ChangePasswordStaticContent(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Icon(
-            modifier = Modifier.size(64.dp),
-            painter = painterResource(getImageByFileName("ic_padlock").drawableResId),
-            contentDescription = stringResource(SharedRes.strings.padlock_icon.resourceId)
-        )
-        Spacer(modifier = Modifier.height(spacing.small))
-        Text(
-            text = stringResource(SharedRes.strings.enter_your_current_password_and_pick_a_new_one.resourceId),
-            style = MaterialTheme.typography.bodyMedium
-        )
+private fun PasswordIntro() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(64.dp),
+                shape = MaterialTheme.shapes.extraSmall,
+                color = MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        modifier = Modifier.size(36.dp),
+                        painter = painterResource(
+                            getImageByFileName("ic_padlock").drawableResId
+                        ),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(
+                    SharedRes.strings
+                        .enter_your_current_password_and_pick_a_new_one.resourceId
+                ),
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
     }
 }
 
@@ -285,8 +221,8 @@ private fun rememberSyncedTextFieldState(value: String): TextFieldState {
 private fun ChangePasswordFields(
     oldPasswordState: TextFieldState,
     newPasswordState: TextFieldState,
-    oldPasswordError: () -> String?,
-    newPasswordError: () -> String?,
+    oldPasswordError: String?,
+    newPasswordError: String?,
     onSubmit: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -300,8 +236,8 @@ private fun ChangePasswordFields(
             textFieldState = oldPasswordState,
             labelText = stringResource(SharedRes.strings.old_password.resourceId),
             placeholderText = stringResource(SharedRes.strings.enter_old_password.resourceId),
-            isError = oldPasswordError() != null,
-            errorText = oldPasswordError(),
+            isError = oldPasswordError != null,
+            errorText = oldPasswordError,
             modifier = Modifier.fillMaxWidth(),
             imeAction = ImeAction.Next,
             onSubmit = { },
@@ -315,10 +251,16 @@ private fun ChangePasswordFields(
                 focusManager.clearFocus()
                 onSubmit()
             },
-            isError = newPasswordError() != null,
-            errorText = newPasswordError(),
+            isError = newPasswordError != null,
+            errorText = newPasswordError,
             modifier = Modifier.fillMaxWidth(),
-            imeAction = if (oldPasswordState.text.isNotBlank() && newPasswordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done,
+            imeAction = if (
+                oldPasswordState.text.isNotBlank() && newPasswordState.text.isNotBlank()
+            ) {
+                ImeAction.Send
+            } else {
+                ImeAction.Done
+            },
             keyboardState = keyboardState
         )
     }

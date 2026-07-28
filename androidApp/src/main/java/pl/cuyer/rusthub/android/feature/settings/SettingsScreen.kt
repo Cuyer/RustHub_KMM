@@ -114,6 +114,7 @@ import pl.cuyer.rusthub.presentation.features.settings.SettingsState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.util.StoreNavigator
 
+private val SettingsCompactMaxWidth = 640.dp
 private val SettingsExpandedMaxWidth = 1200.dp
 
 @OptIn(
@@ -193,6 +194,7 @@ fun SettingsScreen(
             AnimatedContent(
                 targetState = showInitialShimmer,
                 transitionSpec = { fadeTransition },
+                contentAlignment = Alignment.TopCenter,
                 label = "settings-first-paint",
             ) { isFirstPaintLoading ->
                 if (isFirstPaintLoading) {
@@ -225,6 +227,7 @@ fun SettingsScreen(
                 } else {
                     SettingsScreenCompact(
                         modifier = Modifier
+                            .widthIn(max = SettingsCompactMaxWidth)
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                             .padding(spacing.medium),
@@ -917,12 +920,18 @@ private fun SettingsShimmer(isExpanded: Boolean) {
             }
         }
     } else {
-        SettingsColumnShimmer(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(spacing.medium)
-        )
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            SettingsColumnShimmer(
+                Modifier
+                    .widthIn(max = SettingsCompactMaxWidth)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(spacing.medium)
+            )
+        }
     }
 }
 

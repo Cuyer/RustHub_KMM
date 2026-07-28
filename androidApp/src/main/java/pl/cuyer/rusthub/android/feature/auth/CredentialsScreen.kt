@@ -9,15 +9,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -25,18 +22,15 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -55,18 +49,20 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
@@ -100,11 +96,12 @@ fun CredentialsScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = { Text(
                     text = stringResource(SharedRes.strings.account.resourceId),
                     style = MaterialTheme.typography.titleLargeEmphasized
                 ) },
+                colors = appTopAppBarColors(),
                 navigationIcon = {
                     IconButton(
                         onClick = { onAction(CredentialsAction.OnNavigateUp) },
@@ -112,7 +109,6 @@ fun CredentialsScreen(
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
-                            tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
@@ -131,7 +127,8 @@ fun CredentialsScreen(
                 // `pointerInput` rather than `clickable + hideFromAccessibility()`.
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = { focusManager.clearFocus() })
-                }
+                },
+            contentAlignment = Alignment.TopCenter,
         ) {
             CredentialsContent(
                 email = currentState.email,
@@ -159,32 +156,31 @@ private fun CredentialsStaticContent(
     userExists: Boolean,
     provider: AuthProvider?
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
+    AuthPanel(
+        modifier = modifier,
+        accented = true,
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
-        Icon(
-            modifier = Modifier
-                .size(64.dp),
+        AuthHeroImage(
             painter = painterResource(getImageByFileName("ic_padlock").drawableResId),
             contentDescription = stringResource(SharedRes.strings.padlock_icon.resourceId),
         )
-        Spacer(Modifier.height(spacing.small))
         Text(
+            modifier = Modifier.semantics { heading() },
             text = if (userExists) {
                 stringResource(SharedRes.strings.welcome_back.resourceId)
             } else {
                 stringResource(SharedRes.strings.create_new_account.resourceId)
             },
-            style = MaterialTheme.typography.headlineLarge
+            style = MaterialTheme.typography.headlineMediumEmphasized,
         )
         if (userExists && provider?.isSocial != true) {
             Text(
                 text = stringResource(SharedRes.strings.enter_your_password.resourceId),
-                style = MaterialTheme.typography.headlineLarge
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(Modifier.height(spacing.small))
         Text(
             text = if (userExists && provider?.isSocial == true) {
                 stringResource(SharedRes.strings.this_rust_hub_account_is_already_connected_with_social_account.resourceId)
@@ -193,7 +189,8 @@ private fun CredentialsStaticContent(
             } else {
                 stringResource(SharedRes.strings.protect_your_account_by_providing_a_strong_password.resourceId)
             },
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = email, style = MaterialTheme.typography.bodyMediumEmphasized
@@ -233,8 +230,10 @@ private fun CredentialsContent(
     if (isExpanded) {
         Row(
             modifier = Modifier
+                .widthIn(max = AuthExpandedMaxWidth)
                 .fillMaxSize()
                 .padding(spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.large),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CredentialsStaticContent(
@@ -246,7 +245,6 @@ private fun CredentialsContent(
             CredentialsForm(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
                     .verticalScroll(rememberScrollState()),
                 userExists = userExists,
                 provider = provider,
@@ -264,10 +262,11 @@ private fun CredentialsContent(
     } else {
         Column(
             modifier = Modifier
+                .widthIn(max = AuthCompactMaxWidth)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.small),
+            verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
             CredentialsStaticContent(
                 email = email,
@@ -321,7 +320,7 @@ private fun CredentialsForm(
         }
     }
 
-    Column(
+    AuthPanel(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
@@ -434,10 +433,9 @@ private fun SubmitButton(
         }
     }
 
-    AppButton(
+    AppFilledButton(
         onClick = onSubmit,
         isLoading = isLoading,
-        colors = ButtonDefaults.elevatedButtonColors(),
         enabled = buttonEnabled,
         modifier = Modifier
             .fillMaxWidth(),

@@ -17,8 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
@@ -181,7 +181,7 @@ private fun VendingOfferListItem(
 ) {
     val forSale = offer.forSale
     val hasSupportingContent = forSale?.amount != null || offer.restock != null
-    ListItem(
+    AppListItem(
         modifier = modifier,
         leadingContent = forSale?.let { item ->
             { VendingItemImage(item = item, size = 48) }
@@ -218,10 +218,9 @@ private fun VendingOfferListItem(
         trailingContent = offer.cost?.let { cost ->
             { VendingCostContent(cost = cost) }
         },
-        colors = ListItemDefaults.colors(
+        colors = AppListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
-        shapes = ListItemDefaults.shapes(),
     ) {
         Text(
             text = forSale?.name.orEmpty(),

@@ -4,19 +4,17 @@ import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -30,11 +28,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -49,21 +45,22 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
 import pl.cuyer.rusthub.android.designsystem.OrDivider
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
@@ -89,7 +86,6 @@ fun UpgradeAccountScreen(
     onAction: (UpgradeAction) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
-    val interactionSource = remember { MutableInteractionSource() }
     val activity = LocalActivity.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)
     val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
@@ -99,11 +95,12 @@ fun UpgradeAccountScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = { Text(
                     text = stringResource(SharedRes.strings.upgrade_account.resourceId),
                     style = MaterialTheme.typography.titleLargeEmphasized
                 ) },
+                colors = appTopAppBarColors(),
                 navigationIcon = {
                     IconButton(
                         onClick = { onAction(UpgradeAction.OnNavigateUp) },
@@ -111,7 +108,6 @@ fun UpgradeAccountScreen(
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
-                            tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
                         )
@@ -126,7 +122,10 @@ fun UpgradeAccountScreen(
                 .consumeWindowInsets(innerPadding)
                 .imePadding()
                 .fillMaxSize()
-                .clickable(interactionSource, null) { focusManager.clearFocus() }
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { focusManager.clearFocus() })
+                },
+            contentAlignment = Alignment.TopCenter,
         ) {
             if (isTabletMode) {
                 UpgradeScreenExpanded(
@@ -192,35 +191,38 @@ private fun UpgradeScreenCompact(
     }
     Column(
         modifier = Modifier
+            .widthIn(max = AuthCompactMaxWidth)
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
         UpgradeStaticContent()
-        UpgradeFields(
-            usernameState = usernameState,
-            usernameError = usernameError,
-            emailState = emailState,
-            emailError = emailError,
-            passwordState = passwordState,
-            passwordError = passwordError,
-            onSubmit = submitAction,
-        )
-        SubmitButton(
-            usernameState = usernameState,
-            emailState = emailState,
-            passwordState = passwordState,
-            isLoading = isLoading,
-            onSubmit = submitAction,
-        )
+        AuthPanel(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+            UpgradeFields(
+                usernameState = usernameState,
+                usernameError = usernameError,
+                emailState = emailState,
+                emailError = emailError,
+                passwordState = passwordState,
+                passwordError = passwordError,
+                onSubmit = submitAction,
+            )
+            SubmitButton(
+                usernameState = usernameState,
+                emailState = emailState,
+                passwordState = passwordState,
+                isLoading = isLoading,
+                onSubmit = submitAction,
+            )
 
-        UpgradeSocialAuthSection(
-            isSocialAuthConfigResolved = isSocialAuthConfigResolved,
-            availableSocialAuthProviders = availableSocialAuthProviders,
-            loadingAuthProvider = loadingAuthProvider,
-            onAction = onAction,
-        )
+            UpgradeSocialAuthSection(
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+                availableSocialAuthProviders = availableSocialAuthProviders,
+                loadingAuthProvider = loadingAuthProvider,
+                onAction = onAction,
+            )
+        }
     }
 }
 
@@ -255,16 +257,18 @@ private fun UpgradeScreenExpanded(
     }
     Row(
         modifier = Modifier
+            .widthIn(max = AuthExpandedMaxWidth)
             .fillMaxSize()
             .padding(spacing.medium),
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(spacing.large),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         UpgradeStaticContent(modifier = Modifier.weight(1f))
-        Column(
+        AuthPanel(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(spacing.small)
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
         ) {
             UpgradeFields(
                 usernameState = usernameState,
@@ -345,17 +349,20 @@ private fun UpgradeSocialAuthSection(
 
 @Composable
 private fun UpgradeStaticContent(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Icon(
-            modifier = Modifier.size(64.dp),
+    AuthPanel(
+        modifier = modifier,
+        accented = true,
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+    ) {
+        AuthHeroImage(
             painter = painterResource(getImageByFileName("ic_rocket").drawableResId),
             // Decorative illustration; the text below carries the meaning.
-            contentDescription = null
+            contentDescription = null,
         )
-        Spacer(Modifier.size(spacing.small))
         Text(
             text = stringResource(SharedRes.strings.provide_credentials_or_connect_google_account_to_upgrade.resourceId),
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -432,7 +439,7 @@ private fun SubmitButton(
         }
     }
 
-    AppButton(
+    AppFilledButton(
         onClick = onSubmit,
         isLoading = isLoading,
         enabled = buttonEnabled,

@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +20,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.spacing
@@ -36,7 +36,7 @@ fun MonumentUsableEntitiesPage(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = appDetailsContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
+        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap)
     ) {
         items(
             items = entities,
@@ -60,7 +60,7 @@ private fun UsableEntityListItem(
     entity: UsableEntity,
     modifier: Modifier = Modifier,
 ) {
-    ListItem(
+    AppListItem(
         modifier = modifier,
         leadingContent = {
             AppAsyncImage(
@@ -80,10 +80,9 @@ private fun UsableEntityListItem(
                 )
             }
         },
-        colors = ListItemDefaults.colors(
+        colors = AppListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
-        shapes = ListItemDefaults.shapes(),
     ) {
         Text(
             text = entity.name.orEmpty(),

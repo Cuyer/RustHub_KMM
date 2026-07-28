@@ -15,8 +15,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +32,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.spacing
@@ -50,11 +50,11 @@ fun MonumentSpawnsPage(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = appDetailsContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
+        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap)
     ) {
         if (spawns.hasRandomized) {
             item(key = "spawn-randomized-notice", contentType = "notice") {
-                ListItem(
+                AppListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = spacing.xmedium),
@@ -62,20 +62,19 @@ fun MonumentSpawnsPage(
                         Icon(
                             imageVector = Icons.Outlined.Info,
                             contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                     },
-                    colors = ListItemDefaults.colors(
+                    colors = AppListItemDefaults.colors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        leadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     ),
-                    shapes = ListItemDefaults.shapes(),
                 ) {
                     Text(
                         text = stringResource(
                             SharedRes.strings.monument_spawns_randomized_notice.resourceId
                         ),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }
             }
@@ -187,7 +186,7 @@ private fun SpawnOptionListItem(
         val percent = if (chance <= 1) chance * 100 else chance
         "${"%.1f".format(percent)}%"
     }
-    ListItem(
+    AppListItem(
         modifier = modifier,
         leadingContent = {
             AppAsyncImage(
@@ -214,10 +213,9 @@ private fun SpawnOptionListItem(
                 }
             }
         },
-        colors = ListItemDefaults.colors(
+        colors = AppListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
-        shapes = ListItemDefaults.shapes(),
     ) {
         Text(
             text = option.name.orEmpty(),

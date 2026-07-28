@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -32,7 +34,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -57,6 +58,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusEvent
@@ -64,6 +66,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,11 +89,13 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppPill
 import pl.cuyer.rusthub.android.designsystem.AppSwitch
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
@@ -159,6 +165,7 @@ fun RaidFormScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = appTopAppBarColors(),
                 title = {
                     val title = if (state.value.id == null) {
                         stringResource(SharedRes.strings.new_raid.resourceId)
@@ -269,7 +276,9 @@ fun RaidFormScreen(
 
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .align(Alignment.TopCenter)
+                    .fillMaxHeight()
+                    .widthIn(max = RaidFormMaxWidth)
                     .padding(spacing.medium)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(spacing.medium)
@@ -363,7 +372,7 @@ fun RaidFormScreen(
                     onUpgradeClick = { onAction(RaidFormAction.OnUpgradeClick) },
                 )
 
-                AppButton(
+                AppFilledButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { onAction(RaidFormAction.OnSave) },
                     isLoading = state.value.isSaving,
@@ -393,107 +402,118 @@ private fun PlayersSection(
     onAdd: () -> Unit,
     onRemove: (String) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-        Text(
-            text = stringResource(SharedRes.strings.raid_players.resourceId),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-        )
-        Text(
-            text = stringResource(SharedRes.strings.raid_target_hint.resourceId),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = stringResource(SharedRes.strings.presence_tracking_disclaimer.resourceId),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (steamIds.isEmpty()) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+        ) {
             Text(
-                text = stringResource(SharedRes.strings.no_players_added.resourceId),
-                style = MaterialTheme.typography.bodyMedium,
+                text = stringResource(SharedRes.strings.raid_players.resourceId),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            Text(
+                text = stringResource(SharedRes.strings.raid_target_hint.resourceId),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else if (isPrefetchingUsers && steamIds.none { knownUsers[it] != null }) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.small),
-                verticalArrangement = Arrangement.spacedBy(spacing.small),
-            ) {
-                steamIds.forEach { _ ->
-                    Box(
-                        modifier = Modifier
-                            .height(32.dp)
-                            .width(140.dp)
-                            .clip(MaterialTheme.shapes.small)
-                            .shimmer()
-                    )
-                }
-            }
-        } else {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.small),
-                verticalArrangement = Arrangement.spacedBy(spacing.small),
-            ) {
-                steamIds.forEach { id ->
-                    val user = knownUsers[id]
-                    val label = user?.personaName ?: id
-                    val removeDesc = stringResource(SharedRes.strings.remove_player.resourceId)
-                    InputChip(
-                        selected = false,
-                        onClick = { onRemove(id) },
-                        label = {
-                            Text(
-                                text = label,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        leadingIcon = user?.avatar?.let { avatar ->
-                            {
-                                SubcomposeAsyncImage(
-                                    model = ImageRequest.Builder(LocalContext.current)
-                                        .data(avatar)
-                                        .crossfade(true)
-                                        .build(),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(InputChipDefaults.AvatarSize),
-                                    loading = {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(InputChipDefaults.AvatarSize)
-                                                .shimmer()
-                                        )
-                                    }
-                                )
-                            }
-                        },
-                        trailingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = removeDesc,
-                                modifier = Modifier.size(InputChipDefaults.IconSize),
-                            )
-                        },
-                    )
-                }
-            }
-        }
-        AppButton(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onAdd,
-        ) {
-            Icon(
-                imageVector = Icons.Default.PersonAdd,
-                contentDescription = null,
-                modifier = Modifier.size(InputChipDefaults.IconSize),
-            )
             Text(
-                text = stringResource(SharedRes.strings.add_players.resourceId),
-                modifier = Modifier.padding(start = spacing.small),
+                text = stringResource(SharedRes.strings.presence_tracking_disclaimer.resourceId),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (steamIds.isEmpty()) {
+                Text(
+                    text = stringResource(SharedRes.strings.no_players_added.resourceId),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (isPrefetchingUsers && steamIds.none { knownUsers[it] != null }) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(spacing.small),
+                ) {
+                    steamIds.forEach { _ ->
+                        Box(
+                            modifier = Modifier
+                                .height(32.dp)
+                                .width(140.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .shimmer()
+                        )
+                    }
+                }
+            } else {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(spacing.small),
+                ) {
+                    steamIds.forEach { id ->
+                        val user = knownUsers[id]
+                        val label = user?.personaName ?: id
+                        val removeDesc = stringResource(SharedRes.strings.remove_player.resourceId)
+                        InputChip(
+                            selected = false,
+                            onClick = { onRemove(id) },
+                            shape = MaterialTheme.shapes.extraSmall,
+                            label = {
+                                Text(
+                                    text = label,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            leadingIcon = user?.avatar?.let { avatar ->
+                                {
+                                    SubcomposeAsyncImage(
+                                        model = ImageRequest.Builder(LocalContext.current)
+                                            .data(avatar)
+                                            .crossfade(true)
+                                            .build(),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(InputChipDefaults.AvatarSize),
+                                        loading = {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(InputChipDefaults.AvatarSize)
+                                                    .shimmer()
+                                            )
+                                        }
+                                    )
+                                }
+                            },
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = removeDesc,
+                                    modifier = Modifier.size(InputChipDefaults.IconSize),
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+            AppButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onAdd,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PersonAdd,
+                    contentDescription = null,
+                    modifier = Modifier.size(InputChipDefaults.IconSize),
+                )
+                Text(
+                    text = stringResource(SharedRes.strings.add_players.resourceId),
+                    modifier = Modifier.padding(start = spacing.small),
+                )
+            }
         }
     }
 }
@@ -523,7 +543,7 @@ private fun FreeTierBanner(raidLimit: Int, onClick: () -> Unit) {
                 .fillMaxWidth()
                 .padding(spacing.medium),
             horizontalArrangement = Arrangement.spacedBy(spacing.small),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Default.Notifications, contentDescription = null)
             Text(
@@ -547,71 +567,90 @@ private fun NotificationsSection(
     onTogglePresenceOnlineToOffline: (Boolean) -> Unit,
     onUpgradeClick: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
-        HorizontalDivider()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = spacing.small),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.small),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
         ) {
-            Icon(Icons.Default.Notifications, contentDescription = null)
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
-                ) {
-                    Text(
-                        text = stringResource(SharedRes.strings.raid_notifications_label.resourceId),
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                    )
-                    if (!isPro) {
-                        AppPill(
-                            text = stringResource(SharedRes.strings.pro_badge.resourceId),
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            textStyle = MaterialTheme.typography.labelSmall,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = spacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+            ) {
+                Icon(Icons.Default.Notifications, contentDescription = null)
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                SharedRes.strings.raid_notifications_label.resourceId
+                            ),
+                            modifier = Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleSmallEmphasized,
                         )
+                        if (!isPro) {
+                            AppPill(
+                                text = stringResource(SharedRes.strings.pro_badge.resourceId),
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                textStyle = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                     }
+                    Text(
+                        text = stringResource(
+                            SharedRes.strings.raid_notifications_support.resourceId
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Text(
-                    text = stringResource(SharedRes.strings.raid_notifications_support.resourceId),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
+            NotificationToggleRow(
+                label = stringResource(SharedRes.strings.raid_start_reminder_label.resourceId),
+                description = stringResource(
+                    SharedRes.strings.raid_start_reminder_support.resourceId
+                ),
+                checked = raidStartReminderEnabled,
+                isPro = isPro,
+                onUpgradeClick = onUpgradeClick,
+                onToggle = onToggleRaidStartReminder,
+            )
+            NotificationToggleRow(
+                label = stringResource(SharedRes.strings.raid_presence_online_label.resourceId),
+                description = stringResource(
+                    SharedRes.strings.raid_presence_online_support.resourceId
+                ),
+                checked = presenceOfflineToOnlineEnabled,
+                isPro = isPro,
+                onUpgradeClick = onUpgradeClick,
+                onToggle = onTogglePresenceOfflineToOnline,
+            )
+            NotificationToggleRow(
+                label = stringResource(SharedRes.strings.raid_presence_offline_label.resourceId),
+                description = stringResource(
+                    SharedRes.strings.raid_presence_offline_support.resourceId
+                ),
+                checked = presenceOnlineToOfflineEnabled,
+                isPro = isPro,
+                onUpgradeClick = onUpgradeClick,
+                onToggle = onTogglePresenceOnlineToOffline,
+            )
+            Text(
+                text = stringResource(SharedRes.strings.raid_presence_monitoring_hint.resourceId),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = spacing.xsmall),
+            )
         }
-        NotificationToggleRow(
-            label = stringResource(SharedRes.strings.raid_start_reminder_label.resourceId),
-            description = stringResource(SharedRes.strings.raid_start_reminder_support.resourceId),
-            checked = raidStartReminderEnabled,
-            isPro = isPro,
-            onUpgradeClick = onUpgradeClick,
-            onToggle = onToggleRaidStartReminder,
-        )
-        NotificationToggleRow(
-            label = stringResource(SharedRes.strings.raid_presence_online_label.resourceId),
-            description = stringResource(SharedRes.strings.raid_presence_online_support.resourceId),
-            checked = presenceOfflineToOnlineEnabled,
-            isPro = isPro,
-            onUpgradeClick = onUpgradeClick,
-            onToggle = onTogglePresenceOfflineToOnline,
-        )
-        NotificationToggleRow(
-            label = stringResource(SharedRes.strings.raid_presence_offline_label.resourceId),
-            description = stringResource(SharedRes.strings.raid_presence_offline_support.resourceId),
-            checked = presenceOnlineToOfflineEnabled,
-            isPro = isPro,
-            onUpgradeClick = onUpgradeClick,
-            onToggle = onTogglePresenceOnlineToOffline,
-        )
-        Text(
-            text = stringResource(SharedRes.strings.raid_presence_monitoring_hint.resourceId),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = spacing.xsmall),
-        )
     }
 }
 
@@ -628,7 +667,7 @@ private fun NotificationToggleRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = spacing.xsmall),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -654,3 +693,5 @@ private fun NotificationToggleRow(
         )
     }
 }
+
+private val RaidFormMaxWidth = 720.dp

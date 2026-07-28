@@ -2,7 +2,6 @@
 
 package pl.cuyer.rusthub.android.feature.raid
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,16 +10,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,9 +32,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -45,12 +52,12 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.util.formatLocalDateTime
@@ -79,7 +86,10 @@ fun SteamUserSearchDialog(
         properties = DialogProperties()
     ) {
         Surface(
-            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = SteamSearchDialogMaxWidth),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = spacing.small,
         ) {
@@ -98,6 +108,7 @@ fun SteamUserSearchDialog(
                 }
                 Text(
                     text = stringResource(SharedRes.strings.search.resourceId),
+                    modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleLargeEmphasized
                 )
                 Text(stringResource(SharedRes.strings.search_players_info.resourceId))
@@ -128,7 +139,7 @@ fun SteamUserSearchDialog(
                             modifier = Modifier
                                 .heightIn(max = 300.dp)
                                 .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(spacing.small)
+                            verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap)
                         ) {
                             foundUsers.forEach { user ->
                                 val selected = user.steamId in selectedFoundIds
@@ -160,7 +171,7 @@ fun SteamUserSearchDialog(
                         Text(stringResource(SharedRes.strings.cancel.resourceId))
                     }
                     if (foundUsers.isNotEmpty()) {
-                        AppButton(
+                        AppFilledButton(
                             modifier = Modifier.wrapContentWidth(),
                             onClick = onAddUsers,
                         ) {
@@ -175,26 +186,45 @@ fun SteamUserSearchDialog(
 
 @Composable
 private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Unit) {
-    ElevatedCard(
+    val offline = stringResource(SharedRes.strings.offline.resourceId)
+    val online = stringResource(SharedRes.strings.online.resourceId)
+    val busy = stringResource(SharedRes.strings.busy.resourceId)
+    val away = stringResource(SharedRes.strings.away.resourceId)
+    val snooze = stringResource(SharedRes.strings.snooze.resourceId)
+    val lookingToTrade = stringResource(SharedRes.strings.looking_to_trade.resourceId)
+    val lookingToPlay = stringResource(SharedRes.strings.looking_to_play.resourceId)
+    val unknown = stringResource(SharedRes.strings.unknown.resourceId)
+    val stateText = when (user.personaState) {
+        0 -> offline
+        1 -> online
+        2 -> busy
+        3 -> away
+        4 -> snooze
+        5 -> lookingToTrade
+        6 -> lookingToPlay
+        else -> unknown
+    }
+
+    AppListItem(
+        onClick = onClick,
         modifier = Modifier
-            .border(
-                width = 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                shape = MaterialTheme.shapes.extraSmall
-            ),
-        elevation = appElevatedCardElevation(),
-        shape = MaterialTheme.shapes.extraSmall,
-        colors = appElevatedCardColors(),
-        onClick = onClick
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.medium),
-            horizontalArrangement = Arrangement.spacedBy(spacing.medium)
-        ) {
+            .fillMaxWidth()
+            .semantics {
+                role = Role.Checkbox
+                this.selected = selected
+            },
+        colors = AppListItemDefaults.colors(
+            containerColor = if (selected) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainer
+            },
+        ),
+        leadingContent = {
             SubcomposeAsyncImage(
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(MaterialTheme.shapes.small),
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(user.avatar)
                     .crossfade(true)
@@ -209,31 +239,30 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
                     )
                 }
             )
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-                val offline = stringResource(SharedRes.strings.offline.resourceId)
-                val online = stringResource(SharedRes.strings.online.resourceId)
-                val busy = stringResource(SharedRes.strings.busy.resourceId)
-                val away = stringResource(SharedRes.strings.away.resourceId)
-                val snooze = stringResource(SharedRes.strings.snooze.resourceId)
-                val lookingToTrade = stringResource(SharedRes.strings.looking_to_trade.resourceId)
-                val lookingToPlay = stringResource(SharedRes.strings.looking_to_play.resourceId)
-                val unknown = stringResource(SharedRes.strings.unknown.resourceId)
-                Text(user.personaName, style = MaterialTheme.typography.titleMedium)
-                Text(user.steamId, style = MaterialTheme.typography.bodyMedium)
+        },
+        trailingContent = if (selected) {
+            {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        } else {
+            null
+        },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
                 Text(
-                    text = when(user.personaState) {
-                        0 -> offline
-                        1 -> online
-                        2 -> busy
-                        3 -> away
-                        4 -> snooze
-                        5 -> lookingToTrade
-                        6 -> lookingToPlay
-                        else -> unknown
-                    },
+                    text = user.steamId,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stateText,
                     color = personaStateColor(
                         state = user.personaState,
-                        unknownColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        unknownColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -243,16 +272,25 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
                     )
                     Text(
                         stringResource(SharedRes.strings.last_logoff.resourceId, formatted),
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 user.gameId?.let {
                     Text(
                         stringResource(SharedRes.strings.game.resourceId, it),
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-        }
+        },
+    ) {
+        Text(
+            text = user.personaName,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
     }
 }
+
+private val SteamSearchDialogMaxWidth = 560.dp

@@ -16,6 +16,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -41,7 +43,7 @@ fun AppButton(
     ),
     isLoading: Boolean = false,
     loadingIndicator: @Composable () -> Unit = {
-        LoadingIndicator(modifier = Modifier.size(16.dp))
+        AppButtonLoadingIndicator()
     },
     content: @Composable () -> Unit
 ) {
@@ -51,7 +53,7 @@ fun AppButton(
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
-        colors = colors
+        colors = colors.forLoading(isLoading),
     ) {
         LoadingButtonContent(
             isLoading = isLoading,
@@ -77,12 +79,12 @@ fun AppFilledButton(
         shapes = appButtonShapes(),
         modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
-        colors = colors,
+        colors = colors.forLoading(isLoading),
     ) {
         LoadingButtonContent(
             isLoading = isLoading,
             loadingIndicator = {
-                LoadingIndicator(modifier = Modifier.size(16.dp))
+                AppButtonLoadingIndicator()
             },
             content = content,
         )
@@ -105,12 +107,12 @@ fun AppOutlinedButton(
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
-        colors = colors
+        colors = colors.forLoading(isLoading),
     ) {
         LoadingButtonContent(
             isLoading = isLoading,
             loadingIndicator = {
-                LoadingIndicator(modifier = Modifier.size(16.dp))
+                AppButtonLoadingIndicator()
             },
             content = content,
         )
@@ -133,7 +135,7 @@ fun AppTextButton(
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
-        colors = colors
+        colors = colors.forLoading(isLoading),
     ) {
         Crossfade(
             targetState = isLoading,
@@ -141,7 +143,7 @@ fun AppTextButton(
             label = "text-button-loading"
         ) { loading ->
             if (loading) {
-                LoadingIndicator(modifier = Modifier.size(16.dp))
+                AppButtonLoadingIndicator()
             } else {
                 content()
             }
@@ -156,6 +158,31 @@ private fun appButtonShapes() = ButtonDefaults.shapes(
     shape = MaterialTheme.shapes.extraSmall,
     pressedShape = MaterialTheme.shapes.extraLarge,
 )
+
+/**
+ * Keep a busy button's normal color pair while interaction is disabled. Otherwise Material's
+ * disabled alpha is applied to an already small animated glyph, making short auth waits difficult
+ * to see against the disabled container.
+ */
+private fun ButtonColors.forLoading(isLoading: Boolean): ButtonColors = if (isLoading) {
+    copy(
+        disabledContainerColor = containerColor,
+        disabledContentColor = contentColor,
+    )
+} else {
+    this
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AppButtonLoadingIndicator(
+    color: Color = LocalContentColor.current,
+) {
+    LoadingIndicator(
+        modifier = Modifier.size(24.dp),
+        color = color,
+    )
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

@@ -11,8 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,24 +31,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.DrawableMapDialog
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MonumentMapPage(
     mapUrls: ImmutableList<String>,
@@ -73,20 +80,26 @@ fun MonumentMapPage(
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
         item(key = "warning", contentType = "warning") {
-            ElevatedCard(
-                elevation = appElevatedCardElevation(),
-                colors = appElevatedCardColors(),
-                shape = MaterialTheme.shapes.extraSmall,
+            AppListItem(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem()
-                    .padding(horizontal = spacing.xmedium)
+                    .padding(horizontal = spacing.xmedium),
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                },
+                colors = AppListItemDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                ),
             ) {
                 Text(
                     text = stringResource(SharedRes.strings.monument_map_preview_notice.resourceId),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(spacing.xmedium)
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             }
         }
@@ -98,34 +111,39 @@ fun MonumentMapPage(
                     .padding(horizontal = spacing.xmedium)
             ) {
                 Text(
+                    modifier = Modifier
+                        .padding(bottom = spacing.xmedium)
+                        .semantics { heading() },
                     text = stringResource(SharedRes.strings.map_legend.resourceId),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(bottom = spacing.medium)
+                    style = MaterialTheme.typography.titleLargeEmphasized,
                 )
                 val legendRes = getImageByFileName("il_legend").drawableResId
-                Image(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                        .clickable { showLegend = true },
-                    painter = painterResource(id = legendRes),
-                    contentDescription = stringResource(SharedRes.strings.map_legend.resourceId)
-                )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = MaterialTheme.shapes.extraSmall,
+                ) {
+                    Image(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .clickable { showLegend = true },
+                        painter = painterResource(id = legendRes),
+                        contentDescription = stringResource(
+                            SharedRes.strings.map_legend.resourceId
+                        ),
+                    )
+                }
             }
         }
         item(key = "maps-title", contentType = "section_title") {
-            Column(
+            Text(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
-            ) {
-                Text(
-                    text = stringResource(SharedRes.strings.maps.resourceId),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(bottom = spacing.medium)
-                )
-            }
+                    .semantics { heading() },
+                text = stringResource(SharedRes.strings.maps.resourceId),
+                style = MaterialTheme.typography.titleLargeEmphasized,
+            )
         }
         items(
             items = mapUrls,
@@ -133,63 +151,81 @@ fun MonumentMapPage(
             contentType = { "map_image" }
         ) { mapUrl ->
             val imageRequest = rememberImageRequest(mapUrl)
-            SubcomposeAsyncImage(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(300.dp)
                     .animateItem()
-                    .padding(horizontal = spacing.xmedium)
-                    .clickable { showImageUrl = mapUrl },
-                model = imageRequest,
-                contentDescription = stringResource(SharedRes.strings.rust_map_image.resourceId),
-                loading = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp)
-                            .shimmer()
-                    )
-                },
-                error = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(SharedRes.strings.error_image_emote.resourceId),
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-                    }
-                }
-            )
+                    .padding(horizontal = spacing.xmedium),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.extraSmall,
+            ) {
+                SubcomposeAsyncImage(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp)
+                        .clickable { showImageUrl = mapUrl },
+                    model = imageRequest,
+                    contentDescription = stringResource(
+                        SharedRes.strings.rust_map_image.resourceId
+                    ),
+                    loading = {
+                        Box(modifier = Modifier.matchParentSize().shimmer())
+                    },
+                    error = {
+                        Box(
+                            modifier = Modifier.matchParentSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    SharedRes.strings.error_image_emote.resourceId
+                                ),
+                                style = MaterialTheme.typography.headlineMediumEmphasized,
+                            )
+                        }
+                    },
+                )
+            }
         }
         item(key = "credit", contentType = "credit") {
             val scope = rememberCoroutineScope()
             val context = LocalContext.current
-            Text(
-                text = stringResource(SharedRes.strings.map_creator_credit.resourceId),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                textDecoration = TextDecoration.Underline,
-                modifier = Modifier
-                    .animateItem()
-                    .padding(horizontal = spacing.xmedium)
-                    .clickable {
-                        try {
-                            uriHandler.openUri("https://steamcommunity.com/sharedfiles/filedetails/?id=2428742835")
-                        } catch (e: Exception) {
-                           scope.launch {
-                               SnackbarController.sendEvent(
-                                   event = SnackbarEvent(
-                                       message = SharedRes.strings.error_opening_uri.getString(context)
-                                   )
-                               )
-                           }
+            AppListItem(
+                onClick = {
+                    try {
+                        uriHandler.openUri(
+                            "https://steamcommunity.com/sharedfiles/filedetails/?id=2428742835"
+                        )
+                    } catch (e: Exception) {
+                        scope.launch {
+                            SnackbarController.sendEvent(
+                                event = SnackbarEvent(
+                                    message = SharedRes.strings.error_opening_uri.getString(context)
+                                )
+                            )
                         }
                     }
-            )
+                },
+                modifier = Modifier
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium),
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Outlined.OpenInNew,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                },
+                colors = AppListItemDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
+            ) {
+                Text(
+                    text = stringResource(SharedRes.strings.map_creator_credit.resourceId),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
 }

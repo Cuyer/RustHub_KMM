@@ -35,7 +35,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -45,6 +44,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
@@ -87,7 +87,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppBlockingLoadingOverlay
-import pl.cuyer.rusthub.android.designsystem.AppButton
 import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
@@ -187,8 +186,8 @@ fun SubscriptionScreen(
     }
     val pagerState = rememberPagerState(pageCount = { benefits.size })
     val activity = LocalActivity.current
-    val isTabletMode = activity?.let {
-        calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Medium
+    val useExpandedLayout = activity?.let {
+        calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Expanded
     } ?: false
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -255,9 +254,12 @@ fun SubscriptionScreen(
                     }
                 }
             } else {
-                if (isTabletMode) {
+                if (useExpandedLayout) {
                     SubscriptionScreenExpanded(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxHeight()
+                            .widthIn(max = SubscriptionExpandedMaxWidth),
                         pagerState = pagerState,
                         selectedPlan = { selectedPlan },
                         onPlanSelect = { selectedPlan = it },
@@ -273,7 +275,10 @@ fun SubscriptionScreen(
                     )
                 } else {
                     SubscriptionScreenCompact(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxHeight()
+                            .widthIn(max = SubscriptionCompactMaxWidth),
                         pagerState = pagerState,
                         selectedPlan = { selectedPlan },
                         onPlanSelect = { selectedPlan = it },
@@ -471,15 +476,23 @@ private fun BenefitCarousel(pagerState: PagerState) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(spacing.small)
         ) {
-            Image(
-                modifier = Modifier.size(200.dp),
-                painter = painterResource(benefit.image),
-                contentDescription = stringResource(benefit.iconDesc.resourceId)
-            )
+            Surface(
+                modifier = Modifier.size(184.dp),
+                shape = MaterialTheme.shapes.extraSmall,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                Image(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(spacing.small),
+                    painter = painterResource(benefit.image),
+                    contentDescription = stringResource(benefit.iconDesc.resourceId)
+                )
+            }
             Text(
                 text = stringResource(benefit.title.resourceId),
                 modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLargeEmphasized,
             )
             Text(
                 modifier = Modifier
@@ -545,8 +558,16 @@ private fun PlanSelector(
                 enabled = !lifetimeOwned && plan != currentPlan,
                 shape = MaterialTheme.shapes.extraSmall,
                 colors = appElevatedCardColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground,
+                    containerColor = if (isSelected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+                    contentColor = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                 ),
                 elevation = appElevatedCardElevation(),
                 modifier = Modifier
@@ -646,13 +667,9 @@ private fun SubscribeActions(
                     .shimmer()
             )
         } else {
-            AppButton(
+            AppFilledButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onSubscribe,
-                colors = ButtonDefaults.elevatedButtonColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground
-                ),
                 enabled = enabled && !samePlan && !lifetimeOwned
             ) {
                 Crossfade(targetState = text) { value ->
@@ -694,11 +711,15 @@ private fun ComparisonSection(limits: AppLimits) {
         Text(
             stringResource(SharedRes.strings.need_to_compare.resourceId),
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLargeEmphasized,
         )
 
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(spacing.medium),
             verticalArrangement = Arrangement.spacedBy(spacing.small),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -835,7 +856,7 @@ private fun FaqSection() {
         Text(
             stringResource(SharedRes.strings.any_questions.resourceId),
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLargeEmphasized,
         )
         Spacer(modifier = Modifier.height(spacing.medium))
         faqs.forEach { (q, a) ->
@@ -849,8 +870,8 @@ private fun FaqSection() {
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.extraSmall,
                 colors = appElevatedCardColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ),
                 elevation = appElevatedCardElevation()
             ) {
@@ -926,6 +947,9 @@ private fun CarouselAutoPlayHandler(pagerState: PagerState, carouselSize: Int, d
         scope.launch { pagerState.animateScrollToPage(nextPage) }
     }
 }
+
+private val SubscriptionCompactMaxWidth = 720.dp
+private val SubscriptionExpandedMaxWidth = 1200.dp
 
 @Preview
 @Composable

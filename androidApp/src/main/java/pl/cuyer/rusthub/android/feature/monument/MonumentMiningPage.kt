@@ -3,26 +3,28 @@ package pl.cuyer.rusthub.android.feature.monument
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Mining
 import pl.cuyer.rusthub.domain.model.MiningItem
@@ -40,72 +42,90 @@ fun MonumentMiningPage(
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
         item(key = "mining", contentType = "mining") {
-            ElevatedCard(
-                elevation = appElevatedCardElevation(),
-                colors = appElevatedCardColors(),
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 shape = MaterialTheme.shapes.extraSmall,
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.xmedium, vertical = spacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(spacing.medium)
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     mining.item?.let { item ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ItemTooltipImage(
-                                imageUrl = item.image ?: "",
-                                text = item.amount?.let { amount ->
-                                    stringResource(SharedRes.strings.multiplier_format.resourceId, amount)
-                                }
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
-                                Text(
-                                    text = item.name.orEmpty(),
-                                    style = MaterialTheme.typography.titleMediumEmphasized
+                        AppListItem(
+                            modifier = Modifier.fillMaxWidth(),
+                            leadingContent = {
+                                ItemTooltipImage(
+                                    imageUrl = item.image.orEmpty(),
+                                    tooltipText = item.name,
                                 )
-                                mining.timePerFuelSeconds?.let { secs ->
+                            },
+                            trailingContent = item.amount?.let { amount ->
+                                {
+                                    Text(
+                                        text = stringResource(
+                                            SharedRes.strings.multiplier_format.resourceId,
+                                            amount,
+                                        ),
+                                        style = MaterialTheme.typography.titleMediumEmphasized,
+                                    )
+                                }
+                            },
+                            supportingContent = mining.timePerFuelSeconds?.let { seconds ->
+                                {
                                     Text(
                                         text = stringResource(
                                             SharedRes.strings.time_per_fuel.resourceId,
-                                            secs
+                                            seconds,
                                         ),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                            }
+                            },
+                            colors = AppListItemDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            ),
+                        ) {
+                            Text(
+                                text = item.name.orEmpty(),
+                                style = MaterialTheme.typography.titleMediumEmphasized,
+                            )
                         }
                     }
                     mining.productionItems?.takeIf { it.isNotEmpty() }?.let { outputs ->
-                        Text(
-                            text = stringResource(SharedRes.strings.output.resourceId),
-                            style = MaterialTheme.typography.titleLargeEmphasized
-                        )
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-                            verticalArrangement = Arrangement.spacedBy(spacing.small),
-                            itemVerticalAlignment = Alignment.CenterVertically
+                        if (mining.item != null) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.padding(spacing.xmedium),
+                            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
                         ) {
-                            outputs.forEach { output ->
-                                ItemTooltipImage(
-                                    imageUrl = output.image ?: "",
-                                    text = output.amount?.let { amount ->
-                                        stringResource(
-                                            SharedRes.strings.multiplier_format.resourceId,
-                                            amount
-                                        )
-                                    },
-                                    tooltipText = output.name
-                                )
+                            Text(
+                                modifier = Modifier.semantics { heading() },
+                                text = stringResource(SharedRes.strings.output.resourceId),
+                                style = MaterialTheme.typography.titleLargeEmphasized,
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+                                verticalArrangement = Arrangement.spacedBy(spacing.small),
+                                itemVerticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                outputs.forEach { output ->
+                                    ItemTooltipImage(
+                                        imageUrl = output.image.orEmpty(),
+                                        text = output.amount?.let { amount ->
+                                            stringResource(
+                                                SharedRes.strings.multiplier_format.resourceId,
+                                                amount,
+                                            )
+                                        },
+                                        tooltipText = output.name,
+                                    )
+                                }
                             }
                         }
                     }

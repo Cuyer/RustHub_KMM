@@ -1,20 +1,17 @@
 package pl.cuyer.rusthub.android.feature.settings
 
-import android.app.Activity
-import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -23,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -30,14 +28,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -55,9 +49,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
+import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
@@ -66,30 +61,51 @@ import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountAction
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountState
 
-@OptIn(
-    ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalSharedTransitionApi::class
-)
+private val DeleteAccountFormMaxWidth = 640.dp
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DeleteAccountScreen(
     onNavigateUp: () -> Unit,
     state: State<DeleteAccountState>,
     onAction: (DeleteAccountAction) -> Unit
 ) {
-    val activity = LocalActivity.current as Activity
-    val windowSizeClass = calculateWindowSizeClass(activity)
-    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
     val focusManager = LocalFocusManager.current
     val currentState = state.value
+    val passState = rememberSyncedTextFieldState(currentState.password)
+    val latestAction = rememberUpdatedState(onAction)
+    val onDelete = remember(focusManager, passState) {
+        {
+            focusManager.clearFocus()
+            latestAction.value(DeleteAccountAction.OnPasswordChange(passState.text.toString()))
+            latestAction.value(DeleteAccountAction.OnDelete)
+        }
+    }
+    val buttonEnabled by remember(currentState.provider, passState) {
+        derivedStateOf {
+            if (currentState.provider?.isSocial == true) true else passState.text.isNotBlank()
+        }
+    }
 
     if (currentState.showSubscriptionDialog) {
         AlertDialog(
             onDismissRequest = { onAction(DeleteAccountAction.OnDismissDialog) },
             title = { Text(text = stringResource(SharedRes.strings.delete_account.resourceId)) },
-            text = { Text(text = stringResource(SharedRes.strings.delete_account_subscription_warning.resourceId)) },
+            text = {
+                Text(
+                    text = stringResource(
+                        SharedRes.strings.delete_account_subscription_warning.resourceId
+                    )
+                )
+            },
             confirmButton = {
-                AppButton(onClick = { onAction(DeleteAccountAction.OnConfirmDelete) }) {
+                AppFilledButton(
+                    onClick = { onAction(DeleteAccountAction.OnConfirmDelete) },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
                     Text(stringResource(SharedRes.strings.delete.resourceId))
                 }
             },
@@ -106,10 +122,13 @@ fun DeleteAccountScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
-                title = { Text(
-                    text = stringResource(SharedRes.strings.delete_account.resourceId),
-                    style = MaterialTheme.typography.titleLargeEmphasized
-                ) },
+                colors = appTopAppBarColors(),
+                title = {
+                    Text(
+                        text = stringResource(SharedRes.strings.delete_account.resourceId),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                    )
+                },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateUp,
@@ -117,169 +136,108 @@ fun DeleteAccountScreen(
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
-                            tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.navigate_up.resourceId)
+                            contentDescription = stringResource(
+                                SharedRes.strings.navigate_up.resourceId
+                            ),
                         )
                     }
                 }
             )
         }
     ) { innerPadding ->
-        if (isTabletMode) {
-            DeleteAccountScreenExpanded(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding)
-                    .imePadding()
-                    .fillMaxSize()
-                    .padding(spacing.medium)
-                    // See OnboardingScreen's OnboardingContent for why this is
-                    // `pointerInput` rather than `clickable + hideFromAccessibility()`.
-                    .pointerInput(Unit) {
-                        detectTapGestures(onTap = { focusManager.clearFocus() })
-                    },
-                provider = currentState.provider,
-                password = currentState.password,
-                passwordError = currentState.passwordError,
-                isLoading = currentState.isLoading,
-                onAction = onAction
-            )
-        } else {
-            DeleteAccountScreenCompact(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding)
-                    .imePadding()
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(spacing.medium)
-                    // See OnboardingScreen's OnboardingContent for why this is
-                    // `pointerInput` rather than `clickable + hideFromAccessibility()`.
-                    .pointerInput(Unit) {
-                        detectTapGestures(onTap = { focusManager.clearFocus() })
-                    },
-                provider = currentState.provider,
-                password = currentState.password,
-                passwordError = currentState.passwordError,
-                isLoading = currentState.isLoading,
-                onAction = onAction
-            )
-        }
-    }
-}
-
-@Composable
-private fun DeleteAccountScreenCompact(
-    modifier: Modifier = Modifier,
-    provider: AuthProvider?,
-    password: String,
-    passwordError: String?,
-    isLoading: Boolean,
-    onAction: (DeleteAccountAction) -> Unit
-) {
-    val focusManager = LocalFocusManager.current
-    val passState = rememberSyncedTextFieldState(password)
-    val latestAction = rememberUpdatedState(onAction)
-    val onDelete = remember(focusManager) {
-        {
-            focusManager.clearFocus()
-            latestAction.value(DeleteAccountAction.OnPasswordChange(passState.text.toString()))
-            latestAction.value(DeleteAccountAction.OnDelete)
-        }
-    }
-    val buttonEnabled by remember(provider, passState) {
-        derivedStateOf {
-            if (provider?.isSocial == true) true else passState.text.isNotBlank()
-        }
-    }
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
-    ) {
-        DeleteAccountStaticContent()
-        DeleteAccountFields(
-            provider = provider,
-            passwordState = passState,
-            passwordError = passwordError,
-            onDelete = onDelete,
-        )
-        AppButton(
+        Box(
             modifier = Modifier
-                .fillMaxWidth(),
-            enabled = buttonEnabled,
-            isLoading = isLoading,
-            onClick = onDelete
-        ) { Text(stringResource(SharedRes.strings.delete_account.resourceId)) }
-    }
-}
-
-@Composable
-private fun DeleteAccountScreenExpanded(
-    modifier: Modifier = Modifier,
-    provider: AuthProvider?,
-    password: String,
-    passwordError: String?,
-    isLoading: Boolean,
-    onAction: (DeleteAccountAction) -> Unit
-) {
-    val focusManager = LocalFocusManager.current
-    val passState = rememberSyncedTextFieldState(password)
-    val latestAction = rememberUpdatedState(onAction)
-    val onDelete = remember(focusManager) {
-        {
-            focusManager.clearFocus()
-            latestAction.value(DeleteAccountAction.OnPasswordChange(passState.text.toString()))
-            latestAction.value(DeleteAccountAction.OnDelete)
-        }
-    }
-    val buttonEnabled by remember(provider, passState) {
-        derivedStateOf {
-            if (provider?.isSocial == true) true else passState.text.isNotBlank()
-        }
-    }
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        DeleteAccountStaticContent(modifier = Modifier.weight(1f))
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(spacing.small)
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
+                .fillMaxSize()
+                // Keep background taps invisible to accessibility services.
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { focusManager.clearFocus() })
+                },
+            contentAlignment = Alignment.TopCenter,
         ) {
-            DeleteAccountFields(
-                provider = provider,
-                passwordState = passState,
-                passwordError = passwordError,
-                onDelete = onDelete,
-            )
-            AppButton(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth(),
-                enabled = buttonEnabled,
-                isLoading = isLoading,
-                onClick = onDelete
-            ) { Text(stringResource(SharedRes.strings.delete_account.resourceId)) }
+                    .widthIn(max = DeleteAccountFormMaxWidth)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(spacing.medium),
+            ) {
+                DeleteAccountIntro()
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(spacing.medium),
+                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                    ) {
+                        DeleteAccountFields(
+                            provider = currentState.provider,
+                            passwordState = passState,
+                            passwordError = currentState.passwordError,
+                            onDelete = onDelete,
+                        )
+                        AppFilledButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = buttonEnabled,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
+                            isLoading = currentState.isLoading,
+                            onClick = onDelete,
+                        ) {
+                            Text(stringResource(SharedRes.strings.delete_account.resourceId))
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun DeleteAccountStaticContent(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Icon(
-            modifier = Modifier.size(64.dp),
-            painter = painterResource(getImageByFileName("ic_bin").drawableResId),
-            contentDescription = stringResource(SharedRes.strings.delete_account_button.resourceId)
-        )
-        Spacer(modifier = Modifier.height(spacing.small))
-        Text(
-            text = stringResource(SharedRes.strings.deleting_your_account_is_irreversible_all_your_data_will_be_removed.resourceId),
-            style = MaterialTheme.typography.bodyMedium
-        )
+private fun DeleteAccountIntro() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(64.dp),
+                shape = MaterialTheme.shapes.extraSmall,
+                color = MaterialTheme.colorScheme.errorContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        modifier = Modifier.size(36.dp),
+                        painter = painterResource(getImageByFileName("ic_bin").drawableResId),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(
+                    SharedRes.strings
+                        .deleting_your_account_is_irreversible_all_your_data_will_be_removed
+                        .resourceId
+                ),
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
     }
 }
 

@@ -7,13 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -57,10 +57,10 @@ import coil3.request.crossfade
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
@@ -146,12 +146,15 @@ fun RaidDetailScreen(
                 .fillMaxSize(),
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxHeight()
+                    .widthIn(max = RaidDetailMaxWidth),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     horizontal = spacing.medium,
                     vertical = spacing.medium,
                 ),
-                verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
             ) {
                 item("info") {
                     RaidInfoCard(
@@ -257,6 +260,7 @@ private fun PresenceWindowChips(
             FilterChip(
                 selected = selectedHours == hours,
                 onClick = { onSelectedChange(hours) },
+                shape = MaterialTheme.shapes.extraSmall,
                 label = {
                     Text(stringResource(SharedRes.strings.presence_window_chip.resourceId, hours))
                 },
@@ -317,32 +321,28 @@ private fun RaidInfoCard(
     timeToRaidText: String,
     description: String?,
 ) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        shape = MaterialTheme.shapes.extraSmall,
-        colors = appElevatedCardColors(),
+    AppListItem(
         modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
-        ) {
-            Text(
-                text = formattedRaidDateTime,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-            Text(
-                text = timeToRaidText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            description?.takeIf { it.isNotBlank() }?.let { desc ->
-                Spacer(Modifier.height(spacing.xsmall))
-                Text(desc, style = MaterialTheme.typography.bodyMedium)
+        supportingContent = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
+            ) {
+                Text(
+                    text = timeToRaidText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                description?.takeIf { it.isNotBlank() }?.let { desc ->
+                    Text(desc, style = MaterialTheme.typography.bodyMedium)
+                }
             }
-        }
+        },
+    ) {
+        Text(
+            text = formattedRaidDateTime,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
     }
 }
 
@@ -355,117 +355,114 @@ private fun PlayerRow(
     fromEpochSeconds: Long,
     toEpochSeconds: Long,
 ) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        shape = MaterialTheme.shapes.extraSmall,
-        colors = appElevatedCardColors(),
+    AppListItem(
         modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.small),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-                verticalAlignment = Alignment.CenterVertically,
+        leadingContent = {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (user != null) {
-                        SubcomposeAsyncImage(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(MaterialTheme.shapes.small),
-                            contentScale = ContentScale.Crop,
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data(user.avatar)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = null,
-                            loading = {
-                                Box(modifier = Modifier
+                if (user != null) {
+                    SubcomposeAsyncImage(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(MaterialTheme.shapes.small),
+                        contentScale = ContentScale.Crop,
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(user.avatar)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        loading = {
+                            Box(
+                                modifier = Modifier
                                     .matchParentSize()
-                                    .shimmer())
-                            },
-                        )
-                    } else {
-                        Box(modifier = Modifier
+                                    .shimmer(),
+                            )
+                        },
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
                             .matchParentSize()
-                            .shimmer())
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = user?.personaName ?: steamId,
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = steamId,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val offline = stringResource(SharedRes.strings.offline.resourceId)
-                    val online = stringResource(SharedRes.strings.online.resourceId)
-                    val busy = stringResource(SharedRes.strings.busy.resourceId)
-                    val away = stringResource(SharedRes.strings.away.resourceId)
-                    val snooze = stringResource(SharedRes.strings.snooze.resourceId)
-                    val lookingToTrade = stringResource(SharedRes.strings.looking_to_trade.resourceId)
-                    val lookingToPlay = stringResource(SharedRes.strings.looking_to_play.resourceId)
-                    val unknown = stringResource(SharedRes.strings.unknown.resourceId)
-                    val stateText = when (user?.personaState) {
-                        0 -> offline
-                        1 -> online
-                        2 -> busy
-                        3 -> away
-                        4 -> snooze
-                        5 -> lookingToTrade
-                        6 -> lookingToPlay
-                        else -> unknown
-                    }
-                    Text(
-                        text = stateText,
-                        color = personaStateColor(
-                            user?.personaState ?: -1,
-                            MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
+                            .shimmer(),
                     )
                 }
             }
-            PresenceTimelineBar(
-                entries = presence,
-                fromEpochSeconds = fromEpochSeconds,
-                toEpochSeconds = toEpochSeconds,
+        },
+        supportingContent = {
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-            )
-        }
+                verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
+            ) {
+                Text(
+                    text = steamId,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val offline = stringResource(SharedRes.strings.offline.resourceId)
+                val online = stringResource(SharedRes.strings.online.resourceId)
+                val busy = stringResource(SharedRes.strings.busy.resourceId)
+                val away = stringResource(SharedRes.strings.away.resourceId)
+                val snooze = stringResource(SharedRes.strings.snooze.resourceId)
+                val lookingToTrade = stringResource(SharedRes.strings.looking_to_trade.resourceId)
+                val lookingToPlay = stringResource(SharedRes.strings.looking_to_play.resourceId)
+                val unknown = stringResource(SharedRes.strings.unknown.resourceId)
+                val stateText = when (user?.personaState) {
+                    0 -> offline
+                    1 -> online
+                    2 -> busy
+                    3 -> away
+                    4 -> snooze
+                    5 -> lookingToTrade
+                    6 -> lookingToPlay
+                    else -> unknown
+                }
+                Text(
+                    text = stateText,
+                    color = personaStateColor(
+                        user?.personaState ?: -1,
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                )
+                PresenceTimelineBar(
+                    entries = presence,
+                    fromEpochSeconds = fromEpochSeconds,
+                    toEpochSeconds = toEpochSeconds,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = spacing.xsmall),
+                )
+            }
+        },
+    ) {
+        Text(
+            text = user?.personaName ?: steamId,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 @Composable
 private fun PlayerRowShimmer() {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        shape = MaterialTheme.shapes.extraSmall,
-        colors = appElevatedCardColors(),
+    AppListItem(
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.medium),
+                .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(spacing.small),
         ) {
             Row(
@@ -520,3 +517,5 @@ private fun PlayerRowShimmer() {
         }
     }
 }
+
+private val RaidDetailMaxWidth = 840.dp

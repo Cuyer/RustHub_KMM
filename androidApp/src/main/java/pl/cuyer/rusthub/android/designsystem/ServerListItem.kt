@@ -80,6 +80,7 @@ fun ServerListItem(
         onClick = onClick,
         onLongClick = onLongClick,
         onLongClickLabel = onLongClickLabel,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .wrapContentHeight()
             .semantics {
@@ -96,13 +97,6 @@ fun ServerListItem(
                         modifier = Modifier.size(28.dp),
                         painter = painterResource(flag.toDrawable()),
                         contentDescription = null,
-                    )
-                    PulsatingCircle(
-                        isOnline = isOnline,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(4.dp)
-                            .clearAndSetSemantics {},
                     )
                 }
             }
@@ -165,6 +159,7 @@ fun ServerListItem(
 @Composable
 fun ServerListItemShimmer(modifier: Modifier = Modifier) {
     AppListItem(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .wrapContentHeight()
             .clearAndSetSemantics {},
