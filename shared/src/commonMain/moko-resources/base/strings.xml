@@ -20,8 +20,19 @@
     <string name="play_services_required">Google Play services are required. Please install or update them.</string>
     <string name="play_store_sign_in_required">Please sign in to the Google Play Store.</string>
     <string name="wipe">Wipe</string>
+    <string name="wiping_soon">Wiping soon</string>
+    <string name="order_locked_by_wiping_soon">Set by the Wiping soon tab</string>
+    <string name="force_wipe">Force wipe</string>
+    <string name="force_wipe_notification_channel_name">Force wipe</string>
+    <string name="force_wipe_reminders_label">Force wipe reminders</string>
+    <string name="force_wipe_reminders_support">Get notified before the monthly force wipe</string>
+    <string name="force_wipe_notification_title">Force wipe incoming</string>
+    <string name="force_wipe_notification_body">Rust force wipes in %s</string>
+    <string name="force_wipe_widget_description">Countdown to the next Rust force wipe</string>
+    <string name="force_wipe_widget_a11y">RustHub force wipe countdown</string>
     <string name="days"> days</string>
-    <string name="three_max">1</string>
+    <string name="favourites_free_limit_short">5</string>
+    <string name="notifications_free_limit_short">3</string>
     <string name="four_hours_ago">4hrs ago</string>
     <string name="six_eight_days">6.8 days</string>
     <string name="minutes_ago">%s minutes ago</string>
@@ -261,6 +272,8 @@
     <string name="search_items">Search items...</string>
     <string name="search_monuments">Search monuments...</string>
     <string name="attributes">Attributes</string>
+    <string name="stack_size">Stack size</string>
+    <string name="no_additional_details">No additional details for this item yet.</string>
     <string name="spawns">Spawns</string>
     <string name="container">Container</string>
     <string name="collectable">Collectable</string>
@@ -503,6 +516,8 @@
     <string name="crafting">Crafting</string>
     <string name="table_recipe">Table Recipe</string>
     <string name="recycling">Recycling</string>
+    <string name="recycling_quantity_label">How many do you have?</string>
+    <string name="recycling_chance_note">Chance is per item, so it does not scale</string>
     <string name="raiding">Raiding</string>
     <string name="most_efficient">Most efficient</string>
     <string name="target_amount">Target amount</string>
@@ -628,7 +643,7 @@
     <string name="minutes_short">m</string>
     <string name="raid_notification_scheduled">You will be reminded about the raid at %1$s. Presence alerts can be enabled separately below.</string>
     <string name="exact_alarm_permission_required">Enable exact alarms to schedule the raid start reminder.</string>
-    <string name="raids_free_limit_reached">Free plan is limited to 1 raid. Upgrade to Pro to schedule more.</string>
+    <string name="raids_free_limit_reached">Free plan is limited to %d raids. Upgrade to Pro to schedule more.</string>
     <string name="anonymous_raids_free_limit_reached">Temporary account raid limit reached. Create an account first; more raids are available with a subscription.</string>
     <string name="raid_notifications_label">Raid notifications</string>
     <string name="raid_notifications_support">Use push notifications for raid start reminders and player online/offline alerts.</string>
@@ -636,7 +651,7 @@
     <string name="anonymous_raid_notifications_pro_only">Temporary accounts cannot use raid reminders or presence alerts. Create an account first; these alerts require a subscription.</string>
     <string name="raids_pro_banner">Free plan: 1 raid. Tap to unlock unlimited raids with Pro.</string>
     <string name="raids_pro_feature">Raid planner</string>
-    <string name="raids_free_short">1</string>
+    <string name="raids_free_short">2</string>
     <string name="got_it">Got it</string>
     <string name="pro_badge">Pro</string>
     <string name="its_time_to_raid">It's time to raid!</string>

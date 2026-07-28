@@ -174,7 +174,9 @@ fun ServerInfo.toServerListItemUi(strings: ServerListLocalizedStrings): ServerLi
         flag = serverFlag,
         isOnline = serverStatus == ServerStatus.ONLINE,
         labels = labels,
-        details = orderedDetails
+        details = orderedDetails,
+        isFavourite = isFavorite == true,
+        isSubscribed = isSubscribed == true
     )
 }
 

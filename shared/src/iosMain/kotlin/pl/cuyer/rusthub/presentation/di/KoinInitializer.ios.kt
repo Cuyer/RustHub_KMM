@@ -49,7 +49,8 @@ import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
-import pl.cuyer.rusthub.util.MonetizationAnalytics
+import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.TopicSubscriber
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
@@ -95,7 +96,8 @@ actual fun platformModule(passphrase: String): Module = module {
     single { GoogleAuthClient() }
     single { VkAuthClient() }
     single { RemoteConfig() }
-    single { MonetizationAnalytics() }
+    single { AppAnalytics() }
+    single { TopicSubscriber() }
     single { AdsSessionCoordinator() }
     single { AdSuppressionStorage() }
     single { RewardedAdManager() }
@@ -128,6 +130,8 @@ actual fun platformModule(passphrase: String): Module = module {
             getActiveSubscriptionUseCase = get(),
             adsEntitlementCoordinator = get(),
             ensureMessagingTokenRegisteredUseCase = get(),
+            syncForceWipeTopicsUseCase = get(),
+            refreshAppLimitsUseCase = get(),
         )
     }
     factory {
@@ -139,7 +143,8 @@ actual fun platformModule(passphrase: String): Module = module {
             saveSearchQueryUseCase = get(),
             getSearchQueriesUseCase = get(),
             deleteSearchQueriesUseCase = get(),
-            connectivityObserver = get()
+            connectivityObserver = get(),
+            analytics = get(),
         )
     }
     factory {
@@ -152,6 +157,7 @@ actual fun platformModule(passphrase: String): Module = module {
             saveSearchQueryUseCase = get(),
             getSearchQueriesUseCase = get(),
             deleteSearchQueriesUseCase = get(),
+            analytics = get(),
         )
     }
     factory { (id: Long, name: String?) ->
@@ -161,6 +167,7 @@ actual fun platformModule(passphrase: String): Module = module {
             id = id,
             name = name,
             reviewPromptCoordinator = get(),
+            analytics = get(),
         )
     }
     factory { (slug: String) ->
@@ -170,6 +177,7 @@ actual fun platformModule(passphrase: String): Module = module {
             slug = slug,
             monumentSyncDataSource = get(),
             reviewPromptCoordinator = get(),
+            analytics = get(),
         )
     }
     factory {
@@ -195,6 +203,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             remoteConfig = get(),
             connectivityObserver = get(),
+            analytics = get(),
         )
     }
     factory { (email: String, exists: Boolean, provider: AuthProvider?) ->
@@ -218,6 +227,7 @@ actual fun platformModule(passphrase: String): Module = module {
             remoteConfig = get(),
             stringProvider = get(),
             connectivityObserver = get(),
+            analytics = get(),
         )
     }
     factory {
@@ -228,6 +238,7 @@ actual fun platformModule(passphrase: String): Module = module {
             setThemeConfigUseCase = get(),
             setDynamicColorPreferenceUseCase = get(),
             setUseSystemColorsPreferenceUseCase = get(),
+            setForceWipeRemindersUseCase = get(),
             permissionsController = get(),
             googleAuthClient = get(),
             vkAuthClient = get(),
@@ -288,6 +299,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             remoteConfig = get(),
             connectivityObserver = get(),
+            analytics = get(),
         )
     }
     factory { (plan: SubscriptionPlan?) ->
@@ -297,10 +309,11 @@ actual fun platformModule(passphrase: String): Module = module {
             refreshUserUseCase = get(),
             getUserUseCase = get(),
             getActiveSubscriptionUseCase = get(),
+            getUserPreferencesUseCase = get(),
             snackbarController = get(),
             stringProvider = get(),
             connectivityObserver = get(),
-            monetizationAnalytics = get(),
+            analytics = get(),
             adsEntitlementCoordinator = get(),
             reviewPromptCoordinator = get(),
             initialPlan = plan,
@@ -325,6 +338,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             getUserUseCase = get(),
             connectivityObserver = get(),
+            analytics = get(),
         )
     }
     factory { (id: Long, name: String) ->
@@ -342,6 +356,7 @@ actual fun platformModule(passphrase: String): Module = module {
             serverName = name,
             serverId = id,
             connectivityObserver = get(),
+            analytics = get(),
         )
     }
     // --- Block 06: Raid ---------------------------------------------------
@@ -359,6 +374,8 @@ actual fun platformModule(passphrase: String): Module = module {
             getActiveSubscriptionUseCase = get(),
             getUserUseCase = get(),
             refreshUserUseCase = get(),
+            analytics = get(),
+            getUserPreferencesUseCase = get(),
         )
     }
     factory { (raid: Raid?) ->
@@ -376,6 +393,8 @@ actual fun platformModule(passphrase: String): Module = module {
             getUserUseCase = get(),
             refreshUserUseCase = get(),
             reviewPromptCoordinator = get(),
+            analytics = get(),
+            getUserPreferencesUseCase = get(),
         )
     }
     factory { (raid: Raid) ->

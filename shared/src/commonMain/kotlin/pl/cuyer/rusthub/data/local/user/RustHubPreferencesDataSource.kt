@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import pl.cuyer.rusthub.ThemeProto
 import pl.cuyer.rusthub.UserPreferencesProto
+import pl.cuyer.rusthub.domain.model.AppLimits
+import pl.cuyer.rusthub.domain.model.FreeTierLimits
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
 
@@ -20,6 +22,15 @@ class RustHubPreferencesDataSource(
             },
             useDynamicColor = it.useDynamicColor,
             useSystemColors = it.useSystemColors,
+            forceWipeReminders = it.forceWipeReminders,
+            limits = AppLimits(
+                // 0 means never fetched; fall back to the compiled defaults.
+                favourites = it.freeFavouritesLimit.takeIf { v -> v > 0 }
+                    ?: FreeTierLimits.FAVOURITES,
+                subscriptions = it.freeSubscriptionsLimit.takeIf { v -> v > 0 }
+                    ?: FreeTierLimits.NOTIFICATIONS,
+                raids = it.freeRaidsLimit.takeIf { v -> v > 0 } ?: FreeTierLimits.RAIDS,
+            ),
         )
     }
 
@@ -44,6 +55,22 @@ class RustHubPreferencesDataSource(
     suspend fun setUseSystemColors(useSystemColors: Boolean) {
         userPreferences.updateData {
             it.copy(useSystemColors = useSystemColors)
+        }
+    }
+
+    suspend fun setForceWipeReminders(enabled: Boolean) {
+        userPreferences.updateData {
+            it.copy(forceWipeReminders = enabled)
+        }
+    }
+
+    suspend fun setLimits(limits: AppLimits) {
+        userPreferences.updateData {
+            it.copy(
+                freeFavouritesLimit = limits.favourites,
+                freeSubscriptionsLimit = limits.subscriptions,
+                freeRaidsLimit = limits.raids,
+            )
         }
     }
 }

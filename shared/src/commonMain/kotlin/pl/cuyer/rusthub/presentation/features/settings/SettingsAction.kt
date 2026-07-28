@@ -38,6 +38,9 @@ sealed interface SettingsAction {
     data class OnDynamicColorsChange(val enabled: Boolean) : SettingsAction
     @Immutable
     data class OnUseSystemColorsChange(val enabled: Boolean) : SettingsAction
+
+    @Immutable
+    data class OnForceWipeRemindersChange(val enabled: Boolean) : SettingsAction
     @Immutable
     data class OnLanguageChange(val language: Language) : SettingsAction
     @Immutable

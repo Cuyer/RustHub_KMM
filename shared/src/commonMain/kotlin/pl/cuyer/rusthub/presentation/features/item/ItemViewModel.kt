@@ -43,6 +43,8 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
@@ -57,6 +59,7 @@ class ItemViewModel(
     private val itemCatalogSyncCoordinator: ItemCatalogSyncCoordinator,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
+    private val analytics: AppAnalytics,
     private val saveSearchQueryUseCase: SaveItemSearchQueryUseCase,
     private val getSearchQueriesUseCase: GetItemSearchQueriesUseCase,
     private val deleteSearchQueriesUseCase: DeleteItemSearchQueriesUseCase,
@@ -181,6 +184,7 @@ class ItemViewModel(
 
     private fun handleSearch(query: String) {
         if (query.isNotEmpty()) {
+            analytics.log(AnalyticsEvent.SearchPerformed(SEARCH_FEATURE))
             coroutineScope.launch {
                 runCatching {
                     saveSearchQueryUseCase(
@@ -269,5 +273,9 @@ class ItemViewModel(
                 )
             )
         }
+    }
+
+    private companion object {
+        const val SEARCH_FEATURE = "items"
     }
 }

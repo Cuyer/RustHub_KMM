@@ -11,6 +11,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.delay
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.CountryRegionMapper
@@ -34,8 +37,10 @@ import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.Region
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.ServerFilter
+import pl.cuyer.rusthub.domain.model.ForceWipe
 import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
 import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.resolvePresets
 import pl.cuyer.rusthub.domain.model.toCacheKey
 import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
@@ -64,13 +69,22 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.domain.model.ServerQuery
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.formatLocalDateTime
+import kotlin.time.Duration as TimeDuration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.Clock.System
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 private const val FILTER_SAVE_DEBOUNCE_MS = 150L
 
@@ -84,6 +98,7 @@ class ServerViewModel(
     private val getFiltersOptions: GetFiltersOptionsUseCase,
     private val saveFiltersUseCase: SaveFiltersUseCase,
     private val clearFiltersUseCase: ClearFiltersUseCase,
+    private val analytics: AppAnalytics,
     private val saveSearchQueryUseCase: SaveSearchQueryUseCase,
     private val getSearchQueriesUseCase: GetSearchQueriesUseCase,
     private val deleteSearchQueriesUseCase: DeleteSearchQueriesUseCase,
@@ -116,11 +131,66 @@ class ServerViewModel(
         observeSearchQueries()
         observeConnectivity()
         observeResultCount()
+        observeForceWipe()
         coroutineScope.launch {
             ensureDefaultFiltersUseCase()
         }
     }
 
+    /**
+     * Ticks the force-wipe countdown once a minute.
+     *
+     * Aligned to the minute boundary so the displayed value changes when the
+     * minute actually rolls over rather than drifting by however long the
+     * screen has been open.
+     */
+    private fun observeForceWipe() {
+        forceWipeJob?.cancel()
+        forceWipeJob = coroutineScope.launch {
+            while (isActive) {
+                // One clock read for both the countdown and the date label:
+                // taking `now` twice can straddle the release instant and show
+                // "0m" against next month's date.
+                val now = Clock.System.now()
+                val remaining = ForceWipe.timeUntilNext(now)
+                _state.update { it.copy(forceWipe = remaining.toForceWipeUi(now)) }
+                delay(remaining.untilNextMinuteTick())
+            }
+        }
+    }
+
+    private fun TimeDuration.toForceWipeUi(now: Instant): ForceWipeUi {
+        val days = inWholeDays
+        val hours = inWholeHours % 24
+        val minutes = inWholeMinutes % 60
+        val countdown = buildString {
+            if (days > 0) {
+                append(days)
+                append(stringProvider.get(SharedRes.strings.days_short))
+                append(' ')
+            }
+            append(hours)
+            append(stringProvider.get(SharedRes.strings.hours_short))
+            append(' ')
+            append(minutes)
+            append(stringProvider.get(SharedRes.strings.minutes_short))
+        }
+        val target = ForceWipe.nextAfter(now).toLocalDateTime(TimeZone.currentSystemDefault())
+        return ForceWipeUi(
+            countdown = countdown,
+            dateLabel = formatLocalDateTime(target),
+        )
+    }
+
+    /** Time to the next whole-minute boundary of the countdown. */
+    private fun TimeDuration.untilNextMinuteTick(): TimeDuration {
+        val remainder = this - inWholeMinutes.minutes
+        // A remainder of a few nanoseconds would otherwise schedule a
+        // near-instant wake-up and burn a couple of loop iterations.
+        return if (remainder < 1.seconds) 1.minutes else remainder
+    }
+
+    private var forceWipeJob: Job? = null
     private var filtersJob: Job? = null
     private var searchQueriesJob: Job? = null
     private var connectivityJob: Job? = null
@@ -368,6 +438,7 @@ class ServerViewModel(
 
     private fun handleSearch(query: String) {
         if (query.isNotEmpty()) {
+            analytics.log(AnalyticsEvent.SearchPerformed(SEARCH_FEATURE))
             coroutineScope.launch {
                 runCatching {
                     saveSearchQueryUseCase(
@@ -605,6 +676,9 @@ class ServerViewModel(
             runCatching {
                 if (filtersFlow.first() != current) {
                     saveFiltersUseCase(current)
+                    analytics.log(
+                        AnalyticsEvent.FilterApplied(current.activeDimensionCount())
+                    )
                 }
             }.onFailure {
                 it.rethrowIfCancellation()
@@ -647,7 +721,10 @@ class ServerViewModel(
         resultCountJob?.cancel()
 
         resultCountJob = combine(filtersFlow, queryFlow) { filters, query ->
-            filters?.toCacheKey(query)
+            // Must resolve presets exactly as GetPagedServersUseCase does, or the
+            // key differs from the one the mediator writes under and the count
+            // never appears - which is what happened for WIPING_SOON.
+            filters?.resolvePresets()?.toCacheKey(query)
         }
             .distinctUntilChanged()
             .flatMapLatest { cacheKey ->
@@ -663,4 +740,18 @@ class ServerViewModel(
             }
             .launchIn(coroutineScope)
     }
+
+    private companion object {
+        const val SEARCH_FEATURE = "servers"
+    }
 }
+
+/**
+ * How many filter dimensions the user has actually set. `order` and `filter`
+ * are excluded: they are the sort and the All/Favourites/Subscribed tab, not
+ * filters.
+ */
+private fun ServerQuery.activeDimensionCount(): Int = listOf(
+    ranking, modded, playerCount, map, flag,
+    region, groupLimit, difficulty, wipeSchedule, official,
+).count { it != null }

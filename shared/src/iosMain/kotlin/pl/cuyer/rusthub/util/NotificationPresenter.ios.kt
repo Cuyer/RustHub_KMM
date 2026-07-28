@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.util
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
 import platform.UserNotifications.UNAuthorizationOptionAlert
@@ -18,11 +19,17 @@ import kotlin.time.Instant
 actual class NotificationPresenter {
     private val stringProvider = StringProvider()
 
-    actual fun show(name: String, type: NotificationType, timestamp: String) {
+    actual fun show(
+        name: String,
+        type: NotificationType,
+        timestamp: String,
+        deepLink: NotificationDeepLink?,
+    ) {
         showNotification(
             identifier = (type.name + name + timestamp).hashCode().toString(),
             title = createTitle(type),
             body = createBody(name, type, timestamp),
+            deepLink = deepLink,
         )
     }
 
@@ -31,20 +38,31 @@ actual class NotificationPresenter {
         playerNames: List<String>,
         type: NotificationType,
         presenceSummary: RaidPresenceSummary,
+        deepLink: NotificationDeepLink?,
     ) {
         showNotification(
             identifier = (type.name + raidName + playerNames.joinToString()).hashCode().toString(),
             title = createTitle(type),
             body = createPresenceBody(raidName, playerNames, type, presenceSummary),
+            deepLink = deepLink,
         )
     }
 
-    private fun showNotification(identifier: String, title: String, body: String) {
+    private fun showNotification(
+        identifier: String,
+        title: String,
+        body: String,
+        deepLink: NotificationDeepLink?,
+    ) {
         val center = UNUserNotificationCenter.currentNotificationCenter()
         val content = UNMutableNotificationContent().apply {
             setTitle(title)
             setBody(body)
             setSound(UNNotificationSound.defaultSound())
+            // Carried through so the SwiftUI host can route the tap once the
+            // iOS screens exist. Unused today: the iOS app has no push
+            // registration (MessagingTokenManager.ios.kt is a stub).
+            deepLink?.let { setUserInfo(mapOf(USER_INFO_DEEP_LINK to it.path)) }
         }
         val request = UNNotificationRequest.requestWithIdentifier(
             identifier = identifier,
@@ -77,6 +95,11 @@ actual class NotificationPresenter {
 
             NotificationType.RaidPresenceOnline,
             NotificationType.RaidPresenceOffline -> ""
+            // Broadcast: `name` carries the remaining time, not a server name.
+            NotificationType.ForceWipe -> stringProvider.get(
+                SharedRes.strings.force_wipe_notification_body,
+                name,
+            )
         }
 
     private fun createPresenceBody(
@@ -119,7 +142,8 @@ actual class NotificationPresenter {
             }
 
             NotificationType.MapWipe,
-            NotificationType.Wipe -> ""
+            NotificationType.Wipe,
+            NotificationType.ForceWipe -> ""
         }
         val summary = presenceSummary
             .toStatusSummaryOrNull(changedPlayersCount = playerNames.size)
@@ -140,6 +164,10 @@ actual class NotificationPresenter {
         return "${localDateTime.hour.twoDigits()}:${localDateTime.minute.twoDigits()}"
     }
 
+    private companion object {
+        const val USER_INFO_DEEP_LINK = "rusthub.deepLink"
+    }
+
     private fun createTitle(type: NotificationType): String = when (type) {
         NotificationType.MapWipe ->
             stringProvider.get(SharedRes.strings.map_wipe_notification_title)
@@ -148,6 +176,8 @@ actual class NotificationPresenter {
             stringProvider.get(SharedRes.strings.raid_presence_online_notification_title)
         NotificationType.RaidPresenceOffline ->
             stringProvider.get(SharedRes.strings.raid_presence_offline_notification_title)
+        NotificationType.ForceWipe ->
+            stringProvider.get(SharedRes.strings.force_wipe_notification_title)
     }
 }
 

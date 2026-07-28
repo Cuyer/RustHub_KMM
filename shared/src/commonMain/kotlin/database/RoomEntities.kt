@@ -165,10 +165,24 @@ data class ItemSyncEntity(
     val sync_state: String,
 )
 
-@Entity(tableName = "monumentEntity")
+@Entity(
+    tableName = "monumentEntity",
+    indices = [
+        Index(
+            value = ["language", "type"],
+            name = "monumentEntity_language_type_index",
+        ),
+    ],
+)
 data class MonumentEntity(
     @PrimaryKey val slug: String,
     val name: String?,
+    /**
+     * Denormalised from `attributes.type`. The filter used to do
+     * `attributes LIKE '%type%'` against the serialized JSON blob, which was
+     * unindexed and matched the type name occurring anywhere in the payload.
+     */
+    val type: String?,
     val iconUrl: String?,
     val mapUrls: String?,
     val attributes: String?,

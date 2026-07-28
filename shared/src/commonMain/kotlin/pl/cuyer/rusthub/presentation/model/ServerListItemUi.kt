@@ -13,5 +13,7 @@ data class ServerListItemUi(
     val flag: Flag? = null,
     val isOnline: Boolean = false,
     val labels: ImmutableList<String> = persistentListOf(),
-    val details: ImmutableList<DetailUi> = persistentListOf()
+    val details: ImmutableList<DetailUi> = persistentListOf(),
+    val isFavourite: Boolean = false,
+    val isSubscribed: Boolean = false
 )

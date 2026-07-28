@@ -20,4 +20,8 @@ sealed interface ServerDetailsAction {
     data object OnShowMap : ServerDetailsAction
     @Immutable
     data object OnDismissMap : ServerDetailsAction
+
+    /** Retry after the details could not be loaded. */
+    @Immutable
+    data object OnRefresh : ServerDetailsAction
 }

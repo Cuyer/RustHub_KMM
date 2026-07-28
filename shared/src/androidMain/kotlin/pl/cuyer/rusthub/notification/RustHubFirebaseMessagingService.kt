@@ -13,10 +13,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import org.koin.android.ext.android.get
+import pl.cuyer.rusthub.domain.model.NotificationDeepLink
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.MessagingTokenManager
 import pl.cuyer.rusthub.util.NotificationPresenter
 
@@ -31,6 +34,14 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
         } ?: return
         val presenter = NotificationPresenter(this)
         presenter.createDefaultChannels()
+        // Paired with `push_opened` to give a per-type open rate. Deferred
+        // onto serviceScope because a push can arrive before Koin is ready on
+        // a cold start — same pattern as onNewToken below.
+        val app = application as RustHubApplication
+        serviceScope.launch {
+            app.koinReady.await()
+            get<AppAnalytics>().log(AnalyticsEvent.PushReceived(type.name))
+        }
         when (type) {
             NotificationType.RaidPresenceOnline,
             NotificationType.RaidPresenceOffline -> {
@@ -40,13 +51,23 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
                     playerNames = message.data.parsePlayerNames(),
                     type = type,
                     presenceSummary = message.data.toPresenceSummary(),
+                    deepLink = message.data.toRaidDeepLink(),
                 )
             }
             NotificationType.MapWipe,
             NotificationType.Wipe -> {
                 val name = message.data["name"] ?: return
                 val timestamp = message.data["timestamp"] ?: return
-                presenter.show(name, type, timestamp)
+                presenter.show(name, type, timestamp, message.data.toServerDeepLink(name))
+            }
+            NotificationType.ForceWipe -> {
+                // Topic broadcast, so there is no server or raid to target.
+                // `name` carries the human-readable time remaining. No deep
+                // link needed: the app opens on the server list, which is
+                // where the force-wipe countdown card lives.
+                val remaining = message.data["name"] ?: return
+                val timestamp = message.data["timestamp"] ?: return
+                presenter.show(remaining, type, timestamp, deepLink = null)
             }
         }
     }
@@ -67,6 +88,20 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
     override fun onDestroy() {
         super.onDestroy()
         serviceScope.cancel()
+    }
+
+    /**
+     * Both keys are optional: older backends omit them, and a payload without
+     * one degrades to the previous behaviour of just opening the app.
+     */
+    private fun Map<String, String>.toServerDeepLink(name: String): NotificationDeepLink? {
+        val id = this["serverId"]?.toLongOrNull() ?: return null
+        return NotificationDeepLink.Server(id = id, name = name)
+    }
+
+    private fun Map<String, String>.toRaidDeepLink(): NotificationDeepLink? {
+        val id = this["raidId"]?.takeIf { it.isNotBlank() } ?: return null
+        return NotificationDeepLink.Raid(id)
     }
 
     private fun Map<String, String>.parsePlayerNames(): List<String> {

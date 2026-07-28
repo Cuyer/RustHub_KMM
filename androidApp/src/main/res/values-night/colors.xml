@@ -7,4 +7,8 @@
     <color name="oss_on_secondary">#3F3E52</color>
     <color name="oss_background">#071105</color>
     <color name="oss_on_background">#D3EDC6</color>
+    <!-- Dark counterpart of the widget picker preview palette. -->
+    <color name="widget_preview_background">#2B2E36</color>
+    <color name="widget_preview_on_surface_variant">#C5C6D0</color>
+    <color name="widget_preview_accent">#AFC6FF</color>
 </resources>

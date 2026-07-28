@@ -23,6 +23,7 @@ data class SettingsState(
     val theme: Theme = Theme.SYSTEM,
     val dynamicColors: Boolean = true,
     val useSystemColors: Boolean = true,
+    val forceWipeReminders: Boolean = false,
     val currentSubscription: ActiveSubscription? = null,
     val currentUser: User? = null,
     val isConnected: Boolean = true,

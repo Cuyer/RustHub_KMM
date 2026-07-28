@@ -35,6 +35,7 @@ import pl.cuyer.rusthub.data.network.monument.MonumentsClientImpl
 import pl.cuyer.rusthub.data.network.notification.MessagingTokenClientImpl
 import pl.cuyer.rusthub.data.network.purchase.PurchaseRepositoryImpl
 import pl.cuyer.rusthub.data.network.raid.RaidClientImpl
+import pl.cuyer.rusthub.data.network.config.AppLimitsClientImpl
 import pl.cuyer.rusthub.data.network.server.ServerClientImpl
 import pl.cuyer.rusthub.data.network.steam.SteamPresenceRepositoryImpl
 import pl.cuyer.rusthub.data.network.steam.SteamRepositoryImpl
@@ -68,6 +69,7 @@ import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
+import pl.cuyer.rusthub.domain.repository.config.AppLimitsRepository
 import pl.cuyer.rusthub.domain.repository.server.ServerRepository
 import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
 import pl.cuyer.rusthub.domain.repository.steam.SteamUserDataSource
@@ -101,6 +103,7 @@ import pl.cuyer.rusthub.domain.usecase.GetPagedMonumentsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedServersUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
 import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -111,7 +114,6 @@ import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamUsersUseCase
-import pl.cuyer.rusthub.domain.usecase.PruneSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RequestPasswordResetUseCase
@@ -122,10 +124,13 @@ import pl.cuyer.rusthub.domain.usecase.SaveMonumentSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
+import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
+import pl.cuyer.rusthub.domain.usecase.SetForceWipeRemindersUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
+import pl.cuyer.rusthub.domain.usecase.SyncForceWipeTopicsUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
@@ -163,6 +168,7 @@ val appModule = module {
     }
     singleOf(::TokenRefresher)
     singleOf(::ServerClientImpl) bind ServerRepository::class
+    singleOf(::AppLimitsClientImpl) bind AppLimitsRepository::class
     singleOf(::ItemsClientImpl) bind ItemRepository::class
     singleOf(::MonumentsClientImpl) bind MonumentRepository::class
     singleOf(::FavouriteClientImpl) bind FavouriteRepository::class
@@ -208,7 +214,6 @@ val appModule = module {
     single { SearchSteamUserUseCase(get(), get()) }
     single { ObserveSteamUsersUseCase(get()) }
     single { ObserveSteamPresenceUseCase(get()) }
-    single { PruneSteamPresenceUseCase(get()) }
     single { FetchSteamPresenceUseCase(get(), get()) }
     single { GetFiltersUseCase(get()) }
     single { SaveFiltersUseCase(get()) }
@@ -224,7 +229,8 @@ val appModule = module {
     single { DeleteSearchQueriesUseCase(get()) }
     single { DeleteItemSearchQueriesUseCase(get()) }
     single { DeleteMonumentSearchQueriesUseCase(get()) }
-    single { GetServerDetailsUseCase(get()) }
+    single { GetRaidByIdUseCase(get()) }
+    single { GetServerDetailsUseCase(get(), get()) }
     single { GetItemDetailsUseCase(get()) }
     single { GetMonumentDetailsUseCase(get()) }
     single { RegisterUserUseCase(get(), get(), get(), get()) }
@@ -242,6 +248,9 @@ val appModule = module {
     single { GetUserPreferencesUseCase(get()) }
     single { SetThemeConfigUseCase(get()) }
     single { SetDynamicColorPreferenceUseCase(get()) }
+    single { RefreshAppLimitsUseCase(get(), get()) }
+    single { SetForceWipeRemindersUseCase(get(), get()) }
+    single { SyncForceWipeTopicsUseCase(get(), get()) }
     single { SetUseSystemColorsPreferenceUseCase(get()) }
     single { LogoutUserUseCase(get(), get()) }
     single { DeleteAccountUseCase(get(), get()) }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -26,6 +27,8 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.ConnectivityException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
+import pl.cuyer.rusthub.domain.model.FreeTierLimits
+import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
@@ -51,7 +54,9 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
@@ -73,7 +78,12 @@ class RaidSchedulerViewModel(
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
+    private val analytics: AppAnalytics,
+    private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
 ) : BaseViewModel() {
+
+    /** Server-reported ceiling; see RaidFormViewModel for why it is cached. */
+    private var raidLimit: Int = FreeTierLimits.RAIDS
 
     private var recentlyDeleted: List<Raid> = emptyList()
 
@@ -95,6 +105,11 @@ class RaidSchedulerViewModel(
     private var userJob: Job? = null
 
     init {
+        getUserPreferencesUseCase()
+            .map { it.limits.raids }
+            .distinctUntilChanged()
+            .onEach { raidLimit = it }
+            .launchIn(coroutineScope)
         observeUser()
         observeConnectivity()
         refreshSubscription()
@@ -117,7 +132,7 @@ class RaidSchedulerViewModel(
 
     private fun onAddClicked() {
         val current = _state.value
-        if (!current.isPro && current.raids.isNotEmpty()) {
+        if (!current.isPro && current.raids.size >= raidLimit) {
             showRaidLimitSnackbar()
             return
         }
@@ -127,6 +142,12 @@ class RaidSchedulerViewModel(
     private fun showRaidLimitSnackbar() {
         coroutineScope.launch {
             val user = getUserUseCase().first()
+            analytics.log(
+                AnalyticsEvent.LimitHit(
+                    limit = AnalyticsEvent.Limit.RAID,
+                    isAnonymous = user?.provider?.isAnonymous == true,
+                )
+            )
             snackbarController.sendEvent(
                 SnackbarEvent(
                     message = raidLimitMessage(user),
@@ -141,7 +162,7 @@ class RaidSchedulerViewModel(
         return if (user?.provider?.isAnonymous == true) {
             stringProvider.get(SharedRes.strings.anonymous_raids_free_limit_reached)
         } else {
-            stringProvider.get(SharedRes.strings.raids_free_limit_reached)
+            stringProvider.get(SharedRes.strings.raids_free_limit_reached, raidLimit)
         }
     }
 

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import coil3.compose.SubcomposeAsyncImage
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -89,6 +90,7 @@ import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.LootContentListItem
 import pl.cuyer.rusthub.android.designsystem.LootingListItem
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
@@ -104,6 +106,7 @@ import pl.cuyer.rusthub.domain.model.TechTreeCost
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsAction
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
+import pl.cuyer.rusthub.presentation.features.item.ItemHeaderUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCalculatorEntryUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCostFilterUi
 import pl.cuyer.rusthub.presentation.features.item.RaidResourceUi
@@ -127,6 +130,7 @@ fun ItemDetailsScreen(
     val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
     val hasItem by remember(state) { derivedStateOf { state.value.item != null } }
     val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
+    val header by remember(state) { derivedStateOf { state.value.header } }
     val pageTitleResIds by remember(state) {
         derivedStateOf { state.value.pages.map { it.title.resourceId }.toImmutableList() }
     }
@@ -233,6 +237,7 @@ fun ItemDetailsScreen(
                         Column(
                             modifier = Modifier.fillMaxSize()
                         ) {
+                            header?.let { ItemHeader(header = it) }
                             PrimaryScrollableTabRow(
                                 selectedTabIndex = pagerState.currentPage
                             ) {
@@ -269,37 +274,32 @@ fun ItemDetailsScreen(
                         }
                     }
 
+                    // The item loaded, it simply has none of the seven optional
+                    // data sets. Its name, image and description are still worth
+                    // showing — this used to render a sad face over loaded data.
                     ItemDetailsContentState.Empty -> {
                         PullToRefreshBox(
                             isRefreshing = false,
                             onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
                             state = pullToRefreshState
                         ) {
-                            Box(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .verticalScroll(rememberScrollState()),
-                                contentAlignment = Alignment.Center
+                                    .verticalScroll(rememberScrollState())
                             ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "( •_•)?",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            SharedRes.strings.error_item_unavailable.resourceId
-                                        ),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
+                                header?.let { ItemHeader(header = it) }
+                                Text(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(spacing.xmedium),
+                                    text = stringResource(
+                                        SharedRes.strings.no_additional_details.resourceId
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
@@ -428,9 +428,15 @@ private fun DetailsContent(
 
         is ItemDetailsPageUi.Crafting -> CraftingContent(data.crafting)
 
-        is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe, data.details)
+        is ItemDetailsPageUi.Attributes -> AttributesContent(data.details)
 
-        is ItemDetailsPageUi.Recycling -> RecyclingContent(data.recycling)
+        is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe)
+
+        is ItemDetailsPageUi.Recycling -> RecyclingContent(
+            recycling = data.recycling,
+            quantity = data.quantity,
+            onAction = onAction,
+        )
 
         is ItemDetailsPageUi.Raiding -> {
             RaidingContent(
@@ -755,24 +761,12 @@ private fun TechTreeCostRow(
 @Composable
 private fun TableRecipeContent(
     tableRecipe: TableRecipeModel,
-    details: ImmutableList<DetailUi>
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        if (details.isNotEmpty()) {
-            item(key = "attributes", contentType = "attributes") {
-                TableRecipeAttributesItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem()
-                        .padding(horizontal = spacing.xmedium),
-                    details = details
-                )
-            }
-        }
         tableRecipe.ingredients?.let { ingredients ->
             item(key = "recipe", contentType = "recipe") {
                 TableRecipeItemList(
@@ -813,6 +807,91 @@ private fun TableRecipeContent(
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Identity block shown above the tab pager on every content state.
+ *
+ * The screen previously rendered only the pager, so these fields were fetched
+ * from the API and never displayed.
+ */
+@Composable
+private fun ItemHeader(
+    modifier: Modifier = Modifier,
+    header: ItemHeaderUi,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xmedium, vertical = spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        header.image?.let { image ->
+            SubcomposeAsyncImage(
+                modifier = Modifier.size(64.dp),
+                model = rememberImageRequest(image),
+                contentDescription = null,
+                loading = {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .shimmer()
+                    )
+                }
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+        ) {
+            Text(
+                text = header.name,
+                style = MaterialTheme.typography.titleMedium
+            )
+            header.description?.let { description ->
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            val meta = listOfNotNull(
+                header.categories.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                header.stackSize?.let {
+                    "${stringResource(SharedRes.strings.stack_size.resourceId)}: $it"
+                },
+                header.shortName,
+            )
+            if (meta.isNotEmpty()) {
+                Text(
+                    text = meta.joinToString("  ·  "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/** Item stats, previously reachable only through the Table Recipe tab. */
+@Composable
+private fun AttributesContent(details: ImmutableList<DetailUi>) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = appDetailsContentPadding(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    ) {
+        item(key = "attributes", contentType = "attributes") {
+            TableRecipeAttributesItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium),
+                details = details
+            )
+        }
+    }
+}
+
 @Composable
 private fun TableRecipeAttributesItem(
     modifier: Modifier = Modifier,
@@ -954,12 +1033,28 @@ private fun TableRecipeRow(
 }
 
 @Composable
-private fun RecyclingContent(recycling: RecyclingModel) {
+private fun RecyclingContent(
+    recycling: RecyclingModel,
+    quantity: Int,
+    onAction: (ItemDetailsAction) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
+        item(key = "recycling_quantity", contentType = "quantity") {
+            RecyclingQuantityCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium),
+                quantity = quantity,
+                onQuantityChange = {
+                    onAction(ItemDetailsAction.OnRecyclingQuantityChange(it))
+                },
+            )
+        }
         recycling.safezoneRecycler?.let { recycler ->
             item(key = "safezone_recycler", contentType = "recycler") {
                 RecyclerItem(
@@ -968,6 +1063,7 @@ private fun RecyclingContent(recycling: RecyclingModel) {
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
                     recycler = recycler,
+                    quantity = quantity,
                     title = stringResource(SharedRes.strings.safezone_recycler.resourceId)
                 )
             }
@@ -981,6 +1077,7 @@ private fun RecyclingContent(recycling: RecyclingModel) {
                         .animateItem()
                         .padding(horizontal = spacing.xmedium),
                     recycler = recycler,
+                    quantity = quantity,
                     title = stringResource(SharedRes.strings.radtown_recycler.resourceId)
                 )
             }
@@ -989,10 +1086,85 @@ private fun RecyclingContent(recycling: RecyclingModel) {
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * "How many do you have?" for the recycler output.
+ *
+ * Only the guaranteed output scales with this. Extra-chance output is a
+ * per-item probability rather than a count, so multiplying it would produce
+ * nonsense like a 250% chance - the note below the stepper says as much.
+ */
+@Composable
+private fun RecyclingQuantityCard(
+    modifier: Modifier = Modifier,
+    quantity: Int,
+    onQuantityChange: (Int) -> Unit,
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.xmedium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.small)
+        ) {
+            Text(
+                text = stringResource(SharedRes.strings.recycling_quantity_label.resourceId),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    enabled = quantity > 1,
+                    onClick = { onQuantityChange(quantity - 1) }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Remove,
+                        contentDescription = stringResource(
+                            SharedRes.strings.decrease_target_amount.resourceId
+                        )
+                    )
+                }
+                val animatedQuantity by animateIntAsState(
+                    targetValue = quantity,
+                    label = "recycling_qty"
+                )
+                Text(
+                    text = "x$animatedQuantity",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                IconButton(onClick = { onQuantityChange(quantity + 1) }) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(
+                            SharedRes.strings.increase_target_amount.resourceId
+                        )
+                    )
+                }
+            }
+            Text(
+                text = stringResource(SharedRes.strings.recycling_chance_note.resourceId),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
 @Composable
 private fun RecyclerItem(
     modifier: Modifier = Modifier,
     recycler: Recycler,
+    quantity: Int,
     title: String
 ) {
     ElevatedCard(
@@ -1039,6 +1211,7 @@ private fun RecyclerItem(
                         .padding(vertical = spacing.medium)
                         .fillMaxWidth(),
                     outputs = it.toImmutableList(),
+                    quantity = quantity,
                     label = stringResource(SharedRes.strings.guaranteed_output.resourceId)
                 )
             }
@@ -1064,6 +1237,7 @@ private fun RecyclerOutputRow(
     modifier: Modifier = Modifier,
     outputs: ImmutableList<RecyclerOutput>,
     label: String,
+    quantity: Int = 1,
     extraChance: Boolean = false
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.small)) {
@@ -1094,7 +1268,10 @@ private fun RecyclerOutputRow(
                     } else {
                         stringResource(
                             SharedRes.strings.multiplier_format.resourceId,
-                            output.amount?.toInt() ?: 0
+                            // roundToInt, not toInt: amounts are Doubles and can be
+                            // fractional, where truncation makes the total jump
+                            // non-linearly (0.5 -> 0, 1, 1, 2 across quantities).
+                            (output.amount ?: 0.0).times(quantity).roundToInt()
                         )
                     }
 

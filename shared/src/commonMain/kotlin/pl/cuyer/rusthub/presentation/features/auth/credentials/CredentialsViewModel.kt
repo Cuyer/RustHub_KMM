@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
@@ -35,6 +36,7 @@ import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
@@ -49,6 +51,7 @@ class CredentialsViewModel(
     email: String,
     private val userExists: Boolean,
     private val provider: AuthProvider?,
+    private val analytics: AppAnalytics,
     private val loginUserUseCase: LoginUserUseCase,
     private val registerUserUseCase: RegisterUserUseCase,
     private val checkEmailConfirmedUseCase: CheckEmailConfirmedUseCase,
@@ -169,14 +172,34 @@ class CredentialsViewModel(
                 registerUserUseCase(trimmedEmail, password, trimmedUsername)
             }
             updateLoading(true)
+            analytics.log(AnalyticsEvent.AuthStarted(AUTH_METHOD_EMAIL))
             authFlow
                 .catchAndLog { e ->
+                    analytics.log(
+                        AnalyticsEvent.AuthFailed(AUTH_METHOD_EMAIL, e::class.simpleName ?: "unknown")
+                    )
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
                 .collectLatest { result ->
                     when (result) {
-                        is Result.Success -> handlePostAuth()
-                        is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
+                        is Result.Success -> {
+                            analytics.log(
+                                AnalyticsEvent.AuthCompleted(
+                                    method = AUTH_METHOD_EMAIL,
+                                    isNewUser = !userExists,
+                                )
+                            )
+                            handlePostAuth()
+                        }
+                        is Result.Error -> {
+                            analytics.log(
+                                AnalyticsEvent.AuthFailed(
+                                    method = AUTH_METHOD_EMAIL,
+                                    reason = result.exception::class.simpleName ?: "unknown",
+                                )
+                            )
+                            showErrorSnackbar(result.exception.toUserMessage(stringProvider))
+                        }
                     }
                 }
             updateLoading(false)
@@ -344,5 +367,9 @@ class CredentialsViewModel(
     private fun showErrorSnackbar(message: String?) {
         message ?: return
         coroutineScope.launch { snackbarController.sendEvent(SnackbarEvent(message = message)) }
+    }
+
+    private companion object {
+        const val AUTH_METHOD_EMAIL = "email"
     }
 }

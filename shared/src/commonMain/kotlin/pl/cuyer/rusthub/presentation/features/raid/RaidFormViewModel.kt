@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -35,6 +36,8 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.RaidLimitException
+import pl.cuyer.rusthub.domain.model.FreeTierLimits
+import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
@@ -57,7 +60,9 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
@@ -81,7 +86,15 @@ class RaidFormViewModel(
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
+    private val analytics: AppAnalytics,
+    private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
 ) : BaseViewModel() {
+
+    /**
+     * Server-reported ceiling, defaulting until the first fetch. The API
+     * enforces this too, so a stale value here only costs a round trip.
+     */
+    private var raidLimit: Int = FreeTierLimits.RAIDS
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
@@ -116,6 +129,11 @@ class RaidFormViewModel(
     private var currentUser: User? = null
 
     init {
+        getUserPreferencesUseCase()
+            .map { it.limits.raids }
+            .distinctUntilChanged()
+            .onEach { raidLimit = it }
+            .launchIn(coroutineScope)
         if (_state.value.steamIds.isNotEmpty()) {
             prefetchKnownUsers(_state.value.steamIds)
         }
@@ -398,6 +416,12 @@ class RaidFormViewModel(
     private fun showRaidLimitSnackbar() {
         coroutineScope.launch {
             val user = currentUser ?: getUserUseCase().first()
+            analytics.log(
+                AnalyticsEvent.LimitHit(
+                    limit = AnalyticsEvent.Limit.RAID,
+                    isAnonymous = user?.provider?.isAnonymous == true,
+                )
+            )
             snackbarController.sendEvent(
                 SnackbarEvent(
                     message = raidLimitMessage(user),
@@ -412,7 +436,7 @@ class RaidFormViewModel(
         return if (user?.provider?.isAnonymous == true) {
             stringProvider.get(SharedRes.strings.anonymous_raids_free_limit_reached)
         } else {
-            stringProvider.get(SharedRes.strings.raids_free_limit_reached)
+            stringProvider.get(SharedRes.strings.raids_free_limit_reached, raidLimit)
         }
     }
 
@@ -519,7 +543,7 @@ class RaidFormViewModel(
             return
         }
         val isCreating = current.id == null
-        if (isCreating && !current.isPro && existingRaidCount >= 1) {
+        if (isCreating && !current.isPro && existingRaidCount >= raidLimit) {
             showRaidLimitSnackbar()
             return
         }
@@ -596,6 +620,12 @@ class RaidFormViewModel(
                                 alarmScheduler.schedule(raid)
                             }
                             if (isNewRaid) {
+                                analytics.log(
+                                    AnalyticsEvent.RaidCreated(
+                                        playerCount = raid.steamIds.size,
+                                        hasStartReminder = raid.raidStartReminderEnabled,
+                                    )
+                                )
                                 reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.RAID_CREATED)
                             }
                             val showNotificationSettings =

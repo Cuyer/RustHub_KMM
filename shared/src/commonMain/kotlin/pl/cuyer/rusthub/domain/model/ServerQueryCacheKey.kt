@@ -6,8 +6,6 @@ fun ServerQuery.toCacheKey(searchQuery: String?): String {
     return buildString {
         append("search=")
         append(normalizedSearch)
-        append("|wipe=")
-        append(wipe?.toString().orEmpty())
         append("|ranking=")
         append(ranking?.toString().orEmpty())
         append("|modded=")

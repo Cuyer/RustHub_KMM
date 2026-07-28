@@ -19,7 +19,6 @@ import database.MonumentSearchQueryEntity
 import database.MonumentSyncEntity
 import database.PurchaseSyncEntity
 import database.RaidEntity
-import database.RaidPresenceAlertStateEntity
 import database.SearchQueryEntity
 import database.ServerEntity
 import database.ServerQueryCacheEntity
@@ -55,9 +54,8 @@ import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
         RaidEntity::class,
         SteamUserEntity::class,
         SteamPresenceEntity::class,
-        RaidPresenceAlertStateEntity::class,
     ],
-    version = 28,
+    version = 29,
     exportSchema = true,
 )
 @ColumnTypeConverters(RustHubTypeConverters::class)
@@ -81,7 +79,6 @@ abstract class RustHubDatabase : RoomDatabase() {
     abstract fun raidDao(): RaidDao
     abstract fun steamUserDao(): SteamUserDao
     abstract fun steamPresenceDao(): SteamPresenceDao
-    abstract fun raidPresenceAlertStateDao(): RaidPresenceAlertStateDao
 }
 
 @Suppress("KotlinNoActualForExpect")

@@ -69,6 +69,7 @@ import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.Region
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.presentation.model.FilterCheckboxOption
+import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.presentation.model.FilterDropdownOption
 import pl.cuyer.rusthub.presentation.model.FilterRangeOption
 import pl.cuyer.rusthub.presentation.model.FilterUi
@@ -256,16 +257,34 @@ private fun FilterBottomSheetLoaded(
             }
 
             filters.lists.getOrNull(LIST_ORDER)?.let { order ->
+                // The "Wiping soon" tab is a sort preset, so while it is active
+                // it owns the order. Show the effective value and lock the
+                // control rather than displaying a sort that is not applied.
+                // Purely visual - the stored selection is left untouched so it
+                // comes back when the user leaves the tab.
+                val orderLocked = filters.filter == ServerFilter.WIPING_SOON
+                val closestWipeLabel = stringResource(SharedRes.strings.closest_wipe.resourceId)
+                val displayedIndex = if (orderLocked) {
+                    order.options.indexOf(closestWipeLabel).takeIf { it >= 0 } ?: order.selectedIndex
+                } else {
+                    order.selectedIndex
+                }
                 FilterSection(title = order.label) {
                     AppExposedDropdownMenu(
                         modifier = Modifier.fillMaxWidth(),
                         label = order.label,
                         options = remember(order.options) { order.options.toImmutableList() },
-                        selectedValue = order.selectedIndex,
+                        selectedValue = displayedIndex,
                         onSelectionChanged = { selected ->
                             onAction(ServerAction.OnDropdownChange(LIST_ORDER, selected))
                         },
-                        allowEmptySelection = true
+                        allowEmptySelection = true,
+                        enabled = !orderLocked,
+                        supportingText = if (orderLocked) {
+                            stringResource(SharedRes.strings.order_locked_by_wiping_soon.resourceId)
+                        } else {
+                            null
+                        }
                     )
                 }
             }

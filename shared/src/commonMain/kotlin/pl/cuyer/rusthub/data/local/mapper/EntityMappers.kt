@@ -225,7 +225,6 @@ fun ServerEntity.toServerInfo(): ServerInfo {
 // ============================================================================
 
 fun ServerQuery.toPayload(): FiltersPayload = FiltersPayload(
-    wipe = wipe?.toString(),
     ranking = ranking,
     modded = modded,
     playerCount = playerCount,
@@ -241,7 +240,6 @@ fun ServerQuery.toPayload(): FiltersPayload = FiltersPayload(
 )
 
 fun FiltersPayload.toServerQuery(): ServerQuery = ServerQuery(
-    wipe = wipe?.let { Instant.parse(it) },
     ranking = ranking,
     modded = modded,
     playerCount = playerCount,

@@ -7,6 +7,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
 import pl.cuyer.rusthub.domain.repository.user.UserPreferencesRepository
@@ -26,5 +27,13 @@ class UserPreferencesRepositoryImpl(
 
     override suspend fun setUseSystemColors(useSystemColors: Boolean) {
         dataSource.setUseSystemColors(useSystemColors)
+    }
+
+    override suspend fun setForceWipeReminders(enabled: Boolean) {
+        dataSource.setForceWipeReminders(enabled)
+    }
+
+    override suspend fun setLimits(limits: AppLimits) {
+        dataSource.setLimits(limits)
     }
 }

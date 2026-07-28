@@ -51,6 +51,15 @@ struct iOSApp: App {
                 CrashReporterBridge.setUserId(userId)
             }
         )
+
+        // Product analytics. `:shared` has no Firebase dependency of its own,
+        // so the shared `AppAnalytics` forwards events through this closure.
+        // Must run before `doInitKoin` so no event emitted during startup is
+        // dropped.
+        AppAnalytics.companion.configure { name, parameters in
+            AnalyticsBridge.logEvent(name, parameters: parameters)
+        }
+
         KoinInitializerKt.doInitKoin(passphrase: "") { _ in }
     }
 

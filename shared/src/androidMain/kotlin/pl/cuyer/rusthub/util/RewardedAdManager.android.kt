@@ -15,13 +15,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
 
 private const val TAG = "ads_diag_rewarded"
 
 actual class RewardedAdManager(
     private val adsSdkInitializer: AdsSdkInitializer,
-    private val monetizationAnalytics: MonetizationAnalytics,
+    private val analytics: AppAnalytics,
 ) {
     private val adUnitId: String
         get() = AndroidEnvironmentConfigHolder.requireConfig().rewardedAdUnitId
@@ -71,13 +72,13 @@ actual class RewardedAdManager(
         ad.adEventCallback = object : RewardedAdEventCallback {
             override fun onAdShowedFullScreenContent() {
                 Napier.d(tag = TAG, message = "onAdShowedFullScreenContent")
-                monetizationAnalytics.logRewardedAdShown()
+                analytics.log(AnalyticsEvent.RewardedAdShown)
             }
 
             override fun onAdDismissedFullScreenContent() {
                 Napier.d(tag = TAG, message = "onAdDismissedFullScreenContent, rewardEarned=$rewardEarned")
                 if (!rewardEarned) {
-                    monetizationAnalytics.logRewardedAdDismissed()
+                    analytics.log(AnalyticsEvent.RewardedAdDismissed)
                     onDismissed()
                 }
                 // Always queue the next ad after the user closes the overlay.
@@ -101,7 +102,7 @@ actual class RewardedAdManager(
                         "amount=${rewardItem.amount}, " +
                         "suppressionDurationMs=$AD_FREE_DURATION_MS",
             )
-            monetizationAnalytics.logRewardedAdEarned(AD_FREE_DURATION_MS)
+            analytics.log(AnalyticsEvent.RewardedAdEarned(AD_FREE_DURATION_MS))
             onRewarded(AD_FREE_DURATION_MS)
         }
     }
@@ -116,14 +117,14 @@ actual class RewardedAdManager(
                     Napier.d(tag = TAG, message = "onAdLoaded")
                     currentAd = ad
                     _isReady.value = true
-                    monetizationAnalytics.logRewardedAdLoaded()
+                    analytics.log(AnalyticsEvent.RewardedAdLoaded)
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     Napier.w(tag = TAG, message = "onAdFailedToLoad: ${error.message}")
                     currentAd = null
                     _isReady.value = false
-                    monetizationAnalytics.logRewardedAdFailedToLoad(error.message)
+                    analytics.log(AnalyticsEvent.RewardedAdFailedToLoad(error.message))
                 }
             },
         )

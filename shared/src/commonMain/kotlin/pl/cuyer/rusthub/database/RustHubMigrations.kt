@@ -4,6 +4,40 @@ import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
+object Room28To29Migration : Migration(28, 29) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        // Denormalise attributes.type into its own column. The monument type
+        // filter used to run `attributes LIKE '%type%'` against the serialized
+        // JSON, which was unindexed and matched the type name occurring
+        // anywhere in the payload.
+        connection.execSQL("ALTER TABLE monumentEntity ADD COLUMN type TEXT")
+
+        // Backfill from the existing blob rather than forcing a re-download:
+        // monuments only sync on a 7-day job or an explicit pull-to-refresh,
+        // so clearing them would leave the list empty for up to a week.
+        // json_extract yields the @SerialName value ("Small", "Safe Zones",
+        // ...), which is exactly what MonumentType.toDbValue produces.
+        connection.execSQL(
+            """
+            UPDATE monumentEntity
+            SET type = json_extract(attributes, '${'$'}.type')
+            WHERE attributes IS NOT NULL
+            """.trimIndent()
+        )
+
+        connection.execSQL(
+            """
+            CREATE INDEX IF NOT EXISTS monumentEntity_language_type_index
+            ON monumentEntity(language, type)
+            """.trimIndent()
+        )
+
+        // Orphaned since it was introduced: no repository, no data source and
+        // no caller ever read or wrote it.
+        connection.execSQL("DROP TABLE IF EXISTS raidPresenceAlertStateEntity")
+    }
+}
+
 object Room27To28Migration : Migration(27, 28) {
     override suspend fun migrate(connection: SQLiteConnection) {
         // Nullable column, no default — mirrors the npcs/vending_machines pattern

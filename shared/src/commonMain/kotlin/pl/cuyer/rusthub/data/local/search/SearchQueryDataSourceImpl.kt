@@ -42,6 +42,10 @@ class SearchQueryDataSourceImpl(
                     query = query.query,
                     timestamp = query.timestamp.toString(),
                 )
+                // The table had no pruning, so it grew for the life of the
+                // install. Trimming on write keeps it bounded without needing
+                // a separate job.
+                searchQueryDao.trimTo(MAX_HISTORY_ENTRIES)
             }
         }
     }
@@ -53,4 +57,9 @@ class SearchQueryDataSourceImpl(
     override suspend fun deleteByQuery(query: String) {
         withContext(Dispatchers.IO) { safeExecuteAsync { searchQueryDao.deleteByQuery(query) } }
     }
+
+    private companion object {
+        const val MAX_HISTORY_ENTRIES = 20
+    }
+
 }

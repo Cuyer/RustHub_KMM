@@ -44,6 +44,7 @@ class MonumentDataSourceImpl(
                             MonumentEntity(
                                 slug = monument.slug ?: "",
                                 name = monument.name,
+                                type = monument.attributes?.type?.toDbValue(),
                                 iconUrl = monument.iconUrl,
                                 mapUrls = monument.mapUrls?.let {
                                     json.encodeToString(ListSerializer(String.serializer()), it)
