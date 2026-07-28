@@ -324,10 +324,15 @@ private fun SearchHistorySuggestions(
                             onSearchTriggered()
                             onCollapse()
                         },
+                    leadingContent = null,
+                    trailingContent = null,
+                    overlineContent = null,
+                    supportingContent = null,
                     colors = ListItemDefaults.colors(
                         containerColor = SearchBarDefaults.colors().containerColor
                     ),
-                    headlineContent = { Text(item.query) }
+                    elevation = ListItemDefaults.elevation(ListItemDefaults.Elevation),
+                    content = { Text(item.query) },
                 )
             }
         }
