@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android.feature.item
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Arrangement
@@ -22,18 +23,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -65,6 +67,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
@@ -73,6 +76,7 @@ import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.animateReveal
 import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.android.designsystem.navSharedBounds
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
@@ -171,7 +175,9 @@ fun ItemScreen(
         { category: ItemCategory? -> currentOnAction(ItemAction.OnCategoryChange(category)) }
     }
     val onItemClick = remember {
-        { id: Long, name: String -> currentOnAction(ItemAction.OnItemClick(id, name)) }
+        { id: Long, name: String, image: String? ->
+            currentOnAction(ItemAction.OnItemClick(id, name, image))
+        }
     }
     val peekListItem = remember(pagedList) {
         { index: Int -> runCatching { pagedList.peek(index) }.getOrNull() }
@@ -288,7 +294,7 @@ private fun ItemScreenContent(
     onRefresh: () -> Unit,
     pagedContent: @Composable () -> Unit,
 ) {
-    PullToRefreshBox(
+    AppPullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         state = pullToRefreshState,
@@ -439,6 +445,7 @@ private fun ItemStateMessage(
     }
 }
 
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 private fun ItemPagedListContent(
     itemCount: Int,
@@ -446,8 +453,14 @@ private fun ItemPagedListContent(
     peekItem: (Int) -> ItemSummary?,
     getItem: (Int) -> ItemSummary?,
     lazyListState: LazyListState,
-    onItemClick: (Long, String) -> Unit
+    onItemClick: (Long, String, String?) -> Unit
 ) {
+    // Shared elements are disabled in the two-pane list-detail layout where
+    // both ends of the transition are visible at the same time.
+    val activity = LocalActivity.current
+    val isTwoPane = activity?.let {
+        calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Medium
+    } ?: false
     LazyColumn(
         state = lazyListState,
         modifier = Modifier
@@ -477,6 +490,10 @@ private fun ItemPagedListContent(
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
                     .testTag(TestTags.ITEM_LIST_ITEM),
+                imageModifier = Modifier.navSharedBounds(
+                    key = "item-image-${item.image}",
+                    enabled = !isTwoPane,
+                ),
                 item = item,
                 onClick = onItemClick
             )

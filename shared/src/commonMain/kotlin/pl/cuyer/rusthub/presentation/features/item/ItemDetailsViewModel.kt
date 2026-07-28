@@ -25,14 +25,14 @@ import pl.cuyer.rusthub.domain.model.RaidCostResource
 import pl.cuyer.rusthub.domain.model.RaidingCostEntry
 import pl.cuyer.rusthub.domain.model.RaidingCosts
 import pl.cuyer.rusthub.domain.model.RustItem
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.hasContent
 import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
 import pl.cuyer.rusthub.presentation.model.toDetailUi
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
-import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
-import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import kotlin.math.roundToInt
@@ -42,6 +42,7 @@ class ItemDetailsViewModel(
     private val stringProvider: StringProvider,
     private val id: Long?,
     private val name: String?,
+    private val image: String?,
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
     private val analytics: AppAnalytics,
 ) : BaseViewModel() {
@@ -51,7 +52,15 @@ class ItemDetailsViewModel(
     private val initialState = ItemDetailsState(
         id = id,
         name = name,
-        language = getCurrentAppLanguage()
+        language = getCurrentAppLanguage(),
+        // Seed the identity header from the navigation arguments so the
+        // details screen shows the item (and its shared-element image) while
+        // the full data set is still loading.
+        header = if (name != null || image != null) {
+            ItemHeaderUi(name = name.orEmpty(), image = image)
+        } else {
+            null
+        },
     )
     private val _state = MutableStateFlow(initialState)
     private var detailsJob: Job? = null

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,7 +48,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -245,6 +245,7 @@ private fun OnboardingContent(
                 detectTapGestures(onTap = { focusManager.clearFocus() })
             }
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -290,6 +291,7 @@ private fun OnboardingContentExpanded(
                 detectTapGestures(onTap = { focusManager.clearFocus() })
             }
             .fillMaxSize()
+            .imePadding()
             .padding(spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(spacing.large),
         verticalAlignment = Alignment.CenterVertically

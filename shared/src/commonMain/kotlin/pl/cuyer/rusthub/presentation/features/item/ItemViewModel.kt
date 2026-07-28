@@ -29,6 +29,7 @@ import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.SearchQuery
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
 import pl.cuyer.rusthub.domain.usecase.DeleteItemSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
@@ -42,9 +43,8 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
@@ -109,7 +109,7 @@ class ItemViewModel(
 
     fun onAction(action: ItemAction) {
         when (action) {
-            is ItemAction.OnItemClick -> navigateToItem(action.id, action.name)
+            is ItemAction.OnItemClick -> navigateToItem(action.id, action.name, action.image)
             is ItemAction.OnSearch -> handleSearch(action.query)
             is ItemAction.OnCategoryChange -> changeCategory(action.category)
             is ItemAction.OnLanguageChange -> changeLanguage(action.language)
@@ -160,9 +160,9 @@ class ItemViewModel(
         scrollToTop()
     }
 
-    private fun navigateToItem(id: Long, name: String) {
+    private fun navigateToItem(id: Long, name: String, image: String?) {
         coroutineScope.launch {
-            _uiEvent.send(UiEvent.Navigate(ItemDetails(id, name)))
+            _uiEvent.send(UiEvent.Navigate(ItemDetails(id, name, image)))
         }
     }
 

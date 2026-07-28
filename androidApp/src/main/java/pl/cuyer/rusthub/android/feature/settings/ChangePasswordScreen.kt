@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -108,6 +109,7 @@ fun ChangePasswordScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .imePadding()
                     .padding(spacing.medium)
                     .clickable(interactionSource, null) { focusManager.clearFocus() },
                 oldPassword = { state.value.oldPassword },
@@ -121,6 +123,7 @@ fun ChangePasswordScreen(
             ChangePasswordScreenCompact(
                 modifier = Modifier
                     .fillMaxSize()
+                    .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(innerPadding)
                     .padding(spacing.medium)

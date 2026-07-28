@@ -209,7 +209,7 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
     }
     entry<ItemDetails>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
         val viewModel: ItemDetailsViewModel = koinViewModel(key = key.id.toString()) {
-            parametersOf(key.id, key.name)
+            parametersOf(key.id, key.name, key.image)
         }
         val state = viewModel.state.collectAsStateWithLifecycle()
         ItemDetailsScreen(

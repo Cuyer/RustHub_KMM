@@ -36,7 +36,6 @@ import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExpandedDockedSearchBar
 import androidx.compose.material3.ExpandedDockedSearchBarWithGap
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,8 +69,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -294,6 +295,7 @@ private fun SearchHistorySuggestions(
             key = { it.query },
             contentType = { "history" }
         ) { item ->
+            val haptics = LocalHapticFeedback.current
             val swipeState = rememberSwipeToDismissBoxState()
             SwipeToDismissBox(
                 state = swipeState,
@@ -312,7 +314,12 @@ private fun SearchHistorySuggestions(
                         )
                     }
                 },
-                onDismiss = { if (it == SwipeToDismissBoxValue.EndToStart) onDelete(item.query) },
+                onDismiss = {
+                    if (it == SwipeToDismissBoxValue.EndToStart) {
+                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                        onDelete(item.query)
+                    }
+                },
                 enableDismissFromStartToEnd = false
             ) {
                 ListItem(

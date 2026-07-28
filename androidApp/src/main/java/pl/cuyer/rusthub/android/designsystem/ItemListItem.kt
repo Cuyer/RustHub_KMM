@@ -30,12 +30,13 @@ import pl.cuyer.rusthub.domain.model.ItemSummary
 @Composable
 fun ItemListItem(
     modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
     item: ItemSummary,
-    onClick: (Long, String) -> Unit
+    onClick: (Long, String, String?) -> Unit
 ) {
     ElevatedCard(
         onClick = {
-            onClick(item.id, item.name.orEmpty())
+            onClick(item.id, item.name.orEmpty(), item.image)
         },
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(),
@@ -48,7 +49,7 @@ fun ItemListItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             SubcomposeAsyncImage(
-                modifier = Modifier.size(48.dp),
+                modifier = imageModifier.size(48.dp),
                 model = rememberImageRequest(item.image),
                 contentDescription = item.name,
                 loading = {
@@ -87,7 +88,7 @@ fun ItemListItem(
 private fun ItemListItemPreview() {
     RustHubTheme {
         ItemListItem(
-            onClick = { _, _ -> },
+            onClick = { _, _, _ -> },
             item = ItemSummary(
                 id = 1L,
                 name = "Assault Rifle",

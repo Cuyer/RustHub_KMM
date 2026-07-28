@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android.feature.item
 
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -51,9 +52,12 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSliderState
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -71,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -89,12 +94,14 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.LootContentListItem
 import pl.cuyer.rusthub.android.designsystem.LootingListItem
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
+import pl.cuyer.rusthub.android.designsystem.navSharedBounds
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
@@ -132,7 +139,8 @@ private const val RAID_HP_SLIDER_DEBOUNCE_MS = 150L
 @OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalSharedTransitionApi::class
+    ExperimentalSharedTransitionApi::class,
+    ExperimentalMaterial3WindowSizeClassApi::class
 )
 @Composable
 fun ItemDetailsScreen(
@@ -140,6 +148,12 @@ fun ItemDetailsScreen(
     onNavigateUp: () -> Unit,
     onAction: (ItemDetailsAction) -> Unit,
 ) {
+    // Shared elements are disabled in the two-pane list-detail layout where
+    // both ends of the transition are visible at the same time.
+    val activity = LocalActivity.current
+    val isTwoPane = activity?.let {
+        calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Medium
+    } ?: false
     val title by remember(state) { derivedStateOf { state.value.item?.name ?: state.value.name } }
     val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
     val hasItem by remember(state) { derivedStateOf { state.value.item != null } }
@@ -156,10 +170,14 @@ fun ItemDetailsScreen(
         onAction(ItemDetailsAction.OnLanguageChange(getCurrentAppLanguage()))
     }
 
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
-        modifier = Modifier.testTag(TestTags.ITEM_DETAILS_ROOT),
+        modifier = Modifier
+            .testTag(TestTags.ITEM_DETAILS_ROOT)
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = {
                     val currentTitle = title
                     if (currentTitle == null) {
@@ -215,11 +233,22 @@ fun ItemDetailsScreen(
             ) { detailsState ->
                 when (detailsState) {
                     ItemDetailsContentState.Loading -> {
-                        ItemDetailsShimmer()
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            header?.let {
+                                ItemHeader(
+                                    header = it,
+                                    imageModifier = Modifier.navSharedBounds(
+                                        key = "item-image-${it.image}",
+                                        enabled = !isTwoPane,
+                                    ),
+                                )
+                            }
+                            ItemDetailsShimmer()
+                        }
                     }
 
                     ItemDetailsContentState.Error -> {
-                        PullToRefreshBox(
+                        AppPullToRefreshBox(
                             isRefreshing = false,
                             onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
                             state = pullToRefreshState
@@ -258,7 +287,15 @@ fun ItemDetailsScreen(
                         Column(
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            header?.let { ItemHeader(header = it) }
+                            header?.let {
+                                ItemHeader(
+                                    header = it,
+                                    imageModifier = Modifier.navSharedBounds(
+                                        key = "item-image-${it.image}",
+                                        enabled = !isTwoPane,
+                                    ),
+                                )
+                            }
                             PrimaryScrollableTabRow(
                                 selectedTabIndex = pagerState.currentPage
                             ) {
@@ -281,7 +318,7 @@ fun ItemDetailsScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 state = pagerState
                             ) { page ->
-                                PullToRefreshBox(
+                                AppPullToRefreshBox(
                                     isRefreshing = false,
                                     onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
                                     state = pullToRefreshState
@@ -299,7 +336,7 @@ fun ItemDetailsScreen(
                     // data sets. Its name, image and description are still worth
                     // showing — this used to render a sad face over loaded data.
                     ItemDetailsContentState.Empty -> {
-                        PullToRefreshBox(
+                        AppPullToRefreshBox(
                             isRefreshing = false,
                             onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
                             state = pullToRefreshState
@@ -309,7 +346,15 @@ fun ItemDetailsScreen(
                                     .fillMaxSize()
                                     .verticalScroll(rememberScrollState())
                             ) {
-                                header?.let { ItemHeader(header = it) }
+                                header?.let {
+                                ItemHeader(
+                                    header = it,
+                                    imageModifier = Modifier.navSharedBounds(
+                                        key = "item-image-${it.image}",
+                                        enabled = !isTwoPane,
+                                    ),
+                                )
+                            }
                                 Text(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -863,6 +908,7 @@ private fun TableRecipeContent(
 @Composable
 private fun ItemHeader(
     modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
     header: ItemHeaderUi,
 ) {
     Row(
@@ -876,7 +922,7 @@ private fun ItemHeader(
             AppAsyncImage(
                 imageUrl = image,
                 contentDescription = null,
-                modifier = Modifier.size(64.dp)
+                modifier = imageModifier.size(64.dp)
             )
         }
         Column(

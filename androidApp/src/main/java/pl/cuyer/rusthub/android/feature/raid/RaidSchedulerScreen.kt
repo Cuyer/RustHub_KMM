@@ -12,9 +12,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -58,8 +56,8 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -68,8 +66,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -90,6 +90,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
@@ -125,11 +126,22 @@ fun RaidSchedulerScreen(
 
     Scaffold(
         floatingActionButton = {
+            // Hide the FAB while scrolling down; bring it back on scroll-up
+            // or when the list is back at the top.
+            val fabVisible = !listState.lastScrolledForward || !listState.canScrollBackward
             FloatingActionButton(
                 onClick = { onAction(RaidSchedulerAction.OnAddClick) },
-                modifier = Modifier.testTag(TestTags.RAID_FAB),
+                modifier = Modifier
+                    .testTag(TestTags.RAID_FAB)
+                    .animateFloatingActionButton(
+                        visible = fabVisible,
+                        alignment = Alignment.BottomEnd,
+                    ),
             ) {
-                Icon(Icons.Filled.Add, contentDescription = null)
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = stringResource(SharedRes.strings.new_raid.resourceId),
+                )
             }
         },
         topBar = {
@@ -200,7 +212,7 @@ fun RaidSchedulerScreen(
             }
         }
     ) { innerPadding ->
-        PullToRefreshBox(
+        AppPullToRefreshBox(
             isRefreshing = state.value.isRefreshing,
             onRefresh = { onAction(RaidSchedulerAction.OnRefresh) },
             state = pullToRefreshState,
@@ -293,6 +305,7 @@ fun RaidSchedulerScreen(
                         }
                     }
                     RaidListContentState.Content -> {
+                        val haptics = LocalHapticFeedback.current
                         LazyColumn(
                             state = listState,
                             contentPadding = PaddingValues(
@@ -313,7 +326,10 @@ fun RaidSchedulerScreen(
                                     users = state.value.users,
                                     selected = raid.id in selectedIds,
                                     selectionMode = selectionMode,
-                                    onLongClick = { onAction(RaidSchedulerAction.OnRaidLongClick(raid.id)) },
+                                    onLongClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onAction(RaidSchedulerAction.OnRaidLongClick(raid.id))
+                                    },
                                     onClick = {
                                         if (selectionMode) {
                                             onAction(RaidSchedulerAction.OnRaidLongClick(raid.id))
@@ -321,7 +337,10 @@ fun RaidSchedulerScreen(
                                             onAction(RaidSchedulerAction.OnNavigateToRaid(raid))
                                         }
                                     },
-                                    onDismiss = { onAction(RaidSchedulerAction.OnRaidSwiped(raid.id)) }
+                                    onDismiss = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                        onAction(RaidSchedulerAction.OnRaidSwiped(raid.id))
+                                    }
                                 )
                             }
                         }

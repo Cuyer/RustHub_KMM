@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -123,6 +124,7 @@ fun UpgradeAccountScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .fillMaxSize()
                 .clickable(interactionSource, null) { focusManager.clearFocus() }
         ) {
@@ -347,7 +349,8 @@ private fun UpgradeStaticContent(modifier: Modifier = Modifier) {
         Icon(
             modifier = Modifier.size(64.dp),
             painter = painterResource(getImageByFileName("ic_rocket").drawableResId),
-            contentDescription = stringResource(SharedRes.strings.padlock_icon.resourceId)
+            // Decorative illustration; the text below carries the meaning.
+            contentDescription = null
         )
         Spacer(Modifier.size(spacing.small))
         Text(

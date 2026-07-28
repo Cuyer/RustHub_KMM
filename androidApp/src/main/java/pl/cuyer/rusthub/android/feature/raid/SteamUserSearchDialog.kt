@@ -18,10 +18,10 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -199,7 +199,8 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
                     .data(user.avatar)
                     .crossfade(true)
                     .build(),
-                contentDescription = "User avatar",
+                // Decorative; the persona name next to it is announced instead.
+                contentDescription = null,
                 loading = {
                     Box(
                         modifier = Modifier

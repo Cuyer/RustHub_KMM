@@ -53,6 +53,7 @@ import pl.cuyer.rusthub.util.AdsConsentManager
 import pl.cuyer.rusthub.util.AdsSdkInitializer
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.BannerAdPreloadManager
 import pl.cuyer.rusthub.util.ClipboardHandler
@@ -61,8 +62,6 @@ import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
-import pl.cuyer.rusthub.util.AppAnalytics
-import pl.cuyer.rusthub.util.TopicSubscriber
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
@@ -74,6 +73,7 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
+import pl.cuyer.rusthub.util.TopicSubscriber
 import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.UserSyncScheduler
 import pl.cuyer.rusthub.util.VkAuthClient
@@ -257,12 +257,13 @@ actual fun platformModule(passphrase: String): Module {
                 analytics = get(),
             )
         }
-        viewModel { (id: Long, name: String?) ->
+        viewModel { (id: Long, name: String?, image: String?) ->
             ItemDetailsViewModel(
                 getItemDetailsUseCase = get(),
                 stringProvider = get(),
                 id = id,
                 name = name,
+                image = image,
                 reviewPromptCoordinator = get(),
                 analytics = get(),
             )

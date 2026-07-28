@@ -23,6 +23,7 @@ import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneSt
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.android.ads.BannerAdCard
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
+import pl.cuyer.rusthub.android.designsystem.LocalSharedTransitionScope
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.navigation.BottomNavKey
 import pl.cuyer.rusthub.android.navigation.NavigationState
@@ -248,17 +250,21 @@ private fun AppScaffold(
         content = { contentPadding ->
             SharedTransitionLayout {
                 val fadeTransition = defaultFadeTransition()
-                NavDisplay(
-                    entries = entries,
-                    sharedTransitionScope = this,
-                    modifier = Modifier
-                        .padding(contentPadding)
-                        .consumeWindowInsets(contentPadding),
-                    sceneStrategies = listOf(listDetailStrategy),
-                    transitionSpec = { fadeTransition },
-                    popTransitionSpec = { fadeTransition },
-                    onBack = { navigator.goBack() },
-                )
+                CompositionLocalProvider(
+                    LocalSharedTransitionScope provides this@SharedTransitionLayout
+                ) {
+                    NavDisplay(
+                        entries = entries,
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        modifier = Modifier
+                            .padding(contentPadding)
+                            .consumeWindowInsets(contentPadding),
+                        sceneStrategies = listOf(listDetailStrategy),
+                        transitionSpec = { fadeTransition },
+                        popTransitionSpec = { fadeTransition },
+                        onBack = { navigator.goBack() },
+                    )
+                }
             }
         },
     )

@@ -71,6 +71,7 @@ data object ItemList : AppDestination
 data class ItemDetails(
     val id: Long,
     val name: String? = null,
+    val image: String? = null,
 ) : AppDestination
 
 @Serializable

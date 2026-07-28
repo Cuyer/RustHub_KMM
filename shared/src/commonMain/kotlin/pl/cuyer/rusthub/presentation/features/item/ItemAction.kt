@@ -7,7 +7,7 @@ import pl.cuyer.rusthub.domain.model.Language
 @Immutable
 sealed interface ItemAction {
     @Immutable
-    data class OnItemClick(val id: Long, val name: String) : ItemAction
+    data class OnItemClick(val id: Long, val name: String, val image: String? = null) : ItemAction
     @Immutable
     data class OnSearch(val query: String) : ItemAction
     @Immutable
