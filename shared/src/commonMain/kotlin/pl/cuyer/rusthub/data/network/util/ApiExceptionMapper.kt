@@ -26,6 +26,19 @@ import pl.cuyer.rusthub.domain.exception.UserAlreadyExistsException
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 object ApiExceptionMapper {
+    // Wire names the server sends in ErrorResponse.cause. Kept as literals:
+    // release builds obfuscate class names, so ::class.simpleName comparisons
+    // would never match what the server sends.
+    private const val CAUSE_USER_ALREADY_EXISTS = "UserAlreadyExistsException"
+    private const val CAUSE_INVALID_CREDENTIALS = "InvalidCredentialsException"
+    private const val CAUSE_INVALID_REFRESH_TOKEN = "InvalidRefreshTokenException"
+    private const val CAUSE_ANONYMOUS_UPGRADE = "AnonymousUpgradeException"
+    private const val CAUSE_SERVERS_QUERY = "ServersQueryException"
+    private const val CAUSE_FILTERS_OPTIONS = "FiltersOptionsException"
+    private const val CAUSE_FAVORITE_LIMIT = "FavoriteLimitException"
+    private const val CAUSE_SUBSCRIPTION_LIMIT = "SubscriptionLimitException"
+    private const val CAUSE_RAID_LIMIT = "RaidLimitException"
+
     fun fromErrorResponse(errorResponse: ErrorResponse): Throwable {
         // Normalize cause so API variations (fully-qualified names or British/American
         // spelling differences like "FavouriteLimitException") are handled.
@@ -33,31 +46,31 @@ object ApiExceptionMapper {
         val normalizedCause = simpleCause?.replace("Favourite", "Favorite")
 
         return when (normalizedCause) {
-            UserAlreadyExistsException::class.simpleName -> UserAlreadyExistsException(
+            CAUSE_USER_ALREADY_EXISTS -> UserAlreadyExistsException(
                 errorResponse.message ?: "User already exists"
             )
-            InvalidCredentialsException::class.simpleName -> InvalidCredentialsException(
+            CAUSE_INVALID_CREDENTIALS -> InvalidCredentialsException(
                 errorResponse.message ?: "Invalid credentials"
             )
-            InvalidRefreshTokenException::class.simpleName -> InvalidRefreshTokenException(
+            CAUSE_INVALID_REFRESH_TOKEN -> InvalidRefreshTokenException(
                 errorResponse.message ?: "Invalid refresh token"
             )
-            AnonymousUpgradeException::class.simpleName -> AnonymousUpgradeException(
+            CAUSE_ANONYMOUS_UPGRADE -> AnonymousUpgradeException(
                 errorResponse.message ?: "Anonymous upgrade required"
             )
-            ServersQueryException::class.simpleName -> ServersQueryException(
+            CAUSE_SERVERS_QUERY -> ServersQueryException(
                 errorResponse.message ?: "Servers query error"
             )
-            FiltersOptionsException::class.simpleName -> FiltersOptionsException(
+            CAUSE_FILTERS_OPTIONS -> FiltersOptionsException(
                 errorResponse.message ?: "Filters options error"
             )
-            FavoriteLimitException::class.simpleName -> FavoriteLimitException(
+            CAUSE_FAVORITE_LIMIT -> FavoriteLimitException(
                 errorResponse.message ?: "Favorite limit error"
             )
-            SubscriptionLimitException::class.simpleName -> SubscriptionLimitException(
+            CAUSE_SUBSCRIPTION_LIMIT -> SubscriptionLimitException(
                 errorResponse.message ?: "Subscription limit error"
             )
-            RaidLimitException::class.simpleName -> RaidLimitException(
+            CAUSE_RAID_LIMIT -> RaidLimitException(
                 errorResponse.message ?: "Raid limit error"
             )
             else -> fromLimitPayload(errorResponse)
