@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,8 +18,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,8 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -38,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -51,6 +45,8 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
@@ -85,7 +81,7 @@ fun SteamUserSearchDialog(
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            tonalElevation = spacing.small,
         ) {
             Column(
                 modifier = Modifier
@@ -157,26 +153,16 @@ fun SteamUserSearchDialog(
                         .fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.End)
                 ) {
-                    TextButton(
-                        modifier = Modifier
-                            .height(48.dp)
-                            .wrapContentWidth(),
-                        shape = MaterialTheme.shapes.extraSmall,
-                        onClick = onDismiss
+                    AppTextButton(
+                        modifier = Modifier.wrapContentWidth(),
+                        onClick = onDismiss,
                     ) {
                         Text(stringResource(SharedRes.strings.cancel.resourceId))
                     }
                     if (foundUsers.isNotEmpty()) {
-                        Button(
-                            modifier = Modifier
-                                .wrapContentWidth()
-                                .height(48.dp),
-                            shape = MaterialTheme.shapes.extraSmall,
-                            colors = ButtonDefaults.elevatedButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
-                            ),
-                            onClick = onAddUsers
+                        AppButton(
+                            modifier = Modifier.wrapContentWidth(),
+                            onClick = onAddUsers,
                         ) {
                             Text(stringResource(SharedRes.strings.add.resourceId))
                         }
@@ -269,4 +255,3 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
         }
     }
 }
-

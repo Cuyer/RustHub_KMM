@@ -10,17 +10,11 @@ package pl.cuyer.rusthub.android.feature.raid
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -74,7 +68,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -83,7 +76,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import coil3.compose.SubcomposeAsyncImage
@@ -98,6 +90,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
@@ -152,19 +146,13 @@ fun RaidSchedulerScreen(
                             visible = selectionMode,
                             enter = slideInHorizontally(
                                 initialOffsetX = { it },
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessVeryLow
-                                )
+                                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                             ) + scaleIn(
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessLow
-                                )
+                                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                             ),
                             exit = slideOutHorizontally(
                                 targetOffsetX = { it },
-                                animationSpec = tween(durationMillis = 150)
+                                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                             )
                         ) {
                             Row {
@@ -185,32 +173,10 @@ fun RaidSchedulerScreen(
                         }
                     }
                 )
-                AnimatedVisibility(
+                OfflineCachedBanner(
                     visible = !state.value.isConnected,
-                    enter = slideInVertically(
-                        animationSpec = spring(
-                            stiffness = Spring.StiffnessLow,
-                            dampingRatio = Spring.DampingRatioLowBouncy
-                        )
-                    ),
-                    exit = slideOutVertically(
-                        animationSpec = spring(
-                            stiffness = Spring.StiffnessLow,
-                            dampingRatio = Spring.DampingRatioLowBouncy
-                        )
-                    )
-                ) {
-                    Text(
-                        textAlign = TextAlign.Center,
-                        text = stringResource(SharedRes.strings.offline_cached_raids_info.resourceId),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = spacing.xsmall)
-                            .background(MaterialTheme.colorScheme.secondary)
-                    )
-                }
+                    text = stringResource(SharedRes.strings.offline_cached_raids_info.resourceId),
+                )
                 AnimatedVisibility(visible = state.value.subscriptionKnown && !state.value.isPro) {
                     Surface(
                         onClick = { onAction(RaidSchedulerAction.OnUpgradeClick) },
@@ -249,13 +215,11 @@ fun RaidSchedulerScreen(
                 hasError = state.value.hasError,
                 isEmpty = raids.isEmpty(),
             )
+            val fadeTransition = defaultFadeTransition()
             AnimatedContent(
                 targetState = contentState,
                 modifier = Modifier.fillMaxSize(),
-                transitionSpec = {
-                    fadeIn(animationSpec = tween(300)) togetherWith
-                        fadeOut(animationSpec = tween(300))
-                },
+                transitionSpec = { fadeTransition },
                 label = "RaidContentTransition"
             ) { raidState ->
                 when (raidState) {
@@ -430,7 +394,7 @@ private fun RaidItem(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .padding(horizontal = spacing.medium + 1.dp)
+                    .padding(horizontal = spacing.medium)
                     .clip(MaterialTheme.shapes.extraSmall)
                     .background(MaterialTheme.colorScheme.error, shape = MaterialTheme.shapes.extraSmall),
                 contentAlignment = Alignment.CenterEnd
@@ -492,19 +456,13 @@ private fun RaidItem(
                         visible = selectionMode,
                         enter = slideInHorizontally(
                             initialOffsetX = { -it },
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessVeryLow
-                            )
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                         ) + scaleIn(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessLow
-                            )
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                         ),
                         exit = slideOutHorizontally(
                             targetOffsetX = { -it },
-                            animationSpec = tween(durationMillis = 150)
+                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                         ),
                     ) {
                         Checkbox(checked = selected, onCheckedChange = { onLongClick() })
@@ -611,7 +569,7 @@ private fun RaidPlayersPreview(
 private fun RaidItemShimmer(modifier: Modifier = Modifier) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
-        shape = RectangleShape,
+        shape = MaterialTheme.shapes.extraSmall,
         colors = appElevatedCardColors(),
         modifier = modifier.fillMaxWidth(),
     ) {

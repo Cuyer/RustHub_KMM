@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,7 +38,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
@@ -47,7 +45,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
@@ -66,7 +63,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +84,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppPill
 import pl.cuyer.rusthub.android.designsystem.AppSwitch
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
@@ -303,12 +300,17 @@ fun RaidFormScreen(
                         state.value.dateTime
                     }
                 }
-                OutlinedTextField(
-                    value = formattedDate,
-                    trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null) },
-                    onValueChange = {},
-                    label = { Text(stringResource(SharedRes.strings.raid_date_time.resourceId)) },
+                val dateTimeState = rememberSyncedTextFieldState(formattedDate)
+                AppTextField(
+                    textFieldState = dateTimeState,
+                    labelText = stringResource(SharedRes.strings.raid_date_time.resourceId),
+                    placeholderText = "",
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Done,
                     readOnly = true,
+                    trailingIcon = {
+                        Icon(Icons.Default.CalendarToday, contentDescription = null)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .onFocusEvent {
@@ -357,14 +359,8 @@ fun RaidFormScreen(
                 )
 
                 AppButton(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = { onAction(RaidFormAction.OnSave) },
-                    colors = ButtonDefaults.elevatedButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
-                    ),
                     isLoading = state.value.isSaving,
                 ) {
                     val textRes = if (state.value.id == null) {
@@ -481,14 +477,8 @@ private fun PlayersSection(
             }
         }
         AppButton(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
+            modifier = Modifier.fillMaxWidth(),
             onClick = onAdd,
-            colors = ButtonDefaults.elevatedButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
-            ),
         ) {
             Icon(
                 imageVector = Icons.Default.PersonAdd,
@@ -572,7 +562,12 @@ private fun NotificationsSection(
                         style = MaterialTheme.typography.titleSmallEmphasized,
                     )
                     if (!isPro) {
-                        ProBadge()
+                        AppPill(
+                            text = stringResource(SharedRes.strings.pro_badge.resourceId),
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            textStyle = MaterialTheme.typography.labelSmall,
+                        )
                     }
                 }
                 Text(
@@ -634,8 +629,7 @@ private fun NotificationToggleRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.bodyMediumEmphasized,
             )
             Text(
                 text = description,
@@ -652,21 +646,6 @@ private fun NotificationToggleRow(
                     onToggle(value)
                 }
             },
-        )
-    }
-}
-
-@Composable
-private fun ProBadge() {
-    Surface(
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        shape = MaterialTheme.shapes.extraSmall,
-    ) {
-        Text(
-            text = stringResource(SharedRes.strings.pro_badge.resourceId),
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = spacing.xsmall, vertical = 2.dp),
         )
     }
 }

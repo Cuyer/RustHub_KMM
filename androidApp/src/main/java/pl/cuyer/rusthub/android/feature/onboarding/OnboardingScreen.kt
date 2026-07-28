@@ -7,7 +7,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -100,6 +99,7 @@ import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.android.designsystem.AuthProviderButtonsShimmer
+import pl.cuyer.rusthub.android.designsystem.OrDivider
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
@@ -382,7 +382,7 @@ private fun FeatureCarousel(pagerState: PagerState) {
                         val selected = pagerState.currentPage == index
                         Box(
                             modifier = Modifier
-                                .size(if (selected) 8.dp else 6.dp)
+                                .size(if (selected) spacing.xxmedium else spacing.small)
                                 .background(
                                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     shape = CircleShape
@@ -556,18 +556,8 @@ private fun ContinueWithEmailButton(
     }
 }
 
-@Composable
-private fun OrDivider() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.small)
-    ) {
-        HorizontalDivider(modifier = Modifier.weight(1f))
-        Text(stringResource(SharedRes.strings.or_str.resourceId))
-        HorizontalDivider(modifier = Modifier.weight(1f))
-    }
-}
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OtherOptionsToggle(
     onClick: () -> Unit,
@@ -606,15 +596,15 @@ private fun OtherOptionsToggle(
             visible = showOtherOptions,
             enter = expandVertically(
                 expandFrom = Alignment.Top,
-                animationSpec = tween(durationMillis = 160)
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             ) + fadeIn(
-                animationSpec = tween(durationMillis = 100)
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             ),
             exit = shrinkVertically(
                 shrinkTowards = Alignment.Top,
-                animationSpec = tween(durationMillis = 120)
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             ) + fadeOut(
-                animationSpec = tween(durationMillis = 90)
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             )
         ) {
             ActionButtons(

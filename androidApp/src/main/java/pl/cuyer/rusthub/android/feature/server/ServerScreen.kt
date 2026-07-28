@@ -3,16 +3,6 @@ package pl.cuyer.rusthub.android.feature.server
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -35,22 +25,16 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -75,7 +59,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
@@ -86,11 +69,14 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
+import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
+import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.ServerListItem
 import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.animateReveal
 import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
@@ -200,13 +186,14 @@ fun ServerScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
-            ServerScreenScrollToTopFab(
+            ListScreenScrollToTopFab(
                 visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
                         lazyListState.animateScrollToTopWithSearchBar(scrollBehavior)
                     }
-                }
+                },
+                contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
             )
         },
         topBar = {
@@ -301,41 +288,10 @@ private fun ServerScreenTopBar(
             onSelectedChange = onSelectedFilterChange,
             modifier = Modifier.padding(horizontal = spacing.xmedium)
         )
-        ServerOfflineBanner(isVisible = !isConnected)
-    }
-}
-
-@Composable
-private fun ServerScreenScrollToTopFab(
-    visible: Boolean,
-    onClick: () -> Unit
-) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = slideInVertically(
-            initialOffsetY = { it },
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioLowBouncy,
-                stiffness = Spring.StiffnessVeryLow
-            )
-        ) + scaleIn(
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioLowBouncy,
-                stiffness = Spring.StiffnessLow
-            )
-        ),
-        exit = slideOutVertically(
-            targetOffsetY = { it },
-            animationSpec = tween(durationMillis = 150)
+        OfflineCachedBanner(
+            visible = !isConnected,
+            text = stringResource(SharedRes.strings.offline_cached_servers_info.resourceId),
         )
-    ) {
-        FloatingActionButton(onClick = onClick) {
-            Icon(
-                imageVector = Icons.Default.ArrowUpward,
-                contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
-                tint = contentColorFor(FloatingActionButtonDefaults.containerColor)
-            )
-        }
     }
 }
 
@@ -366,13 +322,11 @@ private fun ServerScreenContent(
             .fillMaxSize()
             .testTag(TestTags.SERVER_LIST)
     ) {
+        val fadeTransition = defaultFadeTransition()
         AnimatedContent(
             targetState = contentState,
             modifier = Modifier.fillMaxSize(),
-            transitionSpec = {
-                fadeIn(animationSpec = tween(300)) togetherWith
-                    fadeOut(animationSpec = tween(300))
-            },
+            transitionSpec = { fadeTransition },
             label = "ServerContentTransition"
         ) { state ->
             when (state) {
@@ -606,35 +560,6 @@ private fun ServerAppendLoadingItem(
     }
 }
 
-@Composable
-private fun ServerOfflineBanner(isVisible: Boolean) {
-    AnimatedVisibility(
-        visible = isVisible,
-        enter = slideInVertically(
-            animationSpec = spring(
-                stiffness = Spring.StiffnessLow,
-                dampingRatio = Spring.DampingRatioLowBouncy
-            )
-        ),
-        exit = slideOutVertically(
-            animationSpec = spring(
-                stiffness = Spring.StiffnessLow,
-                dampingRatio = Spring.DampingRatioLowBouncy
-            )
-        )
-    ) {
-        Text(
-            textAlign = TextAlign.Center,
-            text = stringResource(SharedRes.strings.offline_cached_servers_info.resourceId),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSecondary,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = spacing.xsmall)
-                .background(MaterialTheme.colorScheme.secondary)
-        )
-    }
-}
 
 @Composable
 private fun ServerFilterChips(

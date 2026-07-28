@@ -155,10 +155,10 @@ fun RaidDetailScreen(
                             textAlign = TextAlign.Center,
                             text = stringResource(SharedRes.strings.offline_cached_raid_details_info.resourceId),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondary,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.secondary)
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
                                 .padding(spacing.xsmall),
                         )
                     }
@@ -318,7 +318,7 @@ private fun RaidInfoCard(
         ) {
             Text(
                 text = formattedRaidDateTime,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMediumEmphasized,
             )
             Text(
                 text = timeToRaidText,
@@ -391,7 +391,7 @@ private fun PlayerRow(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = user?.personaName ?: steamId,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmallEmphasized,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

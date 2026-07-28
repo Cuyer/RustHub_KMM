@@ -51,8 +51,10 @@ fun AppTextField(
     placeholderText: String,
     keyboardType: KeyboardType,
     suffix: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
     imeAction: ImeAction,
     requestFocus: Boolean = false,
+    readOnly: Boolean = false,
     onSubmit: () -> Unit = { },
     isError: Boolean = false,
     errorText: String? = null,
@@ -125,8 +127,8 @@ fun AppTextField(
         placeholder = {
             Text(text = placeholderText)
         },
-        trailingIcon = {
-            if (textFieldState.text.toString().isNotEmpty()) {
+        trailingIcon = trailingIcon ?: {
+            if (!readOnly && textFieldState.text.toString().isNotEmpty()) {
                 IconButton(
                     onClick = { textFieldState.setTextAndPlaceCursorAtEnd("") }
                 ) {
@@ -137,6 +139,7 @@ fun AppTextField(
                 }
             }
         },
+        readOnly = readOnly,
         interactionSource = interactionSource,
         inputTransformation = maxLength?.let { InputTransformation.maxLength(it) },
         suffix = suffix,

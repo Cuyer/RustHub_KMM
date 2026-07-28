@@ -7,13 +7,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,7 +34,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -46,7 +41,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,7 +50,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -88,11 +81,9 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.flowWithLifecycle
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableMap
@@ -101,13 +92,16 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppPill
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
+import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.PlanSelectorShimmer
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.SubscriptionGold
+import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.prefersReducedMotion
@@ -229,26 +223,10 @@ fun SubscriptionScreen(
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
         ) {
-            AnimatedVisibility(
+            OfflineCachedBanner(
                 visible = !state.value.isConnected,
-                enter = slideInVertically(
-                    animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy)
-                ),
-                exit = slideOutVertically(
-                    animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy)
-                )
-            ) {
-                Text(
-                    textAlign = TextAlign.Center,
-                    text = stringResource(SharedRes.strings.no_connection.resourceId),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = spacing.xsmall)
-                        .background(MaterialTheme.colorScheme.secondary)
-                )
-            }
+                text = stringResource(SharedRes.strings.no_connection.resourceId),
+            )
             if (state.value.hasError) {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -263,9 +241,8 @@ fun SubscriptionScreen(
                         ) {
                             Text(
                                 text = "(×_×)",
-                                style = MaterialTheme.typography.headlineLarge,
+                                style = MaterialTheme.typography.displayLargeEmphasized,
                                 textAlign = TextAlign.Center,
-                                fontSize = 96.sp
                             )
                             Text(
                                 text = stringResource(SharedRes.strings.error_oops.resourceId),
@@ -498,7 +475,7 @@ private fun BenefitCarousel(pagerState: PagerState) {
             val selected = pagerState.currentPage == index
             Box(
                 modifier = Modifier
-                    .size(if (selected) 8.dp else 6.dp)
+                    .size(if (selected) spacing.xxmedium else spacing.small)
                     .background(
                         color = if (selected) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -538,9 +515,10 @@ private fun PlanSelector(
             ElevatedCard(
                 onClick = { onPlanSelect(plan) },
                 enabled = !lifetimeOwned && plan != currentPlan,
-                colors = CardDefaults.elevatedCardColors(
+                shape = MaterialTheme.shapes.extraSmall,
+                colors = appElevatedCardColors(
                     containerColor = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground
+                    contentColor = MaterialTheme.colorScheme.onBackground,
                 ),
                 elevation = appElevatedCardElevation(),
                 modifier = Modifier
@@ -554,25 +532,20 @@ private fun PlanSelector(
                             .border(
                                 width = 1.dp,
                                 color = MaterialTheme.colorScheme.primary,
-                                shape = CardDefaults.elevatedShape
+                                shape = MaterialTheme.shapes.extraSmall,
                             ) else Modifier.fillMaxHeight()
                     )
             ) {
                 if (product?.hasFreeTrial == true) {
-                    Surface(
-                        shape = RoundedCornerShape(
-                            topStart = 0.dp,
-                            topEnd = 0.dp,
-                            bottomStart = 8.dp,
-                            bottomEnd = 8.dp
-                        ),
-                        color = MaterialTheme.colorScheme.primary
-                    ) {
-                        Text(
-                            modifier = Modifier.padding(spacing.small),
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        AppPill(
                             text = stringResource(SharedRes.strings.free_trial.resourceId),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(top = spacing.xsmall),
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            textStyle = MaterialTheme.typography.labelSmall,
                         )
                     }
                 }
@@ -585,15 +558,18 @@ private fun PlanSelector(
                 ) {
                     Text(
                         stringResource(SharedRes.strings.pro.resourceId),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                         color = SubscriptionGold
                     )
-                    Text(stringResource(plan.label.resourceId), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(plan.label.resourceId),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
                     Text(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxSize(),
                         text = product?.price ?: stringResource(plan.billed.resourceId),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Thin)
+                        style = MaterialTheme.typography.labelSmall,
                     )
                 }
             }
@@ -844,9 +820,10 @@ private fun FaqSection() {
             )
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.elevatedCardColors(
+                shape = MaterialTheme.shapes.extraSmall,
+                colors = appElevatedCardColors(
                     containerColor = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground
+                    contentColor = MaterialTheme.colorScheme.onBackground,
                 ),
                 elevation = appElevatedCardElevation()
             ) {
@@ -886,16 +863,10 @@ private fun FaqSection() {
                     AnimatedVisibility(
                         visible = expanded,
                         enter = fadeIn(
-                            animationSpec = spring(
-                                stiffness = Spring.StiffnessLow,
-                                dampingRatio = Spring.DampingRatioLowBouncy
-                            )
+                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                         ),
                         exit = fadeOut(
-                            animationSpec = spring(
-                                stiffness = Spring.StiffnessLow,
-                                dampingRatio = Spring.DampingRatioLowBouncy
-                            )
+                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                         )
                     ) {
                         Text(
@@ -968,98 +939,3 @@ private fun ComparisonSectionPreview() {
     RustHubTheme {
         ComparisonSection(limits = AppLimits())
     }}
-
-@Composable
-private fun SubscriptionShimmer(isTablet: Boolean, modifier: Modifier = Modifier) {
-    if (isTablet) {
-        SubscriptionShimmerExpanded(modifier)
-    } else {
-        SubscriptionShimmerCompact(modifier)
-    }
-}
-
-@Composable
-private fun SubscriptionShimmerCompact(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(200.dp)
-                .clip(MaterialTheme.shapes.extraSmall)
-                .shimmer()
-        )
-        PlanSelectorShimmer(Modifier.fillMaxWidth())
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(MaterialTheme.shapes.extraSmall)
-                .shimmer()
-        )
-        repeat(3) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .shimmer()
-            )
-        }
-    }
-}
-
-@Composable
-private fun SubscriptionShimmerExpanded(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(spacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(spacing.large)
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(spacing.medium),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(200.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .shimmer()
-            )
-            PlanSelectorShimmer(Modifier.fillMaxWidth())
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .shimmer()
-            )
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(spacing.medium),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            repeat(5) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(40.dp)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .shimmer()
-                )
-            }
-        }
-    }
-}
