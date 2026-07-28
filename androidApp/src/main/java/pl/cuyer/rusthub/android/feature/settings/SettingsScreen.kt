@@ -40,6 +40,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -126,6 +127,7 @@ fun SettingsScreen(
                 actions = {
                     IconButton(
                         onClick = { onAction(SettingsAction.OnLogout) },
+                        shapes = IconButtonDefaults.shapes(),
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         val icon = Icons.AutoMirrored.Default.Logout

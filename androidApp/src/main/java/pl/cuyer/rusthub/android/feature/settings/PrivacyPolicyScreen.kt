@@ -11,6 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -24,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.res.stringResource
@@ -44,6 +44,7 @@ fun PrivacyPolicyScreen(url: String, onNavigateUp: () -> Unit, title: String = s
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateUp,
+                        shapes = IconButtonDefaults.shapes(),
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
@@ -79,4 +80,3 @@ fun PrivacyPolicyScreen(url: String, onNavigateUp: () -> Unit, title: String = s
         )
     }
 }
-

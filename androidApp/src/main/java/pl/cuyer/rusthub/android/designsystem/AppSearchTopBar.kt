@@ -43,6 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -134,6 +135,7 @@ fun RustSearchBarTopAppBar(
                                 searchBarState.animateToCollapsed()
                             }
                         },
+                        shapes = IconButtonDefaults.shapes(),
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
@@ -156,6 +158,7 @@ fun RustSearchBarTopAppBar(
                                 onClearSearchQuery()
                                 textFieldState.setTextAndPlaceCursorAtEnd("")
                             },
+                            shapes = IconButtonDefaults.shapes(),
                             modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
                             Icon(
@@ -187,6 +190,7 @@ fun RustSearchBarTopAppBar(
                     ) {
                         IconButton(
                             onClick = onOpenFilters,
+                            shapes = IconButtonDefaults.shapes(),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag(pl.cuyer.rusthub.android.testing.TestTags.SERVER_FILTER_FAB)

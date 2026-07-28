@@ -80,7 +80,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -172,6 +171,7 @@ fun RaidSchedulerScreen(
                                 val delete = stringResource(SharedRes.strings.delete.resourceId)
                                 IconButton(
                                     onClick = { onAction(RaidSchedulerAction.OnDeleteSelected) },
+                                    shapes = IconButtonDefaults.shapes(),
                                     modifier = Modifier.minimumInteractiveComponentSize(),
                                     enabled = selectedIds.isNotEmpty(),
                                     colors = IconButtonDefaults.iconButtonColors().copy(
@@ -667,4 +667,3 @@ private fun RaidItemShimmer(modifier: Modifier = Modifier) {
         }
     }
 }
-

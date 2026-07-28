@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -42,7 +43,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,18 +97,25 @@ fun RaidDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
+                    IconButton(
+                        onClick = onNavigateUp,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },
                 actions = {
                     val editDesc = stringResource(SharedRes.strings.edit.resourceId)
                     val deleteDesc = stringResource(SharedRes.strings.delete.resourceId)
-                    IconButton(onClick = { onAction(RaidDetailAction.OnEdit) }) {
+                    IconButton(
+                        onClick = { onAction(RaidDetailAction.OnEdit) },
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
                         Icon(Icons.Default.Edit, contentDescription = editDesc)
                     }
                     IconButton(
                         onClick = { onAction(RaidDetailAction.OnDelete) },
+                        shapes = IconButtonDefaults.shapes(),
                         enabled = !current.isDeleting,
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = deleteDesc)
