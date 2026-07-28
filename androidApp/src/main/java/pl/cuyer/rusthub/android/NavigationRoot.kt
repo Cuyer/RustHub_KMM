@@ -64,7 +64,6 @@ import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
-import pl.cuyer.rusthub.domain.model.analytics.toAnalyticsScreenName
 import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
@@ -84,6 +83,7 @@ import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.Settings
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
+import pl.cuyer.rusthub.presentation.navigation.toAnalyticsScreenName
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType

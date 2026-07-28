@@ -37,6 +37,7 @@ import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.presentation.navigation.AppDestination
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.navigation.toAnalyticsScreenName
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
@@ -98,7 +99,9 @@ class SubscriptionViewModel(
     private var connectivityJob: Job? = null
 
     init {
-        analytics.log(AnalyticsEvent.SubscriptionScreenView(source?.toString() ?: "unknown"))
+        analytics.log(
+            AnalyticsEvent.SubscriptionScreenView(source?.toAnalyticsScreenName() ?: "unknown")
+        )
         observeLimits()
         refreshSubscription(showLoading = false)
         loadProducts()
@@ -220,7 +223,10 @@ class SubscriptionViewModel(
             val id = plan.basePlanId ?: plan.productId
             val obfuscated = getUserUseCase().first()?.obfuscatedId
             analytics.log(
-                AnalyticsEvent.SubscriptionPurchaseStarted(plan, source?.toString() ?: "unknown")
+                AnalyticsEvent.SubscriptionPurchaseStarted(
+                    plan,
+                    source?.toAnalyticsScreenName() ?: "unknown",
+                )
             )
             billingRepository.launchBillingFlow(activity, id, obfuscated)
         }
@@ -244,7 +250,7 @@ class SubscriptionViewModel(
                                 analytics.log(
                                     AnalyticsEvent.SubscriptionPurchaseCompleted(
                                         it,
-                                        source?.toString() ?: "unknown",
+                                        source?.toAnalyticsScreenName() ?: "unknown",
                                     )
                                 )
                             }

@@ -198,6 +198,3 @@ sealed class AnalyticsEvent(
         const val MAX_PARAM_VALUE_LENGTH = 100
     }
 }
-
-/** Stable, low-cardinality screen name for a navigation key. */
-fun Any.toAnalyticsScreenName(): String = this::class.simpleName ?: "unknown"

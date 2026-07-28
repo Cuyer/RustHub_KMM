@@ -127,3 +127,37 @@ data class Subscription(
     val plan: SubscriptionPlan? = null,
     val source: AppDestination? = null,
 ) : AppDestination
+
+/**
+ * Stable, low-cardinality analytics screen name for this destination. Literal
+ * strings (matching each destination's [SerialName]) instead of
+ * `KClass.simpleName`: R8 renames these classes in minified builds, so
+ * reflection would report obfuscated names to analytics.
+ */
+fun AppDestination.toAnalyticsScreenName(): String = when (this) {
+    Onboarding -> "Onboarding"
+    is Credentials -> "Credentials"
+    ServerList -> "ServerList"
+    Settings -> "Settings"
+    ChangePassword -> "ChangePassword"
+    DeleteAccount -> "DeleteAccount"
+    is UpgradeAccount -> "UpgradeAccount"
+    is ConfirmEmail -> "ConfirmEmail"
+    is ServerDetails -> "ServerDetails"
+    ItemList -> "ItemList"
+    is ItemDetails -> "ItemDetails"
+    MonumentList -> "MonumentList"
+    is MonumentDetails -> "MonumentDetails"
+    RaidScheduler -> "RaidScheduler"
+    is RaidForm -> "RaidForm"
+    is RaidDetail -> "RaidDetail"
+    PrivacyPolicy -> "PrivacyPolicy"
+    is ResetPassword -> "ResetPassword"
+    Terms -> "Terms"
+    About -> "About"
+    is Subscription -> "Subscription"
+}
+
+/** Fallback for untyped navigation keys, e.g. the Android host's `NavKey`. */
+fun Any.toAnalyticsScreenName(): String =
+    (this as? AppDestination)?.toAnalyticsScreenName() ?: "unknown"
