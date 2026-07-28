@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.theme.VkBrand
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 
@@ -38,7 +39,7 @@ private fun AuthProvider.buttonColors(): AuthProviderButtonColors {
             content = if (isSystemInDarkTheme()) Color.Black else Color.White,
         )
         AuthProvider.VK -> AuthProviderButtonColors(
-            background = Color(0xFF0077FF),
+            background = VkBrand,
             content = Color.White,
         )
         AuthProvider.LOCAL,

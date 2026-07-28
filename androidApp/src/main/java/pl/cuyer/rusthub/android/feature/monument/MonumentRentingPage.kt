@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
@@ -124,8 +123,7 @@ private fun RentingTypeCard(
                 ) {
                     Text(
                         text = type.name.orEmpty(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMediumEmphasized
                     )
                     type.unitsAvailable?.let { units ->
                         Text(
@@ -199,8 +197,7 @@ private fun RentingTypeCard(
                             )
                             Text(
                                 text = "$slots",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.titleMediumEmphasized
                             )
                         }
                     }
@@ -262,8 +259,7 @@ private fun RentingCostColumn(
             }
             Text(
                 text = "x${cost.amount ?: 0}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleMediumEmphasized
             )
         }
     }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +62,7 @@ import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordState
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class
 )
 @Composable
@@ -83,7 +85,7 @@ fun ChangePasswordScreen(
             TopAppBar(
                 title = { Text(
                     text = stringResource(SharedRes.strings.change_password.resourceId),
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLargeEmphasized
                 ) },
                 navigationIcon = {
                     IconButton(

@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android.theme
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -43,4 +44,29 @@ val AppTypography = Typography(
     labelLarge = baseline.labelLarge.copy(fontFamily = kanitFontFamily),
     labelMedium = baseline.labelMedium.copy(fontFamily = kanitFontFamily),
     labelSmall = baseline.labelSmall.copy(fontFamily = kanitFontFamily),
+).withKanitEmphasized()
+
+// The expressive *Emphasized styles are separate Typography slots; without this
+// they keep the platform default font instead of Kanit.
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun Typography.withKanitEmphasized() = copy(
+    displayLargeEmphasized = displayLargeEmphasized.copy(fontFamily = kanitFontFamily),
+    displayMediumEmphasized = displayMediumEmphasized.copy(fontFamily = kanitFontFamily),
+    displaySmallEmphasized = displaySmallEmphasized.copy(fontFamily = kanitFontFamily),
+
+    headlineLargeEmphasized = headlineLargeEmphasized.copy(fontFamily = kanitFontFamily),
+    headlineMediumEmphasized = headlineMediumEmphasized.copy(fontFamily = kanitFontFamily),
+    headlineSmallEmphasized = headlineSmallEmphasized.copy(fontFamily = kanitFontFamily),
+
+    titleLargeEmphasized = titleLargeEmphasized.copy(fontFamily = kanitFontFamily),
+    titleMediumEmphasized = titleMediumEmphasized.copy(fontFamily = kanitFontFamily),
+    titleSmallEmphasized = titleSmallEmphasized.copy(fontFamily = kanitFontFamily),
+
+    bodyLargeEmphasized = bodyLargeEmphasized.copy(fontFamily = kanitFontFamily),
+    bodyMediumEmphasized = bodyMediumEmphasized.copy(fontFamily = kanitFontFamily),
+    bodySmallEmphasized = bodySmallEmphasized.copy(fontFamily = kanitFontFamily),
+
+    labelLargeEmphasized = labelLargeEmphasized.copy(fontFamily = kanitFontFamily),
+    labelMediumEmphasized = labelMediumEmphasized.copy(fontFamily = kanitFontFamily),
+    labelSmallEmphasized = labelSmallEmphasized.copy(fontFamily = kanitFontFamily),
 )

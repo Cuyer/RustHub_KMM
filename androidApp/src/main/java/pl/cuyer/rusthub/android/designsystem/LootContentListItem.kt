@@ -50,7 +50,7 @@ fun LootContentListItem(
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
                 Text(
                     text = content.spawn.orEmpty(),
-                    style = MaterialTheme.typography.titleLargeEmphasized
+                    style = MaterialTheme.typography.titleMediumEmphasized
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
                     content.chance?.let {
@@ -58,14 +58,16 @@ fun LootContentListItem(
                         val label = stringResource(SharedRes.strings.chance.resourceId)
                         Text(
                             text = "$label ${"%.1f".format(percent)}%",
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     lootAmountText(content.amount)?.let { value ->
                         val label = stringResource(SharedRes.strings.amount.resourceId)
                         Text(
                             text = "$label $value",
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

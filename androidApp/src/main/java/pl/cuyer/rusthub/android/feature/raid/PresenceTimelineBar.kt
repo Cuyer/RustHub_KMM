@@ -24,6 +24,13 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.theme.PersonaAway
+import pl.cuyer.rusthub.android.theme.PersonaBusy
+import pl.cuyer.rusthub.android.theme.PersonaLookingToPlay
+import pl.cuyer.rusthub.android.theme.PersonaLookingToTrade
+import pl.cuyer.rusthub.android.theme.PersonaOffline
+import pl.cuyer.rusthub.android.theme.PersonaOnline
+import pl.cuyer.rusthub.android.theme.PersonaSnooze
 import pl.cuyer.rusthub.android.theme.spacing
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
@@ -129,12 +136,12 @@ private fun Long.ceilToHourEpoch(): Long {
 }
 
 internal fun personaStateColor(state: Int, unknownColor: Color): Color = when (state) {
-    1 -> Color(0xFF4CAF50) // online
-    2 -> Color(0xFFF44336) // busy
-    3 -> Color(0xFFFFC107) // away
-    4 -> Color(0xFFFFB74D) // snooze
-    5 -> Color(0xFF64B5F6) // looking to trade
-    6 -> Color(0xFF9575CD) // looking to play
-    0 -> Color(0xFF757575) // offline
+    1 -> PersonaOnline
+    2 -> PersonaBusy
+    3 -> PersonaAway
+    4 -> PersonaSnooze
+    5 -> PersonaLookingToTrade
+    6 -> PersonaLookingToPlay
+    0 -> PersonaOffline
     else -> unknownColor
 }

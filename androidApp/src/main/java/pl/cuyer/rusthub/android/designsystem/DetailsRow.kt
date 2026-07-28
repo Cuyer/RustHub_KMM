@@ -40,9 +40,8 @@ fun DetailsRow(
                         text = detail.title + ": "
                     )
                     Text(
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.primary
-                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
                         text = detail.value
                     )
                 }

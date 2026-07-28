@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,7 +58,7 @@ import pl.cuyer.rusthub.util.UrlOpener
 private const val OSS_LICENSES_TITLE_EXTRA = "title"
 
 @Suppress("DEPRECATION")
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AboutScreen(onNavigateUp: () -> Unit) {
     val urlOpener = koinInject<UrlOpener>()
@@ -85,7 +86,10 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(stringResource(SharedRes.strings.about.resourceId), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = stringResource(SharedRes.strings.about.resourceId),
+                        style = MaterialTheme.typography.titleLargeEmphasized
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateUp) {

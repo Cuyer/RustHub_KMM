@@ -20,6 +20,10 @@ actual class ReviewRequester(private val activityProvider: ActivityProvider) {
         val manager = FakeReviewManager(activity)
         val request = manager.requestReview()
         manager.launchReview(activity, request)
+        Napier.i(
+            tag = TAG,
+            message = "FakeReviewManager flow completed; debug builds never display the dialog",
+        )
     }
 
     private suspend fun requestReviewInternal(

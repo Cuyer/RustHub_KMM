@@ -13,8 +13,8 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import pl.cuyer.rusthub.android.theme.LabelAccent
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
@@ -41,7 +41,7 @@ fun AppLabel(
             VerticalDivider(
                 modifier = Modifier,
                 thickness = spacing.xsmall,
-                color = Color(0xFFAB2915)
+                color = LabelAccent
             )
             Text(
                 modifier = Modifier

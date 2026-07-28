@@ -65,7 +65,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -122,7 +121,7 @@ fun SettingsScreen(
             TopAppBar(
                 title = { Text(
                     text = stringResource(SharedRes.strings.settings.resourceId),
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLargeEmphasized
                 ) },
                 actions = {
                     IconButton(
@@ -420,9 +419,10 @@ private fun AccountSection(
 
     val storeNavigator = koinInject<StoreNavigator>()
 
+    val fadeTransition = defaultFadeTransition()
     AnimatedContent(
         targetState = loading,
-        transitionSpec = { defaultFadeTransition() }
+        transitionSpec = { fadeTransition }
     ) { isLoading ->
         if (isLoading) {
             AccountSectionShimmer()
@@ -643,9 +643,10 @@ private fun SettingsButton(
 
 @Composable
 private fun GreetingSection(username: String?) {
+    val fadeTransition = defaultFadeTransition()
     AnimatedContent(
         targetState = username,
-        transitionSpec = { defaultFadeTransition() }
+        transitionSpec = { fadeTransition }
     ) { name ->
         if (name != null) {
             Text(

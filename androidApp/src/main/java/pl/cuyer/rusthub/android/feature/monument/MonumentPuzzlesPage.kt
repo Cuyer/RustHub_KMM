@@ -1,14 +1,11 @@
 package pl.cuyer.rusthub.android.feature.monument
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ElevatedCard
@@ -18,20 +15,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
+import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
-import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
-import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.PuzzleRequirement
 import pl.cuyer.rusthub.presentation.features.monument.MonumentPuzzleUi
 import pl.cuyer.rusthub.presentation.features.monument.SpawnGroupUi
@@ -159,50 +153,6 @@ private fun PuzzleSpawnGroupRow(group: SpawnGroupUi) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun SpawnOptionRow(option: SpawnOptionUi) {
-    val imageRequest = rememberImageRequest(option.image)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SubcomposeAsyncImage(
-            modifier = Modifier.size(48.dp),
-            model = imageRequest,
-            contentDescription = option.name,
-            loading = {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .shimmer()
-                )
-            },
-            error = {
-                Image(
-                    painter = painterResource(getImageByFileName("ic_fallback").drawableResId),
-                    contentDescription = option.name,
-                    modifier = Modifier.matchParentSize()
-                )
-            }
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
-            Text(
-                text = option.name.orEmpty(),
-                style = MaterialTheme.typography.titleLargeEmphasized
-            )
-            option.chance?.let { chance ->
-                val percent = if (chance <= 1) chance * 100 else chance
-                val label = stringResource(SharedRes.strings.chance.resourceId)
-                Text(
-                    text = "$label ${"%.1f".format(percent)}%",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
-    }
-}
-
 private fun MonumentPuzzleUi.key(index: Int): String {
     val bringKey = needToBring.joinToString("|") { it.keyPart() }
     val activateKey = needToActivate.joinToString("|") { it.keyPart() }
@@ -212,4 +162,33 @@ private fun MonumentPuzzleUi.key(index: Int): String {
 
 private fun PuzzleRequirement.keyPart(): String {
     return "${name.orEmpty()}:${image.orEmpty()}:$amount"
+}
+
+@Preview
+@Composable
+private fun MonumentPuzzlesPagePreview() {
+    RustHubTheme {
+        MonumentPuzzlesPage(
+            puzzles = persistentListOf(
+                MonumentPuzzleUi(
+                    needToBring = persistentListOf(
+                        PuzzleRequirement(name = "Green Keycard", amount = 1),
+                        PuzzleRequirement(name = "Electric Fuse", amount = 1)
+                    ),
+                    needToActivate = persistentListOf(
+                        PuzzleRequirement(name = "Timer Switch", amount = 2)
+                    ),
+                    entityGroups = persistentListOf(
+                        SpawnGroupUi(
+                            key = "crate",
+                            options = persistentListOf(
+                                SpawnOptionUi(key = "crate", name = "Basic Crate", chance = 0.75)
+                            ),
+                            amount = 3
+                        )
+                    )
+                )
+            )
+        )
+    }
 }

@@ -110,7 +110,6 @@ fun FilterBottomSheet(
         Text(
             text = header,
             style = MaterialTheme.typography.titleLargeEmphasized,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .padding(horizontal = spacing.medium)
                 .semantics {
@@ -119,9 +118,10 @@ fun FilterBottomSheet(
                 }
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
+        val fadeTransition = defaultFadeTransition()
         AnimatedContent(
             targetState = isLoadingFilters,
-            transitionSpec = { defaultFadeTransition() }
+            transitionSpec = { fadeTransition }
         ) { loading ->
             if (loading) {
                 FilterBottomSheetShimmer(
@@ -300,6 +300,7 @@ private fun FilterBottomSheetLoaded(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FilterSection(
     title: String,
@@ -312,8 +313,7 @@ private fun FilterSection(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleSmallEmphasized,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.semantics { heading() }
         )

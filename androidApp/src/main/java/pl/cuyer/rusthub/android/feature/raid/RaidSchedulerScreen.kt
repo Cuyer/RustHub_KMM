@@ -74,7 +74,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -144,7 +143,10 @@ fun RaidSchedulerScreen(
             Column {
                 TopAppBar(
                     title = {
-                        Text(stringResource(SharedRes.strings.raids.resourceId), fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = stringResource(SharedRes.strings.raids.resourceId),
+                            style = MaterialTheme.typography.titleLargeEmphasized
+                        )
                     },
                     actions = {
                         AnimatedVisibility(
@@ -378,13 +380,13 @@ private fun RaidStateMessage(
     ) {
         Text(
             text = icon,
-            style = MaterialTheme.typography.headlineLarge,
-            textAlign = TextAlign.Center,
-            fontSize = 96.sp
+            style = MaterialTheme.typography.displayLargeEmphasized,
+            textAlign = TextAlign.Center
         )
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
     }
@@ -666,9 +668,3 @@ private fun RaidItemShimmer(modifier: Modifier = Modifier) {
     }
 }
 
-private fun personaStateColor(state: Int): Color = when (state) {
-    1 -> Color(0xFF4CAF50)
-    2 -> Color(0xFFF44336)
-    3 -> Color(0xFFFFC107)
-    else -> Color.Gray
-}

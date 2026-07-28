@@ -35,7 +35,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -71,7 +71,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.paging.LoadState
@@ -392,10 +391,10 @@ private fun ItemLoadingContent() {
             .fillMaxSize()
             .testTag(TestTags.ITEM_LIST),
         contentPadding = PaddingValues(
-            top = 0.dp,
+            top = spacing.none,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-            start = 0.dp,
-            end = 0.dp
+            start = spacing.none,
+            end = spacing.none
         ),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -462,6 +461,7 @@ private fun ItemEmptyContent(isConnected: Boolean) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ItemStateMessage(
     icon: String,
@@ -470,17 +470,17 @@ private fun ItemStateMessage(
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically)
     ) {
         Text(
             text = icon,
-            style = MaterialTheme.typography.headlineLarge,
-            textAlign = TextAlign.Center,
-            fontSize = 96.sp
+            style = MaterialTheme.typography.displayLargeEmphasized,
+            textAlign = TextAlign.Center
         )
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
     }
@@ -534,6 +534,7 @@ private fun ItemPagedListContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ItemAppendLoadingItem(
     appendLoadingState: State<Boolean>,
@@ -544,7 +545,7 @@ private fun ItemAppendLoadingItem(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
-        CircularProgressIndicator()
+        LoadingIndicator()
     }
 }
 

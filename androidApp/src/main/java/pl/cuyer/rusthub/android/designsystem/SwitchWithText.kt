@@ -9,17 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-
-@Composable
-fun SwitchWithText(
-    text: String,
-    isChecked: () -> Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Text(text)
-    AppSwitch(isChecked = isChecked, onCheckedChange = onCheckedChange)
-}
 
 @Composable
 fun SwitchWithTextHorizontal(
@@ -48,5 +39,11 @@ fun SwitchWithTextHorizontal(
 @Preview
 @Composable
 private fun SwitchWithTextPreview() {
-
+    RustHubTheme {
+        SwitchWithTextHorizontal(
+            text = "Use dynamic colors",
+            isChecked = { true },
+            onCheckedChange = {}
+        )
+    }
 }

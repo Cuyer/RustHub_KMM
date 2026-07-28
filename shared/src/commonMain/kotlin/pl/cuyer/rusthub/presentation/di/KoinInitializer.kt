@@ -158,7 +158,7 @@ val appModule = module {
         )
     }
     single<ReviewPromptStorage> { DataStoreReviewPromptStorage(get()) }
-    single { ReviewPromptCoordinator(get(), get()) }
+    single { ReviewPromptCoordinator(get(), get(), get()) }
     single {
         Json {
             ignoreUnknownKeys = true

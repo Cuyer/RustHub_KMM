@@ -89,7 +89,7 @@ fun ConfirmEmailScreen(
                 title = {
                     Text(
                         text = stringResource(SharedRes.strings.confirm_your_email.resourceId),
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleLargeEmphasized
                     )
                 },
                 navigationIcon = {
@@ -115,9 +115,10 @@ fun ConfirmEmailScreen(
                 .clickable(interactionSource, null) { focusManager.clearFocus() },
             contentAlignment = Alignment.Center
         ) {
+            val fadeTransition = defaultFadeTransition()
             AnimatedContent(
                 targetState = state.value.resendLoading,
-                transitionSpec = { defaultFadeTransition() }
+                transitionSpec = { fadeTransition }
             ) { loading ->
                 if (loading) {
                     if (isTabletMode) {

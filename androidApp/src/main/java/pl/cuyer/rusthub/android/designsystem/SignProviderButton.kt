@@ -12,9 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,10 +62,9 @@ fun SignProviderButton(
             disabledContentColor = contentColor
         ),
         loadingIndicator = {
-            CircularProgressIndicator(
+            LoadingIndicator(
                 color = contentColor,
-                modifier = Modifier.size(16.dp),
-                strokeWidth = 2.dp
+                modifier = Modifier.size(16.dp)
             )
         }
     ) {

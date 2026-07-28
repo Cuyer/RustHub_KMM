@@ -9,8 +9,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -21,21 +23,27 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.domain.model.Monument
+import pl.cuyer.rusthub.domain.model.UsableEntity
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
+import pl.cuyer.rusthub.presentation.model.DetailUi
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MonumentDetailsScreen(
     state: State<MonumentDetailsState>,
@@ -57,7 +65,7 @@ fun MonumentDetailsScreen(
                     Text(
                         text = title,
                         maxLines = 1,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
@@ -190,4 +198,37 @@ private fun MonumentPuzzlesSection(
         puzzles = page.puzzles,
         modifier = modifier
     )
+}
+
+@Preview
+@Composable
+private fun MonumentDetailsScreenPreview() {
+    RustHubTheme {
+        val state = remember {
+            mutableStateOf(
+                MonumentDetailsState(
+                    monument = Monument(name = "Launch Site"),
+                    isLoading = false,
+                    pages = persistentListOf(
+                        MonumentDetailsPageUi.Attributes(
+                            details = persistentListOf(
+                                DetailUi("Type", "Large"),
+                                DetailUi("Recyclers", "2"),
+                                DetailUi("Scientists", "12")
+                            )
+                        ),
+                        MonumentDetailsPageUi.UsableEntities(
+                            entities = persistentListOf(
+                                UsableEntity(name = "Recycler", amount = 2)
+                            )
+                        )
+                    )
+                )
+            )
+        }
+        MonumentDetailsScreen(
+            state = state,
+            onNavigateUp = {}
+        )
+    }
 }

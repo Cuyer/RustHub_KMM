@@ -106,6 +106,7 @@ import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.SubscriptionGold
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.prefersReducedMotion
@@ -203,7 +204,7 @@ fun SubscriptionScreen(
             TopAppBar(
                 title = { Text(
                     text = stringResource(SharedRes.strings.subscription.resourceId),
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLargeEmphasized
                 ) },
                 navigationIcon = {
                     IconButton(
@@ -349,9 +350,10 @@ private fun SubscriptionScreenCompact(
     ) {
         BenefitCarousel(pagerState = pagerState)
         if (!hasProductsError) {
+            val fadeTransition = defaultFadeTransition()
             AnimatedContent(
                 targetState = isLoading,
-                transitionSpec = { defaultFadeTransition() }
+                transitionSpec = { fadeTransition }
             ) { loading ->
                 if (loading) {
                     PlanSelectorShimmer(Modifier.fillMaxWidth())
@@ -413,9 +415,10 @@ private fun SubscriptionScreenExpanded(
         ) {
             BenefitCarousel(pagerState = pagerState)
             if (!hasProductsError) {
+                val fadeTransition = defaultFadeTransition()
                 AnimatedContent(
                     targetState = isLoading,
-                    transitionSpec = { defaultFadeTransition() }
+                    transitionSpec = { fadeTransition }
                 ) { loading ->
                     if (loading) {
                         PlanSelectorShimmer(Modifier.fillMaxWidth())
@@ -581,7 +584,7 @@ private fun PlanSelector(
                     Text(
                         stringResource(SharedRes.strings.pro.resourceId),
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFFFDDA0D)
+                        color = SubscriptionGold
                     )
                     Text(stringResource(plan.label.resourceId), style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -622,9 +625,10 @@ private fun SubscribeActions(
         )
     }
 
+    val fadeTransition = defaultFadeTransition()
     AnimatedContent(
         targetState = isLoading,
-        transitionSpec = { defaultFadeTransition() }
+        transitionSpec = { fadeTransition }
     ) { loading ->
         if (loading) {
             Box(
@@ -706,7 +710,7 @@ private fun ComparisonSection(limits: AppLimits) {
                     stringResource(SharedRes.strings.pro.resourceId),
                     modifier = Modifier.weight(0.25f),
                     style = MaterialTheme.typography.titleSmall,
-                    color = Color(0xFFFDDA0D),
+                    color = SubscriptionGold,
                     textAlign = TextAlign.Center
                 )
             }

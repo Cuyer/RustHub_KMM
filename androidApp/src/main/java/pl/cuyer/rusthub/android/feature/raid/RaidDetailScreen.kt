@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,6 +66,7 @@ import kotlin.time.ExperimentalTime
 
 @OptIn(
     ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalTime::class,
     ExperimentalLayoutApi::class,
 )
@@ -89,7 +91,7 @@ fun RaidDetailScreen(
                 title = {
                     Text(
                         text = raid.name.ifBlank { stringResource(SharedRes.strings.raid_details.resourceId) },
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -157,8 +159,7 @@ fun RaidDetailScreen(
                 item("playersHeader") {
                     Text(
                         text = stringResource(SharedRes.strings.raid_players.resourceId),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                     )
                 }
                 if (raid.steamIds.isEmpty()) {
@@ -245,7 +246,7 @@ private fun PresenceWindowChips(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PresenceLegend() {
     val unknownColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -262,8 +263,7 @@ private fun PresenceLegend() {
     Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
         Text(
             text = stringResource(SharedRes.strings.presence_legend_title.resourceId),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelLargeEmphasized,
         )
         FlowRow(
             modifier = Modifier.fillMaxWidth(),

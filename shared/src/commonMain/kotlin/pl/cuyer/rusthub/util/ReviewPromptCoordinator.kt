@@ -7,8 +7,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 enum class ReviewTrigger(val weight: Int) {
     // Fired when a details screen (server/item/monument) is opened — the one
@@ -23,6 +26,7 @@ enum class ReviewTrigger(val weight: Int) {
 class ReviewPromptCoordinator(
     private val reviewRequester: ReviewRequester,
     private val reviewPromptStorage: ReviewPromptStorage,
+    private val analytics: AppAnalytics,
 ) {
     private val mutex = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -42,7 +46,7 @@ class ReviewPromptCoordinator(
             if (requestInFlight || !shouldRequestReview(currentState, updatedCount)) return
 
             requestInFlight = true
-            launchReviewRequest(consumedCount = updatedCount)
+            launchReviewRequest(trigger = trigger, consumedCount = updatedCount)
         }
     }
 
@@ -50,12 +54,30 @@ class ReviewPromptCoordinator(
     // the request must run in the coordinator's own scope: callers fire triggers
     // inline from flows that gate screen state and navigation, and must not stay
     // suspended (nor keep [mutex] held) for the dialog's lifetime.
-    private fun launchReviewRequest(consumedCount: Int) {
+    private fun launchReviewRequest(trigger: ReviewTrigger, consumedCount: Int) {
         scope.launch {
+            val triggerName = trigger.name.lowercase()
+            analytics.log(AnalyticsEvent.ReviewPromptRequested(triggerName))
+
+            val start = TimeSource.Monotonic.markNow()
             val requested = if (BuildType.isDebug) {
                 reviewRequester.requestTestReview()
             } else {
                 reviewRequester.requestReview()
+            }
+            val durationMs = start.elapsedNow().inWholeMilliseconds
+
+            if (requested) {
+                analytics.log(
+                    AnalyticsEvent.ReviewPromptFlowCompleted(
+                        trigger = triggerName,
+                        durationMs = durationMs,
+                        likelyShown = durationMs >=
+                            LIKELY_SHOWN_MIN_FLOW_DURATION.inWholeMilliseconds,
+                    )
+                )
+            } else {
+                analytics.log(AnalyticsEvent.ReviewPromptFlowFailed(triggerName, durationMs))
             }
 
             try {
@@ -109,6 +131,11 @@ class ReviewPromptCoordinator(
     private companion object {
         const val MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT = 3
         val REVIEW_REQUEST_COOLDOWN = 30.days
+
+        // The store APIs never report whether the dialog was displayed; a flow
+        // finishing faster than this was almost certainly quota-suppressed
+        // (or FakeReviewManager, which completes instantly and shows no UI).
+        val LIKELY_SHOWN_MIN_FLOW_DURATION = 1.seconds
     }
 }
 

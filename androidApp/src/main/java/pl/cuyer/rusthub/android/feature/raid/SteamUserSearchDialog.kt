@@ -21,7 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -102,8 +102,7 @@ fun SteamUserSearchDialog(
                 }
                 Text(
                     text = stringResource(SharedRes.strings.search.resourceId),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLargeEmphasized
                 )
                 Text(stringResource(SharedRes.strings.search_players_info.resourceId))
                 AppTextField(
@@ -125,7 +124,7 @@ fun SteamUserSearchDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center
                         ) {
-                            CircularProgressIndicator()
+                            LoadingIndicator()
                         }
                     }
                     foundUsers.isNotEmpty() -> {
@@ -245,7 +244,10 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
                         6 -> lookingToPlay
                         else -> unknown
                     },
-                    color = personaStateColor(user.personaState),
+                    color = personaStateColor(
+                        state = user.personaState,
+                        unknownColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 user.lastLogoff?.let {
@@ -268,9 +270,3 @@ private fun SteamUserCard(user: SteamUser, selected: Boolean, onClick: () -> Uni
     }
 }
 
-private fun personaStateColor(state: Int): Color = when (state) {
-    1 -> Color(0xFF4CAF50)
-    2 -> Color(0xFFF44336)
-    3 -> Color(0xFFFFC107)
-    else -> Color.Gray
-}

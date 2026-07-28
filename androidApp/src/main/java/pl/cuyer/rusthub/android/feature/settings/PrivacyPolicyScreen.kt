@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -28,7 +29,7 @@ import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.res.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PrivacyPolicyScreen(url: String, onNavigateUp: () -> Unit, title: String = stringResource(SharedRes.strings.privacy_policy.resourceId)) {
     Scaffold(
@@ -38,7 +39,7 @@ fun PrivacyPolicyScreen(url: String, onNavigateUp: () -> Unit, title: String = s
             TopAppBar(
                 title = { Text(
                     text = title,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLargeEmphasized
                 ) },
                 navigationIcon = {
                     IconButton(

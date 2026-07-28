@@ -4,10 +4,12 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import coil3.compose.SubcomposeAsyncImage
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,14 +35,15 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -59,6 +61,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -67,16 +70,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -84,23 +88,27 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.LootContentListItem
 import pl.cuyer.rusthub.android.designsystem.LootingListItem
 import pl.cuyer.rusthub.android.designsystem.WhereToFindListItem
-import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.domain.model.CraftingIngredient
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
+import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.Recycler
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.ResearchTableCost
+import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
 import pl.cuyer.rusthub.domain.model.TechTreeCost
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsAction
@@ -108,18 +116,24 @@ import pl.cuyer.rusthub.presentation.features.item.ItemDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
 import pl.cuyer.rusthub.presentation.features.item.ItemHeaderUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCalculatorEntryUi
+import pl.cuyer.rusthub.presentation.features.item.RaidCostEntryUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCostFilterUi
 import pl.cuyer.rusthub.presentation.features.item.RaidResourceUi
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
+import pl.cuyer.rusthub.domain.model.Looting as LootingModel
 import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
 import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
 
 private const val RAID_HP_SLIDER_DEBOUNCE_MS = 150L
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalSharedTransitionApi::class
+)
 @Composable
 fun ItemDetailsScreen(
     state: State<ItemDetailsState>,
@@ -161,7 +175,7 @@ fun ItemDetailsScreen(
                             text = currentTitle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleLargeEmphasized
                         )
                     }
                 },
@@ -187,11 +201,12 @@ fun ItemDetailsScreen(
                 hasItem = hasItem,
                 pageCount = pageCount,
             )
+            val fadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
             AnimatedContent(
                 targetState = contentState,
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(300)) togetherWith
-                        fadeOut(animationSpec = tween(300))
+                    fadeIn(animationSpec = fadeSpec) togetherWith
+                        fadeOut(animationSpec = fadeSpec)
                 },
                 label = "ItemDetailsContentTransition"
             ) { detailsState ->
@@ -215,17 +230,20 @@ fun ItemDetailsScreen(
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
+                                    verticalArrangement = Arrangement.spacedBy(
+                                        spacing.small,
+                                        Alignment.CenterVertically
+                                    )
                                 ) {
                                     Text(
                                         text = "(×_×)",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 96.sp
+                                        style = MaterialTheme.typography.displayLargeEmphasized,
+                                        textAlign = TextAlign.Center
                                     )
                                     Text(
                                         text = stringResource(SharedRes.strings.error_oops.resourceId),
                                         style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
                                     )
                                 }
@@ -447,6 +465,80 @@ private fun DetailsContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DetailsCardHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    leadingImageUrl: String? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                shape = MaterialTheme.shapes.extraSmall
+            )
+            .padding(vertical = spacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        leadingImageUrl?.let { ItemTooltipImage(imageUrl = it) }
+        Text(
+            textAlign = TextAlign.Center,
+            text = title,
+            style = MaterialTheme.typography.titleLargeEmphasized
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QuantityStepper(
+    quantity: Int,
+    onQuantityChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FilledTonalIconButton(
+            enabled = quantity > 1,
+            shapes = IconButtonDefaults.shapes(),
+            onClick = { onQuantityChange(quantity - 1) }
+        ) {
+            Icon(
+                imageVector = Icons.Default.Remove,
+                contentDescription = stringResource(
+                    SharedRes.strings.decrease_target_amount.resourceId
+                )
+            )
+        }
+        val animatedQuantity by animateIntAsState(
+            targetValue = quantity,
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "quantity_stepper"
+        )
+        Text(
+            text = "x$animatedQuantity",
+            style = MaterialTheme.typography.headlineSmallEmphasized
+        )
+        FilledTonalIconButton(
+            shapes = IconButtonDefaults.shapes(),
+            onClick = { onQuantityChange(quantity + 1) }
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = stringResource(
+                    SharedRes.strings.increase_target_amount.resourceId
+                )
+            )
+        }
+    }
+}
+
 @Composable
 private fun CraftingContent(
     crafting: CraftingModel,
@@ -508,25 +600,9 @@ fun CraftingRecipeItemList(
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xxsmall, Alignment.Start),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            shape = MaterialTheme.shapes.extraSmall
-                        )
-                        .padding(vertical = spacing.medium),
-                    textAlign = TextAlign.Center,
-                    text = stringResource(SharedRes.strings.crafting_recipe.resourceId),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            DetailsCardHeader(
+                title = stringResource(SharedRes.strings.crafting_recipe.resourceId)
+            )
 
             CraftingRecipeRow(
                 modifier = Modifier
@@ -600,25 +676,9 @@ private fun ResearchTableCostItem(
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xxsmall, Alignment.Start),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            shape = MaterialTheme.shapes.extraSmall
-                        )
-                        .padding(vertical = spacing.medium),
-                    textAlign = TextAlign.Center,
-                    text = stringResource(SharedRes.strings.research_table_cost.resourceId),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            DetailsCardHeader(
+                title = stringResource(SharedRes.strings.research_table_cost.resourceId)
+            )
 
             ResearchTableCostRow(
                 modifier = Modifier
@@ -694,25 +754,9 @@ private fun TechTreeCostItem(
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xxsmall, Alignment.Start),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            shape = MaterialTheme.shapes.extraSmall
-                        )
-                        .padding(vertical = spacing.medium),
-                    textAlign = TextAlign.Center,
-                    text = stringResource(SharedRes.strings.tech_tree_cost.resourceId),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            DetailsCardHeader(
+                title = stringResource(SharedRes.strings.tech_tree_cost.resourceId)
+            )
 
             TechTreeCostRow(
                 modifier = Modifier
@@ -826,17 +870,10 @@ private fun ItemHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         header.image?.let { image ->
-            SubcomposeAsyncImage(
-                modifier = Modifier.size(64.dp),
-                model = rememberImageRequest(image),
+            AppAsyncImage(
+                imageUrl = image,
                 contentDescription = null,
-                loading = {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .shimmer()
-                    )
-                }
+                modifier = Modifier.size(64.dp)
             )
         }
         Column(
@@ -845,7 +882,7 @@ private fun ItemHeader(
         ) {
             Text(
                 text = header.name,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMediumEmphasized
             )
             header.description?.let { description ->
                 Text(
@@ -935,25 +972,7 @@ private fun TableRecipeItemList(
         modifier = modifier
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xxsmall, Alignment.Start),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            shape = MaterialTheme.shapes.extraSmall
-                        )
-                        .padding(vertical = spacing.medium),
-                    textAlign = TextAlign.Center,
-                    text = title,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            DetailsCardHeader(title = title)
 
             TableRecipeRow(
                 modifier = Modifier
@@ -1114,42 +1133,12 @@ private fun RecyclingQuantityCard(
         ) {
             Text(
                 text = stringResource(SharedRes.strings.recycling_quantity_label.resourceId),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleMediumEmphasized
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(spacing.small),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    enabled = quantity > 1,
-                    onClick = { onQuantityChange(quantity - 1) }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Remove,
-                        contentDescription = stringResource(
-                            SharedRes.strings.decrease_target_amount.resourceId
-                        )
-                    )
-                }
-                val animatedQuantity by animateIntAsState(
-                    targetValue = quantity,
-                    label = "recycling_qty"
-                )
-                Text(
-                    text = "x$animatedQuantity",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                IconButton(onClick = { onQuantityChange(quantity + 1) }) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(
-                            SharedRes.strings.increase_target_amount.resourceId
-                        )
-                    )
-                }
-            }
+            QuantityStepper(
+                quantity = quantity,
+                onQuantityChange = onQuantityChange
+            )
             Text(
                 text = stringResource(SharedRes.strings.recycling_chance_note.resourceId),
                 style = MaterialTheme.typography.bodySmall,
@@ -1177,33 +1166,10 @@ private fun RecyclerItem(
             verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shape = MaterialTheme.shapes.extraSmall
-                    )
-                    .padding(vertical = spacing.xmedium),
-                horizontalArrangement = Arrangement.spacedBy(
-                    spacing.small,
-                    Alignment.CenterHorizontally
-                ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                recycler.image?.let { imageUrl ->
-                    ItemTooltipImage(
-                        imageUrl = imageUrl
-                    )
-                }
-
-                Text(
-                    textAlign = TextAlign.Center,
-                    text = title,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            DetailsCardHeader(
+                title = title,
+                leadingImageUrl = recycler.image
+            )
 
             recycler.guarantedOutput?.let {
                 RecyclerOutputRow(
@@ -1232,6 +1198,7 @@ private fun RecyclerItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RecyclerOutputRow(
     modifier: Modifier = Modifier,
@@ -1244,9 +1211,8 @@ private fun RecyclerOutputRow(
         Text(
             modifier = Modifier.fillMaxWidth(),
             text = label,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            textAlign = TextAlign.Center
         )
 
         FlowRow(
@@ -1420,43 +1386,21 @@ private fun RaidTargetControls(
             iconUrl?.let { ItemTooltipImage(imageUrl = it, size = 96) }
             Text(
                 text = stringResource(SharedRes.strings.target_amount.resourceId),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleMediumEmphasized
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(spacing.small),
-                verticalAlignment = Alignment.CenterVertically
+            QuantityStepper(
+                quantity = targetQuantity,
+                onQuantityChange = onTargetQuantityChange
+            )
+            AnimatedVisibility(
+                visible = showHpSlider,
+                enter = expandVertically(
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = shrinkVertically(
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec())
             ) {
-                IconButton(
-                    enabled = targetQuantity > 1,
-                    onClick = { onTargetQuantityChange(targetQuantity - 1) }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Remove,
-                        contentDescription = stringResource(
-                            SharedRes.strings.decrease_target_amount.resourceId
-                        )
-                    )
-                }
-                val animatedTargetQuantity by animateIntAsState(
-                    targetValue = targetQuantity,
-                    label = "target_qty"
-                )
-                Text(
-                    text = "x$animatedTargetQuantity",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                IconButton(onClick = { onTargetQuantityChange(targetQuantity + 1) }) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(
-                            SharedRes.strings.increase_target_amount.resourceId
-                        )
-                    )
-                }
-            }
-            AnimatedVisibility(visible = showHpSlider) {
                 RaidHpSlider(
                     hp = hp,
                     maxHealth = maxHealth,
@@ -1523,6 +1467,7 @@ private fun RaidHpSlider(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SectionTitle(
     title: String,
@@ -1531,8 +1476,7 @@ private fun SectionTitle(
     Text(
         modifier = modifier,
         text = title,
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.SemiBold
+        style = MaterialTheme.typography.titleLargeEmphasized
     )
 }
 
@@ -1651,6 +1595,7 @@ private fun RaidCostCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RaidExpandableCard(
     icon: String?,
@@ -1694,8 +1639,7 @@ private fun RaidExpandableCard(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1712,17 +1656,18 @@ private fun RaidExpandableCard(
                 trailing?.let {
                     Text(
                         text = it,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+                val chevronRotation by animateFloatAsState(
+                    targetValue = if (expanded) 180f else 0f,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    label = "chevron_rotation"
+                )
                 Icon(
-                    imageVector = if (expanded) {
-                        Icons.Default.KeyboardArrowUp
-                    } else {
-                        Icons.Default.KeyboardArrowDown
-                    },
+                    modifier = Modifier.rotate(chevronRotation),
+                    imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = if (expanded) {
                         stringResource(SharedRes.strings.expanded.resourceId)
                     } else {
@@ -1730,7 +1675,15 @@ private fun RaidExpandableCard(
                     }
                 )
             }
-            AnimatedVisibility(visible = expanded) {
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = shrinkVertically(
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec())
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1744,6 +1697,7 @@ private fun RaidExpandableCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RaidInfoRow(
     label: String,
@@ -1762,8 +1716,7 @@ private fun RaidInfoRow(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.bodyMediumEmphasized
         )
     }
 }
@@ -1798,13 +1751,236 @@ private fun RaidResourceRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RaidRowLabel(label: String) {
     Text(
         modifier = Modifier.fillMaxWidth(),
         text = label,
-        style = MaterialTheme.typography.titleMedium,
-        textAlign = TextAlign.Center,
-        fontWeight = FontWeight.SemiBold
+        style = MaterialTheme.typography.titleMediumEmphasized,
+        textAlign = TextAlign.Center
     )
+}
+
+@Preview
+@Composable
+private fun ItemDetailsScreenPreview() {
+    RustHubTheme {
+        val state = remember {
+            mutableStateOf(
+                ItemDetailsState(
+                    isLoading = false,
+                    item = RustItem(name = "Assault Rifle"),
+                    header = ItemHeaderUi(
+                        name = "Assault Rifle",
+                        description = "High damage automatic rifle.",
+                        categories = persistentListOf("Weapon"),
+                        stackSize = 1,
+                        shortName = "rifle.ak"
+                    ),
+                    pages = persistentListOf(
+                        ItemDetailsPageUi.Looting(
+                            looting = persistentListOf(
+                                LootingModel(
+                                    from = "Elite Tier Crate",
+                                    image = "",
+                                    chance = 0.04,
+                                    amount = LootAmount(1, 1)
+                                ),
+                                LootingModel(
+                                    from = "Locked Crate",
+                                    image = "",
+                                    chance = 0.02,
+                                    amount = LootAmount(1, 1)
+                                )
+                            )
+                        ),
+                        ItemDetailsPageUi.Attributes(
+                            details = persistentListOf(
+                                DetailUi("Damage", "50"),
+                                DetailUi("Rate of fire", "450 RPM")
+                            )
+                        )
+                    )
+                )
+            )
+        }
+        ItemDetailsScreen(
+            state = state,
+            onNavigateUp = {},
+            onAction = {}
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun CraftingContentPreview() {
+    RustHubTheme {
+        CraftingContent(
+            crafting = CraftingModel(
+                craftingRecipe = CraftingRecipe(
+                    ingredients = listOf(
+                        CraftingIngredient(image = "", name = "Metal Fragments", amount = 125),
+                        CraftingIngredient(image = "", name = "Wood", amount = 100)
+                    ),
+                    outputAmount = 1,
+                    outputImage = "",
+                    outputName = "Sheet Metal Door"
+                ),
+                researchTableCost = ResearchTableCost(
+                    itemImage = "",
+                    itemName = "Sheet Metal Door",
+                    itemAmount = 1,
+                    scrapImage = "",
+                    scrapName = "Scrap",
+                    scrapAmount = 75,
+                    outputImage = "",
+                    outputName = "Sheet Metal Door Blueprint"
+                ),
+                techTreeCost = TechTreeCost(
+                    workbenchImage = "",
+                    workbenchName = "Workbench Level 1",
+                    scrapImage = "",
+                    scrapName = "Scrap",
+                    scrapAmount = 80
+                )
+            )
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun TableRecipeContentPreview() {
+    RustHubTheme {
+        TableRecipeContent(
+            tableRecipe = TableRecipeModel(
+                tableImage = "",
+                tableName = "Mixing Table",
+                ingredients = listOf(
+                    TableRecipeIngredient(image = "", name = "Gun Powder", amount = 30),
+                    TableRecipeIngredient(image = "", name = "Metal Pipe", amount = 2)
+                ),
+                outputImage = "",
+                outputName = "Rocket",
+                outputAmount = 1,
+                totalCost = listOf(
+                    TableRecipeIngredient(image = "", name = "Sulfur", amount = 1400),
+                    TableRecipeIngredient(image = "", name = "Charcoal", amount = 1950)
+                )
+            )
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun RecyclingContentPreview() {
+    RustHubTheme {
+        RecyclingContent(
+            recycling = RecyclingModel(
+                safezoneRecycler = Recycler(
+                    image = "",
+                    guarantedOutput = listOf(
+                        RecyclerOutput(image = "", name = "Metal Fragments", amount = 100.0),
+                        RecyclerOutput(image = "", name = "High Quality Metal", amount = 2.0)
+                    ),
+                    extraChanceOutput = listOf(
+                        RecyclerOutput(image = "", name = "Scrap", amount = 0.5)
+                    )
+                )
+            ),
+            quantity = 3,
+            onAction = {}
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun AttributesContentPreview() {
+    RustHubTheme {
+        AttributesContent(
+            details = persistentListOf(
+                DetailUi("Damage", "50"),
+                DetailUi("Rate of fire", "450 RPM"),
+                DetailUi("Reload", "3.8s"),
+                DetailUi("Draw", "1.0s")
+            )
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun RaidingContentPreview() {
+    RustHubTheme {
+        RaidingContent(
+            data = ItemDetailsPageUi.Raiding(
+                iconUrl = "",
+                maxHealth = 250,
+                hp = 250,
+                targetQuantity = 1,
+                showHpSlider = true,
+                selectedFilter = RaidCostFilterUi.ALL,
+                hasRaidCosts = true,
+                raidCalculator = persistentListOf(
+                    RaidCalculatorEntryUi(
+                        id = "c4",
+                        icon = "",
+                        title = "Timed Explosive Charge",
+                        timeToRaidText = "10s",
+                        amountText = "x2",
+                        amount = persistentListOf(
+                            RaidResourceUi(
+                                icon = "",
+                                name = "Timed Explosive Charge",
+                                amountText = "x2",
+                                tooltipText = "Timed Explosive Charge"
+                            )
+                        ),
+                        rawMaterialCost = persistentListOf(
+                            RaidResourceUi(
+                                icon = "",
+                                name = "Sulfur",
+                                amountText = "x4400",
+                                tooltipText = "Sulfur"
+                            )
+                        ),
+                        expanded = true
+                    )
+                ),
+                raidCosts = persistentListOf(
+                    RaidCostEntryUi(
+                        id = "rocket",
+                        icon = "",
+                        title = "Rocket",
+                        subtitle = null,
+                        subtitleResource = null,
+                        amountText = "x4",
+                        timeToRaidText = "18s",
+                        raidCost = persistentListOf(
+                            RaidResourceUi(
+                                icon = "",
+                                name = "Rocket",
+                                amountText = "x4",
+                                tooltipText = "Rocket"
+                            )
+                        ),
+                        rawMaterialCost = persistentListOf(
+                            RaidResourceUi(
+                                icon = "",
+                                name = "Sulfur",
+                                amountText = "x5600",
+                                tooltipText = "Sulfur"
+                            )
+                        ),
+                        expanded = false
+                    )
+                )
+            ),
+            onAction = {}
+        )
+    }
 }

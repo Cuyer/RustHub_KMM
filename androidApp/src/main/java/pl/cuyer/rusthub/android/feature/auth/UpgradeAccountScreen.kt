@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,6 +80,7 @@ private enum class UpgradeSocialAuthSectionState {
     ExperimentalMaterial3WindowSizeClassApi::class,
     ExperimentalSharedTransitionApi::class,
     ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
 )
 @Composable
 fun UpgradeAccountScreen(
@@ -99,7 +101,7 @@ fun UpgradeAccountScreen(
             TopAppBar(
                 title = { Text(
                     text = stringResource(SharedRes.strings.upgrade_account.resourceId),
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLargeEmphasized
                 ) },
                 navigationIcon = {
                     IconButton(
@@ -301,9 +303,10 @@ private fun UpgradeSocialAuthSection(
         else -> UpgradeSocialAuthSectionState.Hidden
     }
 
+    val fadeTransition = defaultFadeTransition()
     AnimatedContent(
         targetState = sectionState,
-        transitionSpec = { defaultFadeTransition() },
+        transitionSpec = { fadeTransition },
         label = "upgrade-social-auth-section",
     ) { currentState ->
         when (currentState) {

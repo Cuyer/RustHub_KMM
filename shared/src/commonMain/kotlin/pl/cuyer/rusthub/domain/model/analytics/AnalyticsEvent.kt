@@ -124,6 +124,50 @@ sealed class AnalyticsEvent(
         params = mapOf(PARAM_TYPE to type, PARAM_HAD_DEEP_LINK to hadDeepLink),
     )
 
+    // ---- Review prompt ------------------------------------------------------
+
+    /**
+     * The positive-interaction threshold was crossed and the platform in-app
+     * review API was invoked. Neither Play nor StoreKit reports whether the
+     * dialog was actually shown, dismissed, or a review submitted — withheld by
+     * design to prevent review gating — so the flow events below are the
+     * closest obtainable signals. [trigger] is the lowercase
+     * `ReviewTrigger` name.
+     */
+    data class ReviewPromptRequested(val trigger: String) : AnalyticsEvent(
+        name = "review_prompt_requested",
+        params = mapOf(PARAM_TRIGGER to trigger),
+    )
+
+    /**
+     * The review flow returned success. [likelyShown] is a duration heuristic:
+     * a flow that finishes near-instantly never displayed anything (store
+     * display quota, sideloaded build, or FakeReviewManager in debug), while a
+     * flow lasting seconds implies the user saw and dismissed/filled the
+     * dialog. No exact signal exists, see [ReviewPromptRequested].
+     */
+    data class ReviewPromptFlowCompleted(
+        val trigger: String,
+        val durationMs: Long,
+        val likelyShown: Boolean,
+    ) : AnalyticsEvent(
+        name = "review_prompt_flow_completed",
+        params = mapOf(
+            PARAM_TRIGGER to trigger,
+            PARAM_DURATION_MS to durationMs,
+            PARAM_LIKELY_SHOWN to likelyShown,
+        ),
+    )
+
+    /** The review flow threw or no resumed activity was available to host it. */
+    data class ReviewPromptFlowFailed(
+        val trigger: String,
+        val durationMs: Long,
+    ) : AnalyticsEvent(
+        name = "review_prompt_flow_failed",
+        params = mapOf(PARAM_TRIGGER to trigger, PARAM_DURATION_MS to durationMs),
+    )
+
     // ---- Monetization -------------------------------------------------------
 
     /** Which free-tier ceiling the user ran into. */
@@ -193,6 +237,9 @@ sealed class AnalyticsEvent(
         const val PARAM_SOURCE = "source"
         const val PARAM_PLAN = "plan"
         const val PARAM_SUPPRESSION_DURATION_MS = "suppression_duration_ms"
+        const val PARAM_TRIGGER = "trigger"
+        const val PARAM_DURATION_MS = "duration_ms"
+        const val PARAM_LIKELY_SHOWN = "likely_shown"
 
         /** Firebase truncates string parameter values beyond this length. */
         const val MAX_PARAM_VALUE_LENGTH = 100

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -23,9 +24,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.common.getImageByFileName
 
@@ -43,7 +46,7 @@ fun ItemTooltipImage(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
         ItemTooltipImageBody(
             imageUrl = imageUrl,
@@ -106,6 +109,7 @@ private fun ItemTooltipImageBody(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ItemTooltipImageContent(
     imageUrl: String,
@@ -161,14 +165,28 @@ private fun ItemTooltipImageContent(
         overlayText?.let {
             Text(
                 text = it,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelSmallEmphasized,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .background(
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                        shape = MaterialTheme.shapes.extraSmall
                     )
-                    .padding(horizontal = 2.dp)
+                    .padding(horizontal = spacing.xxxsmall)
             )
         }
+    }
+}
+
+@Preview
+@Composable
+private fun ItemTooltipImagePreview() {
+    RustHubTheme {
+        ItemTooltipImage(
+            imageUrl = "",
+            text = "x10",
+            tooltipText = "Scrap",
+            overlayText = "x2"
+        )
     }
 }

@@ -1,14 +1,11 @@
 package pl.cuyer.rusthub.android.feature.monument
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -19,20 +16,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
+import androidx.compose.ui.tooling.preview.Preview
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
-import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.monument.MonumentSpawnsUi
 import pl.cuyer.rusthub.presentation.features.monument.SpawnGroupUi
 import pl.cuyer.rusthub.presentation.features.monument.SpawnOptionUi
@@ -153,46 +147,38 @@ private fun SpawnGroupCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Preview
 @Composable
-private fun SpawnOptionRow(option: SpawnOptionUi) {
-    val imageRequest = rememberImageRequest(option.image)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SubcomposeAsyncImage(
-            modifier = Modifier.size(48.dp),
-            model = imageRequest,
-            contentDescription = option.name,
-            loading = {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .shimmer()
+private fun MonumentSpawnsPagePreview() {
+    RustHubTheme {
+        MonumentSpawnsPage(
+            spawns = MonumentSpawnsUi(
+                container = persistentListOf(
+                    SpawnGroupUi(
+                        key = "crate",
+                        options = persistentListOf(
+                            SpawnOptionUi(key = "crate-basic", name = "Basic Crate", chance = 0.6),
+                            SpawnOptionUi(
+                                key = "crate-military",
+                                name = "Military Crate",
+                                chance = 0.4
+                            )
+                        ),
+                        amount = 6,
+                        respawn = "20 min"
+                    )
+                ),
+                scientist = persistentListOf(
+                    SpawnGroupUi(
+                        key = "scientist",
+                        options = persistentListOf(
+                            SpawnOptionUi(key = "scientist", name = "Scientist", chance = 1.0)
+                        ),
+                        amount = 4,
+                        randomized = true
+                    )
                 )
-            },
-            error = {
-                Image(
-                    painter = painterResource(getImageByFileName("ic_fallback").drawableResId),
-                    contentDescription = option.name,
-                    modifier = Modifier.matchParentSize()
-                )
-            }
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
-            Text(
-                text = option.name.orEmpty(),
-                style = MaterialTheme.typography.titleLargeEmphasized
             )
-            option.chance?.let { chance ->
-                val percent = if (chance <= 1) chance * 100 else chance
-                val label = stringResource(SharedRes.strings.chance.resourceId)
-                Text(
-                    text = "$label ${"%.1f".format(percent)}%",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
+        )
     }
 }

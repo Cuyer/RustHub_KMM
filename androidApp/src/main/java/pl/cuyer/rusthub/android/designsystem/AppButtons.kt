@@ -1,7 +1,6 @@
 package pl.cuyer.rusthub.android.designsystem
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -14,9 +13,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -42,19 +41,19 @@ fun AppButton(
     ),
     isLoading: Boolean = false,
     loadingIndicator: @Composable () -> Unit = {
-        CircularProgressIndicator(
-            modifier = Modifier.size(16.dp),
-            strokeWidth = 2.dp
-        )
+        LoadingIndicator(modifier = Modifier.size(16.dp))
     },
     content: @Composable () -> Unit
 ) {
     ElevatedButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(
+            MaterialTheme.shapes.extraSmall,
+            MaterialTheme.shapes.small
+        ),
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
-        shape = MaterialTheme.shapes.extraSmall,
         colors = colors
     ) {
         LoadingButtonContent(
@@ -77,19 +76,19 @@ fun AppOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(
+            MaterialTheme.shapes.extraSmall,
+            MaterialTheme.shapes.small
+        ),
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
-        shape = MaterialTheme.shapes.extraSmall,
         colors = colors
     ) {
         LoadingButtonContent(
             isLoading = isLoading,
             loadingIndicator = {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    strokeWidth = 2.dp
-                )
+                LoadingIndicator(modifier = Modifier.size(16.dp))
             },
             content = content,
         )
@@ -108,22 +107,22 @@ fun AppTextButton(
 ) {
     TextButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(
+            MaterialTheme.shapes.extraSmall,
+            MaterialTheme.shapes.small
+        ),
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
-        shape = MaterialTheme.shapes.extraSmall,
         colors = colors
     ) {
         Crossfade(
             targetState = isLoading,
-            animationSpec = tween(durationMillis = 120),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "text-button-loading"
         ) { loading ->
             if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    strokeWidth = 2.dp
-                )
+                LoadingIndicator(modifier = Modifier.size(16.dp))
             } else {
                 content()
             }
@@ -131,6 +130,7 @@ fun AppTextButton(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LoadingButtonContent(
     isLoading: Boolean,
@@ -148,7 +148,7 @@ private fun LoadingButtonContent(
                 .fillMaxWidth()
                 .heightIn(min = 24.dp),
             targetState = isLoading,
-            animationSpec = tween(durationMillis = 120),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "button-loading",
         ) { loading ->
             Row(

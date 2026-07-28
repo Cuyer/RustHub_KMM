@@ -34,8 +34,9 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -66,7 +67,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
@@ -376,10 +376,10 @@ private fun MonumentPendingSyncContent() {
             .fillMaxSize()
             .testTag(TestTags.MONUMENT_LIST),
         contentPadding = PaddingValues(
-            top = 0.dp,
+            top = spacing.none,
             bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-            start = 0.dp,
-            end = 0.dp
+            start = spacing.none,
+            end = spacing.none
         ),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -441,6 +441,7 @@ private fun MonumentEmptyContent() {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MonumentStateMessage(
     icon: String,
@@ -449,16 +450,16 @@ private fun MonumentStateMessage(
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically)
     ) {
         Text(
             text = icon,
-            style = MaterialTheme.typography.headlineLarge,
-            fontSize = 96.sp,
+            style = MaterialTheme.typography.displayLargeEmphasized,
         )
         Text(
             text = message,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -514,6 +515,7 @@ private fun MonumentPagedListContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MonumentAppendLoadingItem(
     appendLoadingState: State<Boolean>,
@@ -524,7 +526,7 @@ private fun MonumentAppendLoadingItem(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
-        CircularProgressIndicator()
+        LoadingIndicator()
     }
 }
 

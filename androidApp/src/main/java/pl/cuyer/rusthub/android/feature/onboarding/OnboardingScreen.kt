@@ -433,13 +433,14 @@ private fun AuthSection(
             onAction = onAction
         )
 
+        val fadeTransition = defaultFadeTransition()
         AnimatedContent(
             targetState = when {
                 !isSocialAuthConfigResolved() -> SocialAuthSectionState.Loading
                 availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
                 else -> SocialAuthSectionState.Hidden
             },
-            transitionSpec = { defaultFadeTransition() },
+            transitionSpec = { fadeTransition },
             label = "onboarding-social-auth-section",
         ) { sectionState ->
             when (sectionState) {

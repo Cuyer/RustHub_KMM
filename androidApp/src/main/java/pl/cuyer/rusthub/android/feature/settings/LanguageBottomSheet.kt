@@ -56,8 +56,7 @@ fun LanguageBottomSheet(
                 modifier = Modifier
                     .padding(horizontal = spacing.medium),
                 text = stringResource(SharedRes.strings.select_language.resourceId),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleLargeEmphasized
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
             Language.entries.forEach { language ->

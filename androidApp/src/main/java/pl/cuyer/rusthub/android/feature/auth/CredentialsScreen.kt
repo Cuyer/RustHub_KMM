@@ -55,7 +55,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -105,7 +104,7 @@ fun CredentialsScreen(
             TopAppBar(
                 title = { Text(
                     text = stringResource(SharedRes.strings.account.resourceId),
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLargeEmphasized
                 ) },
                 navigationIcon = {
                     IconButton(
@@ -196,9 +195,7 @@ private fun CredentialsStaticContent(
             style = MaterialTheme.typography.bodyMedium
         )
         Text(
-            text = email, style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.SemiBold
-            )
+            text = email, style = MaterialTheme.typography.bodyMediumEmphasized
         )
     }
 }
@@ -335,9 +332,10 @@ private fun CredentialsForm(
                 else -> CredentialsSocialAuthState.Disabled
             }
 
+            val fadeTransition = defaultFadeTransition()
             AnimatedContent(
                 targetState = socialAuthState,
-                transitionSpec = { defaultFadeTransition() },
+                transitionSpec = { fadeTransition },
                 label = "credentials-social-auth-section",
             ) { sectionState ->
                 when (sectionState) {

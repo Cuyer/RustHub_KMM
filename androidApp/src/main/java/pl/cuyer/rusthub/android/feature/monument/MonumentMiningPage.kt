@@ -16,13 +16,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
+import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Mining
+import pl.cuyer.rusthub.domain.model.MiningItem
+import pl.cuyer.rusthub.domain.model.MiningProduction
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -65,7 +69,7 @@ fun MonumentMiningPage(
                             Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
                                 Text(
                                     text = item.name.orEmpty(),
-                                    style = MaterialTheme.typography.titleLargeEmphasized
+                                    style = MaterialTheme.typography.titleMediumEmphasized
                                 )
                                 mining.timePerFuelSeconds?.let { secs ->
                                     Text(
@@ -73,7 +77,8 @@ fun MonumentMiningPage(
                                             SharedRes.strings.time_per_fuel.resourceId,
                                             secs
                                         ),
-                                        style = MaterialTheme.typography.bodyMedium
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -82,7 +87,7 @@ fun MonumentMiningPage(
                     mining.productionItems?.takeIf { it.isNotEmpty() }?.let { outputs ->
                         Text(
                             text = stringResource(SharedRes.strings.output.resourceId),
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleLargeEmphasized
                         )
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
@@ -107,5 +112,23 @@ fun MonumentMiningPage(
                 }
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun MonumentMiningPagePreview() {
+    RustHubTheme {
+        MonumentMiningPage(
+            mining = Mining(
+                item = MiningItem(name = "Diesel Fuel", amount = 1),
+                productionItems = listOf(
+                    MiningProduction(name = "Stone", amount = 1000),
+                    MiningProduction(name = "Metal Fragments", amount = 100),
+                    MiningProduction(name = "High Quality Metal", amount = 6)
+                ),
+                timePerFuelSeconds = 130
+            )
+        )
     }
 }

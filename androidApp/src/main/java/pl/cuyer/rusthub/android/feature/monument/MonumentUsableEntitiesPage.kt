@@ -1,8 +1,6 @@
 package pl.cuyer.rusthub.android.feature.monument
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,17 +17,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
-import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
-import pl.cuyer.rusthub.android.designsystem.shimmer
+import kotlinx.collections.immutable.persistentListOf
+import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.UsableEntity
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -65,7 +62,6 @@ private fun UsableEntityCard(
     entity: UsableEntity,
     modifier: Modifier = Modifier
 ) {
-    val imageRequest = rememberImageRequest(entity.image)
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(),
@@ -83,44 +79,16 @@ private fun UsableEntityCard(
             horizontalArrangement = Arrangement.spacedBy(spacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.size(48.dp)) {
-                if (entity.image != null) {
-                    SubcomposeAsyncImage(
-                        modifier = Modifier.matchParentSize(),
-                        model = imageRequest,
-                        contentDescription = entity.name,
-                        loading = {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .shimmer()
-                            )
-                        },
-                        error = {
-                            Image(
-                                painter = painterResource(
-                                    getImageByFileName("ic_fallback").drawableResId
-                                ),
-                                contentDescription = entity.name,
-                                modifier = Modifier.matchParentSize()
-                            )
-                        }
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(
-                            getImageByFileName("ic_fallback").drawableResId
-                        ),
-                        contentDescription = entity.name,
-                        modifier = Modifier.matchParentSize()
-                    )
-                }
-            }
+            AppAsyncImage(
+                imageUrl = entity.image,
+                contentDescription = entity.name,
+                modifier = Modifier.size(48.dp)
+            )
 
             Text(
                 modifier = Modifier.weight(1f),
                 text = entity.name.orEmpty(),
-                style = MaterialTheme.typography.titleLargeEmphasized
+                style = MaterialTheme.typography.titleMediumEmphasized
             )
             entity.amount?.let { amount ->
                 Text(
@@ -129,5 +97,19 @@ private fun UsableEntityCard(
                 )
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun MonumentUsableEntitiesPagePreview() {
+    RustHubTheme {
+        MonumentUsableEntitiesPage(
+            entities = persistentListOf(
+                UsableEntity(name = "Recycler", amount = 2),
+                UsableEntity(name = "Repair Bench", amount = 1),
+                UsableEntity(name = "Small Oil Refinery", amount = 1)
+            )
+        )
     }
 }

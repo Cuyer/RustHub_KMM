@@ -41,7 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -91,7 +91,10 @@ import pl.cuyer.rusthub.android.designsystem.ServerWebsite
 import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.android.theme.RichTextHighlight
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.StatusOffline
+import pl.cuyer.rusthub.android.theme.StatusOnline
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
@@ -210,7 +213,7 @@ private fun ServerDetailsTopBar(
                 text = serverName,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleLargeEmphasized
             )
         },
         navigationIcon = {
@@ -358,18 +361,19 @@ private fun ServerDetailsContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ServerDetailsLoading() {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        CircularProgressIndicator()
+        LoadingIndicator()
     }
 }
 
 /** Swipe down to retry, matching the item details error/empty states. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ServerDetailsUnavailable(onRefresh: () -> Unit) {
     val pullToRefreshState = rememberPullToRefreshState()
@@ -392,13 +396,13 @@ private fun ServerDetailsUnavailable(onRefresh: () -> Unit) {
             ) {
                 Text(
                     text = "(×_×)",
-                    style = MaterialTheme.typography.headlineLarge,
-                    textAlign = TextAlign.Center,
-                    fontSize = 96.sp
+                    style = MaterialTheme.typography.displayLargeEmphasized,
+                    textAlign = TextAlign.Center
                 )
                 Text(
                     text = stringResource(SharedRes.strings.error_fetching_server_data.resourceId),
                     style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -591,8 +595,7 @@ private fun ServerSectionCard(
                     .padding(vertical = spacing.medium),
                 textAlign = TextAlign.Center,
                 text = title,
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleLargeEmphasized
             )
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -678,8 +681,8 @@ private fun ServerDetailCell(
 private fun ServerDetailValueTone.toColor(): Color {
     return when (this) {
         ServerDetailValueTone.DEFAULT -> MaterialTheme.colorScheme.primary
-        ServerDetailValueTone.SUCCESS -> Color(0xFF008939)
-        ServerDetailValueTone.ERROR -> Color(0xFFEA1B0C)
+        ServerDetailValueTone.SUCCESS -> StatusOnline
+        ServerDetailValueTone.ERROR -> StatusOffline
     }
 }
 
@@ -693,7 +696,7 @@ private fun ServerLink(
         label = link.label,
         website = link.website,
         alias = link.alias,
-        urlColor = Color(0xFF1779CE)
+        urlColor = MaterialTheme.colorScheme.primary
     )
 }
 
@@ -818,7 +821,7 @@ fun parseHtmlToAnnotatedString(html: String): AnnotatedString {
                     )
 
                     "t" -> builder.addStyle(
-                        SpanStyle(color = Color(0xFF008578)),
+                        SpanStyle(color = RichTextHighlight),
                         startIndex,
                         builder.length
                     )
@@ -860,7 +863,7 @@ fun parseHtmlToAnnotatedString(html: String): AnnotatedString {
                 )
 
                 "t" -> builder.addStyle(
-                    SpanStyle(color = Color(0xFF008578)),
+                    SpanStyle(color = RichTextHighlight),
                     startIndex,
                     builder.length
                 )

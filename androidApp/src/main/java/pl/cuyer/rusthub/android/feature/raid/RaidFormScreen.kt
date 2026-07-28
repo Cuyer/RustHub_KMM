@@ -31,6 +31,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -101,6 +102,7 @@ import kotlin.time.Instant
 
 @OptIn(
     ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalMaterial3WindowSizeClassApi::class,
     ExperimentalTime::class,
     ExperimentalLayoutApi::class,
@@ -168,7 +170,7 @@ fun RaidFormScreen(
                         text = title,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleLargeEmphasized
                     )
                 },
                 navigationIcon = {
@@ -373,7 +375,11 @@ fun RaidFormScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalLayoutApi::class,
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class
+)
 @Composable
 private fun PlayersSection(
     steamIds: ImmutableList<String>,
@@ -385,8 +391,7 @@ private fun PlayersSection(
     Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
         Text(
             text = stringResource(SharedRes.strings.raid_players.resourceId),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMediumEmphasized,
         )
         Text(
             text = stringResource(SharedRes.strings.raid_target_hint.resourceId),
@@ -531,6 +536,7 @@ private fun FreeTierBanner(raidLimit: Int, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NotificationsSection(
     raidStartReminderEnabled: Boolean,
@@ -559,8 +565,7 @@ private fun NotificationsSection(
                 ) {
                     Text(
                         text = stringResource(SharedRes.strings.raid_notifications_label.resourceId),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleSmallEmphasized,
                     )
                     if (!isPro) {
                         ProBadge()
