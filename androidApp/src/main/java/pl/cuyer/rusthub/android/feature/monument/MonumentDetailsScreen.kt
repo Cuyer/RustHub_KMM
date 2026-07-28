@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.android.feature.monument
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -28,20 +31,25 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.UsableEntity
+import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsAction
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 import pl.cuyer.rusthub.presentation.model.DetailUi
@@ -51,6 +59,7 @@ import pl.cuyer.rusthub.presentation.model.DetailUi
 fun MonumentDetailsScreen(
     state: State<MonumentDetailsState>,
     onNavigateUp: () -> Unit,
+    onAction: (MonumentDetailsAction) -> Unit,
 ) {
     val title by remember(state) { derivedStateOf { state.value.monument?.name.orEmpty() } }
     val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
@@ -96,7 +105,14 @@ fun MonumentDetailsScreen(
                 .consumeWindowInsets(inner)
                 .fillMaxSize()
         ) {
-            if (pageCount > 0) {
+            if (state.value.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LoadingIndicator()
+                }
+            } else if (pageCount > 0) {
                 PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
                     pageTitleResIds.forEachIndexed { index, pageTitleResId ->
                         key(pageTitleResId) {
@@ -124,6 +140,36 @@ fun MonumentDetailsScreen(
                     CurrentMonumentDetailsContent(
                         data = state.value.pages.getOrNull(page),
                     )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(spacing.medium),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(
+                        spacing.medium,
+                        Alignment.CenterVertically,
+                    ),
+                ) {
+                    Text(
+                        text = "( •_•)?",
+                        style = MaterialTheme.typography.displayLargeEmphasized,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = stringResource(
+                            SharedRes.strings.no_additional_details.resourceId
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    AppFilledButton(
+                        onClick = { onAction(MonumentDetailsAction.OnRetry) },
+                    ) {
+                        Text(stringResource(SharedRes.strings.refresh.resourceId))
+                    }
                 }
             }
         }
@@ -238,7 +284,8 @@ private fun MonumentDetailsScreenPreview() {
         }
         MonumentDetailsScreen(
             state = state,
-            onNavigateUp = {}
+            onNavigateUp = {},
+            onAction = {},
         )
     }
 }

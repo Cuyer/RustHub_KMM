@@ -2,9 +2,7 @@ package pl.cuyer.rusthub.android.feature.server
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
@@ -84,6 +82,7 @@ import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
@@ -251,7 +250,11 @@ private fun ServerDetailsMoreActions(
     onShare: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val rotation by animateFloatAsState(if (expanded) 90f else 0f)
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "server-more-actions-rotation",
+    )
     IconButton(
         onClick = { expanded = !expanded },
         shapes = IconButtonDefaults.shapes(),
@@ -410,6 +413,9 @@ private fun ServerDetailsUnavailable(onRefresh: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
+                AppFilledButton(onClick = onRefresh) {
+                    Text(stringResource(SharedRes.strings.refresh.resourceId))
+                }
             }
         }
     }
@@ -420,16 +426,10 @@ private fun ServerDetailsOfflineBanner(isVisible: Boolean) {
     AnimatedVisibility(
         visible = isVisible,
         enter = slideInVertically(
-            animationSpec = spring(
-                stiffness = Spring.StiffnessLow,
-                dampingRatio = Spring.DampingRatioLowBouncy
-            )
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         ),
         exit = slideOutVertically(
-            animationSpec = spring(
-                stiffness = Spring.StiffnessLow,
-                dampingRatio = Spring.DampingRatioLowBouncy
-            )
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         )
     ) {
         Text(

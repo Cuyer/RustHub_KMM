@@ -4,13 +4,13 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 
 /**
@@ -42,7 +42,7 @@ fun RemoveAdsOfferDialog(
             Text(text = stringResource(SharedRes.strings.remove_ads_dialog_body.resourceId))
         },
         confirmButton = {
-            Button(
+            AppFilledButton(
                 enabled = isAdReady,
                 onClick = {
                     activity?.let { onAction(AdAction.WatchRewardedAd(it)) }
@@ -52,7 +52,7 @@ fun RemoveAdsOfferDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = { onAction(AdAction.DismissRemoveAdsOffer) }) {
+            AppTextButton(onClick = { onAction(AdAction.DismissRemoveAdsOffer) }) {
                 Text(text = stringResource(SharedRes.strings.remove_ads_dialog_cancel.resourceId))
             }
         },

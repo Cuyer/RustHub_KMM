@@ -23,13 +23,13 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.toMessage
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
-import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -64,6 +64,7 @@ data class SubscriptionState(
 
 sealed interface SubscriptionAction {
     data class Subscribe(val plan: SubscriptionPlan, val activity: Any) : SubscriptionAction
+    data object Retry : SubscriptionAction
 }
 
 class SubscriptionViewModel(
@@ -113,6 +114,14 @@ class SubscriptionViewModel(
     fun onAction(action: SubscriptionAction) {
         when (action) {
             is SubscriptionAction.Subscribe -> subscribe(action.plan, action.activity)
+            SubscriptionAction.Retry -> retry()
+        }
+    }
+
+    private fun retry() {
+        refreshSubscription()
+        if (_state.value.products.isEmpty() || _state.value.hasProductsError) {
+            loadProducts()
         }
     }
 

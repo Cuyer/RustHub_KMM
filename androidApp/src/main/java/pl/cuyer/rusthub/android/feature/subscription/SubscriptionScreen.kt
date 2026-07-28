@@ -3,13 +3,9 @@ package pl.cuyer.rusthub.android.feature.subscription
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,9 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -71,13 +65,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -92,7 +86,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppBlockingLoadingOverlay
 import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
+import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppPill
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
@@ -233,27 +231,27 @@ fun SubscriptionScreen(
             )
             if (state.value.hasError) {
                 Column(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(spacing.medium),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    verticalArrangement = Arrangement.spacedBy(
+                        spacing.medium,
+                        Alignment.CenterVertically,
+                    ),
                 ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "(×_×)",
-                                style = MaterialTheme.typography.displayLargeEmphasized,
-                                textAlign = TextAlign.Center,
-                            )
-                            Text(
-                                text = stringResource(SharedRes.strings.error_oops.resourceId),
-                                style = MaterialTheme.typography.bodyLarge,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                    Text(
+                        text = "(×_×)",
+                        style = MaterialTheme.typography.displayLargeEmphasized,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = stringResource(SharedRes.strings.error_oops.resourceId),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                    AppFilledButton(onClick = { onAction(SubscriptionAction.Retry) }) {
+                        Text(stringResource(SharedRes.strings.refresh.resourceId))
                     }
                 }
             } else {
@@ -291,16 +289,7 @@ fun SubscriptionScreen(
                     )
                 }
                 if (state.value.isProcessing) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                MaterialTheme.colorScheme.background.copy(alpha = 0.6f)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularWavyProgressIndicator()
-                    }
+                    AppBlockingLoadingOverlay(modifier = Modifier.matchParentSize())
                 }
             }
         }
@@ -349,6 +338,10 @@ private fun SubscriptionScreenCompact(
                     )
                 }
             }
+        } else {
+            SubscriptionProductsError(
+                onRetry = { onAction(SubscriptionAction.Retry) },
+            )
         }
         SubscribeActions(
             selectedPlan = selectedPlan,
@@ -357,7 +350,8 @@ private fun SubscriptionScreenCompact(
             onTerms = onTerms,
             currentPlan = currentPlan,
             hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
-            isLoading = isLoading
+            isLoading = isLoading,
+            enabled = !hasProductsError,
         ) {
             activity?.let { onAction(SubscriptionAction.Subscribe(selectedPlan(), it)) }
         }
@@ -414,6 +408,10 @@ private fun SubscriptionScreenExpanded(
                         )
                     }
                 }
+            } else {
+                SubscriptionProductsError(
+                    onRetry = { onAction(SubscriptionAction.Retry) },
+                )
             }
             SubscribeActions(
                 selectedPlan = selectedPlan,
@@ -422,7 +420,8 @@ private fun SubscriptionScreenExpanded(
                 onTerms = onTerms,
                 currentPlan = currentPlan,
                 hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
-                isLoading = isLoading
+                isLoading = isLoading,
+                enabled = !hasProductsError,
             ) {
                 activity?.let { onAction(SubscriptionAction.Subscribe(selectedPlan(), it)) }
             }
@@ -443,6 +442,27 @@ private fun SubscriptionScreenExpanded(
 }
 
 @Composable
+private fun SubscriptionProductsError(onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+    ) {
+        Text(
+            text = stringResource(
+                SharedRes.strings.error_fetching_subscription_plans.resourceId
+            ),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        AppFilledButton(onClick = onRetry) {
+            Text(stringResource(SharedRes.strings.refresh.resourceId))
+        }
+    }
+}
+
+@Composable
 private fun BenefitCarousel(pagerState: PagerState) {
     HorizontalPager(state = pagerState) { page ->
         val benefit = benefits[page]
@@ -456,7 +476,11 @@ private fun BenefitCarousel(pagerState: PagerState) {
                 painter = painterResource(benefit.image),
                 contentDescription = stringResource(benefit.iconDesc.resourceId)
             )
-            Text(stringResource(benefit.title.resourceId), style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = stringResource(benefit.title.resourceId),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
             Text(
                 modifier = Modifier
                     .fillMaxWidth(),
@@ -590,6 +614,7 @@ private fun SubscribeActions(
     currentPlan: SubscriptionPlan?,
     hasFreeTrial: Boolean,
     isLoading: Boolean,
+    enabled: Boolean,
     onSubscribe: () -> Unit
 ) {
     val plan = selectedPlan()
@@ -628,7 +653,7 @@ private fun SubscribeActions(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground
                 ),
-                enabled = !samePlan && !lifetimeOwned
+                enabled = enabled && !samePlan && !lifetimeOwned
             ) {
                 Crossfade(targetState = text) { value ->
                     Text(
@@ -668,7 +693,8 @@ private fun ComparisonSection(limits: AppLimits) {
     ) {
         Text(
             stringResource(SharedRes.strings.need_to_compare.resourceId),
-            style = MaterialTheme.typography.titleMedium
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
         )
 
         Column(
@@ -808,7 +834,8 @@ private fun FaqSection() {
     ) {
         Text(
             stringResource(SharedRes.strings.any_questions.resourceId),
-            style = MaterialTheme.typography.titleMedium
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
         )
         Spacer(modifier = Modifier.height(spacing.medium))
         faqs.forEach { (q, a) ->
@@ -818,10 +845,6 @@ private fun FaqSection() {
             } else {
                 stringResource(SharedRes.strings.collapsed.resourceId)
             }
-            val rotation by animateFloatAsState(
-                targetValue = if (expanded) 180f else 0f,
-                label = "rotation"
-            )
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.extraSmall,
@@ -855,24 +878,14 @@ private fun FaqSection() {
                             style = MaterialTheme.typography.titleSmall
                         )
 
-                        // Decorative arrow icon
-                        Icon(
+                        AppExpandCollapseChevron(
+                            expanded = expanded,
+                            contentDescription = null,
                             modifier = Modifier
-                                .rotate(rotation)
                                 .semantics { hideFromAccessibility() },
-                            imageVector = Icons.Default.ExpandMore,
-                            contentDescription = null
                         )
                     }
-                    AnimatedVisibility(
-                        visible = expanded,
-                        enter = fadeIn(
-                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                        ),
-                        exit = fadeOut(
-                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                        )
-                    ) {
+                    AppExpandableContent(expanded = expanded) {
                         Text(
                             a,
                             style = MaterialTheme.typography.bodySmall,

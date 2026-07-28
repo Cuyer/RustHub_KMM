@@ -1,6 +1,5 @@
 package pl.cuyer.rusthub.android.feature.monument
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,13 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
+import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
@@ -133,17 +130,13 @@ private fun RentingTypeCard(
                         )
                     }
                 }
-                Icon(
-                    imageVector = if (expanded) {
-                        Icons.Default.KeyboardArrowUp
-                    } else {
-                        Icons.Default.KeyboardArrowDown
-                    },
+                AppExpandCollapseChevron(
+                    expanded = expanded,
                     contentDescription = if (expanded) {
                         stringResource(SharedRes.strings.expanded.resourceId)
                     } else {
                         stringResource(SharedRes.strings.collapsed.resourceId)
-                    }
+                    },
                 )
             }
             Row(
@@ -167,7 +160,7 @@ private fun RentingTypeCard(
                     )
                 }
             }
-            AnimatedVisibility(visible = expanded) {
+            AppExpandableContent(expanded = expanded) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()

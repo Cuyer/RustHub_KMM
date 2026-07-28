@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
@@ -76,7 +77,8 @@ import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.util.StringProvider
 
 @OptIn(
-    ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class
+    ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalSharedTransitionApi::class
 )
 @Composable
 fun MonumentScreen(
@@ -91,6 +93,7 @@ fun MonumentScreen(
     val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
     val textFieldState = rememberTextFieldState("")
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
+    val searchBarRevealSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
@@ -175,7 +178,7 @@ fun MonumentScreen(
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
             lazyListState.scrollToItem(index.coerceAtLeast(0))
-            scrollBehavior.animateReveal()
+            scrollBehavior.animateReveal(searchBarRevealSpec)
             currentOnAction(MonumentAction.OnScrollConsumed)
         }
     }
@@ -188,7 +191,10 @@ fun MonumentScreen(
                 visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
-                        lazyListState.animateScrollToTopWithSearchBar(scrollBehavior)
+                        lazyListState.animateScrollToTopWithSearchBar(
+                            scrollBehavior = scrollBehavior,
+                            revealAnimationSpec = searchBarRevealSpec,
+                        )
                     }
                 },
                 contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
@@ -288,8 +294,8 @@ private fun MonumentScreenContent(
         ) { state ->
             when (state) {
                 MonumentListContentState.Loading -> MonumentPendingSyncContent()
-                MonumentListContentState.Error -> MonumentErrorContent()
-                MonumentListContentState.Empty -> MonumentEmptyContent()
+                MonumentListContentState.Error -> MonumentErrorContent(onRetry = onRefresh)
+                MonumentListContentState.Empty -> MonumentEmptyContent(onRetry = onRefresh)
                 MonumentListContentState.Content -> {
                     pagedContent()
                 }
@@ -351,7 +357,7 @@ private fun MonumentPendingSyncContent() {
 }
 
 @Composable
-private fun MonumentErrorContent() {
+private fun MonumentErrorContent(onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -365,6 +371,7 @@ private fun MonumentErrorContent() {
                 MonumentStateMessage(
                     icon = "(×_×)",
                     message = stringResource(SharedRes.strings.error_oops.resourceId),
+                    onRetry = onRetry,
                 )
             }
         }
@@ -372,7 +379,7 @@ private fun MonumentErrorContent() {
 }
 
 @Composable
-private fun MonumentEmptyContent() {
+private fun MonumentEmptyContent(onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -386,6 +393,7 @@ private fun MonumentEmptyContent() {
                 MonumentStateMessage(
                     icon = "( •_•)?",
                     message = stringResource(SharedRes.strings.no_monuments_available.resourceId),
+                    onRetry = onRetry,
                 )
             }
         }
@@ -397,6 +405,7 @@ private fun MonumentEmptyContent() {
 private fun MonumentStateMessage(
     icon: String,
     message: String,
+    onRetry: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -412,6 +421,9 @@ private fun MonumentStateMessage(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        AppFilledButton(onClick = onRetry) {
+            Text(stringResource(SharedRes.strings.refresh.resourceId))
+        }
     }
 }
 

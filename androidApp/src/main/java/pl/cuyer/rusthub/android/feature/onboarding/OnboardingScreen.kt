@@ -4,13 +4,7 @@ import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -44,7 +38,6 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -68,7 +61,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -78,6 +70,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -94,6 +87,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppButton
+import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
+import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.android.designsystem.AppOutlinedButton
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
@@ -567,8 +562,6 @@ private fun OtherOptionsToggle(
     continueAsGuestLoading: () -> Boolean
 ) {
     var showOtherOptions by rememberSaveable { mutableStateOf(false) }
-    val rotation by animateFloatAsState(if (showOtherOptions) 180f else 0f)
-
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -586,29 +579,18 @@ private fun OtherOptionsToggle(
                 horizontalArrangement = Arrangement.spacedBy(spacing.small)
             ) {
                 Text(stringResource(SharedRes.strings.other_options.resourceId))
-                Icon(
-                    modifier = Modifier.graphicsLayer { rotationZ = rotation },
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = stringResource(SharedRes.strings.arrow_down.resourceId)
+                AppExpandCollapseChevron(
+                    expanded = showOtherOptions,
+                    contentDescription = if (showOtherOptions) {
+                        stringResource(SharedRes.strings.expanded.resourceId)
+                    } else {
+                        stringResource(SharedRes.strings.collapsed.resourceId)
+                    },
                 )
             }
         }
 
-        AnimatedVisibility(
-            visible = showOtherOptions,
-            enter = expandVertically(
-                expandFrom = Alignment.Top,
-                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-            ) + fadeIn(
-                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            ),
-            exit = shrinkVertically(
-                shrinkTowards = Alignment.Top,
-                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-            ) + fadeOut(
-                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            )
-        ) {
+        AppExpandableContent(expanded = showOtherOptions) {
             ActionButtons(
                 onAction,
                 continueAsGuestLoading
@@ -659,6 +641,7 @@ private fun HeaderSection() {
     )
 
     Text(
+        modifier = Modifier.semantics { heading() },
         text = stringResource(SharedRes.strings.welcome_to_rusthub.resourceId),
         style = MaterialTheme.typography.headlineLarge,
         textAlign = TextAlign.Center

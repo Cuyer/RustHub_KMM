@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.android.designsystem
 
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.SubcomposeAsyncImage
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.spacing
 
@@ -76,6 +82,7 @@ private sealed interface ZoomableImageModel {
     data class DrawableResource(val resId: Int) : ZoomableImageModel
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ZoomableImageDialog(
     imageModel: ZoomableImageModel,
@@ -88,14 +95,9 @@ private fun ZoomableImageDialog(
     ) {
         var zoom by remember { mutableFloatStateOf(1f) }
         var offset by remember { mutableStateOf(Offset.Zero) }
-        fun updateZoom(targetZoom: Float, focus: Offset? = null) {
-            val oldZoom = zoom
-            val newZoom = targetZoom.coerceIn(1f, 5f)
-            if (focus != null) {
-                offset = (offset + focus / oldZoom) - (focus / newZoom)
-            }
-            zoom = newZoom
-        }
+        var zoomAnimationJob by remember { mutableStateOf<Job?>(null) }
+        val animationScope = rememberCoroutineScope()
+        val doubleTapSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -103,17 +105,35 @@ private fun ZoomableImageDialog(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onDoubleTap = { tapPosition ->
-                            if (zoom > 1f) {
-                                zoom = 1f
-                                offset = Offset.Zero
+                            zoomAnimationJob?.cancel()
+                            val startZoom = zoom
+                            val startOffset = offset
+                            val targetZoom: Float
+                            val targetOffset: Offset
+                            if (startZoom > 1f) {
+                                targetZoom = 1f
+                                targetOffset = Offset.Zero
                             } else {
-                                updateZoom(2.5f, tapPosition)
+                                targetZoom = 2.5f
+                                targetOffset = (startOffset + tapPosition / startZoom) -
+                                    (tapPosition / targetZoom)
+                            }
+                            zoomAnimationJob = animationScope.launch {
+                                AnimationState(initialValue = 0f).animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = doubleTapSpec,
+                                ) {
+                                    zoom = startZoom + (targetZoom - startZoom) * value
+                                    offset = startOffset + (targetOffset - startOffset) * value
+                                }
                             }
                         }
                     )
                 }
                 .pointerInput(Unit) {
                     detectTransformGestures { centroid, pan, gestureZoom, _ ->
+                        zoomAnimationJob?.cancel()
+                        zoomAnimationJob = null
                         val oldZoom = zoom
                         val newZoom = (zoom * gestureZoom).coerceIn(1f, 5f)
                         offset = (offset + centroid / oldZoom) - (centroid / newZoom + pan / oldZoom)

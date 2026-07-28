@@ -29,6 +29,10 @@ data class MonumentDetailsState(
     val pages: ImmutableList<MonumentDetailsPageUi> = persistentListOf(),
 )
 
+sealed interface MonumentDetailsAction {
+    data object OnRetry : MonumentDetailsAction
+}
+
 @Immutable
 sealed class MonumentDetailsPageUi(val title: StringResource) {
     @Immutable

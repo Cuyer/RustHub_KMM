@@ -1,18 +1,18 @@
 package pl.cuyer.rusthub.android.designsystem
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateTo
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SearchBarScrollBehavior
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-private const val SEARCH_BAR_REVEAL_DURATION_MILLIS = 240
-
 @OptIn(ExperimentalMaterial3Api::class)
-internal suspend fun SearchBarScrollBehavior.animateReveal() {
+internal suspend fun SearchBarScrollBehavior.animateReveal(
+    animationSpec: AnimationSpec<Float>,
+) {
     if (scrollOffset == 0f) {
         contentOffset = 0f
         return
@@ -20,7 +20,7 @@ internal suspend fun SearchBarScrollBehavior.animateReveal() {
 
     AnimationState(initialValue = scrollOffset).animateTo(
         targetValue = 0f,
-        animationSpec = tween(durationMillis = SEARCH_BAR_REVEAL_DURATION_MILLIS)
+        animationSpec = animationSpec,
     ) {
         scrollOffset = value
     }
@@ -30,10 +30,11 @@ internal suspend fun SearchBarScrollBehavior.animateReveal() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 internal suspend fun LazyListState.animateScrollToTopWithSearchBar(
-    scrollBehavior: SearchBarScrollBehavior
+    scrollBehavior: SearchBarScrollBehavior,
+    revealAnimationSpec: AnimationSpec<Float>,
 ) {
     coroutineScope {
         launch { animateScrollToItem(0) }
-        launch { scrollBehavior.animateReveal() }
+        launch { scrollBehavior.animateReveal(revealAnimationSpec) }
     }
 }

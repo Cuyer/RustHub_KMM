@@ -3,14 +3,10 @@ package pl.cuyer.rusthub.android.feature.item
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,10 +69,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -94,6 +90,9 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
+import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
@@ -278,6 +277,11 @@ fun ItemDetailsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
                                     )
+                                    AppFilledButton(
+                                        onClick = { onAction(ItemDetailsAction.OnRefresh) },
+                                    ) {
+                                        Text(stringResource(SharedRes.strings.refresh.resourceId))
+                                    }
                                 }
                             }
                         }
@@ -1441,15 +1445,7 @@ private fun RaidTargetControls(
                 quantity = targetQuantity,
                 onQuantityChange = onTargetQuantityChange
             )
-            AnimatedVisibility(
-                visible = showHpSlider,
-                enter = expandVertically(
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = shrinkVertically(
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec())
-            ) {
+            AppExpandableContent(expanded = showHpSlider) {
                 RaidHpSlider(
                     hp = hp,
                     maxHealth = maxHealth,
@@ -1523,7 +1519,7 @@ private fun SectionTitle(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        modifier = modifier,
+        modifier = modifier.semantics { heading() },
         text = title,
         style = MaterialTheme.typography.titleLargeEmphasized
     )
@@ -1709,30 +1705,16 @@ private fun RaidExpandableCard(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-                val chevronRotation by animateFloatAsState(
-                    targetValue = if (expanded) 180f else 0f,
-                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                    label = "chevron_rotation"
-                )
-                Icon(
-                    modifier = Modifier.rotate(chevronRotation),
-                    imageVector = Icons.Default.KeyboardArrowDown,
+                AppExpandCollapseChevron(
+                    expanded = expanded,
                     contentDescription = if (expanded) {
                         stringResource(SharedRes.strings.expanded.resourceId)
                     } else {
                         stringResource(SharedRes.strings.collapsed.resourceId)
-                    }
+                    },
                 )
             }
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically(
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = shrinkVertically(
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec())
-            ) {
+            AppExpandableContent(expanded = expanded) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()

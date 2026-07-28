@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
@@ -112,6 +113,7 @@ fun ServerScreen(
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState()
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
+    val searchBarRevealSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
@@ -176,7 +178,7 @@ fun ServerScreen(
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
             lazyListState.scrollToItem(index.coerceAtLeast(0))
-            scrollBehavior.animateReveal()
+            scrollBehavior.animateReveal(searchBarRevealSpec)
             currentOnAction(ServerAction.OnScrollConsumed)
         }
     }
@@ -189,7 +191,10 @@ fun ServerScreen(
                 visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
-                        lazyListState.animateScrollToTopWithSearchBar(scrollBehavior)
+                        lazyListState.animateScrollToTopWithSearchBar(
+                            scrollBehavior = scrollBehavior,
+                            revealAnimationSpec = searchBarRevealSpec,
+                        )
                     }
                 },
                 contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
@@ -330,8 +335,11 @@ private fun ServerScreenContent(
         ) { state ->
             when (state) {
                 ServerListContentState.Loading -> ServerLoadingContent()
-                ServerListContentState.Error -> ServerErrorContent()
-                ServerListContentState.Empty -> ServerEmptyContent(isConnected = isConnected)
+                ServerListContentState.Error -> ServerErrorContent(onRetry = onRefresh)
+                ServerListContentState.Empty -> ServerEmptyContent(
+                    isConnected = isConnected,
+                    onRetry = onRefresh,
+                )
                 ServerListContentState.Content -> pagedContent()
             }
         }
@@ -399,7 +407,7 @@ private fun ServerLoadingContent() {
 }
 
 @Composable
-private fun ServerEmptyContent(isConnected: Boolean) {
+private fun ServerEmptyContent(isConnected: Boolean, onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -418,6 +426,7 @@ private fun ServerEmptyContent(isConnected: Boolean) {
                 ServerStateMessage(
                     icon = "( •_•)?",
                     message = message,
+                    onRetry = onRetry,
                 )
             }
         }
@@ -425,7 +434,7 @@ private fun ServerEmptyContent(isConnected: Boolean) {
 }
 
 @Composable
-private fun ServerErrorContent() {
+private fun ServerErrorContent(onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -439,6 +448,7 @@ private fun ServerErrorContent() {
                 ServerStateMessage(
                     icon = "(×_×)",
                     message = stringResource(SharedRes.strings.error_oops.resourceId),
+                    onRetry = onRetry,
                 )
             }
         }
@@ -450,6 +460,7 @@ private fun ServerErrorContent() {
 private fun ServerStateMessage(
     icon: String,
     message: String,
+    onRetry: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -461,6 +472,9 @@ private fun ServerStateMessage(
             style = MaterialTheme.typography.displayLargeEmphasized,
             textAlign = TextAlign.Center
         )
+        AppFilledButton(onClick = onRetry) {
+            Text(stringResource(SharedRes.strings.refresh.resourceId))
+        }
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,

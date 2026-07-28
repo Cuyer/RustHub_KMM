@@ -243,6 +243,7 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
         MonumentDetailsScreen(
             state = state,
             onNavigateUp = { navigator.goBack() },
+            onAction = viewModel::onAction,
         )
     }
 }

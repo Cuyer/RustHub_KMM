@@ -74,7 +74,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,6 +95,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
@@ -193,7 +198,9 @@ fun RaidSchedulerScreen(
                     visible = !state.value.isConnected,
                     text = stringResource(SharedRes.strings.offline_cached_raids_info.resourceId),
                 )
-                AnimatedVisibility(visible = state.value.subscriptionKnown && !state.value.isPro) {
+                AppExpandableContent(
+                    expanded = state.value.subscriptionKnown && !state.value.isPro,
+                ) {
                     Surface(
                         onClick = { onAction(RaidSchedulerAction.OnUpgradeClick) },
                         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -279,6 +286,9 @@ fun RaidSchedulerScreen(
                                     RaidStateMessage(
                                         icon = "(×_×)",
                                         message = stringResource(SharedRes.strings.error_oops.resourceId),
+                                        onRetry = {
+                                            onAction(RaidSchedulerAction.OnRefresh)
+                                        },
                                     )
                                 }
                             }
@@ -303,6 +313,9 @@ fun RaidSchedulerScreen(
                                     RaidStateMessage(
                                         icon = "( •_•)?",
                                         message = message,
+                                        onRetry = {
+                                            onAction(RaidSchedulerAction.OnRefresh)
+                                        },
                                     )
                                 }
                             }
@@ -359,17 +372,24 @@ fun RaidSchedulerScreen(
 private fun RaidStateMessage(
     icon: String,
     message: String,
+    onRetry: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(
+            spacing.small,
+            Alignment.CenterVertically,
+        )
     ) {
         Text(
             text = icon,
             style = MaterialTheme.typography.displayLargeEmphasized,
             textAlign = TextAlign.Center
         )
+        AppFilledButton(onClick = onRetry) {
+            Text(stringResource(SharedRes.strings.refresh.resourceId))
+        }
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,
@@ -411,7 +431,16 @@ private fun RaidItem(
     modifier: Modifier = Modifier
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
+    val deleteLabel = stringResource(SharedRes.strings.delete.resourceId)
     SwipeToDismissBox(
+        modifier = Modifier.semantics {
+            customActions = listOf(
+                CustomAccessibilityAction(deleteLabel) {
+                    onDismiss()
+                    true
+                }
+            )
+        },
         state = dismissState,
         backgroundContent = {
             Box(

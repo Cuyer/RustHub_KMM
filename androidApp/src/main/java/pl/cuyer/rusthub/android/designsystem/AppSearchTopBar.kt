@@ -6,9 +6,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -75,6 +72,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
@@ -171,19 +171,13 @@ fun RustSearchBarTopAppBar(
                     AnimatedVisibility(
                         enter = slideInHorizontally(
                             initialOffsetX = { it },
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessVeryLow
-                            )
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                         ) + scaleIn(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessLow
-                            )
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                         ),
                         exit = slideOutHorizontally(
                             targetOffsetX = { it },
-                            animationSpec = tween(durationMillis = 150)
+                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                         ),
                         visible = showFiltersIcon &&
                                 searchBarState.currentValue == SearchBarValue.Collapsed &&
@@ -198,7 +192,11 @@ fun RustSearchBarTopAppBar(
                         ) {
                             BadgedBox(
                                 badge = {
-                                    Crossfade(activeFiltersCount) { count ->
+                                    Crossfade(
+                                        targetState = activeFiltersCount,
+                                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                                        label = "active-filter-count",
+                                    ) { count ->
                                         if (count > 0) {
                                             Badge(modifier = Modifier.offset(y = (-3).dp)) {
                                                 Text(text = count.toString())
@@ -297,21 +295,32 @@ private fun SearchHistorySuggestions(
         ) { item ->
             val haptics = LocalHapticFeedback.current
             val swipeState = rememberSwipeToDismissBoxState()
+            val deleteLabel = stringResource(SharedRes.strings.delete.resourceId)
+            val isDeleteRevealed =
+                swipeState.dismissDirection == SwipeToDismissBoxValue.EndToStart
             SwipeToDismissBox(
                 state = swipeState,
                 backgroundContent = {
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.error)
+                            .background(
+                                if (isDeleteRevealed) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    SearchBarDefaults.colors().containerColor
+                                }
+                            )
                             .padding(end = spacing.medium),
                         contentAlignment = Alignment.CenterEnd
                     ) {
-                        Icon(
-                            Icons.Default.Delete,
-                            contentDescription = stringResource(SharedRes.strings.delete.resourceId),
-                            tint = MaterialTheme.colorScheme.onError
-                        )
+                        if (isDeleteRevealed) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onError
+                            )
+                        }
                     }
                 },
                 onDismiss = {
@@ -326,6 +335,14 @@ private fun SearchHistorySuggestions(
                     modifier = Modifier
                         .animateItem()
                         .fillMaxWidth()
+                        .semantics {
+                            customActions = listOf(
+                                CustomAccessibilityAction(deleteLabel) {
+                                    onDelete(item.query)
+                                    true
+                                }
+                            )
+                        }
                         .clickable {
                             textFieldState.setTextAndPlaceCursorAtEnd(item.query)
                             onSearchTriggered()

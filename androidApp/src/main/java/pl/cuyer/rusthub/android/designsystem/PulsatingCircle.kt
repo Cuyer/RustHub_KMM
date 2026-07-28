@@ -11,21 +11,19 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import pl.cuyer.rusthub.SharedRes
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.StatusOffline
 import pl.cuyer.rusthub.android.theme.StatusOnline
 import pl.cuyer.rusthub.android.theme.spacing
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PulsatingCircle(
     modifier: Modifier = Modifier,
@@ -40,7 +38,11 @@ fun PulsatingCircle(
         )
     )
 
-    val coreColor by animateColorAsState(if (isOnline) StatusOnline else StatusOffline)
+    val coreColor by animateColorAsState(
+        targetValue = if (isOnline) StatusOnline else StatusOffline,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "presence-color",
+    )
 
     Canvas(
         modifier = modifier

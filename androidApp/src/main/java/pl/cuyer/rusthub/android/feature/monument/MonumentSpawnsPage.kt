@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
@@ -78,7 +80,9 @@ private fun LazyListScope.spawnSection(
     groups.takeIf { it.isNotEmpty() }?.let { list ->
         item(key = "spawn-section-${title.resourceId}", contentType = "section_title") {
             Text(
-                modifier = Modifier.padding(horizontal = spacing.xmedium),
+                modifier = Modifier
+                    .padding(horizontal = spacing.xmedium)
+                    .semantics { heading() },
                 text = stringResource(title.resourceId),
                 style = MaterialTheme.typography.titleLargeEmphasized
             )

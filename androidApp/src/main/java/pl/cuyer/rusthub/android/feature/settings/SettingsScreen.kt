@@ -5,7 +5,6 @@ import android.app.Activity
 import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +33,6 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -53,6 +51,7 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +66,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -76,6 +77,7 @@ import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.BuildConfig
+import pl.cuyer.rusthub.android.designsystem.AppBlockingLoadingOverlay
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.SwitchWithTextHorizontal
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
@@ -115,6 +117,11 @@ fun SettingsScreen(
     val languageSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showThemeSheet by rememberSaveable { mutableStateOf(false) }
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
+    var hasCompletedFirstPaint by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.value.isLoading) {
+        if (!state.value.isLoading) hasCompletedFirstPaint = true
+    }
+    val showInitialShimmer = state.value.isLoading && !hasCompletedFirstPaint
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -151,53 +158,62 @@ fun SettingsScreen(
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
         ) {
-            if (isTabletMode) {
-                SettingsScreenExpanded(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(spacing.medium),
-                    username = state.value.username,
-                    provider = state.value.provider,
-                    subscribed = state.value.subscribed,
-                    anonymousExpiration = state.value.anonymousExpiration,
-                    plan = state.value.currentPlan,
-                    planExpiration = state.value.subscriptionExpiration,
-                    status = state.value.subscriptionStatus,
-                    loading = state.value.isLoading,
-                    isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
-                    isRewardedAdReady = state.value.isRewardedAdReady,
-                    canWatchRewardedAd = state.value.canWatchRewardedAd,
-                    isAdSuppressed = state.value.isAdSuppressed,
-                    suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
-                    onAction = onAction,
-                    onThemeClick = { showThemeSheet = true },
-                    onLanguageClick = { showLanguageSheet = true },
-                    forceWipeReminders = state.value.forceWipeReminders,
-                )
-            } else {
-                SettingsScreenCompact(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(spacing.medium),
-                    username = state.value.username,
-                    provider = state.value.provider,
-                    subscribed = state.value.subscribed,
-                    anonymousExpiration = state.value.anonymousExpiration,
-                    plan = state.value.currentPlan,
-                    planExpiration = state.value.subscriptionExpiration,
-                    status = state.value.subscriptionStatus,
-                    loading = state.value.isLoading,
-                    isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
-                    isRewardedAdReady = state.value.isRewardedAdReady,
-                    canWatchRewardedAd = state.value.canWatchRewardedAd,
-                    isAdSuppressed = state.value.isAdSuppressed,
-                    suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
-                    onAction = onAction,
-                    onThemeClick = { showThemeSheet = true },
-                    onLanguageClick = { showLanguageSheet = true },
-                    forceWipeReminders = state.value.forceWipeReminders,
-                )
+            val fadeTransition = defaultFadeTransition()
+            AnimatedContent(
+                targetState = showInitialShimmer,
+                transitionSpec = { fadeTransition },
+                label = "settings-first-paint",
+            ) { isFirstPaintLoading ->
+                if (isFirstPaintLoading) {
+                    SettingsShimmer(isTablet = isTabletMode)
+                } else if (isTabletMode) {
+                    SettingsScreenExpanded(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(spacing.medium),
+                        username = state.value.username,
+                        provider = state.value.provider,
+                        subscribed = state.value.subscribed,
+                        anonymousExpiration = state.value.anonymousExpiration,
+                        plan = state.value.currentPlan,
+                        planExpiration = state.value.subscriptionExpiration,
+                        status = state.value.subscriptionStatus,
+                        loading = false,
+                        isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
+                        isRewardedAdReady = state.value.isRewardedAdReady,
+                        canWatchRewardedAd = state.value.canWatchRewardedAd,
+                        isAdSuppressed = state.value.isAdSuppressed,
+                        suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
+                        onAction = onAction,
+                        onThemeClick = { showThemeSheet = true },
+                        onLanguageClick = { showLanguageSheet = true },
+                        forceWipeReminders = state.value.forceWipeReminders,
+                    )
+                } else {
+                    SettingsScreenCompact(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(spacing.medium),
+                        username = state.value.username,
+                        provider = state.value.provider,
+                        subscribed = state.value.subscribed,
+                        anonymousExpiration = state.value.anonymousExpiration,
+                        plan = state.value.currentPlan,
+                        planExpiration = state.value.subscriptionExpiration,
+                        status = state.value.subscriptionStatus,
+                        loading = false,
+                        isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
+                        isRewardedAdReady = state.value.isRewardedAdReady,
+                        canWatchRewardedAd = state.value.canWatchRewardedAd,
+                        isAdSuppressed = state.value.isAdSuppressed,
+                        suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
+                        onAction = onAction,
+                        onThemeClick = { showThemeSheet = true },
+                        onLanguageClick = { showLanguageSheet = true },
+                        forceWipeReminders = state.value.forceWipeReminders,
+                    )
+                }
             }
             if (showThemeSheet) {
                 ThemeBottomSheet(
@@ -223,16 +239,7 @@ fun SettingsScreen(
                 )
             }
             if (state.value.isLoggingOut) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.6f)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularWavyProgressIndicator()
-                }
+                AppBlockingLoadingOverlay(modifier = Modifier.matchParentSize())
             }
         }
     }
@@ -365,7 +372,9 @@ private fun PreferencesSection(
     Text(
         text = stringResource(SharedRes.strings.preferences.resourceId),
         style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(bottom = spacing.small)
+        modifier = Modifier
+            .padding(bottom = spacing.small)
+            .semantics { heading() }
     )
 
     SettingsButton(
@@ -420,7 +429,9 @@ private fun AccountSection(
     Text(
         text = stringResource(SharedRes.strings.account.resourceId),
         style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(bottom = spacing.small)
+        modifier = Modifier
+            .padding(bottom = spacing.small)
+            .semantics { heading() }
     )
 
     val storeNavigator = koinInject<StoreNavigator>()
@@ -526,7 +537,9 @@ private fun OtherSection(
     Text(
         text = stringResource(SharedRes.strings.other.resourceId),
         style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(bottom = spacing.small)
+        modifier = Modifier
+            .padding(bottom = spacing.small)
+            .semantics { heading() }
     )
 
     if (!subscribed) {

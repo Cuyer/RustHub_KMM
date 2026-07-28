@@ -67,6 +67,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
@@ -107,6 +108,7 @@ fun ItemScreen(
     val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
     val textFieldState = rememberTextFieldState()
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
+    val searchBarRevealSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
@@ -193,7 +195,7 @@ fun ItemScreen(
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
             lazyListState.scrollToItem(index.coerceAtLeast(0))
-            scrollBehavior.animateReveal()
+            scrollBehavior.animateReveal(searchBarRevealSpec)
             currentOnAction(ItemAction.OnScrollConsumed)
         }
     }
@@ -206,7 +208,10 @@ fun ItemScreen(
                 visible = showScrollToTopFab,
                 onClick = {
                     coroutineScope.launch {
-                        lazyListState.animateScrollToTopWithSearchBar(scrollBehavior)
+                        lazyListState.animateScrollToTopWithSearchBar(
+                            scrollBehavior = scrollBehavior,
+                            revealAnimationSpec = searchBarRevealSpec,
+                        )
                     }
                 },
                 contentDescription = stringResource(SharedRes.strings.scroll_to_top.resourceId),
@@ -313,8 +318,11 @@ private fun ItemScreenContent(
         ) { state ->
             when (state) {
                 ItemListContentState.Loading -> ItemLoadingContent()
-                ItemListContentState.Error -> ItemErrorContent()
-                ItemListContentState.Empty -> ItemEmptyContent(isConnected = isConnected)
+                ItemListContentState.Error -> ItemErrorContent(onRetry = onRefresh)
+                ItemListContentState.Empty -> ItemEmptyContent(
+                    isConnected = isConnected,
+                    onRetry = onRefresh,
+                )
                 ItemListContentState.Content -> pagedContent()
             }
         }
@@ -374,7 +382,7 @@ private fun ItemLoadingContent() {
 }
 
 @Composable
-private fun ItemErrorContent() {
+private fun ItemErrorContent(onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -388,6 +396,7 @@ private fun ItemErrorContent() {
                 ItemStateMessage(
                     icon = "(×_×)",
                     message = stringResource(SharedRes.strings.error_oops.resourceId),
+                    onRetry = onRetry,
                 )
             }
         }
@@ -395,7 +404,7 @@ private fun ItemErrorContent() {
 }
 
 @Composable
-private fun ItemEmptyContent(isConnected: Boolean) {
+private fun ItemEmptyContent(isConnected: Boolean, onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -414,6 +423,7 @@ private fun ItemEmptyContent(isConnected: Boolean) {
                 ItemStateMessage(
                     icon = "( •_•)?",
                     message = message,
+                    onRetry = onRetry,
                 )
             }
         }
@@ -425,6 +435,7 @@ private fun ItemEmptyContent(isConnected: Boolean) {
 private fun ItemStateMessage(
     icon: String,
     message: String,
+    onRetry: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -436,6 +447,9 @@ private fun ItemStateMessage(
             style = MaterialTheme.typography.displayLargeEmphasized,
             textAlign = TextAlign.Center
         )
+        AppFilledButton(onClick = onRetry) {
+            Text(stringResource(SharedRes.strings.refresh.resourceId))
+        }
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,

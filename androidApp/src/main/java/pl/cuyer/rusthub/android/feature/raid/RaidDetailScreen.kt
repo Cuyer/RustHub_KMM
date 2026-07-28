@@ -44,6 +44,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -174,6 +176,7 @@ fun RaidDetailScreen(
                 }
                 item("playersHeader") {
                     Text(
+                        modifier = Modifier.semantics { heading() },
                         text = stringResource(SharedRes.strings.raid_players.resourceId),
                         style = MaterialTheme.typography.titleMediumEmphasized,
                     )
@@ -279,6 +282,7 @@ private fun PresenceLegend() {
     Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
         Text(
             text = stringResource(SharedRes.strings.presence_legend_title.resourceId),
+            modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.labelLargeEmphasized,
         )
         FlowRow(

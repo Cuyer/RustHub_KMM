@@ -6,21 +6,21 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
 import pl.cuyer.rusthub.presentation.model.toDetailUi
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
-import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
-import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
-import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 
 class MonumentDetailsViewModel(
     private val getMonumentDetailsUseCase: GetMonumentDetailsUseCase,
@@ -49,6 +49,12 @@ class MonumentDetailsViewModel(
                     observeMonument(s)
                 }
                 .launchIn(coroutineScope)
+        }
+    }
+
+    fun onAction(action: MonumentDetailsAction) {
+        when (action) {
+            MonumentDetailsAction.OnRetry -> slug?.let(::observeMonument)
         }
     }
 

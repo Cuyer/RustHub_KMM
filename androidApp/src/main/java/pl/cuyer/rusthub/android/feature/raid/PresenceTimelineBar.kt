@@ -1,6 +1,5 @@
 package pl.cuyer.rusthub.android.feature.raid
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,16 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.datetime.TimeZone
@@ -32,7 +29,6 @@ import pl.cuyer.rusthub.android.theme.PersonaOffline
 import pl.cuyer.rusthub.android.theme.PersonaOnline
 import pl.cuyer.rusthub.android.theme.PersonaSnooze
 import pl.cuyer.rusthub.android.theme.spacing
-import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -71,6 +67,22 @@ fun PresenceTimelineBar(
         states.map { state -> personaStateColor(state, unknownColor) }
     }
     val hasVisibleData = remember(states) { states.any { it != UNKNOWN_STATE } }
+    val stateLabels = mapOf(
+        0 to stringResource(SharedRes.strings.offline.resourceId),
+        1 to stringResource(SharedRes.strings.online.resourceId),
+        2 to stringResource(SharedRes.strings.busy.resourceId),
+        3 to stringResource(SharedRes.strings.away.resourceId),
+        4 to stringResource(SharedRes.strings.snooze.resourceId),
+        5 to stringResource(SharedRes.strings.looking_to_trade.resourceId),
+        6 to stringResource(SharedRes.strings.looking_to_play.resourceId),
+        UNKNOWN_STATE to stringResource(SharedRes.strings.unknown.resourceId),
+    )
+    val hoursShort = stringResource(SharedRes.strings.hours_short.resourceId)
+    val stateSummary = states
+        .distinct()
+        .joinToString(separator = " · ") { state ->
+            "${stateLabels.getValue(state)} ${states.count { it == state }}$hoursShort"
+        }
 
     Column(modifier = modifier) {
         Row(
@@ -108,6 +120,13 @@ fun PresenceTimelineBar(
             Spacer(Modifier.height(spacing.xsmall))
             Text(
                 text = stringResource(SharedRes.strings.no_presence_data.resourceId),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Spacer(Modifier.height(spacing.xsmall))
+            Text(
+                text = stateSummary,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

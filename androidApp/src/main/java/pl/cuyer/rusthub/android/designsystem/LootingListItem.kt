@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
@@ -49,7 +50,9 @@ fun LootingListItem(
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
                 Text(
                     text = looting.from.orEmpty(),
-                    style = MaterialTheme.typography.titleMediumEmphasized
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
                     looting.chance?.let {
@@ -63,9 +66,9 @@ fun LootingListItem(
                     }
                     looting.amount?.let { amount ->
                         val amountText = when {
-                            amount.min != null && amount.max != null && amount.min != amount.max -> "${amount.min}-${amount.max}"
-                            amount.min != null -> amount.min.toString()
-                            amount.max != null -> amount.max.toString()
+                            amount.min != null && amount.max != null && amount.min != amount.max -> "x${amount.min}-${amount.max}"
+                            amount.min != null -> "x${amount.min}"
+                            amount.max != null -> "x${amount.max}"
                             else -> null
                         }
                         amountText?.let { value ->

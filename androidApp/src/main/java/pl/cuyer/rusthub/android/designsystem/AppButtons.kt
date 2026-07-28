@@ -2,15 +2,15 @@ package pl.cuyer.rusthub.android.designsystem
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedButton
@@ -21,13 +21,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.SharedRes
-import androidx.compose.ui.res.stringResource
+import pl.cuyer.rusthub.android.theme.RustHubTheme
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -47,10 +47,7 @@ fun AppButton(
 ) {
     ElevatedButton(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(
-            MaterialTheme.shapes.extraSmall,
-            MaterialTheme.shapes.small
-        ),
+        shapes = ButtonDefaults.shapes(),
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
@@ -59,6 +56,34 @@ fun AppButton(
         LoadingButtonContent(
             isLoading = isLoading,
             loadingIndicator = loadingIndicator,
+            content = content,
+        )
+    }
+}
+
+/** Filled treatment for primary calls to action. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AppFilledButton(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    colors: ButtonColors = ButtonDefaults.buttonColors(),
+    isLoading: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier.heightIn(min = 48.dp),
+        enabled = enabled && !isLoading,
+        colors = colors,
+    ) {
+        LoadingButtonContent(
+            isLoading = isLoading,
+            loadingIndicator = {
+                LoadingIndicator(modifier = Modifier.size(16.dp))
+            },
             content = content,
         )
     }
@@ -76,10 +101,7 @@ fun AppOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(
-            MaterialTheme.shapes.extraSmall,
-            MaterialTheme.shapes.small
-        ),
+        shapes = ButtonDefaults.shapes(),
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
@@ -107,10 +129,7 @@ fun AppTextButton(
 ) {
     TextButton(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(
-            MaterialTheme.shapes.extraSmall,
-            MaterialTheme.shapes.small
-        ),
+        shapes = ButtonDefaults.shapes(),
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
