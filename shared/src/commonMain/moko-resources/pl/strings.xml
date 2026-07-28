@@ -31,8 +31,6 @@
     <string name="force_wipe_widget_description">Odliczanie do następnego force wipe w Rust</string>
     <string name="force_wipe_widget_a11y">Odliczanie force wipe RustHub</string>
     <string name="days"> dni</string>
-    <string name="favourites_free_limit_short">5</string>
-    <string name="notifications_free_limit_short">3</string>
     <string name="four_hours_ago">4 godz. temu</string>
     <string name="six_eight_days">6,8 dnia</string>
     <string name="minutes_ago">%s min temu</string>
@@ -635,9 +633,8 @@
     <string name="raid_notifications_support">Włącz powiadomienia push dla przypomnienia o starcie rajdu oraz alertów online/offline graczy.</string>
     <string name="raid_notifications_pro_only">Przypomnienia rajdów i alerty aktywności są dostępne w Pro. Przejdź na Pro, aby je włączyć.</string>
     <string name="anonymous_raid_notifications_pro_only">Konto tymczasowe nie może używać przypomnień o rajdach ani alertów aktywności. Najpierw załóż konto; te alerty wymagają subskrypcji.</string>
-    <string name="raids_pro_banner">Plan darmowy: 1 rajd. Dotknij, aby odblokować nielimitowane rajdy w Pro.</string>
+    <string name="raids_pro_banner">Plan darmowy: %d rajdy. Dotknij, aby odblokować nielimitowane rajdy w Pro.</string>
     <string name="raids_pro_feature">Planer rajdów</string>
-    <string name="raids_free_short">2</string>
     <string name="got_it">Rozumiem</string>
     <string name="pro_badge">Pro</string>
     <string name="its_time_to_raid">Czas na rajd!</string>

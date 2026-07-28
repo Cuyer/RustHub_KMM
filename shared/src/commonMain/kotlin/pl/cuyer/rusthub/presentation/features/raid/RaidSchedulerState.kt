@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.immutableMapOf
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+import pl.cuyer.rusthub.domain.model.FreeTierLimits
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamUser
 
@@ -22,4 +23,5 @@ data class RaidSchedulerState(
     val hasError: Boolean = false,
     val isPro: Boolean = true,
     val subscriptionKnown: Boolean = false,
+    val raidLimit: Int = FreeTierLimits.RAIDS,
 )

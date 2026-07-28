@@ -271,7 +271,10 @@ fun RaidFormScreen(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (state.value.subscriptionKnown && !state.value.isPro) {
-                    FreeTierBanner(onClick = { onAction(RaidFormAction.OnUpgradeClick) })
+                    FreeTierBanner(
+                        raidLimit = state.value.raidLimit,
+                        onClick = { onAction(RaidFormAction.OnUpgradeClick) },
+                    )
                 }
                 AppTextField(
                     modifier = Modifier.fillMaxWidth(),
@@ -503,7 +506,7 @@ private fun rememberSyncedTextFieldState(value: String): TextFieldState {
 }
 
 @Composable
-private fun FreeTierBanner(onClick: () -> Unit) {
+private fun FreeTierBanner(raidLimit: Int, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraSmall,
@@ -520,7 +523,7 @@ private fun FreeTierBanner(onClick: () -> Unit) {
         ) {
             Icon(Icons.Default.Notifications, contentDescription = null)
             Text(
-                text = stringResource(SharedRes.strings.raids_pro_banner.resourceId),
+                text = stringResource(SharedRes.strings.raids_pro_banner.resourceId, raidLimit),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(start = spacing.small),
             )

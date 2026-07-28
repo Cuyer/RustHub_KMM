@@ -31,8 +31,6 @@
     <string name="force_wipe_widget_description">Відлік до наступного форс-вайпу в Rust</string>
     <string name="force_wipe_widget_a11y">Відлік форс-вайпу RustHub</string>
     <string name="days">дні</string>
-    <string name="favourites_free_limit_short">5</string>
-    <string name="notifications_free_limit_short">3</string>
     <string name="four_hours_ago">4 години тому</string>
     <string name="six_eight_days">6,8 днів</string>
     <string name="minutes_ago">%s хвилини тому</string>
@@ -661,8 +659,7 @@
     <string name="raid_players">Гравці</string>
     <string name="raids_free_limit_reached">Безкоштовний план обмежено %d рейдами. Оформіть Pro, щоб планувати більше.</string>
     <string name="anonymous_raids_free_limit_reached">Досягнуто ліміту рейдів для тимчасового облікового запису. Спочатку створіть обліковий запис; більше рейдів доступно з підпискою.</string>
-    <string name="raids_free_short">2</string>
-    <string name="raids_pro_banner">Безкоштовний план: 1 рейд. Торкніться, щоб розблокувати необмежені рейди з Pro.</string>
+    <string name="raids_pro_banner">Безкоштовний план: %d рейдів. Торкніться, щоб розблокувати необмежені рейди з Pro.</string>
     <string name="raids_pro_feature">Планувальник рейдів</string>
     <string name="remove_player">Видалити гравця</string>
     <string name="benefit_raid_planner_title">Необмежений планувальник рейдів</string>

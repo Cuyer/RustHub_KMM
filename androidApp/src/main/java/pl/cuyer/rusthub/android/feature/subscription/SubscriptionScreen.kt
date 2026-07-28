@@ -768,7 +768,7 @@ private fun ComparisonSection(limits: AppLimits) {
             ) {
                 Text(stringResource(SharedRes.strings.raids_pro_feature.resourceId), modifier = Modifier.weight(0.5f))
                 Text(
-                    stringResource(SharedRes.strings.raids_free_short.resourceId),
+                    limits.raids.toString(),
                     modifier = Modifier.weight(0.25f),
                     textAlign = TextAlign.Center,
                 )

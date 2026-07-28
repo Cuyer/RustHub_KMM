@@ -108,7 +108,10 @@ class RaidSchedulerViewModel(
         getUserPreferencesUseCase()
             .map { it.limits.raids }
             .distinctUntilChanged()
-            .onEach { raidLimit = it }
+            .onEach { limit ->
+                raidLimit = limit
+                _state.update { it.copy(raidLimit = limit) }
+            }
             .launchIn(coroutineScope)
         observeUser()
         observeConnectivity()

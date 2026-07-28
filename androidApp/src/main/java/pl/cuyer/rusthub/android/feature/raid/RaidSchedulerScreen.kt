@@ -217,7 +217,10 @@ fun RaidSchedulerScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = stringResource(SharedRes.strings.raids_pro_banner.resourceId),
+                            text = stringResource(
+                                SharedRes.strings.raids_pro_banner.resourceId,
+                                state.value.raidLimit
+                            ),
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier

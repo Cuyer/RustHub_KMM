@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+import pl.cuyer.rusthub.domain.model.FreeTierLimits
 import pl.cuyer.rusthub.domain.model.SteamUser
 
 @Immutable
@@ -31,4 +32,5 @@ data class RaidFormState(
     val presenceOnlineToOfflineEnabled: Boolean = false,
     val isPro: Boolean = true,
     val subscriptionKnown: Boolean = false,
+    val raidLimit: Int = FreeTierLimits.RAIDS,
 )

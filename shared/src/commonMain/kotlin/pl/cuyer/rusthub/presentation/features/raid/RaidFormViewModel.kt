@@ -132,7 +132,10 @@ class RaidFormViewModel(
         getUserPreferencesUseCase()
             .map { it.limits.raids }
             .distinctUntilChanged()
-            .onEach { raidLimit = it }
+            .onEach { limit ->
+                raidLimit = limit
+                _state.update { it.copy(raidLimit = limit) }
+            }
             .launchIn(coroutineScope)
         if (_state.value.steamIds.isNotEmpty()) {
             prefetchKnownUsers(_state.value.steamIds)
