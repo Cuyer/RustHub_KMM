@@ -71,6 +71,8 @@ fun ServerInfo.toUiModel(stringProvider: StringProvider): ServerInfoUi {
  */
 class ServerListLocalizedStrings(stringProvider: StringProvider) {
     val stringProvider: StringProvider = stringProvider
+    val daily: String = stringProvider.get(SharedRes.strings.daily)
+    val twiceWeekly: String = stringProvider.get(SharedRes.strings.twice_weekly)
     val weekly: String = stringProvider.get(SharedRes.strings.weekly)
     val biweekly: String = stringProvider.get(SharedRes.strings.biweekly)
     val monthly: String = stringProvider.get(SharedRes.strings.monthly)
@@ -155,6 +157,8 @@ fun ServerInfo.toServerListItemUi(strings: ServerListLocalizedStrings): ServerLi
     val labels = buildList {
         wipeSchedule?.let {
             add(when (it) {
+                WipeSchedule.DAILY -> strings.daily
+                WipeSchedule.TWICE_WEEKLY -> strings.twiceWeekly
                 WipeSchedule.WEEKLY -> strings.weekly
                 WipeSchedule.BIWEEKLY -> strings.biweekly
                 WipeSchedule.MONTHLY -> strings.monthly

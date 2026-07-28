@@ -24,6 +24,8 @@ import kotlinx.serialization.encoding.Encoder
  */
 @Serializable(with = WipeScheduleDtoSerializer::class)
 enum class WipeScheduleDto {
+    DAILY,
+    TWICE_WEEKLY,
     WEEKLY,
     BIWEEKLY,
     MONTHLY,

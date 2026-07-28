@@ -8,6 +8,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 @Immutable
 enum class WipeSchedule {
+    DAILY,
+    TWICE_WEEKLY,
     WEEKLY,
     BIWEEKLY,
     MONTHLY;
@@ -20,6 +22,8 @@ enum class WipeSchedule {
 
 fun WipeSchedule.displayName(stringProvider: StringProvider): String =
     when (this) {
+        WipeSchedule.DAILY -> stringProvider.get(SharedRes.strings.daily)
+        WipeSchedule.TWICE_WEEKLY -> stringProvider.get(SharedRes.strings.twice_weekly)
         WipeSchedule.WEEKLY -> stringProvider.get(SharedRes.strings.weekly)
         WipeSchedule.BIWEEKLY -> stringProvider.get(SharedRes.strings.biweekly)
         WipeSchedule.MONTHLY -> stringProvider.get(SharedRes.strings.monthly)
