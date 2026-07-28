@@ -37,6 +37,7 @@ import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
 import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
+import pl.cuyer.rusthub.util.toAnalyticsReason
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.EmailValidator
 
@@ -121,7 +122,7 @@ class OnboardingViewModel(
                             analytics.log(
                                 AnalyticsEvent.AuthFailed(
                                     method = AUTH_METHOD_GUEST,
-                                    reason = result.exception::class.simpleName ?: "unknown",
+                                    reason = result.exception.toAnalyticsReason(),
                                 )
                             )
                             showErrorSnackbar(
@@ -263,7 +264,7 @@ class OnboardingViewModel(
                                 analytics.log(
                                     AnalyticsEvent.AuthFailed(
                                         method = AUTH_METHOD_VK,
-                                        reason = result.exception::class.simpleName ?: "unknown",
+                                        reason = result.exception.toAnalyticsReason(),
                                     )
                                 )
                                 showErrorSnackbar(
@@ -298,7 +299,7 @@ class OnboardingViewModel(
                         analytics.log(
                             AnalyticsEvent.AuthFailed(
                                 method = AUTH_METHOD_GOOGLE,
-                                reason = result.exception::class.simpleName ?: "unknown",
+                                reason = result.exception.toAnalyticsReason(),
                             )
                         )
                         showErrorSnackbar(

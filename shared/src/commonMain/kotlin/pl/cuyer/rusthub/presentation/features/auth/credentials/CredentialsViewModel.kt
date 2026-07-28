@@ -42,6 +42,7 @@ import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
 import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
+import pl.cuyer.rusthub.util.toAnalyticsReason
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.PasswordValidator
 import pl.cuyer.rusthub.util.validator.UsernameValidator
@@ -176,7 +177,7 @@ class CredentialsViewModel(
             authFlow
                 .catchAndLog { e ->
                     analytics.log(
-                        AnalyticsEvent.AuthFailed(AUTH_METHOD_EMAIL, e::class.simpleName ?: "unknown")
+                        AnalyticsEvent.AuthFailed(AUTH_METHOD_EMAIL, e.toAnalyticsReason())
                     )
                     showErrorSnackbar(e.toUserMessage(stringProvider))
                 }
@@ -195,7 +196,7 @@ class CredentialsViewModel(
                             analytics.log(
                                 AnalyticsEvent.AuthFailed(
                                     method = AUTH_METHOD_EMAIL,
-                                    reason = result.exception::class.simpleName ?: "unknown",
+                                    reason = result.exception.toAnalyticsReason(),
                                 )
                             )
                             showErrorSnackbar(result.exception.toUserMessage(stringProvider))
