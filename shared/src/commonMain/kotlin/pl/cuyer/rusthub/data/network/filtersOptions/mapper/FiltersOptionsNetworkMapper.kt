@@ -26,7 +26,8 @@ fun FiltersOptionsDto.toDomain(): FiltersOptions {
         maps = maps.map { it.toDomain() },
         regions = regions.map { it.toDomain() },
         difficulty = difficulty.map { it.toDomain() },
-        wipeSchedules = wipeSchedules.map { it.toDomain() }
+        // Cadences this build has no name for are dropped, not surfaced.
+        wipeSchedules = wipeSchedules.mapNotNull { it.toDomain() }
     )
 }
 
@@ -39,11 +40,13 @@ fun DifficultyDto.toDomain(): Difficulty {
     }
 }
 
-fun WipeScheduleDto.toDomain(): WipeSchedule {
+/** `null` for a cadence this build predates — see [WipeScheduleDto.UNKNOWN]. */
+fun WipeScheduleDto.toDomain(): WipeSchedule? {
     return when (this) {
         WipeScheduleDto.BIWEEKLY -> WipeSchedule.BIWEEKLY
         WipeScheduleDto.WEEKLY -> WipeSchedule.WEEKLY
         WipeScheduleDto.MONTHLY -> WipeSchedule.MONTHLY
+        WipeScheduleDto.UNKNOWN -> null
     }
 }
 
