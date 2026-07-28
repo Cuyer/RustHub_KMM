@@ -49,9 +49,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -73,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -103,11 +104,12 @@ import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.SubscriptionGold
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
+import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.prefersReducedMotion
 import pl.cuyer.rusthub.common.getImageByFileName
-import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.domain.model.AppLimits
+import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionAction
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
@@ -191,16 +193,18 @@ fun SubscriptionScreen(
         calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Medium
     } ?: false
 
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = Modifier.testTag(TestTags.SUBSCRIPTION_PLAN_LIST),
+        modifier = Modifier
+            .testTag(TestTags.SUBSCRIPTION_PLAN_LIST)
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            TopAppBar(
-                title = { Text(
-                    text = stringResource(SharedRes.strings.subscription.resourceId),
-                    style = MaterialTheme.typography.titleLargeEmphasized
-                ) },
+            MediumFlexibleTopAppBar(
+                scrollBehavior = scrollBehavior,
+                colors = appTopAppBarColors(),
+                title = { Text(text = stringResource(SharedRes.strings.subscription.resourceId)) },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateUp,
