@@ -6,12 +6,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,15 +26,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.presentation.features.monument.MonumentSpawnsUi
 import pl.cuyer.rusthub.presentation.features.monument.SpawnGroupUi
@@ -42,20 +50,28 @@ fun MonumentSpawnsPage(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = appDetailsContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+        verticalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
         if (spawns.hasRandomized) {
             item(key = "spawn-randomized-notice", contentType = "notice") {
-                ElevatedCard(
-                    elevation = appElevatedCardElevation(),
-                    colors = appElevatedCardColors(),
-                    shape = MaterialTheme.shapes.extraSmall,
+                ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = spacing.xmedium)
+                        .padding(horizontal = spacing.xmedium),
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = null,
+                        )
+                    },
+                    colors = ListItemDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        leadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ),
+                    shapes = ListItemDefaults.shapes(),
                 ) {
                     Text(
-                        modifier = Modifier.padding(spacing.xmedium),
                         text = stringResource(
                             SharedRes.strings.monument_spawns_randomized_notice.resourceId
                         ),
@@ -81,7 +97,12 @@ private fun LazyListScope.spawnSection(
         item(key = "spawn-section-${title.resourceId}", contentType = "section_title") {
             Text(
                 modifier = Modifier
-                    .padding(horizontal = spacing.xmedium)
+                    .padding(
+                        start = spacing.xmedium,
+                        top = spacing.medium,
+                        end = spacing.xmedium,
+                        bottom = spacing.xsmall,
+                    )
                     .semantics { heading() },
                 text = stringResource(title.resourceId),
                 style = MaterialTheme.typography.titleLargeEmphasized
@@ -108,46 +129,102 @@ private fun SpawnGroupCard(
     group: SpawnGroupUi,
     modifier: Modifier = Modifier
 ) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = MaterialTheme.shapes.extraSmall,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier.weight(0.8f),
-                verticalArrangement = Arrangement.spacedBy(spacing.small)
-            ) {
-                group.options.forEach { option ->
-                    SpawnOptionRow(option)
+        Column {
+            if (group.amount != null || group.respawn != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    group.amount?.let { amount ->
+                        val amountLabel = stringResource(
+                            SharedRes.strings.multiplier_format.resourceId,
+                            amount,
+                        )
+                        Text(
+                            text = if (group.randomized == true) "~ $amountLabel" else amountLabel,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                        )
+                    }
+                    group.respawn?.let { respawn ->
+                        Text(
+                            text = respawn,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
-            ) {
-                group.amount?.let { amount ->
-                    Text(
-                        text = "${if (group.randomized == true) "~ " else ""}x$amount",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
-                group.respawn?.let { respawn ->
-                    Text(
-                        text = respawn,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+            group.options.forEachIndexed { index, option ->
+                SpawnOptionListItem(option = option)
+                if (index < group.options.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 76.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
                     )
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SpawnOptionListItem(
+    option: SpawnOptionUi,
+    modifier: Modifier = Modifier,
+) {
+    val chanceText = option.chance?.let { chance ->
+        val percent = if (chance <= 1) chance * 100 else chance
+        "${"%.1f".format(percent)}%"
+    }
+    ListItem(
+        modifier = modifier,
+        leadingContent = {
+            AppAsyncImage(
+                imageUrl = option.image,
+                contentDescription = option.name,
+                modifier = Modifier.size(48.dp),
+            )
+        },
+        trailingContent = chanceText?.let { chance ->
+            {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+                ) {
+                    Text(
+                        text = chance,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
+                    Text(
+                        text = stringResource(SharedRes.strings.chance.resourceId),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        shapes = ListItemDefaults.shapes(),
+    ) {
+        Text(
+            text = option.name.orEmpty(),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

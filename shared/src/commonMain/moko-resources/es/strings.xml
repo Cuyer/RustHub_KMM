@@ -131,6 +131,7 @@
     <string name="kits">Kits</string>
     <string name="language">Idioma</string>
     <string name="select_language">Lenguaje seleccionado</string>
+    <string name="select_entry_for_details">Selecciona un elemento de la lista para ver sus detalles.</string>
     <string name="english">Inglés</string>
     <string name="polish">Polaco</string>
     <string name="german">Alemán</string>

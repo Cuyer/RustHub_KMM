@@ -131,6 +131,7 @@
     <string name="kits">Zestawy</string>
     <string name="language">Język</string>
     <string name="select_language">Wybierz język</string>
+    <string name="select_entry_for_details">Wybierz pozycję z listy, aby wyświetlić szczegóły.</string>
     <string name="english">Angielski</string>
     <string name="polish">Polski</string>
     <string name="german">Niemiecki</string>

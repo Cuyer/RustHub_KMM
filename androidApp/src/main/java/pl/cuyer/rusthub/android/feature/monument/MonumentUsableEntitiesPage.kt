@@ -1,31 +1,29 @@
 package pl.cuyer.rusthub.android.feature.monument
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.UsableEntity
 
@@ -38,14 +36,14 @@ fun MonumentUsableEntitiesPage(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = appDetailsContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+        verticalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
         items(
             items = entities,
             key = { "${it.name.orEmpty()}-${it.image.orEmpty()}-${it.amount}" },
             contentType = { "usable_entity" }
         ) { entity ->
-            UsableEntityCard(
+            UsableEntityListItem(
                 entity = entity,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -58,45 +56,41 @@ fun MonumentUsableEntitiesPage(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun UsableEntityCard(
+private fun UsableEntityListItem(
     entity: UsableEntity,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .padding(
-                    horizontal = spacing.xmedium,
-                    vertical = spacing.xxmedium
-                ),
-            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    ListItem(
+        modifier = modifier,
+        leadingContent = {
             AppAsyncImage(
                 imageUrl = entity.image,
                 contentDescription = entity.name,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(48.dp),
             )
-
-            Text(
-                modifier = Modifier.weight(1f),
-                text = entity.name.orEmpty(),
-                style = MaterialTheme.typography.titleMediumEmphasized
-            )
-            entity.amount?.let { amount ->
+        },
+        trailingContent = entity.amount?.let { amount ->
+            {
                 Text(
-                    text = "x$amount",
-                    style = MaterialTheme.typography.bodyLarge
+                    text = stringResource(
+                        SharedRes.strings.multiplier_format.resourceId,
+                        amount,
+                    ),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                 )
             }
-        }
+        },
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        shapes = ListItemDefaults.shapes(),
+    ) {
+        Text(
+            text = entity.name.orEmpty(),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
@@ -107,6 +112,7 @@ private fun VendingShopCard(
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
             Text(
+                modifier = Modifier.semantics { heading() },
                 text = shop.name.orEmpty(),
                 style = MaterialTheme.typography.titleLargeEmphasized
             )
@@ -150,136 +156,151 @@ private fun VendingShopCard(
                 )
             }
             shop.items?.takeIf { it.isNotEmpty() }?.let { offers ->
-                VendingOffersHeader()
-                HorizontalDivider()
-                offers.forEach { offer ->
-                    VendingOfferRow(offer = offer)
+                Column {
+                    HorizontalDivider()
+                    offers.forEachIndexed { index, offer ->
+                        VendingOfferListItem(offer = offer)
+                        if (index < offers.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 76.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-@Composable
-private fun VendingOffersHeader(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.small),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = stringResource(SharedRes.strings.for_sale.resourceId),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            modifier = Modifier.weight(0.5f),
-            text = stringResource(SharedRes.strings.cost.resourceId),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            modifier = Modifier.weight(0.35f),
-            text = stringResource(SharedRes.strings.restock_interval.resourceId),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun VendingOfferRow(
+private fun VendingOfferListItem(
     offer: VendingOffer,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.small),
-        verticalAlignment = Alignment.CenterVertically
+    val forSale = offer.forSale
+    val hasSupportingContent = forSale?.amount != null || offer.restock != null
+    ListItem(
+        modifier = modifier,
+        leadingContent = forSale?.let { item ->
+            { VendingItemImage(item = item, size = 48) }
+        },
+        overlineContent = {
+            Text(stringResource(SharedRes.strings.for_sale.resourceId))
+        },
+        supportingContent = if (hasSupportingContent) {
+            {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
+                    forSale?.amount?.let { amount ->
+                        Text(
+                            text = stringResource(
+                                SharedRes.strings.multiplier_format.resourceId,
+                                amount,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    offer.restock?.let { restock ->
+                        Text(
+                            text = stringResource(
+                                SharedRes.strings.restock_interval.resourceId,
+                            ) + ": $restock",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        } else {
+            null
+        },
+        trailingContent = offer.cost?.let { cost ->
+            { VendingCostContent(cost = cost) }
+        },
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        shapes = ListItemDefaults.shapes(),
     ) {
-        Box(modifier = Modifier.weight(1f)) {
-            offer.forSale?.let { VendingItemCell(item = it, showName = true) }
-        }
-        Box(modifier = Modifier.weight(0.5f)) {
-            offer.cost?.let { VendingItemCell(item = it, showName = false) }
-        }
         Text(
-            modifier = Modifier.weight(0.35f),
-            text = offer.restock.orEmpty(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End
+            text = forSale?.name.orEmpty(),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun VendingItemCell(
-    item: VendingItem,
-    showName: Boolean,
+private fun VendingCostContent(
+    cost: VendingItem,
     modifier: Modifier = Modifier,
 ) {
-    val imageRequest = rememberImageRequest(item.image)
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(spacing.small),
-        verticalAlignment = Alignment.CenterVertically
+    Column(
+        modifier = modifier.widthIn(max = 112.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
     ) {
-        Box(modifier = Modifier.size(40.dp)) {
-            if (item.image != null) {
-                SubcomposeAsyncImage(
-                    modifier = Modifier.matchParentSize(),
-                    model = imageRequest,
-                    contentDescription = item.name,
-                    loading = {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .shimmer()
-                        )
-                    },
-                    error = {
-                        Image(
-                            painter = painterResource(
-                                getImageByFileName("ic_fallback").drawableResId
-                            ),
-                            contentDescription = item.name,
-                            modifier = Modifier.matchParentSize()
-                        )
-                    }
-                )
-            } else {
-                Image(
-                    painter = painterResource(
-                        getImageByFileName("ic_fallback").drawableResId
-                    ),
-                    contentDescription = item.name,
-                    modifier = Modifier.matchParentSize()
-                )
-            }
+        Text(
+            text = stringResource(SharedRes.strings.cost.resourceId),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VendingItemImage(item = cost, size = 32)
+            Text(
+                text = stringResource(
+                    SharedRes.strings.multiplier_format.resourceId,
+                    cost.amount ?: 0,
+                ),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
         }
-        Column {
-            if (showName) {
-                Text(
-                    text = item.name.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            item.amount?.takeIf { it > 1 || !showName }?.let { amount ->
-                Text(
-                    text = "x$amount",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (showName) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-                )
-            }
+        Text(
+            text = cost.name.orEmpty(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun VendingItemImage(
+    item: VendingItem,
+    size: Int,
+) {
+    val imageRequest = rememberImageRequest(item.image)
+    Box(modifier = Modifier.size(size.dp)) {
+        if (item.image != null) {
+            SubcomposeAsyncImage(
+                modifier = Modifier.matchParentSize(),
+                model = imageRequest,
+                contentDescription = item.name,
+                loading = {
+                    Box(modifier = Modifier.matchParentSize().shimmer())
+                },
+                error = {
+                    VendingFallbackImage(item = item)
+                },
+            )
+        } else {
+            VendingFallbackImage(item = item)
         }
     }
+}
+
+@Composable
+private fun VendingFallbackImage(item: VendingItem) {
+    Image(
+        painter = painterResource(getImageByFileName("ic_fallback").drawableResId),
+        contentDescription = item.name,
+        modifier = Modifier.fillMaxSize(),
+    )
 }

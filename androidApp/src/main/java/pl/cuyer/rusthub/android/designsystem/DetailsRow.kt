@@ -1,11 +1,11 @@
 package pl.cuyer.rusthub.android.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowColumn
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -16,32 +16,31 @@ import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.presentation.model.DetailUi
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DetailsRow(
     details: ImmutableList<DetailUi>,
-    maxItemsInColumn: Int = 3,
-    maxLines: Int = 2
 ) {
-    FlowColumn(
+    FlowRow(
         modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight(),
-        maxItemsInEachColumn = maxItemsInColumn,
-        maxLines = maxLines,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
     ) {
         details.forEach { detail ->
             key(detail.title) {
                 Row {
                     Text(
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         text = detail.title + ": "
                     )
                     Text(
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodySmallEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
                         text = detail.value
                     )
                 }

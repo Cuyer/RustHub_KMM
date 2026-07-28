@@ -5,20 +5,16 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,22 +26,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Flag
-import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toDrawable
 import pl.cuyer.rusthub.presentation.model.DetailUi
 
@@ -59,7 +51,10 @@ fun ServerListItem(
     labels: ImmutableList<String>,
     details: ImmutableList<DetailUi>,
     isFavourite: Boolean = false,
-    isSubscribed: Boolean = false
+    isSubscribed: Boolean = false,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     val statusText = if (isOnline) {
         stringResource(SharedRes.strings.online.resourceId)
@@ -81,169 +76,149 @@ fun ServerListItem(
             append(subscribedText)
         }
     }
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
+    AppListItem(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel,
         modifier = modifier
             .wrapContentHeight()
             .semantics {
-                role = Role.Button
                 contentDescription = semanticsDescription
-            }
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(
-                    horizontal = spacing.xmedium,
-                    vertical = spacing.xxmedium
-                ),
-            verticalArrangement = Arrangement.spacedBy(spacing.small)
-        ) {
-            Row(
-                modifier = Modifier
-                    .height(IntrinsicSize.Max),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            },
+        leadingContent = {
+            Surface(
+                modifier = Modifier.size(48.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                shape = MaterialTheme.shapes.extraSmall,
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(0.80f),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                        maxLines = 2,
-                        text = serverName
+                Box(contentAlignment = Alignment.Center) {
+                    Image(
+                        modifier = Modifier.size(28.dp),
+                        painter = painterResource(flag.toDrawable()),
+                        contentDescription = null,
                     )
-                    if (isFavourite || isSubscribed) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
-                            verticalAlignment = Alignment.CenterVertically,
-                            // Described by the card's own semantics above.
-                            modifier = Modifier.clearAndSetSemantics { }
-                        ) {
-                            if (isFavourite) {
-                                Icon(
-                                    imageVector = Icons.Filled.Favorite,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            if (isSubscribed) {
-                                Icon(
-                                    imageVector = Icons.Filled.Notifications,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
+                    PulsatingCircle(
+                        isOnline = isOnline,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .clearAndSetSemantics {},
+                    )
+                }
+            }
+        },
+        overlineContent = {
+            Text(
+                text = statusText,
+                color = if (isOnline) {
+                    pl.cuyer.rusthub.android.theme.StatusOnline
+                } else {
+                    pl.cuyer.rusthub.android.theme.StatusOffline
+                },
+            )
+        },
+        trailingContent = if (isFavourite || isSubscribed) {
+            {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clearAndSetSemantics { },
+                ) {
+                    if (isFavourite) {
+                        Icon(
+                            imageVector = Icons.Filled.Favorite,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    if (isSubscribed) {
+                        Icon(
+                            imageVector = Icons.Filled.Notifications,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                 }
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    horizontalAlignment = Alignment.End
-                ) {
-                    PulsatingCircle(
-                        modifier = Modifier,
-                        isOnline = isOnline
-                    )
-                    Image(
-                        modifier = Modifier
-                            .padding(horizontal = spacing.xmedium)
-                            .size(24.dp),
-                        painter = painterResource(flag.toDrawable()),
-                        contentDescription = flag?.displayName ?: stringResource(SharedRes.strings.server_flag.resourceId)
-                    )
-                }
             }
-            LabelRow(
-                labels = labels
-            )
-            DetailsRow(
-                details = details
-            )
-        }
+        } else {
+            null
+        },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+                LabelRow(labels = labels)
+                DetailsRow(details = details)
+            }
+        },
+    ) {
+        Text(
+            text = serverName,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 
 @Composable
 fun ServerListItemShimmer(modifier: Modifier = Modifier) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
-        modifier = modifier.wrapContentHeight()
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(
-                    horizontal = spacing.xmedium,
-                    vertical = spacing.xxmedium
-                ),
-            verticalArrangement = Arrangement.spacedBy(spacing.small)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.9f)
-                            .height(24.dp)
-                            .shimmer()
-                            .clearAndSetSemantics {}
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(MaterialTheme.shapes.extraSmall)
-                            .shimmer()
-                            .clearAndSetSemantics {}
-                    )
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(
-                    space = spacing.small,
-                    alignment = Alignment.Start
-                ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(3) {
-                    Box(
-                        modifier = Modifier
-                            .height(30.dp)
-                            .width(60.dp)
-                            .clip(MaterialTheme.shapes.extraSmall)
-                            .shimmer()
-                            .clearAndSetSemantics {}
-                    )
+    AppListItem(
+        modifier = modifier
+            .wrapContentHeight()
+            .clearAndSetSemantics {},
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        leadingContent = {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .shimmer()
+            )
+        },
+        overlineContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.2f)
+                    .height(10.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .shimmer()
+            )
+        },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                    repeat(2) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 72.dp, height = 24.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .shimmer()
+                        )
+                    }
                 }
-            }
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
-            ) {
-                repeat(3) {
+                repeat(2) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(16.dp)
+                            .height(14.dp)
                             .clip(MaterialTheme.shapes.extraSmall)
                             .shimmer()
-                            .clearAndSetSemantics {}
                     )
                 }
             }
-        }
+        },
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.78f)
+                .height(22.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .shimmer()
+        )
     }
 }
 
@@ -261,6 +236,7 @@ private fun ServerListItemPreview() {
             ServerListItem(
                 modifier = Modifier
                     .padding(horizontal = spacing.small),
+                onClick = {},
                 serverName = "Rustoria [EU/UK] WIPE WIPE WIPE WIPE",
                 labels = persistentListOf("Monthly", "Weekly"),
                 flag = Flag.GB,

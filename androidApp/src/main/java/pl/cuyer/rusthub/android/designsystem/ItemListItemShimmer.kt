@@ -1,65 +1,62 @@
 package pl.cuyer.rusthub.android.designsystem
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
-import pl.cuyer.rusthub.android.theme.spacing
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ItemListItemShimmer(modifier: Modifier = Modifier) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
-            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    AppListItem(
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {},
+        // The app background fades into surfaceContainer, which is also the normal list-item
+        // color. Use a distinct tone so the LazyColumn gap stays visible over the whole screen.
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        leadingContent = {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(56.dp)
                     .clip(MaterialTheme.shapes.extraSmall)
                     .shimmer()
-                    .clearAndSetSemantics {}
             )
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.6f)
-                        .height(20.dp)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .shimmer()
-                        .clearAndSetSemantics {}
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.8f)
-                        .height(16.dp)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .shimmer()
-                        .clearAndSetSemantics {}
-                )
-            }
-        }
+        },
+        overlineContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.28f)
+                    .height(10.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .shimmer()
+            )
+        },
+        supportingContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.72f)
+                    .height(14.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .shimmer()
+            )
+        },
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.58f)
+                .height(20.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .shimmer()
+        )
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -26,6 +27,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -55,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.paging.LoadState
@@ -68,6 +71,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
@@ -90,6 +94,8 @@ import pl.cuyer.rusthub.presentation.features.item.ItemState
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
+
+private val SinglePaneListMaxWidth = 720.dp
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class,
@@ -363,7 +369,7 @@ private fun ItemLoadingContent() {
             start = spacing.none,
             end = spacing.none
         ),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items(
@@ -373,6 +379,7 @@ private fun ItemLoadingContent() {
         ) {
             ItemListItemShimmer(
                 modifier = Modifier
+                    .widthIn(max = SinglePaneListMaxWidth)
                     .fillMaxWidth()
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
@@ -438,7 +445,10 @@ private fun ItemStateMessage(
     onRetry: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .widthIn(max = SinglePaneListMaxWidth)
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xmedium),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically)
     ) {
@@ -473,7 +483,7 @@ private fun ItemPagedListContent(
     // both ends of the transition are visible at the same time.
     val activity = LocalActivity.current
     val isTwoPane = activity?.let {
-        calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Medium
+        calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Expanded
     } ?: false
     LazyColumn(
         state = lazyListState,
@@ -483,7 +493,7 @@ private fun ItemPagedListContent(
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items(
@@ -496,10 +506,20 @@ private fun ItemPagedListContent(
                 if (itemIndex in 0 until itemCount && peekItem(itemIndex) != null) "item" else "placeholder"
             }
         ) { itemIndex ->
-            val item = getItem(itemIndex) ?: return@items
+            val item = getItem(itemIndex)
+            if (item == null) {
+                ItemListItemShimmer(
+                    modifier = Modifier
+                        .widthIn(max = SinglePaneListMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium)
+                )
+                return@items
+            }
 
             ItemListItem(
                 modifier = Modifier
+                    .widthIn(max = SinglePaneListMaxWidth)
                     .fillMaxWidth()
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
@@ -534,6 +554,7 @@ private fun ItemAppendLoadingItem(
 }
 
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ItemCategoryChips(
     selected: ItemCategory?,
@@ -549,6 +570,7 @@ private fun ItemCategoryChips(
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelectedChange(null) },
+                shapes = FilterChipDefaults.shapes(),
                 label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
@@ -560,6 +582,7 @@ private fun ItemCategoryChips(
             FilterChip(
                 selected = selected == category,
                 onClick = { onSelectedChange(category) },
+                shapes = FilterChipDefaults.shapes(),
                 label = { Text(category.displayName(sp)) }
             )
         }

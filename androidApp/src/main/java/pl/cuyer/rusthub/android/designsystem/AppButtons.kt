@@ -47,7 +47,7 @@ fun AppButton(
 ) {
     ElevatedButton(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
+        shapes = appButtonShapes(),
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
@@ -74,7 +74,7 @@ fun AppFilledButton(
 ) {
     Button(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
+        shapes = appButtonShapes(),
         modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
         colors = colors,
@@ -101,7 +101,7 @@ fun AppOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
+        shapes = appButtonShapes(),
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
@@ -129,7 +129,7 @@ fun AppTextButton(
 ) {
     TextButton(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
+        shapes = appButtonShapes(),
         modifier = modifier
             .heightIn(min = 48.dp),
         enabled = enabled && !isLoading,
@@ -148,6 +148,14 @@ fun AppTextButton(
         }
     }
 }
+
+/** Sharp at rest, visibly more expressive while pressed. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun appButtonShapes() = ButtonDefaults.shapes(
+    shape = MaterialTheme.shapes.extraSmall,
+    pressedShape = MaterialTheme.shapes.extraLarge,
+)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

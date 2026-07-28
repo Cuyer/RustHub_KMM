@@ -2,8 +2,6 @@ package pl.cuyer.rusthub.android.feature.server
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -28,6 +27,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
@@ -67,6 +68,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
@@ -89,6 +91,8 @@ import pl.cuyer.rusthub.presentation.features.server.ServerState
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.ServerListItemUi
+
+private val SinglePaneListMaxWidth = 720.dp
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -390,7 +394,8 @@ private fun ServerLoadingContent() {
             start = spacing.none,
             end = spacing.none
         ),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         items(
             count = 6,
@@ -399,6 +404,8 @@ private fun ServerLoadingContent() {
         ) {
             ServerListItemShimmer(
                 modifier = Modifier
+                    .widthIn(max = SinglePaneListMaxWidth)
+                    .fillMaxWidth()
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
             )
@@ -463,7 +470,10 @@ private fun ServerStateMessage(
     onRetry: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .widthIn(max = SinglePaneListMaxWidth)
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xmedium),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically)
     ) {
@@ -503,7 +513,7 @@ private fun ServerPagedListContent(
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items(
@@ -518,7 +528,12 @@ private fun ServerPagedListContent(
         ) { itemIndex ->
             val item = getItem(itemIndex)
             if (item == null) {
-                ServerListItemShimmer(modifier = Modifier.padding(horizontal = spacing.xmedium))
+                ServerListItemShimmer(
+                    modifier = Modifier
+                        .widthIn(max = SinglePaneListMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium)
+                )
                 return@items
             }
 
@@ -530,26 +545,22 @@ private fun ServerPagedListContent(
                 { onServerClick(item.id ?: Long.MAX_VALUE, item.name) }
             }
 
-            val interactionSource = remember { MutableInteractionSource() }
-
             ServerListItem(
                 modifier = Modifier
+                    .widthIn(max = SinglePaneListMaxWidth)
+                    .fillMaxWidth()
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
-                    .testTag(TestTags.SERVER_LIST_ITEM)
-                    .combinedClickable(
-                        interactionSource = interactionSource,
-                        onLongClick = onLongClickHandler,
-                        onClick = onClickHandler,
-                        onClickLabel = stringResource(SharedRes.strings.view_details.resourceId)
-                    ),
+                    .testTag(TestTags.SERVER_LIST_ITEM),
                 serverName = item.name,
                 flag = item.flag,
                 labels = item.labels,
                 details = item.details,
                 isOnline = item.isOnline,
                 isFavourite = item.isFavourite,
-                isSubscribed = item.isSubscribed
+                isSubscribed = item.isSubscribed,
+                onClick = onClickHandler,
+                onLongClick = onLongClickHandler,
             )
         }
         item(key = "append", contentType = "append") {
@@ -574,6 +585,7 @@ private fun ServerAppendLoadingItem(
 }
 
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ServerFilterChips(
     selected: ServerFilter,
@@ -588,6 +600,7 @@ private fun ServerFilterChips(
             FilterChip(
                 selected = selected == ServerFilter.ALL,
                 onClick = { onSelectedChange(ServerFilter.ALL) },
+                shapes = FilterChipDefaults.shapes(),
                 label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
@@ -595,6 +608,7 @@ private fun ServerFilterChips(
             FilterChip(
                 selected = selected == ServerFilter.FAVOURITES,
                 onClick = { onSelectedChange(ServerFilter.FAVOURITES) },
+                shapes = FilterChipDefaults.shapes(),
                 label = { Text(stringResource(SharedRes.strings.favourites.resourceId)) }
             )
         }
@@ -602,6 +616,7 @@ private fun ServerFilterChips(
             FilterChip(
                 selected = selected == ServerFilter.SUBSCRIBED,
                 onClick = { onSelectedChange(ServerFilter.SUBSCRIBED) },
+                shapes = FilterChipDefaults.shapes(),
                 label = { Text(stringResource(SharedRes.strings.subscribed.resourceId)) }
             )
         }
@@ -609,6 +624,7 @@ private fun ServerFilterChips(
             FilterChip(
                 selected = selected == ServerFilter.WIPING_SOON,
                 onClick = { onSelectedChange(ServerFilter.WIPING_SOON) },
+                shapes = FilterChipDefaults.shapes(),
                 label = { Text(stringResource(SharedRes.strings.wiping_soon.resourceId)) }
             )
         }

@@ -5,15 +5,22 @@ import android.app.Activity
 import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -30,18 +37,20 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
@@ -66,8 +75,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -78,22 +93,28 @@ import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.BuildConfig
 import pl.cuyer.rusthub.android.designsystem.AppBlockingLoadingOverlay
-import pl.cuyer.rusthub.android.designsystem.AppTextButton
-import pl.cuyer.rusthub.android.designsystem.SwitchWithTextHorizontal
+import pl.cuyer.rusthub.android.designsystem.AppLabel
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.android.theme.LabelAccent
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.Theme
+import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.features.settings.SettingsState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.util.StoreNavigator
+
+private val SettingsExpandedMaxWidth = 1200.dp
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class,
@@ -111,12 +132,19 @@ fun SettingsScreen(
     }
     val activity = LocalActivity.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)
-    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
+    val useExpandedLayout =
+        windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
 
     val themeSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val languageSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showThemeSheet by rememberSaveable { mutableStateOf(false) }
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
+    val currentLanguage by rememberCurrentLanguage()
+    val currentThemeLabel = when {
+        state.value.useSystemColors -> stringResource(SharedRes.strings.system.resourceId)
+        state.value.theme == Theme.DARK -> stringResource(SharedRes.strings.dark.resourceId)
+        else -> stringResource(SharedRes.strings.light.resourceId)
+    }
     var hasCompletedFirstPaint by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.value.isLoading) {
         if (!state.value.isLoading) hasCompletedFirstPaint = true
@@ -138,7 +166,10 @@ fun SettingsScreen(
                 actions = {
                     IconButton(
                         onClick = { onAction(SettingsAction.OnLogout) },
-                        shapes = IconButtonDefaults.shapes(),
+                        shapes = IconButtonDefaults.shapes(
+                            shape = MaterialTheme.shapes.extraSmall,
+                            pressedShape = MaterialTheme.shapes.large,
+                        ),
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         val icon = Icons.AutoMirrored.Default.Logout
@@ -165,8 +196,8 @@ fun SettingsScreen(
                 label = "settings-first-paint",
             ) { isFirstPaintLoading ->
                 if (isFirstPaintLoading) {
-                    SettingsShimmer(isTablet = isTabletMode)
-                } else if (isTabletMode) {
+                    SettingsShimmer(isExpanded = useExpandedLayout)
+                } else if (useExpandedLayout) {
                     SettingsScreenExpanded(
                         modifier = Modifier
                             .fillMaxSize()
@@ -187,6 +218,8 @@ fun SettingsScreen(
                         onAction = onAction,
                         onThemeClick = { showThemeSheet = true },
                         onLanguageClick = { showLanguageSheet = true },
+                        themeLabel = currentThemeLabel,
+                        languageLabel = currentLanguage.displayName,
                         forceWipeReminders = state.value.forceWipeReminders,
                     )
                 } else {
@@ -211,6 +244,8 @@ fun SettingsScreen(
                         onAction = onAction,
                         onThemeClick = { showThemeSheet = true },
                         onLanguageClick = { showLanguageSheet = true },
+                        themeLabel = currentThemeLabel,
+                        languageLabel = currentLanguage.displayName,
                         forceWipeReminders = state.value.forceWipeReminders,
                     )
                 }
@@ -228,7 +263,6 @@ fun SettingsScreen(
                 )
             }
             if (showLanguageSheet) {
-                val currentLanguage by rememberCurrentLanguage()
                 LanguageBottomSheet(
                     sheetState = languageSheetState,
                     current = currentLanguage,
@@ -263,17 +297,30 @@ private fun SettingsScreenCompact(
     suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
     onThemeClick: () -> Unit,
-    onLanguageClick: () -> Unit
-,
+    onLanguageClick: () -> Unit,
+    themeLabel: String,
+    languageLabel: String,
     forceWipeReminders: Boolean,
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+        verticalArrangement = Arrangement.spacedBy(spacing.large)
     ) {
-        GreetingSection(username)
-        PreferencesSection(onAction, onThemeClick, onLanguageClick, forceWipeReminders)
-        HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
+        AccountSummary(
+            username = username,
+            provider = provider,
+            subscribed = subscribed,
+            anonymousExpiration = anonymousExpiration,
+            plan = plan,
+        )
+        PreferencesSection(
+            onAction = onAction,
+            onThemeClick = onThemeClick,
+            onLanguageClick = onLanguageClick,
+            themeLabel = themeLabel,
+            languageLabel = languageLabel,
+            forceWipeReminders = forceWipeReminders,
+        )
         AccountSection(
             provider = provider,
             subscribed = subscribed,
@@ -284,7 +331,6 @@ private fun SettingsScreenCompact(
             loading = loading,
             onAction = onAction
         )
-        HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
         OtherSection(
             onAction = onAction,
             isPrivacyOptionsRequired = isPrivacyOptionsRequired,
@@ -315,49 +361,69 @@ private fun SettingsScreenExpanded(
     suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
     onThemeClick: () -> Unit,
-    onLanguageClick: () -> Unit
-,
+    onLanguageClick: () -> Unit,
+    themeLabel: String,
+    languageLabel: String,
     forceWipeReminders: Boolean,
 ) {
-    Row(
+    Box(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(spacing.large)
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(spacing.medium)
+                .widthIn(max = SettingsExpandedMaxWidth)
+                .fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.large)
         ) {
-            GreetingSection(username)
-            PreferencesSection(onAction, onThemeClick, onLanguageClick, forceWipeReminders)
-            HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
-            AccountSection(
-                provider = provider,
-                subscribed = subscribed,
-                anonymousExpiration = anonymousExpiration,
-                plan = plan,
-                planExpiration = planExpiration,
-                status = status,
-                loading = loading,
-                onAction = onAction
-            )
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(spacing.medium)
-        ) {
-            OtherSection(
-                onAction = onAction,
-                isPrivacyOptionsRequired = isPrivacyOptionsRequired,
-                subscribed = subscribed,
-                isRewardedAdReady = isRewardedAdReady,
-                canWatchRewardedAd = canWatchRewardedAd,
-                isAdSuppressed = isAdSuppressed,
-                suppressionRemainingSeconds = suppressionRemainingSeconds,
-            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(spacing.large)
+            ) {
+                AccountSummary(
+                    username = username,
+                    provider = provider,
+                    subscribed = subscribed,
+                    anonymousExpiration = anonymousExpiration,
+                    plan = plan,
+                )
+                PreferencesSection(
+                    onAction = onAction,
+                    onThemeClick = onThemeClick,
+                    onLanguageClick = onLanguageClick,
+                    themeLabel = themeLabel,
+                    languageLabel = languageLabel,
+                    forceWipeReminders = forceWipeReminders,
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(spacing.large)
+            ) {
+                AccountSection(
+                    provider = provider,
+                    subscribed = subscribed,
+                    anonymousExpiration = anonymousExpiration,
+                    plan = plan,
+                    planExpiration = planExpiration,
+                    status = status,
+                    loading = loading,
+                    onAction = onAction
+                )
+                OtherSection(
+                    onAction = onAction,
+                    isPrivacyOptionsRequired = isPrivacyOptionsRequired,
+                    subscribed = subscribed,
+                    isRewardedAdReady = isRewardedAdReady,
+                    canWatchRewardedAd = canWatchRewardedAd,
+                    isAdSuppressed = isAdSuppressed,
+                    suppressionRemainingSeconds = suppressionRemainingSeconds,
+                )
+            }
         }
     }
 }
@@ -367,53 +433,123 @@ private fun PreferencesSection(
     onAction: (SettingsAction) -> Unit,
     onThemeClick: () -> Unit,
     onLanguageClick: () -> Unit,
+    themeLabel: String,
+    languageLabel: String,
     forceWipeReminders: Boolean,
 ) {
-    Text(
-        text = stringResource(SharedRes.strings.preferences.resourceId),
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier
-            .padding(bottom = spacing.small)
-            .semantics { heading() }
-    )
-
-    SettingsButton(
-        text = stringResource(SharedRes.strings.theme.resourceId),
-        icon = Icons.Default.Palette,
-        onClick = onThemeClick,
-        modifier = Modifier.testTag(TestTags.SETTINGS_THEME),
-    )
-
-    SettingsButton(
-        text = stringResource(SharedRes.strings.language.resourceId),
-        icon = Icons.Default.Language,
-        onClick = onLanguageClick
-    )
-
-    SettingsButton(
-        text = stringResource(SharedRes.strings.notifications.resourceId),
-        icon = Icons.Default.Notifications,
-        contentDescription = stringResource(SharedRes.strings.notifications_toggle.resourceId),
-        onClick = { onAction(SettingsAction.OnNotificationsClick) }
-    )
-
-    // Opt-in rather than on by default: this subscribes the install to an FCM
-    // topic, and the app's other alerts are opt-in per server too.
-    Column(modifier = Modifier.padding(vertical = spacing.small)) {
-        SwitchWithTextHorizontal(
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(SharedRes.strings.force_wipe_reminders_label.resourceId),
-            isChecked = { forceWipeReminders },
-            onCheckedChange = { onAction(SettingsAction.OnForceWipeRemindersChange(it)) },
+    SettingsSection(title = stringResource(SharedRes.strings.preferences.resourceId)) {
+        SettingsButton(
+            text = stringResource(SharedRes.strings.theme.resourceId),
+            supportingText = themeLabel,
+            icon = Icons.Default.Palette,
+            onClick = onThemeClick,
+            modifier = Modifier.testTag(TestTags.SETTINGS_THEME),
         )
-        Text(
-            text = stringResource(SharedRes.strings.force_wipe_reminders_support.resourceId),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+
+        SettingsButton(
+            text = stringResource(SharedRes.strings.language.resourceId),
+            supportingText = languageLabel,
+            icon = Icons.Default.Language,
+            onClick = onLanguageClick
+        )
+
+        SettingsButton(
+            text = stringResource(SharedRes.strings.notifications.resourceId),
+            icon = Icons.Default.Notifications,
+            onClick = { onAction(SettingsAction.OnNotificationsClick) }
+        )
+
+        // Opt-in rather than on by default: this subscribes the install to an FCM
+        // topic, and the app's other alerts are opt-in per server too.
+        SettingsSwitchRow(
+            text = stringResource(SharedRes.strings.force_wipe_reminders_label.resourceId),
+            supportingText = stringResource(
+                SharedRes.strings.force_wipe_reminders_support.resourceId
+            ),
+            checked = forceWipeReminders,
+            onCheckedChange = { onAction(SettingsAction.OnForceWipeRemindersChange(it)) },
         )
     }
 }
 
+@Composable
+private fun AccountSummary(
+    username: String?,
+    provider: AuthProvider?,
+    subscribed: Boolean,
+    anonymousExpiration: String?,
+    plan: SubscriptionPlan?,
+) {
+    val isTemporary = provider?.isAnonymous == true
+    val supportingText = when {
+        isTemporary && anonymousExpiration != null -> stringResource(
+            SharedRes.strings.temporary_account_expiration.resourceId,
+            anonymousExpiration,
+        )
+        subscribed -> stringResource(
+            SharedRes.strings.you_are_subscribed.resourceId,
+            stringResource((plan?.label ?: SharedRes.strings.pro).resourceId),
+        )
+        else -> null
+    }
+
+    AppListItem(
+        modifier = Modifier.fillMaxWidth(),
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        leadingContent = {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        },
+        trailingContent = {
+            AppLabel(
+                text = stringResource(
+                    if (subscribed) SharedRes.strings.pro.resourceId
+                    else SharedRes.strings.free.resourceId
+                )
+            )
+        },
+        overlineContent = {
+            Text(
+                text = stringResource(SharedRes.strings.account.resourceId),
+                style = MaterialTheme.typography.labelSmallEmphasized,
+            )
+        },
+        supportingContent = supportingText?.let { text ->
+            {
+                Text(
+                    text = text,
+                    color = if (isTemporary) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        LocalContentColor.current
+                    },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+    ) {
+        Text(
+            text = username ?: stringResource(SharedRes.strings.account.resourceId),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 @Composable
 private fun AccountSection(
@@ -426,44 +562,17 @@ private fun AccountSection(
     loading: Boolean,
     onAction: (SettingsAction) -> Unit
 ) {
-    Text(
-        text = stringResource(SharedRes.strings.account.resourceId),
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier
-            .padding(bottom = spacing.small)
-            .semantics { heading() }
-    )
-
     val storeNavigator = koinInject<StoreNavigator>()
-
-    val fadeTransition = defaultFadeTransition()
-    AnimatedContent(
-        targetState = loading,
-        transitionSpec = { fadeTransition }
-    ) { isLoading ->
-        if (isLoading) {
+    SettingsSection(title = stringResource(SharedRes.strings.account.resourceId)) {
+        if (loading) {
             AccountSectionShimmer()
-        } else if (subscribed) {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
-                Text(
-                    text = stringResource(
-                        SharedRes.strings.you_are_subscribed.resourceId,
-                        stringResource((plan?.label ?: SharedRes.strings.pro).resourceId)
-                    ),
-                    style = MaterialTheme.typography.bodyMedium
+        } else {
+            if (subscribed) {
+                SubscriptionSummary(
+                    plan = plan,
+                    planExpiration = planExpiration,
+                    status = status,
                 )
-                planExpiration?.let {
-                    Text(
-                        text = stringResource(SharedRes.strings.subscription_expiration.resourceId, it),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-                status?.let {
-                    Text(
-                        text = stringResource(SharedRes.strings.status.resourceId) + ": " + it,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
                 if (plan != SubscriptionPlan.LIFETIME) {
                     SettingsButton(
                         text = stringResource(SharedRes.strings.manage_subscription.resourceId),
@@ -474,50 +583,87 @@ private fun AccountSection(
                     )
                 }
             }
+
+            if (provider?.isPasswordBased == true) {
+                SettingsButton(
+                    text = stringResource(SharedRes.strings.change_password.resourceId),
+                    icon = Icons.Default.Lock,
+                    onClick = { onAction(SettingsAction.OnChangePasswordClick) }
+                )
+            }
+
+            if (provider?.isAnonymous != true) {
+                SettingsButton(
+                    text = stringResource(SharedRes.strings.subscription.resourceId),
+                    icon = Icons.Default.CreditCard,
+                    onClick = { onAction(SettingsAction.OnSubscriptionClick) }
+                )
+            }
+
+            if (provider?.isAnonymous == true) {
+                SettingsButton(
+                    text = stringResource(SharedRes.strings.upgrade_account.resourceId),
+                    supportingText = anonymousExpiration?.let {
+                        stringResource(
+                            SharedRes.strings.temporary_account_expiration.resourceId,
+                            it,
+                        )
+                    },
+                    icon = Icons.Default.ArrowUpward,
+                    onClick = { onAction(SettingsAction.OnUpgradeAccount) },
+                    modifier = Modifier.testTag(TestTags.SETTINGS_UPGRADE),
+                )
+            } else {
+                SettingsButton(
+                    text = stringResource(SharedRes.strings.delete_account.resourceId),
+                    icon = Icons.Default.Delete,
+                    onClick = { onAction(SettingsAction.OnDeleteAccount) },
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
+}
 
-    if (provider?.isPasswordBased == true) {
-        SettingsButton(
-            text = stringResource(SharedRes.strings.change_password.resourceId),
-            icon = Icons.Default.Lock,
-            contentDescription = stringResource(SharedRes.strings.change_password_button.resourceId),
-            onClick = { onAction(SettingsAction.OnChangePasswordClick) }
-        )
-    }
-
-    if (provider?.isAnonymous != true) {
-        SettingsButton(
-            text = stringResource(SharedRes.strings.subscription.resourceId),
-            icon = Icons.Default.CreditCard,
-            contentDescription = stringResource(SharedRes.strings.subscription_button.resourceId),
-            onClick = { onAction(SettingsAction.OnSubscriptionClick) }
-        )
-    }
-
-    if (provider?.isAnonymous == true) {
-        anonymousExpiration?.let {
-            Text(
-                text = stringResource(SharedRes.strings.temporary_account_expiration.resourceId, it),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(bottom = spacing.small)
+@Composable
+private fun SubscriptionSummary(
+    plan: SubscriptionPlan?,
+    planExpiration: String?,
+    status: String?,
+) {
+    val planLabel = stringResource((plan?.label ?: SharedRes.strings.pro).resourceId)
+    AppListItem(
+        modifier = Modifier.fillMaxWidth(),
+        leadingContent = {
+            Icon(
+                imageVector = Icons.Default.CreditCard,
+                contentDescription = null,
             )
-        }
-        SettingsButton(
-            text = stringResource(SharedRes.strings.upgrade_account.resourceId),
-            icon = Icons.Default.ArrowUpward,
-            contentDescription = stringResource(SharedRes.strings.upgrade_account_button.resourceId),
-            onClick = { onAction(SettingsAction.OnUpgradeAccount) },
-            modifier = Modifier.testTag(TestTags.SETTINGS_UPGRADE),
-        )
-    } else {
-        SettingsButton(
-            text = stringResource(SharedRes.strings.delete_account.resourceId),
-            icon = Icons.Default.Delete,
-            contentDescription = stringResource(SharedRes.strings.delete_account_button.resourceId),
-            onClick = { onAction(SettingsAction.OnDeleteAccount) },
-            color = MaterialTheme.colorScheme.error
+        },
+        trailingContent = { AppLabel(text = planLabel) },
+        supportingContent = if (planExpiration == null && status == null) null else {
+            {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxxsmall)) {
+                    planExpiration?.let {
+                        Text(
+                            text = stringResource(
+                                SharedRes.strings.subscription_expiration.resourceId,
+                                it,
+                            )
+                        )
+                    }
+                    status?.let {
+                        Text(
+                            text = stringResource(SharedRes.strings.status.resourceId) + ": " + it
+                        )
+                    }
+                }
+            }
+        },
+    ) {
+        Text(
+            text = stringResource(SharedRes.strings.you_are_subscribed.resourceId, planLabel),
+            style = MaterialTheme.typography.bodyLargeEmphasized,
         )
     }
 }
@@ -534,91 +680,73 @@ private fun OtherSection(
 ) {
     val storeNavigator = koinInject<StoreNavigator>()
     val activity = LocalActivity.current as Activity
-    Text(
-        text = stringResource(SharedRes.strings.other.resourceId),
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier
-            .padding(bottom = spacing.small)
-            .semantics { heading() }
-    )
-
-    if (!subscribed) {
-        val buttonText = when {
-            isAdSuppressed -> stringResource(
-                SharedRes.strings.ad_suppression_active.resourceId,
-                (suppressionRemainingSeconds / 3_600).coerceAtLeast(1),
-            )
-            else -> stringResource(SharedRes.strings.remove_ads_for_duration.resourceId)
-        }
-        SettingsButton(
-            text = buttonText,
-            icon = Icons.Default.SmartDisplay,
-            contentDescription = stringResource(
-                SharedRes.strings.remove_ads_for_duration_button.resourceId
-            ),
-            enabled = canWatchRewardedAd && isRewardedAdReady,
-            onClick = {
-                if (canWatchRewardedAd && !isAdSuppressed) {
-                    onAction(SettingsAction.OnWatchRewardedAd(activity))
-                }
-            },
-        )
-    }
-
-    if (isPrivacyOptionsRequired) {
-        SettingsButton(
-            text = stringResource(SharedRes.strings.manage_privacy.resourceId),
-            icon = Icons.Default.PrivacyTip,
-            contentDescription = stringResource(SharedRes.strings.manage_privacy_button.resourceId),
-            onClick = {
-                onAction(SettingsAction.OnManagePrivacy(activity))
+    SettingsSection(title = stringResource(SharedRes.strings.other.resourceId)) {
+        if (!subscribed) {
+            val buttonText = when {
+                isAdSuppressed -> stringResource(
+                    SharedRes.strings.ad_suppression_active.resourceId,
+                    (suppressionRemainingSeconds / 3_600).coerceAtLeast(1),
+                )
+                else -> stringResource(SharedRes.strings.remove_ads_for_duration.resourceId)
             }
-        )
-    }
+            SettingsButton(
+                text = buttonText,
+                icon = Icons.Default.SmartDisplay,
+                enabled = canWatchRewardedAd && isRewardedAdReady,
+                onClick = {
+                    if (canWatchRewardedAd && !isAdSuppressed) {
+                        onAction(SettingsAction.OnWatchRewardedAd(activity))
+                    }
+                },
+            )
+        }
 
-    SettingsButton(
-        text = stringResource(SharedRes.strings.privacy_policy.resourceId),
-        icon = Icons.Default.Description,
-        contentDescription = stringResource(SharedRes.strings.privacy_policy_button.resourceId),
-        onClick = { onAction(SettingsAction.OnPrivacyPolicy) }
-    )
+        if (isPrivacyOptionsRequired) {
+            SettingsButton(
+                text = stringResource(SharedRes.strings.manage_privacy.resourceId),
+                icon = Icons.Default.PrivacyTip,
+                onClick = { onAction(SettingsAction.OnManagePrivacy(activity)) }
+            )
+        }
 
-    SettingsButton(
-        text = stringResource(SharedRes.strings.terms_conditions.resourceId),
-        icon = Icons.Default.Gavel,
-        contentDescription = stringResource(SharedRes.strings.terms_conditions_button.resourceId),
-        onClick = { onAction(SettingsAction.OnTerms) }
-    )
-
-    SettingsButton(
-        text = stringResource(SharedRes.strings.rate_application.resourceId),
-        icon = Icons.Default.Star,
-        contentDescription = stringResource(SharedRes.strings.rate_application_button.resourceId),
-        onClick = { storeNavigator.openStore() }
-    )
-
-    SettingsButton(
-        text = stringResource(SharedRes.strings.about.resourceId),
-        icon = Icons.Default.Info,
-        contentDescription = stringResource(SharedRes.strings.about_button.resourceId),
-        onClick = { onAction(SettingsAction.OnAbout) }
-    )
-
-    if (BuildConfig.DEBUG) {
         SettingsButton(
-            text = stringResource(SharedRes.strings.ad_inspector.resourceId),
-            icon = Icons.Default.BugReport,
-            contentDescription = stringResource(SharedRes.strings.ad_inspector_button.resourceId),
-            onClick = {
-                MobileAds.openAdInspector { error ->
-                    if (error != null) {
-                        Log.d("SettingsScreen", "Failed to open Ad Inspector: $error")
+            text = stringResource(SharedRes.strings.privacy_policy.resourceId),
+            icon = Icons.Default.Description,
+            onClick = { onAction(SettingsAction.OnPrivacyPolicy) }
+        )
+
+        SettingsButton(
+            text = stringResource(SharedRes.strings.terms_conditions.resourceId),
+            icon = Icons.Default.Gavel,
+            onClick = { onAction(SettingsAction.OnTerms) }
+        )
+
+        SettingsButton(
+            text = stringResource(SharedRes.strings.rate_application.resourceId),
+            icon = Icons.Default.Star,
+            onClick = { storeNavigator.openStore() }
+        )
+
+        SettingsButton(
+            text = stringResource(SharedRes.strings.about.resourceId),
+            icon = Icons.Default.Info,
+            onClick = { onAction(SettingsAction.OnAbout) }
+        )
+
+        if (BuildConfig.DEBUG) {
+            SettingsButton(
+                text = stringResource(SharedRes.strings.ad_inspector.resourceId),
+                icon = Icons.Default.BugReport,
+                onClick = {
+                    MobileAds.openAdInspector { error ->
+                        if (error != null) {
+                            Log.d("SettingsScreen", "Failed to open Ad Inspector: $error")
+                        }
                     }
                 }
-            }
-        )
+            )
+        }
     }
-
 }
 
 @Composable
@@ -626,56 +754,124 @@ private fun SettingsButton(
     text: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    contentDescription: String = text,
-    color: Color = MaterialTheme.colorScheme.onBackground,
+    supportingText: String? = null,
+    color: Color? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    AppTextButton(onClick = onClick, enabled = enabled, modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = text,
-                    tint = color
-                )
-                Text(
-                    text = text,
-                    modifier = Modifier.padding(start = spacing.small),
-                    color = color
-                )
-            }
+    AppListItem(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth(),
+        leadingContent = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = color ?: LocalContentColor.current,
+            )
+        },
+        trailingContent = {
             Icon(
                 imageVector = Icons.AutoMirrored.Default.ArrowRight,
-                contentDescription = contentDescription,
-                tint = color
+                contentDescription = null,
+                tint = color ?: LocalContentColor.current,
             )
-        }
+        },
+        supportingContent = supportingText?.let { support ->
+            {
+                Text(
+                    text = support,
+                    color = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+    ) {
+        Text(
+            text = text,
+            color = color ?: Color.Unspecified,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 @Composable
-private fun GreetingSection(username: String?) {
-    val fadeTransition = defaultFadeTransition()
-    AnimatedContent(
-        targetState = username,
-        transitionSpec = { fadeTransition }
-    ) { name ->
-        if (name != null) {
+private fun SettingsSwitchRow(
+    text: String,
+    supportingText: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val checkedStateDescription = stringResource(
+        if (checked) SharedRes.strings.enabled.resourceId
+        else SharedRes.strings.disabled.resourceId
+    )
+    AppListItem(
+        onClick = { onCheckedChange(!checked) },
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+                stateDescription = checkedStateDescription
+            },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
+        },
+        supportingContent = {
             Text(
-                text = stringResource(SharedRes.strings.hello_username.resourceId, name),
+                text = supportingText,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(bottom = spacing.medium)
+            )
+        },
+    ) {
+        Text(text = text)
+    }
+}
+
+@Composable
+private fun SettingsSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .semantics { heading() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(3.dp)
+                    .background(LabelAccent)
+            )
+            Text(
+                text = title,
+                modifier = Modifier.padding(start = spacing.xmedium),
+                style = MaterialTheme.typography.titleMediumEmphasized,
             )
         }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxxsmall),
+            content = content,
+        )
     }
 }
 
@@ -702,16 +898,23 @@ private fun AccountSectionShimmer() {
 }
 
 @Composable
-private fun SettingsShimmer(isTablet: Boolean) {
-    if (isTablet) {
-        Row(
+private fun SettingsShimmer(isExpanded: Boolean) {
+    if (isExpanded) {
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(spacing.medium),
-            horizontalArrangement = Arrangement.spacedBy(spacing.large)
+            contentAlignment = Alignment.TopCenter,
         ) {
-            SettingsColumnShimmer(Modifier.weight(1f))
-            SettingsColumnShimmer(Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .widthIn(max = SettingsExpandedMaxWidth)
+                    .fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.large)
+            ) {
+                SettingsColumnShimmer(Modifier.weight(1f))
+                SettingsColumnShimmer(Modifier.weight(1f))
+            }
         }
     } else {
         SettingsColumnShimmer(

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
@@ -41,12 +42,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSliderState
@@ -93,8 +95,9 @@ import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.android.designsystem.AppMetricGrid
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
-import pl.cuyer.rusthub.android.designsystem.DetailsRow
 import pl.cuyer.rusthub.android.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.android.designsystem.LootContentListItem
@@ -107,6 +110,7 @@ import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
+import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.CraftingIngredient
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
@@ -151,7 +155,7 @@ fun ItemDetailsScreen(
     // both ends of the transition are visible at the same time.
     val activity = LocalActivity.current
     val isTwoPane = activity?.let {
-        calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Medium
+        calculateWindowSizeClass(it).widthSizeClass >= WindowWidthSizeClass.Expanded
     } ?: false
     val title by remember(state) { derivedStateOf { state.value.item?.name ?: state.value.name } }
     val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
@@ -169,14 +173,15 @@ fun ItemDetailsScreen(
         onAction(ItemDetailsAction.OnLanguageChange(getCurrentAppLanguage()))
     }
 
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier
             .testTag(TestTags.ITEM_DETAILS_ROOT)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 scrollBehavior = scrollBehavior,
+                colors = appTopAppBarColors(),
                 title = {
                     val currentTitle = title
                     if (currentTitle == null) {
@@ -192,7 +197,15 @@ fun ItemDetailsScreen(
                             text = currentTitle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleLargeEmphasized
+                        )
+                    }
+                },
+                subtitle = header?.shortName?.let { shortName ->
+                    {
+                        Text(
+                            text = shortName,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },
@@ -422,7 +435,7 @@ private fun DetailsContent(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = appDetailsContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
             ) {
                 itemsIndexed(
                     looting,
@@ -448,7 +461,7 @@ private fun DetailsContent(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = appDetailsContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(spacing.medium)
+                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap)
             ) {
                 itemsIndexed(
                     places,
@@ -474,7 +487,7 @@ private fun DetailsContent(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = appDetailsContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(spacing.medium)
+                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap)
             ) {
                 itemsIndexed(
                     contents,
@@ -531,15 +544,24 @@ private fun DetailsCardHeader(
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 shape = MaterialTheme.shapes.extraSmall
             )
-            .padding(vertical = spacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterHorizontally),
+            .semantics { heading() }
+            .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(24.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = MaterialTheme.shapes.extraSmall,
+                )
+        )
         leadingImageUrl?.let { ItemTooltipImage(imageUrl = it) }
         Text(
-            textAlign = TextAlign.Center,
             text = title,
-            style = MaterialTheme.typography.titleLargeEmphasized
+            style = MaterialTheme.typography.titleMediumEmphasized
         )
     }
 }
@@ -915,48 +937,65 @@ private fun ItemHeader(
     imageModifier: Modifier = Modifier,
     header: ItemHeaderUi,
 ) {
-    Row(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.xmedium, vertical = spacing.small),
-        horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-        verticalAlignment = Alignment.CenterVertically
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        header.image?.let { image ->
-            AppAsyncImage(
-                imageUrl = image,
-                contentDescription = null,
-                modifier = imageModifier.size(64.dp)
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+        Row(
+            modifier = Modifier.padding(spacing.xmedium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = header.name,
-                style = MaterialTheme.typography.titleMediumEmphasized
-            )
-            header.description?.let { description ->
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            header.image?.let { image ->
+                Surface(
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ) {
+                    AppAsyncImage(
+                        imageUrl = image,
+                        contentDescription = null,
+                        modifier = imageModifier
+                            .padding(spacing.xsmall)
+                            .size(64.dp)
+                    )
+                }
             }
-            val meta = listOfNotNull(
-                header.categories.takeIf { it.isNotEmpty() }?.joinToString(", "),
-                header.stackSize?.let {
-                    "${stringResource(SharedRes.strings.stack_size.resourceId)}: $it"
-                },
-                header.shortName,
-            )
-            if (meta.isNotEmpty()) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+            ) {
                 Text(
-                    text = meta.joinToString("  ·  "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = header.name,
+                    style = MaterialTheme.typography.titleMediumEmphasized
                 )
+                header.description?.let { description ->
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                val meta = listOfNotNull(
+                    header.categories.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                    header.stackSize?.let {
+                        "${stringResource(SharedRes.strings.stack_size.resourceId)}: $it"
+                    },
+                    header.shortName,
+                )
+                if (meta.isNotEmpty()) {
+                    Text(
+                        text = meta.joinToString("  ·  "),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -987,22 +1026,15 @@ private fun TableRecipeAttributesItem(
     modifier: Modifier = Modifier,
     details: ImmutableList<DetailUi>,
 ) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
+    Surface(
         shape = MaterialTheme.shapes.extraSmall,
-        modifier = modifier
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = spacing.xmedium,
-                vertical = spacing.xxmedium
-            )
-        ) {
-            DetailsRow(
-                details = details
-            )
-        }
+        AppMetricGrid(
+            details = details,
+            modifier = Modifier.padding(spacing.xmedium),
+        )
     }
 }
 

@@ -2,32 +2,29 @@ package pl.cuyer.rusthub.android.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppTextButton
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Language
@@ -41,8 +38,6 @@ fun LanguageBottomSheet(
     onSelect: (Language) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -59,31 +54,42 @@ fun LanguageBottomSheet(
                 style = MaterialTheme.typography.titleLargeEmphasized
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
-            Language.entries.forEach { language ->
-                AppTextButton(
-                    modifier = Modifier.semantics {
-                        role = Role.RadioButton
-                        selected = language == current
-                    },
-                    onClick = {
-                        onSelect(language)
-                        onDismiss()
-                    }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = spacing.medium),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = spacing.medium,
+                        end = spacing.medium,
+                        bottom = spacing.medium,
+                    )
+                    .selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(spacing.xxxsmall),
+            ) {
+                Language.entries.forEach { language ->
+                    val selected = language == current
+                    ListItem(
+                        selected = selected,
+                        onClick = {
+                            onSelect(language)
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        trailingContent = if (selected) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        shapes = AppListItemDefaults.shapes(),
+                        colors = AppListItemDefaults.colors(),
+                        elevation = ListItemDefaults.elevation(),
+                        contentPadding = AppListItemDefaults.ContentPadding,
                     ) {
                         Text(language.displayName)
-                        if (language == current) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = stringResource(SharedRes.strings.selected.resourceId)
-                            )
-                        }
                     }
                 }
             }

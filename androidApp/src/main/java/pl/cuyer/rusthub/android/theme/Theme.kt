@@ -1,10 +1,10 @@
 package pl.cuyer.rusthub.android.theme
+
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ButtonShapes
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -13,9 +13,23 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
-import pl.cuyer.rusthub.domain.model.Theme
+import androidx.compose.ui.unit.dp
+
+/**
+ * RustHub deliberately keeps its containers close to square. Expressiveness comes from motion and
+ * state changes rather than permanently soft, oversized corners.
+ */
+private val RustHubShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(8.dp),
+    largeIncreased = RoundedCornerShape(10.dp),
+    extraLarge = RoundedCornerShape(12.dp),
+    extraLargeIncreased = RoundedCornerShape(14.dp),
+    extraExtraLarge = RoundedCornerShape(16.dp),
+)
 
 private val lightColorScheme = lightColorScheme(
     primary = PrimaryLight,
@@ -141,9 +155,9 @@ fun RustHubTheme(
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
+            shapes = RustHubShapes,
             typography = AppTypography,
             content = content
         )
     }
 }
-

@@ -131,6 +131,7 @@
     <string name="kits">Набори</string>
     <string name="language">Мова</string>
     <string name="select_language">Виберіть мову</string>
+    <string name="select_entry_for_details">Виберіть елемент зі списку, щоб переглянути деталі.</string>
     <string name="english">Англійська мова</string>
     <string name="polish">Польський</string>
     <string name="german">Німецький</string>

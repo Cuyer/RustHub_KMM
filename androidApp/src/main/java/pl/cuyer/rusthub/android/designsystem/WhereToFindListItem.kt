@@ -1,17 +1,10 @@
 package pl.cuyer.rusthub.android.designsystem
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -19,59 +12,48 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
-import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.WhereToFind
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WhereToFindListItem(
     modifier: Modifier = Modifier,
     item: WhereToFind
 ) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
-            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    AppListItem(
+        modifier = modifier.fillMaxWidth(),
+        leadingContent = {
             AppAsyncImage(
                 imageUrl = item.image,
-                contentDescription = item.place,
+                contentDescription = null,
                 modifier = Modifier.size(48.dp)
             )
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
-                Text(
-                    text = item.place.orEmpty(),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                item.amount?.let { amount ->
-                    val amountText = when {
-                        amount.min != null && amount.max != null && amount.min != amount.max -> "x${amount.min}-${amount.max}"
-                        amount.min != null -> "x${amount.min}"
-                        amount.max != null -> "x${amount.max}"
-                        else -> null
-                    }
-                    amountText?.let { value ->
-                        val label = stringResource(SharedRes.strings.amount.resourceId)
-                        Text(
-                            text = "$label $value",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+        },
+        supportingContent = item.amount?.let { amount ->
+            {
+                val amountText = when {
+                    amount.min != null && amount.max != null && amount.min != amount.max -> "x${amount.min}-${amount.max}"
+                    amount.min != null -> "x${amount.min}"
+                    amount.max != null -> "x${amount.max}"
+                    else -> null
+                }
+                amountText?.let { value ->
+                    val label = stringResource(SharedRes.strings.amount.resourceId)
+                    Text(
+                        text = "$label $value",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
-        }
+        },
+    ) {
+        Text(
+            text = item.place.orEmpty(),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

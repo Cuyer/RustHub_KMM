@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,9 +34,9 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -67,6 +67,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -83,6 +85,8 @@ import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.MapDialog
 import pl.cuyer.rusthub.android.designsystem.NotificationInfoDialog
@@ -94,8 +98,6 @@ import pl.cuyer.rusthub.android.theme.RichTextHighlight
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.StatusOffline
 import pl.cuyer.rusthub.android.theme.StatusOnline
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.displayName
@@ -455,6 +457,8 @@ private fun ServerDetailsListContent(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
+        verticalArrangement = Arrangement.spacedBy(spacing.xxmedium)
     ) {
         sections.generalInfo?.let {
             ServerGeneralInfoSection(
@@ -477,9 +481,7 @@ private fun ServerGeneralInfoSection(
 ) {
     ServerSectionCard(
         title = section.title,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(spacing.medium)
+        modifier = Modifier.fillMaxWidth()
     ) {
         section.headerImage?.let {
             ServerImage(
@@ -503,9 +505,8 @@ private fun ServerGeneralInfoSection(
         }
         section.website?.let {
             ServerLink(
-                link = it, modifier = Modifier
-                    .padding(spacing.xmedium)
-                    .fillMaxWidth()
+                link = it,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -515,9 +516,7 @@ private fun ServerGeneralInfoSection(
 private fun ServerSettingsSection(section: ServerDetailSectionUi) {
     ServerSectionCard(
         title = section.title,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.medium, vertical = spacing.small)
+        modifier = Modifier.fillMaxWidth()
     ) {
         ServerDetailGrid(items = section.cells)
     }
@@ -527,9 +526,7 @@ private fun ServerSettingsSection(section: ServerDetailSectionUi) {
 private fun ServerDescriptionSection(section: ServerDescriptionSectionUi) {
     ServerSectionCard(
         title = section.title,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.medium, vertical = spacing.small)
+        modifier = Modifier.fillMaxWidth()
     ) {
         HtmlStyledText(
             modifier = Modifier.padding(spacing.xmedium),
@@ -545,16 +542,13 @@ private fun ServerMapInfoSection(
 ) {
     ServerSectionCard(
         title = section.title,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.medium, vertical = spacing.small)
+        modifier = Modifier.fillMaxWidth()
     ) {
         ServerDetailGrid(items = section.cells)
         section.mapUrl?.let {
             ServerLink(
-                link = it, modifier = Modifier
-                    .padding(spacing.xmedium)
-                    .fillMaxWidth()
+                link = it,
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
@@ -583,28 +577,35 @@ private fun ServerSectionCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
+    Surface(
         shape = MaterialTheme.shapes.extraSmall,
-        colors = appElevatedCardColors(),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         modifier = modifier
     ) {
         Column {
             Text(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shape = MaterialTheme.shapes.extraSmall
-                    )
-                    .padding(vertical = spacing.medium),
-                textAlign = TextAlign.Center,
+                    .semantics { heading() }
+                    .padding(
+                        start = spacing.xmedium,
+                        end = spacing.xmedium,
+                        top = spacing.xmedium,
+                        bottom = spacing.xxmedium,
+                    ),
                 text = title,
-                style = MaterialTheme.typography.titleLargeEmphasized
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = spacing.xmedium),
+                color = MaterialTheme.colorScheme.outlineVariant,
             )
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(spacing.small)
+                verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
             ) {
                 content()
             }
@@ -618,49 +619,58 @@ private fun ServerDetailGrid(
     modifier: Modifier = Modifier,
 ) {
     if (items.isEmpty()) return
-    val rows = remember(items) { items.chunked(2) }
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .padding(spacing.xmedium),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+            .padding(spacing.xmedium)
     ) {
-        rows.forEach { rowItems ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.medium)
-            ) {
-                rowItems.forEach { item ->
-                    ServerDetailCell(
-                        item = item,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (rowItems.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
+        val gap = spacing.xmedium
+        val minCellWidth = 176.dp
+        val columnCount = ((maxWidth + gap) / (minCellWidth + gap))
+            .toInt()
+            .coerceIn(1, 3)
+        val rows = remember(items, columnCount) { items.chunked(columnCount) }
+
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            rows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(gap)
+                ) {
+                    rowItems.forEach { item ->
+                        ServerDetailCell(
+                            item = item,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    repeat(columnCount - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ServerDetailCell(
     item: ServerDetailCellUi,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
         Text(
             text = item.label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -673,10 +683,11 @@ private fun ServerDetailCell(
             }
             Text(
                 text = item.value,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLargeEmphasized,
                 color = item.tone.toColor(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -685,7 +696,7 @@ private fun ServerDetailCell(
 @Composable
 private fun ServerDetailValueTone.toColor(): Color {
     return when (this) {
-        ServerDetailValueTone.DEFAULT -> MaterialTheme.colorScheme.primary
+        ServerDetailValueTone.DEFAULT -> MaterialTheme.colorScheme.onSurface
         ServerDetailValueTone.SUCCESS -> StatusOnline
         ServerDetailValueTone.ERROR -> StatusOffline
     }
@@ -696,52 +707,58 @@ private fun ServerLink(
     link: ServerLinkUi,
     modifier: Modifier = Modifier,
 ) {
-    ServerWebsite(
+    AppListItem(
         modifier = modifier,
-        label = link.label,
-        website = link.website,
-        alias = link.alias,
-        urlColor = MaterialTheme.colorScheme.primary
+        colors = AppListItemDefaults.colors(containerColor = Color.Transparent),
+        content = {
+            ServerWebsite(
+                modifier = Modifier.fillMaxWidth(),
+                label = link.label,
+                website = link.website,
+                alias = link.alias,
+                urlColor = MaterialTheme.colorScheme.primary,
+            )
+        },
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ServerIpRow(
     ip: String,
     onSaveToClipboard: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.padding(horizontal = spacing.xmedium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            style = MaterialTheme.typography.bodyLarge,
-            text = stringResource(SharedRes.strings.ip.resourceId) + ": "
-        )
-        Text(
-            style = MaterialTheme.typography.bodyLarge.copy(
-                color = MaterialTheme.colorScheme.primary
-            ),
-            text = ip,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
-        )
-        Spacer(modifier = Modifier.width(spacing.small))
-        IconButton(
-            onClick = { onSaveToClipboard(ip) },
-            modifier = Modifier.minimumInteractiveComponentSize()
-        ) {
-            Icon(
-                tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
-                imageVector = Icons.Default.ContentCopy,
-                contentDescription = stringResource(
-                    SharedRes.strings.icon_to_copy_ip_address.resourceId
+    AppListItem(
+        modifier = modifier,
+        colors = AppListItemDefaults.colors(containerColor = Color.Transparent),
+        overlineContent = {
+            Text(stringResource(SharedRes.strings.ip.resourceId))
+        },
+        trailingContent = {
+            IconButton(
+                onClick = { onSaveToClipboard(ip) },
+                modifier = Modifier.minimumInteractiveComponentSize()
+            ) {
+                Icon(
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    imageVector = Icons.Default.ContentCopy,
+                    contentDescription = stringResource(
+                        SharedRes.strings.icon_to_copy_ip_address.resourceId
+                    )
                 )
+            }
+        },
+        content = {
+            Text(
+                text = ip,
+                style = MaterialTheme.typography.bodyLargeEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-        }
-    }
+        },
+    )
 }
 
 @Composable

@@ -2,6 +2,11 @@
 
 package pl.cuyer.rusthub.android
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.runtime.Composable
@@ -14,6 +19,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppDetailPanePlaceholder
 import pl.cuyer.rusthub.android.feature.about.AboutScreen
 import pl.cuyer.rusthub.android.feature.auth.ConfirmEmailScreen
 import pl.cuyer.rusthub.android.feature.auth.CredentialsScreen
@@ -162,7 +168,20 @@ internal fun EntryProviderScope<NavKey>.registerAuthEntries(
 internal fun EntryProviderScope<NavKey>.registerServerEntries(
     navigator: Navigator,
 ) {
-    entry<ServerList>(metadata = ListDetailSceneStrategy.listPane()) {
+    entry<ServerList>(
+        metadata = ListDetailSceneStrategy.listPane(
+            sceneKey = ServerList,
+            detailPlaceholder = {
+                AppDetailPanePlaceholder(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    title = stringResource(SharedRes.strings.servers.resourceId),
+                    message = stringResource(
+                        SharedRes.strings.select_entry_for_details.resourceId
+                    ),
+                )
+            }
+        )
+    ) {
         val viewModel = koinViewModel<ServerViewModel>()
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
@@ -175,7 +194,9 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             pagedList = paging,
         )
     }
-    entry<ServerDetails>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
+    entry<ServerDetails>(
+        metadata = ListDetailSceneStrategy.detailPane(sceneKey = ServerList)
+    ) { key ->
         val viewModel: ServerDetailsViewModel = koinViewModel(
             key = key.id.toString()
         ) { parametersOf(key.id, key.name) }
@@ -194,7 +215,20 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
 internal fun EntryProviderScope<NavKey>.registerItemEntries(
     navigator: Navigator,
 ) {
-    entry<ItemList>(metadata = ListDetailSceneStrategy.listPane()) {
+    entry<ItemList>(
+        metadata = ListDetailSceneStrategy.listPane(
+            sceneKey = ItemList,
+            detailPlaceholder = {
+                AppDetailPanePlaceholder(
+                    icon = Icons.Filled.Inventory,
+                    title = stringResource(SharedRes.strings.items.resourceId),
+                    message = stringResource(
+                        SharedRes.strings.select_entry_for_details.resourceId
+                    ),
+                )
+            }
+        )
+    ) {
         val viewModel = koinViewModel<ItemViewModel>()
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
@@ -207,7 +241,9 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
             onAction = viewModel::onAction,
         )
     }
-    entry<ItemDetails>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
+    entry<ItemDetails>(
+        metadata = ListDetailSceneStrategy.detailPane(sceneKey = ItemList)
+    ) { key ->
         val viewModel: ItemDetailsViewModel = koinViewModel(key = key.id.toString()) {
             parametersOf(key.id, key.name, key.image)
         }
@@ -223,7 +259,20 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
 internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
     navigator: Navigator,
 ) {
-    entry<MonumentList>(metadata = ListDetailSceneStrategy.listPane()) {
+    entry<MonumentList>(
+        metadata = ListDetailSceneStrategy.listPane(
+            sceneKey = MonumentList,
+            detailPlaceholder = {
+                AppDetailPanePlaceholder(
+                    icon = Icons.Filled.AccountBalance,
+                    title = stringResource(SharedRes.strings.monuments.resourceId),
+                    message = stringResource(
+                        SharedRes.strings.select_entry_for_details.resourceId
+                    ),
+                )
+            }
+        )
+    ) {
         val viewModel = koinViewModel<MonumentViewModel>()
         val state = viewModel.state.collectAsStateWithLifecycle()
         val paging = viewModel.paging.collectAsLazyPagingItems()
@@ -236,7 +285,9 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
             pagedList = paging,
         )
     }
-    entry<MonumentDetails>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
+    entry<MonumentDetails>(
+        metadata = ListDetailSceneStrategy.detailPane(sceneKey = MonumentList)
+    ) { key ->
         val viewModel: MonumentDetailsViewModel =
             koinViewModel(key = key.slug) { parametersOf(key.slug) }
         val state = viewModel.state.collectAsStateWithLifecycle()
@@ -251,7 +302,20 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
 internal fun EntryProviderScope<NavKey>.registerRaidEntries(
     navigator: Navigator,
 ) {
-    entry<RaidScheduler>(metadata = ListDetailSceneStrategy.listPane()) {
+    entry<RaidScheduler>(
+        metadata = ListDetailSceneStrategy.listPane(
+            sceneKey = RaidScheduler,
+            detailPlaceholder = {
+                AppDetailPanePlaceholder(
+                    icon = Icons.Filled.Event,
+                    title = stringResource(SharedRes.strings.raids.resourceId),
+                    message = stringResource(
+                        SharedRes.strings.select_entry_for_details.resourceId
+                    ),
+                )
+            }
+        )
+    ) {
         val viewModel = koinViewModel<RaidSchedulerViewModel>()
         val state = viewModel.state.collectAsStateWithLifecycle()
         ObserveAsEvents(viewModel.uiEvent) { event ->
@@ -262,7 +326,9 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
             onAction = viewModel::onAction,
         )
     }
-    entry<RaidForm>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
+    entry<RaidForm>(
+        metadata = ListDetailSceneStrategy.detailPane(sceneKey = RaidScheduler)
+    ) { key ->
         val viewModel: RaidFormViewModel = koinViewModel(key = key.raid?.id ?: "new") { parametersOf(key.raid) }
         val state = viewModel.state.collectAsStateWithLifecycle()
         ObserveAsEvents(viewModel.uiEvent) { event ->
@@ -278,7 +344,9 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
             onNavigateUp = { navigator.goBack() }
         )
     }
-    entry<RaidDetail>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
+    entry<RaidDetail>(
+        metadata = ListDetailSceneStrategy.detailPane(sceneKey = RaidScheduler)
+    ) { key ->
         val viewModel: RaidDetailViewModel =
             koinViewModel(key = key.raid.id) { parametersOf(key.raid) }
         val state = viewModel.state.collectAsStateWithLifecycle()

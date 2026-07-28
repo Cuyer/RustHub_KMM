@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -25,6 +26,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -49,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import kotlinx.collections.immutable.ImmutableList
@@ -57,6 +60,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
@@ -75,6 +79,8 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentAction
 import pl.cuyer.rusthub.presentation.features.monument.MonumentState
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.util.StringProvider
+
+private val SinglePaneListMaxWidth = 720.dp
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -338,7 +344,7 @@ private fun MonumentPendingSyncContent() {
             start = spacing.none,
             end = spacing.none
         ),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items(
@@ -348,6 +354,7 @@ private fun MonumentPendingSyncContent() {
         ) {
             MonumentListItemShimmer(
                 modifier = Modifier
+                    .widthIn(max = SinglePaneListMaxWidth)
                     .fillMaxWidth()
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
@@ -408,7 +415,10 @@ private fun MonumentStateMessage(
     onRetry: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .widthIn(max = SinglePaneListMaxWidth)
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xmedium),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically)
     ) {
@@ -436,6 +446,7 @@ private fun MonumentPagedListContent(
     lazyListState: LazyListState,
     onMonumentClick: (String) -> Unit
 ) {
+    val stringProvider = koinInject<StringProvider>()
     LazyColumn(
         state = lazyListState,
         modifier = Modifier
@@ -445,7 +456,7 @@ private fun MonumentPagedListContent(
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom)
             .asPaddingValues(),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items(
@@ -460,15 +471,26 @@ private fun MonumentPagedListContent(
                 if (itemIndex in 0 until itemCount && peekItem(itemIndex) != null) "item" else "placeholder"
             }
         ) { itemIndex ->
-            val monument = getItem(itemIndex) ?: return@items
+            val monument = getItem(itemIndex)
+            if (monument == null) {
+                MonumentListItemShimmer(
+                    modifier = Modifier
+                        .widthIn(max = SinglePaneListMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium)
+                )
+                return@items
+            }
 
             MonumentListItem(
                 modifier = Modifier
+                    .widthIn(max = SinglePaneListMaxWidth)
                     .fillMaxWidth()
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
                     .testTag(TestTags.MONUMENT_LIST_ITEM),
                 monument = monument,
+                typeLabel = monument.attributes?.type?.displayName(stringProvider),
                 onClick = onMonumentClick
             )
         }
@@ -493,6 +515,7 @@ private fun MonumentAppendLoadingItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MonumentTypeChips(
     selected: MonumentType?,
@@ -508,6 +531,7 @@ private fun MonumentTypeChips(
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelectedChange(null) },
+                shapes = FilterChipDefaults.shapes(),
                 label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
             )
         }
@@ -519,6 +543,7 @@ private fun MonumentTypeChips(
             FilterChip(
                 selected = selected == type,
                 onClick = { onSelectedChange(type) },
+                shapes = FilterChipDefaults.shapes(),
                 label = { Text(type.displayName(sp)) }
             )
         }

@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.android.feature.monument
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -114,7 +115,11 @@ private fun PuzzleRequirementRow(
             text = title,
             style = MaterialTheme.typography.titleLargeEmphasized
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+        ) {
             requirements.forEach { requirement ->
                 requirement.image?.let { image ->
                     ItemTooltipImage(

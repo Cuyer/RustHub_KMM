@@ -10,7 +10,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -40,8 +39,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
@@ -122,6 +119,7 @@ fun RustSearchBarTopAppBar(
         SearchBarDefaults.InputField(
             searchBarState = searchBarState,
             textFieldState = textFieldState,
+            shape = MaterialTheme.shapes.large,
             onSearch = {
                 onSearchTriggered()
                 coroutineScope.launch { searchBarState.animateToCollapsed() }
@@ -226,6 +224,7 @@ fun RustSearchBarTopAppBar(
         },
         state = searchBarState,
         inputField = inputField,
+        shape = MaterialTheme.shapes.large,
         scrollBehavior = null
     )
 
@@ -251,12 +250,15 @@ fun RustSearchBarTopAppBar(
             ExpandedDockedSearchBarWithGap(
                 state = searchBarState,
                 inputField = inputField,
+                shape = MaterialTheme.shapes.large,
+                dropdownShape = MaterialTheme.shapes.extraLarge,
                 content = searchContent
             )
         } else {
             ExpandedFullScreenSearchBar(
                 state = searchBarState,
                 inputField = inputField,
+                collapsedShape = MaterialTheme.shapes.large,
                 content = searchContent
             )
         }
@@ -331,7 +333,12 @@ private fun SearchHistorySuggestions(
                 },
                 enableDismissFromStartToEnd = false
             ) {
-                ListItem(
+                AppListItem(
+                    onClick = {
+                        textFieldState.setTextAndPlaceCursorAtEnd(item.query)
+                        onSearchTriggered()
+                        onCollapse()
+                    },
                     modifier = Modifier
                         .animateItem()
                         .fillMaxWidth()
@@ -342,20 +349,14 @@ private fun SearchHistorySuggestions(
                                     true
                                 }
                             )
-                        }
-                        .clickable {
-                            textFieldState.setTextAndPlaceCursorAtEnd(item.query)
-                            onSearchTriggered()
-                            onCollapse()
                         },
                     leadingContent = null,
                     trailingContent = null,
                     overlineContent = null,
                     supportingContent = null,
-                    colors = ListItemDefaults.colors(
+                    colors = AppListItemDefaults.colors(
                         containerColor = SearchBarDefaults.colors().containerColor
                     ),
-                    elevation = ListItemDefaults.elevation(ListItemDefaults.Elevation),
                     content = { Text(item.query) },
                 )
             }
