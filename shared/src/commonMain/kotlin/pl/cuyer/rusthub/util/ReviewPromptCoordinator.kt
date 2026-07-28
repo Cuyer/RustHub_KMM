@@ -1,5 +1,10 @@
 package pl.cuyer.rusthub.util
 
+import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
@@ -20,35 +25,63 @@ class ReviewPromptCoordinator(
     private val reviewPromptStorage: ReviewPromptStorage,
 ) {
     private val mutex = Mutex()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // Guarded by [mutex]; true while a store review request is running in [scope].
+    private var requestInFlight = false
 
     suspend fun onPositiveInteraction(trigger: ReviewTrigger) {
         mutex.withLock {
             val currentState = reviewPromptStorage.getState()
             val updatedCount = currentState.positiveInteractionCount + trigger.weight
 
-            if (!shouldRequestReview(currentState, updatedCount)) {
-                reviewPromptStorage.setState(
-                    currentState.copy(positiveInteractionCount = updatedCount)
-                )
-                return
-            }
+            reviewPromptStorage.setState(
+                currentState.copy(positiveInteractionCount = updatedCount)
+            )
 
+            if (requestInFlight || !shouldRequestReview(currentState, updatedCount)) return
+
+            requestInFlight = true
+            launchReviewRequest(consumedCount = updatedCount)
+        }
+    }
+
+    // On Android launchReview suspends until the review dialog is dismissed, so
+    // the request must run in the coordinator's own scope: callers fire triggers
+    // inline from flows that gate screen state and navigation, and must not stay
+    // suspended (nor keep [mutex] held) for the dialog's lifetime.
+    private fun launchReviewRequest(consumedCount: Int) {
+        scope.launch {
             val requested = if (BuildType.isDebug) {
                 reviewRequester.requestTestReview()
             } else {
                 reviewRequester.requestReview()
             }
 
-            if (!requested) {
-                reviewPromptStorage.setState(
-                    currentState.copy(positiveInteractionCount = updatedCount)
-                )
-                return
+            try {
+                recordRequestOutcome(requested, consumedCount)
+            } catch (e: Throwable) {
+                e.rethrowIfCancellation()
+                CrashReporter.recordException(e)
+                Napier.e("Failed to persist review request outcome", e)
             }
+        }
+    }
 
+    private suspend fun recordRequestOutcome(requested: Boolean, consumedCount: Int) {
+        mutex.withLock {
+            requestInFlight = false
+            // The failed request keeps the already-persisted count so the next
+            // interaction retries.
+            if (!requested) return
+
+            val state = reviewPromptStorage.getState()
             reviewPromptStorage.setState(
-                currentState.copy(
-                    positiveInteractionCount = 0,
+                state.copy(
+                    // Consume only the interactions that triggered this request;
+                    // ones that arrived while the dialog was up stay counted.
+                    positiveInteractionCount = (state.positiveInteractionCount - consumedCount)
+                        .coerceAtLeast(0),
                     lastReviewRequestEpochMillis = Clock.System.now().toEpochMilliseconds(),
                     lastReviewRequestVersionName = AppInfo.versionName,
                 )

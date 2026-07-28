@@ -33,6 +33,7 @@ actual class ReviewRequester(private val activityProvider: ActivityProvider) {
             requestReview(activity)
             true
         }.getOrElse { throwable ->
+            throwable.rethrowIfCancellation()
             Napier.w(tag = TAG, message = "Failed to launch in-app review: ${throwable.message}")
             false
         }
