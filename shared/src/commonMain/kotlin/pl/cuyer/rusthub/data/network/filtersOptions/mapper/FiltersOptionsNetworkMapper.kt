@@ -43,6 +43,8 @@ fun DifficultyDto.toDomain(): Difficulty {
 /** `null` for a cadence this build predates — see [WipeScheduleDto.UNKNOWN]. */
 fun WipeScheduleDto.toDomain(): WipeSchedule? {
     return when (this) {
+        WipeScheduleDto.DAILY -> WipeSchedule.DAILY
+        WipeScheduleDto.TWICE_WEEKLY -> WipeSchedule.TWICE_WEEKLY
         WipeScheduleDto.BIWEEKLY -> WipeSchedule.BIWEEKLY
         WipeScheduleDto.WEEKLY -> WipeSchedule.WEEKLY
         WipeScheduleDto.MONTHLY -> WipeSchedule.MONTHLY

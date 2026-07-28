@@ -368,7 +368,9 @@
     <string name="website">Веб -сайт</string>
     <string name="open_website">Відкрийте веб -сайт</string>
     <string name="weekly">Щотижня</string>
-    <string name="biweekly">Щотижня</string>
+    <string name="biweekly">Раз на два тижні</string>
+    <string name="daily">Щодня</string>
+    <string name="twice_weekly">Двічі на тиждень</string>
     <string name="welcome_back">Ласкаво просимо!</string>
     <string name="welcome_to_rusthub">Ласкаво просимо до Рустбаба</string>
     <string name="faq_include_question">Що включає Rusthub Pro?</string>

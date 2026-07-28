@@ -368,6 +368,8 @@
     <string name="open_website">Открыть сайт</string>
     <string name="weekly">Еженедельно</string>
     <string name="biweekly">Раз в две недели</string>
+    <string name="daily">Ежедневно</string>
+    <string name="twice_weekly">Дважды в неделю</string>
     <string name="welcome_back">С возвращением!</string>
     <string name="welcome_to_rusthub">Добро пожаловать в RustHub</string>
     <string name="faq_include_question">Что входит в RustHub Pro?</string>
