@@ -107,6 +107,7 @@ fun ServerScreen(
 ) {
     val searchQueries by remember(state) { derivedStateOf { state.value.searchQueries } }
     val selectedFilter by remember(state) { derivedStateOf { state.value.selectedFilter } }
+    val wipingSoonActive by remember(state) { derivedStateOf { state.value.wipingSoonActive } }
     val activeFiltersCount by remember(state) { derivedStateOf { state.value.activeFiltersCount } }
     val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
     val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
@@ -215,6 +216,7 @@ fun ServerScreen(
                 textFieldState = textFieldState,
                 searchQueryUi = searchQueries,
                 selectedFilter = selectedFilter,
+                wipingSoonActive = wipingSoonActive,
                 activeFiltersCount = activeFiltersCount,
                 isConnected = isConnected,
                 forceWipe = forceWipe,
@@ -227,7 +229,8 @@ fun ServerScreen(
                     else onAction(ServerAction.DeleteSearchQueryByQuery(it))
                 },
                 onClearSearchQuery = { onAction(ServerAction.OnClearSearchQuery) },
-                onSelectedFilterChange = { onAction(ServerAction.OnFilterChange(it)) }
+                onSelectedFilterChange = { onAction(ServerAction.OnFilterChange(it)) },
+                onWipingSoonSelected = { onAction(ServerAction.OnWipingSoonSelected) }
             )
         },
         modifier = Modifier
@@ -266,6 +269,7 @@ private fun ServerScreenTopBar(
     textFieldState: TextFieldState,
     searchQueryUi: ImmutableList<SearchQueryUi>,
     selectedFilter: ServerFilter,
+    wipingSoonActive: Boolean,
     activeFiltersCount: Int,
     isConnected: Boolean,
     forceWipe: ForceWipeUi?,
@@ -274,6 +278,7 @@ private fun ServerScreenTopBar(
     onDelete: (String) -> Unit,
     onClearSearchQuery: () -> Unit,
     onSelectedFilterChange: (ServerFilter) -> Unit,
+    onWipingSoonSelected: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -298,7 +303,9 @@ private fun ServerScreenTopBar(
         }
         ServerFilterChips(
             selected = selectedFilter,
+            wipingSoonActive = wipingSoonActive,
             onSelectedChange = onSelectedFilterChange,
+            onWipingSoonSelected = onWipingSoonSelected,
             modifier = Modifier.padding(horizontal = spacing.xmedium)
         )
         OfflineCachedBanner(
@@ -594,16 +601,22 @@ private fun ServerAppendLoadingItem(
 @Composable
 private fun ServerFilterChips(
     selected: ServerFilter,
+    wipingSoonActive: Boolean,
     onSelectedChange: (ServerFilter) -> Unit,
+    onWipingSoonSelected: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // "Wiping soon" is a sort, not a tab, but the row reads as one group: while
+    // it is on none of the tabs are, and picking a tab turns it off.
+    fun tabSelected(filter: ServerFilter) = !wipingSoonActive && selected == filter
+
     LazyRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
         item(key = "server-filter-all", contentType = "filter_chip") {
             FilterChip(
-                selected = selected == ServerFilter.ALL,
+                selected = tabSelected(ServerFilter.ALL),
                 onClick = { onSelectedChange(ServerFilter.ALL) },
                 shapes = FilterChipDefaults.shapes(),
                 label = { Text(stringResource(SharedRes.strings.all.resourceId)) }
@@ -611,7 +624,7 @@ private fun ServerFilterChips(
         }
         item(key = "server-filter-favourites", contentType = "filter_chip") {
             FilterChip(
-                selected = selected == ServerFilter.FAVOURITES,
+                selected = tabSelected(ServerFilter.FAVOURITES),
                 onClick = { onSelectedChange(ServerFilter.FAVOURITES) },
                 shapes = FilterChipDefaults.shapes(),
                 label = { Text(stringResource(SharedRes.strings.favourites.resourceId)) }
@@ -619,7 +632,7 @@ private fun ServerFilterChips(
         }
         item(key = "server-filter-subscribed", contentType = "filter_chip") {
             FilterChip(
-                selected = selected == ServerFilter.SUBSCRIBED,
+                selected = tabSelected(ServerFilter.SUBSCRIBED),
                 onClick = { onSelectedChange(ServerFilter.SUBSCRIBED) },
                 shapes = FilterChipDefaults.shapes(),
                 label = { Text(stringResource(SharedRes.strings.subscribed.resourceId)) }
@@ -627,8 +640,8 @@ private fun ServerFilterChips(
         }
         item(key = "server-filter-wiping-soon", contentType = "filter_chip") {
             FilterChip(
-                selected = selected == ServerFilter.WIPING_SOON,
-                onClick = { onSelectedChange(ServerFilter.WIPING_SOON) },
+                selected = wipingSoonActive,
+                onClick = onWipingSoonSelected,
                 shapes = FilterChipDefaults.shapes(),
                 label = { Text(stringResource(SharedRes.strings.wiping_soon.resourceId)) }
             )

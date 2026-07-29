@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.map
 import pl.cuyer.rusthub.data.local.mapper.toServerInfo
 import pl.cuyer.rusthub.domain.model.ServerInfo
 import pl.cuyer.rusthub.domain.model.ServerQuery
-import pl.cuyer.rusthub.domain.model.resolvePresets
 import pl.cuyer.rusthub.domain.model.toCacheKey
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
@@ -27,10 +26,7 @@ class GetPagedServersUseCase(
         searchQuery: String?,
         filters: ServerQuery,
     ): Flow<PagingData<ServerInfo>> {
-        // Expand client-side presets (e.g. WIPING_SOON) before anything else,
-        // so the cache key matches what is actually requested.
-        val resolved = filters.resolvePresets()
-        val cacheKey = resolved.toCacheKey(searchQuery)
+        val cacheKey = filters.toCacheKey(searchQuery)
         return Pager(
             config = PagingConfig(
                 pageSize = PAGE_SIZE,
@@ -51,7 +47,7 @@ class GetPagedServersUseCase(
                 cacheKey,
                 cacheDataSource,
                 syncCoordinator,
-                resolved,
+                filters,
                 searchQuery,
             ),
             pagingSourceFactory = {

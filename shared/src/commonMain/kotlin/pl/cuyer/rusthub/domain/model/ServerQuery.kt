@@ -14,5 +14,10 @@ data class ServerQuery(
     val difficulty: Difficulty? = null,
     val wipeSchedule: WipeSchedule? = null,
     val official: Boolean? = null,
-    val order: Order = Order.WIPE,
+    /**
+     * Sort keys in priority order, sent as repeated `order` params. Empty means
+     * the backend default (last wipe, descending). [Order.WIPE] and
+     * [Order.NEXT_WIPE] never appear together — the sheet enforces it.
+     */
+    val orders: List<Order> = emptyList(),
     val filter: ServerFilter = ServerFilter.ALL)

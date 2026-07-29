@@ -25,3 +25,16 @@ data class FilterRangeOption(
     val max: Int,
     val value: Int?
 )
+
+/**
+ * The multi-select sort chips. [options] mirrors `Order.entries`, so a value in
+ * [selected] is an `Order` ordinal; the list keeps the sequence the user picked
+ * the chips in, because that sequence is the sort priority sent to the API.
+ */
+@Serializable
+@Immutable
+data class FilterSortOption(
+    val label: String = "",
+    val options: List<String> = emptyList(),
+    val selected: List<Int> = emptyList(),
+)

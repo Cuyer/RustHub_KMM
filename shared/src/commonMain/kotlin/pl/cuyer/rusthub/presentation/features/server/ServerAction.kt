@@ -26,6 +26,12 @@ sealed interface ServerAction {
     data class OnError(val exception: Throwable): ServerAction
     @Immutable
     data class OnFilterChange(val filter: ServerFilter): ServerAction
+    /** The "Wiping soon" chip, which is a sort rather than one of the tabs. */
+    @Immutable
+    data object OnWipingSoonSelected : ServerAction
+    /** Toggles one of the sheet's sort chips; [index] is an `Order` ordinal. */
+    @Immutable
+    data class OnSortToggle(val index: Int) : ServerAction
     @Immutable
     data class OnLanguageChange(val language: Language) : ServerAction
     @Immutable

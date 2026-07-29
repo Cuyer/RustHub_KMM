@@ -21,7 +21,6 @@
     <string name="play_store_sign_in_required">Se requiere una cuenta de Google Play Store. Inicia sesión.</string>
     <string name="wipe">Limpiar</string>
     <string name="wiping_soon">Wipe pronto</string>
-    <string name="order_locked_by_wiping_soon">Definido por la pestaña Wipe pronto</string>
     <string name="force_wipe">Force wipe</string>
     <string name="force_wipe_notification_channel_name">Force wipe</string>
     <string name="force_wipe_reminders_label">Recordatorios de force wipe</string>

@@ -27,7 +27,7 @@ fun ServerQuery.toCacheKey(searchQuery: String?): String {
         append("|official=")
         append(official?.toString().orEmpty())
         append("|order=")
-        append(order.name)
+        append(orders.joinToString(",") { it.name })
         append("|filter=")
         append(filter.name)
     }

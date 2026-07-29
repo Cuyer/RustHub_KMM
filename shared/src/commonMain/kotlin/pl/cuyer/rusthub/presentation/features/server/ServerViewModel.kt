@@ -41,7 +41,7 @@ import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ForceWipe
 import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
 import pl.cuyer.rusthub.domain.model.displayName
-import pl.cuyer.rusthub.domain.model.resolvePresets
+import pl.cuyer.rusthub.domain.model.Order
 import pl.cuyer.rusthub.domain.model.toCacheKey
 import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
@@ -55,12 +55,14 @@ import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
+import pl.cuyer.rusthub.presentation.model.FilterSortOption
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.ServerListItemUi
 import pl.cuyer.rusthub.presentation.model.activeFiltersCount
 import pl.cuyer.rusthub.presentation.model.toDomain
 import pl.cuyer.rusthub.presentation.model.toUi
+import pl.cuyer.rusthub.presentation.model.wipingSoonActive
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
@@ -210,6 +212,7 @@ class ServerViewModel(
     private data class ServerFiltersUiState(
         val filters: FilterUi?,
         val selectedFilter: ServerFilter,
+        val wipingSoonActive: Boolean,
         val activeFiltersCount: Int
     )
 
@@ -311,7 +314,13 @@ class ServerViewModel(
 
             if (filtersOptions == null || filtersOptions.maxPlayerCount == 0) {
                 return@combine FilterUi(
-                    filter = effectiveFilters?.filter ?: ServerFilter.ALL
+                    filter = effectiveFilters?.filter ?: ServerFilter.ALL,
+                    // Options stay empty (the sheet shows its empty state), but
+                    // the selection must survive so the chip row still knows
+                    // whether "Wiping soon" is in effect.
+                    sort = FilterSortOption(
+                        selected = effectiveFilters?.orders?.map { it.ordinal } ?: emptyList(),
+                    ),
                 )
             }
 
@@ -347,6 +356,7 @@ class ServerViewModel(
         return ServerFiltersUiState(
             filters = this,
             selectedFilter = this?.filter ?: ServerFilter.ALL,
+            wipingSoonActive = this?.wipingSoonActive() ?: false,
             activeFiltersCount = this?.activeFiltersCount() ?: 0
         )
     }
@@ -355,6 +365,7 @@ class ServerViewModel(
         return copy(
             filters = filters,
             selectedFilter = filters?.filter ?: ServerFilter.ALL,
+            wipingSoonActive = filters?.wipingSoonActive() ?: false,
             activeFiltersCount = filters?.activeFiltersCount() ?: 0
         )
     }
@@ -364,6 +375,7 @@ class ServerViewModel(
             it.copy(
                 filters = filtersState.filters,
                 selectedFilter = filtersState.selectedFilter,
+                wipingSoonActive = filtersState.wipingSoonActive,
                 activeFiltersCount = filtersState.activeFiltersCount
             )
         }
@@ -395,6 +407,8 @@ class ServerViewModel(
             )
 
             is ServerAction.OnFilterChange -> updateFilter(action.filter)
+            ServerAction.OnWipingSoonSelected -> selectWipingSoon()
+            is ServerAction.OnSortToggle -> toggleSort(action.index)
             is ServerAction.OnLanguageChange -> changeLanguage(action.language)
             is ServerAction.OnDropdownChange -> updateDropdown(action.index, action.selectedIndex)
             is ServerAction.OnCheckboxChange -> updateCheckbox(action.index, action.isChecked)
@@ -557,7 +571,8 @@ class ServerViewModel(
                 lists = clearedLists,
                 checkboxes = clearedCheckboxes,
                 ranges = clearedRanges,
-                filter = ServerFilter.ALL
+                filter = ServerFilter.ALL,
+                sort = current.sort.copy(selected = emptyList())
             )
             state.copyWithFilters(clearedFilters)
         }
@@ -721,15 +736,70 @@ class ServerViewModel(
         var didChange = false
         _state.update { state ->
             val current = state.filters ?: return@update state
-            if (current.filter == filter) {
+            // Picking a tab dismisses the "Wiping soon" shortcut: its next-wipe
+            // key leaves the sort, while sorts picked in the sheet stay.
+            val newSelected = current.sort.selected.filterNot { it == Order.NEXT_WIPE.ordinal }
+            if (current.filter == filter && newSelected == current.sort.selected) {
                 return@update state
             }
             didChange = true
-            state.copyWithFilters(current.copy(filter = filter))
+            state.copyWithFilters(
+                current.copy(filter = filter, sort = current.sort.copy(selected = newSelected))
+            )
         }
         if (!didChange) return
         saveFilters()
         scrollToTop()
+    }
+
+    private fun selectWipingSoon() {
+        var didChange = false
+        _state.update { state ->
+            val current = state.filters ?: return@update state
+            if (current.wipingSoonActive()) {
+                return@update state
+            }
+            didChange = true
+            // The chip is a preset — every server, soonest wipe first — so it
+            // resets the tab and replaces whatever sort the sheet held.
+            state.copyWithFilters(
+                current.copy(
+                    filter = ServerFilter.ALL,
+                    sort = current.sort.copy(selected = listOf(Order.NEXT_WIPE.ordinal)),
+                )
+            )
+        }
+        if (!didChange) return
+        saveFilters()
+        scrollToTop()
+    }
+
+    private fun toggleSort(index: Int) {
+        var didChange = false
+        _state.update { state ->
+            val current = state.filters ?: return@update state
+            val toggled = Order.entries.getOrNull(index) ?: return@update state
+            val selected = current.sort.selected
+            val updated = if (index in selected) {
+                selected - index
+            } else {
+                // Last- and next-wipe orderings contradict each other, so
+                // turning one on lets go of the other. Appending keeps the
+                // pick order — it is the sort priority.
+                val conflicting = when (toggled) {
+                    Order.WIPE -> Order.NEXT_WIPE.ordinal
+                    Order.NEXT_WIPE -> Order.WIPE.ordinal
+                    else -> null
+                }
+                selected.filterNot { it == conflicting } + index
+            }
+            didChange = true
+            state.copyWithFilters(
+                current.copy(sort = current.sort.copy(selected = updated))
+            )
+        }
+        if (!didChange) return
+        saveFilters()
     }
 
     private fun observeConnectivity() {
@@ -750,10 +820,10 @@ class ServerViewModel(
         resultCountJob?.cancel()
 
         resultCountJob = combine(filtersFlow, queryFlow) { filters, query ->
-            // Must resolve presets exactly as GetPagedServersUseCase does, or the
-            // key differs from the one the mediator writes under and the count
-            // never appears - which is what happened for WIPING_SOON.
-            filters?.resolvePresets()?.toCacheKey(query)
+            // Must derive the key exactly as GetPagedServersUseCase does, or it
+            // differs from the one the mediator writes under and the count
+            // never appears.
+            filters?.toCacheKey(query)
         }
             .distinctUntilChanged()
             .flatMapLatest { cacheKey ->

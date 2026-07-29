@@ -5,6 +5,15 @@ import pl.cuyer.rusthub.util.StringProvider
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 
+/**
+ * A single sort key. Requests carry a list of these ([ServerQuery.orders]) in
+ * priority order; the sheet offers all of them as multi-select chips, with
+ * [WIPE] and [NEXT_WIPE] mutually exclusive because they contradict each other
+ * (most recently wiped first vs. wiping next first).
+ *
+ * The declaration order is a UI contract: the sheet's sort chips are built from
+ * [entries] and reference their selection by ordinal.
+ */
 @Serializable
 @Immutable
 enum class Order {
@@ -12,24 +21,6 @@ enum class Order {
     RANK,
     PLAYER_COUNT,
     NEXT_WIPE;
-
-    companion object {
-        /**
-         * Orders offered in the filter sheet.
-         *
-         * [NEXT_WIPE] is deliberately excluded: it is only reachable through the
-         * "Wiping soon" preset (`ServerQuery.resolvePresets`), which owns the
-         * sort for as long as that tab is active. Picking it as a standalone
-         * sort caused issues, so the constant stays for the preset and for
-         * decoding filters persisted by older builds, but it is no longer
-         * user-selectable.
-         */
-        val selectable: List<Order> = entries.filterNot { it == NEXT_WIPE }
-
-        fun fromDisplayName(displayName: String, stringProvider: StringProvider): Order? {
-            return Order.entries.firstOrNull { it.displayName(stringProvider) == displayName }
-        }
-    }
 }
 
 fun Order.displayName(stringProvider: StringProvider): String =

@@ -28,6 +28,12 @@ data class FiltersPayload(
     val difficulty: Difficulty? = null,
     val wipeSchedule: WipeSchedule? = null,
     val official: Boolean? = null,
-    val order: Order = Order.WIPE,
+    /**
+     * Legacy single sort written by builds predating multi-sort. Read-only:
+     * new payloads write [orders] instead. Nullable so "never chosen" (old
+     * builds omitted their WIPE default) stays distinguishable from a choice.
+     */
+    val order: Order? = null,
+    val orders: List<Order>? = null,
     val filter: ServerFilter = ServerFilter.ALL,
 )

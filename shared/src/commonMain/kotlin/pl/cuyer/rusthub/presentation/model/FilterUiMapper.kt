@@ -20,7 +20,6 @@ fun ServerQuery?.toUi(
     ranking: Int
 ): FilterUi {
 
-    val order = Order.selectable.map { it.displayName(stringProvider) }
     val serverTypeFilters = normalizeServerTypeFilters(
         official = this?.official,
         modded = this?.modded,
@@ -52,12 +51,12 @@ fun ServerQuery?.toUi(
                 label = stringProvider.get(SharedRes.strings.wipe_schedule),
                 options = schedules,
                 selectedIndex = schedules.indexOf(this?.wipeSchedule?.displayName(stringProvider) ?: "").takeIf { it >= 0 }
-            ),
-            FilterDropdownOption(
-                label = stringProvider.get(SharedRes.strings.order),
-                options = order,
-                selectedIndex = order.indexOf(this?.order?.displayName(stringProvider)).takeIf { it >= 0 }
             )
+        ),
+        sort = FilterSortOption(
+            label = stringProvider.get(SharedRes.strings.order),
+            options = Order.entries.map { it.displayName(stringProvider) },
+            selected = this?.orders?.map { it.ordinal } ?: emptyList(),
         ),
         checkboxes = listOf(
             FilterCheckboxOption(
@@ -86,6 +85,6 @@ fun ServerQuery?.toUi(
                 value = this?.ranking?.toInt()
             )
         ),
-        filter = this?.filter ?: ServerFilter.ALL
+        filter = this?.filter ?: ServerFilter.ALL,
     )
 }

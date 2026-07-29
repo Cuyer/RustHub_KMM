@@ -10,7 +10,7 @@ class ServerQueryCacheKeyTest {
         val query = ServerQuery(
             ranking = 100,
             playerCount = 50,
-            order = Order.PLAYER_COUNT,
+            orders = listOf(Order.PLAYER_COUNT),
             filter = ServerFilter.FAVOURITES
         )
 
@@ -22,9 +22,17 @@ class ServerQueryCacheKeyTest {
 
     @Test
     fun includesFilterInputsInTheCacheKey() {
-        val base = ServerQuery(order = Order.WIPE, filter = ServerFilter.ALL)
+        val base = ServerQuery(orders = listOf(Order.WIPE), filter = ServerFilter.ALL)
         val changed = base.copy(region = Region.EUROPE)
 
         assertNotEquals(base.toCacheKey(null), changed.toCacheKey(null))
+    }
+
+    @Test
+    fun sortPriorityChangesTheCacheKey() {
+        val rankFirst = ServerQuery(orders = listOf(Order.RANK, Order.PLAYER_COUNT))
+        val playersFirst = ServerQuery(orders = listOf(Order.PLAYER_COUNT, Order.RANK))
+
+        assertNotEquals(rankFirst.toCacheKey(null), playersFirst.toCacheKey(null))
     }
 }

@@ -21,7 +21,6 @@
     <string name="play_store_sign_in_required">Un compte Google Play Store est requis. Veuillez vous connecter.</string>
     <string name="wipe">Wipe</string>
     <string name="wiping_soon">Wipe bientôt</string>
-    <string name="order_locked_by_wiping_soon">Défini par l'onglet Wipe bientôt</string>
     <string name="force_wipe">Force wipe</string>
     <string name="force_wipe_notification_channel_name">Force wipe</string>
     <string name="force_wipe_reminders_label">Rappels de force wipe</string>

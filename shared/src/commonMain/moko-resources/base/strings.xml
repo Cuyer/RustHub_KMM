@@ -21,7 +21,6 @@
     <string name="play_store_sign_in_required">Please sign in to the Google Play Store.</string>
     <string name="wipe">Wipe</string>
     <string name="wiping_soon">Wiping soon</string>
-    <string name="order_locked_by_wiping_soon">Set by the Wiping soon tab</string>
     <string name="force_wipe">Force wipe</string>
     <string name="force_wipe_notification_channel_name">Force wipe</string>
     <string name="force_wipe_reminders_label">Force wipe reminders</string>

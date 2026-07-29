@@ -21,8 +21,17 @@ data class FilterUi(
     val lists: List<FilterDropdownOption> = listOf(),
     val checkboxes: List<FilterCheckboxOption> = listOf(),
     val ranges: List<FilterRangeOption> = listOf(),
-    val filter: ServerFilter = ServerFilter.ALL
+    val filter: ServerFilter = ServerFilter.ALL,
+    val sort: FilterSortOption = FilterSortOption(),
 )
+
+/**
+ * Whether the state the "Wiping soon" chip stands for is in effect: every
+ * server, soonest wipe first. The chip row highlights it instead of a tab
+ * while this holds.
+ */
+fun FilterUi.wipingSoonActive(): Boolean =
+    filter == ServerFilter.ALL && Order.NEXT_WIPE.ordinal in sort.selected
 
 @Immutable
 internal data class ServerTypeFilterSelection(
@@ -54,7 +63,6 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
     val selectedRegion = lists.getOrNull(2)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
     val selectedDifficulty = lists.getOrNull(3)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
     val selectedWipeSchedule = lists.getOrNull(4)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
-    val selectedOrder = lists.getOrNull(5)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
 
     val serverTypeFilters = normalizeServerTypeFilters(
         official = checkboxes.getOrNull(0)?.isChecked,
@@ -74,7 +82,8 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
         region = selectedRegion?.let { Region.fromDisplayName(it, stringProvider) },
         difficulty = selectedDifficulty?.let { Difficulty.fromDisplayName(it) },
         wipeSchedule = selectedWipeSchedule?.let { WipeSchedule.fromDisplayName(it, stringProvider) },
-        order = selectedOrder?.let { Order.fromDisplayName(it, stringProvider) } ?: Order.WIPE,
+        // Sort options mirror Order.entries, so a selected index is an ordinal.
+        orders = sort.selected.mapNotNull { Order.entries.getOrNull(it) },
         official = serverTypeFilters.official,
         modded = serverTypeFilters.modded,
         playerCount = playerCount,
@@ -88,5 +97,5 @@ fun FilterUi.activeFiltersCount(): Int {
     val dropdownCount = lists.count { it.selectedIndex != null  && it.selectedIndex != -1}
     val checkboxCount = checkboxes.count { it.isChecked }
     val rangeCount = ranges.count { it.value != 0 && it.value != null }
-    return dropdownCount + checkboxCount + rangeCount
+    return dropdownCount + checkboxCount + rangeCount + sort.selected.size
 }

@@ -21,7 +21,6 @@
     <string name="play_store_sign_in_required">Google Play Store-Konto erforderlich. Bitte melden Sie sich an.</string>
     <string name="wipe">Wipe</string>
     <string name="wiping_soon">Bald Wipe</string>
-    <string name="order_locked_by_wiping_soon">Durch den Tab „Bald Wipe“ festgelegt</string>
     <string name="force_wipe">Force Wipe</string>
     <string name="force_wipe_notification_channel_name">Force Wipe</string>
     <string name="force_wipe_reminders_label">Force-Wipe-Erinnerungen</string>

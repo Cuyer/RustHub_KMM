@@ -43,7 +43,8 @@ class ServerClientImpl(
                     appendNonNull("groupLimit" to query.groupLimit)
                     appendNonNull("difficulty" to query.difficulty)
                     appendNonNull("wipeSchedule" to query.wipeSchedule)
-                    appendNonNull("order" to query.order)
+                    // Repeated params, one per key — priority order matters.
+                    query.orders.forEach { parameters.append("order", it.name) }
                     if (!searchQuery.isNullOrBlank()) parameters.append("name", searchQuery)
                     if (query.official == true) parameters.append("official", true.toString())
                     if (query.modded == true) parameters.append("modded", true.toString())

@@ -67,11 +67,11 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.CountryRegionMapper
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.Region
-import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.presentation.model.FilterCheckboxOption
 import pl.cuyer.rusthub.presentation.model.FilterDropdownOption
 import pl.cuyer.rusthub.presentation.model.FilterRangeOption
+import pl.cuyer.rusthub.presentation.model.FilterSortOption
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.math.roundToInt
@@ -79,13 +79,13 @@ import kotlin.math.roundToInt
 private const val RANGE_SLIDER_DEBOUNCE_MS = 1_000L
 
 // Indices into FilterUi.lists (see FilterUiMapper): the sheet arranges them into
-// chip groups and dropdowns instead of one flat stack of dropdowns.
+// chip groups and dropdowns instead of one flat stack of dropdowns. Sort is not
+// here — it lives in FilterUi.sort as a multi-select.
 private const val LIST_MAP = 0
 private const val LIST_COUNTRY = 1
 private const val LIST_REGION = 2
 private const val LIST_DIFFICULTY = 3
 private const val LIST_WIPE = 4
-private const val LIST_ORDER = 5
 
 private data class ActiveFilterChip(
     val label: String,
@@ -256,32 +256,9 @@ private fun FilterBottomSheetLoaded(
                 }
             }
 
-            filters.lists.getOrNull(LIST_ORDER)?.let { order ->
-                // The "Wiping soon" tab is a sort preset, so while it is active
-                // it owns the order. Its sort is not one of the selectable
-                // options, so clear the shown value and lock the control rather
-                // than displaying a sort that is not applied. Purely visual -
-                // the stored selection is left untouched so it comes back when
-                // the user leaves the tab.
-                val orderLocked = filters.filter == ServerFilter.WIPING_SOON
-                val displayedIndex = if (orderLocked) null else order.selectedIndex
-                FilterSection(title = order.label) {
-                    AppExposedDropdownMenu(
-                        modifier = Modifier.fillMaxWidth(),
-                        label = order.label,
-                        options = remember(order.options) { order.options.toImmutableList() },
-                        selectedValue = displayedIndex,
-                        onSelectionChanged = { selected ->
-                            onAction(ServerAction.OnDropdownChange(LIST_ORDER, selected))
-                        },
-                        allowEmptySelection = true,
-                        enabled = !orderLocked,
-                        supportingText = if (orderLocked) {
-                            stringResource(SharedRes.strings.order_locked_by_wiping_soon.resourceId)
-                        } else {
-                            null
-                        }
-                    )
+            if (filters.sort.options.isNotEmpty()) {
+                FilterSection(title = filters.sort.label) {
+                    SortChipGroup(option = filters.sort, onAction = onAction)
                 }
             }
 
@@ -326,10 +303,13 @@ private fun ActiveFiltersSection(
 ) {
     val chips = buildList {
         filters.lists.forEachIndexed { index, opt ->
-            if (index == LIST_ORDER) return@forEachIndexed
             val selected = opt.selectedIndex ?: return@forEachIndexed
             val label = opt.options.getOrNull(selected) ?: return@forEachIndexed
             add(ActiveFilterChip(label) { onAction(ServerAction.OnDropdownChange(index, null)) })
+        }
+        filters.sort.selected.forEach { optionIndex ->
+            val label = filters.sort.options.getOrNull(optionIndex) ?: return@forEach
+            add(ActiveFilterChip(label) { onAction(ServerAction.OnSortToggle(optionIndex)) })
         }
         filters.checkboxes.forEachIndexed { index, checkbox ->
             if (checkbox.isChecked) {
@@ -450,6 +430,31 @@ private fun FilterChipGroup(
                             )
                         )
                     },
+                    label = { Text(label) }
+                )
+            }
+        }
+    }
+}
+
+// Same look as [FilterChipGroup], but multi-select: several sort keys can be
+// active at once (their pick order is the sort priority), so a chip toggles
+// itself instead of replacing the selection.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SortChipGroup(
+    option: FilterSortOption,
+    onAction: (ServerAction) -> Unit
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.small)
+    ) {
+        option.options.forEachIndexed { optionIndex, label ->
+            key(label) {
+                FilterChip(
+                    selected = optionIndex in option.selected,
+                    onClick = { onAction(ServerAction.OnSortToggle(optionIndex)) },
                     label = { Text(label) }
                 )
             }
@@ -780,11 +785,11 @@ private fun sampleFilterUi(): FilterUi = FilterUi(
             options = listOf("Weekly", "Biweekly", "Monthly"),
             selectedIndex = null,
         ),
-        FilterDropdownOption(
-            label = "Sort",
-            options = listOf("Rank", "Players", "Wipe"),
-            selectedIndex = 0,
-        ),
+    ),
+    sort = FilterSortOption(
+        label = "Sort",
+        options = listOf("Last wipe", "Ranking", "Player count", "Closest wipe"),
+        selected = listOf(1),
     ),
     checkboxes = listOf(
         FilterCheckboxOption(label = "Official", isChecked = true),

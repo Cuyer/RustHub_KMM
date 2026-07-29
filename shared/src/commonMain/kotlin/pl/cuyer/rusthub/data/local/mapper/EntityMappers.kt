@@ -13,6 +13,10 @@ import database.MonumentSearchQueryEntity
 import database.MonumentEntity
 import database.RaidEntity
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.datetime.LocalDateTime
 import pl.cuyer.rusthub.data.local.model.DifficultyEntity
 import kotlinx.datetime.toLocalDateTime
@@ -71,10 +75,15 @@ import kotlin.time.ExperimentalTime
 /** Pojedyncza instancja Json do (de)serializacji bloków [serverEntity.list_payload],
  *  [serverEntity.detail_payload] i [filtersEntity.payload]. `ignoreUnknownKeys`
  *  pozwala dorzucać nowe pola do payloadów bez migracji.
+ *
+ *  `coerceInputValues` robi to samo dla wartości: enum zapisany przez starszy
+ *  build, którego już nie ma (np. `filter = "WIPING_SOON"`), wraca jako default
+ *  pola zamiast wysadzić dekodowanie i zabrać ze sobą całą listę serwerów.
  */
 val PayloadJson: Json = Json {
     ignoreUnknownKeys = true
     encodeDefaults = false
+    coerceInputValues = true
 }
 
 fun DifficultyEntity?.toDomain(): Difficulty? = this?.let { Difficulty.valueOf(it.name) }
@@ -235,7 +244,7 @@ fun ServerQuery.toPayload(): FiltersPayload = FiltersPayload(
     difficulty = difficulty,
     wipeSchedule = wipeSchedule,
     official = official,
-    order = order,
+    orders = orders.takeIf { it.isNotEmpty() },
     filter = filter,
 )
 
@@ -250,15 +259,34 @@ fun FiltersPayload.toServerQuery(): ServerQuery = ServerQuery(
     difficulty = difficulty,
     wipeSchedule = wipeSchedule,
     official = official,
-    // Older builds let the user pick "closest wipe" in the filter sheet. That
-    // sort is no longer selectable (see [Order.selectable]), so filters already
-    // persisted on it fall back to the default instead of staying stuck.
-    order = order.takeIf { it != Order.NEXT_WIPE } ?: Order.WIPE,
+    // Payloads written before multi-sort carry a single legacy `order`.
+    orders = orders ?: order?.let { listOf(it) } ?: emptyList(),
     filter = filter,
 )
 
-fun FiltersEntity.toServerQuery(): ServerQuery =
-    PayloadJson.decodeFromString<FiltersPayload>(payload).toServerQuery()
+/**
+ * Older builds stored the "Wiping soon" chip as `filter = WIPING_SOON` and left
+ * `order` alone. That constant is gone — `coerceInputValues` on [PayloadJson]
+ * turns it back into the [ServerFilter.ALL] default — so the chip's meaning has
+ * to be carried over by hand, otherwise everyone on it silently lands on the
+ * All tab with the default sort after updating.
+ */
+fun FiltersEntity.toServerQuery(): ServerQuery {
+    val element = PayloadJson.parseToJsonElement(payload)
+    val query = PayloadJson.decodeFromJsonElement<FiltersPayload>(element).toServerQuery()
+
+    val storedFilter = (element as? JsonObject)
+        ?.get("filter")
+        ?.let { (it as? JsonPrimitive)?.contentOrNull }
+
+    return if (storedFilter == LEGACY_WIPING_SOON_FILTER) {
+        query.copy(orders = listOf(Order.NEXT_WIPE), filter = ServerFilter.ALL)
+    } else {
+        query
+    }
+}
+
+private const val LEGACY_WIPING_SOON_FILTER = "WIPING_SOON"
 
 fun FiltersOptionsEntity?.toDomain(): FiltersOptions {
     return this?.let { Json.decodeFromString<FiltersOptions>(it.options) }

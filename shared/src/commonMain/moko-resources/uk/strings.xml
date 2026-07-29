@@ -21,7 +21,6 @@
     <string name="play_store_sign_in_required">Потрібен обліковий запис Google Play Store. Будь ласка, увійдіть.</string>
     <string name="wipe">Витирати</string>
     <string name="wiping_soon">Скоро вайп</string>
-    <string name="order_locked_by_wiping_soon">Задано вкладкою «Скоро вайп»</string>
     <string name="force_wipe">Форс-вайп</string>
     <string name="force_wipe_notification_channel_name">Форс-вайп</string>
     <string name="force_wipe_reminders_label">Нагадування про форс-вайп</string>

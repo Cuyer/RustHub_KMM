@@ -14,6 +14,13 @@ data class ServerState(
     val language: Language = Language.ENGLISH,
     val searchQueries: ImmutableList<SearchQueryUi> = persistentListOf(),
     val selectedFilter: ServerFilter = ServerFilter.ALL,
+    /**
+     * Whether the "Wiping soon" preset state (All tab + next-wipe sort) is in
+     * effect. Separate from [selectedFilter] because it is a sort, not a tab —
+     * the chip row renders the two as one single-select group, highlighting
+     * this instead of a tab while it holds.
+     */
+    val wipingSoonActive: Boolean = false,
     val activeFiltersCount: Int = 0,
     val isLoadingFilters: Boolean = true,
     val isRefreshing: Boolean = false,
