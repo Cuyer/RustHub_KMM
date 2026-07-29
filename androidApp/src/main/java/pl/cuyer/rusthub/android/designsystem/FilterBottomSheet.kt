@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.android.designsystem
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -46,6 +50,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -174,7 +179,16 @@ private fun FilterBottomSheetLoaded(
                 .verticalScroll(scrollState)
                 .padding(horizontal = spacing.medium)
         ) {
-            ActiveFiltersSection(filters = filters, onAction = onAction)
+            // Wrapped rather than modified directly: the section composes
+            // nothing at all when no filter is active, and a node that is not
+            // there cannot report that it just lost its height.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .anchorScrolledContentBelow(scrollState)
+            ) {
+                ActiveFiltersSection(filters = filters, onAction = onAction)
+            }
 
             FilterSection(title = stringResource(SharedRes.strings.server_type.resourceId)) {
                 ServerTypeSegmented(
@@ -292,6 +306,52 @@ private fun FilterSection(
         )
         Spacer(Modifier.height(spacing.small))
         content()
+    }
+}
+
+private const val UNMEASURED_HEIGHT = -1
+
+/**
+ * Keeps the content below this element visually still when it changes height.
+ *
+ * The sheet body is one `verticalScroll` Column, so its position is an absolute
+ * pixel offset. When an element above the viewport resizes, every section below
+ * it slides by that much while the offset stays where it was. Toggling the last
+ * sort chip removes the whole active-filters section, which is easily enough to
+ * push the sort chips the user just tapped off screen. Feeding the height delta
+ * back into the offset cancels the shift out.
+ */
+@Composable
+private fun Modifier.anchorScrolledContentBelow(scrollState: ScrollState): Modifier {
+    var measuredHeight by remember { mutableIntStateOf(UNMEASURED_HEIGHT) }
+    // Part of a correction that the scroll range could not absorb yet, see below.
+    var pendingCorrection by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(pendingCorrection) {
+        if (pendingCorrection == 0f) return@LaunchedEffect
+        scrollState.scrollBy(pendingCorrection)
+        pendingCorrection = 0f
+    }
+
+    return this.onSizeChanged { size ->
+        val previousHeight = measuredHeight
+        measuredHeight = size.height
+        if (previousHeight == UNMEASURED_HEIGHT || previousHeight == size.height) {
+            return@onSizeChanged
+        }
+
+        // Correct only for a resize the user cannot see. While any part of this
+        // element is still on screen its resize is the feedback for the tap, and
+        // sliding the sheet out from under them would be the worse bug.
+        val offset = scrollState.value
+        if (offset <= 0 || previousHeight > offset) return@onSizeChanged
+
+        // This runs while measuring, before the scroll container has widened its
+        // range to match the taller content, so a correction that scrolls further
+        // down than the old range allowed gets clipped here. Whatever is left
+        // over is applied by the effect above, once the range has caught up.
+        val delta = (size.height - previousHeight).toFloat()
+        pendingCorrection = delta - scrollState.dispatchRawDelta(delta)
     }
 }
 
