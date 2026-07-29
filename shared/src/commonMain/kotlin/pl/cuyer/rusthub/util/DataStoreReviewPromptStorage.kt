@@ -11,9 +11,8 @@ class DataStoreReviewPromptStorage(
         val preferences = userPreferences.data.first()
         return ReviewPromptState(
             positiveInteractionCount = preferences.reviewPositiveInteractionCount,
-            lastReviewRequestEpochMillis = preferences.reviewLastRequestEpochMillis,
-            lastReviewRequestVersionName = preferences.reviewLastRequestVersionName,
-            lastReviewRequestSuppressed = preferences.reviewLastRequestSuppressed,
+            lastPromptEpochMillis = preferences.reviewLastPromptEpochMillis,
+            optedOut = preferences.reviewOptedOut,
         )
     }
 
@@ -21,11 +20,9 @@ class DataStoreReviewPromptStorage(
         userPreferences.updateData {
             it.copy(
                 reviewPositiveInteractionCount = state.positiveInteractionCount,
-                reviewLastRequestEpochMillis = state.lastReviewRequestEpochMillis,
-                reviewLastRequestVersionName = state.lastReviewRequestVersionName,
-                reviewLastRequestSuppressed = state.lastReviewRequestSuppressed,
+                reviewLastPromptEpochMillis = state.lastPromptEpochMillis,
+                reviewOptedOut = state.optedOut,
             )
         }
     }
 }
-

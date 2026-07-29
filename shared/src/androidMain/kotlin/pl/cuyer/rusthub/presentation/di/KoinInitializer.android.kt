@@ -65,7 +65,6 @@ import pl.cuyer.rusthub.util.MessagingTokenScheduler
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.ReviewRequester
 import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
@@ -132,7 +131,6 @@ actual fun platformModule(passphrase: String): Module {
         single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
         single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
         single { InAppUpdateManager(get(), get(), get()) }
-        single { ReviewRequester(get()) }
         single { StoreNavigator(get()) }
         single { UrlOpener(get()) }
         single { EmailSender(get()) }

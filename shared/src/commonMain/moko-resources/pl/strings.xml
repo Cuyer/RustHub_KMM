@@ -678,6 +678,10 @@
     <string name="remove_ads_dialog_body">Obejrzyj krótką reklamę z nagrodą, aby ukryć wszystkie reklamy przez następne 3 dni.</string>
     <string name="remove_ads_dialog_confirm">Obejrzyj reklamę</string>
     <string name="remove_ads_dialog_cancel">Nie, dziękuję</string>
+    <string name="rate_app_dialog_title">Podoba Ci się RustHub?</string>
+    <string name="rate_app_dialog_body">Ocena pomaga innym graczom Rusta znaleźć aplikację. Zajmie to tylko chwilę.</string>
+    <string name="rate_app_dialog_confirm">Oceń aplikację</string>
+    <string name="rate_app_dialog_dismiss">Nie, dziękuję</string>
     <string name="server_type">Typ serwera</string>
     <string name="active_filters">Aktywne</string>
     <string name="limits">Limity</string>

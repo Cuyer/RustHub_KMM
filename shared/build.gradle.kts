@@ -74,7 +74,6 @@ kotlin {
             implementation(libs.kotlin.coroutines.play.services)
             implementation(libs.google.play.app.update)
             implementation(libs.google.play.app.update.ktx)
-            implementation(libs.play.review.ktx)
             implementation(libs.play.billing)
             implementation(libs.androidx.appcompat)
             implementation(libs.ads.mobile.sdk.nextgen)

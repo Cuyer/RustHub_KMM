@@ -127,45 +127,31 @@ sealed class AnalyticsEvent(
     // ---- Review prompt ------------------------------------------------------
 
     /**
-     * The positive-interaction threshold was crossed and the platform in-app
-     * review API was invoked. Neither Play nor StoreKit reports whether the
-     * dialog was actually shown, dismissed, or a review submitted — withheld by
-     * design to prevent review gating — so the flow events below are the
-     * closest obtainable signals. [trigger] is the lowercase
-     * `ReviewTrigger` name.
+     * The positive-interaction threshold was crossed and the app's own rating
+     * dialog was put on screen. Unlike the store-hosted review sheets this
+     * replaced — which never reported whether they displayed, so the old events
+     * had to guess from flow duration — this fires only when the dialog is
+     * actually shown. [trigger] is the lowercase `ReviewTrigger` name.
      */
-    data class ReviewPromptRequested(val trigger: String) : AnalyticsEvent(
-        name = "review_prompt_requested",
+    data class ReviewPromptShown(val trigger: String) : AnalyticsEvent(
+        name = "review_prompt_shown",
         params = mapOf(PARAM_TRIGGER to trigger),
     )
 
     /**
-     * The review flow returned success. [likelyShown] is a duration heuristic:
-     * a flow that finishes near-instantly never displayed anything (store
-     * display quota, sideloaded build, or FakeReviewManager in debug), while a
-     * flow lasting seconds implies the user saw and dismissed/filled the
-     * dialog. No exact signal exists, see [ReviewPromptRequested].
+     * How the user answered. [choice] is the lowercase `ReviewPromptChoice`
+     * name: `rate` (sent to the store listing), `later` (dismissed, includes
+     * back press and outside taps) or `never` (opted out for good).
+     *
+     * Only `rate` is observable from here — neither store reports whether a
+     * review was ultimately written, by design.
      */
-    data class ReviewPromptFlowCompleted(
+    data class ReviewPromptAnswered(
         val trigger: String,
-        val durationMs: Long,
-        val likelyShown: Boolean,
+        val choice: String,
     ) : AnalyticsEvent(
-        name = "review_prompt_flow_completed",
-        params = mapOf(
-            PARAM_TRIGGER to trigger,
-            PARAM_DURATION_MS to durationMs,
-            PARAM_LIKELY_SHOWN to likelyShown,
-        ),
-    )
-
-    /** The review flow threw or no resumed activity was available to host it. */
-    data class ReviewPromptFlowFailed(
-        val trigger: String,
-        val durationMs: Long,
-    ) : AnalyticsEvent(
-        name = "review_prompt_flow_failed",
-        params = mapOf(PARAM_TRIGGER to trigger, PARAM_DURATION_MS to durationMs),
+        name = "review_prompt_answered",
+        params = mapOf(PARAM_TRIGGER to trigger, PARAM_CHOICE to choice),
     )
 
     // ---- Monetization -------------------------------------------------------
@@ -238,8 +224,7 @@ sealed class AnalyticsEvent(
         const val PARAM_PLAN = "plan"
         const val PARAM_SUPPRESSION_DURATION_MS = "suppression_duration_ms"
         const val PARAM_TRIGGER = "trigger"
-        const val PARAM_DURATION_MS = "duration_ms"
-        const val PARAM_LIKELY_SHOWN = "likely_shown"
+        const val PARAM_CHOICE = "choice"
 
         /** Firebase truncates string parameter values beyond this length. */
         const val MAX_PARAM_VALUE_LENGTH = 100

@@ -1,17 +1,12 @@
 package pl.cuyer.rusthub.util
 
-import io.github.aakira.napier.Napier
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.presentation.review.ReviewPromptChoice
+import pl.cuyer.rusthub.presentation.review.ReviewPromptController
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 enum class ReviewTrigger(val weight: Int) {
     // Fired when a details screen (server/item/monument) is opened — the one
@@ -21,149 +16,105 @@ enum class ReviewTrigger(val weight: Int) {
     SERVER_NOTIFICATIONS_ENABLED(weight = 2),
     RAID_CREATED(weight = 2),
     SUBSCRIPTION_PURCHASE_COMPLETED(weight = 3),
+    ;
+
+    val analyticsName: String get() = name.lowercase()
 }
 
+/**
+ * Decides when the user has earned enough goodwill to be asked for a rating,
+ * then hands the ask to [ReviewPromptController] so the host can show the
+ * dialog. The store listing is only ever opened after an explicit
+ * [ReviewPromptChoice.RATE], which is what keeps this compliant with both
+ * stores' anti-review-gating rules: the dialog asks whether the user *wants* to
+ * rate, it does not filter who gets to.
+ */
 class ReviewPromptCoordinator(
-    private val reviewRequester: ReviewRequester,
     private val reviewPromptStorage: ReviewPromptStorage,
+    private val reviewPromptController: ReviewPromptController,
+    private val storeNavigator: StoreNavigator,
     private val analytics: AppAnalytics,
 ) {
     private val mutex = Mutex()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    // Guarded by [mutex]; true while a store review request is running in [scope].
-    private var requestInFlight = false
+    // Guarded by [mutex]; true between emitting a prompt and its answer, so a
+    // second trigger arriving while the dialog is up cannot stack another one.
+    private var promptPending = false
 
     suspend fun onPositiveInteraction(trigger: ReviewTrigger) {
-        mutex.withLock {
-            val currentState = reviewPromptStorage.getState()
-            val updatedCount = currentState.positiveInteractionCount + trigger.weight
+        val promptNow = mutex.withLock {
+            if (promptPending) return
 
+            val currentState = reviewPromptStorage.getState()
+            if (currentState.optedOut) return
+
+            val updatedCount = currentState.positiveInteractionCount + trigger.weight
             reviewPromptStorage.setState(
                 currentState.copy(positiveInteractionCount = updatedCount)
             )
 
-            if (requestInFlight || !shouldRequestReview(currentState, updatedCount)) return
-
-            requestInFlight = true
-            launchReviewRequest(trigger = trigger, consumedCount = updatedCount)
+            shouldPrompt(currentState, updatedCount).also { promptPending = it }
         }
+
+        if (!promptNow) return
+
+        analytics.log(AnalyticsEvent.ReviewPromptShown(trigger.analyticsName))
+        reviewPromptController.requestPrompt(trigger)
     }
 
-    // On Android launchReview suspends until the review dialog is dismissed, so
-    // the request must run in the coordinator's own scope: callers fire triggers
-    // inline from flows that gate screen state and navigation, and must not stay
-    // suspended (nor keep [mutex] held) for the dialog's lifetime.
-    private fun launchReviewRequest(trigger: ReviewTrigger, consumedCount: Int) {
-        scope.launch {
-            val triggerName = trigger.name.lowercase()
-            analytics.log(AnalyticsEvent.ReviewPromptRequested(triggerName))
+    /**
+     * Reports what the user picked. Dismissing the dialog any other way — back
+     * press, tapping outside — counts as [ReviewPromptChoice.LATER], so the
+     * pending prompt is always resolved and the cooldown always recorded.
+     */
+    suspend fun onPromptAnswered(trigger: ReviewTrigger, choice: ReviewPromptChoice) {
+        analytics.log(
+            AnalyticsEvent.ReviewPromptAnswered(
+                trigger = trigger.analyticsName,
+                choice = choice.analyticsName,
+            )
+        )
 
-            val start = TimeSource.Monotonic.markNow()
-            val requested = if (BuildType.isDebug) {
-                reviewRequester.requestTestReview()
-            } else {
-                reviewRequester.requestReview()
-            }
-            val durationMs = start.elapsedNow().inWholeMilliseconds
-            val likelyShown =
-                durationMs >= LIKELY_SHOWN_MIN_FLOW_DURATION.inWholeMilliseconds
-
-            if (requested) {
-                analytics.log(
-                    AnalyticsEvent.ReviewPromptFlowCompleted(
-                        trigger = triggerName,
-                        durationMs = durationMs,
-                        likelyShown = likelyShown,
-                    )
-                )
-            } else {
-                analytics.log(AnalyticsEvent.ReviewPromptFlowFailed(triggerName, durationMs))
-            }
-
-            try {
-                recordRequestOutcome(requested, likelyShown, consumedCount)
-            } catch (e: Throwable) {
-                e.rethrowIfCancellation()
-                CrashReporter.recordException(e)
-                Napier.e("Failed to persist review request outcome", e)
-            }
-        }
-    }
-
-    private suspend fun recordRequestOutcome(
-        requested: Boolean,
-        likelyShown: Boolean,
-        consumedCount: Int,
-    ) {
         mutex.withLock {
-            requestInFlight = false
-            // The failed request keeps the already-persisted count so the next
-            // interaction retries.
-            if (!requested) return
-
+            promptPending = false
             val state = reviewPromptStorage.getState()
             reviewPromptStorage.setState(
                 state.copy(
-                    // A suppressed request showed the user nothing, so it must
-                    // not spend their goodwill: keep the count so the next
-                    // interaction retries as soon as the short cooldown lapses.
-                    // Otherwise consume only the interactions that triggered
-                    // this request; ones that arrived while the dialog was up
-                    // stay counted.
-                    positiveInteractionCount = if (likelyShown) {
-                        (state.positiveInteractionCount - consumedCount).coerceAtLeast(0)
-                    } else {
-                        state.positiveInteractionCount
-                    },
-                    lastReviewRequestEpochMillis = Clock.System.now().toEpochMilliseconds(),
-                    lastReviewRequestVersionName = AppInfo.versionName,
-                    lastReviewRequestSuppressed = !likelyShown,
+                    // The goodwill that earned this prompt is spent either way;
+                    // "later" has to be re-earned, not just waited out.
+                    positiveInteractionCount = 0,
+                    lastPromptEpochMillis = Clock.System.now().toEpochMilliseconds(),
+                    // Someone who rated has nothing left to be asked for, and
+                    // someone who declined for good must never see it again.
+                    optedOut = choice != ReviewPromptChoice.LATER,
                 )
             )
         }
+
+        if (choice == ReviewPromptChoice.RATE) {
+            storeNavigator.openStore()
+        }
     }
 
-    private fun shouldRequestReview(
+    private fun shouldPrompt(
         currentState: ReviewPromptState,
         positiveInteractionCount: Int,
     ): Boolean {
-        // No once-per-version gate: requesting is cheap and the Play/App Store
-        // in-app review APIs apply their own display quota, so an unlucky user
-        // (dialog suppressed by the quota) gets another chance after the
-        // cooldown instead of waiting for the next app release.
         if (positiveInteractionCount < MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT) return false
 
-        val lastReviewRequestEpochMillis = currentState.lastReviewRequestEpochMillis
-        if (lastReviewRequestEpochMillis <= 0L) return true
+        val lastPromptEpochMillis = currentState.lastPromptEpochMillis
+        if (lastPromptEpochMillis <= 0L) return true
 
-        // The long cooldown exists to not pester someone who already saw the
-        // dialog. A request the store silently swallowed showed them nothing,
-        // so charging them the full 30 days for it means one unlucky call can
-        // cost the only realistic window to ever collect their review.
-        val cooldown = if (currentState.lastReviewRequestSuppressed) {
-            SUPPRESSED_REQUEST_COOLDOWN
-        } else {
-            REVIEW_REQUEST_COOLDOWN
-        }
-
-        val elapsedMillis = Clock.System.now().toEpochMilliseconds() - lastReviewRequestEpochMillis
-        return elapsedMillis >= cooldown.inWholeMilliseconds
+        val elapsedMillis = Clock.System.now().toEpochMilliseconds() - lastPromptEpochMillis
+        return elapsedMillis >= PROMPT_COOLDOWN.inWholeMilliseconds
     }
 
     private companion object {
         const val MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT = 3
-        val REVIEW_REQUEST_COOLDOWN = 30.days
 
-        // Long enough that a persistently quota-blocked user is not retried on
-        // every session, short enough that the prompt is not lost for a month.
-        val SUPPRESSED_REQUEST_COOLDOWN = 3.days
-
-        // The store APIs never report whether the dialog was displayed; a flow
-        // finishing faster than this was almost certainly quota-suppressed
-        // (or FakeReviewManager, which completes instantly and shows no UI).
-        val LIKELY_SHOWN_MIN_FLOW_DURATION = 1.seconds
+        // Our own dialog is more intrusive than the store-hosted sheet it
+        // replaced — it always displays, where the store applied a quota — so
+        // "maybe later" buys a long silence on top of re-earning the count.
+        val PROMPT_COOLDOWN = 60.days
     }
 }
-
-
