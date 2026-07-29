@@ -86,6 +86,7 @@ import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.ObserveAppLanguage
 import pl.cuyer.rusthub.domain.model.ServerFilter
+import pl.cuyer.rusthub.presentation.features.server.ActiveFilterUi
 import pl.cuyer.rusthub.presentation.features.server.ForceWipeUi
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.presentation.features.server.ServerState
@@ -109,6 +110,7 @@ fun ServerScreen(
     val selectedFilter by remember(state) { derivedStateOf { state.value.selectedFilter } }
     val wipingSoonActive by remember(state) { derivedStateOf { state.value.wipingSoonActive } }
     val activeFiltersCount by remember(state) { derivedStateOf { state.value.activeFiltersCount } }
+    val activeFilterChips by remember(state) { derivedStateOf { state.value.activeFilterChips } }
     val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
     val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
     val filters by remember(state) { derivedStateOf { state.value.filters } }
@@ -244,6 +246,7 @@ fun ServerScreen(
             isRefreshing = isRefreshing,
             showSheet = showSheet,
             filters = filters,
+            activeFilters = activeFilterChips,
             isLoadingFilters = isLoadingFilters,
             resultCount = resultCount,
             onRefresh = onRefresh,
@@ -325,6 +328,7 @@ private fun ServerScreenContent(
     isRefreshing: Boolean,
     showSheet: Boolean,
     filters: FilterUi?,
+    activeFilters: ImmutableList<ActiveFilterUi>,
     isLoadingFilters: Boolean,
     resultCount: Int?,
     onRefresh: () -> Unit,
@@ -363,6 +367,7 @@ private fun ServerScreenContent(
         if (showSheet) {
             FilterBottomSheet(
                 filters = filters,
+                activeFilters = activeFilters,
                 isLoadingFilters = isLoadingFilters,
                 resultCount = resultCount,
                 onDismiss = onDismissSheet,
