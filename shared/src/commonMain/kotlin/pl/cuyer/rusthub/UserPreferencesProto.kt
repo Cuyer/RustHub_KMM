@@ -1,7 +1,11 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package pl.cuyer.rusthub
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.protobuf.ProtoNumber
 
 @Serializable
 enum class ThemeProto {
@@ -13,37 +17,51 @@ enum class ThemeProto {
     THEME_DARK
 }
 
+/**
+ * Mirrors `commonMain/proto/user_preferences.proto`.
+ *
+ * Every field pins its proto number explicitly. Without [ProtoNumber] the
+ * indices come from declaration order, which makes removing a retired field
+ * silently reinterpret every field after it against already-stored payloads.
+ * Numbers 6 and 11 are burnt: they held the in-app review request bookkeeping
+ * (`review_last_request_version_name`, `review_last_request_suppressed`) and
+ * must not be reused. Unknown numbers are skipped on read, so payloads written
+ * by older builds still decode.
+ */
 @Serializable
 data class UserPreferencesProto(
+    @ProtoNumber(1)
     @SerialName("theme_config")
     val themeConfig: ThemeProto = ThemeProto.THEME_SYSTEM,
+    @ProtoNumber(2)
     @SerialName("use_dynamic_color")
     val useDynamicColor: Boolean = true,
+    @ProtoNumber(3)
     @SerialName("use_system_colors")
     val useSystemColors: Boolean = true,
+    @ProtoNumber(4)
     @SerialName("review_positive_interaction_count")
     val reviewPositiveInteractionCount: Int = 0,
-    @SerialName("review_last_request_epoch_millis")
-    val reviewLastRequestEpochMillis: Long = 0L,
-    @SerialName("review_last_request_version_name")
-    val reviewLastRequestVersionName: String = "",
-    // Appended last so it takes proto field 7 and existing stored payloads
-    // keep deserializing - kotlinx protobuf derives indices from declaration
-    // order.
+    @ProtoNumber(5)
+    @SerialName("review_last_prompt_epoch_millis")
+    val reviewLastPromptEpochMillis: Long = 0L,
+    @ProtoNumber(7)
     @SerialName("force_wipe_reminders")
     val forceWipeReminders: Boolean = false,
-    // Appended in declaration order so these take fields 8 and 9. 0 means the
-    // limits have not been fetched yet and the client falls back to
+    // 0 means the limits have not been fetched yet and the client falls back to
     // FreeTierLimits.
+    @ProtoNumber(8)
     @SerialName("free_favourites_limit")
     val freeFavouritesLimit: Int = 0,
+    @ProtoNumber(9)
     @SerialName("free_subscriptions_limit")
     val freeSubscriptionsLimit: Int = 0,
+    @ProtoNumber(10)
     @SerialName("free_raids_limit")
     val freeRaidsLimit: Int = 0,
-    // Appended in declaration order so this takes field 11. True only when the
-    // last review request provably never displayed a dialog, so payloads
-    // written by older builds default to false and keep the full cooldown.
-    @SerialName("review_last_request_suppressed")
-    val reviewLastRequestSuppressed: Boolean = false,
+    // Set once the user answers "Don't ask again", or rates the app, in the
+    // rating dialog. Defaults to false so existing payloads stay eligible.
+    @ProtoNumber(12)
+    @SerialName("review_opted_out")
+    val reviewOptedOut: Boolean = false,
 )

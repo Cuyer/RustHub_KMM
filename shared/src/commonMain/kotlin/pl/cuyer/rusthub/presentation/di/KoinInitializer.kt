@@ -137,6 +137,7 @@ import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithVkUseCase
+import pl.cuyer.rusthub.presentation.review.ReviewPromptController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.BuildType
@@ -158,7 +159,8 @@ val appModule = module {
         )
     }
     single<ReviewPromptStorage> { DataStoreReviewPromptStorage(get()) }
-    single { ReviewPromptCoordinator(get(), get(), get()) }
+    single<ReviewPromptController> { ReviewPromptController }
+    single { ReviewPromptCoordinator(get(), get(), get(), get()) }
     single {
         Json {
             ignoreUnknownKeys = true

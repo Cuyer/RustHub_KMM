@@ -915,8 +915,19 @@ private fun SettingsShimmer(isExpanded: Boolean) {
                     .fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.large)
             ) {
-                SettingsColumnShimmer(Modifier.weight(1f))
-                SettingsColumnShimmer(Modifier.weight(1f))
+                // Both panes are height-bounded here, so without a scroll the
+                // trailing skeleton rows get measured into whatever is left and
+                // draw over each other on shorter screens.
+                SettingsColumnShimmer(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                )
+                SettingsColumnShimmer(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                )
             }
         }
     } else {

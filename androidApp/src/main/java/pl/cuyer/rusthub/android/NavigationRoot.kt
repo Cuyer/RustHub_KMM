@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -44,12 +45,14 @@ import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.android.ads.BannerAdCard
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.android.designsystem.LocalSharedTransitionScope
+import pl.cuyer.rusthub.android.designsystem.RatingPromptDialog
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.navigation.BottomNavKey
 import pl.cuyer.rusthub.android.navigation.NavigationState
@@ -82,11 +85,14 @@ import pl.cuyer.rusthub.presentation.navigation.Settings
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.navigation.toAnalyticsScreenName
+import pl.cuyer.rusthub.presentation.review.ReviewPromptController
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AuthLogoutLogger
+import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.ReviewTrigger
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -180,6 +186,8 @@ fun NavigationRoot(
         }
     }
 
+    RatingPromptHost()
+
     val currentBottomNav = navigationState.currentTopLevelKey.toBottomNavKey()
 
     if (currentBottomNav != null) {
@@ -268,6 +276,32 @@ private fun AppScaffold(
             }
         },
     )
+}
+
+/**
+ * Hosts the rating dialog for the whole app. The shared [ReviewPromptCoordinator]
+ * owns every "may we ask" decision and only signals through
+ * [ReviewPromptController]; this is the single place that turns that signal into
+ * UI and reports the answer back.
+ */
+@Composable
+private fun RatingPromptHost() {
+    val coordinator: ReviewPromptCoordinator = koinInject()
+    val scope = rememberCoroutineScope()
+    var pendingTrigger by remember { mutableStateOf<ReviewTrigger?>(null) }
+
+    ObserveAsEvents(flow = ReviewPromptController.events) { event ->
+        pendingTrigger = event.trigger
+    }
+
+    pendingTrigger?.let { trigger ->
+        RatingPromptDialog(
+            onChoice = { choice ->
+                pendingTrigger = null
+                scope.launch { coordinator.onPromptAnswered(trigger, choice) }
+            }
+        )
+    }
 }
 
 /**

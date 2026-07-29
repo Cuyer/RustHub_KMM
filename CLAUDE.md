@@ -97,9 +97,9 @@ new platform service. Common pairs already wired:
 ```
 HttpClientFactory          DatabaseDriverFactory      StringProvider
 ClipboardHandler           ShareHandler               UrlOpener
-EmailSender                StoreNavigator             ReviewRequester
-GoogleAuthClient           VkAuthClient               AppCheckTokenProvider
-RemoteConfig               MonetizationAnalytics      CrashReporter
+EmailSender                StoreNavigator             AppCheckTokenProvider
+GoogleAuthClient           VkAuthClient               CrashReporter
+RemoteConfig               MonetizationAnalytics      InAppUpdateManager
 SystemDarkThemeObserver    ConnectivityObserver       LanguageUtil
 DateFormatter              CopyToClipboard            BuildType
 NotificationPresenter      MessagingTokenManager      TopicSubscriber
