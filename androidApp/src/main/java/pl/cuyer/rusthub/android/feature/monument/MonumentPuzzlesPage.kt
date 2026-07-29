@@ -1,131 +1,408 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package pl.cuyer.rusthub.android.feature.monument
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.ItemTooltipImage
+import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
+import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
-import pl.cuyer.rusthub.android.theme.appElevatedCardColors
-import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.PuzzleRequirement
 import pl.cuyer.rusthub.presentation.features.monument.MonumentPuzzleUi
 import pl.cuyer.rusthub.presentation.features.monument.SpawnGroupUi
 import pl.cuyer.rusthub.presentation.features.monument.SpawnOptionUi
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MonumentPuzzlesPage(
     puzzles: ImmutableList<MonumentPuzzleUi>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = appDetailsContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
         itemsIndexed(
             items = puzzles,
             key = { index, puzzle -> puzzle.key(index) },
-            contentType = { _, _ -> "puzzle" }
-        ) { _, puzzle ->
-            PuzzleCard(
+            contentType = { _, _ -> "puzzle" },
+        ) { index, puzzle ->
+            PuzzleRoute(
                 puzzle = puzzle,
+                index = index,
+                showRouteHeader = puzzles.size > 1,
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem()
-                    .padding(horizontal = spacing.xmedium)
+                    .padding(horizontal = spacing.xmedium),
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PuzzleCard(
+private fun PuzzleRoute(
     puzzle: MonumentPuzzleUi,
-    modifier: Modifier = Modifier
+    index: Int,
+    showRouteHeader: Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
-        modifier = modifier
+    var expanded by rememberSaveable(index) { mutableStateOf(index == 0) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.xmedium),
-            verticalArrangement = Arrangement.spacedBy(spacing.medium)
-        ) {
-            puzzle.needToBring.takeIf { it.isNotEmpty() }?.let { requirements ->
-                PuzzleRequirementRow(
-                    title = stringResource(SharedRes.strings.need_to_bring.resourceId),
-                    requirements = requirements
-                )
+        if (showRouteHeader) {
+            PuzzleRouteHeader(
+                index = index,
+                puzzle = puzzle,
+                expanded = expanded,
+                onClick = { expanded = !expanded },
+            )
+        }
+
+        AppExpandableContent(expanded = !showRouteHeader || expanded) {
+            PuzzleRouteContent(puzzle = puzzle)
+        }
+    }
+}
+
+@Composable
+private fun PuzzleRouteHeader(
+    index: Int,
+    puzzle: MonumentPuzzleUi,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
+    val expandedState = stringResource(
+        if (expanded) SharedRes.strings.expanded.resourceId
+        else SharedRes.strings.collapsed.resourceId,
+    )
+    val bringTitle = stringResource(SharedRes.strings.need_to_bring.resourceId)
+    val activateTitle = stringResource(SharedRes.strings.need_to_activate.resourceId)
+    val entitiesTitle = stringResource(SharedRes.strings.entities.resourceId)
+    val summary = buildList {
+        puzzle.needToBring.takeIf { it.isNotEmpty() }?.let { add("$bringTitle ${it.size}") }
+        puzzle.needToActivate.takeIf { it.isNotEmpty() }?.let { add("$activateTitle ${it.size}") }
+        puzzle.entityGroups.takeIf { it.isNotEmpty() }?.let { add("$entitiesTitle ${it.size}") }
+    }.joinToString(" · ")
+
+    AppListItem(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { stateDescription = expandedState },
+        leadingContent = {
+            Surface(
+                modifier = Modifier.size(48.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = MaterialTheme.shapes.extraSmall,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = (index + 1).toString().padStart(2, '0'),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
+                }
             }
-            puzzle.needToActivate.takeIf { it.isNotEmpty() }?.let { requirements ->
-                PuzzleRequirementRow(
-                    title = stringResource(SharedRes.strings.need_to_activate.resourceId),
-                    requirements = requirements
-                )
-            }
-            puzzle.entityGroups.takeIf { it.isNotEmpty() }?.let { groups ->
+        },
+        trailingContent = {
+            AppExpandCollapseChevron(
+                expanded = expanded,
+                contentDescription = null,
+            )
+        },
+        supportingContent = summary.takeIf { it.isNotBlank() }?.let {
+            {
                 Text(
-                    text = stringResource(SharedRes.strings.entities.resourceId),
-                    style = MaterialTheme.typography.titleLargeEmphasized
+                    text = it,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-                    groups.forEach { group ->
-                        PuzzleSpawnGroupRow(group)
+            }
+        },
+    ) {
+        Text(
+            text = stringResource(SharedRes.strings.puzzles.resourceId),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
+    }
+}
+
+@Composable
+private fun PuzzleRouteContent(
+    puzzle: MonumentPuzzleUi,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val useTwoColumns = maxWidth >= 600.dp &&
+            puzzle.needToBring.isNotEmpty() && puzzle.needToActivate.isNotEmpty()
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        ) {
+            if (useTwoColumns) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    PuzzleRequirementSection(
+                        title = stringResource(SharedRes.strings.need_to_bring.resourceId),
+                        requirements = puzzle.needToBring,
+                        modifier = Modifier.weight(1f),
+                    )
+                    PuzzleRequirementSection(
+                        title = stringResource(SharedRes.strings.need_to_activate.resourceId),
+                        requirements = puzzle.needToActivate,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                puzzle.needToBring.takeIf { it.isNotEmpty() }?.let { requirements ->
+                    PuzzleRequirementSection(
+                        title = stringResource(SharedRes.strings.need_to_bring.resourceId),
+                        requirements = requirements,
+                    )
+                }
+                puzzle.needToActivate.takeIf { it.isNotEmpty() }?.let { requirements ->
+                    PuzzleRequirementSection(
+                        title = stringResource(SharedRes.strings.need_to_activate.resourceId),
+                        requirements = requirements,
+                    )
+                }
+            }
+
+            puzzle.entityGroups
+                .filter { it.options.isNotEmpty() }
+                .takeIf { it.isNotEmpty() }
+                ?.let { groups ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.small),
+                    ) {
+                        PuzzleSectionHeading(
+                            title = stringResource(SharedRes.strings.entities.resourceId),
+                        )
+                        groups.forEachIndexed { groupIndex, group ->
+                            key(groupIndex, group.key) {
+                                PuzzleEntityGroup(group = group)
+                            }
+                        }
                     }
                 }
+        }
+    }
+}
+
+@Composable
+private fun PuzzleRequirementSection(
+    title: String,
+    requirements: ImmutableList<PuzzleRequirement>,
+    modifier: Modifier = Modifier,
+) {
+    PuzzleSectionSurface(modifier = modifier) {
+        Text(
+            text = title,
+            modifier = Modifier
+                .semantics { heading() }
+                .padding(horizontal = spacing.xmedium, vertical = spacing.medium),
+            style = MaterialTheme.typography.titleLargeEmphasized,
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        requirements.forEachIndexed { index, requirement ->
+            key(index, requirement.name, requirement.image, requirement.amount) {
+                PuzzleRequirementItem(requirement = requirement)
+            }
+            if (index < requirements.lastIndex) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 76.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PuzzleRequirementRow(
-    title: String,
-    requirements: ImmutableList<PuzzleRequirement>
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+private fun PuzzleRequirementItem(requirement: PuzzleRequirement) {
+    val name = requirement.name?.trim().takeUnless { it.isNullOrBlank() }
+        ?: stringResource(SharedRes.strings.unknown.resourceId)
+    AppListItem(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        leadingContent = {
+            PuzzleImage(
+                imageUrl = requirement.image,
+            )
+        },
+        trailingContent = requirement.amount?.let { amount ->
+            {
+                Text(
+                    text = stringResource(
+                        SharedRes.strings.multiplier_format.resourceId,
+                        amount,
+                    ),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+            }
+        },
+        colors = AppListItemDefaults.colors(containerColor = Color.Transparent),
+    ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleLargeEmphasized
+            text = name,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.small),
-        ) {
-            requirements.forEach { requirement ->
-                requirement.image?.let { image ->
-                    ItemTooltipImage(
-                        imageUrl = image,
-                        tooltipText = requirement.name,
-                        overlayText = requirement.amount?.let { "x$it" }
+    }
+}
+
+@Composable
+private fun PuzzleSectionSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val accentColor = MaterialTheme.colorScheme.primary
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.extraSmall,
+    ) {
+        Column(
+            modifier = Modifier.drawBehind {
+                drawRect(
+                    color = accentColor,
+                    size = size.copy(width = 3.dp.toPx()),
+                )
+            },
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun PuzzleSectionHeading(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    val accentColor = MaterialTheme.colorScheme.primary
+    Text(
+        text = title,
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind {
+                drawRect(
+                    color = accentColor,
+                    size = size.copy(width = 3.dp.toPx()),
+                )
+            }
+            .semantics { heading() }
+            .padding(start = spacing.xmedium, top = spacing.small, bottom = spacing.small),
+        style = MaterialTheme.typography.titleLargeEmphasized,
+    )
+}
+
+@Composable
+private fun PuzzleEntityGroup(
+    group: SpawnGroupUi,
+    modifier: Modifier = Modifier,
+) {
+    if (group.options.size == 1) {
+        PuzzleEntityOptionRow(
+            option = group.options.first(),
+            amount = group.amount,
+            modifier = modifier,
+        )
+        return
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.extraSmall,
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(SharedRes.strings.or_str.resourceId).uppercase(),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                group.amount?.let { amount ->
+                    val amountLabel = stringResource(
+                        SharedRes.strings.multiplier_format.resourceId,
+                        amount,
+                    )
+                    Text(
+                        text = if (group.randomized == true) "~ $amountLabel" else amountLabel,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            group.options.forEachIndexed { index, option ->
+                key(index, option.key) {
+                    PuzzleEntityOptionRow(option = option)
+                }
+                if (index < group.options.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 76.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
                     )
                 }
             }
@@ -133,29 +410,89 @@ private fun PuzzleRequirementRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PuzzleSpawnGroupRow(group: SpawnGroupUi) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier.weight(0.8f),
-            verticalArrangement = Arrangement.spacedBy(spacing.small)
-        ) {
-            group.options.forEach { option ->
-                SpawnOptionRow(option)
-            }
-        }
-        group.amount?.let { amount ->
-            Text(
-                text = "x$amount",
-                style = MaterialTheme.typography.bodyLarge
+private fun PuzzleEntityOptionRow(
+    option: SpawnOptionUi,
+    amount: Int? = null,
+    modifier: Modifier = Modifier,
+) {
+    val name = option.name?.trim().takeUnless { it.isNullOrBlank() }
+        ?: stringResource(SharedRes.strings.unknown.resourceId)
+    val chanceText = option.chance?.let(::formatChance)
+    AppListItem(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        leadingContent = {
+            PuzzleImage(
+                imageUrl = option.image,
             )
-        }
+        },
+        trailingContent = if (amount != null || chanceText != null) {
+            {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+                ) {
+                    amount?.let {
+                        Text(
+                            text = stringResource(
+                                SharedRes.strings.multiplier_format.resourceId,
+                                it,
+                            ),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                        )
+                    }
+                    chanceText?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                        )
+                        Text(
+                            text = stringResource(SharedRes.strings.chance.resourceId),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        } else {
+            null
+        },
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
+}
+
+@Composable
+private fun PuzzleImage(
+    imageUrl: String?,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shape = MaterialTheme.shapes.extraSmall,
+    ) {
+        AppAsyncImage(
+            imageUrl = imageUrl,
+            contentDescription = null,
+            modifier = Modifier
+                .size(56.dp)
+                .padding(4.dp),
+        )
+    }
+}
+
+private fun formatChance(chance: Double): String {
+    val percent = if (chance <= 1) chance * 100 else chance
+    return "%.1f%%".format(percent)
 }
 
 private fun MonumentPuzzleUi.key(index: Int): String {
@@ -178,22 +515,31 @@ private fun MonumentPuzzlesPagePreview() {
                 MonumentPuzzleUi(
                     needToBring = persistentListOf(
                         PuzzleRequirement(name = "Green Keycard", amount = 1),
-                        PuzzleRequirement(name = "Electric Fuse", amount = 1)
+                        PuzzleRequirement(name = "Electric Fuse", amount = 2),
                     ),
                     needToActivate = persistentListOf(
-                        PuzzleRequirement(name = "Timer Switch", amount = 2)
+                        PuzzleRequirement(name = "Timer Switch", amount = 1),
                     ),
                     entityGroups = persistentListOf(
                         SpawnGroupUi(
                             key = "crate",
                             options = persistentListOf(
-                                SpawnOptionUi(key = "crate", name = "Basic Crate", chance = 0.75)
+                                SpawnOptionUi(
+                                    key = "normal-crate",
+                                    name = "Normal Crate",
+                                    chance = 0.6,
+                                ),
+                                SpawnOptionUi(
+                                    key = "military-crate",
+                                    name = "Military Crate",
+                                    chance = 0.4,
+                                ),
                             ),
-                            amount = 3
-                        )
-                    )
-                )
-            )
+                            amount = 7,
+                        ),
+                    ),
+                ),
+            ),
         )
     }
 }
