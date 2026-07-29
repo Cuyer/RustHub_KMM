@@ -21,6 +21,13 @@ data class ServerState(
      * this instead of a tab while it holds.
      */
     val wipingSoonActive: Boolean = false,
+    /**
+     * The removable chips the filter sheet's "Active" row renders. Built here
+     * rather than in the hosts so both platforms show the same set;
+     * [activeFiltersCount] is kept as its size for callers (iOS badge) that
+     * only need the number.
+     */
+    val activeFilterChips: ImmutableList<ActiveFilterUi> = persistentListOf(),
     val activeFiltersCount: Int = 0,
     val isLoadingFilters: Boolean = true,
     val isRefreshing: Boolean = false,
