@@ -1,8 +1,6 @@
 package pl.cuyer.rusthub.android.designsystem
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,8 +40,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,7 +48,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -61,7 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -73,11 +70,14 @@ import pl.cuyer.rusthub.domain.model.CountryRegionMapper
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.Region
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
+import pl.cuyer.rusthub.presentation.model.ActiveFilterUi
 import pl.cuyer.rusthub.presentation.model.FilterCheckboxOption
 import pl.cuyer.rusthub.presentation.model.FilterDropdownOption
 import pl.cuyer.rusthub.presentation.model.FilterRangeOption
+import pl.cuyer.rusthub.presentation.model.FilterServerTypeUi
 import pl.cuyer.rusthub.presentation.model.FilterSortOption
 import pl.cuyer.rusthub.presentation.model.FilterUi
+import pl.cuyer.rusthub.presentation.model.withDerivedUi
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.math.roundToInt
 
@@ -91,11 +91,6 @@ private const val LIST_COUNTRY = 1
 private const val LIST_REGION = 2
 private const val LIST_DIFFICULTY = 3
 private const val LIST_WIPE = 4
-
-private data class ActiveFilterChip(
-    val label: String,
-    val onRemove: () -> Unit,
-)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -179,22 +174,11 @@ private fun FilterBottomSheetLoaded(
                 .verticalScroll(scrollState)
                 .padding(horizontal = spacing.medium)
         ) {
-            // Wrapped rather than modified directly: the section composes
-            // nothing at all when no filter is active, and a node that is not
-            // there cannot report that it just lost its height.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .anchorScrolledContentBelow(scrollState)
-            ) {
-                ActiveFiltersSection(filters = filters, onAction = onAction)
-            }
+            ActiveFiltersSection(chips = filters.activeChips, onAction = onAction)
 
             FilterSection(title = stringResource(SharedRes.strings.server_type.resourceId)) {
                 ServerTypeSegmented(
-                    checkboxes = remember(filters.checkboxes) {
-                        filters.checkboxes.toImmutableList()
-                    },
+                    serverType = filters.serverType,
                     onAction = onAction
                 )
             }
@@ -215,7 +199,7 @@ private fun FilterBottomSheetLoaded(
                     AppExposedDropdownMenu(
                         modifier = Modifier.fillMaxWidth(),
                         label = country.label,
-                        options = remember(country.options) { country.options.toImmutableList() },
+                        options = country.options,
                         selectedValue = country.selectedIndex,
                         onSelectionChanged = { selected ->
                             onAction(ServerAction.OnDropdownChange(LIST_COUNTRY, selected))
@@ -237,7 +221,7 @@ private fun FilterBottomSheetLoaded(
                     AppExposedDropdownMenu(
                         modifier = Modifier.fillMaxWidth(),
                         label = map.label,
-                        options = remember(map.options) { map.options.toImmutableList() },
+                        options = map.options,
                         selectedValue = map.selectedIndex,
                         onSelectionChanged = { selected ->
                             onAction(ServerAction.OnDropdownChange(LIST_MAP, selected))
@@ -262,7 +246,7 @@ private fun FilterBottomSheetLoaded(
             if (filters.ranges.isNotEmpty()) {
                 FilterSection(title = stringResource(SharedRes.strings.limits.resourceId)) {
                     RangeFilters(
-                        options = remember(filters.ranges) { filters.ranges.toImmutableList() },
+                        options = filters.ranges,
                         onOptionsChange = { index, value ->
                             onAction(ServerAction.OnRangeChange(index, value))
                         }
@@ -309,142 +293,82 @@ private fun FilterSection(
     }
 }
 
-private const val UNMEASURED_HEIGHT = -1
+// A single line the height of one chip, kept even while no filter is active.
+private val ActiveFiltersRowHeight = 48.dp
 
 /**
- * Keeps the content below this element visually still when it changes height.
+ * The active-filter chips, rendered with constant geometry.
  *
- * The sheet body is one `verticalScroll` Column, so its position is an absolute
- * pixel offset. When an element above the viewport resizes, every section below
- * it slides by that much while the offset stays where it was. Toggling the last
- * sort chip removes the whole active-filters section, which is easily enough to
- * push the sort chips the user just tapped off screen. Feeding the height delta
- * back into the offset cancels the shift out.
+ * The section is always composed and the chip row is a fixed-height,
+ * single-line, horizontally scrolling list, so toggling any filter can never
+ * change the sheet's vertical layout. Every previous attempt to compensate
+ * for this section growing, shrinking or disappearing (scroll-offset
+ * correction on resize) still left a visible jump in some viewport position —
+ * geometry that never changes is the only variant that cannot jump.
+ *
+ * The chip list itself is built in the presentation layer
+ * (FilterUi.activeChips via withDerivedUi); this section only renders it and
+ * dispatches the per-chip remove action.
  */
 @Composable
-private fun Modifier.anchorScrolledContentBelow(scrollState: ScrollState): Modifier {
-    var measuredHeight by remember { mutableIntStateOf(UNMEASURED_HEIGHT) }
-    // Part of a correction that the scroll range could not absorb yet, see below.
-    var pendingCorrection by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(pendingCorrection) {
-        if (pendingCorrection == 0f) return@LaunchedEffect
-        scrollState.scrollBy(pendingCorrection)
-        pendingCorrection = 0f
-    }
-
-    return this.onSizeChanged { size ->
-        val previousHeight = measuredHeight
-        measuredHeight = size.height
-        if (previousHeight == UNMEASURED_HEIGHT || previousHeight == size.height) {
-            return@onSizeChanged
-        }
-
-        // Correct only for a resize the user cannot see. While any part of this
-        // element is still on screen its resize is the feedback for the tap, and
-        // sliding the sheet out from under them would be the worse bug.
-        val offset = scrollState.value
-        if (offset <= 0 || previousHeight > offset) return@onSizeChanged
-
-        // This runs while measuring, before the scroll container has widened its
-        // range to match the taller content, so a correction that scrolls further
-        // down than the old range allowed gets clipped here. Whatever is left
-        // over is applied by the effect above, once the range has caught up.
-        val delta = (size.height - previousHeight).toFloat()
-        pendingCorrection = delta - scrollState.dispatchRawDelta(delta)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
 private fun ActiveFiltersSection(
-    filters: FilterUi,
+    chips: ImmutableList<ActiveFilterUi>,
     onAction: (ServerAction) -> Unit
 ) {
-    val chips = buildList {
-        filters.lists.forEachIndexed { index, opt ->
-            val selected = opt.selectedIndex ?: return@forEachIndexed
-            val label = opt.options.getOrNull(selected) ?: return@forEachIndexed
-            add(ActiveFilterChip(label) { onAction(ServerAction.OnDropdownChange(index, null)) })
-        }
-        filters.sort.selected.forEach { optionIndex ->
-            val label = filters.sort.options.getOrNull(optionIndex) ?: return@forEach
-            add(ActiveFilterChip(label) { onAction(ServerAction.OnSortToggle(optionIndex)) })
-        }
-        filters.checkboxes.forEachIndexed { index, checkbox ->
-            if (checkbox.isChecked) {
-                add(ActiveFilterChip(checkbox.label) {
-                    onAction(ServerAction.OnCheckboxChange(index, false))
-                })
-            }
-        }
-        filters.ranges.forEachIndexed { index, range ->
-            val value = range.value
-            if (value != null && value != 0) {
-                add(ActiveFilterChip("${range.label}: $value") {
-                    onAction(ServerAction.OnRangeChange(index, null))
-                })
-            }
-        }
-    }
-    if (chips.isEmpty()) return
     FilterSection(title = stringResource(SharedRes.strings.active_filters.resourceId)) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(spacing.small)
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ActiveFiltersRowHeight),
+            horizontalArrangement = Arrangement.spacedBy(spacing.small),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            chips.forEach { chip ->
-                key(chip.label) {
-                    InputChip(
-                        selected = true,
-                        onClick = chip.onRemove,
-                        label = { Text(chip.label) },
-                        trailingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    )
-                }
+            items(
+                items = chips,
+                key = { it.key },
+                contentType = { "active_filter_chip" }
+            ) { chip ->
+                InputChip(
+                    modifier = Modifier.animateItem(),
+                    selected = true,
+                    onClick = { onAction(chip.removeAction) },
+                    label = { Text(chip.label) },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
             }
         }
     }
 }
 
+// Options and the selected index come precomputed from the presentation layer
+// (FilterUi.serverType); the view only maps taps back to checkbox actions.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ServerTypeSegmented(
-    checkboxes: ImmutableList<FilterCheckboxOption>,
+    serverType: FilterServerTypeUi,
     onAction: (ServerAction) -> Unit
 ) {
-    val official = checkboxes.getOrNull(0)?.isChecked == true
-    val modded = checkboxes.getOrNull(1)?.isChecked == true
-    val selectedIndex = when {
-        modded -> 2
-        official -> 1
-        else -> 0
-    }
-    val labels = listOf(
-        stringResource(SharedRes.strings.all.resourceId),
-        stringResource(SharedRes.strings.official.resourceId),
-        stringResource(SharedRes.strings.modded.resourceId)
-    )
+    val selectedIndex = serverType.selectedIndex
     // Connected button group — the Expressive successor of the segmented
     // button, with per-position corner shapes and press morphing.
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-        labels.forEachIndexed { index, label ->
+        serverType.options.forEachIndexed { index, label ->
             ToggleButton(
                 checked = selectedIndex == index,
                 onCheckedChange = {
                     when (index) {
                         0 -> {
-                            if (official) onAction(ServerAction.OnCheckboxChange(0, false))
-                            if (modded) onAction(ServerAction.OnCheckboxChange(1, false))
+                            if (selectedIndex == 1) onAction(ServerAction.OnCheckboxChange(0, false))
+                            if (selectedIndex == 2) onAction(ServerAction.OnCheckboxChange(1, false))
                         }
 
                         1 -> onAction(ServerAction.OnCheckboxChange(0, true))
@@ -456,7 +380,7 @@ private fun ServerTypeSegmented(
                     .semantics { role = Role.RadioButton },
                 shapes = when (index) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    labels.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    serverType.options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
             ) {
@@ -819,48 +743,51 @@ private fun FilterBottomSheetPreview() {
 }
 
 private fun sampleFilterUi(): FilterUi = FilterUi(
-    lists = listOf(
+    lists = persistentListOf(
         FilterDropdownOption(
             label = "Map",
-            options = listOf("Procedural", "Barren", "Custom"),
+            options = persistentListOf("Procedural", "Barren", "Custom"),
             selectedIndex = 0,
         ),
         FilterDropdownOption(
             label = "Country",
-            options = listOf("Germany", "France", "United States"),
+            options = persistentListOf("Germany", "France", "United States"),
             selectedIndex = null,
         ),
         FilterDropdownOption(
             label = "Region",
-            options = listOf("Europe", "North America", "Asia"),
+            options = persistentListOf("Europe", "North America", "Asia"),
             selectedIndex = 0,
         ),
         FilterDropdownOption(
             label = "Difficulty",
-            options = listOf("Vanilla", "Softcore", "Hardcore", "PvE"),
+            options = persistentListOf("Vanilla", "Softcore", "Hardcore", "PvE"),
             selectedIndex = 0,
         ),
         FilterDropdownOption(
             label = "Wipe schedule",
-            options = listOf("Weekly", "Biweekly", "Monthly"),
+            options = persistentListOf("Weekly", "Biweekly", "Monthly"),
             selectedIndex = null,
         ),
     ),
     sort = FilterSortOption(
         label = "Sort",
-        options = listOf("Ranking", "Player count", "Closest wipe"),
-        selected = listOf(0),
+        options = persistentListOf("Ranking", "Player count", "Closest wipe"),
+        selected = persistentListOf(0),
     ),
-    checkboxes = listOf(
+    checkboxes = persistentListOf(
         FilterCheckboxOption(label = "Official", isChecked = true),
         FilterCheckboxOption(label = "Modded", isChecked = false),
     ),
-    ranges = listOf(
+    ranges = persistentListOf(
         FilterRangeOption(label = "Max player count", max = 2000, value = 200),
         FilterRangeOption(label = "Group limit", max = 8, value = null),
         FilterRangeOption(label = "Max ranking", max = 3500, value = null),
     ),
-)
+    serverType = FilterServerTypeUi(
+        options = persistentListOf("All", "Official", "Modded"),
+    ),
+).withDerivedUi()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(name = "Filters — loaded", showBackground = true, heightDp = 920)

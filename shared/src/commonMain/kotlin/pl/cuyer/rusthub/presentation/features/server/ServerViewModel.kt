@@ -4,6 +4,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -11,8 +12,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.delay
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,21 +26,26 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.CountryRegionMapper
 import pl.cuyer.rusthub.domain.model.Flag
+import pl.cuyer.rusthub.domain.model.ForceWipe
 import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.domain.model.Order
 import pl.cuyer.rusthub.domain.model.Region
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.ServerFilter
-import pl.cuyer.rusthub.domain.model.ForceWipe
 import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
+import pl.cuyer.rusthub.domain.model.ServerQuery
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.displayName
-import pl.cuyer.rusthub.domain.model.Order
 import pl.cuyer.rusthub.domain.model.toCacheKey
 import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
@@ -63,34 +67,34 @@ import pl.cuyer.rusthub.presentation.model.activeFiltersCount
 import pl.cuyer.rusthub.presentation.model.toDomain
 import pl.cuyer.rusthub.presentation.model.toUi
 import pl.cuyer.rusthub.presentation.model.wipingSoonActive
+import pl.cuyer.rusthub.presentation.model.withDerivedUi
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.CrashReporter
-import pl.cuyer.rusthub.domain.model.ServerQuery
-import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
-import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.formatLocalDateTime
-import kotlin.time.Duration as TimeDuration
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.formatLocalDateTime
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
-import kotlin.time.Clock.System
 import kotlin.time.Clock
+import kotlin.time.Clock.System
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlin.time.Duration as TimeDuration
 
 private const val FILTER_SAVE_DEBOUNCE_MS = 150L
+private const val RESULT_COUNT_UNKNOWN_GRACE_MS = 300L
 
 @OptIn(ExperimentalTime::class)
 class ServerViewModel(
@@ -322,9 +326,10 @@ class ServerViewModel(
                         selected = effectiveFilters?.orders
                             ?.map { Order.selectable.indexOf(it) }
                             ?.filter { it >= 0 }
-                            ?: emptyList(),
+                            ?.toImmutableList()
+                            ?: persistentListOf(),
                     ),
-                )
+                ).withDerivedUi()
             }
 
             effectiveFilters.toUi(
@@ -356,20 +361,22 @@ class ServerViewModel(
     }
 
     private fun FilterUi?.toServerFiltersUiState(): ServerFiltersUiState {
+        val derived = this?.withDerivedUi()
         return ServerFiltersUiState(
-            filters = this,
-            selectedFilter = this?.filter ?: ServerFilter.ALL,
-            wipingSoonActive = this?.wipingSoonActive() ?: false,
-            activeFiltersCount = this?.activeFiltersCount() ?: 0
+            filters = derived,
+            selectedFilter = derived?.filter ?: ServerFilter.ALL,
+            wipingSoonActive = derived?.wipingSoonActive() ?: false,
+            activeFiltersCount = derived?.activeFiltersCount() ?: 0
         )
     }
 
     private fun ServerState.copyWithFilters(filters: FilterUi?): ServerState {
+        val derived = filters?.withDerivedUi()
         return copy(
-            filters = filters,
-            selectedFilter = filters?.filter ?: ServerFilter.ALL,
-            wipingSoonActive = filters?.wipingSoonActive() ?: false,
-            activeFiltersCount = filters?.activeFiltersCount() ?: 0
+            filters = derived,
+            selectedFilter = derived?.filter ?: ServerFilter.ALL,
+            wipingSoonActive = derived?.wipingSoonActive() ?: false,
+            activeFiltersCount = derived?.activeFiltersCount() ?: 0
         )
     }
 
@@ -571,11 +578,11 @@ class ServerViewModel(
             val clearedCheckboxes = current.checkboxes.map { it.copy(isChecked = false) }
             val clearedRanges = current.ranges.map { it.copy(value = 0) }
             val clearedFilters = current.copy(
-                lists = clearedLists,
-                checkboxes = clearedCheckboxes,
-                ranges = clearedRanges,
+                lists = clearedLists.toImmutableList(),
+                checkboxes = clearedCheckboxes.toImmutableList(),
+                ranges = clearedRanges.toImmutableList(),
                 filter = ServerFilter.ALL,
-                sort = current.sort.copy(selected = emptyList())
+                sort = current.sort.copy(selected = persistentListOf())
             )
             state.copyWithFilters(clearedFilters)
         }
@@ -663,7 +670,7 @@ class ServerViewModel(
                 return@update state
             }
             didChange = true
-            state.copyWithFilters(current.copy(lists = updatedLists))
+            state.copyWithFilters(current.copy(lists = updatedLists.toImmutableList()))
         }
         if (!didChange) return
         saveFilters()
@@ -686,7 +693,7 @@ class ServerViewModel(
                 }
             }
             didChange = true
-            state.copyWithFilters(current.copy(checkboxes = updated))
+            state.copyWithFilters(current.copy(checkboxes = updated.toImmutableList()))
         }
         if (!didChange) return
         saveFilters()
@@ -706,7 +713,7 @@ class ServerViewModel(
             }
             updated[index] = option.copy(value = value)
             didChange = true
-            state.copyWithFilters(current.copy(ranges = updated))
+            state.copyWithFilters(current.copy(ranges = updated.toImmutableList()))
         }
         if (!didChange) return
         saveFilters()
@@ -748,7 +755,10 @@ class ServerViewModel(
             }
             didChange = true
             state.copyWithFilters(
-                current.copy(filter = filter, sort = current.sort.copy(selected = newSelected))
+                current.copy(
+                    filter = filter,
+                    sort = current.sort.copy(selected = newSelected.toImmutableList())
+                )
             )
         }
         if (!didChange) return
@@ -770,7 +780,7 @@ class ServerViewModel(
                 current.copy(
                     filter = ServerFilter.ALL,
                     sort = current.sort.copy(
-                        selected = listOf(Order.selectable.indexOf(Order.NEXT_WIPE)),
+                        selected = persistentListOf(Order.selectable.indexOf(Order.NEXT_WIPE)),
                     ),
                 )
             )
@@ -790,7 +800,7 @@ class ServerViewModel(
             val updated = if (index in selected) selected - index else selected + index
             didChange = true
             state.copyWithFilters(
-                current.copy(sort = current.sort.copy(selected = updated))
+                current.copy(sort = current.sort.copy(selected = updated.toImmutableList()))
             )
         }
         if (!didChange) return
@@ -827,6 +837,17 @@ class ServerViewModel(
                 } else {
                     serverQuerySyncCoordinator.observeResultCount(cacheKey)
                 }
+            }
+            // A filter toggle swaps the cache key, and the new key reads as
+            // "count unknown" for the few frames (or the one network round
+            // trip) until its total lands. Emitting that null immediately
+            // flips the sheet's apply button to its fallback label and back —
+            // hold nulls briefly so only a genuinely unknown count shows.
+            .transformLatest { count ->
+                if (count == null) {
+                    delay(RESULT_COUNT_UNKNOWN_GRACE_MS.milliseconds)
+                }
+                emit(count)
             }
             .distinctUntilChanged()
             .onEach { count ->

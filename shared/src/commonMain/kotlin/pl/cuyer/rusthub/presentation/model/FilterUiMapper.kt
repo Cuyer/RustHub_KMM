@@ -1,10 +1,11 @@
 package pl.cuyer.rusthub.presentation.model
 
-import pl.cuyer.rusthub.domain.model.Order
-import pl.cuyer.rusthub.domain.model.ServerQuery
-import pl.cuyer.rusthub.domain.model.ServerFilter
-
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.Order
+import pl.cuyer.rusthub.domain.model.ServerFilter
+import pl.cuyer.rusthub.domain.model.ServerQuery
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.util.StringProvider
 
@@ -26,44 +27,45 @@ fun ServerQuery?.toUi(
     )
 
     return FilterUi(
-        lists = listOf(
+        lists = persistentListOf(
             FilterDropdownOption(
                 label = stringProvider.get(SharedRes.strings.map),
-                options = maps,
+                options = maps.toImmutableList(),
                 selectedIndex = maps.indexOf(this?.map?.displayName ?: "").takeIf { it >= 0 }
             ),
             FilterDropdownOption(
                 label = stringProvider.get(SharedRes.strings.country),
-                options = flags,
+                options = flags.toImmutableList(),
                 selectedIndex = flags.indexOf(this?.flag?.displayName ?: "").takeIf { it >= 0 }
             ),
             FilterDropdownOption(
                 label = stringProvider.get(SharedRes.strings.region),
-                options = regions,
+                options = regions.toImmutableList(),
                 selectedIndex = regions.indexOf(this?.region?.displayName(stringProvider) ?: "").takeIf { it >= 0 }
             ),
             FilterDropdownOption(
                 label = stringProvider.get(SharedRes.strings.difficulty),
-                options = difficulties,
+                options = difficulties.toImmutableList(),
                 selectedIndex = difficulties.indexOf(this?.difficulty?.displayName ?: "").takeIf { it >= 0 }
             ),
             FilterDropdownOption(
                 label = stringProvider.get(SharedRes.strings.wipe_schedule),
-                options = schedules,
+                options = schedules.toImmutableList(),
                 selectedIndex = schedules.indexOf(this?.wipeSchedule?.displayName(stringProvider) ?: "").takeIf { it >= 0 }
             )
         ),
         sort = FilterSortOption(
             label = stringProvider.get(SharedRes.strings.order),
-            options = Order.selectable.map { it.displayName(stringProvider) },
+            options = Order.selectable.map { it.displayName(stringProvider) }.toImmutableList(),
             // Drops keys that are no longer offered (e.g. a persisted WIPE):
             // absent from the chips, they fall back to the default sort.
             selected = this?.orders
                 ?.map { Order.selectable.indexOf(it) }
                 ?.filter { it >= 0 }
-                ?: emptyList(),
+                ?.toImmutableList()
+                ?: persistentListOf(),
         ),
-        checkboxes = listOf(
+        checkboxes = persistentListOf(
             FilterCheckboxOption(
                 label = stringProvider.get(SharedRes.strings.official),
                 isChecked = serverTypeFilters.officialChecked
@@ -73,7 +75,7 @@ fun ServerQuery?.toUi(
                 isChecked = serverTypeFilters.moddedChecked
             )
         ),
-        ranges = listOf(
+        ranges = persistentListOf(
             FilterRangeOption(
                 label = stringProvider.get(SharedRes.strings.max_player_count),
                 max = playerCount,
@@ -91,5 +93,13 @@ fun ServerQuery?.toUi(
             )
         ),
         filter = this?.filter ?: ServerFilter.ALL,
-    )
+        // Localized once here; withDerivedUi only re-derives the selection.
+        serverType = FilterServerTypeUi(
+            options = persistentListOf(
+                stringProvider.get(SharedRes.strings.all),
+                stringProvider.get(SharedRes.strings.official),
+                stringProvider.get(SharedRes.strings.modded),
+            ),
+        ),
+    ).withDerivedUi()
 }

@@ -2,8 +2,10 @@
 
 package pl.cuyer.rusthub.presentation.model
 
-import kotlinx.serialization.Serializable
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.domain.model.Difficulty
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.Maps
@@ -12,18 +14,78 @@ import pl.cuyer.rusthub.domain.model.Region
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ServerQuery
 import pl.cuyer.rusthub.domain.model.WipeSchedule
+import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.time.ExperimentalTime
 
-@Serializable
 @Immutable
 data class FilterUi(
-    val lists: List<FilterDropdownOption> = listOf(),
-    val checkboxes: List<FilterCheckboxOption> = listOf(),
-    val ranges: List<FilterRangeOption> = listOf(),
+    val lists: ImmutableList<FilterDropdownOption> = persistentListOf(),
+    val checkboxes: ImmutableList<FilterCheckboxOption> = persistentListOf(),
+    val ranges: ImmutableList<FilterRangeOption> = persistentListOf(),
     val filter: ServerFilter = ServerFilter.ALL,
     val sort: FilterSortOption = FilterSortOption(),
+    val serverType: FilterServerTypeUi = FilterServerTypeUi(),
+    val activeChips: ImmutableList<ActiveFilterUi> = persistentListOf(),
 )
+
+/**
+ * Recomputes the render-ready collections derived from the raw selections:
+ * the "Active filters" chip row and the server-type selection index. Every
+ * path that changes [FilterUi.lists], [FilterUi.checkboxes], [FilterUi.ranges]
+ * or [FilterUi.sort] must pass its result through this — hosts render
+ * [FilterUi.activeChips] and [FilterUi.serverType] as-is and never rebuild
+ * them.
+ */
+fun FilterUi.withDerivedUi(): FilterUi = copy(
+    serverType = serverType.copy(selectedIndex = serverTypeSelectedIndex()),
+    activeChips = buildActiveChips(),
+)
+
+private fun FilterUi.serverTypeSelectedIndex(): Int {
+    val official = checkboxes.getOrNull(0)?.isChecked == true
+    val modded = checkboxes.getOrNull(1)?.isChecked == true
+    return when {
+        modded -> 2
+        official -> 1
+        else -> 0
+    }
+}
+
+private fun FilterUi.buildActiveChips(): ImmutableList<ActiveFilterUi> = buildList {
+    lists.forEachIndexed { index, opt ->
+        val selected = opt.selectedIndex ?: return@forEachIndexed
+        val label = opt.options.getOrNull(selected) ?: return@forEachIndexed
+        add(ActiveFilterUi("list-$index", label, ServerAction.OnDropdownChange(index, null)))
+    }
+    sort.selected.forEach { optionIndex ->
+        val label = sort.options.getOrNull(optionIndex) ?: return@forEach
+        add(ActiveFilterUi("sort-$optionIndex", label, ServerAction.OnSortToggle(optionIndex)))
+    }
+    checkboxes.forEachIndexed { index, checkbox ->
+        if (checkbox.isChecked) {
+            add(
+                ActiveFilterUi(
+                    "checkbox-$index",
+                    checkbox.label,
+                    ServerAction.OnCheckboxChange(index, false),
+                )
+            )
+        }
+    }
+    ranges.forEachIndexed { index, range ->
+        val value = range.value
+        if (value != null && value != 0) {
+            add(
+                ActiveFilterUi(
+                    "range-$index",
+                    "${range.label}: $value",
+                    ServerAction.OnRangeChange(index, null),
+                )
+            )
+        }
+    }
+}.toImmutableList()
 
 /**
  * Whether the state the "Wiping soon" chip stands for is in effect: every

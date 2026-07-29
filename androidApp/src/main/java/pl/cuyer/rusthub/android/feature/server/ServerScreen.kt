@@ -71,6 +71,7 @@ import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.FilterBottomSheet
+import pl.cuyer.rusthub.android.designsystem.ListContentState
 import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
 import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -79,6 +80,9 @@ import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.animateReveal
 import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.android.designsystem.rememberDisplayedListContentState
+import pl.cuyer.rusthub.android.designsystem.rememberPagerSwapGhostRows
+import pl.cuyer.rusthub.android.designsystem.resolveListContentState
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
@@ -140,10 +144,6 @@ fun ServerScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val itemCount by remember(pagedList) { derivedStateOf { pagedList.itemCount } }
-    val refreshNotLoading by remember(pagedList) {
-        derivedStateOf { pagedList.loadState.refresh is LoadState.NotLoading }
-    }
     val appendLoadingState = remember(pagedList) {
         derivedStateOf { pagedList.loadState.append is LoadState.Loading }
     }
@@ -153,13 +153,16 @@ fun ServerScreen(
     val contentState by remember(pagedList) {
         derivedStateOf {
             val loadState = pagedList.loadState
-            resolveServerListContentState(
+            resolveListContentState(
                 itemCount = pagedList.itemCount,
                 refresh = loadState.refresh,
                 append = loadState.append,
             )
         }
     }
+    // Filter toggles rebuild the Pager; without the grace period every toggle
+    // crossfaded the list to the shimmer skeleton and back — the flash.
+    val displayedContentState = rememberDisplayedListContentState(contentState)
     val currentOnAction by rememberUpdatedState(onAction)
     val onRefresh = remember { { currentOnAction(ServerAction.OnRefresh) } }
     val onDismissSheet = remember { { showSheet = false } }
@@ -170,12 +173,6 @@ fun ServerScreen(
         { id: Long, name: String -> currentOnAction(ServerAction.OnServerClick(id, name)) }
     }
     val onContentAction = remember { { action: ServerAction -> currentOnAction(action) } }
-    val peekServerItem = remember(pagedList) {
-        { index: Int -> runCatching { pagedList.peek(index) }.getOrNull() }
-    }
-    val getServerItem = remember(pagedList) {
-        { index: Int -> runCatching { pagedList[index] }.getOrNull() }
-    }
 
     ObserveAppLanguage { language ->
         currentOnAction(ServerAction.OnLanguageChange(language))
@@ -239,7 +236,7 @@ fun ServerScreen(
         ServerScreenContent(
             innerPadding = innerPadding,
             pullToRefreshState = pullToRefreshState,
-            contentState = contentState,
+            contentState = displayedContentState,
             isConnected = isConnected,
             isRefreshing = isRefreshing,
             showSheet = showSheet,
@@ -250,8 +247,24 @@ fun ServerScreen(
             onDismissSheet = onDismissSheet,
             onAction = onContentAction,
             pagedContent = {
+                // While a Pager rebuild (filter/search change) has emptied the
+                // live list, the previous rows keep rendering through these
+                // accessors so the list never blanks between generations.
+                val ghostRows = rememberPagerSwapGhostRows(pagedList)
+                val peekServerItem = remember(pagedList, ghostRows) {
+                    { index: Int ->
+                        ghostRows?.getOrNull(index)
+                            ?: runCatching { pagedList.peek(index) }.getOrNull()
+                    }
+                }
+                val getServerItem = remember(pagedList, ghostRows) {
+                    { index: Int ->
+                        ghostRows?.getOrNull(index)
+                            ?: runCatching { pagedList[index] }.getOrNull()
+                    }
+                }
                 ServerPagedListContent(
-                    itemCount = itemCount,
+                    itemCount = ghostRows?.size ?: pagedList.itemCount,
                     appendLoadingState = appendLoadingState,
                     peekItem = peekServerItem,
                     getItem = getServerItem,
@@ -320,7 +333,7 @@ private fun ServerScreenTopBar(
 private fun ServerScreenContent(
     innerPadding: PaddingValues,
     pullToRefreshState: PullToRefreshState,
-    contentState: ServerListContentState,
+    contentState: ListContentState,
     isConnected: Boolean,
     isRefreshing: Boolean,
     showSheet: Boolean,
@@ -350,13 +363,13 @@ private fun ServerScreenContent(
             label = "ServerContentTransition"
         ) { state ->
             when (state) {
-                ServerListContentState.Loading -> ServerLoadingContent()
-                ServerListContentState.Error -> ServerErrorContent(onRetry = onRefresh)
-                ServerListContentState.Empty -> ServerEmptyContent(
+                ListContentState.Loading -> ServerLoadingContent()
+                ListContentState.Error -> ServerErrorContent(onRetry = onRefresh)
+                ListContentState.Empty -> ServerEmptyContent(
                     isConnected = isConnected,
                     onRetry = onRefresh,
                 )
-                ServerListContentState.Content -> pagedContent()
+                ListContentState.Content -> pagedContent()
             }
         }
 
@@ -369,28 +382,6 @@ private fun ServerScreenContent(
                 onAction = onAction
             )
         }
-    }
-}
-
-private enum class ServerListContentState {
-    Loading,
-    Error,
-    Empty,
-    Content
-}
-
-private fun resolveServerListContentState(
-    itemCount: Int,
-    refresh: LoadState,
-    append: LoadState,
-): ServerListContentState {
-    return when (itemCount) {
-        0 if refresh is LoadState.Loading -> ServerListContentState.Loading
-        0 if refresh is LoadState.Error -> ServerListContentState.Error
-        0 if refresh is LoadState.NotLoading &&
-                append.endOfPaginationReached -> ServerListContentState.Empty
-        0 -> ServerListContentState.Loading
-        else -> ServerListContentState.Content
     }
 }
 

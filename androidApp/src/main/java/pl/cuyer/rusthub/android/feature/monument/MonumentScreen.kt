@@ -62,6 +62,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
+import pl.cuyer.rusthub.android.designsystem.ListContentState
 import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
 import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
@@ -69,6 +70,9 @@ import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.android.designsystem.animateReveal
 import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.android.designsystem.rememberDisplayedListContentState
+import pl.cuyer.rusthub.android.designsystem.rememberPagerSwapGhostRows
+import pl.cuyer.rusthub.android.designsystem.resolveListContentState
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.ObserveAppLanguage
@@ -126,7 +130,6 @@ fun MonumentScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val itemCount by remember(pagedList) { derivedStateOf { pagedList.itemCount } }
     val appendLoadingState = remember(pagedList) {
         derivedStateOf { pagedList.loadState.append is LoadState.Loading }
     }
@@ -142,10 +145,10 @@ fun MonumentScreen(
     val contentState by remember(pagedList, syncState, isRefreshing) {
         derivedStateOf {
             if (syncState == MonumentSyncState.PENDING && !isRefreshing) {
-                MonumentListContentState.Loading
+                ListContentState.Loading
             } else {
                 val loadState = pagedList.loadState
-                resolveMonumentListContentState(
+                resolveListContentState(
                     itemCount = pagedList.itemCount,
                     refresh = loadState.refresh,
                     append = loadState.append,
@@ -153,6 +156,9 @@ fun MonumentScreen(
             }
         }
     }
+    // Type/search changes rebuild the Pager; the grace period keeps warm
+    // rebuilds from crossfading the list to the skeleton and back.
+    val displayedContentState = rememberDisplayedListContentState(contentState)
     val onRefresh = remember(pagedList) {
         {
             currentOnAction(MonumentAction.OnRefresh)
@@ -175,13 +181,6 @@ fun MonumentScreen(
     val onMonumentClick = remember {
         { slug: String -> currentOnAction(MonumentAction.OnMonumentClick(slug)) }
     }
-    val peekMonument = remember(pagedList) {
-        { index: Int -> runCatching { pagedList.peek(index) }.getOrNull() }
-    }
-    val getMonument = remember(pagedList) {
-        { index: Int -> runCatching { pagedList[index] }.getOrNull() }
-    }
-
     LaunchedEffect(refreshError) {
         refreshError?.let { currentOnAction(MonumentAction.OnError(it)) }
     }
@@ -228,12 +227,28 @@ fun MonumentScreen(
         MonumentScreenContent(
             innerPadding = innerPadding,
             pullToRefreshState = pullToRefreshState,
-            contentState = contentState,
+            contentState = displayedContentState,
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
             pagedContent = {
+                // While a Pager rebuild (type/search change) has emptied the
+                // live list, the previous rows keep rendering through these
+                // accessors so the list never blanks between generations.
+                val ghostRows = rememberPagerSwapGhostRows(pagedList)
+                val peekMonument = remember(pagedList, ghostRows) {
+                    { index: Int ->
+                        ghostRows?.getOrNull(index)
+                            ?: runCatching { pagedList.peek(index) }.getOrNull()
+                    }
+                }
+                val getMonument = remember(pagedList, ghostRows) {
+                    { index: Int ->
+                        ghostRows?.getOrNull(index)
+                            ?: runCatching { pagedList[index] }.getOrNull()
+                    }
+                }
                 MonumentPagedListContent(
-                    itemCount = itemCount,
+                    itemCount = ghostRows?.size ?: pagedList.itemCount,
                     appendLoadingState = appendLoadingState,
                     peekItem = peekMonument,
                     getItem = getMonument,
@@ -281,7 +296,7 @@ private fun MonumentScreenTopBar(
 private fun MonumentScreenContent(
     innerPadding: PaddingValues,
     pullToRefreshState: PullToRefreshState,
-    contentState: MonumentListContentState,
+    contentState: ListContentState,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     pagedContent: @Composable () -> Unit,
@@ -304,36 +319,14 @@ private fun MonumentScreenContent(
             label = "MonumentContentTransition"
         ) { state ->
             when (state) {
-                MonumentListContentState.Loading -> MonumentPendingSyncContent()
-                MonumentListContentState.Error -> MonumentErrorContent(onRetry = onRefresh)
-                MonumentListContentState.Empty -> MonumentEmptyContent(onRetry = onRefresh)
-                MonumentListContentState.Content -> {
+                ListContentState.Loading -> MonumentPendingSyncContent()
+                ListContentState.Error -> MonumentErrorContent(onRetry = onRefresh)
+                ListContentState.Empty -> MonumentEmptyContent(onRetry = onRefresh)
+                ListContentState.Content -> {
                     pagedContent()
                 }
             }
         }
-    }
-}
-
-private enum class MonumentListContentState {
-    Loading,
-    Error,
-    Empty,
-    Content
-}
-
-private fun resolveMonumentListContentState(
-    itemCount: Int,
-    refresh: LoadState,
-    append: LoadState,
-): MonumentListContentState {
-    return when (itemCount) {
-        0 if refresh is LoadState.Loading -> MonumentListContentState.Loading
-        0 if refresh is LoadState.Error -> MonumentListContentState.Error
-        0 if refresh is LoadState.NotLoading &&
-                append.endOfPaginationReached -> MonumentListContentState.Empty
-        0 -> MonumentListContentState.Loading
-        else -> MonumentListContentState.Content
     }
 }
 

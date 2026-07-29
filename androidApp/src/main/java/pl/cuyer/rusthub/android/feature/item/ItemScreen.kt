@@ -73,6 +73,7 @@ import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
+import pl.cuyer.rusthub.android.designsystem.ListContentState
 import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
 import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
@@ -80,6 +81,9 @@ import pl.cuyer.rusthub.android.designsystem.animateReveal
 import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.navSharedBounds
+import pl.cuyer.rusthub.android.designsystem.rememberDisplayedListContentState
+import pl.cuyer.rusthub.android.designsystem.rememberPagerSwapGhostRows
+import pl.cuyer.rusthub.android.designsystem.resolveListContentState
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
@@ -136,10 +140,6 @@ fun ItemScreen(
         currentOnAction(ItemAction.OnLanguageChange(language))
     }
 
-    val itemCount by remember(pagedList) { derivedStateOf { pagedList.itemCount } }
-    val refreshNotLoading by remember(pagedList) {
-        derivedStateOf { pagedList.loadState.refresh is LoadState.NotLoading }
-    }
     val appendLoadingState = remember(pagedList) {
         derivedStateOf { pagedList.loadState.append is LoadState.Loading }
     }
@@ -149,13 +149,16 @@ fun ItemScreen(
     val contentState by remember(pagedList) {
         derivedStateOf {
             val loadState = pagedList.loadState
-            resolveItemListContentState(
+            resolveListContentState(
                 itemCount = pagedList.itemCount,
                 refresh = loadState.refresh,
                 append = loadState.append,
             )
         }
     }
+    // Category/search changes rebuild the Pager; the grace period keeps warm
+    // rebuilds from crossfading the list to the skeleton and back.
+    val displayedContentState = rememberDisplayedListContentState(contentState)
     val onRefresh = remember { { currentOnAction(ItemAction.OnRefresh) } }
     val onSearchTriggered = remember(textFieldState) {
         { currentOnAction(ItemAction.OnSearch(textFieldState.text.toString())) }
@@ -175,13 +178,6 @@ fun ItemScreen(
             currentOnAction(ItemAction.OnItemClick(id, name, image))
         }
     }
-    val peekListItem = remember(pagedList) {
-        { index: Int -> runCatching { pagedList.peek(index) }.getOrNull() }
-    }
-    val getListItem = remember(pagedList) {
-        { index: Int -> runCatching { pagedList[index] }.getOrNull() }
-    }
-
     LaunchedEffect(refreshError) {
         refreshError?.let { currentOnAction(ItemAction.OnError(it)) }
     }
@@ -229,13 +225,30 @@ fun ItemScreen(
         ItemScreenContent(
             innerPadding = innerPadding,
             pullToRefreshState = pullToRefreshState,
-            contentState = contentState,
+            contentState = displayedContentState,
             isConnected = isConnected,
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
             pagedContent = {
+                // While a Pager rebuild (category/search change) has emptied
+                // the live list, the previous rows keep rendering through
+                // these accessors so the list never blanks between
+                // generations.
+                val ghostRows = rememberPagerSwapGhostRows(pagedList)
+                val peekListItem = remember(pagedList, ghostRows) {
+                    { index: Int ->
+                        ghostRows?.getOrNull(index)
+                            ?: runCatching { pagedList.peek(index) }.getOrNull()
+                    }
+                }
+                val getListItem = remember(pagedList, ghostRows) {
+                    { index: Int ->
+                        ghostRows?.getOrNull(index)
+                            ?: runCatching { pagedList[index] }.getOrNull()
+                    }
+                }
                 ItemPagedListContent(
-                    itemCount = itemCount,
+                    itemCount = ghostRows?.size ?: pagedList.itemCount,
                     appendLoadingState = appendLoadingState,
                     peekItem = peekListItem,
                     getItem = getListItem,
@@ -287,7 +300,7 @@ private fun ItemScreenTopBar(
 private fun ItemScreenContent(
     innerPadding: PaddingValues,
     pullToRefreshState: PullToRefreshState,
-    contentState: ItemListContentState,
+    contentState: ListContentState,
     isConnected: Boolean,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
@@ -311,37 +324,15 @@ private fun ItemScreenContent(
             label = "ItemContentTransition"
         ) { state ->
             when (state) {
-                ItemListContentState.Loading -> ItemLoadingContent()
-                ItemListContentState.Error -> ItemErrorContent(onRetry = onRefresh)
-                ItemListContentState.Empty -> ItemEmptyContent(
+                ListContentState.Loading -> ItemLoadingContent()
+                ListContentState.Error -> ItemErrorContent(onRetry = onRefresh)
+                ListContentState.Empty -> ItemEmptyContent(
                     isConnected = isConnected,
                     onRetry = onRefresh,
                 )
-                ItemListContentState.Content -> pagedContent()
+                ListContentState.Content -> pagedContent()
             }
         }
-    }
-}
-
-private enum class ItemListContentState {
-    Loading,
-    Error,
-    Empty,
-    Content
-}
-
-private fun resolveItemListContentState(
-    itemCount: Int,
-    refresh: LoadState,
-    append: LoadState,
-): ItemListContentState {
-    return when (itemCount) {
-        0 if refresh is LoadState.Loading -> ItemListContentState.Loading
-        0 if refresh is LoadState.Error -> ItemListContentState.Error
-        0 if refresh is LoadState.NotLoading &&
-                append.endOfPaginationReached -> ItemListContentState.Empty
-        0 -> ItemListContentState.Loading
-        else -> ItemListContentState.Content
     }
 }
 
