@@ -7,12 +7,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * A single sort key. Requests carry a list of these ([ServerQuery.orders]) in
- * priority order; the sheet offers all of them as multi-select chips, with
- * [WIPE] and [NEXT_WIPE] mutually exclusive because they contradict each other
- * (most recently wiped first vs. wiping next first).
- *
- * The declaration order is a UI contract: the sheet's sort chips are built from
- * [entries] and reference their selection by ordinal.
+ * priority order; an empty list means the backend default ([WIPE], most
+ * recently wiped first).
  */
 @Serializable
 @Immutable
@@ -21,6 +17,16 @@ enum class Order {
     RANK,
     PLAYER_COUNT,
     NEXT_WIPE;
+
+    companion object {
+        /**
+         * Orders offered as sort chips, in display order. [WIPE] is absent on
+         * purpose: it is what the backend falls back to when no sort is sent,
+         * so a chip for it would only be a second way to spell "no selection".
+         * The sheet references chips by index into this list.
+         */
+        val selectable: List<Order> = entries.filterNot { it == WIPE }
+    }
 }
 
 fun Order.displayName(stringProvider: StringProvider): String =

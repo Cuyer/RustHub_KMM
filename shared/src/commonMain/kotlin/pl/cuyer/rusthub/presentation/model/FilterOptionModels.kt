@@ -27,9 +27,10 @@ data class FilterRangeOption(
 )
 
 /**
- * The multi-select sort chips. [options] mirrors `Order.entries`, so a value in
- * [selected] is an `Order` ordinal; the list keeps the sequence the user picked
- * the chips in, because that sequence is the sort priority sent to the API.
+ * The multi-select sort chips. [options] mirrors `Order.selectable`, so a value
+ * in [selected] is an index into that list; the sequence the user picked the
+ * chips in is kept, because it is the sort priority sent to the API. An empty
+ * selection is the backend's default sort (last wipe).
  */
 @Serializable
 @Immutable

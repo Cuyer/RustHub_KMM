@@ -31,7 +31,7 @@ data class FilterUi(
  * while this holds.
  */
 fun FilterUi.wipingSoonActive(): Boolean =
-    filter == ServerFilter.ALL && Order.NEXT_WIPE.ordinal in sort.selected
+    filter == ServerFilter.ALL && Order.selectable.indexOf(Order.NEXT_WIPE) in sort.selected
 
 @Immutable
 internal data class ServerTypeFilterSelection(
@@ -82,8 +82,8 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
         region = selectedRegion?.let { Region.fromDisplayName(it, stringProvider) },
         difficulty = selectedDifficulty?.let { Difficulty.fromDisplayName(it) },
         wipeSchedule = selectedWipeSchedule?.let { WipeSchedule.fromDisplayName(it, stringProvider) },
-        // Sort options mirror Order.entries, so a selected index is an ordinal.
-        orders = sort.selected.mapNotNull { Order.entries.getOrNull(it) },
+        // Sort options mirror Order.selectable, so an index maps straight back.
+        orders = sort.selected.mapNotNull { Order.selectable.getOrNull(it) },
         official = serverTypeFilters.official,
         modded = serverTypeFilters.modded,
         playerCount = playerCount,

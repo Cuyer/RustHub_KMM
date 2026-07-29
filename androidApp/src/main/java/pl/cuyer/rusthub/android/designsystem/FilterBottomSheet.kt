@@ -788,8 +788,8 @@ private fun sampleFilterUi(): FilterUi = FilterUi(
     ),
     sort = FilterSortOption(
         label = "Sort",
-        options = listOf("Last wipe", "Ranking", "Player count", "Closest wipe"),
-        selected = listOf(1),
+        options = listOf("Ranking", "Player count", "Closest wipe"),
+        selected = listOf(0),
     ),
     checkboxes = listOf(
         FilterCheckboxOption(label = "Official", isChecked = true),

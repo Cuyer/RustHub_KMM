@@ -55,8 +55,13 @@ fun ServerQuery?.toUi(
         ),
         sort = FilterSortOption(
             label = stringProvider.get(SharedRes.strings.order),
-            options = Order.entries.map { it.displayName(stringProvider) },
-            selected = this?.orders?.map { it.ordinal } ?: emptyList(),
+            options = Order.selectable.map { it.displayName(stringProvider) },
+            // Drops keys that are no longer offered (e.g. a persisted WIPE):
+            // absent from the chips, they fall back to the default sort.
+            selected = this?.orders
+                ?.map { Order.selectable.indexOf(it) }
+                ?.filter { it >= 0 }
+                ?: emptyList(),
         ),
         checkboxes = listOf(
             FilterCheckboxOption(

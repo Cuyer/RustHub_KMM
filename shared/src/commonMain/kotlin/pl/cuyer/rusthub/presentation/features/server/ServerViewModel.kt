@@ -319,7 +319,10 @@ class ServerViewModel(
                     // the selection must survive so the chip row still knows
                     // whether "Wiping soon" is in effect.
                     sort = FilterSortOption(
-                        selected = effectiveFilters?.orders?.map { it.ordinal } ?: emptyList(),
+                        selected = effectiveFilters?.orders
+                            ?.map { Order.selectable.indexOf(it) }
+                            ?.filter { it >= 0 }
+                            ?: emptyList(),
                     ),
                 )
             }
@@ -738,7 +741,8 @@ class ServerViewModel(
             val current = state.filters ?: return@update state
             // Picking a tab dismisses the "Wiping soon" shortcut: its next-wipe
             // key leaves the sort, while sorts picked in the sheet stay.
-            val newSelected = current.sort.selected.filterNot { it == Order.NEXT_WIPE.ordinal }
+            val nextWipeIndex = Order.selectable.indexOf(Order.NEXT_WIPE)
+            val newSelected = current.sort.selected.filterNot { it == nextWipeIndex }
             if (current.filter == filter && newSelected == current.sort.selected) {
                 return@update state
             }
@@ -765,7 +769,9 @@ class ServerViewModel(
             state.copyWithFilters(
                 current.copy(
                     filter = ServerFilter.ALL,
-                    sort = current.sort.copy(selected = listOf(Order.NEXT_WIPE.ordinal)),
+                    sort = current.sort.copy(
+                        selected = listOf(Order.selectable.indexOf(Order.NEXT_WIPE)),
+                    ),
                 )
             )
         }
@@ -778,21 +784,10 @@ class ServerViewModel(
         var didChange = false
         _state.update { state ->
             val current = state.filters ?: return@update state
-            val toggled = Order.entries.getOrNull(index) ?: return@update state
+            if (index !in Order.selectable.indices) return@update state
             val selected = current.sort.selected
-            val updated = if (index in selected) {
-                selected - index
-            } else {
-                // Last- and next-wipe orderings contradict each other, so
-                // turning one on lets go of the other. Appending keeps the
-                // pick order — it is the sort priority.
-                val conflicting = when (toggled) {
-                    Order.WIPE -> Order.NEXT_WIPE.ordinal
-                    Order.NEXT_WIPE -> Order.WIPE.ordinal
-                    else -> null
-                }
-                selected.filterNot { it == conflicting } + index
-            }
+            // Appending keeps the pick order — it is the sort priority.
+            val updated = if (index in selected) selected - index else selected + index
             didChange = true
             state.copyWithFilters(
                 current.copy(sort = current.sort.copy(selected = updated))

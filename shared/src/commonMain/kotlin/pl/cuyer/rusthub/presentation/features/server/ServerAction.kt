@@ -29,7 +29,7 @@ sealed interface ServerAction {
     /** The "Wiping soon" chip, which is a sort rather than one of the tabs. */
     @Immutable
     data object OnWipingSoonSelected : ServerAction
-    /** Toggles one of the sheet's sort chips; [index] is an `Order` ordinal. */
+    /** Toggles one of the sheet's sort chips; [index] indexes `Order.selectable`. */
     @Immutable
     data class OnSortToggle(val index: Int) : ServerAction
     @Immutable
