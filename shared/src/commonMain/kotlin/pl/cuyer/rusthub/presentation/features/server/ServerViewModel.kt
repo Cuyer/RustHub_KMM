@@ -4,6 +4,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,7 +60,6 @@ import pl.cuyer.rusthub.presentation.model.FilterSortOption
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.ServerListItemUi
-import pl.cuyer.rusthub.presentation.model.activeFiltersCount
 import pl.cuyer.rusthub.presentation.model.toDomain
 import pl.cuyer.rusthub.presentation.model.toUi
 import pl.cuyer.rusthub.presentation.model.wipingSoonActive
@@ -213,7 +213,7 @@ class ServerViewModel(
         val filters: FilterUi?,
         val selectedFilter: ServerFilter,
         val wipingSoonActive: Boolean,
-        val activeFiltersCount: Int
+        val activeFilterChips: ImmutableList<ActiveFilterUi>,
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -360,16 +360,18 @@ class ServerViewModel(
             filters = this,
             selectedFilter = this?.filter ?: ServerFilter.ALL,
             wipingSoonActive = this?.wipingSoonActive() ?: false,
-            activeFiltersCount = this?.activeFiltersCount() ?: 0
+            activeFilterChips = this?.toActiveFilterChips() ?: persistentListOf(),
         )
     }
 
     private fun ServerState.copyWithFilters(filters: FilterUi?): ServerState {
+        val chips = filters?.toActiveFilterChips() ?: persistentListOf()
         return copy(
             filters = filters,
             selectedFilter = filters?.filter ?: ServerFilter.ALL,
             wipingSoonActive = filters?.wipingSoonActive() ?: false,
-            activeFiltersCount = filters?.activeFiltersCount() ?: 0
+            activeFilterChips = chips,
+            activeFiltersCount = chips.size,
         )
     }
 
@@ -379,7 +381,8 @@ class ServerViewModel(
                 filters = filtersState.filters,
                 selectedFilter = filtersState.selectedFilter,
                 wipingSoonActive = filtersState.wipingSoonActive,
-                activeFiltersCount = filtersState.activeFiltersCount
+                activeFilterChips = filtersState.activeFilterChips,
+                activeFiltersCount = filtersState.activeFilterChips.size,
             )
         }
     }
