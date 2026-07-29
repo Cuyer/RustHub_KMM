@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
@@ -31,7 +32,11 @@ class MonumentDetailsViewModel(
     private val analytics: AppAnalytics,
 ) : BaseViewModel() {
 
-    private val _state = MutableStateFlow(MonumentDetailsState())
+    // Seeded with the launch-time language so the first ON_RESUME from the screen is a
+    // no-op; without it every entry into the screen would restart the in-flight load.
+    private val _state = MutableStateFlow(
+        MonumentDetailsState(language = getCurrentAppLanguage())
+    )
     val state = _state.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(5_000L),
@@ -54,15 +59,33 @@ class MonumentDetailsViewModel(
 
     fun onAction(action: MonumentDetailsAction) {
         when (action) {
-            MonumentDetailsAction.OnRetry -> slug?.let(::observeMonument)
+            MonumentDetailsAction.OnRetry -> slug?.let { observeMonument(it) }
+            is MonumentDetailsAction.OnLanguageChange -> refreshIfLanguageChanged(action.language)
         }
     }
 
+    /**
+     * Re-reads the monument in [language] after a locale switch.
+     *
+     * The Activity is recreated but this ViewModel is not, so neither the monument copy
+     * nor the [pl.cuyer.rusthub.presentation.model.DetailUi] attribute labels — resolved
+     * through `StringProvider` when the details landed — refresh on their own.
+     */
+    private fun refreshIfLanguageChanged(language: Language) {
+        val current = _state.value
+        if (current.language == language) return
+        (current.slug ?: slug)?.let { observeMonument(it, language) }
+    }
+
     private fun observeMonument(slug: String) {
+        observeMonument(slug, getCurrentAppLanguage())
+    }
+
+    private fun observeMonument(slug: String, language: Language) {
         monumentJob?.cancel()
 
         updateLoading(true)
-        monumentJob = getMonumentDetailsUseCase(slug, getCurrentAppLanguage())
+        monumentJob = getMonumentDetailsUseCase(slug, language)
             .catch { e ->
                 if (e is CancellationException) throw e
                 updateLoading(false)
@@ -81,6 +104,7 @@ class MonumentDetailsViewModel(
                         monument = monument,
                         isLoading = false,
                         slug = slug,
+                        language = language,
                         attributeDetails = attributeDetails,
                         pages = monument?.toMonumentDetailsPages(attributeDetails)
                             ?: persistentListOf()

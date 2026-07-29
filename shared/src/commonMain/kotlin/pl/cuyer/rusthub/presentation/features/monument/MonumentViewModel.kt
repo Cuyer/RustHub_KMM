@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
@@ -68,7 +69,7 @@ class MonumentViewModel(
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(MonumentState())
+    private val _state = MutableStateFlow(MonumentState(language = getCurrentAppLanguage()))
     val state = _state.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(5_000L),
@@ -84,10 +85,13 @@ class MonumentViewModel(
         .distinctUntilChanged()
 
     // Trigger paging refresh when monument sync state changes so that UI shows
-    // loading/shimmer state and paging sources are recreated after a language
-    // change / sync event.
+    // loading/shimmer state and paging sources are recreated after a sync event.
     private val syncStateFlow = state
         .map { it.syncState }
+        .distinctUntilChanged()
+
+    private val languageFlow = state
+        .map { it.language }
         .distinctUntilChanged()
 
     init {
@@ -97,14 +101,16 @@ class MonumentViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val paging: Flow<PagingData<Monument>> =
-        // include syncStateFlow in the combine so that when sync state (e.g. PENDING)
-        // changes we re-create the paging flow and re-query monuments using the
-        // current app language.
-        combine(query, typeFlow, syncStateFlow) { query, type, _ ->
-            Pair(query, type)
+        // syncStateFlow is part of the key so a sync event (e.g. PENDING) re-creates the
+        // paging source; languageFlow is part of it so a locale switch does too. Reading
+        // the language imperatively inside the lambda instead would leave the cached
+        // PagingData serving the previous language, because a locale change recreates
+        // the Activity but not this ViewModel.
+        combine(query, typeFlow, syncStateFlow, languageFlow) { query, type, _, language ->
+            Triple(query, type, language)
         }
-            .flatMapLatest { (query, type) ->
-                getPagedMonumentsUseCase(query, type, getCurrentAppLanguage())
+            .flatMapLatest { (query, type, language) ->
+                getPagedMonumentsUseCase(query, type, language)
             }
             .cachedIn(coroutineScope)
             .catchAndLog { }
@@ -114,6 +120,7 @@ class MonumentViewModel(
             is MonumentAction.OnMonumentClick -> navigateToMonument(action.slug)
             is MonumentAction.OnSearch -> handleSearch(action.query)
             is MonumentAction.OnTypeChange -> changeType(action.type)
+            is MonumentAction.OnLanguageChange -> changeLanguage(action.language)
             MonumentAction.OnRefresh -> refreshMonuments()
             MonumentAction.OnClearSearchQuery -> clearSearchQuery()
             MonumentAction.DeleteSearchQueries -> deleteSearchQueries(null)
@@ -153,6 +160,12 @@ class MonumentViewModel(
     private fun changeType(type: MonumentType?) {
         if (_state.value.selectedType == type) return
         _state.update { it.copy(selectedType = type) }
+        scrollToTop()
+    }
+
+    private fun changeLanguage(language: Language) {
+        if (_state.value.language == language) return
+        _state.update { it.copy(language = language) }
         scrollToTop()
     }
 

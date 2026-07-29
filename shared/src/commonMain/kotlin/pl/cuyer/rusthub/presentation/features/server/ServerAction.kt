@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.presentation.features.server
 
 import androidx.compose.runtime.Immutable
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.ServerFilter
 
 @Immutable
@@ -25,6 +26,8 @@ sealed interface ServerAction {
     data class OnError(val exception: Throwable): ServerAction
     @Immutable
     data class OnFilterChange(val filter: ServerFilter): ServerAction
+    @Immutable
+    data class OnLanguageChange(val language: Language) : ServerAction
     @Immutable
     data class OnDropdownChange(val index: Int, val selectedIndex: Int?) : ServerAction
     @Immutable

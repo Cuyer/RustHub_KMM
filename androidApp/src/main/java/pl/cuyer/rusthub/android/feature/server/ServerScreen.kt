@@ -84,6 +84,7 @@ import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appElevatedCardColors
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.android.util.composeUtil.ObserveAppLanguage
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.presentation.features.server.ForceWipeUi
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
@@ -173,6 +174,10 @@ fun ServerScreen(
     }
     val getServerItem = remember(pagedList) {
         { index: Int -> runCatching { pagedList[index] }.getOrNull() }
+    }
+
+    ObserveAppLanguage { language ->
+        currentOnAction(ServerAction.OnLanguageChange(language))
     }
 
     LaunchedEffect(refreshError) {

@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.CctvCamera
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentNpc
 import pl.cuyer.rusthub.domain.model.MonumentPuzzle
@@ -25,12 +26,14 @@ data class MonumentDetailsState(
     val monument: Monument? = null,
     val isLoading: Boolean = true,
     val slug: String? = null,
+    val language: Language? = null,
     val attributeDetails: ImmutableList<DetailUi> = persistentListOf(),
     val pages: ImmutableList<MonumentDetailsPageUi> = persistentListOf(),
 )
 
 sealed interface MonumentDetailsAction {
     data object OnRetry : MonumentDetailsAction
+    data class OnLanguageChange(val language: Language) : MonumentDetailsAction
 }
 
 @Immutable

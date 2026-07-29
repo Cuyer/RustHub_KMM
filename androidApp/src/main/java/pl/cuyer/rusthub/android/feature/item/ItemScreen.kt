@@ -58,8 +58,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
@@ -85,7 +83,7 @@ import pl.cuyer.rusthub.android.designsystem.navSharedBounds
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.rememberCurrentLanguage
+import pl.cuyer.rusthub.android.util.composeUtil.ObserveAppLanguage
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.displayName
@@ -93,7 +91,6 @@ import pl.cuyer.rusthub.presentation.features.item.ItemAction
 import pl.cuyer.rusthub.presentation.features.item.ItemState
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.getCurrentAppLanguage
 
 private val SinglePaneListMaxWidth = 720.dp
 
@@ -118,8 +115,6 @@ fun ItemScreen(
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val currentLanguage by rememberCurrentLanguage()
-    var observedLanguage by remember { mutableStateOf(currentLanguage) }
     var showScrollToTopFab by remember { mutableStateOf(false) }
     // Create the search bar behavior modifier once per scrollBehavior to avoid recreating
     // a new Modifier on every composition which would force ItemScreenTopBar to recompose.
@@ -137,15 +132,8 @@ fun ItemScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    LaunchedEffect(currentLanguage) {
-        if (observedLanguage != currentLanguage) {
-            observedLanguage = currentLanguage
-            currentOnAction(ItemAction.OnLanguageChange(currentLanguage))
-        }
-    }
-
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        currentOnAction(ItemAction.OnLanguageChange(getCurrentAppLanguage()))
+    ObserveAppLanguage { language ->
+        currentOnAction(ItemAction.OnLanguageChange(language))
     }
 
     val itemCount by remember(pagedList) { derivedStateOf { pagedList.itemCount } }

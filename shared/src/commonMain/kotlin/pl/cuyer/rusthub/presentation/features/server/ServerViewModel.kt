@@ -34,6 +34,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.CountryRegionMapper
 import pl.cuyer.rusthub.domain.model.Flag
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Region
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.ServerFilter
@@ -78,6 +79,7 @@ import kotlin.time.Duration as TimeDuration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.Clock.System
@@ -111,7 +113,7 @@ class ServerViewModel(
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(ServerState())
+    private val _state = MutableStateFlow(ServerState(language = getCurrentAppLanguage()))
     val state = _state
         .stateIn(
             scope = coroutineScope,
@@ -125,6 +127,21 @@ class ServerViewModel(
 
     private val filtersFlow = getFiltersUseCase()
         .distinctUntilChanged()
+
+    private val languageFlow = state
+        .map { it.language }
+        .distinctUntilChanged()
+
+    // Declared ahead of `init`: property initializers run in declaration order, so
+    // leaving these below the init block reset every job handle assigned there back
+    // to null and the `?.cancel()` guards silently stopped working.
+    private var forceWipeJob: Job? = null
+    private var filtersJob: Job? = null
+    private var searchQueriesJob: Job? = null
+    private var connectivityJob: Job? = null
+    private var sessionJob: Job? = null
+    private var filterSaveJob: Job? = null
+    private var resultCountJob: Job? = null
 
     init {
         observeSession()
@@ -190,31 +207,26 @@ class ServerViewModel(
         return if (remainder < 1.seconds) 1.minutes else remainder
     }
 
-    private var forceWipeJob: Job? = null
-    private var filtersJob: Job? = null
-    private var searchQueriesJob: Job? = null
-    private var connectivityJob: Job? = null
-    private var sessionJob: Job? = null
-    private var filterSaveJob: Job? = null
-    private var resultCountJob: Job? = null
-
     private data class ServerFiltersUiState(
         val filters: FilterUi?,
         val selectedFilter: ServerFilter,
         val activeFiltersCount: Int
     )
 
-    // Resolved-once-per-locale localized strings used by every row mapping. Constructing
-    // this in the ViewModel (instead of per-row inside the mapper) saves ~14 resource
-    // lookups per server and pre-computes the detail sort order — both used to be on
-    // the hot path during scroll.
-    private val listStrings = ServerListLocalizedStrings(stringProvider)
-
     @OptIn(ExperimentalCoroutinesApi::class)
     val paging: Flow<PagingData<ServerListItemUi>> =
-        combine(queryFlow, filtersFlow) { query, filters -> query to filters }
-            .flatMapLatest { (query, filters) ->
+        combine(queryFlow, filtersFlow, languageFlow) { query, filters, language ->
+            Triple(query, filters, language)
+        }
+            .flatMapLatest { (query, filters, _) ->
                 filters?.let {
+                    // Resolved once per emission rather than per row: constructing this
+                    // inside the mapper would cost ~14 resource lookups per server on the
+                    // scroll hot path, and pre-computing it once means the detail sort
+                    // order is computed once too. Keying the flow on the language rebuilds
+                    // it after a locale switch, so every row is relabelled instead of
+                    // keeping the strings resolved when the ViewModel was created.
+                    val listStrings = ServerListLocalizedStrings(stringProvider)
                     getPagedServersUseCase(
                         searchQuery = query,
                         filters = it
@@ -383,12 +395,29 @@ class ServerViewModel(
             )
 
             is ServerAction.OnFilterChange -> updateFilter(action.filter)
+            is ServerAction.OnLanguageChange -> changeLanguage(action.language)
             is ServerAction.OnDropdownChange -> updateDropdown(action.index, action.selectedIndex)
             is ServerAction.OnCheckboxChange -> updateCheckbox(action.index, action.isChecked)
             is ServerAction.OnRangeChange -> updateRange(action.index, action.value)
             is ServerAction.RefreshOptions -> refreshOptions()
             ServerAction.OnScrollConsumed -> _state.update { it.copy(scrollToIndex = null) }
         }
+    }
+
+    /**
+     * Re-resolves everything this ViewModel localized eagerly.
+     *
+     * A locale switch recreates the Activity but not this ViewModel, so the row
+     * labels baked into the paged UI models, the filter sheet labels held in state
+     * and the force-wipe countdown suffixes all stay in the previous language until
+     * they are rebuilt. [languageFlow] drives the paging remap; the other two are
+     * one-shot producers and have to be restarted explicitly.
+     */
+    private fun changeLanguage(language: Language) {
+        if (_state.value.language == language) return
+        _state.update { it.copy(language = language) }
+        refreshOptions()
+        observeForceWipe()
     }
 
     private fun refreshServers() {

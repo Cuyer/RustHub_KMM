@@ -71,6 +71,7 @@ import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.android.util.composeUtil.ObserveAppLanguage
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
@@ -111,6 +112,10 @@ fun MonumentScreen(
         with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
     }
     val currentOnAction by rememberUpdatedState(onAction)
+
+    ObserveAppLanguage { language ->
+        currentOnAction(MonumentAction.OnLanguageChange(language))
+    }
 
     LaunchedEffect(lazyListState) {
         snapshotFlow {

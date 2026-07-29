@@ -49,6 +49,7 @@ import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.android.util.composeUtil.ObserveAppLanguage
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.UsableEntity
 import pl.cuyer.rusthub.domain.model.displayName
@@ -73,6 +74,11 @@ fun MonumentDetailsScreen(
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
     val stringProvider = koinInject<StringProvider>()
+
+    ObserveAppLanguage { language ->
+        onAction(MonumentDetailsAction.OnLanguageChange(language))
+    }
+
     val typeSubtitle = state.value.monument
         ?.attributes
         ?.type
