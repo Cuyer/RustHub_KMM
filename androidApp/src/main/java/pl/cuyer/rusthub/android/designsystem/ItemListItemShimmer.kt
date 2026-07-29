@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.android.designsystem
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -11,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import pl.cuyer.rusthub.android.theme.spacing
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -34,7 +36,11 @@ fun ItemListItemShimmer(modifier: Modifier = Modifier) {
         },
         overlineContent = {
             Box(
+                // Real text carries its own line-height leading; a bare bar does
+                // not, so without this the three bars butt together and read as
+                // one block.
                 modifier = Modifier
+                    .padding(vertical = spacing.xxsmall)
                     .fillMaxWidth(0.28f)
                     .height(10.dp)
                     .clip(MaterialTheme.shapes.extraSmall)
@@ -44,6 +50,7 @@ fun ItemListItemShimmer(modifier: Modifier = Modifier) {
         supportingContent = {
             Box(
                 modifier = Modifier
+                    .padding(vertical = spacing.xxsmall)
                     .fillMaxWidth(0.72f)
                     .height(14.dp)
                     .clip(MaterialTheme.shapes.extraSmall)
@@ -53,6 +60,7 @@ fun ItemListItemShimmer(modifier: Modifier = Modifier) {
     ) {
         Box(
             modifier = Modifier
+                .padding(vertical = spacing.xxsmall)
                 .fillMaxWidth(0.58f)
                 .height(20.dp)
                 .clip(MaterialTheme.shapes.extraSmall)

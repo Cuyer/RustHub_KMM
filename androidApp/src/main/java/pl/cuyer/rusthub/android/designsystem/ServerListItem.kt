@@ -176,7 +176,10 @@ fun ServerListItemShimmer(modifier: Modifier = Modifier) {
         },
         overlineContent = {
             Box(
+                // Real text carries its own line-height leading; a bare bar does
+                // not, so without this the bars butt against the headline below.
                 modifier = Modifier
+                    .padding(vertical = spacing.xxsmall)
                     .fillMaxWidth(0.2f)
                     .height(10.dp)
                     .clip(MaterialTheme.shapes.extraSmall)
@@ -184,7 +187,10 @@ fun ServerListItemShimmer(modifier: Modifier = Modifier) {
             )
         },
         supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+            Column(
+                modifier = Modifier.padding(vertical = spacing.xxsmall),
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
                     repeat(2) {
                         Box(
@@ -209,6 +215,7 @@ fun ServerListItemShimmer(modifier: Modifier = Modifier) {
     ) {
         Box(
             modifier = Modifier
+                .padding(vertical = spacing.xxsmall)
                 .fillMaxWidth(0.78f)
                 .height(22.dp)
                 .clip(MaterialTheme.shapes.extraSmall)
