@@ -21,4 +21,7 @@ message UserPreferencesProto {
     int32 free_favourites_limit = 8;
     int32 free_subscriptions_limit = 9;
     int32 free_raids_limit = 10;
+    // Set when the last review request completed without displaying anything
+    // (store quota). Shortens the retry cooldown; see ReviewPromptCoordinator.
+    bool review_last_request_suppressed = 11;
 }

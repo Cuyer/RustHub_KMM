@@ -66,14 +66,15 @@ class ReviewPromptCoordinator(
                 reviewRequester.requestReview()
             }
             val durationMs = start.elapsedNow().inWholeMilliseconds
+            val likelyShown =
+                durationMs >= LIKELY_SHOWN_MIN_FLOW_DURATION.inWholeMilliseconds
 
             if (requested) {
                 analytics.log(
                     AnalyticsEvent.ReviewPromptFlowCompleted(
                         trigger = triggerName,
                         durationMs = durationMs,
-                        likelyShown = durationMs >=
-                            LIKELY_SHOWN_MIN_FLOW_DURATION.inWholeMilliseconds,
+                        likelyShown = likelyShown,
                     )
                 )
             } else {
@@ -81,7 +82,7 @@ class ReviewPromptCoordinator(
             }
 
             try {
-                recordRequestOutcome(requested, consumedCount)
+                recordRequestOutcome(requested, likelyShown, consumedCount)
             } catch (e: Throwable) {
                 e.rethrowIfCancellation()
                 CrashReporter.recordException(e)
@@ -90,7 +91,11 @@ class ReviewPromptCoordinator(
         }
     }
 
-    private suspend fun recordRequestOutcome(requested: Boolean, consumedCount: Int) {
+    private suspend fun recordRequestOutcome(
+        requested: Boolean,
+        likelyShown: Boolean,
+        consumedCount: Int,
+    ) {
         mutex.withLock {
             requestInFlight = false
             // The failed request keeps the already-persisted count so the next
@@ -100,12 +105,20 @@ class ReviewPromptCoordinator(
             val state = reviewPromptStorage.getState()
             reviewPromptStorage.setState(
                 state.copy(
-                    // Consume only the interactions that triggered this request;
-                    // ones that arrived while the dialog was up stay counted.
-                    positiveInteractionCount = (state.positiveInteractionCount - consumedCount)
-                        .coerceAtLeast(0),
+                    // A suppressed request showed the user nothing, so it must
+                    // not spend their goodwill: keep the count so the next
+                    // interaction retries as soon as the short cooldown lapses.
+                    // Otherwise consume only the interactions that triggered
+                    // this request; ones that arrived while the dialog was up
+                    // stay counted.
+                    positiveInteractionCount = if (likelyShown) {
+                        (state.positiveInteractionCount - consumedCount).coerceAtLeast(0)
+                    } else {
+                        state.positiveInteractionCount
+                    },
                     lastReviewRequestEpochMillis = Clock.System.now().toEpochMilliseconds(),
                     lastReviewRequestVersionName = AppInfo.versionName,
+                    lastReviewRequestSuppressed = !likelyShown,
                 )
             )
         }
@@ -124,13 +137,27 @@ class ReviewPromptCoordinator(
         val lastReviewRequestEpochMillis = currentState.lastReviewRequestEpochMillis
         if (lastReviewRequestEpochMillis <= 0L) return true
 
+        // The long cooldown exists to not pester someone who already saw the
+        // dialog. A request the store silently swallowed showed them nothing,
+        // so charging them the full 30 days for it means one unlucky call can
+        // cost the only realistic window to ever collect their review.
+        val cooldown = if (currentState.lastReviewRequestSuppressed) {
+            SUPPRESSED_REQUEST_COOLDOWN
+        } else {
+            REVIEW_REQUEST_COOLDOWN
+        }
+
         val elapsedMillis = Clock.System.now().toEpochMilliseconds() - lastReviewRequestEpochMillis
-        return elapsedMillis >= REVIEW_REQUEST_COOLDOWN.inWholeMilliseconds
+        return elapsedMillis >= cooldown.inWholeMilliseconds
     }
 
     private companion object {
         const val MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT = 3
         val REVIEW_REQUEST_COOLDOWN = 30.days
+
+        // Long enough that a persistently quota-blocked user is not retried on
+        // every session, short enough that the prompt is not lost for a month.
+        val SUPPRESSED_REQUEST_COOLDOWN = 3.days
 
         // The store APIs never report whether the dialog was displayed; a flow
         // finishing faster than this was almost certainly quota-suppressed

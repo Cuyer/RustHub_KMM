@@ -20,7 +20,7 @@ fun ServerQuery?.toUi(
     ranking: Int
 ): FilterUi {
 
-    val order = Order.entries.map { it.displayName(stringProvider) }
+    val order = Order.selectable.map { it.displayName(stringProvider) }
     val serverTypeFilters = normalizeServerTypeFilters(
         official = this?.official,
         modded = this?.modded,

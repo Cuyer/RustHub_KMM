@@ -250,7 +250,10 @@ fun FiltersPayload.toServerQuery(): ServerQuery = ServerQuery(
     difficulty = difficulty,
     wipeSchedule = wipeSchedule,
     official = official,
-    order = order,
+    // Older builds let the user pick "closest wipe" in the filter sheet. That
+    // sort is no longer selectable (see [Order.selectable]), so filters already
+    // persisted on it fall back to the default instead of staying stuck.
+    order = order.takeIf { it != Order.NEXT_WIPE } ?: Order.WIPE,
     filter = filter,
 )
 

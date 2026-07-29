@@ -258,17 +258,13 @@ private fun FilterBottomSheetLoaded(
 
             filters.lists.getOrNull(LIST_ORDER)?.let { order ->
                 // The "Wiping soon" tab is a sort preset, so while it is active
-                // it owns the order. Show the effective value and lock the
-                // control rather than displaying a sort that is not applied.
-                // Purely visual - the stored selection is left untouched so it
-                // comes back when the user leaves the tab.
+                // it owns the order. Its sort is not one of the selectable
+                // options, so clear the shown value and lock the control rather
+                // than displaying a sort that is not applied. Purely visual -
+                // the stored selection is left untouched so it comes back when
+                // the user leaves the tab.
                 val orderLocked = filters.filter == ServerFilter.WIPING_SOON
-                val closestWipeLabel = stringResource(SharedRes.strings.closest_wipe.resourceId)
-                val displayedIndex = if (orderLocked) {
-                    order.options.indexOf(closestWipeLabel).takeIf { it >= 0 } ?: order.selectedIndex
-                } else {
-                    order.selectedIndex
-                }
+                val displayedIndex = if (orderLocked) null else order.selectedIndex
                 FilterSection(title = order.label) {
                     AppExposedDropdownMenu(
                         modifier = Modifier.fillMaxWidth(),

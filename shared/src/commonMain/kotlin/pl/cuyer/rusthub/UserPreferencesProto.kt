@@ -41,4 +41,9 @@ data class UserPreferencesProto(
     val freeSubscriptionsLimit: Int = 0,
     @SerialName("free_raids_limit")
     val freeRaidsLimit: Int = 0,
+    // Appended in declaration order so this takes field 11. True only when the
+    // last review request provably never displayed a dialog, so payloads
+    // written by older builds default to false and keep the full cooldown.
+    @SerialName("review_last_request_suppressed")
+    val reviewLastRequestSuppressed: Boolean = false,
 )

@@ -13,6 +13,7 @@ class DataStoreReviewPromptStorage(
             positiveInteractionCount = preferences.reviewPositiveInteractionCount,
             lastReviewRequestEpochMillis = preferences.reviewLastRequestEpochMillis,
             lastReviewRequestVersionName = preferences.reviewLastRequestVersionName,
+            lastReviewRequestSuppressed = preferences.reviewLastRequestSuppressed,
         )
     }
 
@@ -22,6 +23,7 @@ class DataStoreReviewPromptStorage(
                 reviewPositiveInteractionCount = state.positiveInteractionCount,
                 reviewLastRequestEpochMillis = state.lastReviewRequestEpochMillis,
                 reviewLastRequestVersionName = state.lastReviewRequestVersionName,
+                reviewLastRequestSuppressed = state.lastReviewRequestSuppressed,
             )
         }
     }
