@@ -430,23 +430,29 @@ private fun RaidItem(
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
     val deleteLabel = stringResource(SharedRes.strings.delete.resourceId)
+    val containerColor = if (selected) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
     SwipeToDismissBox(
-        modifier = modifier.semantics {
-            customActions = listOf(
-                CustomAccessibilityAction(deleteLabel) {
-                    onDismiss()
-                    true
-                }
-            )
-        },
+        modifier = modifier
+            .padding(horizontal = spacing.medium)
+            .clip(MaterialTheme.shapes.extraSmall)
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(deleteLabel) {
+                        onDismiss()
+                        true
+                    }
+                )
+            },
         state = dismissState,
         backgroundContent = {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .padding(horizontal = spacing.medium)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.error, shape = MaterialTheme.shapes.extraSmall),
+                    .background(MaterialTheme.colorScheme.error),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Row {
@@ -487,16 +493,12 @@ private fun RaidItem(
             AppListItem(
                 onClick = onClick,
                 onLongClick = onLongClick,
-                colors = AppListItemDefaults.colors(
-                    containerColor = if (selected) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    },
-                ),
+                colors = AppListItemDefaults.colors(containerColor = containerColor),
+                // This opaque backing travels with the row and covers the animated pressed
+                // corners. The parent supplies the stable outer clip for both swipe layers.
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.medium),
+                    .background(containerColor),
                 leadingContent = if (selectionMode) {
                     {
                         Checkbox(checked = selected, onCheckedChange = { onLongClick() })

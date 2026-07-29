@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.android.designsystem
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -218,16 +219,7 @@ private fun FilterBottomSheetLoaded(
 
             filters.lists.getOrNull(LIST_MAP)?.let { map ->
                 FilterSection(title = map.label) {
-                    AppExposedDropdownMenu(
-                        modifier = Modifier.fillMaxWidth(),
-                        label = map.label,
-                        options = map.options,
-                        selectedValue = map.selectedIndex,
-                        onSelectionChanged = { selected ->
-                            onAction(ServerAction.OnDropdownChange(LIST_MAP, selected))
-                        },
-                        allowEmptySelection = true
-                    )
+                    FilterChipGroup(option = map, index = LIST_MAP, onAction = onAction)
                 }
             }
 
@@ -243,6 +235,12 @@ private fun FilterBottomSheetLoaded(
                 }
             }
 
+            if (filters.sort.options.isNotEmpty()) {
+                FilterSection(title = filters.sort.label) {
+                    SortChipGroup(option = filters.sort, onAction = onAction)
+                }
+            }
+
             if (filters.ranges.isNotEmpty()) {
                 FilterSection(title = stringResource(SharedRes.strings.limits.resourceId)) {
                     RangeFilters(
@@ -251,12 +249,6 @@ private fun FilterBottomSheetLoaded(
                             onAction(ServerAction.OnRangeChange(index, value))
                         }
                     )
-                }
-            }
-
-            if (filters.sort.options.isNotEmpty()) {
-                FilterSection(title = filters.sort.label) {
-                    SortChipGroup(option = filters.sort, onAction = onAction)
                 }
             }
 
@@ -446,12 +438,18 @@ private fun SortChipGroup(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FilterApplyBar(
     resultCount: Int?,
     onReset: () -> Unit,
     onApply: () -> Unit
 ) {
+    val animatedResultCount by animateIntAsState(
+        targetValue = resultCount ?: 0,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "filter_result_count"
+    )
     Column(modifier = Modifier.fillMaxWidth()) {
         HorizontalDivider()
         Row(
@@ -477,7 +475,10 @@ private fun FilterApplyBar(
             ) {
                 Text(
                     text = resultCount?.let {
-                        stringResource(SharedRes.strings.show_servers.resourceId, it)
+                        stringResource(
+                            SharedRes.strings.show_servers.resourceId,
+                            animatedResultCount
+                        )
                     } ?: stringResource(SharedRes.strings.apply_filters.resourceId)
                 )
             }
