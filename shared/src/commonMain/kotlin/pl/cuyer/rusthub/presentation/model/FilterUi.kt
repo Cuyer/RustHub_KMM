@@ -92,10 +92,3 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
         filter = filter
     )
 }
-
-fun FilterUi.activeFiltersCount(): Int {
-    val dropdownCount = lists.count { it.selectedIndex != null  && it.selectedIndex != -1}
-    val checkboxCount = checkboxes.count { it.isChecked }
-    val rangeCount = ranges.count { it.value != 0 && it.value != null }
-    return dropdownCount + checkboxCount + rangeCount + sort.selected.size
-}
