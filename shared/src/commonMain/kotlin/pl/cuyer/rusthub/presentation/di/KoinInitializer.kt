@@ -164,7 +164,6 @@ val appModule = module {
     single {
         Json {
             ignoreUnknownKeys = true
-            prettyPrint = true
             explicitNulls = false
         }
     }

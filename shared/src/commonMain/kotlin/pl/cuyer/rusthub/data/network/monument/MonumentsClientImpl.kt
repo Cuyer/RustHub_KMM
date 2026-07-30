@@ -9,7 +9,6 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.monument.mapper.toDomain
 import pl.cuyer.rusthub.data.network.monument.model.MonumentsResponseDto
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
-import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
 
@@ -19,7 +18,7 @@ class MonumentsClientImpl(
 ) : MonumentRepository, BaseApiResponse(json) {
     override fun getMonuments(): Flow<Result<List<Monument>>> {
         return safeApiCall<MonumentsResponseDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "monuments")
+            httpClient.get("monuments")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(result.data.monuments.map { it.toDomain() })

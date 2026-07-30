@@ -10,6 +10,7 @@ import kotlinx.io.IOException
 class HttpClientResilienceTest {
     @Test
     fun retriesOnlyGetResponsesThatAreRetryable() {
+        assertTrue(shouldRetryResponse(HttpMethod.Get, 408))
         assertTrue(shouldRetryResponse(HttpMethod.Get, 429))
         assertTrue(shouldRetryResponse(HttpMethod.Get, 503))
         assertTrue(shouldRetryResponse(HttpMethod.Get, 500))

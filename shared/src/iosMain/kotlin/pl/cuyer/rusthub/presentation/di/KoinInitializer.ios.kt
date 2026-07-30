@@ -71,7 +71,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single<RustHubDatabase> { DatabaseDriverFactory().create() }
     single<SecureTokenStorage> { IosSecureTokenStorage(json = get()) }
     single { AppCheckTokenProvider(get(), get()) }
-    single { HttpClientFactory(get(), get(), get(), get(), get()).create() }
+    single { HttpClientFactory(get(), get(), get(), get()).create() }
     single { TokenRefresher() }
     single { ClipboardHandler() }
     single { ShareHandler() }

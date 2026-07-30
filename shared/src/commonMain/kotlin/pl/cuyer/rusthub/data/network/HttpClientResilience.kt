@@ -5,6 +5,7 @@ import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.http.HttpMethod
 import kotlinx.io.IOException
 import kotlin.random.Random
@@ -14,7 +15,14 @@ private const val MAX_RETRIES = 3
 private const val BASE_DELAY_MILLIS = 300L
 private const val MAX_DELAY_MILLIS = 3_000L
 
+private const val REQUEST_TIMEOUT_MILLIS = 30_000L
+private const val CONNECT_TIMEOUT_MILLIS = 10_000L
+private const val SOCKET_TIMEOUT_MILLIS = 30_000L
+
 internal fun HttpClientConfig<*>.installRustHubNetworkResilience() {
+    // HttpRequestRetry must be installed before HttpTimeout so that
+    // per-attempt timeouts surface as retryable exceptions instead of
+    // failing the whole call on the first slow attempt.
     install(HttpRequestRetry) {
         maxRetries = MAX_RETRIES
         retryIf { request, response ->
@@ -27,14 +35,20 @@ internal fun HttpClientConfig<*>.installRustHubNetworkResilience() {
             fullJitterDelay(retry)
         }
     }
+    // Without this plugin no request timeout exists at all and behavior
+    // degrades to engine defaults (OkHttp 10 s, Darwin 60 s); explicit
+    // values keep both platforms consistent.
+    install(HttpTimeout) {
+        requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
+        connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
+        socketTimeoutMillis = SOCKET_TIMEOUT_MILLIS
+    }
 }
 
 internal fun shouldRetryResponse(method: HttpMethod, statusCode: Int): Boolean {
     if (method != HttpMethod.Get) return false
     return statusCode == 408 ||
         statusCode == 429 ||
-        statusCode == 503 ||
-        statusCode == 504 ||
         statusCode in 500..599
 }
 

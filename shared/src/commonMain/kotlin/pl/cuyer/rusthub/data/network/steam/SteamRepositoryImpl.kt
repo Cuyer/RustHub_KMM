@@ -11,7 +11,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
-import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
 
@@ -49,7 +48,7 @@ class SteamRepositoryImpl(
             return flowOf(Result.Success(emptyList()))
         }
         return safeApiCall<SearchSteamPlayersResponseDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "steam/players/search") {
+            httpClient.post("steam/players/search") {
                 setBody(SearchSteamPlayersRequestDto(normalizedQueries))
             }
         }.map { result ->

@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
-import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.repository.config.AppLimitsRepository
 
@@ -18,7 +17,7 @@ class AppLimitsClientImpl(
 
     override fun getLimits(): Flow<Result<AppLimits>> {
         return safeApiCall<AppLimitsDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "config/limits")
+            httpClient.get("config/limits")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(result.data.toDomain())

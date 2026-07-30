@@ -10,7 +10,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
-import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceRepository
 
@@ -51,7 +50,7 @@ class SteamPresenceRepositoryImpl(
             return flowOf(Result.Success(emptyList()))
         }
         return safeApiCall<SteamPresenceQueryResponseDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "steam/presence/query") {
+            httpClient.post("steam/presence/query") {
                 setBody(
                     SteamPresenceQueryRequestDto(
                         steamIds = normalizedIds,

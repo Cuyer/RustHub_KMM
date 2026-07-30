@@ -94,7 +94,7 @@ actual fun platformModule(passphrase: String): Module {
         single {
             val previous = allowThreadDiskReads()
             try {
-                HttpClientFactory(get(), get(), get(), get(), get()).create()
+                HttpClientFactory(get(), get(), get(), get()).create()
             } finally {
                 setThreadPolicy(previous)
             }

@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
-import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
 
 class FavouriteClientImpl(
@@ -17,7 +16,7 @@ class FavouriteClientImpl(
 ) : FavouriteRepository, BaseApiResponse(json) {
     override fun addFavourite(id: Long): Flow<Result<Unit>> {
         return safeApiCall<Unit> {
-            httpClient.post(NetworkConstants.BASE_URL + "favourites/$id")
+            httpClient.post("favourites/$id")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(Unit)
@@ -28,7 +27,7 @@ class FavouriteClientImpl(
 
     override fun removeFavourite(id: Long): Flow<Result<Unit>> {
         return safeApiCall<Unit> {
-            httpClient.delete(NetworkConstants.BASE_URL + "favourites/$id")
+            httpClient.delete("favourites/$id")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(Unit)

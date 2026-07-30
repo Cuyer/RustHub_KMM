@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.network.server
 
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -10,7 +11,6 @@ import pl.cuyer.rusthub.data.network.server.mapper.toDomain
 import pl.cuyer.rusthub.data.network.server.model.PagedServerInfoDto
 import pl.cuyer.rusthub.data.network.server.model.ServerInfoDto
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
-import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.data.network.util.appendNonNull
 import pl.cuyer.rusthub.domain.model.PagedServerInfo
 import pl.cuyer.rusthub.domain.model.ServerInfo
@@ -31,7 +31,7 @@ class ServerClientImpl(
         searchQuery: String?
     ): Flow<Result<PagedServerInfo>> {
         return safeApiCall<PagedServerInfoDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "servers") {
+            httpClient.get("servers") {
                 url {
                     appendNonNull("page" to page)
                     appendNonNull("size" to size)
@@ -61,7 +61,9 @@ class ServerClientImpl(
 
     override fun getServer(serverId: Long): Flow<Result<ServerInfo>> {
         return safeApiCall<ServerInfoDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "servers?id=$serverId")
+            httpClient.get("servers") {
+                parameter("id", serverId)
+            }
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(result.data.toDomain())

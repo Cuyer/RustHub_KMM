@@ -10,7 +10,6 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.user.mapper.toDomain
 import pl.cuyer.rusthub.data.network.user.model.UserInfoDto
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
-import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.UserStatus
 import pl.cuyer.rusthub.domain.repository.user.UserRepository
@@ -23,7 +22,7 @@ class UserRepositoryImpl(
 ) : UserRepository, BaseApiResponse(json) {
     override fun getUserStatus(): Flow<Result<UserStatus>> {
         return safeApiCall<UserInfoDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "me")
+            httpClient.get("me")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(
@@ -39,7 +38,7 @@ class UserRepositoryImpl(
 
     override fun resendConfirmation(): Flow<Result<Unit>> {
         return safeApiCall<Unit> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/resend-confirmation")
+            httpClient.post("auth/resend-confirmation")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(Unit)
@@ -50,7 +49,7 @@ class UserRepositoryImpl(
 
     override fun getUser(): Flow<Result<User>> {
         return safeApiCall<UserInfoDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "me")
+            httpClient.get("me")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(result.data.toDomain())
