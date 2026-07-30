@@ -17,7 +17,14 @@ private const val MAX_DELAY_MILLIS = 3_000L
 
 private const val REQUEST_TIMEOUT_MILLIS = 30_000L
 private const val CONNECT_TIMEOUT_MILLIS = 10_000L
-private const val SOCKET_TIMEOUT_MILLIS = 30_000L
+
+// Inter-byte stall detector, deliberately below REQUEST_TIMEOUT_MILLIS: the
+// API never legitimately goes silent for 10 s mid-response, so a stalled
+// (lost-in-transit) response must fail fast enough for the GET retry to
+// recover quietly. 10 s matches the pre-audit OkHttp engine default that was
+// production-proven on Android; the request timeout stays the total-duration
+// cap for slow-but-alive transfers.
+private const val SOCKET_TIMEOUT_MILLIS = 10_000L
 
 internal fun HttpClientConfig<*>.installRustHubNetworkResilience() {
     // HttpRequestRetry must be installed before HttpTimeout so that
