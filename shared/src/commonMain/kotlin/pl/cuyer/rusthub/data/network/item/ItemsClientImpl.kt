@@ -18,6 +18,7 @@ import pl.cuyer.rusthub.domain.model.ItemsResponse
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.domain.model.ItemSummary
+import pl.cuyer.rusthub.domain.model.toApiValue
 import pl.cuyer.rusthub.domain.repository.item.ItemRepository
 
 private const val PAGE_SIZE = 100
@@ -106,16 +107,5 @@ class ItemsClientImpl(
                 }
             }
         }.first()
-    }
-
-    private fun Language.toApiValue(): String = when (this) {
-        Language.ENGLISH -> "en"
-        Language.POLISH -> "pl"
-        Language.GERMAN -> "de"
-        Language.FRENCH -> "fr"
-        Language.RUSSIAN -> "ru"
-        Language.PORTUGUESE -> "pt"
-        Language.SPANISH -> "es"
-        Language.UKRAINIAN -> "uk"
     }
 }

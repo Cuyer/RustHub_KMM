@@ -9,16 +9,23 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.monument.mapper.toDomain
 import pl.cuyer.rusthub.data.network.monument.model.MonumentsResponseDto
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
+import pl.cuyer.rusthub.data.network.util.appendNonNull
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Monument
+import pl.cuyer.rusthub.domain.model.toApiValue
 import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
 
 class MonumentsClientImpl(
     private val httpClient: HttpClient,
     json: Json
 ) : MonumentRepository, BaseApiResponse(json) {
-    override fun getMonuments(): Flow<Result<List<Monument>>> {
+    override fun getMonuments(language: Language): Flow<Result<List<Monument>>> {
         return safeApiCall<MonumentsResponseDto> {
-            httpClient.get("monuments")
+            httpClient.get("monuments") {
+                url {
+                    appendNonNull("language" to language.toApiValue())
+                }
+            }
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(result.data.monuments.map { it.toDomain() })
