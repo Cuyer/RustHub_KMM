@@ -317,7 +317,6 @@ private fun GlobalBottomBannerAd() {
     val adState by adViewModel.state.collectAsStateWithLifecycle()
     if (adState.showRemoveAdsOffer) {
         RemoveAdsOfferDialog(
-            isAdReady = adState.isRewardedAdReady,
             onAction = adViewModel::onAction,
         )
     }

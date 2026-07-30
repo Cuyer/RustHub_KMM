@@ -52,8 +52,10 @@ import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
+import pl.cuyer.rusthub.util.InterstitialAdManager
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RewardedAdManager
+import pl.cuyer.rusthub.util.RewardedInterstitialAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StringProvider
@@ -99,6 +101,8 @@ actual fun platformModule(passphrase: String): Module = module {
     single { AdsSessionCoordinator() }
     single { AdSuppressionStorage() }
     single { RewardedAdManager() }
+    single { RewardedInterstitialAdManager() }
+    single { InterstitialAdManager() }
     single { StringProvider() }
     single { AdsConsentManager() }
     factory { (placement: AdPlacement) ->
@@ -108,7 +112,7 @@ actual fun platformModule(passphrase: String): Module = module {
             remoteConfig = get(),
             adsSessionCoordinator = get(),
             adsEntitlementCoordinator = get(),
-            rewardedAdManager = get(),
+            removeAdsAdChain = get(),
         )
     }
     factory {
@@ -253,7 +257,7 @@ actual fun platformModule(passphrase: String): Module = module {
             connectivityObserver = get(),
             adsSessionCoordinator = get(),
             adsEntitlementCoordinator = get(),
-            rewardedAdManager = get(),
+            removeAdsAdChain = get(),
         )
     }
     factory {

@@ -15,15 +15,17 @@ import pl.cuyer.rusthub.presentation.features.ads.AdAction
 
 /**
  * Shown when the user taps the X button on a banner ad.
- * Offers to remove all ads for 24 hours in exchange for watching a rewarded ad.
+ * Offers to remove all ads temporarily in exchange for watching an ad.
  *
- * @param isAdReady Whether a rewarded ad is preloaded and ready to show immediately.
+ * The CTA is always enabled: confirming runs the remove-ads chain, which
+ * falls back across ad formats and grants the ad-free window outright when
+ * no ad can be delivered through no fault of the user.
+ *
  * @param onAction Delegates [AdAction.WatchRewardedAd] and [AdAction.DismissRemoveAdsOffer] back
  *                 to the AdPlacementViewModel.
  */
 @Composable
 fun RemoveAdsOfferDialog(
-    isAdReady: Boolean,
     onAction: (AdAction) -> Unit,
 ) {
     val activity = LocalActivity.current
@@ -43,7 +45,6 @@ fun RemoveAdsOfferDialog(
         },
         confirmButton = {
             AppFilledButton(
-                enabled = isAdReady,
                 onClick = {
                     activity?.let { onAction(AdAction.WatchRewardedAd(it)) }
                 },

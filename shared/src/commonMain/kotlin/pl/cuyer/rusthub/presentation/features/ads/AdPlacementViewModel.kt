@@ -4,8 +4,6 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.common.BaseViewModel
@@ -16,16 +14,18 @@ import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
-import pl.cuyer.rusthub.util.RewardedAdManager
+import pl.cuyer.rusthub.util.RemoveAdsAdChain
 
 private const val TAG = "ads_diag_vm"
 
 /**
  * Drives whether the single [AdPlacement.BANNER] anchored above the bottom
- * navigation bar is eligible to show, plus the rewarded "remove ads" offer
- * surfaced from the banner's dismiss button. The banner creative loads itself
- * inside the platform UI, so this view model only decides *whether* ads are
- * eligible (consent + entitlement + remote-config gating).
+ * navigation bar is eligible to show, plus the "remove ads" offer surfaced
+ * from the banner's dismiss button. The banner creative loads itself inside
+ * the platform UI, so this view model only decides *whether* ads are
+ * eligible (consent + entitlement + remote-config gating). Confirming the
+ * offer runs [RemoveAdsAdChain], which always resolves — via an ad or, when
+ * no ad can be delivered through no fault of the user, a grace grant.
  */
 class AdPlacementViewModel(
     private val placement: AdPlacement,
@@ -33,14 +33,10 @@ class AdPlacementViewModel(
     private val remoteConfig: RemoteConfig,
     private val adsSessionCoordinator: AdsSessionCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
-    private val rewardedAdManager: RewardedAdManager,
+    private val removeAdsAdChain: RemoveAdsAdChain,
 ) : BaseViewModel() {
 
-    private data class RemoveAdsUiState(
-        val showOffer: Boolean = false,
-        val isAdReady: Boolean = false,
-    )
-    private val _removeAdsUiState = MutableStateFlow(RemoveAdsUiState())
+    private val _showRemoveAdsOffer = MutableStateFlow(false)
 
     private val placementEnabledKey = when (placement) {
         AdPlacement.BANNER -> RemoteConfigKeys.ADS_BANNER_ENABLED
@@ -72,11 +68,10 @@ class AdPlacementViewModel(
         result
     }
 
-    val state = combine(showAds, _removeAdsUiState) { canShow, removeAds ->
+    val state = combine(showAds, _showRemoveAdsOffer) { canShow, showOffer ->
         AdPlacementState(
             showAds = canShow,
-            showRemoveAdsOffer = removeAds.showOffer,
-            isRewardedAdReady = removeAds.isAdReady,
+            showRemoveAdsOffer = showOffer,
         )
     }
         .stateIn(
@@ -86,39 +81,32 @@ class AdPlacementViewModel(
         )
 
     init {
-        observeRewardedAdReady()
-        rewardedAdManager.startPreloading()
-    }
-
-    private fun observeRewardedAdReady() {
-        rewardedAdManager.isReady
-            .onEach { ready -> _removeAdsUiState.update { it.copy(isAdReady = ready) } }
-            .launchIn(coroutineScope)
+        removeAdsAdChain.startPreloading()
     }
 
     fun onAction(action: AdAction) {
         Napier.d(tag = TAG, message = "[${placement.analyticsName}] onAction: $action")
         when (action) {
             is AdAction.RequestRemoveAds -> {
-                _removeAdsUiState.update { it.copy(showOffer = true) }
+                _showRemoveAdsOffer.update { true }
             }
 
             is AdAction.WatchRewardedAd -> {
-                _removeAdsUiState.update { it.copy(showOffer = false) }
-                rewardedAdManager.showAd(
+                _showRemoveAdsOffer.update { false }
+                removeAdsAdChain.requestRemoveAds(
                     activity = action.activity,
-                    onRewarded = { durationMs ->
+                    onGranted = { durationMs ->
                         adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
                     },
-                    onDismissed = {},
-                    onFailed = { reason ->
-                        Napier.w(tag = TAG, message = "[${placement.analyticsName}] rewarded ad failed: $reason")
+                    onDeclined = {
+                        // User closed the ad before earning the reward — no
+                        // suppression granted.
                     },
                 )
             }
 
             is AdAction.DismissRemoveAdsOffer -> {
-                _removeAdsUiState.update { it.copy(showOffer = false) }
+                _showRemoveAdsOffer.update { false }
             }
         }
     }

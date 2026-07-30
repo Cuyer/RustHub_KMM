@@ -1,0 +1,115 @@
+package pl.cuyer.rusthub.util
+
+import android.app.Activity
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
+import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
+import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.presentation.di.AndroidEnvironmentConfigHolder
+
+private const val TAG = "ads_diag_interstitial"
+
+actual class InterstitialAdManager(
+    private val adsSdkInitializer: AdsSdkInitializer,
+    private val analytics: AppAnalytics,
+) {
+    private val adUnitId: String
+        get() = AndroidEnvironmentConfigHolder.requireConfig().interstitialAdUnitId
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _isReady = MutableStateFlow(false)
+    actual val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
+
+    private var currentAd: InterstitialAd? = null
+
+    @Volatile
+    private var loadStarted = false
+
+    actual fun startPreloading() {
+        if (adUnitId.isBlank()) {
+            Napier.w(tag = TAG, message = "interstitialAdUnitId is blank — skipping preload")
+            return
+        }
+        if (loadStarted) return
+        loadStarted = true
+        scope.launch {
+            adsSdkInitializer.awaitReady()
+            loadNextAd()
+        }
+    }
+
+    actual fun showAd(
+        activity: Any,
+        onDismissed: () -> Unit,
+        onFailed: (reason: String) -> Unit,
+    ) {
+        val ad = currentAd
+        if (ad == null) {
+            Napier.w(tag = TAG, message = "showAd called but no ad is ready")
+            onFailed("No interstitial ad ready")
+            return
+        }
+
+        // Claim the ad so concurrent calls don't reuse it.
+        currentAd = null
+        _isReady.value = false
+
+        ad.adEventCallback = object : InterstitialAdEventCallback {
+            override fun onAdShowedFullScreenContent() {
+                Napier.d(tag = TAG, message = "onAdShowedFullScreenContent")
+                analytics.log(AnalyticsEvent.InterstitialAdShown)
+            }
+
+            override fun onAdDismissedFullScreenContent() {
+                Napier.d(tag = TAG, message = "onAdDismissedFullScreenContent")
+                analytics.log(AnalyticsEvent.InterstitialAdDismissed)
+                onDismissed()
+                // Always queue the next ad after the user closes the overlay.
+                loadNextAd()
+            }
+
+            override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) {
+                Napier.w(tag = TAG, message = "onAdFailedToShowFullScreenContent: ${error.message}")
+                onFailed(error.message)
+                loadNextAd()
+            }
+        }
+
+        ad.show(activity as Activity)
+    }
+
+    private fun loadNextAd() {
+        if (adUnitId.isBlank()) return
+        Napier.d(tag = TAG, message = "loadNextAd: adUnitId=$adUnitId")
+        InterstitialAd.load(
+            AdRequest.Builder(adUnitId).build(),
+            object : AdLoadCallback<InterstitialAd> {
+                override fun onAdLoaded(ad: InterstitialAd) {
+                    Napier.d(tag = TAG, message = "onAdLoaded")
+                    currentAd = ad
+                    _isReady.value = true
+                    analytics.log(AnalyticsEvent.InterstitialAdLoaded)
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    Napier.w(tag = TAG, message = "onAdFailedToLoad: ${error.message}")
+                    currentAd = null
+                    _isReady.value = false
+                    analytics.log(AnalyticsEvent.InterstitialAdFailedToLoad(error.message))
+                }
+            },
+        )
+    }
+}

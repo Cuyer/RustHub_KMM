@@ -213,7 +213,6 @@ fun SettingsScreen(
                         status = state.value.subscriptionStatus,
                         loading = false,
                         isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
-                        isRewardedAdReady = state.value.isRewardedAdReady,
                         canWatchRewardedAd = state.value.canWatchRewardedAd,
                         isAdSuppressed = state.value.isAdSuppressed,
                         suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
@@ -240,7 +239,6 @@ fun SettingsScreen(
                         status = state.value.subscriptionStatus,
                         loading = false,
                         isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
-                        isRewardedAdReady = state.value.isRewardedAdReady,
                         canWatchRewardedAd = state.value.canWatchRewardedAd,
                         isAdSuppressed = state.value.isAdSuppressed,
                         suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
@@ -294,7 +292,6 @@ private fun SettingsScreenCompact(
     status: String?,
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
-    isRewardedAdReady: Boolean,
     canWatchRewardedAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
@@ -338,7 +335,6 @@ private fun SettingsScreenCompact(
             onAction = onAction,
             isPrivacyOptionsRequired = isPrivacyOptionsRequired,
             subscribed = subscribed,
-            isRewardedAdReady = isRewardedAdReady,
             canWatchRewardedAd = canWatchRewardedAd,
             isAdSuppressed = isAdSuppressed,
             suppressionRemainingSeconds = suppressionRemainingSeconds,
@@ -358,7 +354,6 @@ private fun SettingsScreenExpanded(
     status: String?,
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
-    isRewardedAdReady: Boolean,
     canWatchRewardedAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
@@ -421,8 +416,7 @@ private fun SettingsScreenExpanded(
                     onAction = onAction,
                     isPrivacyOptionsRequired = isPrivacyOptionsRequired,
                     subscribed = subscribed,
-                    isRewardedAdReady = isRewardedAdReady,
-                    canWatchRewardedAd = canWatchRewardedAd,
+                            canWatchRewardedAd = canWatchRewardedAd,
                     isAdSuppressed = isAdSuppressed,
                     suppressionRemainingSeconds = suppressionRemainingSeconds,
                 )
@@ -676,7 +670,6 @@ private fun OtherSection(
     onAction: (SettingsAction) -> Unit,
     isPrivacyOptionsRequired: Boolean,
     subscribed: Boolean,
-    isRewardedAdReady: Boolean,
     canWatchRewardedAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
@@ -695,7 +688,7 @@ private fun OtherSection(
             SettingsButton(
                 text = buttonText,
                 icon = Icons.Default.SmartDisplay,
-                enabled = canWatchRewardedAd && isRewardedAdReady,
+                enabled = canWatchRewardedAd,
                 onClick = {
                     if (canWatchRewardedAd && !isAdSuppressed) {
                         onAction(SettingsAction.OnWatchRewardedAd(activity))
