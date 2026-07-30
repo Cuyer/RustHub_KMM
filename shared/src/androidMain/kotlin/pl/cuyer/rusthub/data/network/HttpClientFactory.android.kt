@@ -25,6 +25,8 @@ import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.SharedBuildConfig
@@ -57,8 +59,7 @@ actual class HttpClientFactory actual constructor(
     private val tokenRefresher: TokenRefresher,
     private val userEventController: UserEventController
 )  {
-    private val refreshRunner = MutexSharedDeferred<BearerTokens?>()
-    private val deleteRunner = MutexSharedDeferred<Unit>()
+    private val logoutMutex = Mutex()
     actual fun create(): HttpClient {
         return HttpClient(OkHttp) {
             install(ContentEncoding) {
@@ -88,82 +89,84 @@ actual class HttpClientFactory actual constructor(
                         BearerTokens(access, user.refreshToken ?: "")
                     }
                     refreshTokens {
-                        refreshRunner.run {
-                            val failedAccessToken = bearerAccessToken(
-                                response.call.request.headers[HttpHeaders.Authorization]
+                        // Concurrent 401s are deduplicated by the Auth plugin
+                        // itself: only the first request runs this callback,
+                        // the rest wait for its result and retry with the new
+                        // tokens, so no extra single-flight guard is needed.
+                        val failedAccessToken = bearerAccessToken(
+                            response.call.request.headers[HttpHeaders.Authorization]
+                        )
+                        AuthLogoutLogger.debug(
+                            event = "http.auth.refresh_triggered",
+                            details = "path=${response.call.request.url.encodedPath} " +
+                                "status=${response.status.value} " +
+                                "failedAccess=${AuthLogoutLogger.tokenFingerprint(failedAccessToken)}"
+                        )
+                        val user = authDataSource.getUserOnce()
+                        val oldRefresh = oldTokens?.refreshToken
+                        val currentRefresh = user?.refreshToken
+                        AuthLogoutLogger.debug(
+                            event = "http.auth.refresh_current_user",
+                            details = AuthLogoutLogger.userSnapshot(user)
+                        )
+                        if (user != null &&
+                            !currentRefresh.isNullOrBlank() &&
+                            currentRefresh != oldRefresh
+                        ) {
+                            AuthLogoutLogger.debug(
+                                event = "http.auth.refresh_skip_stale_old_tokens",
+                                details = "current session already changed"
+                            )
+                            return@refreshTokens BearerTokens(user.accessToken, currentRefresh)
+                        }
+
+                        if (user?.provider?.isAnonymous == true || currentRefresh.isNullOrBlank()) {
+                            AuthLogoutLogger.warn(
+                                event = "http.auth.refresh_logout_trigger",
+                                details = "reason=${if (user?.provider?.isAnonymous == true) "anonymous" else "missing_refresh"}"
+                            )
+                            logoutOnce(failedAccessToken)
+                            return@refreshTokens null
+                        }
+
+                        AuthLogoutLogger.debug("http.auth.refresh_request_start")
+                        val refreshResponse = client.post("${NetworkConstants.BASE_URL}auth/refresh") {
+                            markAsRefreshTokenRequest()
+                            contentType(ContentType.Application.Json)
+                            setBody(RefreshRequest(currentRefresh))
+                        }
+                        AuthLogoutLogger.debug(
+                            event = "http.auth.refresh_response",
+                            details = "status=${refreshResponse.status.value}"
+                        )
+
+                        if (refreshResponse.status.isSuccess()) {
+                            val newTokens: TokenPairDto = refreshResponse.body()
+                            val confirmed = newTokens.emailConfirmed
+                                ?: authDataSource.getUserOnce()?.emailConfirmed
+                                ?: false
+                            authDataSource.insertUser(
+                                email = newTokens.email,
+                                username = newTokens.username,
+                                accessToken = newTokens.accessToken,
+                                refreshToken = newTokens.refreshToken,
+                                obfuscatedId = newTokens.obfuscatedId,
+                                provider = AuthProvider.valueOf(newTokens.provider),
+                                subscribed = newTokens.subscribed,
+                                emailConfirmed = confirmed
                             )
                             AuthLogoutLogger.debug(
-                                event = "http.auth.refresh_triggered",
-                                details = "path=${response.call.request.url.encodedPath} " +
-                                    "status=${response.status.value} " +
-                                    "failedAccess=${AuthLogoutLogger.tokenFingerprint(failedAccessToken)}"
+                                event = "http.auth.refresh_success",
+                                details = "newAccess=${AuthLogoutLogger.tokenFingerprint(newTokens.accessToken)}"
                             )
-                            val user = authDataSource.getUserOnce()
-                            val oldRefresh = oldTokens?.refreshToken
-                            val currentRefresh = user?.refreshToken
-                            AuthLogoutLogger.debug(
-                                event = "http.auth.refresh_current_user",
-                                details = AuthLogoutLogger.userSnapshot(user)
+                            BearerTokens(newTokens.accessToken, newTokens.refreshToken)
+                        } else {
+                            AuthLogoutLogger.warn(
+                                event = "http.auth.refresh_failed_logout_trigger",
+                                details = "status=${refreshResponse.status.value}"
                             )
-                            if (user != null &&
-                                !currentRefresh.isNullOrBlank() &&
-                                currentRefresh != oldRefresh
-                            ) {
-                                AuthLogoutLogger.debug(
-                                    event = "http.auth.refresh_skip_stale_old_tokens",
-                                    details = "current session already changed"
-                                )
-                                return@run BearerTokens(user.accessToken, currentRefresh)
-                            }
-
-                            if (user?.provider?.isAnonymous == true || currentRefresh.isNullOrBlank()) {
-                                AuthLogoutLogger.warn(
-                                    event = "http.auth.refresh_logout_trigger",
-                                    details = "reason=${if (user?.provider?.isAnonymous == true) "anonymous" else "missing_refresh"}"
-                                )
-                                logoutOnce(failedAccessToken)
-                                return@run null
-                            }
-
-                            AuthLogoutLogger.debug("http.auth.refresh_request_start")
-                            val response = client.post("${NetworkConstants.BASE_URL}auth/refresh") {
-                                markAsRefreshTokenRequest()
-                                contentType(ContentType.Application.Json)
-                                setBody(RefreshRequest(currentRefresh))
-                            }
-                            AuthLogoutLogger.debug(
-                                event = "http.auth.refresh_response",
-                                details = "status=${response.status.value}"
-                            )
-
-                            if (response.status.isSuccess()) {
-                                val newTokens: TokenPairDto = response.body()
-                                val confirmed = newTokens.emailConfirmed
-                                    ?: authDataSource.getUserOnce()?.emailConfirmed
-                                    ?: false
-                                authDataSource.insertUser(
-                                    email = newTokens.email,
-                                    username = newTokens.username,
-                                    accessToken = newTokens.accessToken,
-                                    refreshToken = newTokens.refreshToken,
-                                    obfuscatedId = newTokens.obfuscatedId,
-                                    provider = AuthProvider.valueOf(newTokens.provider),
-                                    subscribed = newTokens.subscribed,
-                                    emailConfirmed = confirmed
-                                )
-                                AuthLogoutLogger.debug(
-                                    event = "http.auth.refresh_success",
-                                    details = "newAccess=${AuthLogoutLogger.tokenFingerprint(newTokens.accessToken)}"
-                                )
-                                BearerTokens(newTokens.accessToken, newTokens.refreshToken)
-                            } else {
-                                AuthLogoutLogger.warn(
-                                    event = "http.auth.refresh_failed_logout_trigger",
-                                    details = "status=${response.status.value}"
-                                )
-                                logoutOnce(failedAccessToken)
-                                null
-                            }
+                            logoutOnce(failedAccessToken)
+                            null
                         }
                     }
                     sendWithoutRequest { request ->
@@ -210,8 +213,10 @@ actual class HttpClientFactory actual constructor(
 
     private suspend fun logoutOnce(failedAccessToken: String?) {
         try {
-            deleteRunner.run {
-                val currentUser = authDataSource.getUserOnce() ?: return@run
+            // Serializes concurrent logout attempts; late arrivals see the
+            // user already deleted (or the token already rotated) and no-op.
+            logoutMutex.withLock {
+                val currentUser = authDataSource.getUserOnce() ?: return@withLock
                 AuthLogoutLogger.warn(
                     event = "http.auth.logoutOnce.evaluate",
                     details = "failedAccess=${AuthLogoutLogger.tokenFingerprint(failedAccessToken)} " +
@@ -219,7 +224,7 @@ actual class HttpClientFactory actual constructor(
                 )
                 if (failedAccessToken != currentUser.accessToken) {
                     AuthLogoutLogger.debug("http.auth.logoutOnce.skip_stale_response")
-                    return@run
+                    return@withLock
                 }
                 AuthLogoutLogger.debug("http.auth.logoutOnce.delete_user_start")
                 authDataSource.deleteUser()

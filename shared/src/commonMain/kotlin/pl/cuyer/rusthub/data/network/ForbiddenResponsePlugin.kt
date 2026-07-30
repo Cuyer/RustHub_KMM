@@ -6,6 +6,8 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
@@ -21,7 +23,9 @@ class ForbiddenResponsePluginConfig {
 val ForbiddenResponsePlugin = createClientPlugin("ForbiddenResponsePlugin", ::ForbiddenResponsePluginConfig) {
     val dataSource = pluginConfig.authDataSource
     val userEventController = pluginConfig.userEventController
-    val deleteRunner = MutexSharedDeferred<Unit>()
+    // Serializes concurrent logout attempts; late arrivals see the user
+    // already deleted (or the token already rotated) and no-op.
+    val logoutMutex = Mutex()
     onResponse { response ->
         if (response.status == HttpStatusCode.Forbidden) {
             val path = response.call.request.url.encodedPath
@@ -42,15 +46,15 @@ val ForbiddenResponsePlugin = createClientPlugin("ForbiddenResponsePlugin", ::Fo
                     "failedAccess=${AuthLogoutLogger.tokenFingerprint(failedAccessToken)}"
             )
             try {
-                deleteRunner.run {
-                    val currentUser = dataSource.getUserOnce() ?: return@run
+                logoutMutex.withLock {
+                    val currentUser = dataSource.getUserOnce() ?: return@withLock
                     AuthLogoutLogger.warn(
                         event = "http.forbidden.evaluate_session_clear",
                         details = AuthLogoutLogger.userSnapshot(currentUser)
                     )
                     if (failedAccessToken != currentUser.accessToken) {
                         AuthLogoutLogger.debug("http.forbidden.skip_stale_response")
-                        return@run
+                        return@withLock
                     }
                     AuthLogoutLogger.debug("http.forbidden.delete_user_start")
                     dataSource.deleteUser()
