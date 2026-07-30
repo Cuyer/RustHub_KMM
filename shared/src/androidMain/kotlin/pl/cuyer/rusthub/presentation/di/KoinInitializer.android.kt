@@ -64,8 +64,10 @@ import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
+import pl.cuyer.rusthub.util.InterstitialAdManager
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RewardedAdManager
+import pl.cuyer.rusthub.util.RewardedInterstitialAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StringProvider
@@ -94,7 +96,7 @@ actual fun platformModule(passphrase: String): Module {
         single {
             val previous = allowThreadDiskReads()
             try {
-                HttpClientFactory(get(), get(), get(), get(), get()).create()
+                HttpClientFactory(get(), get(), get(), get()).create()
             } finally {
                 setThreadPolicy(previous)
             }
@@ -109,6 +111,8 @@ actual fun platformModule(passphrase: String): Module {
         single { AdsSdkInitializer(androidContext()) }
         single { AdSuppressionStorage(androidContext()) }
         single { RewardedAdManager(get(), get()) }
+        single { RewardedInterstitialAdManager(get(), get()) }
+        single { InterstitialAdManager(get(), get()) }
         single { BannerAdPreloadManager(get()) }
         viewModel { (placement: AdPlacement) ->
             AdPlacementViewModel(
@@ -117,7 +121,7 @@ actual fun platformModule(passphrase: String): Module {
                 remoteConfig = get(),
                 adsSessionCoordinator = get(),
                 adsEntitlementCoordinator = get(),
-                rewardedAdManager = get(),
+                removeAdsAdChain = get(),
             )
         }
         single { SyncScheduler(get()) }
@@ -300,7 +304,7 @@ actual fun platformModule(passphrase: String): Module {
                 connectivityObserver = get(),
                 adsSessionCoordinator = get(),
                 adsEntitlementCoordinator = get(),
-                rewardedAdManager = get(),
+                removeAdsAdChain = get(),
             )
         }
         viewModel {

@@ -143,6 +143,7 @@ import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.BuildType
 import pl.cuyer.rusthub.util.DataStoreReviewPromptStorage
 import pl.cuyer.rusthub.util.MessagingTokenManager
+import pl.cuyer.rusthub.util.RemoveAdsAdChain
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewPromptStorage
 import pl.cuyer.rusthub.util.TokenRefresher
@@ -164,11 +165,13 @@ val appModule = module {
     single {
         Json {
             ignoreUnknownKeys = true
-            prettyPrint = true
             explicitNulls = false
         }
     }
     singleOf(::TokenRefresher)
+    // Format managers come from each platform module; the chain itself is
+    // platform-agnostic.
+    single { RemoveAdsAdChain(get(), get(), get(), get()) }
     singleOf(::ServerClientImpl) bind ServerRepository::class
     singleOf(::AppLimitsClientImpl) bind AppLimitsRepository::class
     singleOf(::ItemsClientImpl) bind ItemRepository::class

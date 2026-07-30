@@ -64,7 +64,7 @@ import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
-import pl.cuyer.rusthub.util.RewardedAdManager
+import pl.cuyer.rusthub.util.RemoveAdsAdChain
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
 import pl.cuyer.rusthub.util.VkAuthClient
@@ -101,7 +101,7 @@ class SettingsViewModel(
     private val connectivityObserver: ConnectivityObserver,
     private val adsSessionCoordinator: AdsSessionCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
-    private val rewardedAdManager: RewardedAdManager,
+    private val removeAdsAdChain: RemoveAdsAdChain,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -127,9 +127,8 @@ class SettingsViewModel(
         observePreferences()
         observeConnectivity()
         observeAdsSession()
-        observeRewardedAdReady()
         observeAdSuppression()
-        rewardedAdManager.startPreloading()
+        removeAdsAdChain.startPreloading()
     }
 
     fun onAction(action: SettingsAction) {
@@ -410,12 +409,6 @@ class SettingsViewModel(
         }
     }
 
-    private fun observeRewardedAdReady() {
-        rewardedAdManager.isReady
-            .onEach { ready -> _state.update { it.copy(isRewardedAdReady = ready) } }
-            .launchIn(coroutineScope)
-    }
-
     private fun observeAdSuppression() {
         adsEntitlementCoordinator.state
             .onEach { entitlementState ->
@@ -465,20 +458,13 @@ class SettingsViewModel(
             }
             return
         }
-        if (!rewardedAdManager.isReady.value) {
-            showErrorSnackbar(stringProvider.get(SharedRes.strings.rewarded_ad_not_ready))
-            return
-        }
-        rewardedAdManager.showAd(
+        removeAdsAdChain.requestRemoveAds(
             activity = activity,
-            onRewarded = { durationMs ->
+            onGranted = { durationMs ->
                 adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
             },
-            onDismissed = {
+            onDeclined = {
                 // User closed the ad before earning the reward — no suppression granted.
-            },
-            onFailed = { reason ->
-                showErrorSnackbar(stringProvider.get(SharedRes.strings.rewarded_ad_failed))
             },
         )
     }

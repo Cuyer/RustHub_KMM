@@ -13,7 +13,6 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.purchase.mapper.toBestActiveSubscription
 import pl.cuyer.rusthub.data.network.purchase.model.PurchaseInfoDto
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
-import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.model.ActiveSubscription
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
 import pl.cuyer.rusthub.util.CrashReporter
@@ -27,7 +26,7 @@ class PurchaseRepositoryImpl(
 ) : PurchaseRepository, BaseApiResponse(json) {
     override fun confirmPurchase(token: String, productId: String?): Flow<Result<Unit>> {
         return safeApiCall<Unit> {
-            httpClient.post(NetworkConstants.BASE_URL + "billing/confirm") {
+            httpClient.post("billing/confirm") {
                 setBody(PurchaseRequest(token, productId))
             }
         }.map { result ->
@@ -40,7 +39,7 @@ class PurchaseRepositoryImpl(
 
     override fun getActiveSubscription(obfuscatedId: String): Flow<Result<ActiveSubscription?>> {
         return safeApiCall<List<PurchaseInfoDto>> {
-            httpClient.get(NetworkConstants.BASE_URL + "billing/purchase") {
+            httpClient.get("billing/purchase") {
                 parameter("account", obfuscatedId)
             }
         }.map { result ->

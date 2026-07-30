@@ -11,7 +11,6 @@ import pl.cuyer.rusthub.data.network.item.mapper.toDomain
 import pl.cuyer.rusthub.data.network.item.model.ItemsResponseDto
 import pl.cuyer.rusthub.data.network.item.model.ItemDetailsResponseDto
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
-import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.data.network.util.parallelMapLimited
 import pl.cuyer.rusthub.data.network.util.appendNonNull
 import pl.cuyer.rusthub.domain.model.ItemCategory
@@ -37,7 +36,7 @@ class ItemsClientImpl(
         searchQuery: String?
     ): Flow<Result<ItemsResponse>> {
         return safeApiCall<ItemsResponseDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "items") {
+            httpClient.get("items") {
                 url {
                     appendNonNull("page" to page)
                     appendNonNull("size" to size)
@@ -83,7 +82,7 @@ class ItemsClientImpl(
 
     override fun getItemDetails(id: Long, language: Language): Flow<Result<RustItem>> {
         return safeApiCall<ItemDetailsResponseDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "items/details") {
+            httpClient.get("items/details") {
                 url {
                     appendNonNull("id" to id)
                     appendNonNull("language" to language.toApiValue())
@@ -99,7 +98,7 @@ class ItemsClientImpl(
 
     private suspend fun fetchItemsPage(page: Int, language: Language): Result<ItemsResponseDto> {
         return safeApiCall<ItemsResponseDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "items") {
+            httpClient.get("items") {
                 url {
                     parameters.append("page", page.toString())
                     parameters.append("size", PAGE_SIZE.toString())

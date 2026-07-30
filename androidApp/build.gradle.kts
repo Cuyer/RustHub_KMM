@@ -73,6 +73,18 @@ android {
             "REWARDED_AD_UNIT_ID",
             "\"ca-app-pub-3940256099942544/5224354917\"",
         )
+        // Google test rewarded interstitial ad unit ID — replaced per-flavor in production.
+        buildConfigField(
+            "String",
+            "REWARDED_INTERSTITIAL_AD_UNIT",
+            "\"ca-app-pub-3940256099942544/5354046379\"",
+        )
+        // Google test interstitial ad unit ID — replaced per-flavor in production.
+        buildConfigField(
+            "String",
+            "INTERSTITIAL_AD_UNIT",
+            "\"ca-app-pub-3940256099942544/1033173712\"",
+        )
     }
 
     androidResources {
@@ -146,6 +158,16 @@ android {
                 "String",
                 "REWARDED_AD_UNIT_ID",
                 "\"ca-app-pub-4286204280518303/4301537816\"",
+            )
+            buildConfigField(
+                "String",
+                "REWARDED_INTERSTITIAL_AD_UNIT",
+                "\"ca-app-pub-4286204280518303/5975597975\"",
+            )
+            buildConfigField(
+                "String",
+                "INTERSTITIAL_AD_UNIT",
+                "\"ca-app-pub-4286204280518303/5560665007\"",
             )
             signingConfig = signingConfigs.getByName("production")
         }

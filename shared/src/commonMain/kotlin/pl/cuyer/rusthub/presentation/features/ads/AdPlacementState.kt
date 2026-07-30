@@ -9,8 +9,11 @@ data class AdPlacementState(
      * gating all satisfied). The host renders its banner directly off this flag.
      */
     val showAds: Boolean = false,
-    /** True while the rewarded-ad "remove ads" offer dialog should be shown. */
+    /**
+     * True while the "remove ads" offer dialog should be shown. Confirming it
+     * always resolves — the remove-ads chain falls back across ad formats and
+     * grants the window outright when no ad can be delivered — so no
+     * readiness flag gates the CTA.
+     */
     val showRemoveAdsOffer: Boolean = false,
-    /** Mirrors [RewardedAdManager.isReady] — controls whether the offer dialog CTA is enabled. */
-    val isRewardedAdReady: Boolean = false,
 )

@@ -23,7 +23,6 @@ import pl.cuyer.rusthub.data.network.auth.model.UserExistsResponseDto
 import pl.cuyer.rusthub.data.network.auth.model.VkLoginRequest
 import pl.cuyer.rusthub.data.network.auth.model.mapper.toDomain
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
-import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.model.AccessToken
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.TokenPair
@@ -41,7 +40,7 @@ class AuthRepositoryImpl(
         username: String
     ): Flow<Result<TokenPair>> {
         return safeApiCall<TokenPairDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/register") {
+            httpClient.post("auth/register") {
                 setBody(RegisterRequest(username, password, email))
             }
         }.map { result ->
@@ -57,7 +56,7 @@ class AuthRepositoryImpl(
         password: String
     ): Flow<Result<TokenPair>> {
         return safeApiCall<TokenPairDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/login") {
+            httpClient.post("auth/login") {
                 setBody(LoginRequest(username, password))
             }
         }.map { result ->
@@ -70,7 +69,7 @@ class AuthRepositoryImpl(
 
     override fun refresh(refreshToken: String): Flow<Result<TokenPair>> {
         return safeApiCall<TokenPairDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/refresh") {
+            httpClient.post("auth/refresh") {
                 setBody(RefreshRequest(refreshToken))
             }
         }.map { result ->
@@ -87,7 +86,7 @@ class AuthRepositoryImpl(
         password: String
     ): Flow<Result<TokenPair>> {
         return safeApiCall<TokenPairDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/upgrade") {
+            httpClient.post("auth/upgrade") {
                 setBody(
                     UpgradeRequest(
                         username = username,
@@ -106,7 +105,7 @@ class AuthRepositoryImpl(
 
     override fun authAnonymously(): Flow<Result<AccessToken>> {
         return safeApiCall<AccessTokenDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/anonymous")
+            httpClient.post("auth/anonymous")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(result.data.toDomain())
@@ -117,7 +116,7 @@ class AuthRepositoryImpl(
 
     override fun loginWithGoogle(token: String): Flow<Result<TokenPair>> {
         return safeApiCall<TokenPairDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/google") {
+            httpClient.post("auth/google") {
                 setBody(GoogleLoginRequest(token))
             }
         }.map { result ->
@@ -130,7 +129,7 @@ class AuthRepositoryImpl(
 
     override fun upgradeWithGoogle(token: String): Flow<Result<TokenPair>> {
         return safeApiCall<TokenPairDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/upgrade") {
+            httpClient.post("auth/upgrade") {
                 setBody(UpgradeRequest(token = token))
             }
         }.map { result ->
@@ -147,7 +146,7 @@ class AuthRepositoryImpl(
         codeVerifier: String,
     ): Flow<Result<TokenPair>> {
         return safeApiCall<TokenPairDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/vk") {
+            httpClient.post("auth/vk") {
                 setBody(VkLoginRequest(code, deviceId, codeVerifier))
             }
         }.map { result ->
@@ -164,7 +163,7 @@ class AuthRepositoryImpl(
         codeVerifier: String,
     ): Flow<Result<TokenPair>> {
         return safeApiCall<TokenPairDto> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/upgrade") {
+            httpClient.post("auth/upgrade") {
                 setBody(
                     UpgradeRequest(
                         provider = AuthProvider.VK,
@@ -185,7 +184,7 @@ class AuthRepositoryImpl(
     override fun logout(): Flow<Result<Unit>> {
         return safeApiCall<Unit> {
             AuthLogoutLogger.debug("network.logout.request_start")
-            httpClient.post(NetworkConstants.BASE_URL + "auth/logout").also { response ->
+            httpClient.post("auth/logout").also { response ->
                 AuthLogoutLogger.debug(
                     event = "network.logout.response_received",
                     details = "status=${response.status.value}"
@@ -211,7 +210,7 @@ class AuthRepositoryImpl(
 
     override fun deleteAccount(password: String): Flow<Result<Unit>> {
         return safeApiCall<Unit> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/delete") {
+            httpClient.post("auth/delete") {
                 setBody(DeleteAccountRequest(password))
             }
         }.map { result ->
@@ -224,7 +223,7 @@ class AuthRepositoryImpl(
 
     override fun changePassword(oldPassword: String, newPassword: String): Flow<Result<Unit>> {
         return safeApiCall<Unit> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/password") {
+            httpClient.post("auth/password") {
                 setBody(ChangePasswordRequest(oldPassword, newPassword))
             }
         }.map { result ->
@@ -237,7 +236,7 @@ class AuthRepositoryImpl(
 
     override fun checkUserExists(email: String): Flow<Result<UserExistsInfo>> {
         return safeApiCall<UserExistsResponseDto> {
-            httpClient.get(NetworkConstants.BASE_URL + "auth/email-exists") {
+            httpClient.get("auth/email-exists") {
                 parameter("email", email)
             }
         }.map { result ->
@@ -250,7 +249,7 @@ class AuthRepositoryImpl(
 
     override fun requestPasswordReset(email: String): Flow<Result<Unit>> {
         return safeApiCall<Unit> {
-            httpClient.post(NetworkConstants.BASE_URL + "auth/forgot-password") {
+            httpClient.post("auth/forgot-password") {
                 setBody(ForgotPasswordRequest(email))
             }
         }.map { result ->
