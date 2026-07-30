@@ -164,13 +164,10 @@ android {
                 "REWARDED_INTERSTITIAL_AD_UNIT",
                 "\"ca-app-pub-4286204280518303/5975597975\"",
             )
-            // No production interstitial ad unit exists yet. The remove-ads
-            // chain skips a stage whose unit ID is blank, so until a unit is
-            // created in AdMob the flow falls through to the grace grant.
             buildConfigField(
                 "String",
                 "INTERSTITIAL_AD_UNIT",
-                "\"\"",
+                "\"ca-app-pub-4286204280518303/5560665007\"",
             )
             signingConfig = signingConfigs.getByName("production")
         }
