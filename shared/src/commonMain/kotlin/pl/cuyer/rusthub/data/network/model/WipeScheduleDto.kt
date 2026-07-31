@@ -32,7 +32,7 @@ enum class WipeScheduleDto {
     UNKNOWN
 }
 
-private object WipeScheduleDtoSerializer : KSerializer<WipeScheduleDto> {
+object WipeScheduleDtoSerializer : KSerializer<WipeScheduleDto> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("WipeScheduleDto", PrimitiveKind.STRING)
 
