@@ -213,6 +213,9 @@ fun FarmingScreen(
                         onQuantityChange = { quantity ->
                             onAction(FarmingAction.OnQuantityChange(clone.id, quantity))
                         },
+                        onGeneChange = { slot, gene ->
+                            onAction(FarmingAction.OnCloneGeneChange(clone.id, slot, gene))
+                        },
                         onDismiss = { onAction(FarmingAction.OnDeleteClone(clone.id)) },
                         modifier = Modifier.animateItem(),
                     )
@@ -384,6 +387,7 @@ private fun RawGeneInput(
 private fun CloneRow(
     clone: CloneEntry,
     onQuantityChange: (Int) -> Unit,
+    onGeneChange: (slot: Int, gene: Gene) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -455,15 +459,7 @@ private fun CloneRow(
                     modifier = Modifier.fillMaxWidth(),
                     // Same tap-to-cycle gesture as the draft row, so a mistyped
                     // gene is corrected in place instead of delete-and-retype.
-                    onGeneClick = { slot, gene ->
-                        onAction(
-                            FarmingAction.OnCloneGeneChange(
-                                id = clone.id,
-                                slot = slot,
-                                gene = gene.cycledExisting(),
-                            )
-                        )
-                    },
+                    onGeneClick = { slot, gene -> onGeneChange(slot, gene.cycledExisting()) },
                 )
             }
         }
