@@ -15,7 +15,7 @@ datetime = "0.8.0"
 napier = "2.7.1"
 splash-screen = "1.2.0"
 google-services = "4.5.0"
-firebase-bom = "34.16.0"
+firebase-bom = "34.17.0"
 crashlytics-gradle = "3.0.7"
 lifecycle = "2.11.0"
 android-lifecycle = "2.11.0"
@@ -27,7 +27,7 @@ moko-resources = "0.26.4"
 moko-permissions = "0.20.1"
 paging = "3.5.0"
 work = "2.11.2"
-camerax = "1.5.0"
+camerax = "1.6.1"
 serialization = "1.11.0"
 coil = "3.5.0"
 performance-gradle = "2.0.2"
@@ -44,8 +44,8 @@ ads-mobile-sdk-nextgen = "1.3.1"
 # Legacy GMS SDK kept as a migration reference:
 # ads-mobile-sdk = "25.2.0"
 yandex-admob-adapter = "8.2.0.0"
-meta-admob-adapter = "6.21.0.4"
-vungle-admob-adapter = "7.7.6.0"
+meta-admob-adapter = "6.22.0.0"
+vungle-admob-adapter = "7.7.7.0"
 play-billing = "9.1.0"
 protobufPlugin = "0.10.0"
 protobuf = "4.35.1"
@@ -194,6 +194,7 @@ moko-resources = { module = "dev.icerock.moko:resources", version.ref = "moko-re
 moko-permissions = { module = "dev.icerock.moko:permissions", version.ref = "moko-permissions" }
 moko-permissions-compose = { module = "dev.icerock.moko:permissions-compose", version.ref = "moko-permissions" }
 moko-permissions-notifications = { module = "dev.icerock.moko:permissions-notifications", version.ref = "moko-permissions" }
+moko-permissions-camera = { module = "dev.icerock.moko:permissions-camera", version.ref = "moko-permissions" }
 
 #OTHER
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }

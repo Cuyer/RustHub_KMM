@@ -107,6 +107,7 @@ kotlin {
             api(libs.moko.resources)
             implementation(libs.moko.permissions)
             implementation(libs.moko.permissions.notifications)
+            implementation(libs.moko.permissions.camera)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
