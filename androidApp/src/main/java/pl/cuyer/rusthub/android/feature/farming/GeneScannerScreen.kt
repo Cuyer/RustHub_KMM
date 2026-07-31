@@ -462,3 +462,220 @@ private fun BatchReviewPanel(
         }
     }
 }
+
+/** Six outlines the player lines the in-game row up with, plus what to do. */
+@Composable
+private fun GeneFramingGuide(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth(GuideWidthFraction),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(Gene.SLOTS.toFloat()),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+        ) {
+            repeat(Gene.SLOTS) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .border(
+                            width = GuideStroke,
+                            // Fixed white rather than a scheme role: this sits on
+                            // an arbitrary camera image, not on a themed surface.
+                            color = Color.White,
+                            shape = MaterialTheme.shapes.extraSmall,
+                        )
+                )
+            }
+        }
+        Surface(
+            shape = MaterialTheme.shapes.extraSmall,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = ScrimAlpha),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            Text(
+                text = stringResource(SharedRes.strings.gene_scanner_framing_hint.resourceId),
+                modifier = Modifier.padding(
+                    horizontal = spacing.xmedium,
+                    vertical = spacing.xxmedium,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CameraPermissionPanel(
+    isDenied: Boolean,
+    onRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .widthIn(max = PanelMaxWidth)
+            .fillMaxSize()
+            .padding(spacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.CenterVertically),
+    ) {
+        Icon(
+            imageVector = Icons.Filled.PhotoCamera,
+            contentDescription = null,
+            modifier = Modifier.size(PermissionIconSize),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(SharedRes.strings.camera_permission_rationale.resourceId),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (isDenied) {
+            Text(
+                text = stringResource(SharedRes.strings.camera_permission_denied.resourceId),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
+        AppFilledButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onRequest,
+        ) {
+            Text(stringResource(SharedRes.strings.allow_camera_access.resourceId))
+        }
+    }
+}
+
+/**
+ * The frozen proposal. Opaque on purpose: a live preview behind it would keep
+ * moving while the player checks six letters that no longer come from it.
+ */
+@Composable
+private fun ScanReviewPanel(
+    result: GeneScanResult,
+    isSaving: Boolean,
+    onAction: (GeneScannerAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(spacing.medium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.CenterVertically),
+        ) {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = PanelMaxWidth)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+            ) {
+                result.slots.forEachIndexed { index, slot ->
+                    ScannedSlotChip(
+                        slot = slot,
+                        modifier = Modifier.weight(1f),
+                        // Confirm reads the genome as it was when the save
+                        // started, so a slot edited afterwards would show
+                        // something the saved clone does not have.
+                        onClick = if (isSaving) {
+                            null
+                        } else {
+                            { onAction(GeneScannerAction.OnSlotChange(index, slot.nextGene())) }
+                        },
+                    )
+                }
+            }
+            Text(
+                text = stringResource(SharedRes.strings.gene_scan_review_warning.resourceId),
+                modifier = Modifier.widthIn(max = PanelMaxWidth),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (result.needsReview) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                textAlign = TextAlign.Center,
+            )
+            Row(
+                modifier = Modifier
+                    .widthIn(max = PanelMaxWidth)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+            ) {
+                AppOutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { onAction(GeneScannerAction.OnRetake) },
+                    enabled = !isSaving,
+                ) {
+                    Text(stringResource(SharedRes.strings.retake.resourceId))
+                }
+                AppFilledButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { onAction(GeneScannerAction.OnConfirm) },
+                    enabled = result.isComplete,
+                    isLoading = isSaving,
+                ) {
+                    Text(stringResource(SharedRes.strings.save_clone.resourceId))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScannedSlotChip(
+    slot: ScannedSlot,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+    ) {
+        GeneChip(
+            gene = slot.gene,
+            modifier = Modifier.fillMaxWidth(),
+            selected = slot.gene != null,
+            onClick = onClick,
+        )
+        // The marker keeps its space either way, so a slot the player corrects
+        // does not reflow the row out from under the next tap.
+        Box(
+            modifier = Modifier.size(ReviewMarkerSize),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!slot.isConfident) {
+                Icon(
+                    imageVector = Icons.Filled.ErrorOutline,
+                    contentDescription = stringResource(
+                        SharedRes.strings.gene_slot_unreadable.resourceId
+                    ),
+                    modifier = Modifier.fillMaxSize(),
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Cycling stays inside the group the box's fill colour established: colour
+ * survives blur and glare that destroy the letter, so a green slot can only ever
+ * have been misread as another green gene.
+ */
+private fun ScannedSlot.nextGene(): Gene {
+    val options = if (isBeneficial) Gene.beneficial else HarmfulGenes
+    return options[(options.indexOfFirst { it == gene } + 1) % options.size]
+}
