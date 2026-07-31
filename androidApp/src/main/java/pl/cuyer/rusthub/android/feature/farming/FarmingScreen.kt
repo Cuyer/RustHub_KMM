@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -85,6 +86,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
@@ -101,8 +103,8 @@ import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.LabelAccent
-import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.SettingsIconButton
+import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.data.farming.SolverProgress
@@ -114,7 +116,6 @@ import pl.cuyer.rusthub.domain.model.farming.GeneTarget
 import pl.cuyer.rusthub.domain.model.farming.Genome
 import pl.cuyer.rusthub.presentation.features.farming.FarmingAction
 import pl.cuyer.rusthub.presentation.features.farming.FarmingState
-import kotlin.math.roundToInt
 
 private val SectionAccentWidth = 3.dp
 
@@ -324,12 +325,19 @@ private fun GeneEntrySection(
                         gene = gene,
                         modifier = Modifier.weight(1f),
                         selected = gene != null,
-                        onClick = {
-                            onAction(FarmingAction.OnDraftSlotChange(slot, gene.cycled()))
-                        },
+                        // Clearing a slot, not cycling it: the pad below is how a
+                        // gene is chosen, so a tap here only takes one back.
+                        onClick = { onAction(FarmingAction.OnDraftSlotChange(slot, null)) },
                     )
                 }
             }
+            GeneKeypad(
+                enabled = draft.any { it == null },
+                // Backspace deletes the slot before the next empty one, so there
+                // is nothing to delete while that is the very first slot.
+                canBackspace = draft.first() != null,
+                onAction = onAction,
+            )
             Text(
                 text = stringResource(SharedRes.strings.gene_legend.resourceId),
                 style = MaterialTheme.typography.bodySmall,
@@ -935,9 +943,6 @@ private fun rememberSyncedTextFieldState(value: String): TextFieldState {
     return state
 }
 
-/** Tap order for a draft slot: empty, the three good genes, then `W` and `X`. */
-private fun Gene?.cycled(): Gene? = Gene.entries.getOrNull((this?.ordinal ?: -1) + 1)
-
 /**
  * Tap order for a slot of a saved clone. Wraps instead of passing through empty:
  * a stored genome always has all six genes, so there is no blank state to land on.
@@ -947,4 +952,52 @@ private fun Gene.cycledExisting(): Gene = Gene.entries[(ordinal + 1) % Gene.entr
 /** A target composition as its gene letters, e.g. `GGGYYY`. */
 private fun GeneTarget.symbols(): String = buildString {
     Gene.beneficial.forEach { gene -> repeat(countOf(gene)) { append(gene.symbol) } }
+}
+
+/**
+ * Names a gene for the next empty slot.
+ *
+ * One tap per slot, against up to five for cycling a chip through the alphabet
+ * — a genome like WGYXGX cost eighteen taps that way and costs six here, which
+ * is quicker than lining up a camera and always right.
+ */
+@Composable
+private fun GeneKeypad(
+    enabled: Boolean,
+    canBackspace: Boolean,
+    onAction: (FarmingAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+    ) {
+        Gene.entries.forEach { gene ->
+            GeneChip(
+                gene = gene,
+                modifier = Modifier.weight(1f),
+                // Tonal rather than filled: a key is never "selected", and the
+                // softer container keeps the pad from reading as a second row of
+                // slots next to the draft above it.
+                selected = false,
+                onClick = if (enabled) {
+                    { onAction(FarmingAction.OnDraftGeneEntered(gene)) }
+                } else {
+                    null
+                },
+            )
+        }
+        FilledTonalIconButton(
+            onClick = { onAction(FarmingAction.OnDraftBackspace) },
+            enabled = canBackspace,
+            shapes = IconButtonDefaults.shapes(),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Backspace,
+                contentDescription = stringResource(
+                    SharedRes.strings.delete_last_gene.resourceId,
+                ),
+            )
+        }
+    }
 }

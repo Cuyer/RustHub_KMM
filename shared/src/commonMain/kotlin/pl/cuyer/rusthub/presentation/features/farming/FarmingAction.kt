@@ -5,6 +5,12 @@ import pl.cuyer.rusthub.domain.model.farming.GeneTarget
 
 sealed interface FarmingAction {
     data class OnDraftSlotChange(val slot: Int, val gene: Gene?) : FarmingAction
+
+    /** Name a gene for the next empty slot of the draft. */
+    data class OnDraftGeneEntered(val gene: Gene) : FarmingAction
+
+    /** Clear the slot before the next empty one, as a text field's backspace would. */
+    data object OnDraftBackspace : FarmingAction
     data object OnClearDraft : FarmingAction
     data object OnAddDraft : FarmingAction
     data class OnRawInputChange(val value: String) : FarmingAction

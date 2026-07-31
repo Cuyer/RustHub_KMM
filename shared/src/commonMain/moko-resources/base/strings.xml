@@ -700,6 +700,7 @@
     <string name="gene_string_hint">Gene string, e.g. GGYYHX</string>
     <string name="invalid_gene_string">Enter 6 letters using only G, Y, H, W and X.</string>
     <string name="gene_legend">G, Y and H are good genes. W and X are bad ones.</string>
+    <string name="delete_last_gene">Delete last gene</string>
     <string name="target">Target</string>
     <string name="target_temperate">Temperate</string>
     <string name="target_cold_biome">Cold biome</string>

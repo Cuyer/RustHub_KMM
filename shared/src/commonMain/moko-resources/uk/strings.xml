@@ -695,6 +695,7 @@
     <string name="gene_string_hint">Набір генів, наприклад GGYYHX</string>
     <string name="invalid_gene_string">Введіть 6 літер, використовуючи лише G, Y, H, W і X.</string>
     <string name="gene_legend">G, Y і H — хороші гени. W і X — погані.</string>
+    <string name="delete_last_gene">Видалити останній ген</string>
     <string name="target">Ціль</string>
     <string name="target_temperate">Помірний</string>
     <string name="target_cold_biome">Холодний біом</string>

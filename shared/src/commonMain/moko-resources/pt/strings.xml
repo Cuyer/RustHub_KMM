@@ -694,6 +694,7 @@
     <string name="gene_string_hint">Sequência de genes, ex.: GGYYHX</string>
     <string name="invalid_gene_string">Digite 6 letras usando apenas G, Y, H, W e X.</string>
     <string name="gene_legend">G, Y e H são genes bons. W e X são ruins.</string>
+    <string name="delete_last_gene">Excluir o último gene</string>
     <string name="target">Objetivo</string>
     <string name="target_temperate">Temperado</string>
     <string name="target_cold_biome">Bioma frio</string>

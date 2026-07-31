@@ -695,6 +695,7 @@
     <string name="gene_string_hint">Набор генов, например GGYYHX</string>
     <string name="invalid_gene_string">Введите 6 букв, используя только G, Y, H, W и X.</string>
     <string name="gene_legend">G, Y и H — хорошие гены. W и X — плохие.</string>
+    <string name="delete_last_gene">Удалить последний ген</string>
     <string name="target">Цель</string>
     <string name="target_temperate">Умеренный</string>
     <string name="target_cold_biome">Холодный биом</string>

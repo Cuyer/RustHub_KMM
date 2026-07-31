@@ -695,6 +695,7 @@
     <string name="gene_string_hint">Gen-Folge, z. B. GGYYHX</string>
     <string name="invalid_gene_string">Gib 6 Buchstaben ein und nutze dabei nur G, Y, H, W und X.</string>
     <string name="gene_legend">G, Y und H sind gute Gene. W und X sind schlechte.</string>
+    <string name="delete_last_gene">Letztes Gen löschen</string>
     <string name="target">Ziel</string>
     <string name="target_temperate">Gemäßigt</string>
     <string name="target_cold_biome">Kaltes Biom</string>

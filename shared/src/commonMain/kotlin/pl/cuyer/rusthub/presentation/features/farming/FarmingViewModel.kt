@@ -71,6 +71,8 @@ class FarmingViewModel(
     fun onAction(action: FarmingAction) {
         when (action) {
             is FarmingAction.OnDraftSlotChange -> setDraftSlot(action.slot, action.gene)
+            is FarmingAction.OnDraftGeneEntered -> enterDraftGene(action.gene)
+            FarmingAction.OnDraftBackspace -> backspaceDraft()
             FarmingAction.OnClearDraft -> _state.update { it.copy(draft = emptyDraft()) }
             FarmingAction.OnAddDraft -> addDraft()
             is FarmingAction.OnRawInputChange -> setRawInput(action.value)
@@ -131,6 +133,50 @@ class FarmingViewModel(
             state.copy(draft = draft.toImmutableList())
         }
     }
+
+    /**
+     * Writes [gene] into the first empty slot, and adds the clone once the sixth
+     * lands.
+     *
+     * Naming a gene directly is one tap per slot where cycling through five
+     * costs up to five, and a genome that took eighteen taps to enter now takes
+     * six. Adding on the sixth is safe here in a way it was not for the cycling
+     * chips: a tap on the pad *is* the final choice for that slot, where a tap on
+     * a chip was only ever the next step of a cycle.
+     */
+    private fun enterDraftGene(gene: Gene) {
+        val slot = _state.value.draft.cursor()
+        if (slot >= Gene.SLOTS) return
+        _state.update { state ->
+            val draft = state.draft.toMutableList()
+            draft[slot] = gene
+            state.copy(draft = draft.toImmutableList())
+        }
+        if (_state.value.draft.none { it == null }) addDraft()
+    }
+
+    /**
+     * Clears the slot the next tap would otherwise land after — the one before
+     * the first empty slot, or the last when the draft is full.
+     *
+     * That is deliberately not "the rightmost filled slot". Tapping a chip clears
+     * it, so the row can hold a gap in the middle, and the next named gene fills
+     * that gap; backspace has to undo the same slot or it would delete work at
+     * the far end of the row that the player never touched.
+     */
+    private fun backspaceDraft() {
+        _state.update { state ->
+            val slot = state.draft.cursor() - 1
+            if (slot < 0) return@update state
+            val draft = state.draft.toMutableList()
+            draft[slot] = null
+            state.copy(draft = draft.toImmutableList())
+        }
+    }
+
+    /** Where the next named gene goes: the first empty slot, else past the end. */
+    private fun List<Gene?>.cursor(): Int =
+        indexOfFirst { it == null }.takeIf { it >= 0 } ?: size
 
     private fun addDraft() {
         val genes = _state.value.draft.filterNotNull()

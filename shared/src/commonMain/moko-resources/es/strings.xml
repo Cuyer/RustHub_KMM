@@ -695,6 +695,7 @@
     <string name="gene_string_hint">Cadena de genes, p. ej. GGYYHX</string>
     <string name="invalid_gene_string">Introduce 6 letras usando solo G, Y, H, W y X.</string>
     <string name="gene_legend">G, Y y H son genes buenos. W y X son malos.</string>
+    <string name="delete_last_gene">Eliminar el último gen</string>
     <string name="target">Objetivo</string>
     <string name="target_temperate">Templado</string>
     <string name="target_cold_biome">Bioma frío</string>
