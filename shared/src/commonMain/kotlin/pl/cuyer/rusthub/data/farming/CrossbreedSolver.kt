@@ -125,6 +125,12 @@ class CrossbreedSolver(
                         outcome = result.outcome,
                     )
                     val produced = step.result ?: continue
+                    // A round that ends holding a genome this branch already has
+                    // is 20 minutes for nothing. It used to be proposed anyway,
+                    // as a way of turning one copy into a plantable stack — but
+                    // the player clones a plant they own without crossbreeding
+                    // it, so that was never a step worth waiting for.
+                    if (branch.pool.any { it.genome.symbols == produced.symbols }) continue
                     val candidate = Branch(
                         pool = branch.pool + bredEntry(produced, generation, branch.steps.size),
                         steps = branch.steps + step,
@@ -265,6 +271,14 @@ class CrossbreedSolver(
         return scoreMasks(IntArray(Gene.SLOTS) { genome.genes[it].bit }, target)
     }
 
+    /**
+     * A partial path: the plants available after [steps], and the steps taken.
+     *
+     * [pool] is distinct by genome. It starts that way from [dedupe] and stays
+     * that way because a step producing a genome already in it is skipped — which
+     * is what keeps [buildStep] from listing the same genome as two separate
+     * donor placements instead of one placement of two plants.
+     */
     private inner class Branch(
         val pool: List<CloneEntry>,
         val steps: List<BreedingStep>,

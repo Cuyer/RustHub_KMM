@@ -213,6 +213,45 @@ class CrossbreedSolverTest {
         assertEquals(0.0, plan.expectedRounds, absoluteTolerance = TOLERANCE)
     }
 
+    /**
+     * A round is 20 minutes, and one that ends holding a genome the player
+     * already has buys nothing — the plant gets cloned without a planter. The
+     * search used to offer exactly that as a way of turning a single copy into a
+     * plantable stack, which read as a real breeding step.
+     */
+    @Test
+    fun noStepReproducesAGenomeThatStepAlreadyStartedWith() = runBlocking {
+        val pool = listOf(clone("GGGHHH"), clone("HHHYYY"), clone("GHGHWX"), clone("HGWXHY"))
+
+        val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
+
+        plan.steps.forEachIndexed { index, step ->
+            val held = pool.map { it.genome.symbols } +
+                plan.steps.take(index).mapNotNull { it.result?.symbols }
+            val produced = assertNotNull(step.result).symbols
+            assertFalse(
+                produced in held,
+                "Step ${index + 1} breeds $produced, which it already holds",
+            )
+        }
+    }
+
+    /**
+     * Two plants of one genome are one placement of two, not two placements of
+     * one. They used to render as two rows once a bred genome duplicated
+     * something already in the pool, which reads as needing four plants when
+     * three will do.
+     */
+    @Test
+    fun aStepNeverListsTheSameGenomeAsTwoDonorPlacements() = runBlocking {
+        val plan = assertNotNull(solver.solve(deepPool(), GeneTarget.Temperate))
+
+        plan.steps.forEach { step ->
+            val genomes = step.donors.map { it.genome.symbols }
+            assertEquals(genomes.distinct().size, genomes.size, "Duplicate donor in $genomes")
+        }
+    }
+
     // ----------------------------------------------------------- gene strings
 
     @Test
