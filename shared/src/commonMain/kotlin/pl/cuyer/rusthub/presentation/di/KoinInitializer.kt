@@ -11,7 +11,6 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.data.farming.CrossbreedSolver
-import pl.cuyer.rusthub.data.farming.GeneBoxDetector
 import pl.cuyer.rusthub.data.local.auth.AuthDataSourceImpl
 import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
 import pl.cuyer.rusthub.data.local.farming.CloneDataSourceImpl
@@ -219,7 +218,6 @@ val appModule = module {
     single { GeneticsRules.Default }
     single { CrossbreedSolver(get()) }
     // Thresholds stay at their defaults rather than being resolved from the graph.
-    single { GeneBoxDetector() }
     // The glyph classifier is platform-provided; only Android binds one today.
     single { EmailValidator(get()) }
     single { PasswordValidator(get()) }

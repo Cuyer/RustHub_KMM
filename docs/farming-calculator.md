@@ -1,9 +1,9 @@
 # Farming (Genetics) Calculator — Implementation Analysis
 
-Status: **being implemented** — see §11 for what shipped and what did not.
-Scope: a new tenth feature block — enter clone genes (manually or by camera),
-solve for the fastest breeding path to a target ("god") clone, render it as a
-step-by-step planter plan.
+Status: **implemented** — see §12 for what shipped and what did not.
+Scope: a new tenth feature block — enter clone genes, solve for the fastest
+breeding path to a target ("god") clone, render it as a step-by-step planter
+plan.
 
 Decisions taken since the first draft:
 
@@ -12,13 +12,13 @@ Decisions taken since the first draft:
   completes (§10.1).
 - Navigation takes **Option A**: Settings leaves the bottom bar (§6.2).
 - **Android only** for this pass; no iOS actuals or SwiftUI screens.
-- Camera scanning is **deliberately not in this change** (§11).
+- Camera scanning was built and then **removed** (§5).
 
 This document answers four questions before any code is written:
 
 1. What are the *exact* game rules we must model?
 2. What solver do we need, how expensive is it, and in what language?
-3. How does camera input work across Android and iOS?
+3. How do clone genes get into the app?
 4. What has to change in navigation, and where does everything live?
 
 ---
@@ -31,15 +31,15 @@ This document answers four questions before any code is written:
 | Solver | Branch & bound DFS over donor multisets, incremental tally | ~1000× faster than exhaustive; N=60 in 23k nodes (§4) |
 | Language | **Stay in Kotlin.** Do not add C/C++/Rust | Algorithm is worth ~1000×, language ~2–6×. Measured (§5) |
 | Threading | `Dispatchers.Default`, cancellable, parallel over root branches | As requested; solver is pure CPU, zero I/O |
-| Camera/ML | Shared CV pipeline in `commonMain`; `expect` **only the frame source** | Keeps recognition testable and portable (§6) |
-| Model shipping | Colour prior + template matching first; tiny CNN only if needed | 0 MB added; alphabet is 5 glyphs on a fixed font (§6.3) |
+| Gene entry | Five-key gene pad, plus a `;`-separated paste for a batch | Six taps a genome, always right; camera scanning was tried and removed (§5) |
 | Persistence | New Room entities, DB 29 → 30, hand-written migration | Matches existing pattern |
 | Backend | **None required.** Fully offline, no API work | Nice property — ship independent of server |
 | Navigation | Drop Settings from the *bottom bar* (keep it top-level), add Farming | Smallest change; matches M3 guidance (§8) |
 | Gene weights | Put them behind `RemoteConfig` | A game patch shouldn't need an app release (§2.4) |
 
-Suggested sequencing: **manual entry + solver first, camera second.** The solver
-is the product; scanning is the risky part and must not gate the release.
+Sequencing was **manual entry + solver first, camera second** — and that
+ordering is what made the camera cheap to drop when it did not work out. The
+solver is the product.
 
 ---
 
@@ -313,66 +313,40 @@ should be tried before a second language.
 
 ---
 
-## 5. Camera input
+## 5. Camera input — built, then removed
 
-### 5.1 The actual scenario
+Camera scanning was built and taken out again. What follows is the record, kept
+because the failure is not obvious from the outside and someone will otherwise
+rebuild it the same way.
 
-The player is at a PC; the phone photographs the monitor. Expect glare, moiré,
-perspective skew, and low effective resolution. But the target is unusually
-friendly: **6 uniform boxes in a horizontal row**, fixed game font, and — crucially —
-**colour already encodes the class** (green = `G`/`Y`/`H`, red = `W`/`X`).
+**The plan.** The target looked unusually friendly: six uniform boxes in a
+horizontal row, a fixed game font, and colour already encoding the class (green
+= `G`/`Y`/`H`, red = `W`/`X`), which splits a 5-way glyph decision into a 2-way
+and a 3-way one. Two routes were implemented — a colour route that segmented the
+row into six coloured regions and classified each glyph inside it, and a text
+route that ran ML Kit's on-device Latin recogniser over the frame and pulled out
+anything shaped like a gene string.
 
-### 5.2 Pipeline
+**Why it failed.** The plant panel does not render six solid colour blocks. It
+renders `GENETICS  G - Y - G - W - Y - W` — dash-separated single letters — so
+the colour route never matched anything. The text route then had to read
+letters that are simply too small: measured on a real capture, the gene row
+occupies roughly a sixth of the frame, which puts each letter at about 12 px in
+a preview frame and about 38 px in a full still. ML Kit needs 24 px or better.
+Capturing a still instead of analysing the preview stream, cropping to the
+centre and upscaling to 2600 px on the long side all helped, and it still only
+worked sometimes.
 
-1. **Locate** the gene row by HSV colour segmentation for the characteristic
-   green/red fills; accept 6 similarly-sized, horizontally-aligned, evenly-spaced
-   boxes.
-2. **Rectify** with a perspective transform from the row's corners.
-3. **Classify** each glyph — but the colour prior splits a 5-way problem into a
-   2-way (`W`/`X`) and a 3-way (`G`/`Y`/`H`) decision. That is a very large
-   accuracy win for free.
-4. **Confirm.** Never auto-commit. Show 6 editable chips with per-glyph
-   confidence, low-confidence ones visibly flagged.
+**What replaced it.** A five-key gene pad. Naming a gene directly is one tap per
+slot, so any genome is six taps — faster than lining up a camera at a row that
+is barely legible, and right every time. Pasting several gene strings at once
+covers the bulk case. Both are in §7.2.
 
-### 5.3 Classifier options
-
-| Option | Size | Notes |
-|---|---|---|
-| **Template matching (normalised cross-correlation)** | **0 MB** | Font is fixed; after rectification + colour prior this is a 2- or 3-way decision. **Start here.** |
-| Tiny CNN (24×24 → 5 classes), LiteRT/TFLite | ~20–60 KB | Train on synthetic renders of the game font with blur/moiré/glare/JPEG augmentation. Fall back to this if templates disappoint. |
-| ML Kit Text Recognition / Vision | few MB | General OCR on a stylised font at small size; `G`/`6`, `Y`/`V`, `H`/`N` confusions. Convenient but the weakest fit. |
-
-### 5.4 KMP structure — `expect` the frame source, not the recognition
-
-```kotlin
-// commonMain — shared, pure, unit-testable against fixture bitmaps
-class GeneRecognizer(private val rules: GeneticsRules) {
-    fun recognize(frame: ImageFrame): GeneScanResult   // 6 × (gene, confidence)
-}
-
-// commonMain
-expect class CameraFrameSource {
-    fun frames(): Flow<ImageFrame>
-}
-```
-
-Android `actual` uses CameraX `ImageAnalysis`; iOS `actual` uses AVFoundation.
-Everything interesting — segmentation, rectification, classification — stays in
-`commonMain`, which matches this repo's platform-boundary rules (§11 of
-`CLAUDE.md`) and means the hard part is testable on the JVM without a device.
-
-### 5.5 Practicalities
-
-- `moko-permissions` is already wired (`PermissionsController` is a Koin
-  singleton) — add `Permission.CAMERA`; the pattern already exists in
-  `ServerDetailsViewModel` / `RaidFormViewModel`.
-- Manifest: `CAMERA` permission plus
-  `<uses-feature android:name="android.hardware.camera" android:required="false" />`.
-- New dependencies go in `gradle/libs.versions.toml` (CameraX; there is currently
-  no camera or ML dependency in the catalogue).
-- **Cheaper input paths worth shipping first:** paste a `YGHWXG` string, and bulk
-  import a list. Many players already have their genes as text, and this costs
-  almost nothing.
+The removal took out CameraX, ML Kit text recognition, `moko-permissions-camera`,
+the `CAMERA` permission and its `uses-feature`, and the scanner's own
+destination, ViewModel and Koin bindings. `CloneSource.SCANNED` went with them;
+rows are read back leniently, so any left in the database now read as `MANUAL`
+without a migration.
 
 ---
 
@@ -442,9 +416,6 @@ entries (literal strings — R8 renames classes, which is why that function exis
 @Serializable @SerialName("FarmingCalculator") @Immutable
 data object FarmingCalculator : AppDestination
 
-@Serializable @SerialName("GeneScanner") @Immutable
-data object GeneScanner : AppDestination
-
 @Serializable @SerialName("BreedingPlan") @Immutable
 data class BreedingPlan(val planId: String) : AppDestination
 ```
@@ -476,7 +447,8 @@ expressive component set would look wrong in this app.
 
 **Clone library (root).** Each clone is a row of 6 gene chips, colour-coded
 green/red, using existing `spacing` tokens. Entry via a 6-slot segmented input
-(`ButtonGroup` for the 5 gene choices), a paste field, or the camera FAB.
+(`ButtonGroup` for the 5 gene choices) driven by a five-key gene pad, or a paste
+field that takes several gene strings at once separated by `;`.
 Swipe-to-delete with the existing snackbar-undo pattern (`RaidSchedulerViewModel`
 already does undo-after-delete).
 
@@ -496,10 +468,6 @@ planter grid**: 8 donor cells + a highlighted centre, each cell showing its
 genome. Below it: expected success probability and expected time. Shared-element
 transition from the result chips into the plan (the app already has
 `SharedTransitionLayout` and `LocalSharedTransitionScope` wired).
-
-**Scanner.** Camera preview with a framing guide; detected genes animate in as
-chips with confidence rings; low-confidence chips pulse until confirmed
-(`PulsatingCircle` already exists).
 
 Reuse `AppButtons`, `AppTextField`, `AppListItem`, `AppExpandable`,
 `ShimmerEffect`, and the `spacing`/`RustHubShapes` tokens throughout. New
@@ -533,11 +501,10 @@ shared/src/commonMain/kotlin/pl/cuyer/rusthub/
 │     GeneRecognizer.kt    shared CV pipeline
 └── presentation/features/farming/
       FarmingViewModel.kt / FarmingState.kt / FarmingAction.kt
-      GeneScannerViewModel.kt / State / Action
       BreedingPlanViewModel.kt / State / Action
 
 androidApp/src/main/java/pl/cuyer/rusthub/android/feature/farming/
-      FarmingScreen.kt, GeneScannerScreen.kt, BreedingPlanScreen.kt
+      FarmingScreen.kt, BreedingPlanScreen.kt
 ```
 
 Persistence: add `CloneEntity` (and optionally `BreedingPlanEntity`) to
@@ -570,7 +537,6 @@ be added to `.claude/skills/ios-migration/` when the Android side lands.
 | 3 | Navigation restructure (Option A) | **Medium** — touches every screen's shell; watch the UMP coupling |
 | 4 | Manual entry + paste/import + solve + plan UI | Medium |
 | 5 | Multi-generation planning + expected-time ranking | Medium |
-| 6 | Camera scanning | **High** — do last, behind a feature flag |
 
 Phases 1–4 are a shippable product on their own.
 
@@ -617,14 +583,10 @@ must never be withheld because an ad could not be delivered.
 
 ## 12. What shipped, and what did not
 
-**Not in this change: camera gene scanning.** §5 designed the pipeline and it
-still stands, but it is the one part that cannot be built responsibly without
-real captures of the in-game gene row to calibrate colour segmentation and
-validate the glyph classifier. Shipping an untested CV path would be worse than
-shipping none — a misread gene silently produces a wrong breeding plan, which is
-exactly the failure the confirmation UI in §5.2 exists to prevent. The manual and
-paste-a-gene-string paths cover the same input need and are what most players
-already have to hand.
+**Not in the app: camera gene scanning.** It was built and then removed; §5 is
+the record of why, and what replaced it. The manual paths cover the same input
+need — a five-key gene pad for one genome, a `;`-separated paste for a batch —
+and are faster than aiming a camera at a row of 12-pixel letters.
 
 Everything else from phases 1–4 of §9 is implemented: the domain model, the
 solver, persistence, the clone library, target selection, the plan renderer, the

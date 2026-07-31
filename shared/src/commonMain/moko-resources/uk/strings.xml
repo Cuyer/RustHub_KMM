@@ -728,20 +728,4 @@
     <string name="already_best_clone">Схрещування не потрібне — це вже найкращий клон, якого можна досягти з вашою бібліотекою.</string>
     <string name="clear_all">Очистити все</string>
     <string name="clones_cleared">Усі клони видалено</string>
-    <string name="scan_genes">Сканувати гени</string>
-    <string name="gene_scanner">Сканер генів</string>
-    <string name="gene_scanner_framing_hint">Наведіть камеру на рядок GENETICS рослини або на записаний рядок генів</string>
-    <string name="camera_permission_rationale">RustHub зчитує гени просто з екрана, тому йому потрібен доступ до камери. Кадри обробляються на пристрої й нікуди не надсилаються.</string>
-    <string name="allow_camera_access">Дозволити доступ до камери</string>
-    <string name="camera_permission_denied">Доступ до камери заблоковано. Увімкніть його в налаштуваннях системи, щоб сканувати гени.</string>
-    <string name="retake">Сканувати знову</string>
-    <string name="save_clone">Зберегти клон</string>
-    <string name="gene_scan_review_warning">Перевірте літери перед збереженням — хибно розпізнаний ген дасть неправильний план.</string>
-    <string name="gene_slot_unreadable">Не вдалося розпізнати</string>
-    <string name="gene_strings_found">Знайдено рядків генів: %1$d</string>
-    <string name="save_all">Зберегти всі</string>
-    <string name="scan_looking">Пошук генів…</string>
-    <string name="scan_diagnostics">Кольорових областей: %1$d · Прочитано символів: %2$d</string>
-    <string name="scan_no_genes_found">На цьому знімку немає генів. Підійдіть ближче до рядка GENETICS або тримайте телефон рівніше і спробуйте ще раз.</string>
-    <string name="pick_from_gallery">Вибрати знімок екрана</string>
 </resources>

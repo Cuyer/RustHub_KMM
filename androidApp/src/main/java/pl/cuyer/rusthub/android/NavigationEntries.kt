@@ -33,7 +33,6 @@ import pl.cuyer.rusthub.android.feature.auth.CredentialsScreen
 import pl.cuyer.rusthub.android.feature.auth.ResetPasswordScreen
 import pl.cuyer.rusthub.android.feature.auth.UpgradeAccountScreen
 import pl.cuyer.rusthub.android.feature.farming.FarmingScreen
-import pl.cuyer.rusthub.android.feature.farming.GeneScannerScreen
 import pl.cuyer.rusthub.android.feature.item.ItemDetailsScreen
 import pl.cuyer.rusthub.android.feature.item.ItemScreen
 import pl.cuyer.rusthub.android.feature.monument.MonumentDetailsScreen
@@ -62,7 +61,6 @@ import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordViewMo
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeViewModel
 import pl.cuyer.rusthub.presentation.features.farming.FarmingViewModel
-import pl.cuyer.rusthub.presentation.features.farming.GeneScannerViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
@@ -81,7 +79,6 @@ import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.Credentials
 import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
 import pl.cuyer.rusthub.presentation.navigation.FarmingCalculator
-import pl.cuyer.rusthub.presentation.navigation.GeneScanner
 import pl.cuyer.rusthub.presentation.navigation.ItemDetails
 import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
@@ -426,23 +423,6 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
         FarmingScreen(
             state = state,
             onAction = viewModel::onAction,
-            onScanGenes = { navigator.navigate(GeneScanner) },
-        )
-    }
-    entry<GeneScanner> {
-        val viewModel = koinViewModel<GeneScannerViewModel>()
-        val state = viewModel.state.collectAsStateWithLifecycle()
-        ObserveAsEvents(viewModel.uiEvent) { event ->
-            when (event) {
-                is UiEvent.NavigateUp -> navigator.goBack()
-                else -> Unit
-            }
-        }
-        GeneScannerScreen(
-            state = state,
-            onAction = viewModel::onAction,
-            onCapture = viewModel::onCapture,
-            onNavigateUp = { navigator.goBack() },
         )
     }
 }

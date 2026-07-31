@@ -2,14 +2,17 @@ package pl.cuyer.rusthub.domain.model.farming
 
 import androidx.compose.runtime.Immutable
 
-/** Where a genome in the player's library came from. */
+/**
+ * Where a genome in the player's library came from.
+ *
+ * A row stores this by name and is read back leniently, so a `SCANNED` left
+ * behind by the camera scanner this app used to ship reads as [MANUAL] rather
+ * than needing a migration.
+ */
 @Immutable
 enum class CloneSource {
     /** Typed in slot by slot, or pasted as a gene string. */
     MANUAL,
-
-    /** Read from the camera by the gene scanner. */
-    SCANNED,
 
     /** Produced by a previous crossbreed step and saved back to the library. */
     BRED,

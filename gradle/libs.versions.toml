@@ -27,13 +27,11 @@ moko-resources = "0.26.4"
 moko-permissions = "0.20.1"
 paging = "3.5.0"
 work = "2.11.2"
-camerax = "1.6.1"
 serialization = "1.11.0"
 coil = "3.5.0"
 performance-gradle = "2.0.2"
 buildkonfig = "0.22.0"
 google-auth = "21.6.0"
-mlkit-text-recognition = "19.0.1"
 credential = "1.6.0"
 identity = "1.2.0"
 vkid = "2.7.0"
@@ -158,11 +156,6 @@ androidx-material3-adaptive-navigation3 = { group = "androidx.compose.material3.
 paging = { module = "androidx.paging:paging-common", version.ref = "paging" }
 paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
 
-#CAMERAX
-androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
-androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
-androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
-androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 
 #COIL
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
@@ -175,7 +168,6 @@ google-play-app-update = { module = "com.google.android.play:app-update", versio
 google-play-app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "playcore" }
 google-identity = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "identity" }
 google-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "google-auth" }
-mlkit-text-recognition = { module = "com.google.android.gms:play-services-mlkit-text-recognition", version.ref = "mlkit-text-recognition" }
 vk-id = { module = "com.vk.id:vkid", version.ref = "vkid" }
 ads-mobile-sdk-nextgen = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "ads-mobile-sdk-nextgen" }
 # ads-mobile-sdk = { module = "com.google.android.gms:play-services-ads", version.ref = "ads-mobile-sdk" }
@@ -194,7 +186,6 @@ moko-resources = { module = "dev.icerock.moko:resources", version.ref = "moko-re
 moko-permissions = { module = "dev.icerock.moko:permissions", version.ref = "moko-permissions" }
 moko-permissions-compose = { module = "dev.icerock.moko:permissions-compose", version.ref = "moko-permissions" }
 moko-permissions-notifications = { module = "dev.icerock.moko:permissions-notifications", version.ref = "moko-permissions" }
-moko-permissions-camera = { module = "dev.icerock.moko:permissions-camera", version.ref = "moko-permissions" }
 
 #OTHER
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }

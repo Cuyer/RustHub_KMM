@@ -727,20 +727,4 @@
     <string name="already_best_clone">Krzyżowanie nie jest potrzebne — to już najlepszy klon, jaki możesz uzyskać ze swojej biblioteki.</string>
     <string name="clear_all">Wyczyść wszystko</string>
     <string name="clones_cleared">Usunięto wszystkie klony</string>
-    <string name="scan_genes">Skanuj geny</string>
-    <string name="gene_scanner">Skaner genów</string>
-    <string name="gene_scanner_framing_hint">Skieruj aparat na rząd GENETICS rośliny albo na zapisany ciąg genów</string>
-    <string name="camera_permission_rationale">RustHub odczytuje geny prosto z twojego ekranu, dlatego potrzebuje dostępu do aparatu. Obraz jest analizowany na urządzeniu i nigdy go nie opuszcza.</string>
-    <string name="allow_camera_access">Zezwól na dostęp do aparatu</string>
-    <string name="camera_permission_denied">Dostęp do aparatu jest zablokowany. Włącz go w ustawieniach systemu, aby skanować geny.</string>
-    <string name="retake">Skanuj ponownie</string>
-    <string name="save_clone">Zapisz klon</string>
-    <string name="gene_scan_review_warning">Sprawdź litery przed zapisaniem — źle odczytany gen da ci błędny plan.</string>
-    <string name="gene_slot_unreadable">Nie udało się odczytać</string>
-    <string name="gene_strings_found">Znaleziono %1$d ciągów genów</string>
-    <string name="save_all">Zapisz wszystkie</string>
-    <string name="scan_looking">Szukam genów…</string>
-    <string name="scan_diagnostics">Obszary koloru: %1$d · Odczytane znaki: %2$d</string>
-    <string name="scan_no_genes_found">Brak genów na tym zdjęciu. Podejdź bliżej do rzędu GENETICS albo ustabilizuj telefon i spróbuj ponownie.</string>
-    <string name="pick_from_gallery">Wybierz zrzut ekranu</string>
 </resources>

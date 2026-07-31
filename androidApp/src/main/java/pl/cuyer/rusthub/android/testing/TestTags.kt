@@ -59,7 +59,6 @@ object TestTags {
     // Farming ------------------------------------------------------------------
     const val FARMING_ROOT = "farming_root"
     const val FARMING_CLONE_LIST = "farming_clone_list"
-    const val GENE_SCANNER_ROOT = "gene_scanner_root"
 
     // Settings / Subscription / About -----------------------------------------
     const val SETTINGS_GEAR = "settings_gear"

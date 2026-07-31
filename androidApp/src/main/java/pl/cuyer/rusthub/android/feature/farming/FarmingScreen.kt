@@ -39,7 +39,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ButtonGroupDefaults
@@ -47,7 +46,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -128,7 +126,6 @@ private const val CloneShimmerRows = 3
 fun FarmingScreen(
     state: State<FarmingState>,
     onAction: (FarmingAction) -> Unit,
-    onScanGenes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -143,20 +140,7 @@ fun FarmingScreen(
                 title = {
                     Text(text = stringResource(SharedRes.strings.farming_calculator.resourceId))
                 },
-                actions = {
-                    IconButton(
-                        onClick = onScanGenes,
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.PhotoCamera,
-                            contentDescription = stringResource(
-                                SharedRes.strings.scan_genes.resourceId
-                            ),
-                        )
-                    }
-                    SettingsIconButton()
-                },
+                actions = { SettingsIconButton() },
             )
         }
     ) { innerPadding ->

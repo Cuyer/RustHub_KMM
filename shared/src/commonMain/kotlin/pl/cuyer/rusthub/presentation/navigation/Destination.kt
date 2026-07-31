@@ -107,11 +107,6 @@ data class RaidDetail(val raid: Raid) : AppDestination
 data object FarmingCalculator : AppDestination
 
 @Serializable
-@SerialName("GeneScanner")
-@Immutable
-data object GeneScanner : AppDestination
-
-@Serializable
 @SerialName("PrivacyPolicy")
 @Immutable
 data object PrivacyPolicy : AppDestination
@@ -163,7 +158,6 @@ fun AppDestination.toAnalyticsScreenName(): String = when (this) {
     is RaidForm -> "RaidForm"
     is RaidDetail -> "RaidDetail"
     FarmingCalculator -> "FarmingCalculator"
-    GeneScanner -> "GeneScanner"
     PrivacyPolicy -> "PrivacyPolicy"
     is ResetPassword -> "ResetPassword"
     Terms -> "Terms"
