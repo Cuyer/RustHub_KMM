@@ -85,16 +85,24 @@ class GeneBoxDetector(
      * 4-connected labelling over an explicit stack. Recursion would blow the
      * stack the first time a frame is mostly one colour — a wall filling the
      * viewfinder is a single component of a million pixels.
+     *
+     * The frontier is a primitive `IntArray` rather than an `ArrayDeque<Int>`
+     * for the same reason: the deque boxes every entry, and since a pixel is
+     * marked seen as it is pushed, the frontier grows with the component's
+     * area. That same wall would push most of a million boxed `Integer`s, once
+     * per frame — which is the heap version of the overflow this avoids.
+     * Sized to the mask, so it can never need to grow.
      */
     private fun components(mask: ByteArray, width: Int, height: Int, minArea: Int): List<GeneBox> {
         val seen = BooleanArray(mask.size)
-        val stack = ArrayDeque<Int>()
+        val stack = IntArray(mask.size)
+        var stackTop = 0
         val found = mutableListOf<GeneBox>()
 
         for (start in mask.indices) {
             if (seen[start] || mask[start] == NONE) continue
             val colour = mask[start]
-            stack.addLast(start)
+            stack[stackTop++] = start
             seen[start] = true
 
             var left = start % width
@@ -103,8 +111,8 @@ class GeneBoxDetector(
             var bottom = top
             var area = 0
 
-            while (stack.isNotEmpty()) {
-                val p = stack.removeLast()
+            while (stackTop > 0) {
+                val p = stack[--stackTop]
                 area++
                 val x = p % width
                 val y = p / width
@@ -113,10 +121,22 @@ class GeneBoxDetector(
                 if (y < top) top = y
                 if (y > bottom) bottom = y
 
-                if (x > 0) push(mask, seen, stack, p - 1, colour)
-                if (x < width - 1) push(mask, seen, stack, p + 1, colour)
-                if (y > 0) push(mask, seen, stack, p - width, colour)
-                if (y < height - 1) push(mask, seen, stack, p + width, colour)
+                if (x > 0 && !seen[p - 1] && mask[p - 1] == colour) {
+                    seen[p - 1] = true
+                    stack[stackTop++] = p - 1
+                }
+                if (x < width - 1 && !seen[p + 1] && mask[p + 1] == colour) {
+                    seen[p + 1] = true
+                    stack[stackTop++] = p + 1
+                }
+                if (y > 0 && !seen[p - width] && mask[p - width] == colour) {
+                    seen[p - width] = true
+                    stack[stackTop++] = p - width
+                }
+                if (y < height - 1 && !seen[p + width] && mask[p + width] == colour) {
+                    seen[p + width] = true
+                    stack[stackTop++] = p + width
+                }
             }
 
             if (area >= minArea) {
@@ -124,19 +144,6 @@ class GeneBoxDetector(
             }
         }
         return found
-    }
-
-    private fun push(
-        mask: ByteArray,
-        seen: BooleanArray,
-        stack: ArrayDeque<Int>,
-        index: Int,
-        colour: Byte,
-    ) {
-        if (!seen[index] && mask[index] == colour) {
-            seen[index] = true
-            stack.addLast(index)
-        }
     }
 
     /**

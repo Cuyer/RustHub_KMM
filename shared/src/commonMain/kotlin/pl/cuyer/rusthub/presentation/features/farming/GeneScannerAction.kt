@@ -9,4 +9,10 @@ sealed interface GeneScannerAction {
     data class OnSlotChange(val slot: Int, val gene: Gene) : GeneScannerAction
     data object OnRetake : GeneScannerAction
     data object OnConfirm : GeneScannerAction
+
+    /**
+     * Re-checks the camera permission. Granting it from system settings does not
+     * restart the process, so without this the denial panel never clears.
+     */
+    data object OnResume : GeneScannerAction
 }

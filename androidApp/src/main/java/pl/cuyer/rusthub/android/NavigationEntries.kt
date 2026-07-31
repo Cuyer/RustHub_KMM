@@ -442,6 +442,7 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
             state = state,
             onAction = viewModel::onAction,
             onFrame = viewModel::onFrame,
+            canAcceptFrame = viewModel::canAcceptFrame,
             onNavigateUp = { navigator.goBack() },
         )
     }

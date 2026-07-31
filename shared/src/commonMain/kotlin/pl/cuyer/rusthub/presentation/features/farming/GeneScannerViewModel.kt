@@ -72,6 +72,7 @@ class GeneScannerViewModel(
             is GeneScannerAction.OnSlotChange -> setSlot(action.slot, action.gene)
             GeneScannerAction.OnRetake -> retake()
             GeneScannerAction.OnConfirm -> confirm()
+            GeneScannerAction.OnResume -> checkPermission()
         }
     }
 
@@ -79,12 +80,25 @@ class GeneScannerViewModel(
      * Called for every frame the camera analyser produces, so the common path
      * is three field reads and a return.
      */
-    fun onFrame(frame: GeneFrame) {
+    /**
+     * Whether a frame would be looked at, without building one.
+     *
+     * Packing a frame costs a multi-megabyte array and a pass over every pixel,
+     * so the camera must be able to ask before paying that — otherwise the whole
+     * cost is spent on frames this drops anyway, at sensor rate, including all
+     * the while a proposal sits frozen waiting on the player.
+     */
+    fun canAcceptFrame(): Boolean {
         val current = _state.value
+        return current.result == null &&
+            !current.isSaving &&
+            recognizeJob?.isActive != true
+    }
+
+    fun onFrame(frame: GeneFrame) {
         // A frozen proposal is waiting on the player, so there is nothing to
         // look for until they retake — and a save is already on its way out.
-        if (current.result != null || current.isSaving) return
-        if (recognizeJob?.isActive == true) return
+        if (!canAcceptFrame()) return
         recognizeJob = coroutineScope.launch {
             runCatching {
                 // GeneRecognizer already moves the pixel work to Dispatchers.Default.
@@ -199,6 +213,14 @@ class GeneScannerViewModel(
                 denyPermission()
             } catch (_: RequestCanceledException) {
                 denyPermission()
+            } catch (e: Exception) {
+                // Anything else means the request never reached the system at
+                // all — an unbound controller being the likely cause. Left to
+                // the three cases above it would vanish into the exception
+                // handler and the button would appear to do nothing.
+                e.rethrowIfCancellation()
+                denyPermission()
+                sendSnackbar(errorMessage(e))
             }
         }
     }

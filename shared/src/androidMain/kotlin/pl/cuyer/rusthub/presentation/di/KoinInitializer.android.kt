@@ -9,8 +9,10 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
+import org.koin.dsl.onClose
 import org.koin.dsl.module
 import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
+import pl.cuyer.rusthub.data.farming.GeneRecognizer
 import pl.cuyer.rusthub.data.farming.MlKitGeneGlyphClassifier
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
@@ -140,7 +142,12 @@ actual fun platformModule(passphrase: String): Module {
         single { BillingRepositoryImpl(androidContext()) } bind BillingRepository::class
         single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
         single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
-        single { MlKitGeneGlyphClassifier() } bind GeneGlyphClassifier::class
+        single { MlKitGeneGlyphClassifier() } onClose { it?.close() } bind
+            GeneGlyphClassifier::class
+        // Lives here rather than in the shared graph because its classifier is
+        // Android-only; in appModule it would be a common definition no other
+        // target can satisfy.
+        single { GeneRecognizer(get(), get()) }
         single { InAppUpdateManager(get(), get(), get()) }
         single { StoreNavigator(get()) }
         single { UrlOpener(get()) }

@@ -52,9 +52,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.compose.BindEffect
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppOutlinedButton
@@ -97,9 +102,25 @@ fun GeneScannerScreen(
     state: State<GeneScannerState>,
     onAction: (GeneScannerAction) -> Unit,
     onFrame: (GeneFrame) -> Unit,
+    canAcceptFrame: () -> Boolean,
     onNavigateUp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The controller is an application-scoped singleton, so without binding it
+    // to this composable's activity it has nothing to launch the system dialog
+    // from and providePermission fails silently — the request button does
+    // nothing at all. Every other permission-requesting screen binds it too.
+    val permissionsController = koinInject<PermissionsController>()
+    BindEffect(permissionsController)
+
+    // Granting the permission from system settings does not restart the process,
+    // so without re-checking on resume the denial panel would be a dead end for
+    // the rest of the screen's life — including the route the screen itself
+    // sends the player down.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        onAction(GeneScannerAction.OnResume)
+    }
+
     Scaffold(
         modifier = modifier.testTag(TestTags.GENE_SCANNER_ROOT),
         containerColor = Color.Transparent,
@@ -139,6 +160,7 @@ fun GeneScannerScreen(
         ) {
             if (current.isPermissionGranted) {
                 CameraViewfinder(
+                    canAcceptFrame = canAcceptFrame,
                     onFrame = onFrame,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -168,12 +190,14 @@ fun GeneScannerScreen(
  */
 @Composable
 private fun CameraViewfinder(
+    canAcceptFrame: () -> Boolean,
     onFrame: (GeneFrame) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnFrame by rememberUpdatedState(onFrame)
+    val currentCanAcceptFrame by rememberUpdatedState(canAcceptFrame)
     val previewView = remember(context) {
         PreviewView(context).apply {
             // TextureView rather than the default SurfaceView: the framing guide
@@ -203,7 +227,10 @@ private fun CameraViewfinder(
                             lifecycleOwner,
                             CameraSelector.DEFAULT_BACK_CAMERA,
                             buildPreview(previewView),
-                            buildAnalysis(executor) { frame -> currentOnFrame(frame) },
+                            buildAnalysis(
+                                executor = executor,
+                                canAcceptFrame = { currentCanAcceptFrame() },
+                            ) { frame -> currentOnFrame(frame) },
                         )
                     }.onFailure { throwable -> CrashReporter.recordException(throwable) }
                 }
@@ -227,7 +254,11 @@ private fun CameraViewfinder(
 private fun buildPreview(previewView: PreviewView): Preview =
     Preview.Builder().build().apply { setSurfaceProvider(previewView.surfaceProvider) }
 
-private fun buildAnalysis(executor: Executor, onFrame: (GeneFrame) -> Unit): ImageAnalysis {
+private fun buildAnalysis(
+    executor: Executor,
+    canAcceptFrame: () -> Boolean,
+    onFrame: (GeneFrame) -> Unit,
+): ImageAnalysis {
     val analysis = ImageAnalysis.Builder()
         .setResolutionSelector(
             ResolutionSelector.Builder()
@@ -248,7 +279,12 @@ private fun buildAnalysis(executor: Executor, onFrame: (GeneFrame) -> Unit): Ima
         .build()
     analysis.setAnalyzer(executor) { image ->
         try {
-            onFrame(image.toGeneFrame())
+            // Asked before converting, not after. Packing a frame allocates a
+            // multi-megabyte array and touches every pixel; with KEEP_ONLY_LATEST
+            // the analyser runs back-to-back at sensor rate, so doing that work
+            // for frames that are then dropped burns it continuously — including
+            // the whole time a proposal sits frozen and every frame is discarded.
+            if (canAcceptFrame()) onFrame(image.toGeneFrame())
         } finally {
             // CameraX hands out a small fixed pool of buffers. Leaking one starves
             // the pool and the camera stops delivering frames altogether.
@@ -289,7 +325,12 @@ private fun ImageProxy.toGeneFrame(): GeneFrame {
         val rowStart = y * rowStride
         if (rowStart >= buffer.limit()) break
         buffer.position(rowStart)
-        buffer.get(row, 0, minOf(rowStride, buffer.remaining()))
+        // The last row is often short of a full stride. Reading only what is
+        // there and walking no further keeps the previous row's bytes, still
+        // sitting in this reused buffer, out of the frame.
+        val available = minOf(rowStride, buffer.remaining())
+        buffer.get(row, 0, available)
+        val readable = minOf(width, available / pixelStride)
         var target = when (rotation) {
             90 -> frameWidth - 1 - y
             180 -> (frameHeight - y) * frameWidth - 1
@@ -299,7 +340,7 @@ private fun ImageProxy.toGeneFrame(): GeneFrame {
         var source = 0
         // A plain loop rather than `repeat`: a lambda would box both cursors into
         // a Ref on every one of the frame's million-odd pixels.
-        for (x in 0 until width) {
+        for (x in 0 until readable) {
             pixels[target] = OpaqueAlpha or
                 ((row[source].toInt() and 0xFF) shl 16) or
                 ((row[source + 1].toInt() and 0xFF) shl 8) or
@@ -433,8 +474,13 @@ private fun ScanReviewPanel(
                     ScannedSlotChip(
                         slot = slot,
                         modifier = Modifier.weight(1f),
-                        onClick = {
-                            onAction(GeneScannerAction.OnSlotChange(index, slot.nextGene()))
+                        // Confirm reads the genome as it was when the save
+                        // started, so a slot edited afterwards would show
+                        // something the saved clone does not have.
+                        onClick = if (isSaving) {
+                            null
+                        } else {
+                            { onAction(GeneScannerAction.OnSlotChange(index, slot.nextGene())) }
                         },
                     )
                 }
@@ -479,7 +525,7 @@ private fun ScanReviewPanel(
 @Composable
 private fun ScannedSlotChip(
     slot: ScannedSlot,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
