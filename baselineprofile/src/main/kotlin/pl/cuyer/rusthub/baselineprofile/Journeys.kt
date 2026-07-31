@@ -42,7 +42,6 @@ internal object Journeys {
         const val ONBOARDING_ROOT = "onboarding_root"
         const val ONBOARDING_EMAIL_FIELD = "onboarding_email_field"
         const val ONBOARDING_CONTINUE_EMAIL = "onboarding_continue_email"
-        const val ONBOARDING_OTHER_OPTIONS = "onboarding_other_options"
         const val ONBOARDING_CONTINUE_GUEST = "onboarding_continue_guest"
 
         // Bottom nav
@@ -183,18 +182,15 @@ internal object Journeys {
     }
 
     /**
-     * Bypass onboarding by tapping "Other options" → "Continue as guest".
-     * No-op when onboarding is not on screen (e.g. user already logged in
-     * after a profile-warming cycle).
+     * Bypass onboarding by tapping "Continue as guest". No-op when onboarding
+     * is not on screen (e.g. user already logged in after a profile-warming
+     * cycle).
      */
     fun MacrobenchmarkScope.bypassOnboardingAsGuest() {
         if (!hasTag(Tag.ONBOARDING_ROOT)) {
             Log.d(TAG_STEP, "Onboarding not visible, skipping guest bypass")
             return
         }
-        step("onboarding.other_options") { clickTag(Tag.ONBOARDING_OTHER_OPTIONS) }
-        // The expand animation runs ~160ms, give it a beat before we click.
-        SystemClock.sleep(400)
         step("onboarding.continue_guest") { clickTag(Tag.ONBOARDING_CONTINUE_GUEST) }
         step("onboarding.wait_server_list") { waitForTag(Tag.SERVER_LIST, CONTENT_TIMEOUT) }
     }

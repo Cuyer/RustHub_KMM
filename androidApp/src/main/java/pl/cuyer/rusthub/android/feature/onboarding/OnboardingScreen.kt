@@ -62,8 +62,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,8 +90,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
-import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppListItem
 import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
@@ -513,11 +509,11 @@ private fun AuthSection(
                 }
             }
 
-            OtherOptionsToggle(
+            ContinueAsGuestButton(
                 continueAsGuestLoading = continueAsGuestLoading,
-                onAction = onAction,
                 onClick = {
                     focusManager.clearFocus()
+                    onAction(OnboardingAction.OnContinueAsGuest)
                 }
             )
 
@@ -598,48 +594,24 @@ private fun ContinueWithEmailButton(
 }
 
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Guest sign-in. Sits directly in the auth card where the "Other options"
+ * expander used to be — that toggle only ever hid this one button, so the
+ * extra tap bought nothing.
+ */
 @Composable
-private fun OtherOptionsToggle(
+private fun ContinueAsGuestButton(
     onClick: () -> Unit,
-    onAction: (OnboardingAction) -> Unit,
     continueAsGuestLoading: () -> Boolean
 ) {
-    var showOtherOptions by rememberSaveable { mutableStateOf(false) }
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+    AppOutlinedButton(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(TestTags.ONBOARDING_CONTINUE_GUEST),
+        onClick = onClick,
+        isLoading = continueAsGuestLoading()
     ) {
-        AppTextButton(
-            onClick = {
-                onClick()
-                showOtherOptions = !showOtherOptions
-            },
-            modifier = Modifier.testTag(TestTags.ONBOARDING_OTHER_OPTIONS),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.small)
-            ) {
-                Text(stringResource(SharedRes.strings.other_options.resourceId))
-                AppExpandCollapseChevron(
-                    expanded = showOtherOptions,
-                    contentDescription = if (showOtherOptions) {
-                        stringResource(SharedRes.strings.expanded.resourceId)
-                    } else {
-                        stringResource(SharedRes.strings.collapsed.resourceId)
-                    },
-                )
-            }
-        }
-
-        AppExpandableContent(expanded = showOtherOptions) {
-            ActionButtons(
-                onAction,
-                continueAsGuestLoading
-            )
-        }
+        Text(stringResource(SharedRes.strings.continue_as_guest.resourceId))
     }
 }
 
@@ -717,22 +689,6 @@ private fun HeaderSection(expanded: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-@Composable
-private fun ActionButtons(
-    onAction: (OnboardingAction) -> Unit,
-    continueAsGuestLoading: () -> Boolean
-) {
-    AppOutlinedButton(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(TestTags.ONBOARDING_CONTINUE_GUEST),
-        onClick = { onAction(OnboardingAction.OnContinueAsGuest) },
-        isLoading = continueAsGuestLoading()
-    ) {
-        Text(stringResource(SharedRes.strings.continue_as_guest.resourceId))
     }
 }
 

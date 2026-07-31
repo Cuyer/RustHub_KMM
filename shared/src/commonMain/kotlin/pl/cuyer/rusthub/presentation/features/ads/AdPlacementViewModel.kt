@@ -4,8 +4,10 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
@@ -81,7 +83,20 @@ class AdPlacementViewModel(
         )
 
     init {
-        removeAdsAdChain.startPreloading()
+        preloadWhenConsented()
+    }
+
+    /**
+     * Warms the "remove ads" formats only once UMP says ads may be requested.
+     * The consent form runs on the first signed-in screen, which is the same
+     * screen this view model is created on — an unconditional preload here
+     * would fire ad requests while that form is still on top of the user.
+     */
+    private fun preloadWhenConsented() {
+        coroutineScope.launch {
+            adsSessionCoordinator.state.first { it.canRequestAds }
+            removeAdsAdChain.startPreloading()
+        }
     }
 
     fun onAction(action: AdAction) {

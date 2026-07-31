@@ -63,6 +63,16 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var updateLauncher: ActivityResultLauncher<IntentSenderRequest>
 
+    /**
+     * Benchmark / baseline-profile bypass flag, read once in [onCreate].
+     * Held as a field because [requestAdsConsent] runs later, off the back of
+     * navigation rather than of activity creation.
+     */
+    private var skipForBenchmark = false
+
+    /** Guards against re-running UMP when the shell is re-entered (re-login). */
+    private var adsConsentRequested = false
+
     @OptIn(ExperimentalComposeApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         // Macrobenchmark TraceSectionMetric("MainActivity.onCreate") attributes
@@ -83,7 +93,7 @@ class MainActivity : AppCompatActivity() {
         // via `adb shell settings put system rusthub_skip_consent 1` before
         // starting the activity. When set we skip the UMP consent dialog and
         // the in-app update prompt because both can race the journey UI.
-        val skipForBenchmark = runCatching {
+        skipForBenchmark = runCatching {
             Settings.System.getString(contentResolver, SETTINGS_KEY_SKIP_CONSENT) == "1"
         }.getOrElse { false }
         if (skipForBenchmark) {
@@ -159,6 +169,7 @@ class MainActivity : AppCompatActivity() {
                             NavigationRoot(
                                 navigationState = navigationState,
                                 deepLinks = pendingDeepLink,
+                                onEnterAuthenticatedShell = ::requestAdsConsent,
                             )
                         }
                     }
@@ -171,24 +182,6 @@ class MainActivity : AppCompatActivity() {
 
                 lifecycleScope.launch(Dispatchers.Main.immediate) {
                     if (isFinishing || isDestroyed) return@launch
-
-                    if (skipForBenchmark) {
-                        // Even with DEBUG_GEOGRAPHY_NOT_EEA the SDK still
-                        // performs a network call inside requestConsentInfoUpdate
-                        // — for a baseline-profile run we want zero races, so
-                        // bypass it entirely. AdsConsentManager.android.kt also
-                        // honours this flag SDK-side as belt-and-braces.
-                        Log.d(TAG, "Benchmark flag set, skipping AdsSessionCoordinator.gatherConsent")
-                    } else {
-                        runCatching {
-                            get<AdsSessionCoordinator>().gatherConsent(
-                                activity = this@MainActivity,
-                                source = "app_launch"
-                            )
-                        }.onFailure { throwable ->
-                            Log.e(TAG, "App-launch ads consent failed", throwable)
-                        }
-                    }
 
                     if (skipForBenchmark) {
                         // In-app update can pop a system dialog mid-journey.
@@ -208,6 +201,48 @@ class MainActivity : AppCompatActivity() {
             }
         }
         Trace.endSection()
+    }
+
+    /**
+     * Runs the UMP consent flow.
+     *
+     * Deliberately *not* fired at app launch: on a first run that would drop
+     * the consent form on top of onboarding, before the user has agreed to
+     * anything. [NavigationRoot] calls this the moment the signed-in app shell
+     * is on screen — which for a returning user is immediately after startup,
+     * and for a new one is the screen right after sign-in / continue-as-guest.
+     * The banner placement is already composed by then, so the ad shows as
+     * soon as consent resolves and the GMA SDK reports ready.
+     */
+    private fun requestAdsConsent() {
+        if (adsConsentRequested) return
+        adsConsentRequested = true
+
+        if (skipForBenchmark) {
+            // Even with DEBUG_GEOGRAPHY_NOT_EEA the SDK still performs a
+            // network call inside requestConsentInfoUpdate — for a
+            // baseline-profile run we want zero races, so bypass it entirely.
+            // AdsConsentManager.android.kt also honours this flag SDK-side as
+            // belt-and-braces.
+            Log.d(TAG, "Benchmark flag set, skipping AdsSessionCoordinator.gatherConsent")
+            return
+        }
+
+        // Posted rather than run inline: this is called from composition, and
+        // the UMP entry points touch disk on the calling thread. Letting the
+        // frame that revealed the shell draw first keeps that off the critical
+        // path, exactly as the old app-launch call site did.
+        window.decorView.post {
+            if (isFinishing || isDestroyed) return@post
+            runCatching {
+                get<AdsSessionCoordinator>().gatherConsent(
+                    activity = this,
+                    source = "post_auth"
+                )
+            }.onFailure { throwable ->
+                Log.e(TAG, "Post-auth ads consent failed", throwable)
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
