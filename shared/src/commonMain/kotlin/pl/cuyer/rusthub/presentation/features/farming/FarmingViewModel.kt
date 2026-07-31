@@ -18,6 +18,7 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.farming.CloneEntry
 import pl.cuyer.rusthub.domain.model.farming.CloneSource
 import pl.cuyer.rusthub.domain.model.farming.Gene
+import pl.cuyer.rusthub.domain.model.farming.GeneTarget
 import pl.cuyer.rusthub.domain.model.farming.Genome
 import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
@@ -74,7 +75,7 @@ class FarmingViewModel(
             FarmingAction.OnAddRawInput -> addRawInput()
             is FarmingAction.OnDeleteClone -> deleteClone(action.id)
             is FarmingAction.OnQuantityChange -> setQuantity(action.id, action.quantity)
-            is FarmingAction.OnTargetPreset -> _state.update { it.copy(target = action.target) }
+            is FarmingAction.OnTargetPreset -> setTarget(action.target)
             is FarmingAction.OnTargetCountChange -> setTargetCount(action.gene, action.count)
             FarmingAction.OnCalculate -> calculate()
             FarmingAction.OnCancelCalculation -> cancelCalculation()
@@ -87,7 +88,28 @@ class FarmingViewModel(
 
         clonesJob = observeClonesUseCase()
             .onEach { clones ->
-                _state.update { it.copy(clones = clones.toImmutableList(), isLoading = false) }
+                val current = _state.value
+                // A plan is only valid for the pool it was solved against, so
+                // editing the library retires it — and cancels a running solve,
+                // which is already working from the stale pool.
+                val poolChanged = current.clones.map { it.id to it.quantity } !=
+                    clones.map { it.id to it.quantity }
+                if (poolChanged && (current.plan != null || current.isSolving)) {
+                    solveJob?.cancel()
+                    solveJob = null
+                    solveToken++
+                }
+                _state.update {
+                    it.copy(
+                        clones = clones.toImmutableList(),
+                        isLoading = false,
+                        plan = if (poolChanged) null else it.plan,
+                        progress = if (poolChanged) null else it.progress,
+                        isSolving = if (poolChanged) false else it.isSolving,
+                        missingGenes = it.target.genesMissingFrom(clones.map { c -> c.genome })
+                            .toImmutableList(),
+                    )
+                }
             }
             .catchAndLog {
                 _state.update { it.copy(isLoading = false) }
@@ -103,6 +125,10 @@ class FarmingViewModel(
             draft[slot] = gene
             state.copy(draft = draft.toImmutableList())
         }
+        // A genome is always exactly six genes, so filling the last slot is the
+        // whole gesture — making the player then reach for "Add clone" adds a
+        // step that can only ever be confirmation of something unambiguous.
+        if (_state.value.draft.none { it == null }) addDraft()
     }
 
     private fun addDraft() {
@@ -184,19 +210,37 @@ class FarmingViewModel(
     }
 
     private fun setTargetCount(gene: Gene, count: Int) {
+        val target = _state.value.target
+        // A target may not ask for more genes than a plant has slots, so the
+        // other two counts are what this one has left to grow into.
+        val headroom = Gene.SLOTS - (target.total - target.countOf(gene))
+        val bounded = count.coerceIn(0, headroom)
+        val updated = when (gene) {
+            Gene.GROWTH -> target.copy(growth = bounded)
+            Gene.YIELD -> target.copy(yield = bounded)
+            Gene.HARDINESS -> target.copy(hardiness = bounded)
+            Gene.WATER, Gene.EMPTY -> return
+        }
+        if (updated != target) setTarget(updated)
+    }
+
+    /**
+     * A plan answers one target, so changing it retires the plan the same way
+     * editing the clone pool does.
+     */
+    private fun setTarget(target: GeneTarget) {
+        solveJob?.cancel()
+        solveJob = null
+        solveToken++
         _state.update { state ->
-            val target = state.target
-            // A target may not ask for more genes than a plant has slots, so the
-            // other two counts are what this one has left to grow into.
-            val headroom = Gene.SLOTS - (target.total - target.countOf(gene))
-            val bounded = count.coerceIn(0, headroom)
-            val updated = when (gene) {
-                Gene.GROWTH -> target.copy(growth = bounded)
-                Gene.YIELD -> target.copy(yield = bounded)
-                Gene.HARDINESS -> target.copy(hardiness = bounded)
-                Gene.WATER, Gene.EMPTY -> target
-            }
-            state.copy(target = updated)
+            state.copy(
+                target = target,
+                plan = null,
+                progress = null,
+                isSolving = false,
+                missingGenes = target.genesMissingFrom(state.clones.map { it.genome })
+                    .toImmutableList(),
+            )
         }
     }
 
@@ -255,12 +299,16 @@ class FarmingViewModel(
     /** Returns whether the clone reached storage, so callers can keep the input. */
     private suspend fun saveClone(genome: Genome, source: CloneSource): Boolean {
         val createdAt = Clock.System.now().toEpochMilliseconds()
+        // Clones of one plant are interchangeable, so a genome the player
+        // already has is another copy of that row rather than a second row —
+        // and quantity is what the solver reads to allow planting two of the
+        // same genome against a W/X.
+        val existing = _state.value.clones.firstOrNull { it.genome.symbols == genome.symbols }
         return runCatching {
             upsertCloneUseCase(
-                CloneEntry(
-                    // Genome plus timestamp: the only way to collide is adding
-                    // the same genome twice within a millisecond — a double tap,
-                    // which is better collapsed into one row than duplicated.
+                existing?.copy(
+                    quantity = (existing.quantity + 1).coerceAtMost(CloneEntry.MAX_QUANTITY)
+                ) ?: CloneEntry(
                     id = "${genome.symbols}-$createdAt",
                     genome = genome,
                     source = source,

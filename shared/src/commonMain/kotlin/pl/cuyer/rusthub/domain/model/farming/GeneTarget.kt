@@ -39,6 +39,19 @@ data class GeneTarget(
 
     fun isDesired(gene: Gene): Boolean = countOf(gene) > 0
 
+    /**
+     * Desired genes that appear in no genome in [genomes].
+     *
+     * Crossbreeding only ever redistributes genes the donors already carry — it
+     * cannot invent a type nobody has. So a target asking for a gene absent from
+     * the whole library is unreachable no matter how the planter is arranged,
+     * and the player needs to go find a plant carrying it.
+     */
+    fun genesMissingFrom(genomes: List<Genome>): List<Gene> {
+        val available = genomes.flatMapTo(mutableSetOf()) { it.genes }
+        return Gene.beneficial.filter { countOf(it) > 0 && it !in available }
+    }
+
     /** True when this genome is exactly the target composition. */
     fun isSatisfiedBy(genome: Genome): Boolean {
         if (!genome.isPerfect) return false

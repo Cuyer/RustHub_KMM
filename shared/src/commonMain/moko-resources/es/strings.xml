@@ -715,4 +715,7 @@
     <string name="clone_removed">Clon eliminado</string>
     <string name="quantity">Cantidad</string>
     <string name="open_settings">Abrir ajustes</string>
+    <string name="target_unreachable_missing_genes">Ningún clon de tu biblioteca tiene %1$s. El cruce solo transmite genes que tus plantas ya poseen, así que este objetivo es inalcanzable hasta que consigas uno.</string>
+    <string name="planter_hint">Colócalas en una jardinera grande. La planta resaltada del centro es la que recibe los genes nuevos.</string>
+    <string name="already_best_clone">No hace falta cruzar: este ya es el mejor clon que puedes conseguir con tu biblioteca.</string>
 </resources>

@@ -252,7 +252,13 @@ fun FarmingScreen(
                     expanded = plan != null,
                     modifier = Modifier.padding(horizontal = spacing.medium),
                 ) {
-                    revealed?.let { BreedingPlanCard(plan = it, onAction = onAction) }
+                    revealed?.let {
+                        BreedingPlanCard(
+                            plan = it,
+                            missingGenes = current.missingGenes,
+                            onAction = onAction,
+                        )
+                    }
                 }
             }
         }
@@ -574,6 +580,7 @@ private fun SolvingPanel(
 @Composable
 private fun BreedingPlanCard(
     plan: BreedingPlan,
+    missingGenes: ImmutableList<Gene>,
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -583,7 +590,21 @@ private fun BreedingPlanCard(
     ) {
         FarmingSectionHeader(title = stringResource(SharedRes.strings.breeding_plan.resourceId))
         if (!plan.reachesTarget) {
-            TargetMissedBanner(target = plan.target, achieved = plan.finalGenome)
+            TargetMissedBanner(
+                target = plan.target,
+                achieved = plan.finalGenome,
+                missingGenes = missingGenes,
+            )
+        }
+        // A plan with no steps means the library already holds the best genome
+        // reachable, so there is nothing to breed — say that rather than leaving
+        // an empty space where the generations would be.
+        if (plan.steps.isEmpty()) {
+            Text(
+                text = stringResource(SharedRes.strings.already_best_clone.resourceId),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         PlanSummary(plan = plan, onSave = { onAction(FarmingAction.OnSavePlanResult) })
         plan.steps.forEach { step ->
@@ -601,6 +622,7 @@ private fun BreedingPlanCard(
 private fun TargetMissedBanner(
     target: GeneTarget,
     achieved: Genome?,
+    missingGenes: ImmutableList<Gene>,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -627,6 +649,20 @@ private fun TargetMissedBanner(
                     LabelledValue(
                         label = stringResource(SharedRes.strings.result.resourceId),
                         value = it.symbols,
+                    )
+                }
+                // "Target missed" on its own reads as a solver limitation. When
+                // the library simply has no copy of a gene the target asks for,
+                // no arrangement of planters can ever produce it, and the fix is
+                // to go find that plant — so name it.
+                if (missingGenes.isNotEmpty()) {
+                    Text(
+                        text = stringResource(
+                            SharedRes.strings.target_unreachable_missing_genes.resourceId,
+                            missingGenes.joinToString(", ") { it.symbol.toString() },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = spacing.xxsmall),
                     )
                 }
             }
@@ -707,6 +743,11 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
                 ),
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            Text(
+                text = stringResource(SharedRes.strings.planter_hint.resourceId),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             PlanterGrid(step = step, modifier = Modifier.fillMaxWidth())
             LabelledValue(

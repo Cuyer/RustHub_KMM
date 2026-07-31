@@ -28,6 +28,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.theme.GeneBeneficialContainer
+import pl.cuyer.rusthub.android.theme.GeneBeneficialContainerSelected
+import pl.cuyer.rusthub.android.theme.GeneHarmfulContainer
+import pl.cuyer.rusthub.android.theme.GeneHarmfulContainerSelected
+import pl.cuyer.rusthub.android.theme.GeneOnContainer
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.farming.Gene
@@ -67,16 +72,19 @@ private fun geneChipColors(gene: Gene?, selected: Boolean): GeneChipColors {
             border = if (selected) scheme.primary else scheme.outlineVariant,
         )
 
+        // Fixed colours rather than the primary/error roles: dynamic colour
+        // retunes primary to the wallpaper, which would leave "good" genes some
+        // arbitrary hue while "bad" ones stayed red.
         gene.isBeneficial -> GeneChipColors(
-            container = if (selected) scheme.primary else scheme.primaryContainer,
-            content = if (selected) scheme.onPrimary else scheme.onPrimaryContainer,
-            border = if (selected) scheme.primary else scheme.outlineVariant,
+            container = if (selected) GeneBeneficialContainerSelected else GeneBeneficialContainer,
+            content = GeneOnContainer,
+            border = if (selected) GeneBeneficialContainerSelected else Color.Transparent,
         )
 
         else -> GeneChipColors(
-            container = if (selected) scheme.error else scheme.errorContainer,
-            content = if (selected) scheme.onError else scheme.onErrorContainer,
-            border = if (selected) scheme.error else scheme.outlineVariant,
+            container = if (selected) GeneHarmfulContainerSelected else GeneHarmfulContainer,
+            content = GeneOnContainer,
+            border = if (selected) GeneHarmfulContainerSelected else Color.Transparent,
         )
     }
 }

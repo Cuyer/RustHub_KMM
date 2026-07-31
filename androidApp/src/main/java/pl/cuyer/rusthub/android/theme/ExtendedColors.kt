@@ -23,3 +23,14 @@ val VkBrand = Color(0xFF0077FF)
 
 // Server-supplied rich text: the <t> tag highlight in server descriptions.
 val RichTextHighlight = Color(0xFF008578)
+
+// Farming gene chips. Deliberately fixed instead of mapped onto the primary and
+// error roles: under Material You those follow the user's wallpaper, so a
+// "good" gene would render in an arbitrary hue while a "bad" one stayed red —
+// losing the green-good / red-bad reading the game itself uses. These are dark
+// enough to carry [GeneOnContainer] in both the light and dark scheme.
+val GeneBeneficialContainer = Color(0xFF2E6F40)
+val GeneBeneficialContainerSelected = Color(0xFF3F9557)
+val GeneHarmfulContainer = Color(0xFF8E2A22)
+val GeneHarmfulContainerSelected = Color(0xFFB33A30)
+val GeneOnContainer = Color(0xFFF5F5F5)

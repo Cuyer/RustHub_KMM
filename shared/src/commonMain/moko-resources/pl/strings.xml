@@ -714,4 +714,7 @@
     <string name="clone_removed">Usunięto klon</string>
     <string name="quantity">Ilość</string>
     <string name="open_settings">Otwórz ustawienia</string>
+    <string name="target_unreachable_missing_genes">Żaden klon w twojej bibliotece nie ma %1$s. Krzyżowanie przekazuje tylko geny, które twoje rośliny już posiadają, więc ten cel jest nieosiągalny, dopóki go nie zdobędziesz.</string>
+    <string name="planter_hint">Umieść je w dużej donicy. Wyróżniona roślina na środku przejmuje nowe geny.</string>
+    <string name="already_best_clone">Krzyżowanie nie jest potrzebne — to już najlepszy klon, jaki możesz uzyskać ze swojej biblioteki.</string>
 </resources>

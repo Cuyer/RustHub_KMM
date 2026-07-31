@@ -171,6 +171,48 @@ class CrossbreedSolverTest {
         assertTrue(plan.expectedRounds > plan.generations)
     }
 
+    /**
+     * Crossbreeding redistributes the genes the donors carry; it never mints one
+     * nobody has. A library of pure G/Y clones therefore cannot reach a cold
+     * biome target no matter how the planter is arranged.
+     */
+    @Test
+    fun aTargetNeedingAGeneNoCloneCarriesIsUnreachable() = runBlocking {
+        val pool = listOf(clone("GGGYYY"), clone("GGGYYX"))
+
+        assertEquals(
+            listOf(Gene.HARDINESS),
+            GeneTarget.Cold.genesMissingFrom(pool.map { it.genome }),
+        )
+
+        val plan = assertNotNull(solver.solve(pool, GeneTarget.Cold))
+
+        assertFalse(plan.reachesTarget)
+        assertTrue(plan.finalGenome?.genes?.none { it == Gene.HARDINESS } == true)
+    }
+
+    @Test
+    fun aGeneEveryCloneCarriesIsNotReportedMissing() {
+        val pool = listOf(genome("GGGHHH"), genome("YYYYYY"))
+
+        assertTrue(GeneTarget.Cold.genesMissingFrom(pool).isEmpty())
+    }
+
+    /**
+     * When nothing reachable beats what the player holds, the honest answer is
+     * "you already have it" — not a 20-minute round that ends where it started.
+     */
+    @Test
+    fun noStepsAreOfferedForAGenomeTheLibraryAlreadyHas() = runBlocking {
+        val pool = listOf(clone("GGGYYY"), clone("GGGYYX"))
+
+        val plan = assertNotNull(solver.solve(pool, GeneTarget.Cold))
+
+        assertEquals("GGGYYY", plan.finalGenome?.symbols)
+        assertTrue(plan.steps.isEmpty())
+        assertEquals(0.0, plan.expectedRounds, absoluteTolerance = TOLERANCE)
+    }
+
     // ----------------------------------------------------------- gene strings
 
     @Test

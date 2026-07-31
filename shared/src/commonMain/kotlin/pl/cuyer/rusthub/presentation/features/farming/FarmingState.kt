@@ -21,6 +21,12 @@ data class FarmingState(
     val rawInput: String = "",
     val inputError: Boolean = false,
     val target: GeneTarget = GeneTarget.Temperate,
+    /**
+     * Desired genes no clone in the library carries. Crossbreeding redistributes
+     * genes rather than creating them, so while this is non-empty the target
+     * cannot be reached by any arrangement of planters.
+     */
+    val missingGenes: ImmutableList<Gene> = persistentListOf(),
     val isSolving: Boolean = false,
     val progress: SolverProgress? = null,
     val plan: BreedingPlan? = null,

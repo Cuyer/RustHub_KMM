@@ -715,4 +715,7 @@
     <string name="clone_removed">Klon entfernt</string>
     <string name="quantity">Menge</string>
     <string name="open_settings">Einstellungen öffnen</string>
+    <string name="target_unreachable_missing_genes">Kein Klon in deiner Bibliothek trägt %1$s. Kreuzung gibt nur Gene weiter, die deine Pflanzen bereits haben – dieses Ziel bleibt also unerreichbar, bis du eine findest.</string>
+    <string name="planter_hint">Setze diese in einen großen Pflanzkasten. Die hervorgehobene Pflanze in der Mitte übernimmt die neuen Gene.</string>
+    <string name="already_best_clone">Keine Kreuzung nötig – das ist bereits der beste Klon, den deine Bibliothek hergibt.</string>
 </resources>

@@ -160,7 +160,27 @@ class CrossbreedSolver(
                 .take(beamWidth)
         }
 
-        best?.toPlan(target)
+        // Nothing reachable beats what the player already holds, so every step
+        // found is a 20-minute round that ends where it started. Report the
+        // genome instead of a plan for breeding a duplicate.
+        val bestBranch = best
+        val owned = distinctPool.map { it.genome.symbols }.toSet()
+        val outcome = bestBranch?.finalGenome()
+        if (bestBranch == null || outcome == null || outcome.symbols in owned) {
+            val bestOwned = distinctPool.maxByOrNull { scoreOf(it.genome, target) }?.genome
+                ?: return@withContext null
+            return@withContext BreedingPlan(
+                id = planId(target, emptyList()),
+                target = target,
+                steps = emptyList<BreedingStep>().toImmutableList(),
+                finalGenome = bestOwned,
+                finalOutcome = certainOutcome(bestOwned),
+                reachesTarget = target.isSatisfiedBy(bestOwned),
+                score = scoreOf(bestOwned, target),
+            )
+        }
+
+        bestBranch.toPlan(target)
     }
 
     // ---------------------------------------------------------------- helpers
