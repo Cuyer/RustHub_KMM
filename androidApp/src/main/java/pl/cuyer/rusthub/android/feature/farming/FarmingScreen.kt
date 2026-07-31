@@ -360,7 +360,6 @@ private fun RawGeneInput(
         snapshotFlow { inputState.text.toString() }
             .collect { onAction(FarmingAction.OnRawInputChange(it)) }
     }
-    val addLabel = stringResource(SharedRes.strings.add_clone.resourceId)
     AppTextField(
         modifier = modifier.fillMaxWidth(),
         textFieldState = inputState,
@@ -368,18 +367,12 @@ private fun RawGeneInput(
         placeholderText = "",
         keyboardType = KeyboardType.Text,
         imeAction = ImeAction.Send,
+        // A complete gene string adds itself, so there is no button. Submitting
+        // still routes through the same action: on an incomplete or malformed
+        // string that is what reports why nothing was added.
         onSubmit = { onAction(FarmingAction.OnAddRawInput) },
         isError = inputError,
         errorText = stringResource(SharedRes.strings.invalid_gene_string.resourceId),
-        trailingIcon = {
-            IconButton(
-                onClick = { onAction(FarmingAction.OnAddRawInput) },
-                shapes = IconButtonDefaults.shapes(),
-                enabled = rawInput.isNotBlank(),
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = addLabel)
-            }
-        },
     )
 }
 

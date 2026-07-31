@@ -439,6 +439,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsEntries(
         SettingsScreen(
             state = state,
             onAction = viewModel::onAction,
+            onNavigateUp = { navigator.goBack() },
         )
     }
     entry<DeleteAccount> {

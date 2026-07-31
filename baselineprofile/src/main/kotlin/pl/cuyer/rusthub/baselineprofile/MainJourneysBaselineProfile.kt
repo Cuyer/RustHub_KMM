@@ -102,6 +102,10 @@ class MainJourneysBaselineProfile {
                 step("settings.theme") { clickTag(Tag.SETTINGS_THEME) }
                 SystemClock.sleep(600)
                 step("settings.dismiss_theme") { device.pressBack(); device.waitForIdle() }
+                // Settings hides the navigation bar, so this leg has to leave it
+                // before the next one can reach for a tab.
+                step("settings.back") { device.pressBack(); device.waitForIdle() }
+                waitForTag(Tag.MONUMENT_LIST)
             }
 
             // Runs last: the gear tap above has to start from a screen that

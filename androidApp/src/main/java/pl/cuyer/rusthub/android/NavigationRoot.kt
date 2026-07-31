@@ -216,7 +216,11 @@ fun NavigationRoot(
     }
 
     CompositionLocalProvider(LocalOpenSettings provides openSettings) {
-        if (isAuthenticatedShell) {
+        // Keyed off the selected item, not [isAuthenticatedShell]: Settings is a
+        // signed-in top-level stack but no longer a bar destination, so it is
+        // entered from the gear and dismissed with up — showing a bar with
+        // nothing selected would misrepresent it as a sibling of the tabs.
+        if (selectedBottomNav != null) {
             NavigationSuiteScaffold(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onBackground,
