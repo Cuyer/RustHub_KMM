@@ -79,6 +79,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.SettingsIconButton
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 
@@ -212,6 +213,24 @@ fun RustSearchBarTopAppBar(
                                 )
                             }
                         }
+                    }
+                    AnimatedVisibility(
+                        enter = slideInHorizontally(
+                            initialOffsetX = { it },
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        ) + scaleIn(
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        ),
+                        exit = slideOutHorizontally(
+                            targetOffsetX = { it },
+                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                        ),
+                        visible = searchBarState.currentValue == SearchBarValue.Collapsed &&
+                                textFieldState.text.isEmpty()
+                    ) {
+                        SettingsIconButton(
+                            tint = contentColorFor(SearchBarDefaults.colors().containerColor),
+                        )
                     }
                 }
             }

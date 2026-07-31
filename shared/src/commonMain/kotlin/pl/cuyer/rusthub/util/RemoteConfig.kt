@@ -32,6 +32,7 @@ object RemoteConfigKeys {
     const val FEATURE_SUBSCRIPTION_ENABLED = "FEATURE_SUBSCRIPTION_ENABLED"
     const val FEATURE_ADS_ENABLED = "FEATURE_ADS_ENABLED"
     const val ADS_BANNER_ENABLED = "ADS_BANNER_ENABLED"
+    const val ADS_FARMING_RESULT_ENABLED = "ADS_FARMING_RESULT_ENABLED"
 }
 
 private val socialAuthProvidersInDisplayOrder = listOf(AuthProvider.GOOGLE, AuthProvider.VK)

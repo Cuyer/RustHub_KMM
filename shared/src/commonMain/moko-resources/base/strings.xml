@@ -691,4 +691,33 @@
     <string name="active_filters">Active</string>
     <string name="limits">Limits</string>
     <string name="show_servers">Show %1$d servers</string>
+    <string name="farming">Farming</string>
+    <string name="farming_calculator">Farming calculator</string>
+    <string name="my_clones">My clones</string>
+    <string name="add_clone">Add clone</string>
+    <string name="no_clones_yet">No clones yet. Add a gene string to start your library.</string>
+    <!-- Gene letters G, Y, H, W and X are Rust game identifiers, not copy. Keep them identical in every locale. -->
+    <string name="gene_string_hint">Gene string, e.g. GGYYHX</string>
+    <string name="invalid_gene_string">Enter 6 letters using only G, Y, H, W and X.</string>
+    <string name="gene_legend">G, Y and H are good genes. W and X are bad ones.</string>
+    <string name="target">Target</string>
+    <string name="target_temperate">Temperate</string>
+    <string name="target_cold_biome">Cold biome</string>
+    <string name="target_max_yield">Max yield</string>
+    <string name="target_max_growth">Max growth</string>
+    <string name="calculate">Calculate</string>
+    <string name="calculating">Calculating</string>
+    <string name="breeding_plan">Breeding plan</string>
+    <string name="generation_number">Generation %1$d</string>
+    <string name="put_in_centre">Put in centre</string>
+    <string name="donors">Donors</string>
+    <string name="result">Result</string>
+    <string name="success_chance">Chance</string>
+    <string name="expected_rounds">Expected rounds</string>
+    <string name="about_minutes">About %1$d min</string>
+    <string name="no_plan_found">No plan found</string>
+    <string name="clone_added">Clone added</string>
+    <string name="clone_removed">Clone removed</string>
+    <string name="quantity">Quantity</string>
+    <string name="open_settings">Open settings</string>
 </resources>

@@ -1,0 +1,868 @@
+@file:OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
+
+package pl.cuyer.rusthub.android.feature.farming
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.android.designsystem.AppTextButton
+import pl.cuyer.rusthub.android.designsystem.AppTextField
+import pl.cuyer.rusthub.android.designsystem.GeneChip
+import pl.cuyer.rusthub.android.designsystem.GeneStringRow
+import pl.cuyer.rusthub.android.designsystem.PlanterGrid
+import pl.cuyer.rusthub.android.designsystem.PredictedGenomeRow
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.android.theme.LabelAccent
+import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
+import pl.cuyer.rusthub.android.theme.SettingsIconButton
+import pl.cuyer.rusthub.android.theme.appTopAppBarColors
+import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.data.farming.SolverProgress
+import pl.cuyer.rusthub.domain.model.farming.BreedingPlan
+import pl.cuyer.rusthub.domain.model.farming.BreedingStep
+import pl.cuyer.rusthub.domain.model.farming.CloneEntry
+import pl.cuyer.rusthub.domain.model.farming.Gene
+import pl.cuyer.rusthub.domain.model.farming.GeneTarget
+import pl.cuyer.rusthub.domain.model.farming.Genome
+import pl.cuyer.rusthub.presentation.features.farming.FarmingAction
+import pl.cuyer.rusthub.presentation.features.farming.FarmingState
+import kotlin.math.roundToInt
+
+private val SectionAccentWidth = 3.dp
+
+/** Height of one gene row, so the solving panel does not jump when the first result lands. */
+private val GeneRowHeight = 40.dp
+
+private const val CloneShimmerRows = 3
+
+@Composable
+fun FarmingScreen(
+    state: State<FarmingState>,
+    onAction: (FarmingAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Scaffold(
+        modifier = modifier
+            .testTag(TestTags.FARMING_ROOT)
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            MediumFlexibleTopAppBar(
+                scrollBehavior = scrollBehavior,
+                colors = appTopAppBarColors(),
+                title = {
+                    Text(text = stringResource(SharedRes.strings.farming_calculator.resourceId))
+                },
+                actions = { SettingsIconButton() },
+            )
+        }
+    ) { innerPadding ->
+        val current = state.value
+        LazyColumn(
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .fillMaxSize()
+                .testTag(TestTags.FARMING_CLONE_LIST),
+            contentPadding = appDetailsContentPadding(),
+            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+        ) {
+            item(key = "gene-entry", contentType = "gene-entry") {
+                GeneEntrySection(
+                    draft = current.draft,
+                    rawInput = current.rawInput,
+                    inputError = current.inputError,
+                    onAction = onAction,
+                    modifier = Modifier.padding(horizontal = spacing.medium),
+                )
+            }
+
+            item(key = "clones-header", contentType = "header") {
+                FarmingSectionHeader(
+                    title = stringResource(SharedRes.strings.my_clones.resourceId),
+                    modifier = Modifier.padding(horizontal = spacing.medium),
+                )
+            }
+            when {
+                current.isLoading -> items(
+                    count = CloneShimmerRows,
+                    key = { index -> "clone-shimmer-$index" },
+                    contentType = { "shimmer" },
+                ) {
+                    CloneRowShimmer(
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(horizontal = spacing.medium),
+                    )
+                }
+
+                current.clones.isEmpty() -> item(key = "clones-empty", contentType = "empty") {
+                    Text(
+                        text = stringResource(SharedRes.strings.no_clones_yet.resourceId),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(horizontal = spacing.medium),
+                    )
+                }
+
+                else -> items(
+                    items = current.clones,
+                    key = { clone -> clone.id },
+                    contentType = { "clone" },
+                ) { clone ->
+                    CloneRow(
+                        clone = clone,
+                        onQuantityChange = { quantity ->
+                            onAction(FarmingAction.OnQuantityChange(clone.id, quantity))
+                        },
+                        onDismiss = { onAction(FarmingAction.OnDeleteClone(clone.id)) },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
+
+            item(key = "target", contentType = "target") {
+                TargetSection(
+                    target = current.target,
+                    onAction = onAction,
+                    modifier = Modifier.padding(horizontal = spacing.medium),
+                )
+            }
+
+            item(key = "calculate", contentType = "calculate") {
+                val solveTransition = defaultFadeTransition()
+                AnimatedContent(
+                    targetState = current.isSolving,
+                    modifier = Modifier.padding(horizontal = spacing.medium),
+                    transitionSpec = { solveTransition },
+                    label = "FarmingSolveTransition",
+                ) { solving ->
+                    if (solving) {
+                        SolvingPanel(
+                            progress = state.value.progress,
+                            onCancel = { onAction(FarmingAction.OnCancelCalculation) },
+                        )
+                    } else {
+                        AppFilledButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { onAction(FarmingAction.OnCalculate) },
+                            enabled = current.clones.isNotEmpty(),
+                        ) {
+                            Text(stringResource(SharedRes.strings.calculate.resourceId))
+                        }
+                    }
+                }
+            }
+
+            item(key = "plan", contentType = "plan") {
+                val plan = current.plan
+                // Hold on to the last plan so the collapse animation has something to
+                // draw after the view model clears it on the next solve.
+                var revealed by remember { mutableStateOf<BreedingPlan?>(null) }
+                LaunchedEffect(plan) { if (plan != null) revealed = plan }
+                AppExpandableContent(
+                    expanded = plan != null,
+                    modifier = Modifier.padding(horizontal = spacing.medium),
+                ) {
+                    revealed?.let { BreedingPlanCard(plan = it, onAction = onAction) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GeneEntrySection(
+    draft: ImmutableList<Gene?>,
+    rawInput: String,
+    inputError: Boolean,
+    onAction: (FarmingAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+        ) {
+            Text(
+                text = stringResource(SharedRes.strings.add_clone.resourceId),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+            ) {
+                draft.forEachIndexed { slot, gene ->
+                    GeneChip(
+                        gene = gene,
+                        modifier = Modifier.weight(1f),
+                        selected = gene != null,
+                        onClick = {
+                            onAction(FarmingAction.OnDraftSlotChange(slot, gene.cycled()))
+                        },
+                    )
+                }
+            }
+            Text(
+                text = stringResource(SharedRes.strings.gene_legend.resourceId),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+            ) {
+                AppTextButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { onAction(FarmingAction.OnClearDraft) },
+                    enabled = draft.any { it != null },
+                ) {
+                    Text(stringResource(SharedRes.strings.clear.resourceId))
+                }
+                AppFilledButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { onAction(FarmingAction.OnAddDraft) },
+                    enabled = draft.all { it != null },
+                ) {
+                    Text(stringResource(SharedRes.strings.add_clone.resourceId))
+                }
+            }
+            RawGeneInput(
+                rawInput = rawInput,
+                inputError = inputError,
+                onAction = onAction,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RawGeneInput(
+    rawInput: String,
+    inputError: Boolean,
+    onAction: (FarmingAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val inputState = rememberSyncedTextFieldState(rawInput)
+    LaunchedEffect(inputState) {
+        snapshotFlow { inputState.text.toString() }
+            .collect { onAction(FarmingAction.OnRawInputChange(it)) }
+    }
+    val addLabel = stringResource(SharedRes.strings.add_clone.resourceId)
+    AppTextField(
+        modifier = modifier.fillMaxWidth(),
+        textFieldState = inputState,
+        labelText = stringResource(SharedRes.strings.gene_string_hint.resourceId),
+        placeholderText = "",
+        keyboardType = KeyboardType.Text,
+        imeAction = ImeAction.Send,
+        onSubmit = { onAction(FarmingAction.OnAddRawInput) },
+        isError = inputError,
+        errorText = stringResource(SharedRes.strings.invalid_gene_string.resourceId),
+        trailingIcon = {
+            IconButton(
+                onClick = { onAction(FarmingAction.OnAddRawInput) },
+                shapes = IconButtonDefaults.shapes(),
+                enabled = rawInput.isNotBlank(),
+            ) {
+                Icon(imageVector = Icons.Default.Add, contentDescription = addLabel)
+            }
+        },
+    )
+}
+
+@Composable
+private fun CloneRow(
+    clone: CloneEntry,
+    onQuantityChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dismissState = rememberSwipeToDismissBoxState()
+    val deleteLabel = stringResource(SharedRes.strings.delete.resourceId)
+    SwipeToDismissBox(
+        modifier = modifier
+            .padding(horizontal = spacing.medium)
+            .clip(MaterialTheme.shapes.extraSmall)
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(deleteLabel) {
+                        onDismiss()
+                        true
+                    }
+                )
+            },
+        state = dismissState,
+        backgroundContent = {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.error),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = deleteLabel,
+                    tint = MaterialTheme.colorScheme.onError,
+                    modifier = Modifier.padding(end = spacing.medium),
+                )
+            }
+        },
+        onDismiss = {
+            if (it == SwipeToDismissBoxValue.EndToStart) {
+                onDismiss()
+            }
+        },
+        enableDismissFromStartToEnd = false,
+        content = {
+            AppListItem(
+                // Opaque backing so the swipe layer underneath never shows through the
+                // list item's animated pressed corners.
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                supportingContent = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(SharedRes.strings.quantity.resourceId),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        CountStepper(
+                            count = clone.quantity,
+                            onCountChange = onQuantityChange,
+                            min = 1,
+                            max = CloneEntry.MAX_QUANTITY,
+                        )
+                    }
+                },
+            ) {
+                GeneStringRow(genome = clone.genome, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    )
+}
+
+@Composable
+private fun CloneRowShimmer(modifier: Modifier = Modifier) {
+    AppListItem(
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(GeneRowHeight)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .shimmer()
+                .clearAndSetSemantics { },
+        )
+    }
+}
+
+@Composable
+private fun TargetSection(
+    target: GeneTarget,
+    onAction: (FarmingAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+    ) {
+        FarmingSectionHeader(title = stringResource(SharedRes.strings.target.resourceId))
+        // Connected button group, scrolled rather than squeezed: preset names are full
+        // words and truncating them would hide which biome a preset is for.
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        ) {
+            GeneTarget.presets.forEachIndexed { index, preset ->
+                ToggleButton(
+                    checked = target == preset,
+                    onCheckedChange = { onAction(FarmingAction.OnTargetPreset(preset)) },
+                    modifier = Modifier.semantics { role = Role.RadioButton },
+                    shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        GeneTarget.presets.lastIndex ->
+                            ButtonGroupDefaults.connectedTrailingButtonShapes()
+
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                ) {
+                    Text(text = targetPresetLabel(preset))
+                }
+            }
+        }
+        Gene.beneficial.forEach { gene ->
+            val count = target.countOf(gene)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GeneChip(gene = gene)
+                Spacer(modifier = Modifier.weight(1f))
+                CountStepper(
+                    count = count,
+                    onCountChange = { onAction(FarmingAction.OnTargetCountChange(gene, it)) },
+                    // The other two counts are what this gene has left to grow into.
+                    max = Gene.SLOTS - (target.total - count),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SolvingPanel(
+    progress: SolverProgress?,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LoadingIndicator()
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(SharedRes.strings.calculating.resourceId),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
+                    progress?.let {
+                        Text(
+                            text = stringResource(
+                                SharedRes.strings.generation_number.resourceId,
+                                it.generation,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                AppTextButton(onClick = onCancel) {
+                    Text(stringResource(SharedRes.strings.cancel.resourceId))
+                }
+            }
+            val bestTransition = bestSoFarTransition()
+            AnimatedContent(
+                targetState = progress?.bestSoFar,
+                modifier = Modifier.fillMaxWidth(),
+                transitionSpec = { bestTransition },
+                label = "FarmingBestSoFar",
+            ) { best ->
+                if (best == null) {
+                    Spacer(modifier = Modifier.height(GeneRowHeight))
+                } else {
+                    PredictedGenomeRow(predicted = best, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BreedingPlanCard(
+    plan: BreedingPlan,
+    onAction: (FarmingAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+    ) {
+        FarmingSectionHeader(title = stringResource(SharedRes.strings.breeding_plan.resourceId))
+        if (!plan.reachesTarget) {
+            TargetMissedBanner(target = plan.target, achieved = plan.finalGenome)
+        }
+        PlanSummary(plan = plan, onSave = { onAction(FarmingAction.OnSavePlanResult) })
+        plan.steps.forEach { step ->
+            key(step.index) { PlanStepCard(step = step) }
+        }
+    }
+}
+
+/**
+ * The solver always returns its closest reachable genome, so a plan can be complete and
+ * still miss the requested composition. Showing both side by side keeps that difference
+ * from being read as "the target is done".
+ */
+@Composable
+private fun TargetMissedBanner(
+    target: GeneTarget,
+    achieved: Genome?,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(imageVector = Icons.Default.Warning, contentDescription = null)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+            ) {
+                LabelledValue(
+                    label = stringResource(SharedRes.strings.target.resourceId),
+                    value = target.symbols(),
+                )
+                achieved?.let {
+                    LabelledValue(
+                        label = stringResource(SharedRes.strings.result.resourceId),
+                        value = it.symbols,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanSummary(
+    plan: BreedingPlan,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+        ) {
+            Text(
+                text = stringResource(SharedRes.strings.result.resourceId),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val finalGenome = plan.finalGenome
+            if (finalGenome != null) {
+                GeneStringRow(genome = finalGenome, modifier = Modifier.fillMaxWidth())
+            } else {
+                PredictedGenomeRow(
+                    predicted = plan.finalOutcome,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (plan.expectedRounds.isFinite()) {
+                LabelledValue(
+                    label = stringResource(SharedRes.strings.expected_rounds.resourceId),
+                    value = "%.1f".format(plan.expectedRounds),
+                )
+                val minutes = plan.expectedRounds
+                    .times(BreedingPlan.ROUND_DURATION_MINUTES)
+                    .roundToInt()
+                Text(
+                    text = stringResource(SharedRes.strings.about_minutes.resourceId, minutes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (finalGenome != null) {
+                AppTextButton(
+                    modifier = Modifier.align(Alignment.End),
+                    onClick = onSave,
+                ) {
+                    Text(stringResource(SharedRes.strings.save.resourceId))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+        ) {
+            Text(
+                text = stringResource(
+                    SharedRes.strings.generation_number.resourceId,
+                    step.index + 1,
+                ),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            PlanterGrid(step = step, modifier = Modifier.fillMaxWidth())
+            LabelledValue(
+                label = stringResource(SharedRes.strings.donors.resourceId),
+                value = stringResource(
+                    SharedRes.strings.multiplier_format.resourceId,
+                    step.donorCount,
+                ),
+            )
+            LabelledValue(
+                label = stringResource(SharedRes.strings.success_chance.resourceId),
+                value = stringResource(
+                    SharedRes.strings.percentage_format.resourceId,
+                    (step.successProbability * 100).roundToInt(),
+                ),
+            )
+            Text(
+                text = stringResource(SharedRes.strings.result.resourceId),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val result = step.result
+            if (result != null) {
+                GeneStringRow(genome = result, modifier = Modifier.fillMaxWidth())
+            } else {
+                PredictedGenomeRow(predicted = step.outcome, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun CountStepper(
+    count: Int,
+    onCountChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    min: Int = 0,
+    max: Int = Gene.SLOTS,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilledTonalIconButton(
+            enabled = count > min,
+            shapes = IconButtonDefaults.shapes(),
+            onClick = { onCountChange(count - 1) },
+        ) {
+            Icon(
+                imageVector = Icons.Default.Remove,
+                contentDescription = stringResource(
+                    SharedRes.strings.decrease_target_amount.resourceId
+                ),
+            )
+        }
+        val animatedCount by animateIntAsState(
+            targetValue = count,
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "count_stepper",
+        )
+        Text(
+            text = animatedCount.toString(),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
+        FilledTonalIconButton(
+            enabled = count < max,
+            shapes = IconButtonDefaults.shapes(),
+            onClick = { onCountChange(count + 1) },
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = stringResource(
+                    SharedRes.strings.increase_target_amount.resourceId
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LabelledValue(label: String, value: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(text = value, style = MaterialTheme.typography.titleSmallEmphasized)
+    }
+}
+
+@Composable
+private fun FarmingSectionHeader(title: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .semantics { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(SectionAccentWidth)
+                .background(LabelAccent)
+        )
+        Text(
+            text = title,
+            modifier = Modifier.padding(start = spacing.xmedium),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
+    }
+}
+
+/**
+ * Each improvement the solver finds replaces the previous one, so the new prediction
+ * rises into place while the beaten one leaves upwards — the search visibly climbing
+ * rather than a value flickering between numbers.
+ */
+@Composable
+private fun bestSoFarTransition(): ContentTransform {
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    return (slideInVertically(spatial) { height -> height / 2 } + fadeIn(effects)) togetherWith
+        (slideOutVertically(spatial) { height -> -height / 2 } + fadeOut(effects))
+}
+
+@Composable
+private fun targetPresetLabel(target: GeneTarget): String = when (target) {
+    GeneTarget.Temperate -> stringResource(SharedRes.strings.target_temperate.resourceId)
+    GeneTarget.Cold -> stringResource(SharedRes.strings.target_cold_biome.resourceId)
+    GeneTarget.MaxYield -> stringResource(SharedRes.strings.target_max_yield.resourceId)
+    GeneTarget.MaxGrowth -> stringResource(SharedRes.strings.target_max_growth.resourceId)
+    else -> target.symbols()
+}
+
+@Composable
+private fun rememberSyncedTextFieldState(value: String): TextFieldState {
+    val state = rememberTextFieldState(value)
+    LaunchedEffect(value) {
+        if (state.text.toString() != value) {
+            state.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+    return state
+}
+
+/** Tap order for a draft slot: empty, the three good genes, then `W` and `X`. */
+private fun Gene?.cycled(): Gene? = Gene.entries.getOrNull((this?.ordinal ?: -1) + 1)
+
+/** A target composition as its gene letters, e.g. `GGGYYY`. */
+private fun GeneTarget.symbols(): String = buildString {
+    Gene.beneficial.forEach { gene -> repeat(countOf(gene)) { append(gene.symbol) } }
+}

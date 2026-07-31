@@ -9,13 +9,16 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.paging.compose.collectAsLazyPagingItems
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.SharedRes
@@ -25,6 +28,7 @@ import pl.cuyer.rusthub.android.feature.auth.ConfirmEmailScreen
 import pl.cuyer.rusthub.android.feature.auth.CredentialsScreen
 import pl.cuyer.rusthub.android.feature.auth.ResetPasswordScreen
 import pl.cuyer.rusthub.android.feature.auth.UpgradeAccountScreen
+import pl.cuyer.rusthub.android.feature.farming.FarmingScreen
 import pl.cuyer.rusthub.android.feature.item.ItemDetailsScreen
 import pl.cuyer.rusthub.android.feature.item.ItemScreen
 import pl.cuyer.rusthub.android.feature.monument.MonumentDetailsScreen
@@ -43,12 +47,16 @@ import pl.cuyer.rusthub.android.feature.subscription.SubscriptionScreen
 import pl.cuyer.rusthub.android.navigation.Navigator
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.common.Urls
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
+import pl.cuyer.rusthub.util.FarmingInterstitialController
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeViewModel
+import pl.cuyer.rusthub.presentation.features.farming.FarmingViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
@@ -66,6 +74,7 @@ import pl.cuyer.rusthub.presentation.navigation.ChangePassword
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.Credentials
 import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
+import pl.cuyer.rusthub.presentation.navigation.FarmingCalculator
 import pl.cuyer.rusthub.presentation.navigation.ItemDetails
 import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
@@ -365,6 +374,49 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
     }
 }
 
+internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
+    navigator: Navigator,
+) {
+    entry<FarmingCalculator> {
+        val viewModel = koinViewModel<FarmingViewModel>()
+        val state = viewModel.state.collectAsStateWithLifecycle()
+        ObserveAsEvents(viewModel.uiEvent) { event ->
+            if (event is UiEvent.Navigate) navigator.navigate(event.destination)
+        }
+
+        val adViewModel = koinViewModel<AdPlacementViewModel>(
+            key = AdPlacement.FARMING_RESULT.name
+        ) { parametersOf(AdPlacement.FARMING_RESULT) }
+        val adState = adViewModel.state.collectAsStateWithLifecycle()
+        val interstitialController: FarmingInterstitialController = koinInject()
+        val activity = LocalActivity.current
+
+        LaunchedEffect(adState.value.showAds) {
+            if (adState.value.showAds) interstitialController.startPreloading()
+        }
+
+        // The solve nulls the plan before it starts, so this key really does
+        // change once per completed solve even when the result is identical.
+        // The plan is already rendered underneath; the interstitial covers it
+        // and hands it back on dismiss, so nothing gates on the ad resolving.
+        val planId = state.value.plan?.id
+        LaunchedEffect(planId) {
+            if (planId != null && activity != null) {
+                interstitialController.onSolveCompleted(
+                    activity = activity,
+                    canShowAds = adState.value.showAds,
+                    onFinished = {},
+                )
+            }
+        }
+
+        FarmingScreen(
+            state = state,
+            onAction = viewModel::onAction,
+        )
+    }
+}
+
 internal fun EntryProviderScope<NavKey>.registerSettingsEntries(
     navigator: Navigator,
 ) {
@@ -455,6 +507,7 @@ internal fun rememberNavigationEntryProvider(
         registerItemEntries(navigator)
         registerMonumentEntries(navigator)
         registerRaidEntries(navigator)
+        registerFarmingEntry(navigator)
         registerSettingsEntries(navigator)
         registerLegalEntries(navigator)
         registerSubscriptionEntry(navigator)

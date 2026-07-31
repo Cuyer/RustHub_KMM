@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Immutable
@@ -14,6 +15,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.presentation.navigation.FarmingCalculator
 import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.presentation.navigation.MonumentList
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
@@ -67,6 +69,20 @@ internal sealed interface BottomNavKey {
     }
 
     @Immutable
+    data object Farming : BottomNavKey {
+        override val root = FarmingCalculator
+        override val icon = Icons.Filled.Grass
+        override val labelResId = SharedRes.strings.farming.resourceId
+        override val testTag = TestTags.NAV_FARMING
+    }
+
+    /**
+     * Not a bar item — the bar is capped at five and Farming took the last
+     * slot. Kept as a [BottomNavKey] because Settings is still a top-level
+     * destination with its own back stack; it is reached from the top-bar gear
+     * instead.
+     */
+    @Immutable
     data object Settings : BottomNavKey {
         override val root = SettingsNav
         override val icon = Icons.Filled.Settings
@@ -80,5 +96,13 @@ internal val bottomNavItems: ImmutableList<BottomNavKey> = listOf(
     BottomNavKey.Items,
     BottomNavKey.Monuments,
     BottomNavKey.Raids,
-    BottomNavKey.Settings
+    BottomNavKey.Farming
 ).toImmutableList()
+
+/**
+ * Every root that owns a back stack. Wider than [bottomNavItems]: Settings has
+ * no bar item any more but still needs its own stack, otherwise opening it
+ * from the gear would push it onto whichever tab the user was on.
+ */
+internal val topLevelNavKeys: ImmutableList<NavKey> =
+    (bottomNavItems.map { it.root } + BottomNavKey.Settings.root).toImmutableList()

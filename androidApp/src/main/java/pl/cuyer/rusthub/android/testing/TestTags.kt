@@ -26,6 +26,12 @@ object TestTags {
     const val NAV_ITEMS = "nav_items"
     const val NAV_MONUMENTS = "nav_monuments"
     const val NAV_RAIDS = "nav_raids"
+    const val NAV_FARMING = "nav_farming"
+
+    /**
+     * Settings is no longer a bar item — this only identifies the nav key.
+     * Automation reaches Settings through [SETTINGS_GEAR] instead.
+     */
     const val NAV_SETTINGS = "nav_settings"
 
     // Server -------------------------------------------------------------------
@@ -50,7 +56,12 @@ object TestTags {
     const val RAID_LIST = "raid_list"
     const val RAID_FAB = "raid_fab"
 
+    // Farming ------------------------------------------------------------------
+    const val FARMING_ROOT = "farming_root"
+    const val FARMING_CLONE_LIST = "farming_clone_list"
+
     // Settings / Subscription / About -----------------------------------------
+    const val SETTINGS_GEAR = "settings_gear"
     const val SETTINGS_ROOT = "settings_root"
     const val SETTINGS_THEME = "settings_theme"
     const val SETTINGS_UPGRADE = "settings_upgrade"

@@ -102,6 +102,7 @@ import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.android.theme.SettingsIconButton
 import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.Raid
@@ -190,6 +191,7 @@ fun RaidSchedulerScreen(
                                 }
                             }
                         }
+                        SettingsIconButton()
                     }
                 )
                 OfflineCachedBanner(

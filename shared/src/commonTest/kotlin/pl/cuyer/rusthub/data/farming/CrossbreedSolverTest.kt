@@ -1,0 +1,262 @@
+package pl.cuyer.rusthub.data.farming
+
+import kotlinx.coroutines.runBlocking
+import pl.cuyer.rusthub.domain.model.farming.BreedingStep
+import pl.cuyer.rusthub.domain.model.farming.CloneEntry
+import pl.cuyer.rusthub.domain.model.farming.Gene
+import pl.cuyer.rusthub.domain.model.farming.GeneTarget
+import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
+import pl.cuyer.rusthub.domain.model.farming.Genome
+import pl.cuyer.rusthub.domain.model.farming.PredictedGenome
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class CrossbreedSolverTest {
+
+    private val solver = CrossbreedSolver()
+
+    // ------------------------------------------------------ crossbreed rules
+
+    @Test
+    fun aLoneGreenDonorIsAdopted() {
+        val outcome = crossbreed("GGGGGG")
+
+        assertEquals("GGGGGG", outcome.display)
+        assertTrue(outcome.isDeterministic)
+    }
+
+    @Test
+    fun twoDifferentGreensLeaveEverySlotAmbiguous() {
+        val outcome = crossbreed("GGGGGG", "YYYYYY")
+
+        assertEquals("[GY][GY][GY][GY][GY][GY]", outcome.display)
+        outcome.slots.forEach { slot ->
+            assertEquals(listOf(Gene.GROWTH, Gene.YIELD), slot.candidates)
+        }
+    }
+
+    @Test
+    fun twoOfAKindWinsOutright() {
+        val outcome = crossbreed("GGGGGG", "GGGGGG")
+
+        assertEquals("GGGGGG", outcome.display)
+        assertTrue(outcome.isDeterministic)
+    }
+
+    @Test
+    fun oneRedBeatsOneGreen() {
+        val outcome = crossbreed("WWWWWW", "GGGGGG")
+
+        assertEquals("WWWWWW", outcome.display)
+        assertTrue(outcome.isDeterministic)
+    }
+
+    @Test
+    fun twoGreensBeatOneRed() {
+        val outcome = crossbreed("WWWWWW", "GGGGGG", "GGGGGG")
+
+        assertEquals("GGGGGG", outcome.display)
+        assertTrue(outcome.isDeterministic)
+    }
+
+    @Test
+    fun twoRedsBeatTwoGreens() {
+        val outcome = crossbreed("WWWWWW", "WWWWWW", "GGGGGG", "GGGGGG")
+
+        assertEquals("WWWWWW", outcome.display)
+        assertTrue(outcome.isDeterministic)
+    }
+
+    @Test
+    fun twoDifferentRedsLeaveEverySlotAmbiguous() {
+        val outcome = crossbreed("WWWWWW", "XXXXXX")
+
+        assertEquals("[WX][WX][WX][WX][WX][WX]", outcome.display)
+        outcome.slots.forEach { slot ->
+            assertEquals(listOf(Gene.WATER, Gene.EMPTY), slot.candidates)
+        }
+    }
+
+    @Test
+    fun noDonorsLeavesEverySlotUnchanged() {
+        val outcome = solver.crossbreed(emptyList())
+
+        assertEquals("??????", outcome.display)
+        assertTrue(outcome.slots.all { it.isUnchanged })
+        assertFalse(outcome.isDeterministic)
+    }
+
+    // ------------------------------------------------------- integer weights
+
+    @Test
+    fun solverPicksTheBruteForceOptimumOverEveryDonorMultiset() = runBlocking {
+        val target = GeneTarget.Temperate
+        val pool = deepPool()
+        assertTrue(pool.none { target.isSatisfiedBy(it.genome) })
+
+        val multisets = donorMultisets(pool)
+        // A shallower pool would never reach the recursion depth at which an
+        // inexact tally drifts, so pin the search space this test relies on.
+        assertTrue(multisets.size > 5_000)
+
+        // Nothing can beat a deterministic on-target genome in one round, so
+        // the set of multisets producing one is the optimum by any ranking.
+        val optimal = multisets.filter { donors ->
+            val outcome = solver.crossbreed(donors)
+            outcome.isDeterministic && outcome.bestCase()?.let(target::isSatisfiedBy) == true
+        }
+        assertTrue(optimal.isNotEmpty())
+        assertTrue(optimal.size < multisets.size)
+
+        val plan = assertNotNull(solver.solve(pool, target))
+        assertTrue(plan.reachesTarget)
+        assertEquals(1, plan.generations)
+
+        val optimalKeys = optimal.map { it.key() }.toSet()
+        assertTrue(optimalKeys.contains(plan.steps.single().donorGenomes().key()))
+    }
+
+    @Test
+    fun stepOutcomesSurviveARecomputeFromScratch() = runBlocking {
+        val plan = assertNotNull(solver.solve(deepPool(), GeneTarget.Temperate))
+        assertTrue(plan.steps.isNotEmpty())
+
+        plan.steps.forEach { step ->
+            assertEquals(solver.crossbreed(step.donorGenomes()).display, step.outcome.display)
+        }
+    }
+
+    // -------------------------------------------------------- solver output
+
+    @Test
+    fun aPoolThatAlreadyHitsTheTargetNeedsNoSteps() = runBlocking {
+        val pool = listOf(clone("GGGWWW"), clone("GYGYYY"), clone("GGGYYY"))
+
+        val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
+
+        assertTrue(plan.steps.isEmpty())
+        assertTrue(plan.reachesTarget)
+        assertEquals("GGGYYY", plan.finalGenome?.symbols)
+        assertEquals(0.0, plan.expectedRounds, absoluteTolerance = TOLERANCE)
+    }
+
+    @Test
+    fun anEmptyPoolHasNoPlan() = runBlocking {
+        assertNull(solver.solve(emptyList(), GeneTarget.Temperate))
+    }
+
+    @Test
+    fun aCertainStepCostsExactlyOneRound() = runBlocking {
+        val plan = assertNotNull(solver.solve(deepPool(), GeneTarget.Temperate))
+
+        assertTrue(plan.reachesTarget)
+        assertNotNull(plan.finalGenome)
+        assertTrue(plan.isDeterministic)
+        assertEquals(1.0, plan.expectedRounds, absoluteTolerance = TOLERANCE)
+    }
+
+    @Test
+    fun anAmbiguousStepCostsMoreThanOneRound() = runBlocking {
+        val pool = listOf(clone("GGGHHH"), clone("HHHYYY"))
+
+        val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
+
+        assertTrue(plan.reachesTarget)
+        assertEquals("GGGYYY", plan.finalGenome?.symbols)
+        assertFalse(plan.isDeterministic)
+        assertTrue(plan.expectedRounds > plan.generations)
+    }
+
+    // ----------------------------------------------------------- gene strings
+
+    @Test
+    fun geneStringsTolerateCaseAndWhitespace() {
+        assertEquals("GGGYYY", Genome.parseOrNull("gggyyy")?.symbols)
+        assertEquals("GGGYYY", Genome.parseOrNull("  GGG YYY  ")?.symbols)
+        assertEquals("GHWXYG", Genome.parseOrNull("\tghwxyg\n")?.symbols)
+    }
+
+    @Test
+    fun geneStringsRejectWrongLengthAndUnknownLetters() {
+        assertNull(Genome.parseOrNull(""))
+        assertNull(Genome.parseOrNull("GGGYY"))
+        assertNull(Genome.parseOrNull("GGGYYYY"))
+        assertNull(Genome.parseOrNull("GGGYYZ"))
+        assertNull(Genome.parseOrNull("GGG123"))
+    }
+
+    // -------------------------------------------------------------- fixtures
+
+    private fun crossbreed(vararg raw: String): PredictedGenome =
+        solver.crossbreed(raw.map(::genome))
+
+    private fun genome(raw: String): Genome =
+        Genome.parseOrNull(raw) ?: error("Not a genome: $raw")
+
+    private fun clone(raw: String, quantity: Int = 1): CloneEntry =
+        CloneEntry(id = raw, genome = genome(raw), quantity = quantity)
+
+    /**
+     * Twelve genomes with spare copies — deep enough that the solver adds to and
+     * subtracts from its running tally thousands of times before answering.
+     *
+     * `GGGHHH` + `GGGGGG` + `HHHYYY` + `YYYYYY` resolves to `GGGYYY` outright,
+     * and no single entry satisfies [GeneTarget.Temperate] on its own.
+     */
+    private fun deepPool(): List<CloneEntry> = listOf(
+        clone("GGGHHH"),
+        clone("GGGGGG", quantity = 3),
+        clone("HHHYYY"),
+        clone("YYYYYY", quantity = 3),
+        clone("GYWXGH"),
+        clone("WWXXGY"),
+        clone("YGHWXG"),
+        clone("XGYWHG"),
+        clone("WYGXHY"),
+        clone("HXWGYG"),
+        clone("GWYHXY"),
+        clone("XXWWGG"),
+    )
+
+    /**
+     * Every donor multiset the solver may consider, enumerated exhaustively.
+     *
+     * Built from immutable lists rather than a running buffer so that it shares
+     * no mechanism with the solver's incremental tally — this is the reference
+     * the search is checked against, not a second copy of it.
+     */
+    private fun donorMultisets(pool: List<CloneEntry>): List<List<Genome>> {
+        val all = mutableListOf<List<Genome>>()
+
+        fun walk(start: Int, used: Int, picked: List<Genome>) {
+            if (picked.isNotEmpty()) all.add(picked)
+            if (used == GeneticsRules.DEFAULT_MAX_DONORS) return
+            for (index in start until pool.size) {
+                val entry = pool[index]
+                val maxCopies = minOf(
+                    entry.quantity,
+                    GeneticsRules.DEFAULT_MAX_DONORS - used,
+                )
+                for (copies in 1..maxCopies) {
+                    walk(index + 1, used + copies, picked + List(copies) { entry.genome })
+                }
+            }
+        }
+
+        walk(0, 0, emptyList())
+        return all
+    }
+
+    private fun BreedingStep.donorGenomes(): List<Genome> =
+        donors.flatMap { placement -> List(placement.count) { placement.genome } }
+
+    private fun List<Genome>.key(): List<String> = map(Genome::symbols).sorted()
+
+    private companion object {
+        const val TOLERANCE = 1e-9
+    }
+}

@@ -33,8 +33,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.getViewModel
-import pl.cuyer.rusthub.android.navigation.bottomNavItems
 import pl.cuyer.rusthub.android.navigation.rememberNavigationState
+import pl.cuyer.rusthub.android.navigation.topLevelNavKeys
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.util.composeUtil.isSystemInDarkTheme
 import pl.cuyer.rusthub.domain.model.Theme
@@ -162,7 +162,7 @@ class MainActivity : AppCompatActivity() {
                     if (!state.value.isLoading) {
                         val navigationState = rememberNavigationState(
                             startKey = state.value.startDestination,
-                            topLevelKeys = (bottomNavItems.map { it.root } + Onboarding).toImmutableSet(),
+                            topLevelKeys = (topLevelNavKeys + Onboarding).toImmutableSet(),
                         )
 
                         RustHubBackground {

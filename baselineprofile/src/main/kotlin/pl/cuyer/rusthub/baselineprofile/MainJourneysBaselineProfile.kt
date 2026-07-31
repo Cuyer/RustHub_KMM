@@ -92,12 +92,24 @@ class MainJourneysBaselineProfile {
                 waitForTag(Tag.MONUMENT_LIST)
             }
 
+            // Settings gave up its bottom-bar slot to Farming, so it is reached
+            // from the top-bar gear now and this leg taps that instead of a bar
+            // item. Kept rather than swapped for Farming because nothing else in
+            // the generator warms SettingsScreen or the theme sheet.
             safeJourney("cuj_settings_open") {
-                navigateToTab(Tag.NAV_SETTINGS)
+                step("settings.open_from_top_bar") { clickTag(Tag.SETTINGS_GEAR) }
                 waitForTag(Tag.SETTINGS_ROOT)
                 step("settings.theme") { clickTag(Tag.SETTINGS_THEME) }
                 SystemClock.sleep(600)
                 step("settings.dismiss_theme") { device.pressBack(); device.waitForIdle() }
+            }
+
+            // Runs last: the gear tap above has to start from a screen that
+            // carries the gear, which is where the monument leg leaves us.
+            safeJourney("cuj_farming_calculator") {
+                navigateToTab(Tag.NAV_FARMING)
+                waitForTag(Tag.FARMING_ROOT)
+                SystemClock.sleep(500)
             }
         }
     }
