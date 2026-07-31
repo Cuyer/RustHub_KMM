@@ -28,7 +28,6 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
@@ -44,9 +43,6 @@ class FarmingViewModel(
     private val solveBreedingPlanUseCase: SolveBreedingPlanUseCase,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
-    // Declared for parity with the other feature view models. No AnalyticsEvent
-    // variant describes a breeding solve, so nothing is reported from here yet.
-    private val analytics: AppAnalytics,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)

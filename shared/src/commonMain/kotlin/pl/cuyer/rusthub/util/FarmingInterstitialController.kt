@@ -25,10 +25,6 @@ private const val REASON_NOT_READY = "not_ready"
  */
 class FarmingInterstitialController(
     private val interstitialAdManager: InterstitialAdManager,
-    // The manager already reports each interstitial load, show, dismiss and
-    // failure. The guard decisions below are diagnostics only, so nothing
-    // additional is worth reporting from here.
-    private val analytics: AppAnalytics,
 ) {
 
     private var completedSolves = 0

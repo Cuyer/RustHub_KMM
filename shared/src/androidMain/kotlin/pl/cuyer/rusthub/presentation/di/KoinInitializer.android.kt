@@ -115,7 +115,7 @@ actual fun platformModule(passphrase: String): Module {
         single { RewardedAdManager(get(), get()) }
         single { RewardedInterstitialAdManager(get(), get()) }
         single { InterstitialAdManager(get(), get()) }
-        single { FarmingInterstitialController(get(), get()) }
+        single { FarmingInterstitialController(get()) }
         single { BannerAdPreloadManager(get()) }
         viewModel { (placement: AdPlacement) ->
             AdPlacementViewModel(
@@ -370,7 +370,6 @@ actual fun platformModule(passphrase: String): Module {
                 solveBreedingPlanUseCase = get(),
                 snackbarController = get(),
                 stringProvider = get(),
-                analytics = get(),
             )
         }
         viewModel {
