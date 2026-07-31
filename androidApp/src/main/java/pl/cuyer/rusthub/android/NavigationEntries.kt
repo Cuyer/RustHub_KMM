@@ -12,6 +12,10 @@ import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -395,13 +399,19 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
             if (adState.value.showAds) interstitialController.startPreloading()
         }
 
-        // The solve nulls the plan before it starts, so this key really does
-        // change once per completed solve even when the result is identical.
-        // The plan is already rendered underneath; the interstitial covers it
-        // and hands it back on dismiss, so nothing gates on the ad resolving.
+        // Tracked rather than keyed purely off the plan id: the view model
+        // outlives this composition, so leaving the tab and coming back (or
+        // rotating) re-runs the effect with the retained plan and would fire an
+        // interstitial for a solve that never happened — burning the first-solve
+        // guard and restarting the cooldown. Saveable so rotation is covered too.
+        var advertisedPlanId by rememberSaveable { mutableStateOf<String?>(null) }
         val planId = state.value.plan?.id
         LaunchedEffect(planId) {
-            if (planId != null && activity != null) {
+            if (planId != null && planId != advertisedPlanId && activity != null) {
+                advertisedPlanId = planId
+                // The plan is already rendered underneath; the interstitial
+                // covers it and hands it back on dismiss, so nothing gates on
+                // the ad resolving.
                 interstitialController.onSolveCompleted(
                     activity = activity,
                     canShowAds = adState.value.showAds,

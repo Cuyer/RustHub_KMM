@@ -62,6 +62,9 @@ class FarmingViewModel(
     private var clonesJob: Job? = null
     private var solveJob: Job? = null
 
+    /** Identifies the newest solve, so a cancelled one cannot write over it. */
+    private var solveToken = 0
+
     init {
         observeClones()
     }
@@ -205,6 +208,11 @@ class FarmingViewModel(
         val pool = _state.value.clones
         val target = _state.value.target
         solveJob?.cancel()
+        // Cancellation is cooperative and the search only checks for it every
+        // few thousand nodes, so a superseded solve can still emit one last
+        // progress update after its replacement has cleared the field. Stamping
+        // each solve lets late writes from the old one be dropped.
+        val token = ++solveToken
         solveJob = coroutineScope.launch {
             _state.update { it.copy(isSolving = true, progress = null, plan = null) }
             runCatching {
@@ -212,15 +220,25 @@ class FarmingViewModel(
                 solveBreedingPlanUseCase(
                     pool = pool,
                     target = target,
-                    onProgress = { progress -> _state.update { it.copy(progress = progress) } },
+                    onProgress = { progress ->
+                        if (token == solveToken) {
+                            _state.update { it.copy(progress = progress) }
+                        }
+                    },
                 )
             }.onSuccess { plan ->
+                // A solve cancelled after it returned but before this runs would
+                // otherwise publish its plan over the newer one — and the result
+                // interstitial keys off the plan, so it would advertise a stale
+                // one too.
+                if (token != solveToken) return@onSuccess
                 _state.update { it.copy(isSolving = false, progress = null, plan = plan) }
                 if (plan == null) {
                     sendSnackbar(stringProvider.get(SharedRes.strings.no_plan_found))
                 }
             }.onFailure { e ->
                 e.rethrowIfCancellation()
+                if (token != solveToken) return@onFailure
                 _state.update { it.copy(isSolving = false, progress = null) }
                 sendSnackbar(errorMessage(e))
             }
