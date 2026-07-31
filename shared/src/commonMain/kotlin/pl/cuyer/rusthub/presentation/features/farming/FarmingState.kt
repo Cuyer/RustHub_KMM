@@ -8,17 +8,22 @@ import pl.cuyer.rusthub.domain.model.farming.BreedingPlan
 import pl.cuyer.rusthub.domain.model.farming.CloneEntry
 import pl.cuyer.rusthub.domain.model.farming.Gene
 import pl.cuyer.rusthub.domain.model.farming.GeneTarget
+import pl.cuyer.rusthub.domain.model.farming.ParsedGeneStrings
 
 /**
  * [draft] is the slot-by-slot gene picker and [rawInput] the paste-a-gene-string
  * field. They are independent inputs onto the same library, so a half-filled
  * draft never blocks pasting and neither clears the other.
+ *
+ * [input] is [rawInput] already read, kept in state so the field can say how
+ * many gene strings it found without the screen parsing the text a second time.
  */
 @Immutable
 data class FarmingState(
     val clones: ImmutableList<CloneEntry> = persistentListOf(),
     val draft: ImmutableList<Gene?> = persistentListOf(null, null, null, null, null, null),
     val rawInput: String = "",
+    val input: ParsedGeneStrings = ParsedGeneStrings(),
     val inputError: Boolean = false,
     val target: GeneTarget = GeneTarget.Temperate,
     /**

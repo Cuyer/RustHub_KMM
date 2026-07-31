@@ -18,8 +18,10 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.farming.CloneEntry
 import pl.cuyer.rusthub.domain.model.farming.CloneSource
 import pl.cuyer.rusthub.domain.model.farming.Gene
+import pl.cuyer.rusthub.domain.model.farming.GeneStrings
 import pl.cuyer.rusthub.domain.model.farming.GeneTarget
 import pl.cuyer.rusthub.domain.model.farming.Genome
+import pl.cuyer.rusthub.domain.model.farming.ParsedGeneStrings
 import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
@@ -73,8 +75,6 @@ class FarmingViewModel(
             is FarmingAction.OnDraftSlotChange -> setDraftSlot(action.slot, action.gene)
             is FarmingAction.OnDraftGeneEntered -> enterDraftGene(action.gene)
             FarmingAction.OnDraftBackspace -> backspaceDraft()
-            FarmingAction.OnClearDraft -> _state.update { it.copy(draft = emptyDraft()) }
-            FarmingAction.OnAddDraft -> addDraft()
             is FarmingAction.OnRawInputChange -> setRawInput(action.value)
             FarmingAction.OnAddRawInput -> addRawInput()
             is FarmingAction.OnDeleteClone -> deleteClone(action.id)
@@ -183,28 +183,26 @@ class FarmingViewModel(
         if (genes.size != Gene.SLOTS) return
         val genome = Genome(genes.toImmutableList())
         coroutineScope.launch {
-            if (saveClone(genome, CloneSource.MANUAL)) {
+            if (saveClones(listOf(genome))) {
                 _state.update { it.copy(draft = emptyDraft()) }
             }
         }
     }
 
     private fun setRawInput(value: String) {
-        _state.update { it.copy(rawInput = value, inputError = false) }
-        // A gene string is complete at exactly six valid letters, so pasting or
-        // typing the last one is the whole gesture. Only auto-adds on a clean
-        // parse — anything else waits for the explicit add, which reports why.
-        val genome = Genome.parseOrNull(value) ?: return
-        coroutineScope.launch {
-            if (saveClone(genome, CloneSource.MANUAL)) {
-                _state.update { it.copy(rawInput = "", inputError = false) }
-            }
-        }
+        val parsed = GeneStrings.parse(value)
+        _state.update { it.copy(rawInput = value, inputError = false, input = parsed) }
+        // One gene string is complete at exactly six valid letters, so typing or
+        // pasting the last one is the whole gesture and it adds itself. A list
+        // does not: dropping a dozen rows into the library on a keystroke is not
+        // something to do unasked, and half a list is not a list yet.
+        if (parsed.isBatch || parsed.rejected.isNotEmpty() || parsed.genomes.size != 1) return
+        coroutineScope.launch { if (saveClones(parsed.genomes)) clearRawInput() }
     }
 
     private fun addRawInput() {
-        val genome = Genome.parseOrNull(_state.value.rawInput)
-        if (genome == null) {
+        val parsed = _state.value.input
+        if (parsed.genomes.isEmpty()) {
             _state.update { it.copy(inputError = true) }
             coroutineScope.launch {
                 sendSnackbar(stringProvider.get(SharedRes.strings.invalid_gene_string))
@@ -212,9 +210,13 @@ class FarmingViewModel(
             return
         }
         coroutineScope.launch {
-            if (saveClone(genome, CloneSource.MANUAL)) {
-                _state.update { it.copy(rawInput = "", inputError = false) }
-            }
+            if (saveClones(parsed.genomes, parsed.rejected.size)) clearRawInput()
+        }
+    }
+
+    private fun clearRawInput() {
+        _state.update {
+            it.copy(rawInput = "", inputError = false, input = ParsedGeneStrings())
         }
     }
 
@@ -404,34 +406,77 @@ class FarmingViewModel(
 
     private fun savePlanResult() {
         val genome = _state.value.plan?.finalGenome ?: return
-        coroutineScope.launch { saveClone(genome, CloneSource.BRED) }
+        coroutineScope.launch { saveClones(listOf(genome), source = CloneSource.BRED) }
     }
 
-    /** Returns whether the clone reached storage, so callers can keep the input. */
-    private suspend fun saveClone(genome: Genome, source: CloneSource): Boolean {
-        val createdAt = Clock.System.now().toEpochMilliseconds()
+    /**
+     * Writes [genomes] to the library as one batch, and reports what landed.
+     *
+     * Folding the whole paste in memory first is not tidiness. The clone list
+     * only refreshes when the database emits, so upserting in a loop would read
+     * the same stale snapshot every time: duplicates within one paste would each
+     * become a new row instead of a quantity, and two rows sharing an id built
+     * from the same genome and the same millisecond would overwrite each other.
+     *
+     * Returns whether the write succeeded, so callers can keep the input on a
+     * failure rather than clearing something that was never stored.
+     */
+    private suspend fun saveClones(
+        genomes: List<Genome>,
+        rejected: Int = 0,
+        source: CloneSource = CloneSource.MANUAL,
+    ): Boolean {
+        if (genomes.isEmpty()) return false
+        val now = Clock.System.now().toEpochMilliseconds()
+
         // Clones of one plant are interchangeable, so a genome the player
         // already has is another copy of that row rather than a second row —
         // and quantity is what the solver reads to allow planting two of the
         // same genome against a W/X.
-        val existing = _state.value.clones.firstOrNull { it.genome.symbols == genome.symbols }
-        return runCatching {
-            upsertCloneUseCase(
-                existing?.copy(
-                    quantity = (existing.quantity + 1).coerceAtMost(CloneEntry.MAX_QUANTITY)
-                ) ?: CloneEntry(
-                    id = "${genome.symbols}-$createdAt",
-                    genome = genome,
-                    source = source,
-                    createdAt = createdAt,
-                )
+        val added = linkedMapOf<String, Pair<Genome, Int>>()
+        genomes.forEach { genome ->
+            val (_, count) = added[genome.symbols] ?: (genome to 0)
+            added[genome.symbols] = genome to count + 1
+        }
+
+        val existing = _state.value.clones.associateBy { it.genome.symbols }
+        val entries = added.entries.mapIndexed { index, (symbols, entry) ->
+            val (genome, copies) = entry
+            val current = existing[symbols]
+            // Stamped a millisecond apart and behind `now`, so the batch lands
+            // in input order under a list sorted newest-first, and whatever is
+            // added next still sits above all of it.
+            val createdAt = now - index
+            current?.copy(
+                quantity = (current.quantity + copies).coerceAtMost(CloneEntry.MAX_QUANTITY)
+            ) ?: CloneEntry(
+                id = "$symbols-$createdAt",
+                genome = genome,
+                quantity = copies.coerceAtMost(CloneEntry.MAX_QUANTITY),
+                source = source,
+                createdAt = createdAt,
             )
+        }
+
+        return runCatching {
+            entries.forEach { upsertCloneUseCase(it) }
         }.onSuccess {
-            sendSnackbar(stringProvider.get(SharedRes.strings.clone_added))
+            sendSnackbar(addedMessage(genomes.size, rejected))
         }.onFailure { e ->
             e.rethrowIfCancellation()
             sendSnackbar(errorMessage(e))
         }.isSuccess
+    }
+
+    private fun addedMessage(added: Int, rejected: Int): String = when {
+        rejected > 0 -> stringProvider.get(
+            SharedRes.strings.clones_added_with_rejects,
+            added,
+            rejected,
+        )
+
+        added == 1 -> stringProvider.get(SharedRes.strings.clone_added)
+        else -> stringProvider.get(SharedRes.strings.clones_added, added)
     }
 
     private suspend fun sendSnackbar(message: String) {

@@ -58,6 +58,8 @@ fun AppTextField(
     onSubmit: () -> Unit = { },
     isError: Boolean = false,
     errorText: String? = null,
+    /** Hint under the field. An error message takes its place while one is set. */
+    supportingText: String? = null,
     maxLength: Int? = null,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
     showCharacterCounter: Boolean = false,
@@ -157,6 +159,10 @@ fun AppTextField(
                         text = "${textFieldState.text.length}/$maxLength"
                     )
                 }
+            }
+
+            supportingText != null -> {
+                { Text(supportingText) }
             }
 
             else -> null

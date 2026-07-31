@@ -694,6 +694,12 @@
     <string name="no_clones_yet">Noch keine Klone. Füge eine Gen-Folge hinzu, um deine Sammlung aufzubauen.</string>
     <string name="gene_string_hint">Gen-Folge, z. B. GGYYHX</string>
     <string name="invalid_gene_string">Gib 6 Buchstaben ein und nutze dabei nur G, Y, H, W und X.</string>
+    <string name="gene_string_multi_hint">Mehrere auf einmal einfügen, getrennt durch ;</string>
+    <string name="gene_strings_recognised">%1$d Gen-Strings erkannt</string>
+    <string name="gene_strings_recognised_with_rejects">%1$d erkannt, %2$d nicht</string>
+    <string name="clones_added">%1$d Klone hinzugefügt</string>
+    <string name="clones_added_with_rejects">%1$d Klone hinzugefügt, %2$d nicht erkannt</string>
+    <string name="add_all">Alle hinzufügen</string>
     <string name="gene_legend">G, Y und H sind gute Gene. W und X sind schlechte.</string>
     <string name="delete_last_gene">Letztes Gen löschen</string>
     <string name="target">Ziel</string>

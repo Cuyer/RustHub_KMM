@@ -694,6 +694,12 @@
     <string name="no_clones_yet">Aún no tienes clones. Añade una cadena de genes para empezar tu colección.</string>
     <string name="gene_string_hint">Cadena de genes, p. ej. GGYYHX</string>
     <string name="invalid_gene_string">Introduce 6 letras usando solo G, Y, H, W y X.</string>
+    <string name="gene_string_multi_hint">Pegue varias a la vez, separadas por ;</string>
+    <string name="gene_strings_recognised">%1$d cadenas de genes reconocidas</string>
+    <string name="gene_strings_recognised_with_rejects">%1$d reconocidas, %2$d no</string>
+    <string name="clones_added">%1$d clones añadidos</string>
+    <string name="clones_added_with_rejects">%1$d clones añadidos, %2$d no reconocidas</string>
+    <string name="add_all">Añadir todo</string>
     <string name="gene_legend">G, Y y H son genes buenos. W y X son malos.</string>
     <string name="delete_last_gene">Eliminar el último gen</string>
     <string name="target">Objetivo</string>

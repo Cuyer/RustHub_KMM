@@ -699,6 +699,12 @@
     <!-- Gene letters G, Y, H, W and X are Rust game identifiers, not copy. Keep them identical in every locale. -->
     <string name="gene_string_hint">Gene string, e.g. GGYYHX</string>
     <string name="invalid_gene_string">Enter 6 letters using only G, Y, H, W and X.</string>
+    <string name="gene_string_multi_hint">Paste several at once, separated by ;</string>
+    <string name="gene_strings_recognised">%1$d gene strings recognised</string>
+    <string name="gene_strings_recognised_with_rejects">%1$d recognised, %2$d not</string>
+    <string name="clones_added">%1$d clones added</string>
+    <string name="clones_added_with_rejects">%1$d clones added, %2$d not recognised</string>
+    <string name="add_all">Add all</string>
     <string name="gene_legend">G, Y and H are good genes. W and X are bad ones.</string>
     <string name="delete_last_gene">Delete last gene</string>
     <string name="target">Target</string>

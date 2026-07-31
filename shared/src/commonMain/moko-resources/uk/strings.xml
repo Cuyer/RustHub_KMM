@@ -694,6 +694,12 @@
     <string name="no_clones_yet">Клонів поки немає. Додайте набір генів, щоб зібрати колекцію.</string>
     <string name="gene_string_hint">Набір генів, наприклад GGYYHX</string>
     <string name="invalid_gene_string">Введіть 6 літер, використовуючи лише G, Y, H, W і X.</string>
+    <string name="gene_string_multi_hint">Вставте кілька одразу, розділяючи знаком ;</string>
+    <string name="gene_strings_recognised">Розпізнано рядків генів: %1$d</string>
+    <string name="gene_strings_recognised_with_rejects">Розпізнано %1$d, не розпізнано %2$d</string>
+    <string name="clones_added">Додано клонів: %1$d</string>
+    <string name="clones_added_with_rejects">Додано клонів: %1$d, не розпізнано: %2$d</string>
+    <string name="add_all">Додати всі</string>
     <string name="gene_legend">G, Y і H — хороші гени. W і X — погані.</string>
     <string name="delete_last_gene">Видалити останній ген</string>
     <string name="target">Ціль</string>

@@ -6,6 +6,7 @@
 package pl.cuyer.rusthub.android.feature.farming
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.fadeIn
@@ -112,6 +113,7 @@ import pl.cuyer.rusthub.domain.model.farming.CloneEntry
 import pl.cuyer.rusthub.domain.model.farming.Gene
 import pl.cuyer.rusthub.domain.model.farming.GeneTarget
 import pl.cuyer.rusthub.domain.model.farming.Genome
+import pl.cuyer.rusthub.domain.model.farming.ParsedGeneStrings
 import pl.cuyer.rusthub.presentation.features.farming.FarmingAction
 import pl.cuyer.rusthub.presentation.features.farming.FarmingState
 
@@ -158,6 +160,7 @@ fun FarmingScreen(
                 GeneEntrySection(
                     draft = current.draft,
                     rawInput = current.rawInput,
+                    input = current.input,
                     inputError = current.inputError,
                     onAction = onAction,
                     modifier = Modifier.padding(horizontal = spacing.medium),
@@ -282,6 +285,7 @@ fun FarmingScreen(
 private fun GeneEntrySection(
     draft: ImmutableList<Gene?>,
     rawInput: String,
+    input: ParsedGeneStrings,
     inputError: Boolean,
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -327,27 +331,12 @@ private fun GeneEntrySection(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
-            ) {
-                AppTextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = { onAction(FarmingAction.OnClearDraft) },
-                    enabled = draft.any { it != null },
-                ) {
-                    Text(stringResource(SharedRes.strings.clear.resourceId))
-                }
-                AppFilledButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = { onAction(FarmingAction.OnAddDraft) },
-                    enabled = draft.all { it != null },
-                ) {
-                    Text(stringResource(SharedRes.strings.add_clone.resourceId))
-                }
-            }
+            // No Clear and no Add here: the sixth key press adds the clone, and
+            // backspace takes one back. A button pair would only ever repeat what
+            // the pad above it already does.
             RawGeneInput(
                 rawInput = rawInput,
+                input = input,
                 inputError = inputError,
                 onAction = onAction,
             )
@@ -358,6 +347,7 @@ private fun GeneEntrySection(
 @Composable
 private fun RawGeneInput(
     rawInput: String,
+    input: ParsedGeneStrings,
     inputError: Boolean,
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -367,19 +357,53 @@ private fun RawGeneInput(
         snapshotFlow { inputState.text.toString() }
             .collect { onAction(FarmingAction.OnRawInputChange(it)) }
     }
-    AppTextField(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        textFieldState = inputState,
-        labelText = stringResource(SharedRes.strings.gene_string_hint.resourceId),
-        placeholderText = "",
-        keyboardType = KeyboardType.Text,
-        imeAction = ImeAction.Send,
-        // A complete gene string adds itself, so there is no button. Submitting
-        // still routes through the same action: on an incomplete or malformed
-        // string that is what reports why nothing was added.
-        onSubmit = { onAction(FarmingAction.OnAddRawInput) },
-        isError = inputError,
-        errorText = stringResource(SharedRes.strings.invalid_gene_string.resourceId),
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
+    ) {
+        AppTextField(
+            modifier = Modifier.fillMaxWidth(),
+            textFieldState = inputState,
+            labelText = stringResource(SharedRes.strings.gene_string_hint.resourceId),
+            placeholderText = "",
+            keyboardType = KeyboardType.Text,
+            imeAction = ImeAction.Send,
+            // One complete gene string adds itself, so there is nothing to press.
+            // Submitting routes through the same action the Add button uses: for a
+            // list it commits the lot, and for a malformed string it reports why
+            // nothing was added.
+            onSubmit = { onAction(FarmingAction.OnAddRawInput) },
+            isError = inputError,
+            errorText = stringResource(SharedRes.strings.invalid_gene_string.resourceId),
+            supportingText = input.supportingText(),
+        )
+        // Only a list needs a button. A dozen rows should not land in the library
+        // on a keystroke, and the field's own clear icon covers taking it back.
+        AnimatedVisibility(visible = input.isBatch) {
+            AppFilledButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onAction(FarmingAction.OnAddRawInput) },
+                enabled = input.genomes.isNotEmpty(),
+            ) {
+                Text(stringResource(SharedRes.strings.add_all.resourceId))
+            }
+        }
+    }
+}
+
+/** How many gene strings the field found, once it holds more than one. */
+@Composable
+private fun ParsedGeneStrings.supportingText(): String? = when {
+    !isBatch -> stringResource(SharedRes.strings.gene_string_multi_hint.resourceId)
+    rejected.isNotEmpty() -> stringResource(
+        SharedRes.strings.gene_strings_recognised_with_rejects.resourceId,
+        genomes.size,
+        rejected.size,
+    )
+
+    else -> stringResource(
+        SharedRes.strings.gene_strings_recognised.resourceId,
+        genomes.size,
     )
 }
 

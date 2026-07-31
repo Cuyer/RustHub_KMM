@@ -40,8 +40,10 @@ data class Genome(val genes: ImmutableList<Gene>) {
 
     companion object {
         /**
-         * Parse a 6-letter gene string. Whitespace and case are tolerated because
-         * this also backs paste-from-clipboard and camera-scan input.
+         * Parse a 6-letter gene string. Whitespace and case are tolerated
+         * because this backs paste-from-clipboard, where a genome arrives spaced
+         * out or lower-case as often as not. [GeneStrings] splits a list into
+         * segments before calling this, so a separator never reaches here.
          *
          * Returns `null` when the input is not exactly 6 valid gene letters.
          */

@@ -693,6 +693,12 @@
     <string name="no_clones_yet">Nie masz jeszcze klonów. Dodaj ciąg genów, aby zbudować swoją kolekcję.</string>
     <string name="gene_string_hint">Ciąg genów, np. GGYYHX</string>
     <string name="invalid_gene_string">Wpisz 6 liter, używając tylko G, Y, H, W i X.</string>
+    <string name="gene_string_multi_hint">Wklej kilka naraz, oddzielonych ;</string>
+    <string name="gene_strings_recognised">Rozpoznano ciągi genów: %1$d</string>
+    <string name="gene_strings_recognised_with_rejects">Rozpoznano %1$d, nie rozpoznano %2$d</string>
+    <string name="clones_added">Dodano klony: %1$d</string>
+    <string name="clones_added_with_rejects">Dodano klony: %1$d, nie rozpoznano: %2$d</string>
+    <string name="add_all">Dodaj wszystkie</string>
     <string name="gene_legend">G, Y i H to dobre geny. W i X są złe.</string>
     <string name="delete_last_gene">Usuń ostatni gen</string>
     <string name="target">Cel</string>

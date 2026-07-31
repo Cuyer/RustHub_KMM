@@ -694,6 +694,12 @@
     <string name="no_clones_yet">Aucun clone pour l'instant. Ajoutez une chaîne de gènes pour constituer votre collection.</string>
     <string name="gene_string_hint">Chaîne de gènes, par ex. GGYYHX</string>
     <string name="invalid_gene_string">Saisissez 6 lettres en utilisant uniquement G, Y, H, W et X.</string>
+    <string name="gene_string_multi_hint">Collez-en plusieurs à la fois, séparées par ;</string>
+    <string name="gene_strings_recognised">%1$d chaînes de gènes reconnues</string>
+    <string name="gene_strings_recognised_with_rejects">%1$d reconnues, %2$d non</string>
+    <string name="clones_added">%1$d clones ajoutés</string>
+    <string name="clones_added_with_rejects">%1$d clones ajoutés, %2$d non reconnues</string>
+    <string name="add_all">Tout ajouter</string>
     <string name="gene_legend">G, Y et H sont de bons gènes. W et X sont mauvais.</string>
     <string name="delete_last_gene">Supprimer le dernier gène</string>
     <string name="target">Objectif</string>

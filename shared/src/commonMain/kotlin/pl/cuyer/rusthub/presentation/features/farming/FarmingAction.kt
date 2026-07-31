@@ -11,8 +11,6 @@ sealed interface FarmingAction {
 
     /** Clear the slot before the next empty one, as a text field's backspace would. */
     data object OnDraftBackspace : FarmingAction
-    data object OnClearDraft : FarmingAction
-    data object OnAddDraft : FarmingAction
     data class OnRawInputChange(val value: String) : FarmingAction
     data object OnAddRawInput : FarmingAction
     data class OnDeleteClone(val id: String) : FarmingAction

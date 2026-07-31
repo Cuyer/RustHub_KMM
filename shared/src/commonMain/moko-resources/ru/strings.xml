@@ -694,6 +694,12 @@
     <string name="no_clones_yet">Клонов пока нет. Добавьте набор генов, чтобы собрать коллекцию.</string>
     <string name="gene_string_hint">Набор генов, например GGYYHX</string>
     <string name="invalid_gene_string">Введите 6 букв, используя только G, Y, H, W и X.</string>
+    <string name="gene_string_multi_hint">Вставьте несколько сразу, разделяя знаком ;</string>
+    <string name="gene_strings_recognised">Распознано строк генов: %1$d</string>
+    <string name="gene_strings_recognised_with_rejects">Распознано %1$d, не распознано %2$d</string>
+    <string name="clones_added">Добавлено клонов: %1$d</string>
+    <string name="clones_added_with_rejects">Добавлено клонов: %1$d, не распознано: %2$d</string>
+    <string name="add_all">Добавить все</string>
     <string name="gene_legend">G, Y и H — хорошие гены. W и X — плохие.</string>
     <string name="delete_last_gene">Удалить последний ген</string>
     <string name="target">Цель</string>
