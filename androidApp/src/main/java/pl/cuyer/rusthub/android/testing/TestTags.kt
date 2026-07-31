@@ -19,7 +19,6 @@ object TestTags {
     const val ONBOARDING_ROOT = "onboarding_root"
     const val ONBOARDING_EMAIL_FIELD = "onboarding_email_field"
     const val ONBOARDING_CONTINUE_EMAIL = "onboarding_continue_email"
-    const val ONBOARDING_OTHER_OPTIONS = "onboarding_other_options"
     const val ONBOARDING_CONTINUE_GUEST = "onboarding_continue_guest"
 
     // Bottom navigation --------------------------------------------------------
