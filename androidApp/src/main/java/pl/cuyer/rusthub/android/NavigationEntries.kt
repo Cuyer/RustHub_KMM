@@ -441,8 +441,7 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
         GeneScannerScreen(
             state = state,
             onAction = viewModel::onAction,
-            onFrame = viewModel::onFrame,
-            canAcceptFrame = viewModel::canAcceptFrame,
+            onCapture = viewModel::onCapture,
             onNavigateUp = { navigator.goBack() },
         )
     }

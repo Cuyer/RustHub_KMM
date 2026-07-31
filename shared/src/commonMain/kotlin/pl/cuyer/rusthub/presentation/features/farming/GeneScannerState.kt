@@ -24,6 +24,10 @@ data class GeneScannerState(
      */
     val batch: ImmutableList<Genome> = persistentListOf(),
     val isSaving: Boolean = false,
+    /** A shot is being read. */
+    val isAnalyzing: Boolean = false,
+    /** The last shot held no genes — said out loud, since the player asked. */
+    val notFound: Boolean = false,
     /**
      * What the last analysed frame contained. Shown while nothing has been
      * found so that an empty viewfinder says *why* it is empty instead of
@@ -31,6 +35,6 @@ data class GeneScannerState(
      */
     val diagnostics: GeneScanDiagnostics = GeneScanDiagnostics(),
 ) {
-    /** True while the camera is being analysed, i.e. nothing is awaiting review. */
+    /** True while the viewfinder is up, i.e. nothing is awaiting review. */
     val isScanning: Boolean get() = result == null && batch.isEmpty()
 }

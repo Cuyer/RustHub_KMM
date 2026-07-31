@@ -85,42 +85,36 @@ class GeneScannerViewModel(
      * is three field reads and a return.
      */
     /**
-     * Whether a frame would be looked at, without building one.
+     * Analyse one deliberately taken shot.
      *
-     * Packing a frame costs a multi-megabyte array and a pass over every pixel,
-     * so the camera must be able to ask before paying that — otherwise the whole
-     * cost is spent on frames this drops anyway, at sensor rate, including all
-     * the while a proposal sits frozen waiting on the player.
+     * A still rather than a stream of preview frames: the capture is focused
+     * and exposed, where an analysis frame is lower resolution and often caught
+     * mid-autofocus. At a normal framing that is the difference between a gene
+     * letter around a dozen pixels tall and one around forty, and the recogniser
+     * needs the latter. It also puts the player in charge of the moment instead
+     * of freezing on whichever frame happened to parse first.
      */
-    fun canAcceptFrame(): Boolean {
-        val current = _state.value
-        return current.isScanning &&
-            !current.isSaving &&
-            recognizeJob?.isActive != true
-    }
-
-    fun onFrame(frame: GeneFrame) {
-        // A frozen proposal is waiting on the player, so there is nothing to
-        // look for until they retake — and a save is already on its way out.
-        if (!canAcceptFrame()) return
+    fun onCapture(frame: GeneFrame) {
+        if (_state.value.isAnalyzing) return
+        recognizeJob?.cancel()
         recognizeJob = coroutineScope.launch {
+            _state.update { it.copy(isAnalyzing = true, notFound = false) }
             runCatching {
-                // GeneRecognizer already moves the pixel work to Dispatchers.Default.
                 recognizer.recognize(frame)
             }.onSuccess { scan ->
-                // Any detected row freezes the shot, even one whose letters could
-                // not all be read: the fill colours alone already tell the player
-                // which slots are good, and an unread letter is one tap to fix.
-                // A null result just means no row was in view, which is most
-                // frames while the shot is still being lined up.
-                _state.update { it.copy(diagnostics = recognizer.lastDiagnostics) }
+                _state.update {
+                    it.copy(isAnalyzing = false, diagnostics = recognizer.lastDiagnostics)
+                }
                 when (scan) {
                     is GeneScan.Panel -> freeze(scan.result)
                     is GeneScan.Batch -> freezeBatch(scan.genomes)
-                    null -> Unit
+                    // Said plainly rather than left as a silent viewfinder: the
+                    // player pressed a button and is owed an answer.
+                    null -> _state.update { it.copy(notFound = true) }
                 }
             }.onFailure { e ->
                 e.rethrowIfCancellation()
+                _state.update { it.copy(isAnalyzing = false) }
                 sendSnackbar(errorMessage(e))
             }
         }
@@ -133,8 +127,8 @@ class GeneScannerViewModel(
     }
 
     private fun freeze(result: GeneScanResult) {
-        // The guard in onFrame is read before this job is dispatched, so re-check
-        // here rather than let a read that started first overwrite a newer freeze.
+        // A superseded analysis can still be unwinding when a newer one lands,
+        // so re-check rather than let the older read overwrite the newer freeze.
         _state.update { state ->
             if (!state.isScanning) state else state.copy(result = result)
         }
@@ -156,7 +150,7 @@ class GeneScannerViewModel(
         }
     }
 
-    /** Dropping the proposal is the whole gesture — [onFrame] resumes on its own. */
+    /** Dropping the proposal returns the screen to the viewfinder. */
     private fun saveBatch() {
         val genomes = _state.value.batch
         if (genomes.isEmpty() || _state.value.isSaving) return
@@ -186,7 +180,9 @@ class GeneScannerViewModel(
     }
 
     private fun retake() {
-        _state.update { it.copy(result = null, batch = persistentListOf()) }
+        _state.update {
+            it.copy(result = null, batch = persistentListOf(), notFound = false)
+        }
     }
 
     private fun confirm() {

@@ -733,6 +733,6 @@
     <string name="gene_strings_found">%1$d Gen-Zeichenfolgen gefunden</string>
     <string name="save_all">Alle speichern</string>
     <string name="scan_looking">Suche nach Genen …</string>
-    <string name="scan_nothing_yet">Noch nichts lesbar. Fülle den Rahmen mit der Gen-Reihe oder richte die Kamera auf eine notierte Gen-Zeichenfolge.</string>
     <string name="scan_diagnostics">Farbbereiche: %1$d · Gelesene Zeichen: %2$d</string>
+    <string name="scan_no_genes_found">Keine Gene in dieser Aufnahme. Gehe näher an die GENETICS-Zeile oder halte das Handy ruhiger und versuche es erneut.</string>
 </resources>

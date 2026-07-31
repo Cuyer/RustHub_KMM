@@ -733,6 +733,6 @@
     <string name="gene_strings_found">%1$d chaînes de gènes trouvées</string>
     <string name="save_all">Tout enregistrer</string>
     <string name="scan_looking">Recherche de gènes…</string>
-    <string name="scan_nothing_yet">Rien de lisible pour l'instant. Remplissez le cadre avec la rangée de gènes, ou visez une chaîne de gènes écrite.</string>
     <string name="scan_diagnostics">Zones de couleur : %1$d · Caractères lus : %2$d</string>
+    <string name="scan_no_genes_found">Aucun gène sur cette photo. Rapprochez-vous de la ligne GENETICS, ou stabilisez le téléphone et réessayez.</string>
 </resources>

@@ -733,6 +733,6 @@
     <string name="gene_strings_found">Найдено строк генов: %1$d</string>
     <string name="save_all">Сохранить все</string>
     <string name="scan_looking">Поиск генов…</string>
-    <string name="scan_nothing_yet">Пока ничего не удаётся прочитать. Заполните кадр рядом генов или наведите камеру на записанную строку генов.</string>
     <string name="scan_diagnostics">Цветных областей: %1$d · Прочитано символов: %2$d</string>
+    <string name="scan_no_genes_found">На этом снимке нет генов. Подойдите ближе к строке GENETICS или держите телефон ровнее и попробуйте снова.</string>
 </resources>

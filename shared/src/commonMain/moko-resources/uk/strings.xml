@@ -733,6 +733,6 @@
     <string name="gene_strings_found">Знайдено рядків генів: %1$d</string>
     <string name="save_all">Зберегти всі</string>
     <string name="scan_looking">Пошук генів…</string>
-    <string name="scan_nothing_yet">Поки що нічого не вдається прочитати. Заповніть кадр рядом генів або наведіть камеру на записаний рядок генів.</string>
     <string name="scan_diagnostics">Кольорових областей: %1$d · Прочитано символів: %2$d</string>
+    <string name="scan_no_genes_found">На цьому знімку немає генів. Підійдіть ближче до рядка GENETICS або тримайте телефон рівніше і спробуйте ще раз.</string>
 </resources>
