@@ -128,7 +128,19 @@ class SettingsViewModel(
         observeConnectivity()
         observeAdsSession()
         observeAdSuppression()
-        removeAdsAdChain.startPreloading()
+        preloadWhenConsented()
+    }
+
+    /**
+     * Warms the "remove ads" formats only once UMP says ads may be requested —
+     * consent runs on the first signed-in screen, so preloading unconditionally
+     * could fire an ad request while the consent form is still on screen.
+     */
+    private fun preloadWhenConsented() {
+        coroutineScope.launch {
+            adsSessionCoordinator.state.first { it.canRequestAds }
+            removeAdsAdChain.startPreloading()
+        }
     }
 
     fun onAction(action: SettingsAction) {

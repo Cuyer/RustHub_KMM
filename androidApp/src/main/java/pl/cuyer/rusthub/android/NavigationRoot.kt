@@ -103,6 +103,7 @@ import pl.cuyer.rusthub.util.ReviewTrigger
 fun NavigationRoot(
     navigationState: NavigationState,
     deepLinks: MutableStateFlow<NotificationDeepLink?> = remember { MutableStateFlow(null) },
+    onEnterAuthenticatedShell: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var snackbarType by remember { mutableStateOf(SnackbarType.Default) }
@@ -189,6 +190,18 @@ fun NavigationRoot(
     RatingPromptHost()
 
     val currentBottomNav = navigationState.currentTopLevelKey.toBottomNavKey()
+
+    // A bottom-nav destination is only ever reachable once the user is signed
+    // in — `toBottomNavKey` maps onboarding and the auth screens to null. That
+    // makes this the single point where "the screen after logging in is on
+    // display" is true, for both a fresh sign-in and a returning user starting
+    // cold. Deferred work that must not run over onboarding (today: the UMP
+    // consent form) hangs off it.
+    val isAuthenticatedShell = currentBottomNav != null
+    val enterAuthenticatedShell by rememberUpdatedState(onEnterAuthenticatedShell)
+    LaunchedEffect(isAuthenticatedShell) {
+        if (isAuthenticatedShell) enterAuthenticatedShell()
+    }
 
     if (currentBottomNav != null) {
         NavigationSuiteScaffold(
