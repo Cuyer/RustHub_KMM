@@ -729,4 +729,9 @@
     <string name="save_clone">Salvar clone</string>
     <string name="gene_scan_review_warning">Confira as letras antes de salvar — um gene lido errado gera um plano errado.</string>
     <string name="gene_slot_unreadable">Não foi possível ler</string>
+    <string name="gene_strings_found">Foram encontradas %1$d sequências de genes</string>
+    <string name="save_all">Guardar tudo</string>
+    <string name="scan_looking">À procura de genes…</string>
+    <string name="scan_nothing_yet">Ainda não há nada legível. Preencha o enquadramento com a fila de genes ou aponte para uma sequência de genes escrita.</string>
+    <string name="scan_diagnostics">Regiões de cor: %1$d · Caracteres lidos: %2$d</string>
 </resources>

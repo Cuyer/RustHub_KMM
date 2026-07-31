@@ -1,7 +1,11 @@
 package pl.cuyer.rusthub.presentation.features.farming
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import pl.cuyer.rusthub.data.farming.GeneScanDiagnostics
 import pl.cuyer.rusthub.domain.model.farming.GeneScanResult
+import pl.cuyer.rusthub.domain.model.farming.Genome
 
 /**
  * [result] doubles as the scanner's mode: while it is null the camera is being
@@ -14,5 +18,19 @@ data class GeneScannerState(
     val isPermissionGranted: Boolean = false,
     val isPermissionDenied: Boolean = false,
     val result: GeneScanResult? = null,
+    /**
+     * Gene strings read as text rather than from the game's panel — usually
+     * several at once, since that is how they get written down.
+     */
+    val batch: ImmutableList<Genome> = persistentListOf(),
     val isSaving: Boolean = false,
-)
+    /**
+     * What the last analysed frame contained. Shown while nothing has been
+     * found so that an empty viewfinder says *why* it is empty instead of
+     * leaving the player to guess at framing, lighting or distance.
+     */
+    val diagnostics: GeneScanDiagnostics = GeneScanDiagnostics(),
+) {
+    /** True while the camera is being analysed, i.e. nothing is awaiting review. */
+    val isScanning: Boolean get() = result == null && batch.isEmpty()
+}

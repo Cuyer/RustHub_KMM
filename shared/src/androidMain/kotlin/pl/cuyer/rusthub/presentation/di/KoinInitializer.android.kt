@@ -14,6 +14,7 @@ import org.koin.dsl.module
 import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
 import pl.cuyer.rusthub.data.farming.GeneRecognizer
 import pl.cuyer.rusthub.data.farming.MlKitGeneGlyphClassifier
+import pl.cuyer.rusthub.data.farming.MlKitGeneTextRecognizer
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
@@ -25,6 +26,7 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.repository.farming.GeneGlyphClassifier
+import pl.cuyer.rusthub.domain.repository.farming.GeneTextRecognizer
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
@@ -147,7 +149,9 @@ actual fun platformModule(passphrase: String): Module {
         // Lives here rather than in the shared graph because its classifier is
         // Android-only; in appModule it would be a common definition no other
         // target can satisfy.
-        single { GeneRecognizer(get(), get()) }
+        single { MlKitGeneTextRecognizer() } onClose { it?.close() } bind
+            GeneTextRecognizer::class
+        single { GeneRecognizer(get(), get(), get()) }
         single { InAppUpdateManager(get(), get(), get()) }
         single { StoreNavigator(get()) }
         single { UrlOpener(get()) }

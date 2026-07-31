@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -36,6 +38,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
@@ -59,17 +62,20 @@ import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppOutlinedButton
 import pl.cuyer.rusthub.android.designsystem.GeneChip
+import pl.cuyer.rusthub.android.designsystem.GeneStringRow
 import pl.cuyer.rusthub.android.testing.TestTags
-import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.data.farming.GeneFrame
+import pl.cuyer.rusthub.data.farming.GeneScanDiagnostics
 import pl.cuyer.rusthub.domain.model.farming.Gene
 import pl.cuyer.rusthub.domain.model.farming.GeneScanResult
+import pl.cuyer.rusthub.domain.model.farming.Genome
 import pl.cuyer.rusthub.domain.model.farming.ScannedSlot
 import pl.cuyer.rusthub.presentation.features.farming.GeneScannerAction
 import pl.cuyer.rusthub.presentation.features.farming.GeneScannerState
@@ -127,7 +133,14 @@ fun GeneScannerScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
-                colors = appTopAppBarColors(),
+                // The app's bars are transparent because they sit over the
+                // painted background. Over a live viewfinder that reads as the
+                // preview eating into the bar, so this one gets a surface of
+                // its own to stay legible against whatever is in shot.
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surface,
+                ),
                 title = {
                     Text(
                         text = stringResource(SharedRes.strings.gene_scanner.resourceId),
@@ -165,6 +178,12 @@ fun GeneScannerScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
                 GeneFramingGuide()
+                if (current.isScanning) {
+                    ScanProgressHint(
+                        diagnostics = current.diagnostics,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
             } else {
                 CameraPermissionPanel(
                     isDenied = current.isPermissionDenied,
@@ -174,6 +193,13 @@ fun GeneScannerScreen(
             current.result?.let { result ->
                 ScanReviewPanel(
                     result = result,
+                    isSaving = current.isSaving,
+                    onAction = onAction,
+                )
+            }
+            if (current.batch.isNotEmpty()) {
+                BatchReviewPanel(
+                    genomes = current.batch,
                     isSaving = current.isSaving,
                     onAction = onAction,
                 )
@@ -567,4 +593,122 @@ private fun ScannedSlotChip(
 private fun ScannedSlot.nextGene(): Gene {
     val options = if (isBeneficial) Gene.beneficial else HarmfulGenes
     return options[(options.indexOfFirst { it == gene } + 1) % options.size]
+}
+
+/**
+ * Tells the player what the last frame actually contained.
+ *
+ * Without it an empty viewfinder is indistinguishable from a broken one, and
+ * "it never scans anything" has nowhere to go. Coloured regions at zero points
+ * at the picture — light, distance, or a panel that is not solid blocks of
+ * colour. Regions found but no row means they are there and not lining up,
+ * which is framing. Characters read with no gene strings means the text is
+ * legible but nothing in it looks like six gene letters.
+ */
+@Composable
+private fun ScanProgressHint(
+    diagnostics: GeneScanDiagnostics,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .padding(spacing.medium)
+            .widthIn(max = PanelMaxWidth),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = ScrimAlpha),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Column(
+            modifier = Modifier.padding(spacing.xmedium),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(SharedRes.strings.scan_nothing_yet.resourceId),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(
+                    SharedRes.strings.scan_diagnostics.resourceId,
+                    diagnostics.colouredRegions,
+                    diagnostics.charactersRead,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/**
+ * Gene strings read as text. Several usually land at once — that is the point
+ * of reading from a written list rather than one plant at a time — so this
+ * reviews them together and saves them in one go.
+ */
+@Composable
+private fun BatchReviewPanel(
+    genomes: ImmutableList<Genome>,
+    isSaving: Boolean,
+    onAction: (GeneScannerAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = ScrimAlpha),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(spacing.medium)
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(
+                    SharedRes.strings.gene_strings_found.resourceId,
+                    genomes.size,
+                ),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            Text(
+                text = stringResource(SharedRes.strings.gene_scan_review_warning.resourceId),
+                modifier = Modifier.widthIn(max = PanelMaxWidth),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = PanelMaxWidth),
+                verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
+            ) {
+                items(items = genomes, key = { it.symbols }) { genome ->
+                    GeneStringRow(genome = genome, modifier = Modifier.fillMaxWidth())
+                }
+            }
+            Row(
+                modifier = Modifier.widthIn(max = PanelMaxWidth),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+            ) {
+                AppOutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { onAction(GeneScannerAction.OnRetake) },
+                    enabled = !isSaving,
+                ) {
+                    Text(stringResource(SharedRes.strings.retake.resourceId))
+                }
+                AppFilledButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { onAction(GeneScannerAction.OnConfirm) },
+                    enabled = !isSaving,
+                ) {
+                    Text(stringResource(SharedRes.strings.save_all.resourceId))
+                }
+            }
+        }
+    }
 }

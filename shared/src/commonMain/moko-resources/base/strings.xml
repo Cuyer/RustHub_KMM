@@ -735,4 +735,9 @@
     <string name="save_clone">Save clone</string>
     <string name="gene_scan_review_warning">Check the letters before saving — a misread gene gives you a wrong plan.</string>
     <string name="gene_slot_unreadable">Couldn't read this one</string>
+    <string name="gene_strings_found">Found %1$d gene strings</string>
+    <string name="save_all">Save all</string>
+    <string name="scan_looking">Looking for genes…</string>
+    <string name="scan_nothing_yet">Nothing readable yet. Fill the frame with the gene row, or point at a written gene string.</string>
+    <string name="scan_diagnostics">Colour regions: %1$d · Characters read: %2$d</string>
 </resources>

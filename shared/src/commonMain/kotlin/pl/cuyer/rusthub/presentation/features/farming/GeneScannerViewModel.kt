@@ -6,6 +6,10 @@ import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.RequestCanceledException
 import dev.icerock.moko.permissions.camera.CAMERA
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
@@ -19,10 +23,12 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.data.farming.GeneFrame
 import pl.cuyer.rusthub.data.farming.GeneRecognizer
+import pl.cuyer.rusthub.data.farming.GeneScan
 import pl.cuyer.rusthub.domain.model.farming.CloneEntry
 import pl.cuyer.rusthub.domain.model.farming.CloneSource
 import pl.cuyer.rusthub.domain.model.farming.Gene
 import pl.cuyer.rusthub.domain.model.farming.GeneScanResult
+import pl.cuyer.rusthub.domain.model.farming.Genome
 import pl.cuyer.rusthub.domain.model.farming.ScannedSlot
 import pl.cuyer.rusthub.domain.usecase.farming.UpsertCloneUseCase
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -32,8 +38,6 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
 class GeneScannerViewModel(
@@ -90,7 +94,7 @@ class GeneScannerViewModel(
      */
     fun canAcceptFrame(): Boolean {
         val current = _state.value
-        return current.result == null &&
+        return current.isScanning &&
             !current.isSaving &&
             recognizeJob?.isActive != true
     }
@@ -103,13 +107,18 @@ class GeneScannerViewModel(
             runCatching {
                 // GeneRecognizer already moves the pixel work to Dispatchers.Default.
                 recognizer.recognize(frame)
-            }.onSuccess { result ->
+            }.onSuccess { scan ->
                 // Any detected row freezes the shot, even one whose letters could
                 // not all be read: the fill colours alone already tell the player
                 // which slots are good, and an unread letter is one tap to fix.
                 // A null result just means no row was in view, which is most
                 // frames while the shot is still being lined up.
-                if (result != null) freeze(result)
+                _state.update { it.copy(diagnostics = recognizer.lastDiagnostics) }
+                when (scan) {
+                    is GeneScan.Panel -> freeze(scan.result)
+                    is GeneScan.Batch -> freezeBatch(scan.genomes)
+                    null -> Unit
+                }
             }.onFailure { e ->
                 e.rethrowIfCancellation()
                 sendSnackbar(errorMessage(e))
@@ -117,11 +126,17 @@ class GeneScannerViewModel(
         }
     }
 
+    private fun freezeBatch(genomes: ImmutableList<Genome>) {
+        _state.update { state ->
+            if (!state.isScanning) state else state.copy(batch = genomes)
+        }
+    }
+
     private fun freeze(result: GeneScanResult) {
         // The guard in onFrame is read before this job is dispatched, so re-check
         // here rather than let a read that started first overwrite a newer freeze.
         _state.update { state ->
-            if (state.result != null) state else state.copy(result = result)
+            if (!state.isScanning) state else state.copy(result = result)
         }
     }
 
@@ -142,12 +157,41 @@ class GeneScannerViewModel(
     }
 
     /** Dropping the proposal is the whole gesture — [onFrame] resumes on its own. */
+    private fun saveBatch() {
+        val genomes = _state.value.batch
+        if (genomes.isEmpty() || _state.value.isSaving) return
+        val createdAt = Clock.System.now().toEpochMilliseconds()
+        coroutineScope.launch {
+            _state.update { it.copy(isSaving = true) }
+            runCatching {
+                genomes.forEachIndexed { index, genome ->
+                    upsertCloneUseCase(
+                        CloneEntry(
+                            id = "${genome.symbols}-${createdAt + index}",
+                            genome = genome,
+                            source = CloneSource.SCANNED,
+                            createdAt = createdAt + index,
+                        )
+                    )
+                }
+            }.onSuccess {
+                sendSnackbar(stringProvider.get(SharedRes.strings.clone_added))
+                _uiEvent.send(UiEvent.NavigateUp)
+            }.onFailure { e ->
+                e.rethrowIfCancellation()
+                _state.update { it.copy(isSaving = false) }
+                sendSnackbar(errorMessage(e))
+            }
+        }
+    }
+
     private fun retake() {
-        _state.update { it.copy(result = null) }
+        _state.update { it.copy(result = null, batch = persistentListOf()) }
     }
 
     private fun confirm() {
         val current = _state.value
+        if (current.batch.isNotEmpty()) return saveBatch()
         val result = current.result ?: return
         if (current.isSaving) return
         val genome = result.genome

@@ -730,4 +730,9 @@
     <string name="save_clone">Зберегти клон</string>
     <string name="gene_scan_review_warning">Перевірте літери перед збереженням — хибно розпізнаний ген дасть неправильний план.</string>
     <string name="gene_slot_unreadable">Не вдалося розпізнати</string>
+    <string name="gene_strings_found">Знайдено рядків генів: %1$d</string>
+    <string name="save_all">Зберегти всі</string>
+    <string name="scan_looking">Пошук генів…</string>
+    <string name="scan_nothing_yet">Поки що нічого не вдається прочитати. Заповніть кадр рядом генів або наведіть камеру на записаний рядок генів.</string>
+    <string name="scan_diagnostics">Кольорових областей: %1$d · Прочитано символів: %2$d</string>
 </resources>

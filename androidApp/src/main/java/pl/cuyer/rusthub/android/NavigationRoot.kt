@@ -205,6 +205,10 @@ fun NavigationRoot(
     // whose first post-login screen is Settings would never be prompted.
     val selectedBottomNav = currentTopLevelKey.toBottomNavKey()
     val isAuthenticatedShell = currentTopLevelKey.isAuthenticatedShellKey()
+    // Checked on the current key rather than the top-level one: an immersive
+    // screen is pushed onto a tab's stack, so the tab it belongs to is still
+    // what `currentTopLevelKey` reports.
+    val isImmersive = navigationState.currentKey.isImmersiveKey()
     val enterAuthenticatedShell by rememberUpdatedState(onEnterAuthenticatedShell)
     LaunchedEffect(isAuthenticatedShell) {
         if (isAuthenticatedShell) enterAuthenticatedShell()
@@ -221,7 +225,7 @@ fun NavigationRoot(
         // signed-in top-level stack but no longer a bar destination, so it is
         // entered from the gear and dismissed with up — showing a bar with
         // nothing selected would misrepresent it as a sibling of the tabs.
-        if (selectedBottomNav != null) {
+        if (selectedBottomNav != null && !isImmersive) {
             NavigationSuiteScaffold(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onBackground,
@@ -414,6 +418,16 @@ private fun NavKey?.toBottomNavKey(): BottomNavKey? = when (this) {
  * stack has no bar item; keeping it here is what preserves the "the screen
  * after logging in is on display" signal for a session that lands on Settings.
  */
+/**
+ * Screens that take the whole display: no navigation bar, and no banner
+ * anchored over them.
+ *
+ * The gene scanner is a viewfinder — chrome competing with it for insets, and
+ * an advert sitting over a live camera the player is trying to aim, both work
+ * against the one thing the screen is for.
+ */
+private fun NavKey?.isImmersiveKey(): Boolean = this is GeneScanner
+
 private fun NavKey?.isAuthenticatedShellKey(): Boolean = when (this) {
     Settings, ChangePassword, DeleteAccount, is UpgradeAccount, About, is Subscription -> true
     else -> toBottomNavKey() != null

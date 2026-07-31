@@ -55,6 +55,22 @@ class GeneBoxDetector(
         return pickRow(candidates)
     }
 
+    /**
+     * How many coloured regions of a plausible size the frame holds at all,
+     * ignoring whether any of them line up into a row.
+     *
+     * Purely diagnostic. Zero here says the frame is not being segmented — bad
+     * light, or a panel that simply is not solid coloured blocks. A healthy
+     * count with no row says the regions are there but not regular enough,
+     * which is a framing problem. Those two need opposite fixes, and without
+     * this the player cannot tell them apart.
+     */
+    fun countColouredRegions(frame: GeneFrame): Int {
+        val mask = buildMask(frame)
+        val minArea = max(MIN_ABSOLUTE_AREA, (frame.width * frame.height * minAreaFraction).toInt())
+        return components(mask, frame.width, frame.height, minArea).size
+    }
+
     private fun buildMask(frame: GeneFrame): ByteArray {
         val mask = ByteArray(frame.width * frame.height)
         for (i in mask.indices) {

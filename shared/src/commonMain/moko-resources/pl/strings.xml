@@ -729,4 +729,9 @@
     <string name="save_clone">Zapisz klon</string>
     <string name="gene_scan_review_warning">Sprawdź litery przed zapisaniem — źle odczytany gen da ci błędny plan.</string>
     <string name="gene_slot_unreadable">Nie udało się odczytać</string>
+    <string name="gene_strings_found">Znaleziono %1$d ciągów genów</string>
+    <string name="save_all">Zapisz wszystkie</string>
+    <string name="scan_looking">Szukam genów…</string>
+    <string name="scan_nothing_yet">Nic jeszcze nie jest czytelne. Wypełnij kadr rzędem genów albo skieruj aparat na zapisany ciąg genów.</string>
+    <string name="scan_diagnostics">Obszary koloru: %1$d · Odczytane znaki: %2$d</string>
 </resources>

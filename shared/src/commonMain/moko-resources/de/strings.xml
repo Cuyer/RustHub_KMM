@@ -730,4 +730,9 @@
     <string name="save_clone">Klon speichern</string>
     <string name="gene_scan_review_warning">Prüfe die Buchstaben vor dem Speichern – ein falsch erkanntes Gen führt zu einem falschen Plan.</string>
     <string name="gene_slot_unreadable">Konnte nicht gelesen werden</string>
+    <string name="gene_strings_found">%1$d Gen-Zeichenfolgen gefunden</string>
+    <string name="save_all">Alle speichern</string>
+    <string name="scan_looking">Suche nach Genen …</string>
+    <string name="scan_nothing_yet">Noch nichts lesbar. Fülle den Rahmen mit der Gen-Reihe oder richte die Kamera auf eine notierte Gen-Zeichenfolge.</string>
+    <string name="scan_diagnostics">Farbbereiche: %1$d · Gelesene Zeichen: %2$d</string>
 </resources>
