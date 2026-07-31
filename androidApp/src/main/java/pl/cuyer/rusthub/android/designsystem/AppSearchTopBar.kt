@@ -214,24 +214,6 @@ fun RustSearchBarTopAppBar(
                             }
                         }
                     }
-                    AnimatedVisibility(
-                        enter = slideInHorizontally(
-                            initialOffsetX = { it },
-                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                        ) + scaleIn(
-                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                        ),
-                        exit = slideOutHorizontally(
-                            targetOffsetX = { it },
-                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                        ),
-                        visible = searchBarState.currentValue == SearchBarValue.Collapsed &&
-                                textFieldState.text.isEmpty()
-                    ) {
-                        SettingsIconButton(
-                            tint = contentColorFor(SearchBarDefaults.colors().containerColor),
-                        )
-                    }
                 }
             }
         )
@@ -243,6 +225,11 @@ fun RustSearchBarTopAppBar(
         },
         state = searchBarState,
         inputField = inputField,
+        // App-level actions belong to the app bar around the search component,
+        // not inside the text field: a gear in the input reads as "search
+        // settings", and tying it to AnimatedVisibility made it slide in and out
+        // while typing.
+        actions = { SettingsIconButton() },
         shape = MaterialTheme.shapes.large,
         scrollBehavior = null
     )

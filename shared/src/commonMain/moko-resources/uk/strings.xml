@@ -718,4 +718,6 @@
     <string name="target_unreachable_missing_genes">Жоден клон у вашій бібліотеці не містить %1$s. Схрещування передає лише ті гени, які вже є у ваших рослин, тож ця ціль недосяжна, доки ви не знайдете потрібний.</string>
     <string name="planter_hint">Розмістіть їх у великому ящику для рослин. Виділена рослина в центрі отримує нові гени.</string>
     <string name="already_best_clone">Схрещування не потрібне — це вже найкращий клон, якого можна досягти з вашою бібліотекою.</string>
+    <string name="clear_all">Очистити все</string>
+    <string name="clones_cleared">Усі клони видалено</string>
 </resources>

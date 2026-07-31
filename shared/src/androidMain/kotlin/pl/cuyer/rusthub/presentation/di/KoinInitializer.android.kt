@@ -367,6 +367,7 @@ actual fun platformModule(passphrase: String): Module {
                 observeClonesUseCase = get(),
                 upsertCloneUseCase = get(),
                 deleteCloneUseCase = get(),
+                clearClonesUseCase = get(),
                 solveBreedingPlanUseCase = get(),
                 snackbarController = get(),
                 stringProvider = get(),

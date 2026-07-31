@@ -718,4 +718,6 @@
     <string name="target_unreachable_missing_genes">Aucun clone de votre bibliothèque ne possède %1$s. Le croisement ne transmet que les gènes déjà présents chez vos plantes : cet objectif est donc hors de portée tant que vous n'en trouvez pas un.</string>
     <string name="planter_hint">Placez-les dans une grande jardinière. La plante mise en évidence au centre est celle qui reçoit les nouveaux gènes.</string>
     <string name="already_best_clone">Aucun croisement nécessaire : c'est déjà le meilleur clone que votre bibliothèque permet d'obtenir.</string>
+    <string name="clear_all">Tout effacer</string>
+    <string name="clones_cleared">Tous les clones ont été supprimés</string>
 </resources>

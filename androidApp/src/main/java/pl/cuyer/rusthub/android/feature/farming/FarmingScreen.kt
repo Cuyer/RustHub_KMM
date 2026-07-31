@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -167,6 +168,15 @@ fun FarmingScreen(
                 FarmingSectionHeader(
                     title = stringResource(SharedRes.strings.my_clones.resourceId),
                     modifier = Modifier.padding(horizontal = spacing.medium),
+                    action = {
+                        if (current.clones.isNotEmpty()) {
+                            AppTextButton(
+                                onClick = { onAction(FarmingAction.OnClearAllClones) },
+                            ) {
+                                Text(stringResource(SharedRes.strings.clear_all.resourceId))
+                            }
+                        }
+                    },
                 )
             }
             when {
@@ -440,7 +450,21 @@ private fun CloneRow(
                     }
                 },
             ) {
-                GeneStringRow(genome = clone.genome, modifier = Modifier.fillMaxWidth())
+                GeneStringRow(
+                    genome = clone.genome,
+                    modifier = Modifier.fillMaxWidth(),
+                    // Same tap-to-cycle gesture as the draft row, so a mistyped
+                    // gene is corrected in place instead of delete-and-retype.
+                    onGeneClick = { slot, gene ->
+                        onAction(
+                            FarmingAction.OnCloneGeneChange(
+                                id = clone.id,
+                                slot = slot,
+                                gene = gene.cycledExisting(),
+                            )
+                        )
+                    },
+                )
             }
         }
     )
@@ -845,12 +869,15 @@ private fun LabelledValue(label: String, value: String, modifier: Modifier = Mod
 }
 
 @Composable
-private fun FarmingSectionHeader(title: String, modifier: Modifier = Modifier) {
+private fun FarmingSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    action: @Composable (RowScope.() -> Unit)? = null,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .semantics { heading() },
+            .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -861,9 +888,13 @@ private fun FarmingSectionHeader(title: String, modifier: Modifier = Modifier) {
         )
         Text(
             text = title,
-            modifier = Modifier.padding(start = spacing.xmedium),
+            modifier = Modifier
+                .padding(start = spacing.xmedium)
+                .weight(1f)
+                .semantics { heading() },
             style = MaterialTheme.typography.titleMediumEmphasized,
         )
+        action?.invoke(this)
     }
 }
 
@@ -902,6 +933,12 @@ private fun rememberSyncedTextFieldState(value: String): TextFieldState {
 
 /** Tap order for a draft slot: empty, the three good genes, then `W` and `X`. */
 private fun Gene?.cycled(): Gene? = Gene.entries.getOrNull((this?.ordinal ?: -1) + 1)
+
+/**
+ * Tap order for a slot of a saved clone. Wraps instead of passing through empty:
+ * a stored genome always has all six genes, so there is no blank state to land on.
+ */
+private fun Gene.cycledExisting(): Gene = Gene.entries[(ordinal + 1) % Gene.entries.size]
 
 /** A target composition as its gene letters, e.g. `GGGYYY`. */
 private fun GeneTarget.symbols(): String = buildString {

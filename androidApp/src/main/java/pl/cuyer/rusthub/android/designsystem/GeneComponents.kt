@@ -168,15 +168,29 @@ fun GeneChip(
 
 /** The six genes of a concrete genome, evenly sharing the available width. */
 @Composable
-fun GeneStringRow(genome: Genome, modifier: Modifier = Modifier) {
+fun GeneStringRow(
+    genome: Genome,
+    modifier: Modifier = Modifier,
+    onGeneClick: ((slot: Int, gene: Gene) -> Unit)? = null,
+) {
     // Spelled out so a screen reader says "G G Y" instead of trying to pronounce "GGY".
     val description = genome.genes.joinToString(" ") { it.symbol.toString() }
     Row(
-        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+        // Only flattened to a single label when the row is read-only; collapsing
+        // the semantics of editable chips would hide them from a screen reader.
+        modifier = if (onGeneClick == null) {
+            modifier.clearAndSetSemantics { contentDescription = description }
+        } else {
+            modifier
+        },
         horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
     ) {
-        genome.genes.forEach { gene ->
-            GeneChip(gene = gene, modifier = Modifier.weight(1f))
+        genome.genes.forEachIndexed { slot, gene ->
+            GeneChip(
+                gene = gene,
+                modifier = Modifier.weight(1f),
+                onClick = onGeneClick?.let { click -> { click(slot, gene) } },
+            )
         }
     }
 }

@@ -94,6 +94,7 @@ import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.EnsureDefaultFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.EnsureMessagingTokenRegisteredUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.SolveBreedingPlanUseCase
@@ -234,6 +235,7 @@ val appModule = module {
     single { ObserveClonesUseCase(get()) }
     single { UpsertCloneUseCase(get()) }
     single { DeleteCloneUseCase(get()) }
+    single { ClearClonesUseCase(get()) }
     single { SolveBreedingPlanUseCase(get()) }
     single { GetFiltersUseCase(get()) }
     single { SaveFiltersUseCase(get()) }

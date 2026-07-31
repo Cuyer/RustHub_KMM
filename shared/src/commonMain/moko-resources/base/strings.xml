@@ -723,4 +723,6 @@
     <string name="target_unreachable_missing_genes">No clone in your library carries %1$s. Crossbreeding only passes on genes your plants already have, so this target is out of reach until you find one.</string>
     <string name="planter_hint">Place these in a large planter box. The highlighted plant in the middle is the one that takes on the new genes.</string>
     <string name="already_best_clone">No breeding needed — this is already the best clone your library can reach.</string>
+    <string name="clear_all">Clear all</string>
+    <string name="clones_cleared">All clones removed</string>
 </resources>

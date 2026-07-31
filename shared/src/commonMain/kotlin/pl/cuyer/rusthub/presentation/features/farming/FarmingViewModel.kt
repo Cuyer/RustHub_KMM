@@ -20,6 +20,7 @@ import pl.cuyer.rusthub.domain.model.farming.CloneSource
 import pl.cuyer.rusthub.domain.model.farming.Gene
 import pl.cuyer.rusthub.domain.model.farming.GeneTarget
 import pl.cuyer.rusthub.domain.model.farming.Genome
+import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.SolveBreedingPlanUseCase
@@ -41,6 +42,7 @@ class FarmingViewModel(
     private val observeClonesUseCase: ObserveClonesUseCase,
     private val upsertCloneUseCase: UpsertCloneUseCase,
     private val deleteCloneUseCase: DeleteCloneUseCase,
+    private val clearClonesUseCase: ClearClonesUseCase,
     private val solveBreedingPlanUseCase: SolveBreedingPlanUseCase,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
@@ -74,6 +76,9 @@ class FarmingViewModel(
             is FarmingAction.OnRawInputChange -> setRawInput(action.value)
             FarmingAction.OnAddRawInput -> addRawInput()
             is FarmingAction.OnDeleteClone -> deleteClone(action.id)
+            FarmingAction.OnClearAllClones -> clearAllClones()
+            is FarmingAction.OnCloneGeneChange ->
+                changeCloneGene(action.id, action.slot, action.gene)
             is FarmingAction.OnQuantityChange -> setQuantity(action.id, action.quantity)
             is FarmingAction.OnTargetPreset -> setTarget(action.target)
             is FarmingAction.OnTargetCountChange -> setTargetCount(action.gene, action.count)
@@ -125,10 +130,6 @@ class FarmingViewModel(
             draft[slot] = gene
             state.copy(draft = draft.toImmutableList())
         }
-        // A genome is always exactly six genes, so filling the last slot is the
-        // whole gesture — making the player then reach for "Add clone" adds a
-        // step that can only ever be confirmation of something unambiguous.
-        if (_state.value.draft.none { it == null }) addDraft()
     }
 
     private fun addDraft() {
@@ -144,6 +145,15 @@ class FarmingViewModel(
 
     private fun setRawInput(value: String) {
         _state.update { it.copy(rawInput = value, inputError = false) }
+        // A gene string is complete at exactly six valid letters, so pasting or
+        // typing the last one is the whole gesture. Only auto-adds on a clean
+        // parse — anything else waits for the explicit add, which reports why.
+        val genome = Genome.parseOrNull(value) ?: return
+        coroutineScope.launch {
+            if (saveClone(genome, CloneSource.MANUAL)) {
+                _state.update { it.copy(rawInput = "", inputError = false) }
+            }
+        }
     }
 
     private fun addRawInput() {
@@ -177,6 +187,61 @@ class FarmingViewModel(
                         duration = Duration.LONG,
                     )
                 )
+            }.onFailure { e ->
+                e.rethrowIfCancellation()
+                sendSnackbar(errorMessage(e))
+            }
+        }
+    }
+
+    /**
+     * Clearing is offered with undo rather than a confirmation dialog, matching
+     * how a single delete already behaves — the whole library is captured first
+     * so the snackbar can put it back.
+     */
+    private fun clearAllClones() {
+        val removed = _state.value.clones
+        if (removed.isEmpty()) return
+        coroutineScope.launch {
+            runCatching {
+                clearClonesUseCase()
+            }.onSuccess {
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(SharedRes.strings.clones_cleared),
+                        action = SnackbarAction(stringProvider.get(SharedRes.strings.undo)) {
+                            restoreClones(removed)
+                        },
+                        duration = Duration.LONG,
+                    )
+                )
+            }.onFailure { e ->
+                e.rethrowIfCancellation()
+                sendSnackbar(errorMessage(e))
+            }
+        }
+    }
+
+    private fun restoreClones(clones: List<CloneEntry>) {
+        coroutineScope.launch {
+            runCatching {
+                clones.forEach { upsertCloneUseCase(it) }
+            }.onFailure { e ->
+                e.rethrowIfCancellation()
+                sendSnackbar(errorMessage(e))
+            }
+        }
+    }
+
+    private fun changeCloneGene(id: String, slot: Int, gene: Gene) {
+        val clone = _state.value.clones.firstOrNull { it.id == id } ?: return
+        if (slot !in 0 until Gene.SLOTS) return
+        val genes = clone.genome.genes.toMutableList()
+        if (genes[slot] == gene) return
+        genes[slot] = gene
+        coroutineScope.launch {
+            runCatching {
+                upsertCloneUseCase(clone.copy(genome = Genome(genes.toImmutableList())))
             }.onFailure { e ->
                 e.rethrowIfCancellation()
                 sendSnackbar(errorMessage(e))

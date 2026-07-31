@@ -10,6 +10,14 @@ sealed interface FarmingAction {
     data class OnRawInputChange(val value: String) : FarmingAction
     data object OnAddRawInput : FarmingAction
     data class OnDeleteClone(val id: String) : FarmingAction
+    data object OnClearAllClones : FarmingAction
+
+    /** Retype one slot of a clone already in the library, in place. */
+    data class OnCloneGeneChange(
+        val id: String,
+        val slot: Int,
+        val gene: Gene,
+    ) : FarmingAction
     data class OnQuantityChange(val id: String, val quantity: Int) : FarmingAction
     data class OnTargetPreset(val target: GeneTarget) : FarmingAction
     data class OnTargetCountChange(val gene: Gene, val count: Int) : FarmingAction
