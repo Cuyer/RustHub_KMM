@@ -719,4 +719,14 @@
     <string name="already_best_clone">Não é preciso cruzar — este já é o melhor clone que a sua biblioteca consegue alcançar.</string>
     <string name="clear_all">Limpar tudo</string>
     <string name="clones_cleared">Todos os clones foram removidos</string>
+    <string name="scan_genes">Escanear genes</string>
+    <string name="gene_scanner">Escâner de genes</string>
+    <string name="gene_scanner_framing_hint">Alinhe as seis caixas de genes dentro do quadro</string>
+    <string name="camera_permission_rationale">O RustHub lê os genes direto da sua tela, por isso precisa de acesso à câmera. As imagens são analisadas no seu aparelho e nunca saem dele.</string>
+    <string name="allow_camera_access">Permitir acesso à câmera</string>
+    <string name="camera_permission_denied">O acesso à câmera está bloqueado. Ative-o nas configurações do sistema para escanear genes.</string>
+    <string name="retake">Escanear de novo</string>
+    <string name="save_clone">Salvar clone</string>
+    <string name="gene_scan_review_warning">Confira as letras antes de salvar — um gene lido errado gera um plano errado.</string>
+    <string name="gene_slot_unreadable">Não foi possível ler</string>
 </resources>

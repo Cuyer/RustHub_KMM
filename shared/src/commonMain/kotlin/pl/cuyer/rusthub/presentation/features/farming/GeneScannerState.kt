@@ -1,0 +1,18 @@
+package pl.cuyer.rusthub.presentation.features.farming
+
+import androidx.compose.runtime.Immutable
+import pl.cuyer.rusthub.domain.model.farming.GeneScanResult
+
+/**
+ * [result] doubles as the scanner's mode: while it is null the camera is being
+ * analysed, and the moment a row is read it freezes here as a proposal the
+ * player confirms, corrects or retakes. Nothing reaches the library until they
+ * say so, because a misread letter silently produces a wrong breeding plan.
+ */
+@Immutable
+data class GeneScannerState(
+    val isPermissionGranted: Boolean = false,
+    val isPermissionDenied: Boolean = false,
+    val result: GeneScanResult? = null,
+    val isSaving: Boolean = false,
+)

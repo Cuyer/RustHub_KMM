@@ -1,0 +1,220 @@
+package pl.cuyer.rusthub.presentation.features.farming
+
+import dev.icerock.moko.permissions.DeniedAlwaysException
+import dev.icerock.moko.permissions.DeniedException
+import dev.icerock.moko.permissions.Permission
+import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.RequestCanceledException
+import dev.icerock.moko.permissions.camera.CAMERA
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.data.farming.GeneFrame
+import pl.cuyer.rusthub.data.farming.GeneRecognizer
+import pl.cuyer.rusthub.domain.model.farming.CloneEntry
+import pl.cuyer.rusthub.domain.model.farming.CloneSource
+import pl.cuyer.rusthub.domain.model.farming.Gene
+import pl.cuyer.rusthub.domain.model.farming.GeneScanResult
+import pl.cuyer.rusthub.domain.model.farming.ScannedSlot
+import pl.cuyer.rusthub.domain.usecase.farming.UpsertCloneUseCase
+import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.rethrowIfCancellation
+import pl.cuyer.rusthub.util.toUserMessage
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+
+@OptIn(ExperimentalTime::class)
+class GeneScannerViewModel(
+    private val recognizer: GeneRecognizer,
+    private val upsertCloneUseCase: UpsertCloneUseCase,
+    private val permissionsController: PermissionsController,
+    private val snackbarController: SnackbarController,
+    private val stringProvider: StringProvider,
+) : BaseViewModel() {
+
+    private val _uiEvent = Channel<UiEvent>(UNLIMITED)
+    val uiEvent = _uiEvent.receiveAsFlow()
+
+    private val _state = MutableStateFlow(GeneScannerState())
+    val state = _state.stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = _state.value
+    )
+
+    /**
+     * The single recognition allowed to be in flight, and the only throttle the
+     * scanner has. A read takes far longer than the gap between camera frames,
+     * so anything that queued them would fall further behind the camera with
+     * every frame; while this job is active, frames are simply dropped.
+     */
+    private var recognizeJob: Job? = null
+
+    init {
+        checkPermission()
+    }
+
+    fun onAction(action: GeneScannerAction) {
+        when (action) {
+            GeneScannerAction.OnRequestPermission -> requestPermission()
+            is GeneScannerAction.OnSlotChange -> setSlot(action.slot, action.gene)
+            GeneScannerAction.OnRetake -> retake()
+            GeneScannerAction.OnConfirm -> confirm()
+        }
+    }
+
+    /**
+     * Called for every frame the camera analyser produces, so the common path
+     * is three field reads and a return.
+     */
+    fun onFrame(frame: GeneFrame) {
+        val current = _state.value
+        // A frozen proposal is waiting on the player, so there is nothing to
+        // look for until they retake — and a save is already on its way out.
+        if (current.result != null || current.isSaving) return
+        if (recognizeJob?.isActive == true) return
+        recognizeJob = coroutineScope.launch {
+            runCatching {
+                // GeneRecognizer already moves the pixel work to Dispatchers.Default.
+                recognizer.recognize(frame)
+            }.onSuccess { result ->
+                // Any detected row freezes the shot, even one whose letters could
+                // not all be read: the fill colours alone already tell the player
+                // which slots are good, and an unread letter is one tap to fix.
+                // A null result just means no row was in view, which is most
+                // frames while the shot is still being lined up.
+                if (result != null) freeze(result)
+            }.onFailure { e ->
+                e.rethrowIfCancellation()
+                sendSnackbar(errorMessage(e))
+            }
+        }
+    }
+
+    private fun freeze(result: GeneScanResult) {
+        // The guard in onFrame is read before this job is dispatched, so re-check
+        // here rather than let a read that started first overwrite a newer freeze.
+        _state.update { state ->
+            if (state.result != null) state else state.copy(result = result)
+        }
+    }
+
+    private fun setSlot(slot: Int, gene: Gene) {
+        _state.update { state ->
+            val result = state.result ?: return@update state
+            if (slot !in 0 until Gene.SLOTS) return@update state
+            val slots = result.slots.toMutableList()
+            slots[slot] = ScannedSlot(
+                gene = gene,
+                // The player naming the gene outranks everything the camera read
+                // about that slot, including the fill colour it was read from.
+                confidence = 1f,
+                isBeneficial = gene.isBeneficial,
+            )
+            state.copy(result = GeneScanResult.of(slots))
+        }
+    }
+
+    /** Dropping the proposal is the whole gesture — [onFrame] resumes on its own. */
+    private fun retake() {
+        _state.update { it.copy(result = null) }
+    }
+
+    private fun confirm() {
+        val current = _state.value
+        val result = current.result ?: return
+        if (current.isSaving) return
+        val genome = result.genome
+        if (genome == null) {
+            coroutineScope.launch {
+                sendSnackbar(stringProvider.get(SharedRes.strings.invalid_gene_string))
+            }
+            return
+        }
+        val createdAt = Clock.System.now().toEpochMilliseconds()
+        coroutineScope.launch {
+            _state.update { it.copy(isSaving = true) }
+            runCatching {
+                upsertCloneUseCase(
+                    CloneEntry(
+                        id = "${genome.symbols}-$createdAt",
+                        genome = genome,
+                        source = CloneSource.SCANNED,
+                        createdAt = createdAt,
+                    )
+                )
+            }.onSuccess {
+                // isSaving stays set: the screen is leaving, and holding it keeps
+                // a second tap from landing a duplicate on the way out.
+                sendSnackbar(stringProvider.get(SharedRes.strings.clone_added))
+                _uiEvent.send(UiEvent.NavigateUp)
+            }.onFailure { e ->
+                e.rethrowIfCancellation()
+                _state.update { it.copy(isSaving = false) }
+                sendSnackbar(errorMessage(e))
+            }
+        }
+    }
+
+    private fun checkPermission() {
+        coroutineScope.launch {
+            runCatching {
+                permissionsController.isPermissionGranted(Permission.CAMERA)
+            }.onSuccess { granted ->
+                _state.update { it.copy(isPermissionGranted = granted) }
+            }.onFailure { e ->
+                e.rethrowIfCancellation()
+                // An unanswerable query lands the screen on its request prompt,
+                // which is where the player recovers from a denial anyway.
+                _state.update { it.copy(isPermissionGranted = false) }
+            }
+        }
+    }
+
+    private fun requestPermission() {
+        coroutineScope.launch {
+            try {
+                permissionsController.providePermission(Permission.CAMERA)
+                _state.update {
+                    it.copy(isPermissionGranted = true, isPermissionDenied = false)
+                }
+            } catch (_: DeniedAlwaysException) {
+                // The system dialog will not appear again, so settings is the
+                // only route back to a working camera.
+                denyPermission()
+                permissionsController.openAppSettings()
+            } catch (_: DeniedException) {
+                denyPermission()
+            } catch (_: RequestCanceledException) {
+                denyPermission()
+            }
+        }
+    }
+
+    private fun denyPermission() {
+        _state.update { it.copy(isPermissionGranted = false, isPermissionDenied = true) }
+    }
+
+    private suspend fun sendSnackbar(message: String) {
+        snackbarController.sendEvent(
+            SnackbarEvent(message = message, duration = Duration.SHORT)
+        )
+    }
+
+    private fun errorMessage(e: Throwable): String {
+        return e.toUserMessage(stringProvider)
+            ?: stringProvider.get(SharedRes.strings.error_unknown)
+    }
+}

@@ -720,4 +720,14 @@
     <string name="already_best_clone">Keine Kreuzung nötig – das ist bereits der beste Klon, den deine Bibliothek hergibt.</string>
     <string name="clear_all">Alle löschen</string>
     <string name="clones_cleared">Alle Klone entfernt</string>
+    <string name="scan_genes">Gene scannen</string>
+    <string name="gene_scanner">Gen-Scanner</string>
+    <string name="gene_scanner_framing_hint">Richte die sechs Gen-Felder im Rahmen aus</string>
+    <string name="camera_permission_rationale">RustHub liest die Gene direkt von deinem Bildschirm ab und braucht dafür Zugriff auf die Kamera. Die Bilder werden auf deinem Gerät ausgewertet und verlassen es nie.</string>
+    <string name="allow_camera_access">Kamerazugriff erlauben</string>
+    <string name="camera_permission_denied">Der Kamerazugriff ist blockiert. Aktiviere ihn in den Systemeinstellungen, um Gene zu scannen.</string>
+    <string name="retake">Neu scannen</string>
+    <string name="save_clone">Klon speichern</string>
+    <string name="gene_scan_review_warning">Prüfe die Buchstaben vor dem Speichern – ein falsch erkanntes Gen führt zu einem falschen Plan.</string>
+    <string name="gene_slot_unreadable">Konnte nicht gelesen werden</string>
 </resources>

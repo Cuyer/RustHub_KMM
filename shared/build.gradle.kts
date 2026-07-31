@@ -68,6 +68,7 @@ kotlin {
             implementation(libs.firebase.appcheck.debug)
             implementation(libs.firebase.config)
             implementation(libs.google.auth)
+            implementation(libs.mlkit.text.recognition)
             implementation(libs.androidx.credentials)
             implementation(libs.google.identity)
             implementation(libs.vk.id)

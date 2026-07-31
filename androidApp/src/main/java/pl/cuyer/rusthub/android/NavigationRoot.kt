@@ -73,6 +73,7 @@ import pl.cuyer.rusthub.presentation.navigation.About
 import pl.cuyer.rusthub.presentation.navigation.ChangePassword
 import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
 import pl.cuyer.rusthub.presentation.navigation.FarmingCalculator
+import pl.cuyer.rusthub.presentation.navigation.GeneScanner
 import pl.cuyer.rusthub.presentation.navigation.ItemDetails
 import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
@@ -402,7 +403,7 @@ private fun NavKey?.toBottomNavKey(): BottomNavKey? = when (this) {
     ItemList, is ItemDetails -> BottomNavKey.Items
     MonumentList, is MonumentDetails -> BottomNavKey.Monuments
     RaidScheduler, is RaidForm -> BottomNavKey.Raids
-    FarmingCalculator -> BottomNavKey.Farming
+    FarmingCalculator, GeneScanner -> BottomNavKey.Farming
     else -> null
 }
 

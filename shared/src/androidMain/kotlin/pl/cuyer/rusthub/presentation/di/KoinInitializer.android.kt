@@ -11,6 +11,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
+import pl.cuyer.rusthub.data.farming.MlKitGeneGlyphClassifier
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
@@ -21,6 +22,7 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.repository.farming.GeneGlyphClassifier
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
@@ -32,6 +34,7 @@ import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordViewMo
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeViewModel
 import pl.cuyer.rusthub.presentation.features.farming.FarmingViewModel
+import pl.cuyer.rusthub.presentation.features.farming.GeneScannerViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
@@ -137,6 +140,7 @@ actual fun platformModule(passphrase: String): Module {
         single { BillingRepositoryImpl(androidContext()) } bind BillingRepository::class
         single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
         single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
+        single { MlKitGeneGlyphClassifier() } bind GeneGlyphClassifier::class
         single { InAppUpdateManager(get(), get(), get()) }
         single { StoreNavigator(get()) }
         single { UrlOpener(get()) }
@@ -369,6 +373,15 @@ actual fun platformModule(passphrase: String): Module {
                 deleteCloneUseCase = get(),
                 clearClonesUseCase = get(),
                 solveBreedingPlanUseCase = get(),
+                snackbarController = get(),
+                stringProvider = get(),
+            )
+        }
+        viewModel {
+            GeneScannerViewModel(
+                recognizer = get(),
+                upsertCloneUseCase = get(),
+                permissionsController = get(),
                 snackbarController = get(),
                 stringProvider = get(),
             )
