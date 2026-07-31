@@ -723,6 +723,13 @@
     <string name="open_settings">Open settings</string>
     <string name="target_unreachable_missing_genes">No clone in your library carries %1$s. Crossbreeding only passes on genes your plants already have, so this target is out of reach until you find one.</string>
     <string name="planter_hint">Place these in a large planter box. The highlighted plant in the middle is the one that takes on the new genes.</string>
+    <string name="planter_all_crossbreed">Every plant in the box crossbreeds, not just the middle one — the middle is simply the only one with all eight neighbours. Your donors change too, so keep spare clones of anything you want to plant again.</string>
+    <string name="centre_any_plant">Any plant</string>
+    <string name="centre_any_plant_note">Every slot crossbreeds this round, so the middle plant keeps nothing of its own. Use any spare.</string>
+    <string name="chance_certain">This planting always gives that result.</string>
+    <string name="chance_retry">If it comes out different, replant the middle one and try again.</string>
+    <string name="expected_rounds_note">Average plantings to get there, retries included.</string>
+    <string name="target_missed_composition">Your library carries every gene this target needs, but no arrangement of these clones reaches that exact mix. Add another clone, or a second copy of one you already have.</string>
     <string name="already_best_clone">No breeding needed — this is already the best clone your library can reach.</string>
     <string name="clear_all">Clear all</string>
     <string name="clones_cleared">All clones removed</string>

@@ -718,6 +718,13 @@
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="target_unreachable_missing_genes">Kein Klon in deiner Bibliothek trägt %1$s. Kreuzung gibt nur Gene weiter, die deine Pflanzen bereits haben – dieses Ziel bleibt also unerreichbar, bis du eine findest.</string>
     <string name="planter_hint">Setze diese in einen großen Pflanzkasten. Die hervorgehobene Pflanze in der Mitte übernimmt die neuen Gene.</string>
+    <string name="planter_all_crossbreed">Jede Pflanze im Kasten kreuzt sich, nicht nur die mittlere – die mittlere hat lediglich als Einzige alle acht Nachbarn. Auch deine Spenderpflanzen verändern sich, behalte also Ersatzklone von allem, was du noch einmal pflanzen willst.</string>
+    <string name="centre_any_plant">Beliebige Pflanze</string>
+    <string name="centre_any_plant_note">In dieser Runde kreuzen sich alle Slots, die mittlere Pflanze behält also nichts von sich selbst. Nimm eine beliebige Ersatzpflanze.</string>
+    <string name="chance_certain">Diese Pflanzung liefert immer dieses Ergebnis.</string>
+    <string name="chance_retry">Kommt etwas anderes heraus, pflanze die mittlere neu und versuche es erneut.</string>
+    <string name="expected_rounds_note">Durchschnittliche Anzahl Pflanzungen bis zum Ziel, Wiederholungen eingerechnet.</string>
+    <string name="target_missed_composition">Deine Bibliothek trägt jedes Gen, das dieses Ziel braucht, aber keine Anordnung dieser Klone ergibt genau diese Mischung. Füge einen weiteren Klon hinzu oder eine zweite Kopie eines vorhandenen.</string>
     <string name="already_best_clone">Keine Kreuzung nötig – das ist bereits der beste Klon, den deine Bibliothek hergibt.</string>
     <string name="clear_all">Alle löschen</string>
     <string name="clones_cleared">Alle Klone entfernt</string>

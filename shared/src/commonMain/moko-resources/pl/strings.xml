@@ -717,6 +717,13 @@
     <string name="open_settings">Otwórz ustawienia</string>
     <string name="target_unreachable_missing_genes">Żaden klon w twojej bibliotece nie ma %1$s. Krzyżowanie przekazuje tylko geny, które twoje rośliny już posiadają, więc ten cel jest nieosiągalny, dopóki go nie zdobędziesz.</string>
     <string name="planter_hint">Umieść je w dużej donicy. Wyróżniona roślina na środku przejmuje nowe geny.</string>
+    <string name="planter_all_crossbreed">Krzyżują się wszystkie rośliny w donicy, nie tylko środkowa – środkowa jest po prostu jedyną z ośmioma sąsiadami. Rośliny dawców też się zmieniają, więc zachowaj zapasowe klony wszystkiego, co chcesz posadzić ponownie.</string>
+    <string name="centre_any_plant">Dowolna roślina</string>
+    <string name="centre_any_plant_note">W tej rundzie krzyżują się wszystkie sloty, więc środkowa roślina nie zachowa nic swojego. Wstaw dowolny zapasowy klon.</string>
+    <string name="chance_certain">To sadzenie zawsze daje ten wynik.</string>
+    <string name="chance_retry">Jeśli wyjdzie inaczej, posadź środkową ponownie i spróbuj jeszcze raz.</string>
+    <string name="expected_rounds_note">Średnia liczba sadzeń do celu, wliczając powtórki.</string>
+    <string name="target_missed_composition">Twoja biblioteka ma każdy gen potrzebny do tego celu, ale żadne ustawienie tych klonów nie daje dokładnie takiej mieszanki. Dodaj kolejny klon albo drugą kopię tego, który już masz.</string>
     <string name="already_best_clone">Krzyżowanie nie jest potrzebne — to już najlepszy klon, jaki możesz uzyskać ze swojej biblioteki.</string>
     <string name="clear_all">Wyczyść wszystko</string>
     <string name="clones_cleared">Usunięto wszystkie klony</string>

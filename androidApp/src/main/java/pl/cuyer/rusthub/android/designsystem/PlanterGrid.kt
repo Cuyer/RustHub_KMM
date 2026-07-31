@@ -98,11 +98,16 @@ private fun PlanterCell(
     val scheme = MaterialTheme.colorScheme
     val centreLabel = stringResource(SharedRes.strings.put_in_centre.resourceId)
     val emptyLabel = stringResource(SharedRes.strings.none.resourceId)
+    // A highlighted centre with nothing in it reads as "the plan forgot one".
+    // It means the opposite: every slot crossbreeds this round, so the centre
+    // plant keeps none of its own genes and any spare will do.
+    val anyPlantLabel = stringResource(SharedRes.strings.centre_any_plant.resourceId)
     val spelled = genome?.genes?.joinToString(" ") { it.symbol.toString() }
     val description = when {
-        spelled == null -> emptyLabel
-        isCentre -> "$centreLabel: $spelled"
-        else -> spelled
+        spelled != null && isCentre -> "$centreLabel: $spelled"
+        spelled != null -> spelled
+        isCentre -> "$centreLabel: $anyPlantLabel"
+        else -> emptyLabel
     }
     Surface(
         modifier = modifier
@@ -110,7 +115,7 @@ private fun PlanterCell(
             .clearAndSetSemantics { contentDescription = description },
         shape = MaterialTheme.shapes.extraSmall,
         color = when {
-            genome == null -> Color.Transparent
+            genome == null && !isCentre -> Color.Transparent
             isCentre -> scheme.surfaceContainerHighest
             else -> scheme.surfaceContainerLow
         },
@@ -121,7 +126,16 @@ private fun PlanterCell(
         ),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            genome?.let { CompactGenome(genome = it) }
+            when {
+                genome != null -> CompactGenome(genome = genome)
+                isCentre -> Text(
+                    text = anyPlantLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = spacing.xxsmall),
+                )
+            }
         }
     }
 }

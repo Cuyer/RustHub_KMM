@@ -718,6 +718,13 @@
     <string name="open_settings">Abrir ajustes</string>
     <string name="target_unreachable_missing_genes">Ningún clon de tu biblioteca tiene %1$s. El cruce solo transmite genes que tus plantas ya poseen, así que este objetivo es inalcanzable hasta que consigas uno.</string>
     <string name="planter_hint">Colócalas en una jardinera grande. La planta resaltada del centro es la que recibe los genes nuevos.</string>
+    <string name="planter_all_crossbreed">Todas las plantas de la jardinera se cruzan, no solo la del centro: la del centro es simplemente la única con los ocho vecinos. Sus donantes también cambian, así que guarde clones de repuesto de todo lo que quiera volver a plantar.</string>
+    <string name="centre_any_plant">Cualquier planta</string>
+    <string name="centre_any_plant_note">Esta ronda cruza todas las casillas, así que la planta del centro no conserva nada propio. Use cualquier repuesto.</string>
+    <string name="chance_certain">Esta plantación siempre da ese resultado.</string>
+    <string name="chance_retry">Si sale otra cosa, vuelva a plantar la del centro e inténtelo de nuevo.</string>
+    <string name="expected_rounds_note">Plantaciones necesarias de media, reintentos incluidos.</string>
+    <string name="target_missed_composition">Su biblioteca tiene todos los genes que necesita este objetivo, pero ninguna disposición de estos clones alcanza esa mezcla exacta. Añada otro clon, o una segunda copia de uno que ya tenga.</string>
     <string name="already_best_clone">No hace falta cruzar: este ya es el mejor clon que puedes conseguir con tu biblioteca.</string>
     <string name="clear_all">Borrar todo</string>
     <string name="clones_cleared">Se han eliminado todos los clones</string>

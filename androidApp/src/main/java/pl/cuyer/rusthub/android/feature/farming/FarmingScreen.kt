@@ -687,20 +687,23 @@ private fun TargetMissedBanner(
                         value = it.symbols,
                     )
                 }
-                // "Target missed" on its own reads as a solver limitation. When
-                // the library simply has no copy of a gene the target asks for,
-                // no arrangement of planters can ever produce it, and the fix is
-                // to go find that plant — so name it.
-                if (missingGenes.isNotEmpty()) {
-                    Text(
-                        text = stringResource(
+                // Two genomes side by side and a warning triangle say that
+                // something went wrong without saying what, which reads as a
+                // solver limitation. There are two different reasons, and they
+                // call for two different things from the player: go find a plant
+                // carrying the gene nobody has, or bring more of the ones you do.
+                Text(
+                    text = if (missingGenes.isNotEmpty()) {
+                        stringResource(
                             SharedRes.strings.target_unreachable_missing_genes.resourceId,
                             missingGenes.joinToString(", ") { it.symbol.toString() },
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = spacing.xxsmall),
-                    )
-                }
+                        )
+                    } else {
+                        stringResource(SharedRes.strings.target_missed_composition.resourceId)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = spacing.xxsmall),
+                )
             }
         }
     }
@@ -748,6 +751,9 @@ private fun PlanSummary(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // "1.4 rounds" is not a thing you can plant. Saying it is an
+                // average over retries is what makes the fraction make sense.
+                PlanNote(stringResource(SharedRes.strings.expected_rounds_note.resourceId))
             }
             if (finalGenome != null) {
                 AppTextButton(
@@ -780,12 +786,15 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
-            Text(
-                text = stringResource(SharedRes.strings.planter_hint.resourceId),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            PlanNote(stringResource(SharedRes.strings.planter_hint.resourceId))
             PlanterGrid(step = step, modifier = Modifier.fillMaxWidth())
+            // The plan only ever follows the centre plant, which invites the
+            // reading that the others sit the round out. They do not — they have
+            // neighbours of their own and come out changed.
+            PlanNote(stringResource(SharedRes.strings.planter_all_crossbreed.resourceId))
+            if (step.centre == null) {
+                PlanNote(stringResource(SharedRes.strings.centre_any_plant_note.resourceId))
+            }
             LabelledValue(
                 label = stringResource(SharedRes.strings.donors.resourceId),
                 value = stringResource(
@@ -799,6 +808,20 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
                     SharedRes.strings.percentage_format.resourceId,
                     (step.successProbability * 100).roundToInt(),
                 ),
+            )
+            // A bare percentage does not say what happens when it misses, and
+            // "replant the middle one" is the whole answer.
+            // Keyed off the probability rather than `isDeterministic`, which is
+            // false for a step holding an unchanged `?` slot even when nothing
+            // about it is a gamble — that would show 100% and offer a retry.
+            PlanNote(
+                stringResource(
+                    if (step.successProbability >= 1.0) {
+                        SharedRes.strings.chance_certain.resourceId
+                    } else {
+                        SharedRes.strings.chance_retry.resourceId
+                    }
+                )
             )
             Text(
                 text = stringResource(SharedRes.strings.result.resourceId),
@@ -862,6 +885,17 @@ private fun CountStepper(
             )
         }
     }
+}
+
+/** A line of explanation under whatever it explains. */
+@Composable
+private fun PlanNote(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

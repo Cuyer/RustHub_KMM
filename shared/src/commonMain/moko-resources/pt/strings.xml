@@ -717,6 +717,13 @@
     <string name="open_settings">Abrir configurações</string>
     <string name="target_unreachable_missing_genes">Nenhum clone na sua biblioteca tem %1$s. O cruzamento só transmite genes que as suas plantas já possuem, por isso este objetivo é inalcançável até encontrar um.</string>
     <string name="planter_hint">Coloque-as num vaso grande. A planta destacada no centro é a que recebe os novos genes.</string>
+    <string name="planter_all_crossbreed">Todas as plantas do vaso se cruzam, não apenas a do centro: a do centro é apenas a única com os oito vizinhos. As suas dadoras também mudam, por isso guarde clones sobressalentes de tudo o que quiser plantar de novo.</string>
+    <string name="centre_any_plant">Qualquer planta</string>
+    <string name="centre_any_plant_note">Nesta ronda cruzam-se todos os espaços, por isso a planta do centro não guarda nada de si própria. Use qualquer sobressalente.</string>
+    <string name="chance_certain">Esta plantação dá sempre esse resultado.</string>
+    <string name="chance_retry">Se sair diferente, volte a plantar a do centro e tente outra vez.</string>
+    <string name="expected_rounds_note">Plantações necessárias em média, repetições incluídas.</string>
+    <string name="target_missed_composition">A sua biblioteca tem todos os genes de que este objetivo precisa, mas nenhuma disposição destes clones chega a essa mistura exata. Acrescente outro clone, ou uma segunda cópia de um que já tenha.</string>
     <string name="already_best_clone">Não é preciso cruzar — este já é o melhor clone que a sua biblioteca consegue alcançar.</string>
     <string name="clear_all">Limpar tudo</string>
     <string name="clones_cleared">Todos os clones foram removidos</string>
