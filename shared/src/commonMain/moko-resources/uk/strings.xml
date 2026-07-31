@@ -722,7 +722,7 @@
     <string name="clones_cleared">Усі клони видалено</string>
     <string name="scan_genes">Сканувати гени</string>
     <string name="gene_scanner">Сканер генів</string>
-    <string name="gene_scanner_framing_hint">Розмістіть шість комірок із генами всередині рамки</string>
+    <string name="gene_scanner_framing_hint">Наведіть камеру на рядок GENETICS рослини або на записаний рядок генів</string>
     <string name="camera_permission_rationale">RustHub зчитує гени просто з екрана, тому йому потрібен доступ до камери. Кадри обробляються на пристрої й нікуди не надсилаються.</string>
     <string name="allow_camera_access">Дозволити доступ до камери</string>
     <string name="camera_permission_denied">Доступ до камери заблоковано. Увімкніть його в налаштуваннях системи, щоб сканувати гени.</string>

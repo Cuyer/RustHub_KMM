@@ -721,7 +721,7 @@
     <string name="clones_cleared">Todos os clones foram removidos</string>
     <string name="scan_genes">Escanear genes</string>
     <string name="gene_scanner">Escâner de genes</string>
-    <string name="gene_scanner_framing_hint">Alinhe as seis caixas de genes dentro do quadro</string>
+    <string name="gene_scanner_framing_hint">Aponte para a linha GENETICS da planta ou para uma sequência de genes escrita</string>
     <string name="camera_permission_rationale">O RustHub lê os genes direto da sua tela, por isso precisa de acesso à câmera. As imagens são analisadas no seu aparelho e nunca saem dele.</string>
     <string name="allow_camera_access">Permitir acesso à câmera</string>
     <string name="camera_permission_denied">O acesso à câmera está bloqueado. Ative-o nas configurações do sistema para escanear genes.</string>

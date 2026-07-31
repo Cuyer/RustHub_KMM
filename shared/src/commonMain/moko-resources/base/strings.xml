@@ -727,7 +727,7 @@
     <string name="clones_cleared">All clones removed</string>
     <string name="scan_genes">Scan genes</string>
     <string name="gene_scanner">Gene scanner</string>
-    <string name="gene_scanner_framing_hint">Line up the six gene boxes inside the frame</string>
+    <string name="gene_scanner_framing_hint">Point at the plant's GENETICS row, or at a written gene string</string>
     <string name="camera_permission_rationale">RustHub reads the genes straight off your screen, so it needs access to the camera. Frames are analysed on your device and never leave it.</string>
     <string name="allow_camera_access">Allow camera access</string>
     <string name="camera_permission_denied">Camera access is blocked. Turn it on in the system settings to scan genes.</string>
