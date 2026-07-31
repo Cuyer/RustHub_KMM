@@ -734,4 +734,5 @@
     <string name="scan_looking">À procura de genes…</string>
     <string name="scan_diagnostics">Regiões de cor: %1$d · Caracteres lidos: %2$d</string>
     <string name="scan_no_genes_found">Não há genes nessa foto. Aproxime-se da linha GENETICS ou segure o telemóvel com firmeza e tente de novo.</string>
+    <string name="pick_from_gallery">Escolher uma captura</string>
 </resources>

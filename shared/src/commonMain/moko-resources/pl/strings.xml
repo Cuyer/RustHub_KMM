@@ -734,4 +734,5 @@
     <string name="scan_looking">Szukam genów…</string>
     <string name="scan_diagnostics">Obszary koloru: %1$d · Odczytane znaki: %2$d</string>
     <string name="scan_no_genes_found">Brak genów na tym zdjęciu. Podejdź bliżej do rzędu GENETICS albo ustabilizuj telefon i spróbuj ponownie.</string>
+    <string name="pick_from_gallery">Wybierz zrzut ekranu</string>
 </resources>

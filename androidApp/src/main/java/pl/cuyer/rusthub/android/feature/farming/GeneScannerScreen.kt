@@ -1,7 +1,13 @@
 package pl.cuyer.rusthub.android.feature.farming
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -28,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -45,6 +52,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +70,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
 import java.util.concurrent.Executors
+import kotlin.math.max
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
@@ -94,12 +106,15 @@ private val ShutterSize = 72.dp
 private val ShutterInset = 32.dp
 
 /**
- * Longest side a captured still is scaled to before it is packed into an int
- * array. A modern sensor's full output would otherwise cost hundreds of
- * megabytes at four bytes a pixel, for detail far beyond what reading six
- * letters needs.
+ * Longest side a still is scaled down to before it is packed into an int array.
+ *
+ * A sensor's full output would cost hundreds of megabytes at four bytes a
+ * pixel, but cropping too hard defeats the point of capturing a still at all:
+ * the gene row is around a sixth of a normal shot, so every halving of the
+ * frame halves the letters with it, and they start near the size at which they
+ * stop resolving.
  */
-private const val MaxFrameSide = 2048
+private const val MaxFrameSide = 3500
 
 private val HarmfulGenes = Gene.entries.filterNot { it.isBeneficial }
 
@@ -127,6 +142,23 @@ fun GeneScannerScreen(
         onAction(GeneScannerAction.OnResume)
     }
 
+    // A screenshot beats a photograph of a screen outright — no glare, no
+    // moire, no focus to miss, and the letters are already pixel-exact. For a
+    // game played at a desk it is likely the shorter road.
+    val context = LocalContext.current
+    val currentOnCapture by rememberUpdatedState(onCapture)
+    val scope = rememberCoroutineScope()
+    val pickImage = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                withContext(Dispatchers.Default) { context.readGeneFrame(uri) }
+                    ?.let(currentOnCapture)
+            }
+        }
+    }
+
     Scaffold(
         modifier = modifier.testTag(TestTags.GENE_SCANNER_ROOT),
         containerColor = Color.Transparent,
@@ -146,6 +178,25 @@ fun GeneScannerScreen(
                         text = stringResource(SharedRes.strings.gene_scanner.resourceId),
                         style = MaterialTheme.typography.titleLargeEmphasized,
                     )
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            pickImage.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        },
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PhotoLibrary,
+                            contentDescription = stringResource(
+                                SharedRes.strings.pick_from_gallery.resourceId
+                            ),
+                        )
+                    }
                 },
                 navigationIcon = {
                     IconButton(
@@ -679,3 +730,34 @@ private fun ScannedSlot.nextGene(): Gene {
     val options = if (isBeneficial) Gene.beneficial else HarmfulGenes
     return options[(options.indexOfFirst { it == gene } + 1) % options.size]
 }
+
+/**
+ * Decodes a picked image into a [GeneFrame], downscaled on the way in so a
+ * large screenshot cannot blow the heap.
+ *
+ * `BitmapFactory` rather than `ImageDecoder`, which needs API 28 while this app
+ * ships to 26. Bounds are read first so the full image is never allocated —
+ * only the subsampled result is.
+ */
+private fun Context.readGeneFrame(uri: Uri): GeneFrame? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+    // inSampleSize only honours powers of two, so halve until the long side
+    // fits rather than computing a ratio the decoder would round anyway.
+    var sample = 1
+    while (max(bounds.outWidth, bounds.outHeight) / sample > MaxFrameSide) sample *= 2
+
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = sample
+        inPreferredConfig = Bitmap.Config.ARGB_8888
+    }
+    val bitmap = contentResolver.openInputStream(uri).use {
+        BitmapFactory.decodeStream(it, null, options)
+    } ?: return null
+
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    GeneFrame(bitmap.width, bitmap.height, pixels)
+}.getOrNull()

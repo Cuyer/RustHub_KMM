@@ -735,4 +735,5 @@
     <string name="scan_looking">Suche nach Genen …</string>
     <string name="scan_diagnostics">Farbbereiche: %1$d · Gelesene Zeichen: %2$d</string>
     <string name="scan_no_genes_found">Keine Gene in dieser Aufnahme. Gehe näher an die GENETICS-Zeile oder halte das Handy ruhiger und versuche es erneut.</string>
+    <string name="pick_from_gallery">Screenshot auswählen</string>
 </resources>

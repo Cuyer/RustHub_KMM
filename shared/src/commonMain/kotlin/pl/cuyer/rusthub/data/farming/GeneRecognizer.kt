@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.domain.model.farming.GeneScanResult
 import pl.cuyer.rusthub.domain.model.farming.ScannedSlot
+import pl.cuyer.rusthub.domain.repository.farming.FrameRegion
 import pl.cuyer.rusthub.domain.repository.farming.GeneGlyphClassifier
 import pl.cuyer.rusthub.domain.repository.farming.GeneTextRecognizer
 
@@ -56,13 +57,52 @@ class GeneRecognizer(
             return GeneScan.Panel(GeneScanResult.of(slots))
         }
 
-        val text = textRecognizer.readText(frame)
-        val genomes = text?.let { textExtractor.extract(it) }.orEmpty()
+        val whole = textRecognizer.readText(frame)
+        var text = whole
+        var genomes = whole?.let { textExtractor.extract(it) }.orEmpty()
+
+        // Nothing in the picture as a whole, so look again at the middle of it,
+        // enlarged. A sensible shot of the plant panel leaves the gene row a
+        // small share of the frame and its letters near the size at which they
+        // stop resolving; reading just the part that holds them, blown up, is
+        // what brings them back within range.
+        if (genomes.isEmpty()) {
+            val centre = frame.centreRegion()
+            val zoomed = textRecognizer.readText(frame, centre)
+            val fromZoom = zoomed?.let { textExtractor.extract(it) }.orEmpty()
+            if (fromZoom.isNotEmpty()) {
+                text = zoomed
+                genomes = fromZoom
+            } else if (whole == null) {
+                text = zoomed
+            }
+        }
+
         lastDiagnostics = GeneScanDiagnostics(
             colouredRegions = regions,
             charactersRead = text?.length ?: 0,
             geneStringsFound = genomes.size,
         )
         return if (genomes.isEmpty()) null else GeneScan.Batch(genomes.toImmutableList())
+    }
+
+    /**
+     * The middle of the frame, where whatever is being aimed at ends up. Wide
+     * enough that the panel need not be centred precisely.
+     */
+    private fun GeneFrame.centreRegion(): FrameRegion {
+        val insetX = (width * (1f - CentreFraction) / 2f).toInt()
+        val insetY = (height * (1f - CentreFraction) / 2f).toInt()
+        return FrameRegion(
+            left = insetX,
+            top = insetY,
+            right = width - insetX,
+            bottom = height - insetY,
+        )
+    }
+
+    private companion object {
+        /** Share of each side kept when re-reading the middle of the frame. */
+        const val CentreFraction = 0.7f
     }
 }

@@ -740,4 +740,5 @@
     <string name="scan_looking">Looking for genes…</string>
     <string name="scan_diagnostics">Colour regions: %1$d · Characters read: %2$d</string>
     <string name="scan_no_genes_found">No genes in that shot. Move closer to the GENETICS row, or steady the phone and try again.</string>
+    <string name="pick_from_gallery">Choose a screenshot</string>
 </resources>
