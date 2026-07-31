@@ -197,7 +197,7 @@ class FarmingViewModel(
         // does not: dropping a dozen rows into the library on a keystroke is not
         // something to do unasked, and half a list is not a list yet.
         if (parsed.isBatch || parsed.rejected.isNotEmpty() || parsed.genomes.size != 1) return
-        coroutineScope.launch { if (saveClones(parsed.genomes)) clearRawInput() }
+        coroutineScope.launch { if (saveClones(parsed.genomes)) clearRawInput(value) }
     }
 
     private fun addRawInput() {
@@ -209,14 +209,26 @@ class FarmingViewModel(
             }
             return
         }
+        val added = _state.value.rawInput
         coroutineScope.launch {
-            if (saveClones(parsed.genomes, parsed.rejected.size)) clearRawInput()
+            if (saveClones(parsed.genomes, parsed.rejected.size)) clearRawInput(added)
         }
     }
 
-    private fun clearRawInput() {
-        _state.update {
-            it.copy(rawInput = "", inputError = false, input = ParsedGeneStrings())
+    /**
+     * Empties the field, but only if it still holds [added].
+     *
+     * The write is asynchronous and the field stays live throughout, so without
+     * the check a genome typed while the previous one was being stored would be
+     * wiped by that store completing.
+     */
+    private fun clearRawInput(added: String) {
+        _state.update { state ->
+            if (state.rawInput != added) {
+                state
+            } else {
+                state.copy(rawInput = "", inputError = false, input = ParsedGeneStrings())
+            }
         }
     }
 
