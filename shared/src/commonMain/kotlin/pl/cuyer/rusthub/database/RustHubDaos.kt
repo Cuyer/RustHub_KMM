@@ -4,6 +4,7 @@ import androidx.paging.PagingSource
 import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Upsert
+import database.CloneEntity
 import database.FavouriteSyncEntity
 import database.FiltersEntity
 import database.FiltersOptionsEntity
@@ -483,6 +484,21 @@ interface SteamPresenceDao {
     suspend fun pruneOlderThan(thresholdEpoch: Long)
 
     @Query("DELETE FROM steamPresenceEntity")
+    suspend fun clear()
+}
+
+@Dao
+interface CloneDao {
+    @Query("SELECT * FROM cloneEntity ORDER BY created_at DESC")
+    fun observe(): Flow<List<CloneEntity>>
+
+    @Upsert
+    suspend fun upsert(entity: CloneEntity)
+
+    @Query("DELETE FROM cloneEntity WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("DELETE FROM cloneEntity")
     suspend fun clear()
 }
 

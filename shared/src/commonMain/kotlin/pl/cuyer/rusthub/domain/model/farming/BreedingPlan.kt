@@ -1,0 +1,83 @@
+package pl.cuyer.rusthub.domain.model.farming
+
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+
+/** One genome placed in a planter, and how many copies of it go in. */
+@Immutable
+data class DonorPlacement(
+    val genome: Genome,
+    val count: Int,
+) {
+    init {
+        require(count >= 1) { "A donor placement needs at least one plant, got $count" }
+    }
+}
+
+/**
+ * A single crossbreed round: fill a large planter with [donors], put [centre] in
+ * the middle, wait for the crossbreed stage, and the centre plant becomes
+ * [outcome].
+ *
+ * [centre] is a real decision, not decoration. Slots where nothing beat the
+ * threshold do not crossbreed at all, and the centre plant keeps its own gene
+ * there — so the centre is chosen to cover exactly the slots the donors leave
+ * unresolved.
+ */
+@Immutable
+data class BreedingStep(
+    val index: Int,
+    val donors: ImmutableList<DonorPlacement>,
+    val centre: Genome?,
+    val outcome: PredictedGenome,
+    val result: Genome?,
+) {
+    /** Total plants this step puts in the planter, excluding the centre. */
+    val donorCount: Int get() = donors.sumOf { it.count }
+
+    /** Chance one planting of this step rolls [result]. */
+    val successProbability: Double get() = outcome.successProbability
+
+    /** Expected plantings needed for this step to land, including retries. */
+    val expectedAttempts: Double
+        get() = successProbability.takeIf { it > 0.0 }?.let { 1.0 / it } ?: Double.POSITIVE_INFINITY
+}
+
+/**
+ * An ordered path from the player's current library to [finalGenome].
+ *
+ * Plans are ranked by [expectedRounds], **not** step count. An ambiguous slot is
+ * a gamble the player simply replants on failure, so a two-step deterministic
+ * plan genuinely beats a one-step plan with a 25% chance — counting steps gets
+ * that backwards.
+ */
+@Immutable
+data class BreedingPlan(
+    val id: String,
+    val target: GeneTarget,
+    val steps: ImmutableList<BreedingStep>,
+    val finalGenome: Genome?,
+    val finalOutcome: PredictedGenome,
+    val reachesTarget: Boolean,
+    val score: Double,
+) {
+    val generations: Int get() = steps.size
+
+    /**
+     * Expected plantings across the whole plan, retries included. This is the
+     * ranking key, and multiplied by the crossbreed cycle time it is the
+     * "how long will this actually take" figure shown to the player.
+     */
+    val expectedRounds: Double get() = steps.sumOf { it.expectedAttempts }
+
+    /** True when every step is a certainty. */
+    val isDeterministic: Boolean get() = steps.all { it.outcome.isDeterministic }
+
+    companion object {
+        /**
+         * Roughly how long a plant takes to reach the crossbreed stage. Used to
+         * turn [expectedRounds] into a wall-clock estimate.
+         */
+        const val ROUND_DURATION_MINUTES = 20
+    }
+}

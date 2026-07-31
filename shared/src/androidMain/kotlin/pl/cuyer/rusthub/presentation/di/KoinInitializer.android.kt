@@ -31,6 +31,7 @@ import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeViewModel
+import pl.cuyer.rusthub.presentation.features.farming.FarmingViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsViewModel
@@ -59,6 +60,7 @@ import pl.cuyer.rusthub.util.BannerAdPreloadManager
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.EmailSender
+import pl.cuyer.rusthub.util.FarmingInterstitialController
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
@@ -113,6 +115,7 @@ actual fun platformModule(passphrase: String): Module {
         single { RewardedAdManager(get(), get()) }
         single { RewardedInterstitialAdManager(get(), get()) }
         single { InterstitialAdManager(get(), get()) }
+        single { FarmingInterstitialController(get(), get()) }
         single { BannerAdPreloadManager(get()) }
         viewModel { (placement: AdPlacement) ->
             AdPlacementViewModel(
@@ -357,6 +360,17 @@ actual fun platformModule(passphrase: String): Module {
                 connectivityObserver = get(),
                 snackbarController = get(),
                 stringProvider = get(),
+            )
+        }
+        viewModel {
+            FarmingViewModel(
+                observeClonesUseCase = get(),
+                upsertCloneUseCase = get(),
+                deleteCloneUseCase = get(),
+                solveBreedingPlanUseCase = get(),
+                snackbarController = get(),
+                stringProvider = get(),
+                analytics = get(),
             )
         }
         viewModel {

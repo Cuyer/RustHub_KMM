@@ -1,9 +1,18 @@
 # Farming (Genetics) Calculator — Implementation Analysis
 
-Status: **design proposal, no production code yet.**
+Status: **being implemented** — see §11 for what shipped and what did not.
 Scope: a new tenth feature block — enter clone genes (manually or by camera),
 solve for the fastest breeding path to a target ("god") clone, render it as a
 step-by-step planter plan.
+
+Decisions taken since the first draft:
+
+- Farming is **free** — no tier gating, no clone-library cap.
+- Monetisation is a **frequency-capped interstitial** when a calculation
+  completes (§10.1).
+- Navigation takes **Option A**: Settings leaves the bottom bar (§6.2).
+- **Android only** for this pass; no iOS actuals or SwiftUI screens.
+- Camera scanning is **deliberately not in this change** (§11).
 
 This document answers four questions before any code is written:
 
@@ -567,20 +576,68 @@ Phases 1–4 are a shippable product on their own.
 
 ---
 
-## 10. Open questions
+## 10. Monetisation
 
-1. **Monetisation.** `FreeTierLimits` + `AdPlacement` + subscription already
-   exist. Is Farming free, clone-library-limited, or is multi-generation depth a
-   Pro feature? A rewarded-ad slot after a solve is a natural fit, but this is a
-   product call, not a technical one.
-2. **Rule validation.** Before advertising exactness, verify the 5 : 3 model
+### 10.1 Interstitial on solve completion
+
+Farming is free. The single ad is an interstitial fired when a calculation
+completes, at the transition where the plan is revealed — a natural transition
+point, which is what Google's interstitial policy asks for.
+
+`InterstitialAdManager`, `RewardedAdManager` and `RewardedInterstitialAdManager`
+already exist with Android actuals, so this reuses existing plumbing:
+`AdPlacement.FARMING_RESULT` plus a `FarmingInterstitialController`.
+
+Guards, all of which must hold before an ad is shown:
+
+- **never on the first completed solve** of the process lifetime — a user's first
+  experience of the feature is uninterrupted;
+- **3-minute cooldown**, so re-running a calculation after tweaking one clone
+  does not produce a wall of ads;
+- only when the solve actually produced a plan;
+- consent and entitlement are decided by `AdPlacementViewModel`, not by the
+  controller — eligibility is passed in.
+
+The controlling invariant: **`onFinished()` fires exactly once on every path** —
+ad shown, ad failed, ad not ready, or suppressed by a guard. The player's result
+must never be withheld because an ad could not be delivered.
+
+## 11. Open questions
+
+1. **Rule validation.** Before advertising exactness, verify the 5 : 3 model
    against real in-game outcomes. Recommend logging anonymous
    predicted-vs-actual pairs (with consent) to tune the RemoteConfig weights.
-3. **Small planter capacity.** Sources conflict (1 vs 3 slots). Only matters if
+2. **Small planter capacity.** Sources conflict (1 vs 3 slots). Only matters if
    we simulate small planters; the 8-donor large-planter model is unaffected.
-4. **`CLAUDE.md` drift.** It states minSdk 30, Kotlin 2.3.21, Koin 4.2.1,
+3. **`CLAUDE.md` drift.** It states minSdk 30, Kotlin 2.3.21, Koin 4.2.1,
    Room 3.0.0, DB v28. Actual: minSdk **26**, Kotlin **2.4.10**, Koin **4.2.2**,
    Room **3.0.1**, DB **v29**. Unrelated to this feature, but worth a fix.
+
+---
+
+## 12. What shipped, and what did not
+
+**Not in this change: camera gene scanning.** §5 designed the pipeline and it
+still stands, but it is the one part that cannot be built responsibly without
+real captures of the in-game gene row to calibrate colour segmentation and
+validate the glyph classifier. Shipping an untested CV path would be worse than
+shipping none — a misread gene silently produces a wrong breeding plan, which is
+exactly the failure the confirmation UI in §5.2 exists to prevent. The manual and
+paste-a-gene-string paths cover the same input need and are what most players
+already have to hand.
+
+Everything else from phases 1–4 of §9 is implemented: the domain model, the
+solver, persistence, the clone library, target selection, the plan renderer, the
+navigation restructure and the interstitial.
+
+**Verification.** The crossbreed rules and the branch & bound were checked
+against an independent implementation before the Kotlin was written: all eight
+documented behaviours reproduce exactly, and the pruned optimum matched an
+exhaustive search across randomised pools for four different target shapes —
+including a partial target, which exercises the shortfall-only composition term.
+`CrossbreedSolverTest` pins both of those in the repo. Nothing here was verified
+by running a Gradle build; per `CLAUDE.md` §13 this change was checked by static
+inspection and by mirroring adjacent features.
 
 ---
 
