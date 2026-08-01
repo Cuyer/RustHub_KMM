@@ -311,6 +311,39 @@ class CrossbreedSolverTest {
         assertNull(outcome.bestCase())
     }
 
+    /**
+     * The branches of a generation are searched concurrently, so the plan must
+     * not depend on which of them happens to finish first.
+     *
+     * Results are folded back in the order the branches were listed rather than
+     * the order they completed, which is what keeps this true. A pool that
+     * cannot reach its target is the one worth checking: it runs every
+     * generation to the end instead of returning from the first.
+     */
+    @Test
+    fun theSamePoolAlwaysProducesTheSamePlan() = runBlocking {
+        val pool = listOf(
+            clone("GXXXWY", 3), clone("WGXXYX", 3), clone("YWWWGX", 3), clone("WXXYXG", 3),
+            clone("GWXYWX", 3), clone("XGXWYW", 3), clone("XWXWYG", 3), clone("YXGXXW", 3),
+        )
+
+        val first = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
+        assertFalse(first.reachesTarget, "pool must exercise every generation")
+
+        repeat(4) {
+            val again = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
+
+            assertEquals(first.id, again.id)
+            assertEquals(first.finalGenome?.symbols, again.finalGenome?.symbols)
+            assertEquals(first.score, again.score, absoluteTolerance = TOLERANCE)
+            assertEquals(first.expectedRounds, again.expectedRounds, absoluteTolerance = TOLERANCE)
+            assertEquals(
+                first.steps.map { step -> step.donors.map { it.genome.symbols to it.count } },
+                again.steps.map { step -> step.donors.map { it.genome.symbols to it.count } },
+            )
+        }
+    }
+
     // ----------------------------------------------------------- gene strings
 
     @Test
