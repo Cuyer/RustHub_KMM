@@ -24,8 +24,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BugReport
@@ -51,12 +51,13 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
@@ -118,6 +119,11 @@ import pl.cuyer.rusthub.util.StoreNavigator
 private val SettingsCompactMaxWidth = 640.dp
 private val SettingsExpandedMaxWidth = 1200.dp
 
+// The theme and language sheets are short enough that a partially expanded
+// stop would look like a half-drawn sheet, so they only settle hidden/expanded.
+@OptIn(ExperimentalMaterial3Api::class)
+private val ModalSheetValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class,
     ExperimentalMaterial3ExpressiveApi::class
@@ -138,8 +144,14 @@ fun SettingsScreen(
     val useExpandedLayout =
         windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
 
-    val themeSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val languageSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val themeSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = ModalSheetValues
+    )
+    val languageSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = ModalSheetValues
+    )
     var showThemeSheet by rememberSaveable { mutableStateOf(false) }
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
     val currentLanguage by rememberCurrentLanguage()
