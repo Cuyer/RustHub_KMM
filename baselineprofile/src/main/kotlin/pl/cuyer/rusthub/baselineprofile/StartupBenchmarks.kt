@@ -12,11 +12,11 @@ import androidx.test.filters.LargeTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import pl.cuyer.rusthub.baselineprofile.Journeys.Tag
 import pl.cuyer.rusthub.baselineprofile.Journeys.applyBenchmarkBypass
 import pl.cuyer.rusthub.baselineprofile.Journeys.bypassOnboardingAsGuest
 import pl.cuyer.rusthub.baselineprofile.Journeys.journey
 import pl.cuyer.rusthub.baselineprofile.Journeys.waitForAppReady
-import pl.cuyer.rusthub.baselineprofile.Journeys.Tag
 import pl.cuyer.rusthub.baselineprofile.Journeys.waitForTag
 
 /**
@@ -88,6 +88,13 @@ class StartupBenchmarks {
             setupBlock = {
                 applyBenchmarkBypass()
                 pressHome()
+                // `StartupMode.COLD` asserts the process is dead before the
+                // measure phase, and `pressHome()` only backgrounds it. This app
+                // schedules WorkManager sync on launch, so a worker firing after
+                // the harness's own kill is enough to resurrect the process and
+                // fail the run with "must not be running prior to cold start".
+                // Killing as the last thing setup does closes that window.
+                killProcess()
             },
             measureBlock = {
                 journey("cuj_startup_guest") {

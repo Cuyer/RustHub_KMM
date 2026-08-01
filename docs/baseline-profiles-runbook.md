@@ -250,13 +250,42 @@ image is required
 ./gradlew :baselineprofile:pixel6Api34ProductionBenchmarkAndroidTest
 ```
 
+On an emulator the harness refuses to measure until you say you know better:
+
+```bash
+./gradlew :baselineprofile:connectedProductionBenchmarkReleaseAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY
+```
+
 Output lands under
 `baselineprofile/build/outputs/connected_android_test_additional_output/<variant>/`
 as JSON plus perfetto traces.
 
 Run these on a **physical device**. Emulator numbers share the host CPU
 governor and I/O and are a regression detector at best — Android's
-macrobenchmark guidance says the same.
+macrobenchmark guidance says the same. Note also that the benchmarks are
+declared with `iterations = 1`, which makes every reported "median" a single
+sample: fine for proving the wiring works, useless for comparing two numbers.
+Raise it before drawing any conclusion from a delta.
+
+`startupColdBaseline` uses `CompilationMode.Partial(BaselineProfileMode.Require)`,
+which **throws when no baseline profile is installed**. That makes it the
+cheapest end-to-end check that the committed profile actually reaches ART: if
+it produces numbers at all, the profile is installed and in use.
+
+### Minification and the debug App Check provider
+
+`benchmarkRelease` is minified, and R8 renames the static factory method that
+`RustHubApplication.installAppCheckProvider` looks up reflectively. Without the
+`-keep` rule in `androidApp/proguard-rules.pro` the lookup fails with
+`NoSuchMethodException: <obfuscated>.getInstance`, the app falls back to Play
+Integrity, the debug-signed APK fails attestation, and **every** benchmark dies
+at guest sign-in. Generation is unaffected because `nonMinifiedRelease` has R8
+off — so this failure mode only ever shows up in the benchmark suite.
+
+`StartupBenchmarks.setupBlock` also calls `killProcess()` after `pressHome()`.
+`StartupMode.COLD` asserts the process is dead before measuring, and this app's
+WorkManager sync can resurrect it after the harness's own kill.
 
 ---
 
