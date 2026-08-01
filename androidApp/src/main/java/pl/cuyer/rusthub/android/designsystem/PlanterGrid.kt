@@ -61,9 +61,6 @@ private val PlanterCentreBorder = 2.dp
  */
 private val DonorCells = intArrayOf(0, 2, 6, 8, 1, 3, 5, 7)
 
-/** How many donors a step can place without any two of them touching. */
-const val NON_ADJACENT_DONORS = 4
-
 /**
  * A large planter as the player has to physically lay it out: eight donor slots around the centre
  * plant that receives the crossbreed.

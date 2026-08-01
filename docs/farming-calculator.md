@@ -112,7 +112,10 @@ is why `PlanterGrid` fills corners before edges.
 Past four donors no such layout exists — the extras go on the edges, touch each
 other, and come out changed. The plan costs each step assuming its donors survive
 for the next one, so a step needing five or more says outright that those donors
-will not.
+will not, and the search breaks ties towards arrangements that strand none:
+score first, then expected rounds, then stranded donors. Crowding ranks below
+waiting time deliberately — a lost donor costs one plant, an extra expected round
+costs twenty minutes.
 
 > **Differentiator.** Because a `?` slot means "keep your own gene", *which
 > genome you put in the centre is a real decision* that the popular web
@@ -583,16 +586,12 @@ must never be withheld because an ad could not be delivered.
 
 ## 11. Open questions
 
-1. **Donors past four.** The solver may pick up to 8 donors, but only 4 can be
-   placed without touching each other. Beyond that the plan's "donors survive the
-   round" assumption breaks and the card says so — but the search does not yet
-   *prefer* a 4-donor step over a 5-donor one of equal score. Worth revisiting.
-2. **Rule validation.** Before advertising exactness, verify the 5 : 3 model
+1. **Rule validation.** Before advertising exactness, verify the 5 : 3 model
    against real in-game outcomes. Recommend logging anonymous
    predicted-vs-actual pairs (with consent) to tune the RemoteConfig weights.
-3. **Small planter capacity.** Sources conflict (1 vs 3 slots). Only matters if
+2. **Small planter capacity.** Sources conflict (1 vs 3 slots). Only matters if
    we simulate small planters; the 8-donor large-planter model is unaffected.
-4. **`CLAUDE.md` drift.** It states minSdk 30, Kotlin 2.3.21, Koin 4.2.1,
+3. **`CLAUDE.md` drift.** It states minSdk 30, Kotlin 2.3.21, Koin 4.2.1,
    Room 3.0.0, DB v28. Actual: minSdk **26**, Kotlin **2.4.10**, Koin **4.2.2**,
    Room **3.0.1**, DB **v29**. Unrelated to this feature, but worth a fix.
 

@@ -97,7 +97,6 @@ import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.GeneChip
 import pl.cuyer.rusthub.android.designsystem.GeneStringRow
-import pl.cuyer.rusthub.android.designsystem.NON_ADJACENT_DONORS
 import pl.cuyer.rusthub.android.designsystem.PlanterGrid
 import pl.cuyer.rusthub.android.designsystem.PredictedGenomeRow
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
@@ -808,7 +807,7 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
             // middle. Past four donors that is impossible, so say it.
             PlanNote(
                 stringResource(
-                    if (step.donorCount > NON_ADJACENT_DONORS) {
+                    if (step.crowdedDonors > 0) {
                         SharedRes.strings.planter_edges_note.resourceId
                     } else {
                         SharedRes.strings.planter_corners_note.resourceId

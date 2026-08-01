@@ -35,6 +35,18 @@ data class BreedingStep(
     /** Total plants this step puts in the planter, excluding the centre. */
     val donorCount: Int get() = donors.sumOf { it.count }
 
+    /**
+     * Donors that will not survive this round.
+     *
+     * Only [GeneticsRules.NON_ADJACENT_DONORS] fit in the planter without
+     * touching each other; anything past that sits on an edge, crossbreeds with
+     * its neighbours and comes out as something else. The plan is costed on
+     * donors being reusable next generation, so this is the number of plants
+     * that quietly costs the player extra.
+     */
+    val crowdedDonors: Int
+        get() = (donorCount - GeneticsRules.NON_ADJACENT_DONORS).coerceAtLeast(0)
+
     /** Chance one planting of this step rolls [result]. */
     val successProbability: Double get() = outcome.successProbability
 

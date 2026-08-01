@@ -286,18 +286,29 @@ class CrossbreedSolver(
         fun finalGenome(): Genome? = steps.lastOrNull()?.result
 
         /**
-         * Prefer the higher-scoring genome; break ties on fewer *expected*
-         * rounds, which is what actually determines how long the player waits.
+         * Prefer the higher-scoring genome, then fewer *expected* rounds — that
+         * is what determines how long the player waits — and only then fewer
+         * donors left crowded.
+         *
+         * Crowding ranks below waiting time on purpose: a donor lost to an edge
+         * costs one plant, where an extra expected round costs twenty minutes.
+         * It ranks above nothing at all, though, because two plans that take the
+         * same time are not equally cheap if one of them eats its own donors.
          */
         fun isBetterThan(other: Branch?, target: GeneTarget): Boolean {
             if (other == null) return true
             val mine = scoreOf(finalGenome(), target)
             val theirs = scoreOf(other.finalGenome(), target)
             if (mine != theirs) return mine > theirs
-            return expectedRounds() < other.expectedRounds()
+            if (expectedRounds() != other.expectedRounds()) {
+                return expectedRounds() < other.expectedRounds()
+            }
+            return crowdedDonors() < other.crowdedDonors()
         }
 
         fun expectedRounds(): Double = steps.sumOf { it.expectedAttempts }
+
+        fun crowdedDonors(): Int = steps.sumOf { it.crowdedDonors }
 
         fun toPlan(target: GeneTarget): BreedingPlan {
             val genome = finalGenome()
@@ -407,7 +418,16 @@ class CrossbreedSolver(
         var nodes = 0L
             private set
 
-        fun results(): List<RoundResult> = found.sortedByDescending { it.score }
+        /**
+         * Best score first, and among equals the arrangement that costs the
+         * player least: fewest donors stranded on an edge where they crossbreed
+         * each other, then fewest plants overall.
+         */
+        fun results(): List<RoundResult> = found.sortedWith(
+            compareByDescending<RoundResult> { it.score }
+                .thenBy { it.crowded }
+                .thenBy { it.donorTotal }
+        )
 
         fun run() {
             descend(0, 0)
@@ -536,7 +556,11 @@ class CrossbreedSolver(
         val donorCounts: IntArray,
         val donorTotal: Int,
         val outcome: PredictedGenome,
-    )
+    ) {
+        /** Donors this arrangement cannot keep clear of each other in the planter. */
+        val crowded: Int
+            get() = (donorTotal - GeneticsRules.NON_ADJACENT_DONORS).coerceAtLeast(0)
+    }
 
     companion object {
         private const val GENE_COUNT = 5

@@ -252,6 +252,33 @@ class CrossbreedSolverTest {
         }
     }
 
+    /**
+     * Only four donors fit in the planter without touching, so a fifth is a
+     * plant the player does not get back. Between two arrangements that score
+     * the same and take the same time, the cheaper one wins — this pool used to
+     * be answered with a five-donor final step.
+     */
+    @Test
+    fun anEquallyGoodStepIsPreferredWhenItStrandsNoDonors() = runBlocking {
+        val pool = listOf(
+            clone("GGGHHH"), clone("HHHYYY"), clone("WXWXWX"), clone("XWXWXW"),
+            clone("GHGHWX"), clone("YHYHXW"), clone("HGWXHY"), clone("WYHXGH"),
+            clone("XHGWYH"), clone("HYWGXH"),
+        )
+
+        val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
+
+        assertTrue(plan.steps.isNotEmpty())
+        plan.steps.forEach { step ->
+            assertEquals(
+                0,
+                step.crowdedDonors,
+                "Step ${step.index + 1} strands ${step.crowdedDonors} donor(s) on an edge",
+            )
+            assertTrue(step.donorCount <= GeneticsRules.NON_ADJACENT_DONORS)
+        }
+    }
+
     // ----------------------------------------------------------- gene strings
 
     @Test

@@ -55,6 +55,18 @@ data class GeneticsRules(
         /** Slots in a large planter box. */
         const val LARGE_PLANTER_SLOTS = 9
 
+        /**
+         * How many donors can be placed without any two of them touching.
+         *
+         * Every plant resolves against its own neighbours, so donors set down
+         * next to each other crossbreed as well and do not come back out of the
+         * round intact. In a 3×3 exactly one arrangement avoids that — the four
+         * corners, each touching the centre diagonally and nothing else — which
+         * is why plans that stay at or under this are the ones whose donors can
+         * be planted again next generation.
+         */
+        const val NON_ADJACENT_DONORS = 4
+
         val Default = GeneticsRules()
     }
 }
