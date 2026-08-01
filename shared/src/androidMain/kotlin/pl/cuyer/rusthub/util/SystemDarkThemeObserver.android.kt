@@ -20,6 +20,9 @@ actual class SystemDarkThemeObserver(private val context: Context) {
                 trySend(newConfig.isSystemInDarkTheme)
             }
 
+            // Deprecated on the framework side in favour of `onTrimMemory`, but
+            // still abstract on ComponentCallbacks, so it has to be implemented.
+            @Deprecated("Superseded by ComponentCallbacks2.onTrimMemory.")
             override fun onLowMemory() {}
         }
         context.registerComponentCallbacks(callbacks)

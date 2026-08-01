@@ -14,9 +14,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import org.koin.android.ext.android.get
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
-import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.util.AppAnalytics
@@ -72,8 +72,17 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
         }
     }
 
+    /**
+     * FCM's replacement, `onRegistered`, hands back a Firebase Installation ID
+     * rather than a registration token, and turning it on requires the
+     * `firebase_messaging_installation_id_enabled` manifest flag — which also
+     * makes [com.google.firebase.messaging.FirebaseMessaging.getToken] throw.
+     * The backend still targets registration tokens, so both sides have to move
+     * together; until then this stays on the token callback.
+     */
+    @Deprecated("Backend still targets FCM registration tokens, not Installation IDs.")
     override fun onNewToken(token: String) {
-        super.onNewToken(token)
+        // The super implementation is an empty no-op, so it is not called here.
         val app = application as RustHubApplication
         serviceScope.launch {
             app.koinReady.await()

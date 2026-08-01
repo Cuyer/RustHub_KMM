@@ -80,9 +80,15 @@ actual class InterstitialAdManager(
                 loadNextAd()
             }
 
-            override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) {
-                Napier.w(tag = TAG, message = "onAdFailedToShowFullScreenContent: ${error.message}")
-                onFailed(error.message)
+            override fun onAdFailedToShowFullScreenContent(
+                fullScreenContentError: FullScreenContentError,
+            ) {
+                Napier.w(
+                    tag = TAG,
+                    message = "onAdFailedToShowFullScreenContent: " +
+                            fullScreenContentError.message,
+                )
+                onFailed(fullScreenContentError.message)
                 loadNextAd()
             }
         }
@@ -103,11 +109,11 @@ actual class InterstitialAdManager(
                     analytics.log(AnalyticsEvent.InterstitialAdLoaded)
                 }
 
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    Napier.w(tag = TAG, message = "onAdFailedToLoad: ${error.message}")
+                override fun onAdFailedToLoad(adError: LoadAdError) {
+                    Napier.w(tag = TAG, message = "onAdFailedToLoad: ${adError.message}")
                     currentAd = null
                     _isReady.value = false
-                    analytics.log(AnalyticsEvent.InterstitialAdFailedToLoad(error.message))
+                    analytics.log(AnalyticsEvent.InterstitialAdFailedToLoad(adError.message))
                 }
             },
         )

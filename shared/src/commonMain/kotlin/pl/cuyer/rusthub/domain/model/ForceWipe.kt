@@ -4,6 +4,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
+import kotlinx.datetime.number
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -33,12 +34,12 @@ object ForceWipe {
      */
     fun nextAfter(now: Instant = Clock.System.now()): Instant {
         val today = now.toLocalDateTime(TimeZone.UTC).date
-        val thisMonth = firstThursdayRelease(today.year, today.monthNumber)
+        val thisMonth = firstThursdayRelease(today.year, today.month.number)
         if (thisMonth > now) return thisMonth
-        return if (today.monthNumber == DECEMBER) {
+        return if (today.month.number == DECEMBER) {
             firstThursdayRelease(today.year + 1, 1)
         } else {
-            firstThursdayRelease(today.year, today.monthNumber + 1)
+            firstThursdayRelease(today.year, today.month.number + 1)
         }
     }
 

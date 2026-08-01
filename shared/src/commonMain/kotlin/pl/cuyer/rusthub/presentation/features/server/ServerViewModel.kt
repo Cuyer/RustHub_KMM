@@ -662,7 +662,7 @@ class ServerViewModel(
                 }
                 val flagRegion = flag?.let { CountryRegionMapper.regionForFlag(it) }
                 if (newRegion != null && flagRegion != null && flagRegion != newRegion) {
-                    countryOpt?.let { updatedLists[1] = it.copy(selectedIndex = null) }
+                    countryOpt.let { updatedLists[1] = it.copy(selectedIndex = null) }
                 }
             }
             updatedLists[index] = option.copy(selectedIndex = selectedIndex)

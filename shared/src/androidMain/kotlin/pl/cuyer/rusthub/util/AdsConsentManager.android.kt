@@ -51,13 +51,14 @@ actual class AdsConsentManager private constructor(
                 .apply {
                     debugTestDeviceIds.forEach(::addTestDeviceHashedId)
                     if (skipForBenchmark) {
-                        // Force NOT_EEA so the SDK reports consent as not
-                        // required and `loadAndShowConsentFormIfRequired`
-                        // becomes a no-op. This is the AdMob-recommended
-                        // path for automated testing — see "force a
-                        // geography" in the UMP docs.
+                        // Force an unregulated geography so the SDK reports
+                        // consent as not required and
+                        // `loadAndShowConsentFormIfRequired` becomes a no-op.
+                        // This is the AdMob-recommended path for automated
+                        // testing — see "force a geography" in the UMP docs.
+                        // OTHER replaces the deprecated NOT_EEA constant.
                         setDebugGeography(
-                            ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_NOT_EEA,
+                            ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_OTHER,
                         )
                     }
                 }

@@ -27,9 +27,9 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
 import pl.cuyer.rusthub.domain.model.Flag
-import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.ServerStatus
 import pl.cuyer.rusthub.domain.model.User
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isPasswordBased
@@ -459,7 +459,7 @@ class ServerDetailsViewModel(
                 changeIsLoading(false)
                 if (mappedDetails != null && !browseReported) {
                     browseReported = true
-                    serverId?.let { analytics.log(AnalyticsEvent.ServerViewed(it)) }
+                    analytics.log(AnalyticsEvent.ServerViewed(serverId))
                     reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.CONTENT_BROWSED)
                 }
             }
