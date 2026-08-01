@@ -30,14 +30,14 @@ import pl.cuyer.rusthub.data.local.server.ServerDataSourceImpl
 import pl.cuyer.rusthub.data.local.steam.SteamUserDataSourceImpl
 import pl.cuyer.rusthub.data.local.subscription.SubscriptionSyncDataSourceImpl
 import pl.cuyer.rusthub.data.network.auth.AuthRepositoryImpl
+import pl.cuyer.rusthub.data.network.config.AppLimitsClientImpl
 import pl.cuyer.rusthub.data.network.favourite.FavouriteClientImpl
 import pl.cuyer.rusthub.data.network.filtersOptions.FiltersOptionsClientImpl
 import pl.cuyer.rusthub.data.network.item.ItemsClientImpl
 import pl.cuyer.rusthub.data.network.monument.MonumentsClientImpl
-import pl.cuyer.rusthub.data.network.notification.MessagingTokenClientImpl
+import pl.cuyer.rusthub.data.network.notification.MessagingRegistrationClientImpl
 import pl.cuyer.rusthub.data.network.purchase.PurchaseRepositoryImpl
 import pl.cuyer.rusthub.data.network.raid.RaidClientImpl
-import pl.cuyer.rusthub.data.network.config.AppLimitsClientImpl
 import pl.cuyer.rusthub.data.network.server.ServerClientImpl
 import pl.cuyer.rusthub.data.network.steam.SteamPresenceRepositoryImpl
 import pl.cuyer.rusthub.data.network.steam.SteamRepositoryImpl
@@ -48,6 +48,7 @@ import pl.cuyer.rusthub.data.sync.server.ServerQuerySyncCoordinatorImpl
 import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
+import pl.cuyer.rusthub.domain.repository.config.AppLimitsRepository
 import pl.cuyer.rusthub.domain.repository.farming.local.CloneDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
@@ -60,7 +61,7 @@ import pl.cuyer.rusthub.domain.repository.item.local.ItemDataSource
 import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
-import pl.cuyer.rusthub.domain.repository.notification.MessagingTokenRepository
+import pl.cuyer.rusthub.domain.repository.notification.MessagingRegistrationRepository
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
@@ -73,7 +74,6 @@ import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
-import pl.cuyer.rusthub.domain.repository.config.AppLimitsRepository
 import pl.cuyer.rusthub.domain.repository.server.ServerRepository
 import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
 import pl.cuyer.rusthub.domain.repository.steam.SteamUserDataSource
@@ -93,12 +93,7 @@ import pl.cuyer.rusthub.domain.usecase.DeleteMonumentSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.EnsureDefaultFiltersUseCase
-import pl.cuyer.rusthub.domain.usecase.EnsureMessagingTokenRegisteredUseCase
-import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
-import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
-import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
-import pl.cuyer.rusthub.domain.usecase.farming.SolveBreedingPlanUseCase
-import pl.cuyer.rusthub.domain.usecase.farming.UpsertCloneUseCase
+import pl.cuyer.rusthub.domain.usecase.EnsureMessagingRegistrationUseCase
 import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetFiltersOptionsUseCase
@@ -110,9 +105,9 @@ import pl.cuyer.rusthub.domain.usecase.GetMonumentSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedItemsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedMonumentsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedServersUseCase
+import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
-import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
 import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -123,6 +118,7 @@ import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamUsersUseCase
+import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RequestPasswordResetUseCase
@@ -133,9 +129,8 @@ import pl.cuyer.rusthub.domain.usecase.SaveMonumentSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
-import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
-import pl.cuyer.rusthub.domain.usecase.SetForceWipeRemindersUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
+import pl.cuyer.rusthub.domain.usecase.SetForceWipeRemindersUseCase
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
@@ -146,12 +141,17 @@ import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithVkUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.SolveBreedingPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.UpsertCloneUseCase
 import pl.cuyer.rusthub.presentation.review.ReviewPromptController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.BuildType
 import pl.cuyer.rusthub.util.DataStoreReviewPromptStorage
-import pl.cuyer.rusthub.util.MessagingTokenManager
+import pl.cuyer.rusthub.util.MessagingRegistrationManager
 import pl.cuyer.rusthub.util.RemoveAdsAdChain
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewPromptStorage
@@ -201,8 +201,8 @@ val appModule = module {
     singleOf(::SearchQueryDataSourceImpl) bind SearchQueryDataSource::class
     singleOf(::ItemSearchQueryDataSourceImpl) bind ItemSearchQueryDataSource::class
     singleOf(::MonumentSearchQueryDataSourceImpl) bind MonumentSearchQueryDataSource::class
-    singleOf(::MessagingTokenClientImpl) bind MessagingTokenRepository::class
-    single { MessagingTokenManager(get(), get()) }
+    singleOf(::MessagingRegistrationClientImpl) bind MessagingRegistrationRepository::class
+    single { MessagingRegistrationManager(get(), get()) }
     singleOf(::FiltersOptionsClientImpl) bind FiltersOptionsRepository::class
     singleOf(::FiltersOptionsDataSourceImpl) bind FiltersOptionsDataSource::class
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
@@ -262,7 +262,7 @@ val appModule = module {
     single { LoginWithGoogleUseCase(get(), get(), get(), get()) }
     single { LoginWithVkUseCase(get(), get(), get(), get()) }
     single { AuthAnonymouslyUseCase(get(), get(), get(), get()) }
-    single { EnsureMessagingTokenRegisteredUseCase(get()) }
+    single { EnsureMessagingRegistrationUseCase(get()) }
     single { CheckUserExistsUseCase(get()) }
     single { CheckEmailConfirmedUseCase(get()) }
     single { ResendConfirmationUseCase(get()) }

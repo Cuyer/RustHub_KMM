@@ -61,7 +61,7 @@ actual class NotificationPresenter {
             setSound(UNNotificationSound.defaultSound())
             // Carried through so the SwiftUI host can route the tap once the
             // iOS screens exist. Unused today: the iOS app has no push
-            // registration (MessagingTokenManager.ios.kt is a stub).
+            // registration (MessagingRegistrationManager.ios.kt is a stub).
             deepLink?.let { setUserInfo(mapOf(USER_INFO_DEEP_LINK to it.path)) }
         }
         val request = UNNotificationRequest.requestWithIdentifier(

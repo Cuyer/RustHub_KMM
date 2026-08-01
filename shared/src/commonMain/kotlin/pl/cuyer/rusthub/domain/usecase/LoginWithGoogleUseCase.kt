@@ -6,13 +6,13 @@ import kotlinx.coroutines.flow.collectLatest
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
-import pl.cuyer.rusthub.util.MessagingTokenManager
+import pl.cuyer.rusthub.util.MessagingRegistrationManager
 import pl.cuyer.rusthub.util.TokenRefresher
 
 class LoginWithGoogleUseCase(
     private val client: AuthRepository,
     private val dataSource: AuthDataSource,
-    private val tokenManager: MessagingTokenManager,
+    private val registrationManager: MessagingRegistrationManager,
     private val tokenRefresher: TokenRefresher,
 ) {
     operator fun invoke(token: String): Flow<Result<Unit>> = channelFlow {
@@ -31,7 +31,7 @@ class LoginWithGoogleUseCase(
                             emailConfirmed = emailConfirmed ?: true
                         )
                         tokenRefresher.clear()
-                        tokenManager.currentToken()
+                        registrationManager.currentInstallationId()
                         send(Result.Success(Unit))
                     }
                 }

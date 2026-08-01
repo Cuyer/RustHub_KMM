@@ -11,15 +11,15 @@ import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
-import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
+import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
 import pl.cuyer.rusthub.domain.repository.user.UserRepository
 import pl.cuyer.rusthub.util.AlarmScheduler
-import pl.cuyer.rusthub.util.MessagingTokenManager
+import pl.cuyer.rusthub.util.MessagingRegistrationManager
 
 class CustomWorkerFactory(
     private val dependenciesProvider: () -> Dependencies,
@@ -32,7 +32,7 @@ class CustomWorkerFactory(
         val subscriptionSyncDataSource: SubscriptionSyncDataSource,
         val serverDataSource: ServerDataSource,
         val cacheDataSource: ServerQueryCacheDataSource,
-        val tokenManager: MessagingTokenManager,
+        val registrationManager: MessagingRegistrationManager,
         val monumentRepository: MonumentRepository,
         val monumentDataSource: MonumentDataSource,
         val monumentSyncDataSource: MonumentSyncDataSource,
@@ -115,7 +115,7 @@ class CustomWorkerFactory(
                 TokenRefreshWorker(
                     appContext,
                     workerParameters,
-                    dependencies.tokenManager,
+                    dependencies.registrationManager,
                     dependencies.authDataSource,
                 )
             }

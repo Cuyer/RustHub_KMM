@@ -7,12 +7,13 @@ import android.os.StrictMode
 import android.os.Trace
 import android.provider.Settings
 import android.util.Log
+import androidx.core.content.edit
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import com.vk.id.VKID
 import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
+import com.vk.id.VKID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +27,6 @@ import org.koin.dsl.module
 import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.work.CustomWorkerFactory
-import androidx.core.content.edit
 
 
 abstract class RustHubApplication : Application() {
@@ -47,7 +47,7 @@ abstract class RustHubApplication : Application() {
                         subscriptionSyncDataSource = get(),
                         serverDataSource = get(),
                         cacheDataSource = get(),
-                        tokenManager = get(),
+                        registrationManager = get(),
                         monumentRepository = get(),
                         monumentDataSource = get(),
                         monumentSyncDataSource = get(),

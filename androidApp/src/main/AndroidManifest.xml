@@ -70,6 +70,15 @@
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="@string/notification_channel_name" />
 
+        <!--
+            Switches FCM to Installation-ID registration: the SDK delivers
+            onRegistered() instead of onNewToken(), and FirebaseMessaging.getToken()
+            throws from here on. The backend addresses devices by FID to match.
+        -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+
         <service
             android:name="pl.cuyer.rusthub.notification.RustHubFirebaseMessagingService"
             android:exported="false">

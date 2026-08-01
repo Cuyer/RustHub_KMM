@@ -6,12 +6,12 @@ import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.util.CrashReporter
-import pl.cuyer.rusthub.util.MessagingTokenManager
+import pl.cuyer.rusthub.util.MessagingRegistrationManager
 
 class TokenRefreshWorker(
     appContext: Context,
     params: WorkerParameters,
-    private val tokenManager: MessagingTokenManager,
+    private val registrationManager: MessagingRegistrationManager,
     private val authDataSource: AuthDataSource,
 ) : CoroutineWorker(appContext, params) {
     companion object {
@@ -23,7 +23,7 @@ class TokenRefreshWorker(
         return try {
             if (authDataSource.getUserOnce() == null) {
                 Result.success()
-            } else if (tokenManager.currentToken() != null) {
+            } else if (registrationManager.currentInstallationId() != null) {
                 Result.success()
             } else {
                 Result.retry()

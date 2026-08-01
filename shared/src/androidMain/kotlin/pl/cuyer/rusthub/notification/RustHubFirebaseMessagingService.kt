@@ -20,7 +20,7 @@ import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.util.AppAnalytics
-import pl.cuyer.rusthub.util.MessagingTokenManager
+import pl.cuyer.rusthub.util.MessagingRegistrationManager
 import pl.cuyer.rusthub.util.NotificationPresenter
 
 class RustHubFirebaseMessagingService : FirebaseMessagingService() {
@@ -73,23 +73,19 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     /**
-     * FCM's replacement, `onRegistered`, hands back a Firebase Installation ID
-     * rather than a registration token, and turning it on requires the
-     * `firebase_messaging_installation_id_enabled` manifest flag — which also
-     * makes [com.google.firebase.messaging.FirebaseMessaging.getToken] throw.
-     * The backend still targets registration tokens, so both sides have to move
-     * together; until then this stays on the token callback.
+     * Fires in place of `onNewToken` because the manifest sets
+     * `firebase_messaging_installation_id_enabled`. The two callbacks are
+     * mutually exclusive — the SDK dispatches one or the other depending on
+     * that flag — so there is nothing left listening for registration tokens.
      */
-    @Deprecated("Backend still targets FCM registration tokens, not Installation IDs.")
-    override fun onNewToken(token: String) {
-        // The super implementation is an empty no-op, so it is not called here.
+    override fun onRegistered(installationId: String) {
         val app = application as RustHubApplication
         serviceScope.launch {
             app.koinReady.await()
-            val tokenManager: MessagingTokenManager = get()
+            val registrationManager: MessagingRegistrationManager = get()
             val authDataSource: AuthDataSource = get()
             if (authDataSource.getUserOnce() != null) {
-                tokenManager.registerToken(token)
+                registrationManager.registerInstallation(installationId)
             }
         }
     }

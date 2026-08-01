@@ -30,14 +30,14 @@ import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
-import pl.cuyer.rusthub.domain.usecase.EnsureMessagingTokenRegisteredUseCase
-import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
-import pl.cuyer.rusthub.domain.usecase.SyncForceWipeTopicsUseCase
+import pl.cuyer.rusthub.domain.usecase.EnsureMessagingRegistrationUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
+import pl.cuyer.rusthub.domain.usecase.SyncForceWipeTopicsUseCase
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -65,7 +65,7 @@ class StartupViewModel(
     private val purchaseSyncScheduler: PurchaseSyncScheduler,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
-    private val ensureMessagingTokenRegisteredUseCase: EnsureMessagingTokenRegisteredUseCase,
+    private val ensureMessagingTokenRegisteredUseCase: EnsureMessagingRegistrationUseCase,
     private val syncForceWipeTopicsUseCase: SyncForceWipeTopicsUseCase,
     private val refreshAppLimitsUseCase: RefreshAppLimitsUseCase,
 ) : BaseViewModel() {
