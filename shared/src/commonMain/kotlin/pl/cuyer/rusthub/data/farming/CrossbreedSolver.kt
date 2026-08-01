@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.farming
 
+import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -20,6 +21,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** Live progress from a running solve, for the UI to render while it works. */
+@Immutable
 data class SolverProgress(
     val generation: Int,
     val nodesVisited: Long,
