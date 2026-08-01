@@ -461,6 +461,15 @@ private fun CloneRow(
     modifier: Modifier = Modifier,
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
+    // A row that comes back — undo after a delete — returns under the same list
+    // key, so the lazy list hands it the dismiss state saved before it left:
+    // fully swiped. The entry really is restored, but it renders as an empty
+    // strip over the red delete background, which reads as "undo did nothing".
+    LaunchedEffect(clone.id) {
+        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
+            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+        }
+    }
     val deleteLabel = stringResource(SharedRes.strings.delete.resourceId)
     SwipeToDismissBox(
         modifier = modifier

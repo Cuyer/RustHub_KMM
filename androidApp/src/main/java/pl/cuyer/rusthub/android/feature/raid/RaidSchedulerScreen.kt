@@ -60,6 +60,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -431,6 +432,15 @@ private fun RaidItem(
     modifier: Modifier = Modifier
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
+    // A row that comes back — undo after a delete — returns under the same list
+    // key, so the lazy list hands it the dismiss state saved before it left:
+    // fully swiped. The entry really is restored, but it renders as an empty
+    // strip over the red delete background, which reads as "undo did nothing".
+    LaunchedEffect(raid.id) {
+        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
+            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+        }
+    }
     val deleteLabel = stringResource(SharedRes.strings.delete.resourceId)
     val containerColor = if (selected) {
         MaterialTheme.colorScheme.secondaryContainer
