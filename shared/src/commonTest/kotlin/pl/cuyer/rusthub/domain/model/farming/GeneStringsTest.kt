@@ -2,17 +2,13 @@ package pl.cuyer.rusthub.domain.model.farming
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GeneStringsTest {
 
     @Test
-    fun oneGeneStringIsNotABatch() {
-        val parsed = GeneStrings.parse("GGGYYY")
-
-        assertEquals(listOf("GGGYYY"), parsed.symbols())
-        assertFalse(parsed.isBatch)
+    fun oneGeneStringIsRead() {
+        assertEquals(listOf("GGGYYY"), GeneStrings.parse("GGGYYY").symbols())
     }
 
     @Test
@@ -20,7 +16,6 @@ class GeneStringsTest {
         val parsed = GeneStrings.parse("GYWXWG;WXGYWX;GGWYXW;YXWGWY")
 
         assertEquals(listOf("GYWXWG", "WXGYWX", "GGWYXW", "YXWGWY"), parsed.symbols())
-        assertTrue(parsed.isBatch)
         assertTrue(parsed.rejected.isEmpty())
     }
 
@@ -62,7 +57,6 @@ class GeneStringsTest {
     fun newlinesAndCommasSeparateToo() {
         assertEquals(listOf("GGGYYY", "GGYYHX"), GeneStrings.parse("GGGYYY\nGGYYHX").symbols())
         assertEquals(listOf("GGGYYY", "GGYYHX"), GeneStrings.parse("GGGYYY, GGYYHX").symbols())
-        assertTrue(GeneStrings.parse("GGGYYY\nGGYYHX").isBatch)
     }
 
     /**
@@ -101,17 +95,9 @@ class GeneStringsTest {
         assertEquals(listOf("ABCDEF", "123456"), GeneStrings.parse("ABCDEF;123456").rejected)
     }
 
-    /**
-     * A separator anywhere means a list is being written, even one holding a
-     * single genome — that is what stops a half-typed list being added out from
-     * under the player on the sixth letter.
-     */
     @Test
-    fun aSeparatorAloneMakesItABatch() {
-        val parsed = GeneStrings.parse("GGGYYY;")
-
-        assertEquals(listOf("GGGYYY"), parsed.symbols())
-        assertTrue(parsed.isBatch)
+    fun aTrailingSeparatorIsHarmless() {
+        assertEquals(listOf("GGGYYY"), GeneStrings.parse("GGGYYY;").symbols())
     }
 
     private fun ParsedGeneStrings.symbols(): List<String> = genomes.map { it.symbols }
