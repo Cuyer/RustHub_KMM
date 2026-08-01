@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,6 +49,14 @@ private val PlanterCellBorder = 1.dp
 private val PlanterCentreBorder = 2.dp
 
 /**
+ * Square cells split whatever width they are given, so on a tablet the grid grew
+ * to over a screen tall and the layout it exists to show could not be seen at
+ * once. It is a diagram of nine plant slots, not content — it has a size that
+ * reads well and no reason to exceed it. This is roughly what a phone gives it.
+ */
+private val PlanterMaxWidth = 360.dp
+
+/**
  * Where donors go, in fill order: the four corners first, then the edges.
  *
  * All eight cells around the middle touch it, so any of them works as a donor —
@@ -79,7 +88,7 @@ fun PlanterGrid(step: BreedingStep, modifier: Modifier = Modifier) {
             .take(GeneticsRules.MAX_SUPPORTED_DONORS)
     }
     Column(
-        modifier = modifier,
+        modifier = modifier.widthIn(max = PlanterMaxWidth),
         verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
     ) {
         repeat(PLANTER_SIDE) { row ->

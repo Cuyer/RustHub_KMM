@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -86,7 +87,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
@@ -117,6 +117,7 @@ import pl.cuyer.rusthub.domain.model.farming.Genome
 import pl.cuyer.rusthub.domain.model.farming.ParsedGeneStrings
 import pl.cuyer.rusthub.presentation.features.farming.FarmingAction
 import pl.cuyer.rusthub.presentation.features.farming.FarmingState
+import kotlin.math.roundToInt
 
 private val SectionAccentWidth = 3.dp
 
@@ -124,6 +125,23 @@ private val SectionAccentWidth = 3.dp
 private val GeneRowHeight = 40.dp
 
 private const val CloneShimmerRows = 3
+
+/** Matches the cap the server and item lists use, so the app widens as one thing. */
+private val SinglePaneContentMaxWidth = 720.dp
+
+/**
+ * How wide a row of this screen is allowed to get.
+ *
+ * Everything here is one column of form controls, and a gene row is six letters
+ * wide no matter the display. Left to fill a tablet each of those letters sits
+ * alone in a 330dp button and every label ends up a screen away from the control
+ * it names, so the column stops widening and centres instead.
+ */
+@Composable
+private fun Modifier.farmingContentWidth(): Modifier = this
+    .widthIn(max = SinglePaneContentMaxWidth)
+    .fillMaxWidth()
+    .padding(horizontal = spacing.medium)
 
 @Composable
 fun FarmingScreen(
@@ -156,6 +174,7 @@ fun FarmingScreen(
                 .testTag(TestTags.FARMING_CLONE_LIST),
             contentPadding = appDetailsContentPadding(),
             verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item(key = "gene-entry", contentType = "gene-entry") {
                 GeneEntrySection(
@@ -168,14 +187,14 @@ fun FarmingScreen(
                     inputHoldsList = current.inputHoldsList,
                     inputError = current.inputError,
                     onAction = onAction,
-                    modifier = Modifier.padding(horizontal = spacing.medium),
+                    modifier = Modifier.farmingContentWidth(),
                 )
             }
 
             item(key = "clones-header", contentType = "header") {
                 FarmingSectionHeader(
                     title = stringResource(SharedRes.strings.my_clones.resourceId),
-                    modifier = Modifier.padding(horizontal = spacing.medium),
+                    modifier = Modifier.farmingContentWidth(),
                     action = {
                         if (current.clones.isNotEmpty()) {
                             AppTextButton(
@@ -196,7 +215,7 @@ fun FarmingScreen(
                     CloneRowShimmer(
                         modifier = Modifier
                             .animateItem()
-                            .padding(horizontal = spacing.medium),
+                            .farmingContentWidth(),
                     )
                 }
 
@@ -207,7 +226,7 @@ fun FarmingScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .animateItem()
-                            .padding(horizontal = spacing.medium),
+                            .farmingContentWidth(),
                     )
                 }
 
@@ -234,7 +253,7 @@ fun FarmingScreen(
                 TargetSection(
                     target = current.target,
                     onAction = onAction,
-                    modifier = Modifier.padding(horizontal = spacing.medium),
+                    modifier = Modifier.farmingContentWidth(),
                 )
             }
 
@@ -246,7 +265,7 @@ fun FarmingScreen(
             item(key = "missing-genes", contentType = "missing-genes") {
                 AnimatedVisibility(
                     visible = current.showsMissingGenes,
-                    modifier = Modifier.padding(horizontal = spacing.medium),
+                    modifier = Modifier.farmingContentWidth(),
                 ) {
                     MissingGenesNotice(missingGenes = current.missingGenes)
                 }
@@ -256,7 +275,7 @@ fun FarmingScreen(
                 val solveTransition = defaultFadeTransition()
                 AnimatedContent(
                     targetState = current.isSolving,
-                    modifier = Modifier.padding(horizontal = spacing.medium),
+                    modifier = Modifier.farmingContentWidth(),
                     transitionSpec = { solveTransition },
                     label = "FarmingSolveTransition",
                 ) { solving ->
@@ -285,7 +304,7 @@ fun FarmingScreen(
                 LaunchedEffect(plan) { if (plan != null) revealed = plan }
                 AppExpandableContent(
                     expanded = plan != null,
-                    modifier = Modifier.padding(horizontal = spacing.medium),
+                    modifier = Modifier.farmingContentWidth(),
                 ) {
                     revealed?.let {
                         BreedingPlanCard(
@@ -473,7 +492,7 @@ private fun CloneRow(
     val deleteLabel = stringResource(SharedRes.strings.delete.resourceId)
     SwipeToDismissBox(
         modifier = modifier
-            .padding(horizontal = spacing.medium)
+            .farmingContentWidth()
             .clip(MaterialTheme.shapes.extraSmall)
             .semantics {
                 customActions = listOf(
@@ -884,7 +903,9 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
             PlanNote(stringResource(SharedRes.strings.planter_hint.resourceId))
-            PlanterGrid(step = step, modifier = Modifier.fillMaxWidth())
+            // Centred rather than stretched: the grid holds itself to a readable
+            // width, and left-aligning it in a wide card reads as a broken row.
+            PlanterGrid(step = step, modifier = Modifier.align(Alignment.CenterHorizontally))
             // The layout is load-bearing, not decoration: the plan costs each
             // step assuming its donors survive to be used again, which only
             // holds while they sit in the corners and touch nothing but the
