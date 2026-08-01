@@ -727,7 +727,6 @@
     <string name="planter_corners_note">Las donantes van en las esquinas, donde solo tocan la planta central y no entre sí, así que salen de la ronda sin cambios.</string>
     <string name="planter_edges_note">Más de cuatro donantes no caben en las esquinas, así que las de los lados se tocan y también se cruzan. Guarde clones de repuesto de esas.</string>
     <string name="centre_any_plant">Cualquier planta</string>
-    <string name="centre_any_plant_note">Esta ronda cruza todas las casillas, así que la planta del centro no conserva nada propio. Use cualquier repuesto.</string>
     <string name="chance_certain">Esta plantación siempre da ese resultado.</string>
     <string name="chance_retry">Si sale otra cosa, vuelva a plantar la del centro e inténtelo de nuevo.</string>
     <string name="expected_rounds_note">Plantaciones necesarias de media, reintentos incluidos.</string>

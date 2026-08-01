@@ -15,20 +15,19 @@ data class DonorPlacement(
 }
 
 /**
- * A single crossbreed round: fill a large planter with [donors], put [centre] in
- * the middle, wait for the crossbreed stage, and the centre plant becomes
- * [outcome].
+ * A single crossbreed round: fill a large planter with [donors] around any spare
+ * plant, wait for the crossbreed stage, and that plant becomes [outcome].
  *
- * [centre] is a real decision, not decoration. Slots where nothing beat the
- * threshold do not crossbreed at all, and the centre plant keeps its own gene
- * there — so the centre is chosen to cover exactly the slots the donors leave
- * unresolved.
+ * Which plant sits in the middle is not a decision. It contributes nothing to
+ * the tally — the crossbreed is computed from the donors alone — and since every
+ * donor puts its whole weight on one gene per slot, no slot can go unresolved
+ * while there is at least one donor. The middle plant therefore keeps none of
+ * its own genes.
  */
 @Immutable
 data class BreedingStep(
     val index: Int,
     val donors: ImmutableList<DonorPlacement>,
-    val centre: Genome?,
     val outcome: PredictedGenome,
     val result: Genome?,
 ) {

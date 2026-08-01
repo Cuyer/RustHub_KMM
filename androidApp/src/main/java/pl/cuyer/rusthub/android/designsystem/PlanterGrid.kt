@@ -62,10 +62,13 @@ private val PlanterCentreBorder = 2.dp
 private val DonorCells = intArrayOf(0, 2, 6, 8, 1, 3, 5, 7)
 
 /**
- * A large planter as the player has to physically lay it out: eight donor slots around the centre
- * plant that receives the crossbreed.
+ * A large planter as the player has to physically lay it out: donor slots around the middle plant
+ * that receives the crossbreed.
  *
- * Cells stay neutral and let the centre carry the emphasis through its border, so the error tint
+ * The middle is never named. It contributes nothing to the tally and keeps none of its own genes,
+ * so any spare does — the cell says so rather than leaving a highlighted blank.
+ *
+ * Cells stay neutral and let the middle carry the emphasis through its border, so the error tint
  * on `W`/`X` letters keeps its contrast in every cell.
  */
 @Composable
@@ -87,8 +90,10 @@ fun PlanterGrid(step: BreedingStep, modifier: Modifier = Modifier) {
                 repeat(PLANTER_SIDE) { column ->
                     val index = row * PLANTER_SIDE + column
                     val isCentre = index == PLANTER_CENTRE
+                    // Nothing goes in the middle by name: that plant keeps none
+                    // of its own genes, so any spare will do.
                     val genome = if (isCentre) {
-                        step.centre
+                        null
                     } else {
                         donors.getOrNull(DonorCells.indexOf(index))
                     }
@@ -113,8 +118,8 @@ private fun PlanterCell(
     val centreLabel = stringResource(SharedRes.strings.put_in_centre.resourceId)
     val emptyLabel = stringResource(SharedRes.strings.none.resourceId)
     // A highlighted centre with nothing in it reads as "the plan forgot one".
-    // It means the opposite: every slot crossbreeds this round, so the centre
-    // plant keeps none of its own genes and any spare will do.
+    // It means the opposite: the middle plant keeps none of its own genes, so
+    // there is nothing to choose and any spare will do.
     val anyPlantLabel = stringResource(SharedRes.strings.centre_any_plant.resourceId)
     val spelled = genome?.genes?.joinToString(" ") { it.symbol.toString() }
     val description = when {
@@ -190,20 +195,11 @@ private fun PlanterGridPreview() {
         Gene.HARDINESS,
         Gene.WATER,
     )
-    val centre = Genome.of(
-        Gene.GROWTH,
-        Gene.YIELD,
-        Gene.YIELD,
-        Gene.HARDINESS,
-        Gene.EMPTY,
-        Gene.WATER,
-    )
     RustHubTheme {
         PlanterGrid(
             step = BreedingStep(
                 index = 0,
                 donors = persistentListOf(DonorPlacement(donor, 5)),
-                centre = centre,
                 outcome = PredictedGenome(
                     List(Gene.SLOTS) { GeneOutcome.of(Gene.GROWTH) }.toImmutableList()
                 ),

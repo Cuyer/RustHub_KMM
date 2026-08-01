@@ -10,8 +10,11 @@ import kotlinx.collections.immutable.toImmutableList
  * - one candidate — deterministic, this gene is guaranteed;
  * - several candidates — the game picks uniformly at random between them;
  * - **no** candidates — nothing beat the threshold, so no crossbreed happens at
- *   this slot and the receiving plant keeps whatever it already had. The UI
- *   renders this as `?`.
+ *   this slot. The UI renders it as `?`.
+ *
+ * The last case needs an outcome built from no donors at all: every donor puts
+ * its whole weight on one gene per slot and the lightest weight equals the
+ * threshold, so one donor is enough to resolve every slot.
  */
 @Immutable
 data class GeneOutcome(val candidates: ImmutableList<Gene>) {
@@ -76,16 +79,18 @@ data class PredictedGenome(val slots: ImmutableList<GeneOutcome>) {
         }
 
     /**
-     * The most favourable concrete genome this outcome can roll, given [fallback]
-     * for slots that do not crossbreed. Returns `null` if a slot is unchanged and
-     * no fallback is supplied for it.
+     * The most favourable concrete genome this outcome can roll.
+     *
+     * `null` only when a slot did not crossbreed, which needs an outcome built
+     * from no donors at all — the plant that would have kept its own gene there
+     * is not part of this model.
      */
-    fun bestCase(fallback: Genome? = null): Genome? {
-        val resolved = slots.mapIndexed { index, slot ->
+    fun bestCase(): Genome? {
+        val resolved = slots.map { slot ->
             slot.candidates.maxByOrNull { gene ->
                 // Prefer beneficial genes; among those keep the enum order stable.
                 if (gene.isBeneficial) 10 - gene.ordinal else -gene.ordinal
-            } ?: fallback?.genes?.get(index) ?: return null
+            } ?: return null
         }
         return Genome(resolved.toImmutableList())
     }

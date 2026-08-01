@@ -879,9 +879,6 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
                     }
                 )
             )
-            if (step.centre == null) {
-                PlanNote(stringResource(SharedRes.strings.centre_any_plant_note.resourceId))
-            }
             LabelledValue(
                 label = stringResource(SharedRes.strings.donors.resourceId),
                 value = stringResource(
