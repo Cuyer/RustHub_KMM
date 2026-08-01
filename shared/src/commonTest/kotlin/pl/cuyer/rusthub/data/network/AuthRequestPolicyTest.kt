@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 
 class AuthRequestPolicyTest {
     @Test
-    fun fcmTokenEndpointRequiresBearerToken() {
+    fun fcmInstallationEndpointRequiresBearerToken() {
         assertTrue(shouldSendBearerToken("/fcm/installation"))
         assertTrue(shouldSendBearerToken("fcm/installation"))
     }

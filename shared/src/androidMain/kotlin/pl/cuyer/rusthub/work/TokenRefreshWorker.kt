@@ -8,6 +8,14 @@ import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.MessagingRegistrationManager
 
+/**
+ * Re-asserts this install's FCM registration on a slow cadence.
+ *
+ * Named for the FCM token it used to refresh — WorkManager persists the worker
+ * class name and the unique work names in its own database, so renaming either
+ * would orphan the work already enqueued on updating devices. It refreshes the
+ * Installation ID now; see [MessagingRegistrationManager].
+ */
 class TokenRefreshWorker(
     appContext: Context,
     params: WorkerParameters,
