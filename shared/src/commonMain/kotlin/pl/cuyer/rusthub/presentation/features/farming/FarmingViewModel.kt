@@ -83,8 +83,7 @@ class FarmingViewModel(
             FarmingAction.OnAddRawInput -> addRawInput()
             is FarmingAction.OnDeleteClone -> deleteClone(action.id)
             FarmingAction.OnClearAllClones -> clearAllClones()
-            is FarmingAction.OnCloneGeneChange ->
-                changeCloneGene(action.id, action.slot, action.gene)
+            is FarmingAction.OnCloneGeneCycle -> cycleCloneGene(action.id, action.slot)
             is FarmingAction.OnQuantityChange -> setQuantity(action.id, action.quantity)
             is FarmingAction.OnTargetPreset -> setTarget(action.target)
             is FarmingAction.OnTargetCountChange -> setTargetCount(action.gene, action.count)
@@ -149,14 +148,16 @@ class FarmingViewModel(
      * a chip was only ever the next step of a cycle.
      */
     private fun enterDraftGene(gene: Gene) {
-        val slot = _state.value.draft.cursor()
-        if (slot >= Gene.SLOTS) return
+        val current = _state.value
+        if (!current.canEnterGene) return
+        val slot = current.draftCursor
         _state.update { state ->
             val draft = state.draft.toMutableList()
             draft[slot] = gene
             state.copy(draft = draft.toImmutableList())
         }
-        if (_state.value.draft.none { it == null }) addDraft()
+        // The draft is full exactly when there is no slot left to write into.
+        if (!_state.value.canEnterGene) addDraft()
     }
 
     /**
@@ -170,17 +171,12 @@ class FarmingViewModel(
      */
     private fun backspaceDraft() {
         _state.update { state ->
-            val slot = state.draft.cursor() - 1
-            if (slot < 0) return@update state
+            if (!state.canBackspace) return@update state
             val draft = state.draft.toMutableList()
-            draft[slot] = null
+            draft[state.draftCursor - 1] = null
             state.copy(draft = draft.toImmutableList())
         }
     }
-
-    /** Where the next named gene goes: the first empty slot, else past the end. */
-    private fun List<Gene?>.cursor(): Int =
-        indexOfFirst { it == null }.takeIf { it >= 0 } ?: size
 
     private fun addDraft() {
         val genes = _state.value.draft.filterNotNull()
@@ -308,12 +304,17 @@ class FarmingViewModel(
         }
     }
 
-    private fun changeCloneGene(id: String, slot: Int, gene: Gene) {
+    /**
+     * Advances one slot of a saved clone to the next gene in the alphabet.
+     *
+     * Wraps rather than passing through empty: a stored genome always has all
+     * six genes, so there is no blank state to land on.
+     */
+    private fun cycleCloneGene(id: String, slot: Int) {
         val clone = _state.value.clones.firstOrNull { it.id == id } ?: return
         if (slot !in 0 until Gene.SLOTS) return
         val genes = clone.genome.genes.toMutableList()
-        if (genes[slot] == gene) return
-        genes[slot] = gene
+        genes[slot] = Gene.entries[(genes[slot].ordinal + 1) % Gene.entries.size]
         coroutineScope.launch {
             runCatching {
                 upsertCloneUseCase(clone.copy(genome = Genome(genes.toImmutableList())))

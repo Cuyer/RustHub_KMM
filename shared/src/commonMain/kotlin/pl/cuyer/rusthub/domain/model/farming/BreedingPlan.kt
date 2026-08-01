@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.domain.model.farming
 
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
+import kotlin.math.roundToInt
 
 /** One genome placed in a planter, and how many copies of it go in. */
 @Immutable
@@ -49,6 +50,9 @@ data class BreedingStep(
     /** Chance one planting of this step rolls [result]. */
     val successProbability: Double get() = outcome.successProbability
 
+    /** True when this planting cannot come out as anything else. */
+    val isCertain: Boolean get() = successProbability >= 1.0
+
     /** Expected plantings needed for this step to land, including retries. */
     val expectedAttempts: Double
         get() = successProbability.takeIf { it > 0.0 }?.let { 1.0 / it } ?: Double.POSITIVE_INFINITY
@@ -80,6 +84,13 @@ data class BreedingPlan(
      * "how long will this actually take" figure shown to the player.
      */
     val expectedRounds: Double get() = steps.sumOf { it.expectedAttempts }
+
+    /**
+     * [expectedRounds] as wall-clock minutes — the "how long will this actually
+     * take" figure. Rounded here rather than at the call site so every surface
+     * quotes the same number.
+     */
+    val expectedMinutes: Int get() = (expectedRounds * ROUND_DURATION_MINUTES).roundToInt()
 
     /** True when every step is a certainty. */
     val isDeterministic: Boolean get() = steps.all { it.outcome.isDeterministic }

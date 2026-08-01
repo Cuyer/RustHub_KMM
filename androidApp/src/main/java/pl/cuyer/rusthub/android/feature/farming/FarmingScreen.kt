@@ -160,8 +160,12 @@ fun FarmingScreen(
             item(key = "gene-entry", contentType = "gene-entry") {
                 GeneEntrySection(
                     draft = current.draft,
+                    canEnterGene = current.canEnterGene,
+                    canBackspace = current.canBackspace,
                     rawInput = current.rawInput,
                     input = current.input,
+                    canAddInput = current.canAddInput,
+                    inputHoldsList = current.inputHoldsList,
                     inputError = current.inputError,
                     onAction = onAction,
                     modifier = Modifier.padding(horizontal = spacing.medium),
@@ -217,8 +221,8 @@ fun FarmingScreen(
                         onQuantityChange = { quantity ->
                             onAction(FarmingAction.OnQuantityChange(clone.id, quantity))
                         },
-                        onGeneChange = { slot, gene ->
-                            onAction(FarmingAction.OnCloneGeneChange(clone.id, slot, gene))
+                        onGeneCycle = { slot ->
+                            onAction(FarmingAction.OnCloneGeneCycle(clone.id, slot))
                         },
                         onDismiss = { onAction(FarmingAction.OnDeleteClone(clone.id)) },
                         modifier = Modifier.animateItem(),
@@ -241,7 +245,7 @@ fun FarmingScreen(
             // before waiting on a calculation that cannot succeed.
             item(key = "missing-genes", contentType = "missing-genes") {
                 AnimatedVisibility(
-                    visible = current.missingGenes.isNotEmpty() && current.clones.isNotEmpty(),
+                    visible = current.showsMissingGenes,
                     modifier = Modifier.padding(horizontal = spacing.medium),
                 ) {
                     MissingGenesNotice(missingGenes = current.missingGenes)
@@ -265,7 +269,7 @@ fun FarmingScreen(
                         AppFilledButton(
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { onAction(FarmingAction.OnCalculate) },
-                            enabled = current.clones.isNotEmpty(),
+                            enabled = current.canCalculate,
                         ) {
                             Text(stringResource(SharedRes.strings.calculate.resourceId))
                         }
@@ -299,8 +303,12 @@ fun FarmingScreen(
 @Composable
 private fun GeneEntrySection(
     draft: ImmutableList<Gene?>,
+    canEnterGene: Boolean,
+    canBackspace: Boolean,
     rawInput: String,
     input: ParsedGeneStrings,
+    canAddInput: Boolean,
+    inputHoldsList: Boolean,
     inputError: Boolean,
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -335,10 +343,8 @@ private fun GeneEntrySection(
                 }
             }
             GeneKeypad(
-                enabled = draft.any { it == null },
-                // Backspace deletes the slot before the next empty one, so there
-                // is nothing to delete while that is the very first slot.
-                canBackspace = draft.first() != null,
+                enabled = canEnterGene,
+                canBackspace = canBackspace,
                 onAction = onAction,
             )
             Text(
@@ -352,6 +358,8 @@ private fun GeneEntrySection(
             RawGeneInput(
                 rawInput = rawInput,
                 input = input,
+                canAdd = canAddInput,
+                holdsList = inputHoldsList,
                 inputError = inputError,
                 onAction = onAction,
             )
@@ -363,6 +371,8 @@ private fun GeneEntrySection(
 private fun RawGeneInput(
     rawInput: String,
     input: ParsedGeneStrings,
+    canAdd: Boolean,
+    holdsList: Boolean,
     inputError: Boolean,
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -403,11 +413,11 @@ private fun RawGeneInput(
             AppFilledButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onAction(FarmingAction.OnAddRawInput) },
-                enabled = input.genomes.isNotEmpty(),
+                enabled = canAdd,
             ) {
                 Text(
                     stringResource(
-                        if (input.genomes.size > 1) {
+                        if (holdsList) {
                             SharedRes.strings.add_all.resourceId
                         } else {
                             SharedRes.strings.add_clone.resourceId
@@ -446,7 +456,7 @@ private fun ParsedGeneStrings.supportingText(): String? = when {
 private fun CloneRow(
     clone: CloneEntry,
     onQuantityChange: (Int) -> Unit,
-    onGeneChange: (slot: Int, gene: Gene) -> Unit,
+    onGeneCycle: (slot: Int) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -518,7 +528,7 @@ private fun CloneRow(
                     modifier = Modifier.fillMaxWidth(),
                     // Same tap-to-cycle gesture as the draft row, so a mistyped
                     // gene is corrected in place instead of delete-and-retype.
-                    onGeneClick = { slot, gene -> onGeneChange(slot, gene.cycledExisting()) },
+                    onGeneClick = { slot, _ -> onGeneCycle(slot) },
                 )
             }
         }
@@ -759,7 +769,7 @@ private fun TargetMissedBanner(
             ) {
                 LabelledValue(
                     label = stringResource(SharedRes.strings.target.resourceId),
-                    value = target.symbols(),
+                    value = target.symbols,
                 )
                 achieved?.let {
                     LabelledValue(
@@ -821,11 +831,11 @@ private fun PlanSummary(
                     label = stringResource(SharedRes.strings.expected_rounds.resourceId),
                     value = "%.1f".format(plan.expectedRounds),
                 )
-                val minutes = plan.expectedRounds
-                    .times(BreedingPlan.ROUND_DURATION_MINUTES)
-                    .roundToInt()
                 Text(
-                    text = stringResource(SharedRes.strings.about_minutes.resourceId, minutes),
+                    text = stringResource(
+                        SharedRes.strings.about_minutes.resourceId,
+                        plan.expectedMinutes,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -900,7 +910,7 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
             // about it is a gamble — that would show 100% and offer a retry.
             PlanNote(
                 stringResource(
-                    if (step.successProbability >= 1.0) {
+                    if (step.isCertain) {
                         SharedRes.strings.chance_certain.resourceId
                     } else {
                         SharedRes.strings.chance_retry.resourceId
@@ -1047,7 +1057,7 @@ private fun targetPresetLabel(target: GeneTarget): String = when (target) {
     GeneTarget.Cold -> stringResource(SharedRes.strings.target_cold_biome.resourceId)
     GeneTarget.MaxYield -> stringResource(SharedRes.strings.target_max_yield.resourceId)
     GeneTarget.MaxGrowth -> stringResource(SharedRes.strings.target_max_growth.resourceId)
-    else -> target.symbols()
+    else -> target.symbols
 }
 
 @Composable
@@ -1059,17 +1069,6 @@ private fun rememberSyncedTextFieldState(value: String): TextFieldState {
         }
     }
     return state
-}
-
-/**
- * Tap order for a slot of a saved clone. Wraps instead of passing through empty:
- * a stored genome always has all six genes, so there is no blank state to land on.
- */
-private fun Gene.cycledExisting(): Gene = Gene.entries[(ordinal + 1) % Gene.entries.size]
-
-/** A target composition as its gene letters, e.g. `GGGYYY`. */
-private fun GeneTarget.symbols(): String = buildString {
-    Gene.beneficial.forEach { gene -> repeat(countOf(gene)) { append(gene.symbol) } }
 }
 
 /**

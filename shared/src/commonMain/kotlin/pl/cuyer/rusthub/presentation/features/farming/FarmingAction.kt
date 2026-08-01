@@ -16,12 +16,14 @@ sealed interface FarmingAction {
     data class OnDeleteClone(val id: String) : FarmingAction
     data object OnClearAllClones : FarmingAction
 
-    /** Retype one slot of a clone already in the library, in place. */
-    data class OnCloneGeneChange(
-        val id: String,
-        val slot: Int,
-        val gene: Gene,
-    ) : FarmingAction
+    /**
+     * Advance one slot of a clone already in the library to the next gene.
+     *
+     * The screen reports the tap, not the gene it landed on: what "next" means
+     * is a rule about the alphabet, and deciding it in a composable would leave
+     * every host to reimplement it.
+     */
+    data class OnCloneGeneCycle(val id: String, val slot: Int) : FarmingAction
     data class OnQuantityChange(val id: String, val quantity: Int) : FarmingAction
     data class OnTargetPreset(val target: GeneTarget) : FarmingAction
     data class OnTargetCountChange(val gene: Gene, val count: Int) : FarmingAction

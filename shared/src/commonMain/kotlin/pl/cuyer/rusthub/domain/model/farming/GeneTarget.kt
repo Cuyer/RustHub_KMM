@@ -29,6 +29,12 @@ data class GeneTarget(
 
     val total: Int get() = growth + yield + hardiness
 
+    /** The composition as its gene letters, e.g. `GGGYYY`. */
+    val symbols: String
+        get() = buildString {
+            Gene.beneficial.forEach { gene -> repeat(countOf(gene)) { append(gene.symbol) } }
+        }
+
     /** Desired count for [gene]; always 0 for the non-beneficial genes. */
     fun countOf(gene: Gene): Int = when (gene) {
         Gene.GROWTH -> growth
