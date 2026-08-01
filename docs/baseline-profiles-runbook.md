@@ -78,6 +78,7 @@ train. 1.5.x is also the first line that works with AGP 9 without setting
 | `cuj_monument_details`   | `MainJourneysBaselineProfile` | `MonumentDetailsBenchmark`  |
 | `cuj_settings_open`      | `MainJourneysBaselineProfile` | —                           |
 | `cuj_farming_calculator` | `MainJourneysBaselineProfile` | —                           |
+| `cuj_banner_ad`          | `MainJourneysBaselineProfile` | —                           |
 | `cuj_raid_open`          | `RaidsBaselineProfile`        | —                           |
 
 `StartupBaselineProfile` is the **only** generator with
@@ -211,6 +212,68 @@ dismiss-the-dialog workaround.
 
 `POST_NOTIFICATIONS` is pre-granted by `applyBenchmarkBypass()` for the same
 reason: a runtime-permission dialog is a system window that no journey expects.
+The rating dialog is answered as `LATER` instead of being shown, because three
+details screens earn a prompt and a generator iteration opens exactly three.
+
+---
+
+## 4a. Ads
+
+Suppressing the consent **form** and suppressing **ads** are different
+decisions, and conflating them cost the baseline profile the entire ad stack:
+with consent never gathered, `canRequestAds` stayed false, the GMA SDK never
+initialised, and ~9.5k ad-SDK rules were simply not there to record — while
+production users pay to JIT them on every session.
+
+`applyBenchmarkBypass(enableAds = true)` sets a second flag,
+`Settings.System.rusthub_automation_ads`, which:
+
+* lets `MainActivity.requestAdsConsent()` run the consent flow for real. The
+  form still cannot appear — `AdsConsentManager` forces
+  `DEBUG_GEOGRAPHY_OTHER` under the skip flag, so the SDK reports consent as
+  not required and `loadAndShowConsentFormIfRequired` is a no-op.
+* swaps **every ad unit** onto Google's demo units in
+  `RustHubAndroidApplication.withDemoAdUnits()`.
+
+That second part is not optional. A generation run loads ads on a loop from an
+emulator; pointed at our own units that is the exact shape of traffic AdMob
+flags as invalid. The demo units always fill (so the journey is
+deterministic), never bill, and exercise the same SDK code paths. The AdMob
+*app* ID is deliberately left alone — it is baked into the manifest for UMP and
+passed to `MobileAds.initialize`; the
+[Enable test ads](https://developers.google.com/admob/android/test-ads) guide
+prescribes swapping only the unit IDs.
+
+Verify no production unit was touched:
+
+```bash
+adb logcat -d | grep -oE "ca-app-pub-[0-9]+/[0-9]+" | sort | uniq -c
+```
+
+Every line should be `ca-app-pub-3940256099942544/…`. A
+`ca-app-pub-4286204280518303/…` in that output means the swap did not apply —
+stop and fix it before running again.
+
+**Only `MainJourneysBaselineProfile` enables ads.** `StartupBaselineProfile`
+leaves the flag off on purpose: the banner loads asynchronously after consent
+resolves, well after first frame, so its classes belong in the baseline profile
+but not in the dex-layout budget. Measured, that split holds — turning ads on
+added 19.5k rules to the baseline profile and 81 to the startup profile.
+
+The macrobenchmarks also leave ads off, so frame timings are not measuring ad
+rendering. Turn them on deliberately if that is what you want to measure.
+
+### Cleaning up afterwards
+
+Both flags persist on the device after a run. A manual launch on the same
+emulator will therefore still use demo ad units and the debug App Check
+provider, which is confusing when you are trying to test the real thing:
+
+```bash
+adb shell settings delete system rusthub_skip_consent
+adb shell settings delete system rusthub_automation_ads
+adb shell settings delete system rusthub_appcheck_debug_token
+```
 
 ---
 
