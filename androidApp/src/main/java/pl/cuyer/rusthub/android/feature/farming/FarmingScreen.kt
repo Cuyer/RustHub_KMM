@@ -234,6 +234,20 @@ fun FarmingScreen(
                 )
             }
 
+            // Said before the solve, not after it. The library and the target
+            // are both known the moment either changes, so whether a gene is
+            // missing is answerable without searching — and the answer is not
+            // "try harder" but "go find that plant", which is worth knowing
+            // before waiting on a calculation that cannot succeed.
+            item(key = "missing-genes", contentType = "missing-genes") {
+                AnimatedVisibility(
+                    visible = current.missingGenes.isNotEmpty() && current.clones.isNotEmpty(),
+                    modifier = Modifier.padding(horizontal = spacing.medium),
+                ) {
+                    MissingGenesNotice(missingGenes = current.missingGenes)
+                }
+            }
+
             item(key = "calculate", contentType = "calculate") {
                 val solveTransition = defaultFadeTransition()
                 AnimatedContent(
@@ -683,6 +697,43 @@ private fun BreedingPlanCard(
  * still miss the requested composition. Showing both side by side keeps that difference
  * from being read as "the target is done".
  */
+/**
+ * The target asks for a gene no clone carries, said before anything is solved.
+ *
+ * Crossbreeding redistributes the genes the donors already hold and never mints
+ * a new one, so this is decidable from the library alone — no search needed, and
+ * no search can change the answer. What it asks of the player is to go and find
+ * that plant, which is the one thing a calculation cannot help with.
+ */
+@Composable
+private fun MissingGenesNotice(
+    missingGenes: ImmutableList<Gene>,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(imageVector = Icons.Default.Warning, contentDescription = null)
+            Text(
+                text = stringResource(
+                    SharedRes.strings.target_unreachable_missing_genes.resourceId,
+                    missingGenes.joinToString(", ") { it.symbol.toString() },
+                ),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
 @Composable
 private fun TargetMissedBanner(
     target: GeneTarget,
@@ -718,21 +769,19 @@ private fun TargetMissedBanner(
                 }
                 // Two genomes side by side and a warning triangle say that
                 // something went wrong without saying what, which reads as a
-                // solver limitation. There are two different reasons, and they
-                // call for two different things from the player: go find a plant
-                // carrying the gene nobody has, or bring more of the ones you do.
-                Text(
-                    text = if (missingGenes.isNotEmpty()) {
-                        stringResource(
-                            SharedRes.strings.target_unreachable_missing_genes.resourceId,
-                            missingGenes.joinToString(", ") { it.symbol.toString() },
-                        )
-                    } else {
-                        stringResource(SharedRes.strings.target_missed_composition.resourceId)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = spacing.xxsmall),
-                )
+                // solver limitation. Only the composition case is explained
+                // here: when a gene is missing outright, [MissingGenesNotice] is
+                // already on screen above the Calculate button saying so, and it
+                // stays there for exactly as long as this banner does.
+                if (missingGenes.isEmpty()) {
+                    Text(
+                        text = stringResource(
+                            SharedRes.strings.target_missed_composition.resourceId
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = spacing.xxsmall),
+                    )
+                }
             }
         }
     }
