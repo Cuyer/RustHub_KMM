@@ -227,11 +227,14 @@ class CrossbreedSolver(
     }
 
     /**
-     * Choose the plant that sits in the middle of the planter.
+     * Assemble one round from the donors the search settled on.
      *
-     * Slots the donors leave unresolved do not crossbreed at all — the centre
-     * plant simply keeps its own gene there. So the centre is picked to cover
-     * exactly those slots as well as possible.
+     * There is no centre plant to choose. The receiving plant contributes
+     * nothing to the tally — the reference implementation crossbreeds from the
+     * donors alone — and every donor puts its whole weight on one gene per slot,
+     * so with at least one donor some gene in every slot always reaches the
+     * threshold. A slot can therefore never go unresolved, and whatever sits in
+     * the middle keeps none of its own genes.
      */
     private fun buildStep(
         index: Int,
@@ -247,24 +250,11 @@ class CrossbreedSolver(
             }
         }
 
-        val unchanged = outcome.slots.withIndex().filter { it.value.isUnchanged }.map { it.index }
-        val centre = if (unchanged.isEmpty()) {
-            null
-        } else {
-            pool.maxByOrNull { entry ->
-                unchanged.sumOf { slot ->
-                    val gene = entry.genome.genes[slot]
-                    if (gene.isBeneficial) 1 else 0
-                }
-            }?.genome
-        }
-
         return BreedingStep(
             index = index,
             donors = donors.toImmutableList(),
-            centre = centre,
             outcome = outcome,
-            result = outcome.bestCase(centre),
+            result = outcome.bestCase(),
         )
     }
 

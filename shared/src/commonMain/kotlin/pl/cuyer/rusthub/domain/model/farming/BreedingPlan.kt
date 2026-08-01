@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.domain.model.farming
 
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
+import kotlin.math.roundToInt
 
 /** One genome placed in a planter, and how many copies of it go in. */
 @Immutable
@@ -15,20 +16,19 @@ data class DonorPlacement(
 }
 
 /**
- * A single crossbreed round: fill a large planter with [donors], put [centre] in
- * the middle, wait for the crossbreed stage, and the centre plant becomes
- * [outcome].
+ * A single crossbreed round: fill a large planter with [donors] around any spare
+ * plant, wait for the crossbreed stage, and that plant becomes [outcome].
  *
- * [centre] is a real decision, not decoration. Slots where nothing beat the
- * threshold do not crossbreed at all, and the centre plant keeps its own gene
- * there — so the centre is chosen to cover exactly the slots the donors leave
- * unresolved.
+ * Which plant sits in the middle is not a decision. It contributes nothing to
+ * the tally — the crossbreed is computed from the donors alone — and since every
+ * donor puts its whole weight on one gene per slot, no slot can go unresolved
+ * while there is at least one donor. The middle plant therefore keeps none of
+ * its own genes.
  */
 @Immutable
 data class BreedingStep(
     val index: Int,
     val donors: ImmutableList<DonorPlacement>,
-    val centre: Genome?,
     val outcome: PredictedGenome,
     val result: Genome?,
 ) {
@@ -49,6 +49,9 @@ data class BreedingStep(
 
     /** Chance one planting of this step rolls [result]. */
     val successProbability: Double get() = outcome.successProbability
+
+    /** True when this planting cannot come out as anything else. */
+    val isCertain: Boolean get() = successProbability >= 1.0
 
     /** Expected plantings needed for this step to land, including retries. */
     val expectedAttempts: Double
@@ -81,6 +84,13 @@ data class BreedingPlan(
      * "how long will this actually take" figure shown to the player.
      */
     val expectedRounds: Double get() = steps.sumOf { it.expectedAttempts }
+
+    /**
+     * [expectedRounds] as wall-clock minutes — the "how long will this actually
+     * take" figure. Rounded here rather than at the call site so every surface
+     * quotes the same number.
+     */
+    val expectedMinutes: Int get() = (expectedRounds * ROUND_DURATION_MINUTES).roundToInt()
 
     /** True when every step is a certainty. */
     val isDeterministic: Boolean get() = steps.all { it.outcome.isDeterministic }

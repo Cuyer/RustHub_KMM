@@ -279,6 +279,38 @@ class CrossbreedSolverTest {
         }
     }
 
+    /**
+     * One donor is always enough to resolve every slot, so a plan can never
+     * contain a `?`.
+     *
+     * Every donor puts its whole weight on exactly one gene per slot, and the
+     * lightest weight — green — equals the threshold. The design note once
+     * claimed the middle plant was a real decision because it would keep its own
+     * gene wherever the donors fell short; the donors cannot fall short, and the
+     * reference implementation crossbreeds from them alone.
+     */
+    @Test
+    fun oneDonorResolvesEverySlot() {
+        val letters = listOf("G", "Y", "H", "W", "X")
+        letters.forEach { first ->
+            letters.forEach { second ->
+                val outcome = crossbreed(first.repeat(3) + second.repeat(3))
+
+                assertFalse(outcome.hasUnchangedSlots, "$first$second left a slot unresolved")
+                assertNotNull(outcome.bestCase())
+            }
+        }
+    }
+
+    /** The one way to get a `?`: ask for a crossbreed with nothing to breed from. */
+    @Test
+    fun onlyAnEmptyDonorSetLeavesSlotsUnresolved() {
+        val outcome = solver.crossbreed(emptyList())
+
+        assertTrue(outcome.hasUnchangedSlots)
+        assertNull(outcome.bestCase())
+    }
+
     // ----------------------------------------------------------- gene strings
 
     @Test

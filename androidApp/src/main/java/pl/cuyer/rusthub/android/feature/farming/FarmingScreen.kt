@@ -160,8 +160,12 @@ fun FarmingScreen(
             item(key = "gene-entry", contentType = "gene-entry") {
                 GeneEntrySection(
                     draft = current.draft,
+                    canEnterGene = current.canEnterGene,
+                    canBackspace = current.canBackspace,
                     rawInput = current.rawInput,
                     input = current.input,
+                    canAddInput = current.canAddInput,
+                    inputHoldsList = current.inputHoldsList,
                     inputError = current.inputError,
                     onAction = onAction,
                     modifier = Modifier.padding(horizontal = spacing.medium),
@@ -217,8 +221,8 @@ fun FarmingScreen(
                         onQuantityChange = { quantity ->
                             onAction(FarmingAction.OnQuantityChange(clone.id, quantity))
                         },
-                        onGeneChange = { slot, gene ->
-                            onAction(FarmingAction.OnCloneGeneChange(clone.id, slot, gene))
+                        onGeneCycle = { slot ->
+                            onAction(FarmingAction.OnCloneGeneCycle(clone.id, slot))
                         },
                         onDismiss = { onAction(FarmingAction.OnDeleteClone(clone.id)) },
                         modifier = Modifier.animateItem(),
@@ -232,6 +236,20 @@ fun FarmingScreen(
                     onAction = onAction,
                     modifier = Modifier.padding(horizontal = spacing.medium),
                 )
+            }
+
+            // Said before the solve, not after it. The library and the target
+            // are both known the moment either changes, so whether a gene is
+            // missing is answerable without searching — and the answer is not
+            // "try harder" but "go find that plant", which is worth knowing
+            // before waiting on a calculation that cannot succeed.
+            item(key = "missing-genes", contentType = "missing-genes") {
+                AnimatedVisibility(
+                    visible = current.showsMissingGenes,
+                    modifier = Modifier.padding(horizontal = spacing.medium),
+                ) {
+                    MissingGenesNotice(missingGenes = current.missingGenes)
+                }
             }
 
             item(key = "calculate", contentType = "calculate") {
@@ -251,7 +269,7 @@ fun FarmingScreen(
                         AppFilledButton(
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { onAction(FarmingAction.OnCalculate) },
-                            enabled = current.clones.isNotEmpty(),
+                            enabled = current.canCalculate,
                         ) {
                             Text(stringResource(SharedRes.strings.calculate.resourceId))
                         }
@@ -285,8 +303,12 @@ fun FarmingScreen(
 @Composable
 private fun GeneEntrySection(
     draft: ImmutableList<Gene?>,
+    canEnterGene: Boolean,
+    canBackspace: Boolean,
     rawInput: String,
     input: ParsedGeneStrings,
+    canAddInput: Boolean,
+    inputHoldsList: Boolean,
     inputError: Boolean,
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -321,10 +343,8 @@ private fun GeneEntrySection(
                 }
             }
             GeneKeypad(
-                enabled = draft.any { it == null },
-                // Backspace deletes the slot before the next empty one, so there
-                // is nothing to delete while that is the very first slot.
-                canBackspace = draft.first() != null,
+                enabled = canEnterGene,
+                canBackspace = canBackspace,
                 onAction = onAction,
             )
             Text(
@@ -338,6 +358,8 @@ private fun GeneEntrySection(
             RawGeneInput(
                 rawInput = rawInput,
                 input = input,
+                canAdd = canAddInput,
+                holdsList = inputHoldsList,
                 inputError = inputError,
                 onAction = onAction,
             )
@@ -349,6 +371,8 @@ private fun GeneEntrySection(
 private fun RawGeneInput(
     rawInput: String,
     input: ParsedGeneStrings,
+    canAdd: Boolean,
+    holdsList: Boolean,
     inputError: Boolean,
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -389,11 +413,11 @@ private fun RawGeneInput(
             AppFilledButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onAction(FarmingAction.OnAddRawInput) },
-                enabled = input.genomes.isNotEmpty(),
+                enabled = canAdd,
             ) {
                 Text(
                     stringResource(
-                        if (input.genomes.size > 1) {
+                        if (holdsList) {
                             SharedRes.strings.add_all.resourceId
                         } else {
                             SharedRes.strings.add_clone.resourceId
@@ -432,7 +456,7 @@ private fun ParsedGeneStrings.supportingText(): String? = when {
 private fun CloneRow(
     clone: CloneEntry,
     onQuantityChange: (Int) -> Unit,
-    onGeneChange: (slot: Int, gene: Gene) -> Unit,
+    onGeneCycle: (slot: Int) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -504,7 +528,7 @@ private fun CloneRow(
                     modifier = Modifier.fillMaxWidth(),
                     // Same tap-to-cycle gesture as the draft row, so a mistyped
                     // gene is corrected in place instead of delete-and-retype.
-                    onGeneClick = { slot, gene -> onGeneChange(slot, gene.cycledExisting()) },
+                    onGeneClick = { slot, _ -> onGeneCycle(slot) },
                 )
             }
         }
@@ -683,6 +707,43 @@ private fun BreedingPlanCard(
  * still miss the requested composition. Showing both side by side keeps that difference
  * from being read as "the target is done".
  */
+/**
+ * The target asks for a gene no clone carries, said before anything is solved.
+ *
+ * Crossbreeding redistributes the genes the donors already hold and never mints
+ * a new one, so this is decidable from the library alone — no search needed, and
+ * no search can change the answer. What it asks of the player is to go and find
+ * that plant, which is the one thing a calculation cannot help with.
+ */
+@Composable
+private fun MissingGenesNotice(
+    missingGenes: ImmutableList<Gene>,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(imageVector = Icons.Default.Warning, contentDescription = null)
+            Text(
+                text = stringResource(
+                    SharedRes.strings.target_unreachable_missing_genes.resourceId,
+                    missingGenes.joinToString(", ") { it.symbol.toString() },
+                ),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
 @Composable
 private fun TargetMissedBanner(
     target: GeneTarget,
@@ -708,7 +769,7 @@ private fun TargetMissedBanner(
             ) {
                 LabelledValue(
                     label = stringResource(SharedRes.strings.target.resourceId),
-                    value = target.symbols(),
+                    value = target.symbols,
                 )
                 achieved?.let {
                     LabelledValue(
@@ -718,21 +779,19 @@ private fun TargetMissedBanner(
                 }
                 // Two genomes side by side and a warning triangle say that
                 // something went wrong without saying what, which reads as a
-                // solver limitation. There are two different reasons, and they
-                // call for two different things from the player: go find a plant
-                // carrying the gene nobody has, or bring more of the ones you do.
-                Text(
-                    text = if (missingGenes.isNotEmpty()) {
-                        stringResource(
-                            SharedRes.strings.target_unreachable_missing_genes.resourceId,
-                            missingGenes.joinToString(", ") { it.symbol.toString() },
-                        )
-                    } else {
-                        stringResource(SharedRes.strings.target_missed_composition.resourceId)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = spacing.xxsmall),
-                )
+                // solver limitation. Only the composition case is explained
+                // here: when a gene is missing outright, [MissingGenesNotice] is
+                // already on screen above the Calculate button saying so, and it
+                // stays there for exactly as long as this banner does.
+                if (missingGenes.isEmpty()) {
+                    Text(
+                        text = stringResource(
+                            SharedRes.strings.target_missed_composition.resourceId
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = spacing.xxsmall),
+                    )
+                }
             }
         }
     }
@@ -772,11 +831,11 @@ private fun PlanSummary(
                     label = stringResource(SharedRes.strings.expected_rounds.resourceId),
                     value = "%.1f".format(plan.expectedRounds),
                 )
-                val minutes = plan.expectedRounds
-                    .times(BreedingPlan.ROUND_DURATION_MINUTES)
-                    .roundToInt()
                 Text(
-                    text = stringResource(SharedRes.strings.about_minutes.resourceId, minutes),
+                    text = stringResource(
+                        SharedRes.strings.about_minutes.resourceId,
+                        plan.expectedMinutes,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -830,9 +889,6 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
                     }
                 )
             )
-            if (step.centre == null) {
-                PlanNote(stringResource(SharedRes.strings.centre_any_plant_note.resourceId))
-            }
             LabelledValue(
                 label = stringResource(SharedRes.strings.donors.resourceId),
                 value = stringResource(
@@ -854,7 +910,7 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
             // about it is a gamble — that would show 100% and offer a retry.
             PlanNote(
                 stringResource(
-                    if (step.successProbability >= 1.0) {
+                    if (step.isCertain) {
                         SharedRes.strings.chance_certain.resourceId
                     } else {
                         SharedRes.strings.chance_retry.resourceId
@@ -1001,7 +1057,7 @@ private fun targetPresetLabel(target: GeneTarget): String = when (target) {
     GeneTarget.Cold -> stringResource(SharedRes.strings.target_cold_biome.resourceId)
     GeneTarget.MaxYield -> stringResource(SharedRes.strings.target_max_yield.resourceId)
     GeneTarget.MaxGrowth -> stringResource(SharedRes.strings.target_max_growth.resourceId)
-    else -> target.symbols()
+    else -> target.symbols
 }
 
 @Composable
@@ -1013,17 +1069,6 @@ private fun rememberSyncedTextFieldState(value: String): TextFieldState {
         }
     }
     return state
-}
-
-/**
- * Tap order for a slot of a saved clone. Wraps instead of passing through empty:
- * a stored genome always has all six genes, so there is no blank state to land on.
- */
-private fun Gene.cycledExisting(): Gene = Gene.entries[(ordinal + 1) % Gene.entries.size]
-
-/** A target composition as its gene letters, e.g. `GGGYYY`. */
-private fun GeneTarget.symbols(): String = buildString {
-    Gene.beneficial.forEach { gene -> repeat(countOf(gene)) { append(gene.symbol) } }
 }
 
 /**

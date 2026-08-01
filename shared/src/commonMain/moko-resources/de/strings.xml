@@ -727,7 +727,6 @@
     <string name="planter_corners_note">Die Spender kommen in die Ecken, wo sie nur die mittlere Pflanze berühren und nicht einander — so gehen sie unverändert aus der Runde.</string>
     <string name="planter_edges_note">Mehr als vier Spender passen nicht in die Ecken, die an den Seiten berühren sich also und kreuzen sich ebenfalls. Behalte davon Ersatzklone.</string>
     <string name="centre_any_plant">Beliebige Pflanze</string>
-    <string name="centre_any_plant_note">In dieser Runde kreuzen sich alle Slots, die mittlere Pflanze behält also nichts von sich selbst. Nimm eine beliebige Ersatzpflanze.</string>
     <string name="chance_certain">Diese Pflanzung liefert immer dieses Ergebnis.</string>
     <string name="chance_retry">Kommt etwas anderes heraus, pflanze die mittlere neu und versuche es erneut.</string>
     <string name="expected_rounds_note">Durchschnittliche Anzahl Pflanzungen bis zum Ziel, Wiederholungen eingerechnet.</string>

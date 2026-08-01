@@ -117,10 +117,19 @@ score first, then expected rounds, then stranded donors. Crowding ranks below
 waiting time deliberately — a lost donor costs one plant, an extra expected round
 costs twenty minutes.
 
-> **Differentiator.** Because a `?` slot means "keep your own gene", *which
-> genome you put in the centre is a real decision* that the popular web
-> calculators ignore. Our planner should pick the centre plant to cover exactly
-> the slots the donors leave unresolved, and say so in the plan.
+> **Retracted.** An earlier draft claimed the centre plant was "a real decision
+> the popular web calculators ignore", and the planner was built to choose it.
+> That was wrong, and checking the reference implementation settles it:
+> `crossbreed(parents)` in `wgn.si/genetics/genetics-worker.js` takes the donors
+> alone — the receiving plant contributes nothing to the tally. A `?` arises
+> there only from a `U` (unknown) gene in the *input*, which this app does not
+> model, since `Genome` requires six known genes.
+>
+> It is also structural: every donor puts its whole weight on one gene per slot
+> and the lightest weight (green, 3) equals the threshold, so one donor resolves
+> every slot. Verified over 3,059 donor multisets — none left a slot unresolved.
+> The middle plant therefore keeps none of its own genes and any spare will do,
+> which is what the planter card now says.
 
 > **Second differentiator.** The reference calculators enumerate *distinct*
 > genomes only — they never consider planting **two clones of the same plant**,

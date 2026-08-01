@@ -726,7 +726,6 @@
     <string name="planter_corners_note">Dawcy idą w rogi, gdzie stykają się tylko ze środkową rośliną, a nie ze sobą — dzięki temu wychodzą z rundy bez zmian.</string>
     <string name="planter_edges_note">Więcej niż czterech dawców nie zmieści się w rogach, więc ci na bokach stykają się ze sobą i też się krzyżują. Zachowaj ich zapasowe klony.</string>
     <string name="centre_any_plant">Dowolna roślina</string>
-    <string name="centre_any_plant_note">W tej rundzie krzyżują się wszystkie sloty, więc środkowa roślina nie zachowa nic swojego. Wstaw dowolny zapasowy klon.</string>
     <string name="chance_certain">To sadzenie zawsze daje ten wynik.</string>
     <string name="chance_retry">Jeśli wyjdzie inaczej, posadź środkową ponownie i spróbuj jeszcze raz.</string>
     <string name="expected_rounds_note">Średnia liczba sadzeń do celu, wliczając powtórki.</string>

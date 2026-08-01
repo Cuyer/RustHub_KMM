@@ -726,7 +726,6 @@
     <string name="planter_corners_note">As dadoras vão nos cantos, onde só tocam na planta do meio e não umas nas outras, por isso saem da ronda sem alterações.</string>
     <string name="planter_edges_note">Mais de quatro dadoras não cabem nos cantos, por isso as dos lados tocam-se e também se cruzam. Guarde clones sobressalentes dessas.</string>
     <string name="centre_any_plant">Qualquer planta</string>
-    <string name="centre_any_plant_note">Nesta ronda cruzam-se todos os espaços, por isso a planta do centro não guarda nada de si própria. Use qualquer sobressalente.</string>
     <string name="chance_certain">Esta plantação dá sempre esse resultado.</string>
     <string name="chance_retry">Se sair diferente, volte a plantar a do centro e tente outra vez.</string>
     <string name="expected_rounds_note">Plantações necessárias em média, repetições incluídas.</string>
