@@ -2,7 +2,6 @@ package pl.cuyer.rusthub.util
 
 import android.app.Activity
 import android.os.StrictMode
-import android.provider.Settings
 import android.util.Log
 import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.ConsentInformation
@@ -30,7 +29,7 @@ actual class AdsConsentManager private constructor(
             onComplete("Invalid activity")
             return
         }
-        val skipForBenchmark = isBenchmarkSkipFlagSet(act)
+        val skipForBenchmark = AutomationFlags.isAutomatedRun(act)
         if (skipForBenchmark) {
             // Reset any cached consent state from a previous run so the
             // baseline-profile run starts in a known clean state. Without
@@ -81,21 +80,6 @@ actual class AdsConsentManager private constructor(
         )
     }
 
-    /**
-     * Read the macrobenchmark / baseline-profile bypass flag from
-     * `Settings.System` (set by the test before launching the activity).
-     * The same flag also gates installation of the debug App Check provider
-     * in [pl.cuyer.rusthub.presentation.di.RustHubApplication] — keeping the
-     * two hooks unified means a single `adb shell settings put` from the
-     * test bench enables both bypasses.
-     */
-    private fun isBenchmarkSkipFlagSet(activity: Activity): Boolean = runCatching {
-        Settings.System.getString(
-            activity.contentResolver,
-            SETTINGS_KEY_SKIP_CONSENT,
-        ) == "1"
-    }.getOrElse { false }
-
     actual fun showPrivacyOptionsForm(activity: Any, onDismiss: (String?) -> Unit) {
         val act = activity as? Activity ?: run {
             onDismiss("Invalid activity")
@@ -123,7 +107,6 @@ actual class AdsConsentManager private constructor(
 
     companion object {
         private const val TAG = "rusthub_ump"
-        private const val SETTINGS_KEY_SKIP_CONSENT = "rusthub_skip_consent"
         private var instance: AdsConsentManager? = null
 
         fun getInstance(activityProvider: ActivityProvider): AdsConsentManager =

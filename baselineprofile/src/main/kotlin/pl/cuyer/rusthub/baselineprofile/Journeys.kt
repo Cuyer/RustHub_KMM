@@ -3,10 +3,13 @@ package pl.cuyer.rusthub.baselineprofile
 import android.os.SystemClock
 import android.util.Log
 import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import pl.cuyer.rusthub.baselineprofile.Journeys.step
+import pl.cuyer.rusthub.baselineprofile.Journeys.waitForFirstItem
 
 /**
  * Shared constants + helpers for the `:baselineprofile` generators and the
@@ -137,22 +140,67 @@ internal object Journeys {
 
     // ── Automation prelude ───────────────────────────────────────────────
     /**
-     * Sets `rusthub_skip_consent` in `Settings.System` so the app suppresses
-     * the UMP consent form and in-app update prompt during benchmark/profile
-     * runs.
-     *
-     * App Check is bypassed via the `X-AppCheck-Bypass` header (the token is
-     * baked into the app APK at compile time via `SharedBuildConfig`), so no
-     * runtime token seeding is needed here.
-     *
-     * Call this in `setupBlock` (for macrobenchmarks) or just before the
+     * Prepares the device for an automated run. Two independent gates have to
+     * be opened, and both are read by the app in `Application.onCreate` /
+     * `MainActivity.onCreate`, so this must run *before* the app is launched —
+     * i.e. in `setupBlock` for macrobenchmarks, or immediately before the
      * first `startActivityAndWait()` in a generator block.
+     *
+     * 1. `rusthub_skip_consent=1` — suppresses the UMP consent form and the
+     *    in-app update prompt, both of which can drop a dialog on top of the
+     *    journey. Also switches the app to the debug App Check provider, since
+     *    `benchmarkRelease` is indistinguishable from `release` via
+     *    `BuildConfig.DEBUG`.
+     *
+     * 2. `rusthub_appcheck_debug_token=<uuid>` — the fixed debug secret the
+     *    provider from (1) should use. Passed down from the
+     *    `RUSTHUB_APPCHECK_DEBUG_TOKEN` Gradle property / env var as the
+     *    `appCheckDebugToken` instrumentation argument.
+     *
+     * Without (2) the debug provider generates a fresh UUID on every install,
+     * the exchange with Firebase fails ("Failed to exchange debug token"), no
+     * App Check token is minted, and `AppCheckPlugin` refuses every outgoing
+     * request — including the guest sign-in that gates the whole app. The
+     * journey then never gets past onboarding and the recorded profile is
+     * worthless. A stale value is worse than none, so when the argument is
+     * absent the setting is deleted rather than left in place.
+     *
+     * `POST_NOTIFICATIONS` is pre-granted for the same reason the two gates
+     * exist: the runtime-permission dialog is a system window, so if any
+     * journey ever reaches a screen that asks for it (server details and the
+     * raid screens do), UIAutomator would be staring at a dialog it has no
+     * reason to expect. Granting up front is cheaper than teaching every
+     * journey to dismiss it.
      */
     fun MacrobenchmarkScope.applyBenchmarkBypass() {
+        device.executeShellCommand("settings put system rusthub_skip_consent 1")
         device.executeShellCommand(
-            "settings put system rusthub_skip_consent 1",
+            "pm grant $packageName android.permission.POST_NOTIFICATIONS",
         )
+
+        val token = InstrumentationRegistry.getArguments()
+            .getString(ARG_APPCHECK_DEBUG_TOKEN)
+            ?.takeIf { it.isNotBlank() }
+        if (token != null) {
+            device.executeShellCommand(
+                "settings put system rusthub_appcheck_debug_token $token",
+            )
+            Log.d(TAG_STEP, "Seeded App Check debug token for this run")
+        } else {
+            device.executeShellCommand(
+                "settings delete system rusthub_appcheck_debug_token",
+            )
+            Log.w(
+                TAG_STEP,
+                "No $ARG_APPCHECK_DEBUG_TOKEN instrumentation arg. Backend calls " +
+                    "will be refused by App Check and journeys that need data " +
+                    "will fail. See docs/baseline-profiles-runbook.md §3.",
+            )
+        }
     }
+
+    /** Instrumentation argument carrying the fixed App Check debug secret. */
+    private const val ARG_APPCHECK_DEBUG_TOKEN = "appCheckDebugToken"
 
     // ── Wait / click / scroll helpers ────────────────────────────────────
     fun MacrobenchmarkScope.waitForTag(
@@ -188,16 +236,24 @@ internal object Journeys {
     }
 
     /**
-     * Bypass onboarding by tapping "Continue as guest". No-op when onboarding
-     * is not on screen (e.g. user already logged in after a profile-warming
-     * cycle).
+     * Bring the app to the signed-in shell, tapping "Continue as guest" when
+     * onboarding is on screen and falling through when it isn't (iterations
+     * after the first start already authenticated — the rule kills the process
+     * but does not clear app data).
+     *
+     * Either way this ends by requiring the server list, and that requirement
+     * is fatal on purpose: guest sign-in is a backend call, so a failure here
+     * is almost always App Check refusing to mint a token rather than a UI
+     * problem. Letting it slide is how you end up with a profile that only
+     * covers the splash screen. Check Logcat for
+     * `Failed to exchange debug token` if this step times out.
      */
     fun MacrobenchmarkScope.bypassOnboardingAsGuest() {
-        if (!hasTag(Tag.ONBOARDING_ROOT)) {
-            Log.d(TAG_STEP, "Onboarding not visible, skipping guest bypass")
-            return
+        if (hasTag(Tag.ONBOARDING_ROOT)) {
+            step("onboarding.continue_guest") { clickTag(Tag.ONBOARDING_CONTINUE_GUEST) }
+        } else {
+            Log.d(TAG_STEP, "Onboarding not visible, already authenticated")
         }
-        step("onboarding.continue_guest") { clickTag(Tag.ONBOARDING_CONTINUE_GUEST) }
         step("onboarding.wait_server_list") { waitForTag(Tag.SERVER_LIST, CONTENT_TIMEOUT) }
     }
 
@@ -206,6 +262,32 @@ internal object Journeys {
      */
     fun MacrobenchmarkScope.navigateToTab(tag: String) {
         step("nav.$tag") { clickTag(tag) }
+    }
+
+    /**
+     * Walk back until a top-level screen (one that still shows the bottom nav)
+     * is on screen.
+     *
+     * Recovery hook for journeys that abort mid-navigation. Without it a single
+     * failed leg strands the app on a detail screen, the next leg reaches for a
+     * bottom-nav tab that isn't there, and one flake turns into a cascade of
+     * them — which is exactly what a run looked like before this existed.
+     *
+     * Best-effort by design: it is called from a `catch`, so throwing here
+     * would replace a useful diagnostic with a useless one.
+     */
+    fun MacrobenchmarkScope.returnToTopLevel(maxBackPresses: Int = 4) {
+        repeat(maxBackPresses) {
+            if (hasTag(Tag.NAV_SERVERS)) return
+            runCatching {
+                device.pressBack()
+                device.waitForIdle()
+                SystemClock.sleep(400)
+            }
+        }
+        if (!hasTag(Tag.NAV_SERVERS)) {
+            Log.w(TAG_STEP, "returnToTopLevel: bottom nav still not visible")
+        }
     }
 
     /**
@@ -302,18 +384,50 @@ internal object Journeys {
     }
 
     /**
-     * Tap the first descendant of [listTag] tagged with [itemTag].
-     * Errors out if the list is empty — that's a real signal the journey is
-     * running against an empty backend response, which would otherwise
-     * silently pass.
+     * Wait until [listTag] has at least one child tagged [itemTag], and return
+     * that child.
+     *
+     * The list *container* paints as soon as the screen composes — while it is
+     * still showing a loading or empty state — so waiting only on the container
+     * and then asking for a child is a race that a fresh install loses every
+     * time: Room is empty, the first page is still in flight, and the child
+     * isn't there yet. Content gets its own budget.
+     *
+     * Still errors out when the budget expires, because "the backend returned
+     * nothing" is a real finding that should fail rather than record an empty
+     * journey.
+     */
+    private fun MacrobenchmarkScope.waitForFirstItem(
+        listTag: String,
+        itemTag: String,
+        timeout: Long = CONTENT_TIMEOUT,
+    ): UiObject2 {
+        var list = waitForTag(listTag, timeout)
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            runCatching { list.findObject(By.res(itemTag)) }
+                .getOrNull()
+                ?.let { return it }
+            SystemClock.sleep(250)
+            // Re-acquire the container every pass. A paging list swaps its node
+            // out when the first page lands, and holding the pre-data node would
+            // make every later lookup return nothing no matter what is on screen.
+            runCatching { device.wait(Until.findObject(By.res(listTag)), 500) }
+                .getOrNull()
+                ?.let { list = it }
+        }
+        error("List '$listTag' contains no items tagged '$itemTag' after ${timeout}ms")
+    }
+
+    /**
+     * Tap the first descendant of [listTag] tagged with [itemTag], waiting for
+     * content to land first. See [waitForFirstItem].
      */
     fun MacrobenchmarkScope.openFirstItem(
         listTag: String,
         itemTag: String,
     ) {
-        val list = waitForTag(listTag, CONTENT_TIMEOUT)
-        var first = list.findObject(By.res(itemTag))
-            ?: error("List '$listTag' contains no items tagged '$itemTag'")
+        var first = waitForFirstItem(listTag, itemTag)
 
         // Clicking a UiObject2 can throw StaleObjectException if the
         // underlying view changed between discovery and click. Retry a few
@@ -339,9 +453,7 @@ internal object Journeys {
                 }
                 SystemClock.sleep(150)
                 // Re-acquire the list and first item for the next attempt.
-                val refreshedList = device.wait(Until.findObject(By.res(listTag)), 500)
-                first = refreshedList?.findObject(By.res(itemTag))
-                    ?: error("List '$listTag' contains no items tagged '$itemTag' on retry $attempt")
+                first = waitForFirstItem(listTag, itemTag, timeout = UI_TIMEOUT)
             }
         }
         error("Failed to open first item '$itemTag' in list '$listTag' after $maxAttempts attempts")

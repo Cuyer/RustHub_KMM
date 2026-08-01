@@ -1,5 +1,16 @@
 # Plan — Critical User Journeys, Baseline / Startup Profiles, Macrobenchmarks, UMP & App Check Automation
 
+> **Historical. Superseded by `docs/baseline-profiles-runbook.md`.**
+>
+> This document records the original plan and its rationale. Parts of it were
+> never built (the custom `benchmark` build type — the `androidx.baselineprofile`
+> plugin generates `benchmarkRelease` for us) and parts were built differently.
+> It was also written without running anything, and one of its assumptions was
+> wrong in a way that broke generation for months: the App Check debug secret
+> was seeded into the wrong SharedPreferences file and key, so it silently never
+> took effect. Read the runbook for what the setup actually does today; keep
+> this only for the "why these journeys" reasoning in §3.
+
 > Scope: Android only. iOS migration is out of scope (see CLAUDE.md §10).
 > Module touched: `:baselineprofile` (expand), `:androidApp` (test tags + activity hooks), `:shared` (App Check + UMP debug hooks).
 > Build philosophy: per CLAUDE.md §12 we **do not run builds or tests** as part of this plan — verification is by static inspection and consistency with the existing benchmark scaffolding.

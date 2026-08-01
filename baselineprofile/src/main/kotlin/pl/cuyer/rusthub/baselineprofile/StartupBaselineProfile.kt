@@ -6,34 +6,34 @@ import androidx.test.filters.LargeTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import android.os.SystemClock
-import android.util.Log
 import pl.cuyer.rusthub.baselineprofile.Journeys.Tag
 import pl.cuyer.rusthub.baselineprofile.Journeys.applyBenchmarkBypass
 import pl.cuyer.rusthub.baselineprofile.Journeys.bypassOnboardingAsGuest
 import pl.cuyer.rusthub.baselineprofile.Journeys.journey
+import pl.cuyer.rusthub.baselineprofile.Journeys.step
 import pl.cuyer.rusthub.baselineprofile.Journeys.waitForAppReady
 import pl.cuyer.rusthub.baselineprofile.Journeys.waitForTag
 
 /**
- * Cold-start generator. The single CUJ here is the path users hit on first
- * launch:
+ * Cold-start generator, and the only one that feeds the **startup profile**.
  *
- *     splash → onboarding → "Continue as guest" → server list visible
+ * `includeInStartupProfile = true` routes this run's rules into
+ * `androidApp/src/productionRelease/generated/baselineProfiles/startup-prof.txt`,
+ * which R8/D8 consume to lay out the primary `classes.dex`. Per
+ * https://developer.android.com/topic/performance/startupprofiles/dex-layout-optimizations
+ * the payoff comes from startup code *fitting* in that first dex, so this file
+ * stays deliberately narrow: launch, reach the first real screen, stop. Every
+ * other journey belongs in [MainJourneysBaselineProfile], which records into
+ * the baseline profile only.
  *
- * Crucially this is the ONLY generator that sets
- * `includeInStartupProfile = true`, so the contents of this run also flow
- * into the *startup profile* file
- * (`androidApp/src/<variant>/generated/baselineProfiles/startup-prof.txt`).
- * The startup profile is what the build plugin uses to optimise dex layout
- * for cold start — keep it tight, stay on the critical path, no extra
- * navigation here. Other CUJs live in [MainJourneysBaselineProfile].
+ * Iteration 1 lands on onboarding (fresh install). The rule kills the process
+ * between iterations but does not clear app data, so iterations 2+ start
+ * already signed in as a guest and land straight on the server list. Both are
+ * real cold-start entry states and both are worth recording.
  *
  * Run via:
  *
  *     ./gradlew :androidApp:generateProductionReleaseBaselineProfile
- *
- * which invokes both this class and the others below.
  */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
@@ -55,19 +55,12 @@ class StartupBaselineProfile {
                 startActivityAndWait()
                 waitForAppReady()
                 bypassOnboardingAsGuest()
-                // Best-effort wait for server list. If the API is unreachable
-                // (no App Check token, network issue on GMD) the profile still
-                // captures splash → onboarding → Koin init → nav frame, which
-                // is the bulk of cold-start value.
-                try {
+                // Deliberately fatal. A startup profile recorded from a run
+                // that never reached the server list is the failure mode this
+                // whole setup exists to avoid — it looks like a success and
+                // ships a profile covering little more than the splash screen.
+                step("startup.server_list_visible") {
                     waitForTag(Tag.SERVER_LIST, Journeys.CONTENT_TIMEOUT)
-                } catch (t: Throwable) {
-                    Log.w(
-                        "bp_startup",
-                        "Server list did not appear (non-fatal): ${t.message}",
-                    )
-                    // Give the app a moment to settle whatever it did load.
-                    SystemClock.sleep(2_000)
                 }
             }
         }

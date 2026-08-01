@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -87,12 +88,14 @@ import pl.cuyer.rusthub.presentation.navigation.Settings
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.navigation.toAnalyticsScreenName
+import pl.cuyer.rusthub.presentation.review.ReviewPromptChoice
 import pl.cuyer.rusthub.presentation.review.ReviewPromptController
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AuthLogoutLogger
+import pl.cuyer.rusthub.util.AutomationFlags
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
 
@@ -321,6 +324,7 @@ private fun AppScaffold(
 private fun RatingPromptHost() {
     val coordinator: ReviewPromptCoordinator = koinInject()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var pendingTrigger by remember { mutableStateOf<ReviewTrigger?>(null) }
 
     ObserveAsEvents(flow = ReviewPromptController.events) { event ->
@@ -328,6 +332,20 @@ private fun RatingPromptHost() {
     }
 
     pendingTrigger?.let { trigger ->
+        // Three details screens earn a prompt (CONTENT_BROWSED, weight 1, against
+        // MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT = 3), and a profile-generation
+        // iteration opens exactly three: server, item, monument. So the dialog
+        // landed on the monument leg every single run, and because a Compose
+        // dialog gets its own window, UIAutomator stopped being able to see the
+        // screen behind it. Answer it as LATER instead of showing it, which
+        // clears the coordinator's pending state rather than latching it.
+        if (AutomationFlags.isAutomatedRun(context)) {
+            LaunchedEffect(trigger) {
+                pendingTrigger = null
+                coordinator.onPromptAnswered(trigger, ReviewPromptChoice.LATER)
+            }
+            return@let
+        }
         RatingPromptDialog(
             onChoice = { choice ->
                 pendingTrigger = null

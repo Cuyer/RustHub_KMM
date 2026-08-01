@@ -7,9 +7,9 @@ import android.os.StrictMode
 import android.os.Trace
 import android.provider.Settings
 import android.util.Log
-import androidx.core.content.edit
 import androidx.work.Configuration
 import androidx.work.WorkManager
+import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
@@ -25,6 +25,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.dsl.module
 import pl.cuyer.rusthub.util.ActivityProvider
+import pl.cuyer.rusthub.util.AutomationFlags
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.work.CustomWorkerFactory
 
@@ -152,7 +153,7 @@ abstract class RustHubApplication : Application() {
      * automation hooks unified.
      */
     private fun installAppCheckProvider(config: EnvironmentConfig) {
-        val benchmarkFlag = isBenchmarkSkipFlagSet()
+        val benchmarkFlag = AutomationFlags.isAutomatedRun(this)
         val useDebug = config.isDebug || benchmarkFlag
         if (useDebug) {
             seedAppCheckDebugTokenIfRequested()
@@ -195,6 +196,25 @@ abstract class RustHubApplication : Application() {
      * SharedPreferences so the same UUID survives the per-iteration reinstall
      * the baseline-profile generator does — Firebase Console only needs to
      * know about one registered debug token per developer.
+     *
+     * The store name and key below are the ones
+     * `com.google.firebase.appcheck.debug.internal.StorageHelper` reads:
+     *
+     * ```
+     * PREFS_TEMPLATE   = "com.google.firebase.appcheck.debug.store.%s"  // FirebaseApp persistence key
+     * DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
+     * ```
+     *
+     * They are SDK internals, so they are verified against the artifact rather
+     * than guessed. If a Firebase App Check upgrade ever changes them, the
+     * symptom is a *fresh* UUID in the
+     * `Enter this debug secret (…)` Logcat line on every install — which is
+     * exactly what a mismatch here looked like before it was fixed.
+     *
+     * Uses `commit()` rather than `apply()`: the provider can read the secret
+     * on a background executor immediately after
+     * `installAppCheckProviderFactory`, so the write has to have landed by the
+     * time this method returns.
      */
     private fun seedAppCheckDebugTokenIfRequested() {
         val token = runCatching {
@@ -205,29 +225,22 @@ abstract class RustHubApplication : Application() {
             return
         }
         try {
-            getSharedPreferences(APPCHECK_DEBUG_STORE, Context.MODE_PRIVATE)
-                .edit {
-                    putString(APPCHECK_DEBUG_SECRET_KEY, token)
-                }
+            val persistenceKey = FirebaseApp.getInstance().persistenceKey
+            val storeName = APPCHECK_DEBUG_STORE_TEMPLATE.format(persistenceKey)
+            val committed = getSharedPreferences(storeName, Context.MODE_PRIVATE)
+                .edit()
+                .putString(APPCHECK_DEBUG_SECRET_KEY, token)
+                .commit()
             Log.d(
                 APPCHECK_TAG,
-                "Seeded fixed App Check debug token (length=${token.length})",
+                "Seeded fixed App Check debug token $token into '$storeName' " +
+                    "(committed=$committed). Register this value in the Firebase " +
+                    "Console under App Check → Manage debug tokens.",
             )
         } catch (t: Throwable) {
             Log.w(APPCHECK_TAG, "Failed to seed App Check debug token", t)
         }
     }
-
-    /**
-     * Belt-and-braces signal for "this process is hosting a baseline-profile
-     * or macrobenchmark run". The macrobenchmark setupBlock writes this flag
-     * via `adb shell settings put system rusthub_skip_consent 1` *before*
-     * launching the activity that brings up this Application, so the value
-     * is observable by the time `onCreate` runs.
-     */
-    private fun isBenchmarkSkipFlagSet(): Boolean = runCatching {
-        Settings.System.getString(contentResolver, SETTINGS_KEY_SKIP_CONSENT) == "1"
-    }.getOrElse { false }
 
     protected open val resolvedWorkManagerConfiguration: Configuration
         get() = workManagerConfiguration
@@ -236,12 +249,15 @@ abstract class RustHubApplication : Application() {
         private const val APPCHECK_TAG = "rusthub_appcheck"
         private const val DEBUG_FACTORY_CLASS =
             "com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory"
-        private const val APPCHECK_DEBUG_STORE = "com.google.firebase.appcheck.debug.store"
-        private const val APPCHECK_DEBUG_SECRET_KEY = "AppCheckDebugSecret"
+        // Mirrors StorageHelper.PREFS_TEMPLATE / DEBUG_SECRET_KEY in
+        // com.google.firebase:firebase-appcheck-debug. The `%s` is
+        // FirebaseApp.getPersistenceKey().
+        private const val APPCHECK_DEBUG_STORE_TEMPLATE =
+            "com.google.firebase.appcheck.debug.store.%s"
+        private const val APPCHECK_DEBUG_SECRET_KEY =
+            "com.google.firebase.appcheck.debug.DEBUG_SECRET"
         // Read-only system flag set by the macrobenchmark setupBlock via
         // `adb shell settings put system rusthub_appcheck_debug_token <uuid>`.
         private const val SETTINGS_KEY_APPCHECK_DEBUG_TOKEN = "rusthub_appcheck_debug_token"
-        // Companion of the UMP bypass flag in AdsConsentManager.
-        private const val SETTINGS_KEY_SKIP_CONSENT = "rusthub_skip_consent"
     }
 }

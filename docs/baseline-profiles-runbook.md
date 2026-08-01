@@ -1,142 +1,216 @@
 # Baseline-profile + macrobenchmark runbook
 
-Day-to-day reference for anyone running, regenerating, or debugging the
-baseline-profile / macrobenchmark setup. Strategy and rationale live in
-`docs/plan-baseline-profiles-and-macrobenchmarks.md`; this file is the
-"how do I push the buttons" companion.
+Day-to-day reference for running, regenerating, or debugging baseline-profile
+generation and the macrobenchmark suite.
+
+Everything below is verified against the artifacts in this repo (AGP 9.3.1,
+`androidx.benchmark` 1.5.0-beta01, `firebase-appcheck-debug` 19.4.0) and
+against the Android documentation linked inline — not against how the setup
+used to work.
 
 ---
 
 ## TL;DR
 
 ```bash
-# One-time per developer: register a fixed App Check debug token (§3).
-
-# Profile generation (commit the result):
 ./gradlew :androidApp:generateProductionReleaseBaselineProfile
-
-# Macrobenchmark suite (do NOT commit the JSON):
-./gradlew :baselineprofile:pixel6Api34ProductionBenchmarkAndroidTest
 ```
 
-Both tasks pass through the registered debug token if you have
-`RUSTHUB_APPCHECK_DEBUG_TOKEN` set in `local.properties` or in the
-environment. Without it the journeys still run but every backend call inside
-the journey 401s — the recorded profile will be smaller than it should be
-and the macrobenchmark numbers more variable.
+That runs every generator on the **connected device** and rewrites the two
+committed profile files. It only produces a useful profile if
+`RUSTHUB_APPCHECK_DEBUG_TOKEN` is set and registered — see §3. Without it the
+run **fails loudly** at `onboarding.wait_server_list` rather than quietly
+recording a splash-screen-only profile.
+
+Add `-Pbaselineprofile.gmd=true` to run on the Gradle Managed Device instead.
 
 ---
 
 ## 1. Layout
 
-* `:baselineprofile` — `com.android.test` module that owns the generators
-  and the macrobenchmarks. Single source for shared journey helpers in
-  `Journeys.kt`.
-* `androidApp/src/main/java/pl/cuyer/rusthub/android/testing/TestTags.kt`
-  is the test-tag dictionary the screens reference. The `Tag.*` mirror
-  inside `Journeys.kt` must stay in sync — any drift surfaces as
-  "Timed out waiting for tag '…'" failures during profile collection.
-* `RustHubBackground` sets `Modifier.semantics { testTagsAsResourceId =
-  true }` on the host so every Compose `Modifier.testTag(...)` flows
-  through to the Android view-id surface that UIAutomator queries.
+* `:baselineprofile` — `com.android.test` module owning the generators, the
+  macrobenchmarks, and the shared journey helpers in `Journeys.kt`.
+* `androidApp/.../android/testing/TestTags.kt` is the test-tag dictionary the
+  screens reference. The `Tag.*` mirror inside `Journeys.kt` must stay in sync;
+  drift surfaces as `Timed out waiting for tag '…'`.
+* `RustHubBackground` sets `Modifier.semantics { testTagsAsResourceId = true }`
+  so Compose `Modifier.testTag(...)` reaches the resource-id surface
+  UIAutomator queries with `By.res(...)`.
 
-The plugin auto-generates two derived build types from `release`:
+The `androidx.baselineprofile` plugin derives two build types from `release`:
 
-| Build type           | Used by                              | Notes                                                   |
-|----------------------|--------------------------------------|---------------------------------------------------------|
-| `nonMinifiedRelease` | profile generation (BaselineProfileRule) | minify off so the recorded class signatures resolve     |
-| `benchmarkRelease`   | macrobenchmarks (MacrobenchmarkRule)     | release-equivalent, `<profileable android:shell="true"/>` injected automatically |
+| Build type           | Used by                                    | Notes                                                              |
+|----------------------|--------------------------------------------|--------------------------------------------------------------------|
+| `nonMinifiedRelease` | profile generation (`BaselineProfileRule`) | R8 off, so recorded class/method signatures resolve                |
+| `benchmarkRelease`   | macrobenchmarks (`MacrobenchmarkRule`)     | release-equivalent, `<profileable android:shell="true"/>` injected |
 
-We do **not** declare a custom `benchmark` build type — see
-[Configure Baseline Profiles] for why.
+The plugin also swaps the **debug signing config** into both, which is why
+generation works without `PROD_STORE_PASSWORD` and friends in the environment.
+Confirmed by `apksigner verify --print-certs` on the generated APK:
+`CN=Android Debug`. The consequence is in §3 — a debug-signed APK can never
+pass Play Integrity.
+
+We do not declare a custom `benchmark` build type; see
+[Configure Baseline Profiles].
 
 [Configure Baseline Profiles]: https://developer.android.com/topic/performance/baselineprofiles/configure-baselineprofiles
+
+### Version pinning
+
+`benchmarkMacroJunit4` and `baselineprofile` in `gradle/libs.versions.toml` are
+both `1.5.0-beta01` and must move together — same androidx.benchmark release
+train. 1.5.x is also the first line that works with AGP 9 without setting
+`android.newDsl=false`
+([release notes](https://developer.android.com/jetpack/androidx/releases/benchmark)).
 
 ---
 
 ## 2. Critical user journeys
 
-| ID                    | Generator                          | Macrobenchmark                  |
-|-----------------------|------------------------------------|---------------------------------|
-| `cuj_startup_guest`   | `StartupBaselineProfile`           | `StartupBenchmarks`             |
-| `cuj_server_scroll`   | `MainJourneysBaselineProfile`      | `ServerListScrollBenchmark`     |
-| `cuj_server_details`  | `MainJourneysBaselineProfile`      | `ServerDetailsBenchmark`        |
-| `cuj_server_filter`   | `MainJourneysBaselineProfile`      | —                               |
-| `cuj_item_scroll`     | `MainJourneysBaselineProfile`      | `ItemListScrollBenchmark`       |
-| `cuj_item_details`    | `MainJourneysBaselineProfile`      | —                               |
-| `cuj_monument_details`| `MainJourneysBaselineProfile`      | `MonumentDetailsBenchmark`      |
-| `cuj_settings_open`   | `MainJourneysBaselineProfile`      | —                               |
-| `cuj_about_open`      | `MainJourneysBaselineProfile` (placeholder) | —                       |
-| `cuj_raid_open`       | `RaidsBaselineProfile`             | —                               |
+| ID                       | Generator                     | Macrobenchmark              |
+|--------------------------|-------------------------------|-----------------------------|
+| `cuj_startup_guest`      | `StartupBaselineProfile`      | `StartupBenchmarks`         |
+| `cuj_server_scroll`      | —                             | `ServerListScrollBenchmark` |
+| `cuj_server_details`     | `MainJourneysBaselineProfile` | `ServerDetailsBenchmark`    |
+| `cuj_server_filter`      | `MainJourneysBaselineProfile` | —                           |
+| `cuj_item_scroll`        | —                             | `ItemListScrollBenchmark`   |
+| `cuj_item_details`       | `MainJourneysBaselineProfile` | —                           |
+| `cuj_monument_details`   | `MainJourneysBaselineProfile` | `MonumentDetailsBenchmark`  |
+| `cuj_settings_open`      | `MainJourneysBaselineProfile` | —                           |
+| `cuj_farming_calculator` | `MainJourneysBaselineProfile` | —                           |
+| `cuj_raid_open`          | `RaidsBaselineProfile`        | —                           |
 
-`StartupBaselineProfile` is the only generator that sets
-`includeInStartupProfile = true`. Its output also flows into the *startup
-profile* file used to optimise dex layout for cold start.
+`StartupBaselineProfile` is the **only** generator with
+`includeInStartupProfile = true`, and it stays deliberately narrow: launch,
+reach the server list, stop. The startup profile drives dex layout, and the
+payoff depends on startup code *fitting* into the primary `classes.dex` — so
+adding navigation there actively costs performance. See
+[Startup profiles and dex layout optimizations](https://developer.android.com/topic/performance/startupprofiles/dex-layout-optimizations).
+
+Generators do not scroll: UIAutomator flings are unreliable enough on emulators
+that they were a recurring source of false failures. Scrolling lives in the
+macrobenchmarks, where a bad fling shows up as a number rather than a broken
+profile.
 
 ---
 
-## 3. App Check debug token (one-time setup)
+## 3. App Check (required, one-time setup)
 
-Both generation and benchmark runs reinstall the app on every iteration.
-Without a fixed token the debug provider regenerates a UUID each time and
-backend calls 401. Fix it once per developer:
+**This is the gate that decides whether the whole exercise is worth anything.**
+Every backend call goes through `AppCheckPlugin`, which *throws* when it cannot
+mint a token. Guest sign-in is a backend call, so with App Check broken the
+journey never gets past onboarding and the recorded profile covers the splash
+screen and nothing else.
 
-1. **Bring up a debug build and copy the UUID Firebase logs.** Run the
-   debug variant once on the same device family you'll benchmark on. In
-   Logcat watch for:
+Generation APKs are debug-signed (§1), so **Play Integrity cannot work** — the
+app therefore installs Firebase's *debug* App Check provider whenever
+`Settings.System.rusthub_skip_consent == "1"`
+(`RustHubApplication.installAppCheckProvider`). The debug provider needs a
+secret that is on the project's allow list.
 
-   ```
-   D/AppCheckDebugStore: Enter this debug secret into the Firebase console …: <UUID>
-   ```
+### Setup
 
-2. **Register it in Firebase Console** → App Check → Apps → Android app →
-   ⋮ → Manage debug tokens → Add debug token. Paste the UUID, give it a
-   memorable name.
+1. Pick a UUID (any v4 UUID).
 
-3. **Save the UUID locally.** Add to `local.properties`:
+2. Register it: Firebase Console → project `rust-hub-a705d` → App Check → Apps
+   → the Android app → ⋮ → **Manage debug tokens** → Add debug token.
+
+3. Put it in `~/.gradle/gradle.properties` — **not** `local.properties`, which
+   Gradle does not expose to `providers.gradleProperty(...)`:
 
    ```properties
    RUSTHUB_APPCHECK_DEBUG_TOKEN=00000000-0000-0000-0000-000000000000
    ```
 
-   (or export the same name as an env var — the gradle property takes
-   precedence). It is read by `:baselineprofile/build.gradle.kts` and
-   plumbed to the test process as the `appCheckDebugToken`
-   instrumentation arg.
+   An environment variable of the same name works too.
 
-4. **CI:** add the same UUID as a CI secret. Macrobenchmark setup writes
-   it into `Settings.System.rusthub_appcheck_debug_token` via
-   `adb shell settings put system …`, which `RustHubApplication` then
-   copies into the debug provider's SharedPreferences before the first
-   App Check call.
+4. CI: same value as a secret; `:baselineprofile` reads the Gradle property or
+   the env var of that name.
 
-**Never commit the UUID to git.** It is treated as credential-grade. The
-debug provider class itself ships in every variant via `:shared`'s
-`implementation(libs.firebase.appcheck.debug)`, but
-`RustHubApplication` only *installs* it when either `BuildConfig.DEBUG`
-is true or `Settings.System.rusthub_skip_consent == "1"` — neither
-condition is reachable from a production release build.
+**Never commit the UUID.** It is credential-grade. The debug provider ships in
+every variant via `:shared`'s `implementation(libs.firebase.appcheck.debug)`,
+but it is only *installed* when `BuildConfig.DEBUG` is true or the
+`rusthub_skip_consent` flag is set — neither is reachable in a shipped release.
+
+### How the value reaches the app
+
+```
+RUSTHUB_APPCHECK_DEBUG_TOKEN            (Gradle property / env var)
+  → instrumentationRunnerArguments["appCheckDebugToken"]   (:baselineprofile)
+  → Journeys.applyBenchmarkBypass()
+  → adb settings put system rusthub_appcheck_debug_token <uuid>
+  → RustHubApplication.seedAppCheckDebugTokenIfRequested()
+  → SharedPreferences "com.google.firebase.appcheck.debug.store.<persistenceKey>"
+    key "com.google.firebase.appcheck.debug.DEBUG_SECRET"
+```
+
+Those last two strings are `StorageHelper.PREFS_TEMPLATE` and
+`DEBUG_SECRET_KEY` inside `firebase-appcheck-debug`, and `<persistenceKey>` is
+`FirebaseApp.getInstance().persistenceKey`. They are SDK internals — verify
+them against the artifact before changing them, don't guess. Getting them wrong
+is silent: the seed goes to a file nobody reads, the provider generates a fresh
+UUID per install, and every run fails the same way with a different token.
+
+### Verifying it works
+
+```bash
+adb logcat -s rusthub_appcheck com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider
+```
+
+Healthy:
+
+```
+D/rusthub_appcheck: Seeded fixed App Check debug token <your-uuid> into '…store.<key>' (committed=true)
+D/…DebugAppCheckProvider: Enter this debug secret (<your-uuid>) into the allow list…
+```
+
+and **no** `Failed to exchange debug token` line.
+
+Two distinct failures worth telling apart:
+
+* `Enter this debug secret (<some other uuid>)` — the seed did not land. The
+  store name or key is wrong, or the seeding ran after the provider was
+  installed.
+* `Failed to exchange debug token (<your-uuid>)` — the seed landed, but the
+  UUID is not on the Firebase allow list. Do step 2 above.
+
+### Alternative: backend bypass
+
+`:shared` also supports a shared-secret header. Setting
+`RUSTHUB_APPCHECK_BYPASS_TOKEN` at build time bakes it into
+`SharedBuildConfig.APP_CHECK_BYPASS_TOKEN`, and `AppCheckPlugin` then sends
+`X-AppCheck-Bypass` instead of talking to Firebase at all. Requires the
+backend's configured `appCheckBypassToken`. Must be empty in shipped builds.
 
 ---
 
 ## 4. UMP automation
 
-The macrobenchmark `setupBlock` writes
-`Settings.System.rusthub_skip_consent = "1"` before the first
-`startActivityAndWait()`. Two hooks observe it:
+`Journeys.applyBenchmarkBypass()` writes
+`Settings.System.rusthub_skip_consent = "1"` before the first launch. Three
+hooks observe it:
 
-* `AdsConsentManager.android.kt` calls `consentInformation.reset()` and
-  forces `DebugGeography.DEBUG_GEOGRAPHY_NOT_EEA`, so
-  `loadAndShowConsentFormIfRequired` becomes a no-op.
-* `MainActivity.onCreate` short-circuits both
-  `AdsSessionCoordinator.gatherConsent(...)` and the in-app update
-  prompt, so neither races the journey UI.
+* `MainActivity.onCreate` skips both `AdsSessionCoordinator.gatherConsent(...)`
+  and the in-app update prompt, so neither can drop a dialog mid-journey.
+* `AdsConsentManager.android.kt` additionally calls `consentInformation.reset()`
+  and forces `DebugGeography.DEBUG_GEOGRAPHY_OTHER`, so
+  `loadAndShowConsentFormIfRequired` is a no-op on any path that still reaches
+  the SDK.
+* `RustHubApplication` switches to the debug App Check provider (§3).
 
-If a UMP form ever appears mid-run anyway (e.g. after a Firebase project
-config change), the test will fail at `waitForTag(SERVER_LIST)` and the
-saved hierarchy dump in `bp_failures/` will show the consent dialog. Add
-the dialog's text to the journey's fallback click handler — but first
-investigate why the SDK no longer honours `DEBUG_GEOGRAPHY_NOT_EEA`.
+Confirmed working — a cold launch under the flag logs:
+
+```
+D/MainActivity: rusthub_skip_consent=1 → benchmark/profile mode, skipping UMP + IAU
+```
+
+If a consent form ever does appear mid-run, the journey fails at a
+`waitForTag` and the hierarchy dump in `bp_failures/` will show the dialog.
+Investigate why the SDK stopped honouring the forced geography before adding a
+dismiss-the-dialog workaround.
+
+`POST_NOTIFICATIONS` is pre-granted by `applyBenchmarkBypass()` for the same
+reason: a runtime-permission dialog is a system window that no journey expects.
 
 ---
 
@@ -146,106 +220,92 @@ investigate why the SDK no longer honours `DEBUG_GEOGRAPHY_NOT_EEA`.
 ./gradlew :androidApp:generateProductionReleaseBaselineProfile
 ```
 
-This runs all three generator classes in sequence on the GMD configured
-in `:baselineprofile/build.gradle.kts` (`pixel6Api34`). Outputs land at:
+Runs `StartupBaselineProfile`, `MainJourneysBaselineProfile` and
+`RaidsBaselineProfile` against the connected device. Outputs, both **committed**:
 
 * `androidApp/src/productionRelease/generated/baselineProfiles/baseline-prof.txt`
 * `androidApp/src/productionRelease/generated/baselineProfiles/startup-prof.txt`
 
-Both files are **committed** to git. Subsequent
-`:androidApp:assembleProductionRelease` consumes them via the plugin.
+Subsequent `:androidApp:assembleProductionRelease` consumes them; the compiled
+form lands at `assets/dexopt/baseline.prof` (APK) and must stay under 1.5 MB.
 
-To regenerate against a connected physical device instead of the GMD:
+Device selection lives in `:baselineprofile/build.gradle.kts`:
 
-```bash
-./gradlew :androidApp:generateProductionReleaseBaselineProfile \
-    -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=DEBUGGABLE,EMULATOR
-```
+| Invocation                   | Runs on                                  |
+|------------------------------|------------------------------------------|
+| *(default)*                  | connected device (`useConnectedDevices`) |
+| `-Pbaselineprofile.gmd=true` | Gradle Managed Device `pixel6Api34`      |
 
-(though baseline profile generation does NOT require the suppression — that
-flag is for macrobenchmarks).
+Generation needs root **or** API 33+; both options clear that bar, so no rooted
+image is required
+([Create Baseline Profiles](https://developer.android.com/topic/performance/baselineprofiles/create-baselineprofile)).
 
 ---
 
 ## 6. Running the macrobenchmarks
 
 ```bash
+./gradlew :baselineprofile:connectedProductionBenchmarkReleaseAndroidTest
+# or, on the managed device:
 ./gradlew :baselineprofile:pixel6Api34ProductionBenchmarkAndroidTest
 ```
 
-Outputs land under
+Output lands under
 `baselineprofile/build/outputs/connected_android_test_additional_output/<variant>/`
-as JSON + perfetto traces. Per Android's macrobenchmark guidance, run on a
-**physical device** for trustworthy numbers — the GMD shares CPU governor
-and host I/O, which makes its numbers a regression detector at best.
+as JSON plus perfetto traces.
 
-When running on a connected device:
-
-```bash
-./gradlew :baselineprofile:connectedProductionBenchmarkReleaseAndroidTest
-```
+Run these on a **physical device**. Emulator numbers share the host CPU
+governor and I/O and are a regression detector at best — Android's
+macrobenchmark guidance says the same.
 
 ---
 
 ## 7. Debugging a failed run
 
-Every interaction logs to Logcat under three tags:
+| Logcat tag         | What it covers                                   |
+|--------------------|--------------------------------------------------|
+| `bp_journey`       | Journey envelope — `CUJ_START` / `CUJ_END`.      |
+| `bp_step`          | Per-step entry/exit with elapsed ms.             |
+| `bp_step_fail`     | Step that threw, with the exception.             |
+| `rusthub_ump`      | UMP bypass decisions in `AdsConsentManager`.     |
+| `rusthub_appcheck` | App Check provider installation + token seeding. |
 
-| Tag             | When                                                          |
-|-----------------|---------------------------------------------------------------|
-| `bp_journey`    | Journey envelope — `CUJ_START` / `CUJ_END` lines.             |
-| `bp_step`       | Per-step entry/exit with elapsed ms.                          |
-| `bp_step_fail`  | Step that threw — exception included.                         |
-| `rusthub_ump`   | UMP bypass decisions inside `AdsConsentManager`.              |
-| `rusthub_appcheck` | App Check provider installation + token seeding.            |
-
-When a step fails, `Journeys.step(...)` also writes a UI hierarchy XML to
-`/sdcard/Android/media/<pkg>/bp_failures/<step>-<elapsed>.xml`. Pull it
-together with the perfetto trace via:
+A failing step also writes a UI hierarchy XML next to the perfetto trace:
 
 ```bash
 adb pull /sdcard/Android/media/pl.cuyer.rusthub.android/bp_failures/ ./bp-failures
 ```
 
-Common failure modes:
+Common failures:
 
-* **`Timed out waiting for tag '…'`** — the screen the journey expects to
-  see did not paint. Either the test tag is missing on a screen that was
-  recently refactored (re-add the tag), or backend data is empty (check
-  Charles / `bp_step` lines for which step landed on an empty list).
+* **`Timed out waiting for tag 'server_list'` right after onboarding** — almost
+  always App Check. Check `rusthub_appcheck` before suspecting the UI.
+* **`Timed out waiting for tag '…'` elsewhere** — a tag was dropped in a
+  refactor, or the backend returned an empty list.
 * **`List '…' contains no items tagged '…'`** — explicit assertion from
-  `openFirstItem`. Same root cause as above; deliberately surfaced so
-  empty backends don't silently pass.
-* **App Check `401` on the first network call** — the debug token isn't
-  registered or `RUSTHUB_APPCHECK_DEBUG_TOKEN` isn't reaching the
-  process. Check `rusthub_appcheck` Logcat to confirm which factory was
-  installed and whether the token was seeded.
+  `openFirstItem`, surfaced so an empty backend cannot silently pass.
 
 ---
 
-## 8. Refreshing profiles after a UI rewrite
+## 8. Refreshing profiles
 
-Baseline profiles drift whenever the Compose tree rearranges substantially
-(new screens, large refactors of an existing screen, dependency bumps that
-change codegen). Smoke test: regenerate, diff the two `*.txt` files in git;
-substantial changes are normal. Commit the regenerated files.
+Profiles drift when the Compose tree rearranges substantially or dependencies
+change codegen. Regenerate, diff the two `*.txt` files, commit. Large diffs are
+normal.
 
-For CI, add a weekly job that re-runs
-`generateProductionReleaseBaselineProfile` against `main` and opens a PR
-if the recorded profile drifts beyond a threshold. The plugin's stability
-check exits early when iterations agree, so the wall-clock cost is a few
-minutes per run.
+Watch the size of `startup-prof.txt` specifically. It is not a "bigger is
+better" file — every rule in it competes for space in the primary dex. If it
+grows sharply after a change, check what got pulled onto the startup path
+rather than accepting it.
 
 ---
 
 ## 9. Adding a new journey
 
-1. Add the test tag to `TestTags.kt` and apply it on the screen.
-2. Add the same tag to `Journeys.kt`'s `Tag` mirror.
-3. Add the journey to whichever generator file owns the feature (or split
-   into a new generator if it has heavyweight dependencies).
-4. Add a macrobenchmark only if the journey has a measurable user-facing
-   surface (scroll, transition, page swap). Don't benchmark journeys that
-   are pure navigation — class loading is already covered by the
-   generator.
-5. Regenerate the profile; commit the diff.
+1. Add the tag to `TestTags.kt` and apply it on the screen.
+2. Add the same tag to the `Tag` mirror in `Journeys.kt`.
+3. Add the journey to the generator that owns the feature — **not** to
+   `StartupBaselineProfile` unless it is genuinely part of cold start.
+4. Add a macrobenchmark only if the journey has a measurable surface (scroll,
+   transition, page swap). Pure navigation is already covered by class loading.
+5. Regenerate and commit the diff.

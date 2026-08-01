@@ -1,15 +1,14 @@
 package pl.cuyer.rusthub.android
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Trace
-import android.provider.Settings
 import android.util.Log
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
-import android.content.Intent
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -37,16 +36,17 @@ import pl.cuyer.rusthub.android.navigation.rememberNavigationState
 import pl.cuyer.rusthub.android.navigation.topLevelNavKeys
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.util.composeUtil.isSystemInDarkTheme
+import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.Theme
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
-import pl.cuyer.rusthub.domain.model.NotificationDeepLink
-import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AppAnalytics
-import pl.cuyer.rusthub.util.NotificationPresenter
+import pl.cuyer.rusthub.util.AutomationFlags
 import pl.cuyer.rusthub.util.InAppUpdateManager
+import pl.cuyer.rusthub.util.NotificationPresenter
 
 class MainActivity : AppCompatActivity() {
     private lateinit var startupViewModel: StartupViewModel
@@ -93,9 +93,7 @@ class MainActivity : AppCompatActivity() {
         // via `adb shell settings put system rusthub_skip_consent 1` before
         // starting the activity. When set we skip the UMP consent dialog and
         // the in-app update prompt because both can race the journey UI.
-        skipForBenchmark = runCatching {
-            Settings.System.getString(contentResolver, SETTINGS_KEY_SKIP_CONSENT) == "1"
-        }.getOrElse { false }
+        skipForBenchmark = AutomationFlags.isAutomatedRun(this)
         if (skipForBenchmark) {
             Log.d(TAG, "rusthub_skip_consent=1 → benchmark/profile mode, skipping UMP + IAU")
         }
@@ -296,11 +294,6 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         private const val TAG = "MainActivity"
-        // Read-only bypass flag set by the macrobenchmark / baseline-profile
-        // setupBlock via `adb shell settings put system rusthub_skip_consent 1`.
-        // Mirror of the constants in `AdsConsentManager.android.kt` and
-        // `RustHubApplication.kt` — keep all three in sync.
-        private const val SETTINGS_KEY_SKIP_CONSENT = "rusthub_skip_consent"
     }
 }
 
