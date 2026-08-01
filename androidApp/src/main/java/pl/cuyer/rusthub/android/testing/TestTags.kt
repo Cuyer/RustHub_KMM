@@ -1,5 +1,8 @@
 package pl.cuyer.rusthub.android.testing
 
+import pl.cuyer.rusthub.android.testing.TestTags.SETTINGS_GEAR
+
+
 /**
  * Stable, locale-independent identifiers used by UIAutomator (baseline-profile
  * generation, macrobenchmarks) and Robo scripts.
@@ -59,6 +62,13 @@ object TestTags {
     // Farming ------------------------------------------------------------------
     const val FARMING_ROOT = "farming_root"
     const val FARMING_CLONE_LIST = "farming_clone_list"
+
+    /**
+     * The banner slot, present only once a creative has actually been handed
+     * over by the preloader. Journeys wait on this to prove the ad stack ran,
+     * rather than assuming it did.
+     */
+    const val BANNER_AD = "banner_ad"
 
     // Settings / Subscription / About -----------------------------------------
     const val SETTINGS_GEAR = "settings_gear"

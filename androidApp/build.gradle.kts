@@ -37,7 +37,14 @@ android {
 
     val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
     val productionAdMobAppId = "ca-app-pub-4286204280518303~8742406086"
+    // Google's demo ad units. Publicly documented under "Enable test ads"; they
+    // always fill and never bill, and they are the sanctioned way to exercise
+    // the ad stack without generating traffic on our own units.
+    // https://developers.google.com/admob/android/test-ads
     val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
+    val testRewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917"
+    val testRewardedInterstitialAdUnitId = "ca-app-pub-3940256099942544/5354046379"
+    val testInterstitialAdUnitId = "ca-app-pub-3940256099942544/1033173712"
     val debugAdMobTestDeviceIds =
         providers.environmentVariable("ADMOB_TEST_DEVICE_IDS").orNull ?: ""
     val vkIdClientId = providers.gradleProperty("VKID_CLIENT_ID")
@@ -58,7 +65,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 286
+        versionCode = 287
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
@@ -67,24 +74,28 @@ android {
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
         buildConfigField("String", "ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
-        // Google test rewarded ad unit ID — replaced per-flavor in production.
-        buildConfigField(
-            "String",
-            "REWARDED_AD_UNIT_ID",
-            "\"ca-app-pub-3940256099942544/5224354917\"",
-        )
-        // Google test rewarded interstitial ad unit ID — replaced per-flavor in production.
+        // Google test ad unit IDs — replaced per-flavor in production.
+        buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"$testRewardedAdUnitId\"")
         buildConfigField(
             "String",
             "REWARDED_INTERSTITIAL_AD_UNIT",
-            "\"ca-app-pub-3940256099942544/5354046379\"",
+            "\"$testRewardedInterstitialAdUnitId\"",
         )
-        // Google test interstitial ad unit ID — replaced per-flavor in production.
+        buildConfigField("String", "INTERSTITIAL_AD_UNIT", "\"$testInterstitialAdUnitId\"")
+
+        // The same demo units again, under names no flavor overrides, so a
+        // production build can still reach them at runtime. Baseline-profile
+        // runs swap onto these (see AutomationFlags.isAdsEnabledForAutomation)
+        // so the ad stack is exercised for real without a single request
+        // landing on a production unit.
+        buildConfigField("String", "TEST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "TEST_REWARDED_AD_UNIT_ID", "\"$testRewardedAdUnitId\"")
         buildConfigField(
             "String",
-            "INTERSTITIAL_AD_UNIT",
-            "\"ca-app-pub-3940256099942544/1033173712\"",
+            "TEST_REWARDED_INTERSTITIAL_AD_UNIT",
+            "\"$testRewardedInterstitialAdUnitId\"",
         )
+        buildConfigField("String", "TEST_INTERSTITIAL_AD_UNIT", "\"$testInterstitialAdUnitId\"")
     }
 
     androidResources {

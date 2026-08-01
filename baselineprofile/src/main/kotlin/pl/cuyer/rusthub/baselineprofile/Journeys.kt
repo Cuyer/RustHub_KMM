@@ -80,6 +80,9 @@ internal object Journeys {
         const val FARMING_ROOT = "farming_root"
         const val FARMING_CLONE_LIST = "farming_clone_list"
 
+        // Ads
+        const val BANNER_AD = "banner_ad"
+
         // Settings / Subscription / About
         const val SETTINGS_GEAR = "settings_gear"
         const val SETTINGS_ROOT = "settings_root"
@@ -172,11 +175,25 @@ internal object Journeys {
      * reason to expect. Granting up front is cheaper than teaching every
      * journey to dismiss it.
      */
-    fun MacrobenchmarkScope.applyBenchmarkBypass() {
+    fun MacrobenchmarkScope.applyBenchmarkBypass(enableAds: Boolean = false) {
         device.executeShellCommand("settings put system rusthub_skip_consent 1")
         device.executeShellCommand(
             "pm grant $packageName android.permission.POST_NOTIFICATIONS",
         )
+
+        // Suppressing the consent *form* and suppressing *ads* are separate
+        // decisions. With ads off, `canRequestAds` never turns true, the GMA
+        // SDK never initialises, and the profile ends up missing the entire ad
+        // stack that production users load on every session. With ads on, the
+        // consent flow runs for real — the form still cannot appear, because
+        // the app forces an unregulated geography under the skip flag — and
+        // every unit is swapped to Google's demo units app-side, so no request
+        // ever reaches a production ad unit.
+        if (enableAds) {
+            device.executeShellCommand("settings put system rusthub_automation_ads 1")
+        } else {
+            device.executeShellCommand("settings delete system rusthub_automation_ads")
+        }
 
         val token = InstrumentationRegistry.getArguments()
             .getString(ARG_APPCHECK_DEBUG_TOKEN)

@@ -47,11 +47,25 @@ class MainJourneysBaselineProfile {
             includeInStartupProfile = false,
             maxIterations = 3,
         ) {
-            applyBenchmarkBypass()
+            // Ads on for this generator only. The banner is on screen for
+            // essentially the whole session in production, so its classes
+            // belong in the baseline profile; they do not belong in the
+            // startup profile, which is why StartupBaselineProfile leaves the
+            // flag off.
+            applyBenchmarkBypass(enableAds = true)
             pressHome()
             startActivityAndWait()
             waitForAppReady()
             bypassOnboardingAsGuest()
+
+            // Runs first so the ad stack gets the longest possible head start;
+            // the preloader fills in the background while later journeys drive
+            // the UI, and a creative that lands mid-run is still recorded.
+            safeJourney("cuj_banner_ad") {
+                step("ads.wait_banner") {
+                    waitForTag(Tag.BANNER_AD, Journeys.CONTENT_TIMEOUT)
+                }
+            }
 
             safeJourney("cuj_server_details") {
                 waitForTag(Tag.SERVER_LIST, Journeys.CONTENT_TIMEOUT)

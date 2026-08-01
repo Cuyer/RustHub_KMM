@@ -216,14 +216,22 @@ class MainActivity : AppCompatActivity() {
         if (adsConsentRequested) return
         adsConsentRequested = true
 
-        if (skipForBenchmark) {
-            // Even with DEBUG_GEOGRAPHY_NOT_EEA the SDK still performs a
-            // network call inside requestConsentInfoUpdate — for a
-            // baseline-profile run we want zero races, so bypass it entirely.
-            // AdsConsentManager.android.kt also honours this flag SDK-side as
-            // belt-and-braces.
+        if (skipForBenchmark && !AutomationFlags.isAdsEnabledForAutomation(this)) {
+            // Default automation path: bypass consent entirely, because
+            // requestConsentInfoUpdate is a network call and a startup profile
+            // wants zero races. AdsConsentManager honours the same flag
+            // SDK-side as belt-and-braces.
             Log.d(TAG, "Benchmark flag set, skipping AdsSessionCoordinator.gatherConsent")
             return
+        }
+        if (skipForBenchmark) {
+            // Ads-enabled automation: let the flow run. Skipping it is what
+            // kept every ad class out of the baseline profile — no consent
+            // means canRequestAds stays false, the GMA SDK never initialises,
+            // and nothing ad-related is there to record. The form still cannot
+            // appear, because AdsConsentManager forces an unregulated
+            // geography under the same flag.
+            Log.d(TAG, "Benchmark flag set with ads enabled, gathering consent for real")
         }
 
         // Posted rather than run inline: this is called from composition, and

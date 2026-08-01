@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.util
 
 import android.content.Context
 import android.provider.Settings
+import pl.cuyer.rusthub.util.AutomationFlags.isAutomatedRun
 
 /**
  * Single source of truth for "this process is hosting a macrobenchmark or
@@ -31,16 +32,39 @@ import android.provider.Settings
 object AutomationFlags {
 
     private const val SETTINGS_KEY_SKIP_CONSENT = "rusthub_skip_consent"
+    private const val SETTINGS_KEY_ENABLE_ADS = "rusthub_automation_ads"
 
     /**
      * True when the benchmark/profile bypass flag is set. Never throws — a
      * failure to read the setting means "not automated", which is the safe
      * answer for a shipped build.
      */
-    fun isAutomatedRun(context: Context): Boolean = runCatching {
-        Settings.System.getString(
-            context.contentResolver,
-            SETTINGS_KEY_SKIP_CONSENT,
-        ) == "1"
+    fun isAutomatedRun(context: Context): Boolean =
+        readFlag(context, SETTINGS_KEY_SKIP_CONSENT)
+
+    /**
+     * True when an automated run wants the ad stack to actually load.
+     *
+     * Suppressing the UMP *form* and suppressing *ads* are different things,
+     * and conflating them cost the baseline profile every ad class it should
+     * have had: with consent never gathered, `canRequestAds` stayed false, the
+     * GMA SDK was never initialised, and roughly 6.5k ad-SDK rules simply were
+     * not there to record — while production users pay to JIT them.
+     *
+     * When this is set, the consent flow still runs, but
+     * [AdsConsentManager] forces `DEBUG_GEOGRAPHY_OTHER`, so the SDK reports
+     * consent as not required and `loadAndShowConsentFormIfRequired` resolves
+     * without ever putting a form on screen. Ads then load normally — against
+     * Google's demo ad units, never the production ones; the swap lives in
+     * `RustHubAndroidApplication.withDemoAdUnits`.
+     *
+     * Implies [isAutomatedRun]: on its own this flag does nothing, so a stray
+     * value cannot switch a real user onto demo ad units.
+     */
+    fun isAdsEnabledForAutomation(context: Context): Boolean =
+        isAutomatedRun(context) && readFlag(context, SETTINGS_KEY_ENABLE_ADS)
+
+    private fun readFlag(context: Context, key: String): Boolean = runCatching {
+        Settings.System.getString(context.contentResolver, key) == "1"
     }.getOrElse { false }
 }
