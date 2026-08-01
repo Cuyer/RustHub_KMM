@@ -3,6 +3,8 @@ package pl.cuyer.rusthub.util
 import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import pl.cuyer.rusthub.domain.repository.notification.MessagingRegistrationRepository
 
@@ -10,14 +12,31 @@ actual class MessagingRegistrationManager actual constructor(
     private val repository: MessagingRegistrationRepository,
     private val scheduler: MessagingTokenScheduler
 ) {
+    /**
+     * Several paths race to register on a cold start — anonymous auth, the
+     * startup check, and FCM's own `onRegistered` callback all fire within a
+     * few hundred milliseconds of each other. The mutex collapses them into a
+     * single request and the cache keeps the later ones from repeating it.
+     *
+     * Deliberately in-memory: a fresh process registers once again, so a record
+     * the backend lost is repaired on the next launch rather than never.
+     */
+    private val registrationMutex = Mutex()
+    private var lastRegisteredId: String? = null
+
     actual suspend fun registerInstallation(installationId: String): Boolean {
-        return try {
-            registerFetchedInstallationId(installationId, repository, scheduler)
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            CrashReporter.recordException(e)
-            scheduler.scheduleRetry()
-            false
+        if (installationId.isBlank()) return false
+        return registrationMutex.withLock {
+            if (installationId == lastRegisteredId) return@withLock true
+            try {
+                registerFetchedInstallationId(installationId, repository, scheduler)
+                    .also { registered -> if (registered) lastRegisteredId = installationId }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                CrashReporter.recordException(e)
+                scheduler.scheduleRetry()
+                false
+            }
         }
     }
 
