@@ -65,7 +65,7 @@ class StartupViewModel(
     private val purchaseSyncScheduler: PurchaseSyncScheduler,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
-    private val ensureMessagingTokenRegisteredUseCase: EnsureMessagingRegistrationUseCase,
+    private val ensureMessagingRegistrationUseCase: EnsureMessagingRegistrationUseCase,
     private val syncForceWipeTopicsUseCase: SyncForceWipeTopicsUseCase,
     private val refreshAppLimitsUseCase: RefreshAppLimitsUseCase,
 ) : BaseViewModel() {
@@ -142,7 +142,7 @@ class StartupViewModel(
         updateLoadingState(true)
         try {
             val user = getUserUseCase().first()
-            startMessagingTokenRecovery(user)
+            startMessagingRegistrationRecovery(user)
             refreshAdsEntitlement(user)
             if (user != null && user.provider.isPasswordBased) {
                 when (val result = checkEmailConfirmedUseCase().first()) {
@@ -164,11 +164,11 @@ class StartupViewModel(
         }
     }
 
-    private fun startMessagingTokenRecovery(user: User?) {
+    private fun startMessagingRegistrationRecovery(user: User?) {
         coroutineScope.launch(Dispatchers.Default) {
             try {
-                recoverMessagingTokenAfterStartup(user) {
-                    ensureMessagingTokenRegisteredUseCase()
+                recoverMessagingRegistrationAfterStartup(user) {
+                    ensureMessagingRegistrationUseCase()
                 }
                 // Topic membership lives on the FCM installation, not with the
                 // local opt-in, so the two can drift apart after a data clear
@@ -236,7 +236,7 @@ class StartupViewModel(
     }
 }
 
-internal suspend fun recoverMessagingTokenAfterStartup(
+internal suspend fun recoverMessagingRegistrationAfterStartup(
     user: User?,
     ensureRegistered: suspend () -> Boolean,
 ): Boolean {

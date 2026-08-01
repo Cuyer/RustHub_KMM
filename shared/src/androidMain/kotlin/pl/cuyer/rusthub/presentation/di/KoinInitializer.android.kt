@@ -63,10 +63,10 @@ import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.FarmingInterstitialController
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
+import pl.cuyer.rusthub.util.InterstitialAdManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
 import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
-import pl.cuyer.rusthub.util.InterstitialAdManager
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.RewardedInterstitialAdManager
@@ -171,7 +171,7 @@ actual fun platformModule(passphrase: String): Module {
                 purchaseSyncScheduler = get(),
                 getActiveSubscriptionUseCase = get(),
                 adsEntitlementCoordinator = get(),
-                ensureMessagingTokenRegisteredUseCase = get(),
+                ensureMessagingRegistrationUseCase = get(),
                 syncForceWipeTopicsUseCase = get(),
                 refreshAppLimitsUseCase = get(),
             )

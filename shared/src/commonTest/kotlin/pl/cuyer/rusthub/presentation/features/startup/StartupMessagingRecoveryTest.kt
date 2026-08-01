@@ -8,12 +8,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class StartupMessagingTokenRecoveryTest {
+class StartupMessagingRecoveryTest {
     @Test
     fun authenticatedUserTriggersOneBestEffortRegistrationAttempt() = runBlocking {
         var attempts = 0
 
-        val recovered = recoverMessagingTokenAfterStartup(authenticatedUser()) {
+        val recovered = recoverMessagingRegistrationAfterStartup(authenticatedUser()) {
             attempts += 1
             true
         }
@@ -26,7 +26,7 @@ class StartupMessagingTokenRecoveryTest {
     fun missingUserSkipsRegistrationAttempt() = runBlocking {
         var attempts = 0
 
-        val recovered = recoverMessagingTokenAfterStartup(null) {
+        val recovered = recoverMessagingRegistrationAfterStartup(null) {
             attempts += 1
             true
         }
