@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.farming.CloneEntry
 import pl.cuyer.rusthub.domain.model.farming.CloneSource
 import pl.cuyer.rusthub.domain.model.farming.Gene
@@ -32,12 +33,14 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlin.time.TimeSource
 
 @OptIn(ExperimentalTime::class)
 class FarmingViewModel(
@@ -46,6 +49,7 @@ class FarmingViewModel(
     private val deleteCloneUseCase: DeleteCloneUseCase,
     private val clearClonesUseCase: ClearClonesUseCase,
     private val solveBreedingPlanUseCase: SolveBreedingPlanUseCase,
+    private val analytics: AppAnalytics,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
 ) : BaseViewModel() {
@@ -184,6 +188,7 @@ class FarmingViewModel(
         val genome = Genome(genes.toImmutableList())
         coroutineScope.launch {
             if (saveClones(listOf(genome))) {
+                analytics.log(AnalyticsEvent.FarmingClonesAdded(METHOD_KEYPAD, count = 1))
                 _state.update { it.copy(draft = emptyDraft()) }
             }
         }
@@ -216,7 +221,12 @@ class FarmingViewModel(
         }
         val added = _state.value.rawInput
         coroutineScope.launch {
-            if (saveClones(parsed.genomes, parsed.rejected.size)) clearRawInput(added)
+            if (saveClones(parsed.genomes, parsed.rejected.size)) {
+                analytics.log(
+                    AnalyticsEvent.FarmingClonesAdded(METHOD_PASTE, parsed.genomes.size)
+                )
+                clearRawInput(added)
+            }
         }
     }
 
@@ -385,6 +395,7 @@ class FarmingViewModel(
         val token = ++solveToken
         solveJob = coroutineScope.launch {
             _state.update { it.copy(isSolving = true, progress = null, plan = null) }
+            val startedAt = TimeSource.Monotonic.markNow()
             runCatching {
                 // The use case already runs the search on Dispatchers.Default.
                 solveBreedingPlanUseCase(
@@ -403,6 +414,18 @@ class FarmingViewModel(
                 // one too.
                 if (token != solveToken) return@onSuccess
                 _state.update { it.copy(isSolving = false, progress = null, plan = plan) }
+                // Logged only for a solve that survives to be shown, so a run
+                // the player cancelled or superseded does not read as a plan
+                // they were given.
+                analytics.log(
+                    AnalyticsEvent.FarmingPlanSolved(
+                        poolSize = pool.size,
+                        target = target.analyticsName(),
+                        reachedTarget = plan?.reachesTarget == true,
+                        generations = plan?.generations ?: 0,
+                        durationMs = startedAt.elapsedNow().inWholeMilliseconds,
+                    )
+                )
                 if (plan == null) {
                     sendSnackbar(stringProvider.get(SharedRes.strings.no_plan_found))
                 }
@@ -509,4 +532,23 @@ class FarmingViewModel(
 
     private fun emptyDraft(): ImmutableList<Gene?> =
         List<Gene?>(Gene.SLOTS) { null }.toImmutableList()
+
+    /**
+     * A stable name for the target, so the presets stay comparable in reporting
+     * even if their compositions are ever retuned. Anything the player built
+     * with the steppers reports as `custom` rather than as its counts — the
+     * useful question is whether the presets cover what people want.
+     */
+    private fun GeneTarget.analyticsName(): String = when (this) {
+        GeneTarget.Temperate -> "temperate"
+        GeneTarget.Cold -> "cold"
+        GeneTarget.MaxYield -> "max_yield"
+        GeneTarget.MaxGrowth -> "max_growth"
+        else -> "custom"
+    }
+
+    private companion object {
+        const val METHOD_KEYPAD = "keypad"
+        const val METHOD_PASTE = "paste"
+    }
 }

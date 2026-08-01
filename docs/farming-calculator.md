@@ -584,6 +584,33 @@ The controlling invariant: **`onFinished()` fires exactly once on every path** �
 ad shown, ad failed, ad not ready, or suppressed by a guard. The player's result
 must never be withheld because an ad could not be delivered.
 
+### 10.2 What is measured
+
+Two events, because `screen_view` already answers "did anyone open Farming" and
+the only things it cannot answer are whether they got past opening it and
+whether the answer was any good.
+
+| Event | Params | Answers |
+|---|---|---|
+| `farming_clones_added` | `method` (`keypad`/`paste`), `count` | Did anyone enter data, and which input do they reach for? A fifteen-genome paste is one event with `count=15`, not fifteen events. |
+| `farming_plan_solved` | `pool_size`, `target`, `reached_target`, `generations`, `duration_ms` | Did anyone actually *use* it, and did it work? |
+
+Together with `screen_view` that is a three-step funnel — opened → entered
+clones → solved — and each drop-off means something different: no clones means
+entry is the barrier, clones but no solve means the calculator is not worth the
+tap.
+
+`reached_target` is the quality signal; a plan can be complete and still miss the
+requested composition. `duration_ms` is the only measurement of the solver on
+real pools, since everything in §3 was benchmarked on synthetic ones.
+
+Deliberately absent: nothing fires for a genome saved back off a finished plan
+(that is the feature feeding itself, not a player entering data), and a solve
+that was cancelled or superseded is not logged, so it cannot read as a plan
+somebody was given. Gene strings themselves are never sent.
+
+---
+
 ## 11. Open questions
 
 1. **Rule validation.** Before advertising exactness, verify the 5 : 3 model

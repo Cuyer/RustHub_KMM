@@ -96,6 +96,54 @@ sealed class AnalyticsEvent(
         ),
     )
 
+    // ---- Farming ------------------------------------------------------------
+
+    /**
+     * Clones reached the library.
+     *
+     * [method] is `keypad` or `paste`, which is the only way to learn whether
+     * the gene pad or the paste field is what people actually reach for.
+     * [count] is how many landed in that one gesture — a fifteen-genome paste
+     * is one event, not fifteen, and it should not read as one clone.
+     *
+     * Deliberately not emitted for a genome saved off a finished plan: that is
+     * the feature feeding itself, not somebody entering data.
+     */
+    data class FarmingClonesAdded(val method: String, val count: Int) : AnalyticsEvent(
+        name = "farming_clones_added",
+        params = mapOf(PARAM_METHOD to method, PARAM_COUNT to count),
+    )
+
+    /**
+     * A calculation finished and its plan went on screen.
+     *
+     * This is the event that answers whether the feature is used, rather than
+     * merely opened — `screen_view` already covers opening it, and clones
+     * entered but never solved is exactly the drop-off worth seeing.
+     *
+     * [reachedTarget] is the quality signal: a plan can be complete and still
+     * miss the requested composition, and a run of those means either the pool
+     * advice or the solver is failing people. [durationMs] is the only
+     * measurement of the solver on real pools — everything in the design note
+     * was benchmarked against synthetic ones.
+     */
+    data class FarmingPlanSolved(
+        val poolSize: Int,
+        val target: String,
+        val reachedTarget: Boolean,
+        val generations: Int,
+        val durationMs: Long,
+    ) : AnalyticsEvent(
+        name = "farming_plan_solved",
+        params = mapOf(
+            PARAM_POOL_SIZE to poolSize,
+            PARAM_TARGET to target,
+            PARAM_REACHED_TARGET to reachedTarget,
+            PARAM_GENERATIONS to generations,
+            PARAM_DURATION_MS to durationMs,
+        ),
+    )
+
     // ---- Retention ----------------------------------------------------------
 
     data class FavouriteAdded(val serverId: Long) : AnalyticsEvent(
@@ -290,6 +338,12 @@ sealed class AnalyticsEvent(
         const val PARAM_FROM_FORMAT = "from_format"
         const val PARAM_TRIGGER = "trigger"
         const val PARAM_CHOICE = "choice"
+        const val PARAM_COUNT = "count"
+        const val PARAM_POOL_SIZE = "pool_size"
+        const val PARAM_TARGET = "target"
+        const val PARAM_REACHED_TARGET = "reached_target"
+        const val PARAM_GENERATIONS = "generations"
+        const val PARAM_DURATION_MS = "duration_ms"
 
         /** Firebase truncates string parameter values beyond this length. */
         const val MAX_PARAM_VALUE_LENGTH = 100
