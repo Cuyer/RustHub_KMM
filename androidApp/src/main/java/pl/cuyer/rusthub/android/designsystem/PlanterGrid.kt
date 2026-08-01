@@ -1,0 +1,215 @@
+package pl.cuyer.rusthub.android.designsystem
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.domain.model.farming.BreedingStep
+import pl.cuyer.rusthub.domain.model.farming.DonorPlacement
+import pl.cuyer.rusthub.domain.model.farming.Gene
+import pl.cuyer.rusthub.domain.model.farming.GeneOutcome
+import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
+import pl.cuyer.rusthub.domain.model.farming.Genome
+import pl.cuyer.rusthub.domain.model.farming.PredictedGenome
+
+private const val PLANTER_SIDE = 3
+private const val PLANTER_CENTRE = GeneticsRules.LARGE_PLANTER_SLOTS / 2
+private const val GENE_LINE_LENGTH = Gene.SLOTS / 2
+
+private val PlanterCellBorder = 1.dp
+private val PlanterCentreBorder = 2.dp
+
+/**
+ * Where donors go, in fill order: the four corners first, then the edges.
+ *
+ * All eight cells around the middle touch it, so any of them works as a donor —
+ * but the corners are the only four that do not also touch *each other*. Filling
+ * those first is what keeps a step of four donors or fewer from crossbreeding
+ * its own donors, and that matters beyond tidiness: the plan is costed on the
+ * donors surviving the round unchanged and being available for the next one.
+ *
+ * Past four there is no such layout, and the extra donors do change. The card
+ * says so rather than pretending otherwise.
+ */
+private val DonorCells = intArrayOf(0, 2, 6, 8, 1, 3, 5, 7)
+
+/**
+ * A large planter as the player has to physically lay it out: eight donor slots around the centre
+ * plant that receives the crossbreed.
+ *
+ * Cells stay neutral and let the centre carry the emphasis through its border, so the error tint
+ * on `W`/`X` letters keeps its contrast in every cell.
+ */
+@Composable
+fun PlanterGrid(step: BreedingStep, modifier: Modifier = Modifier) {
+    val donors = remember(step.donors) {
+        step.donors
+            .flatMap { placement -> List(placement.count) { placement.genome } }
+            .take(GeneticsRules.MAX_SUPPORTED_DONORS)
+    }
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
+    ) {
+        repeat(PLANTER_SIDE) { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+            ) {
+                repeat(PLANTER_SIDE) { column ->
+                    val index = row * PLANTER_SIDE + column
+                    val isCentre = index == PLANTER_CENTRE
+                    val genome = if (isCentre) {
+                        step.centre
+                    } else {
+                        donors.getOrNull(DonorCells.indexOf(index))
+                    }
+                    PlanterCell(
+                        genome = genome,
+                        isCentre = isCentre,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanterCell(
+    genome: Genome?,
+    isCentre: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val centreLabel = stringResource(SharedRes.strings.put_in_centre.resourceId)
+    val emptyLabel = stringResource(SharedRes.strings.none.resourceId)
+    // A highlighted centre with nothing in it reads as "the plan forgot one".
+    // It means the opposite: every slot crossbreeds this round, so the centre
+    // plant keeps none of its own genes and any spare will do.
+    val anyPlantLabel = stringResource(SharedRes.strings.centre_any_plant.resourceId)
+    val spelled = genome?.genes?.joinToString(" ") { it.symbol.toString() }
+    val description = when {
+        spelled != null && isCentre -> "$centreLabel: $spelled"
+        spelled != null -> spelled
+        isCentre -> "$centreLabel: $anyPlantLabel"
+        else -> emptyLabel
+    }
+    Surface(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clearAndSetSemantics { contentDescription = description },
+        shape = MaterialTheme.shapes.extraSmall,
+        color = when {
+            genome == null && !isCentre -> Color.Transparent
+            isCentre -> scheme.surfaceContainerHighest
+            else -> scheme.surfaceContainerLow
+        },
+        contentColor = scheme.onSurface,
+        border = BorderStroke(
+            width = if (isCentre) PlanterCentreBorder else PlanterCellBorder,
+            color = if (isCentre) scheme.primary else scheme.outlineVariant,
+        ),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            when {
+                genome != null -> CompactGenome(genome = genome)
+                isCentre -> Text(
+                    text = anyPlantLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = spacing.xxsmall),
+                )
+            }
+        }
+    }
+}
+
+/** Six letters over two lines — a full [GeneStringRow] never fits a ninth of a planter. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CompactGenome(genome: Genome) {
+    val badColor = MaterialTheme.colorScheme.error
+    val text = remember(genome, badColor) {
+        buildAnnotatedString {
+            genome.genes.forEachIndexed { index, gene ->
+                if (index == GENE_LINE_LENGTH) append('\n')
+                if (gene.isBeneficial) {
+                    append(gene.symbol)
+                } else {
+                    withStyle(SpanStyle(color = badColor)) { append(gene.symbol) }
+                }
+            }
+        }
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMediumEmphasized,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(spacing.xxsmall),
+    )
+}
+
+@Preview
+@Composable
+private fun PlanterGridPreview() {
+    val donor = Genome.of(
+        Gene.GROWTH,
+        Gene.GROWTH,
+        Gene.YIELD,
+        Gene.YIELD,
+        Gene.HARDINESS,
+        Gene.WATER,
+    )
+    val centre = Genome.of(
+        Gene.GROWTH,
+        Gene.YIELD,
+        Gene.YIELD,
+        Gene.HARDINESS,
+        Gene.EMPTY,
+        Gene.WATER,
+    )
+    RustHubTheme {
+        PlanterGrid(
+            step = BreedingStep(
+                index = 0,
+                donors = persistentListOf(DonorPlacement(donor, 5)),
+                centre = centre,
+                outcome = PredictedGenome(
+                    List(Gene.SLOTS) { GeneOutcome.of(Gene.GROWTH) }.toImmutableList()
+                ),
+                result = null,
+            ),
+            modifier = Modifier.width(220.dp),
+        )
+    }
+}

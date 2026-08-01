@@ -60,6 +60,7 @@ import pl.cuyer.rusthub.android.navigation.Navigator
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.navigation.bottomNavItems
 import pl.cuyer.rusthub.android.navigation.toEntries
+import pl.cuyer.rusthub.android.theme.LocalOpenSettings
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
@@ -71,6 +72,7 @@ import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.navigation.About
 import pl.cuyer.rusthub.presentation.navigation.ChangePassword
 import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
+import pl.cuyer.rusthub.presentation.navigation.FarmingCalculator
 import pl.cuyer.rusthub.presentation.navigation.ItemDetails
 import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
@@ -189,43 +191,61 @@ fun NavigationRoot(
 
     RatingPromptHost()
 
-    val currentBottomNav = navigationState.currentTopLevelKey.toBottomNavKey()
+    val currentTopLevelKey = navigationState.currentTopLevelKey
 
-    // A bottom-nav destination is only ever reachable once the user is signed
-    // in — `toBottomNavKey` maps onboarding and the auth screens to null. That
-    // makes this the single point where "the screen after logging in is on
-    // display" is true, for both a fresh sign-in and a returning user starting
-    // cold. Deferred work that must not run over onboarding (today: the UMP
-    // consent form) hangs off it.
-    val isAuthenticatedShell = currentBottomNav != null
+    // Two independent questions, deliberately answered separately.
+    //
+    // `selectedBottomNav` is presentation only: which bar item lights up. It is
+    // null on Settings, which is top level but has no bar item any more.
+    //
+    // `isAuthenticatedShell` is the gate for deferred work that must not run
+    // over onboarding (today: the UMP consent form). It has to stay true for
+    // every signed-in top-level stack — including Settings — otherwise a user
+    // whose first post-login screen is Settings would never be prompted.
+    val selectedBottomNav = currentTopLevelKey.toBottomNavKey()
+    val isAuthenticatedShell = currentTopLevelKey.isAuthenticatedShellKey()
     val enterAuthenticatedShell by rememberUpdatedState(onEnterAuthenticatedShell)
     LaunchedEffect(isAuthenticatedShell) {
         if (isAuthenticatedShell) enterAuthenticatedShell()
     }
 
-    if (currentBottomNav != null) {
-        NavigationSuiteScaffold(
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            navigationItems = { BottomBarItems(currentBottomNav) { navigator.navigate(it.root) } },
-            content = {
-                AppScaffold(
-                    snackbarHostState = snackbarHostState,
-                    snackbarType = snackbarType,
-                    navigationState = navigationState,
-                    navigator = navigator,
-                    hasBottomNav = true,
-                )
-            }
-        )
-    } else {
-        AppScaffold(
-            snackbarHostState = snackbarHostState,
-            snackbarType = snackbarType,
-            navigationState = navigationState,
-            navigator = navigator,
-            hasBottomNav = false,
-        )
+    // Screens surface Settings through the top-bar gear, so the lambda is
+    // published here rather than threaded through every screen signature.
+    val openSettings: () -> Unit = remember(navigationState) {
+        { navigator.navigate(Settings) }
+    }
+
+    CompositionLocalProvider(LocalOpenSettings provides openSettings) {
+        // Keyed off the selected item, not [isAuthenticatedShell]: Settings is a
+        // signed-in top-level stack but no longer a bar destination, so it is
+        // entered from the gear and dismissed with up — showing a bar with
+        // nothing selected would misrepresent it as a sibling of the tabs.
+        if (selectedBottomNav != null) {
+            NavigationSuiteScaffold(
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                navigationItems = {
+                    BottomBarItems(selectedBottomNav) { navigator.navigate(it.root) }
+                },
+                content = {
+                    AppScaffold(
+                        snackbarHostState = snackbarHostState,
+                        snackbarType = snackbarType,
+                        navigationState = navigationState,
+                        navigator = navigator,
+                        hasBottomNav = true,
+                    )
+                }
+            )
+        } else {
+            AppScaffold(
+                snackbarHostState = snackbarHostState,
+                snackbarType = snackbarType,
+                navigationState = navigationState,
+                navigator = navigator,
+                hasBottomNav = false,
+            )
+        }
     }
 }
 
@@ -344,7 +364,7 @@ private fun GlobalBottomBannerAd() {
 
 @Composable
 private fun BottomBarItems(
-    current: BottomNavKey,
+    current: BottomNavKey?,
     onNavigate: (BottomNavKey) -> Unit
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -372,13 +392,28 @@ private fun BottomBarItems(
     }
 }
 
+/**
+ * The bar item to highlight, or null when nothing should be selected. Settings
+ * is absent on purpose: it left the bar to make room for Farming, so it lights
+ * up no item even though it is still a top-level stack.
+ */
 private fun NavKey?.toBottomNavKey(): BottomNavKey? = when (this) {
     ServerList, is ServerDetails -> BottomNavKey.Servers
     ItemList, is ItemDetails -> BottomNavKey.Items
     MonumentList, is MonumentDetails -> BottomNavKey.Monuments
     RaidScheduler, is RaidForm -> BottomNavKey.Raids
-    Settings, ChangePassword, DeleteAccount, is UpgradeAccount, About, is Subscription ->
-        BottomNavKey.Settings
-
+    FarmingCalculator -> BottomNavKey.Farming
     else -> null
+}
+
+/**
+ * Whether this key belongs to the signed-in shell — every destination that is
+ * only reachable after a successful sign-in, which is exactly where the
+ * navigation suite renders. Broader than [toBottomNavKey] because the Settings
+ * stack has no bar item; keeping it here is what preserves the "the screen
+ * after logging in is on display" signal for a session that lands on Settings.
+ */
+private fun NavKey?.isAuthenticatedShellKey(): Boolean = when (this) {
+    Settings, ChangePassword, DeleteAccount, is UpgradeAccount, About, is Subscription -> true
+    else -> toBottomNavKey() != null
 }

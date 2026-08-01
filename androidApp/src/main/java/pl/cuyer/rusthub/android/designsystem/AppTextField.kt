@@ -50,6 +50,8 @@ fun AppTextField(
     labelText: String,
     placeholderText: String,
     keyboardType: KeyboardType,
+    /** Gene strings are upper-case, so their field asks for a caps keyboard. */
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     suffix: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     imeAction: ImeAction,
@@ -58,6 +60,8 @@ fun AppTextField(
     onSubmit: () -> Unit = { },
     isError: Boolean = false,
     errorText: String? = null,
+    /** Hint under the field. An error message takes its place while one is set. */
+    supportingText: String? = null,
     maxLength: Int? = null,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
     showCharacterCounter: Boolean = false,
@@ -116,7 +120,7 @@ fun AppTextField(
         state = textFieldState,
         lineLimits = lineLimits,
         keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.None,
+            capitalization = capitalization,
             keyboardType = keyboardType,
             imeAction = imeAction
         ),
@@ -157,6 +161,10 @@ fun AppTextField(
                         text = "${textFieldState.text.length}/$maxLength"
                     )
                 }
+            }
+
+            supportingText != null -> {
+                { Text(supportingText) }
             }
 
             else -> null

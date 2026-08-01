@@ -21,13 +21,13 @@ import pl.cuyer.rusthub.util.RemoveAdsAdChain
 private const val TAG = "ads_diag_vm"
 
 /**
- * Drives whether the single [AdPlacement.BANNER] anchored above the bottom
- * navigation bar is eligible to show, plus the "remove ads" offer surfaced
- * from the banner's dismiss button. The banner creative loads itself inside
- * the platform UI, so this view model only decides *whether* ads are
- * eligible (consent + entitlement + remote-config gating). Confirming the
- * offer runs [RemoveAdsAdChain], which always resolves — via an ad or, when
- * no ad can be delivered through no fault of the user, a grace grant.
+ * Drives whether the [AdPlacement] it was created for is eligible to show,
+ * plus the "remove ads" offer surfaced from the banner's dismiss button.
+ * Creatives are loaded by the platform UI or by their own controller, so this
+ * view model only decides *whether* ads are eligible (consent + entitlement +
+ * remote-config gating). Confirming the offer runs [RemoveAdsAdChain], which
+ * always resolves — via an ad or, when no ad can be delivered through no
+ * fault of the user, a grace grant.
  */
 class AdPlacementViewModel(
     private val placement: AdPlacement,
@@ -42,6 +42,7 @@ class AdPlacementViewModel(
 
     private val placementEnabledKey = when (placement) {
         AdPlacement.BANNER -> RemoteConfigKeys.ADS_BANNER_ENABLED
+        AdPlacement.FARMING_RESULT -> RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED
     }
 
     private val showAds = combine(

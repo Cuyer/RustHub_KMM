@@ -79,6 +79,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.android.theme.SettingsIconButton
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 
@@ -224,6 +225,11 @@ fun RustSearchBarTopAppBar(
         },
         state = searchBarState,
         inputField = inputField,
+        // App-level actions belong to the app bar around the search component,
+        // not inside the text field: a gear in the input reads as "search
+        // settings", and tying it to AnimatedVisibility made it slide in and out
+        // while typing.
+        actions = { SettingsIconButton() },
         shape = MaterialTheme.shapes.large,
         scrollBehavior = null
     )

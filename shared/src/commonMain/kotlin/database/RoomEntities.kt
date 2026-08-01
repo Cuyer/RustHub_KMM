@@ -261,3 +261,13 @@ data class RaidPresenceAlertStateEntity(
     val availability: Long,
     val recorded_at: Long,
 )
+
+@Entity(tableName = "cloneEntity")
+data class CloneEntity(
+    @PrimaryKey val id: String,
+    val genes: String,
+    val label: String?,
+    val quantity: Long,
+    val source: String,
+    val created_at: Long,
+)

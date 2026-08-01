@@ -10,8 +10,10 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import pl.cuyer.rusthub.common.user.UserEventController
+import pl.cuyer.rusthub.data.farming.CrossbreedSolver
 import pl.cuyer.rusthub.data.local.auth.AuthDataSourceImpl
 import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
+import pl.cuyer.rusthub.data.local.farming.CloneDataSourceImpl
 import pl.cuyer.rusthub.data.local.favourite.FavouriteSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.filter.FiltersDataSourceImpl
 import pl.cuyer.rusthub.data.local.filtersOptions.FiltersOptionsDataSourceImpl
@@ -43,8 +45,10 @@ import pl.cuyer.rusthub.data.network.subscription.SubscriptionClientImpl
 import pl.cuyer.rusthub.data.network.user.UserRepositoryImpl
 import pl.cuyer.rusthub.data.sync.item.ItemCatalogSyncCoordinatorImpl
 import pl.cuyer.rusthub.data.sync.server.ServerQuerySyncCoordinatorImpl
+import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
+import pl.cuyer.rusthub.domain.repository.farming.local.CloneDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
@@ -90,6 +94,11 @@ import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.EnsureDefaultFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.EnsureMessagingTokenRegisteredUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.SolveBreedingPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.farming.UpsertCloneUseCase
 import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetFiltersOptionsUseCase
@@ -205,6 +214,11 @@ val appModule = module {
     singleOf(::SteamPresenceDataSourceImpl) bind SteamPresenceDataSource::class
     singleOf(::SteamRepositoryImpl) bind SteamRepository::class
     singleOf(::SteamPresenceRepositoryImpl) bind SteamPresenceRepository::class
+    singleOf(::CloneDataSourceImpl) bind CloneDataSource::class
+    single { GeneticsRules.Default }
+    single { CrossbreedSolver(get()) }
+    // Thresholds stay at their defaults rather than being resolved from the graph.
+    // The glyph classifier is platform-provided; only Android binds one today.
     single { EmailValidator(get()) }
     single { PasswordValidator(get()) }
     single { UsernameValidator(get()) }
@@ -220,6 +234,11 @@ val appModule = module {
     single { ObserveSteamUsersUseCase(get()) }
     single { ObserveSteamPresenceUseCase(get()) }
     single { FetchSteamPresenceUseCase(get(), get()) }
+    single { ObserveClonesUseCase(get()) }
+    single { UpsertCloneUseCase(get()) }
+    single { DeleteCloneUseCase(get()) }
+    single { ClearClonesUseCase(get()) }
+    single { SolveBreedingPlanUseCase(get()) }
     single { GetFiltersUseCase(get()) }
     single { SaveFiltersUseCase(get()) }
     single { SaveSearchQueryUseCase(get()) }

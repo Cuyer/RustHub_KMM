@@ -4,6 +4,24 @@ import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
+object Room29To30Migration : Migration(29, 30) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `cloneEntity` (
+                `id` TEXT NOT NULL,
+                `genes` TEXT NOT NULL,
+                `label` TEXT,
+                `quantity` INTEGER NOT NULL,
+                `source` TEXT NOT NULL,
+                `created_at` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
 object Room28To29Migration : Migration(28, 29) {
     override suspend fun migrate(connection: SQLiteConnection) {
         // Denormalise attributes.type into its own column. The monument type

@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BugReport
@@ -124,7 +125,8 @@ private val SettingsExpandedMaxWidth = 1200.dp
 @Composable
 fun SettingsScreen(
     state: State<SettingsState>,
-    onAction: (SettingsAction) -> Unit
+    onAction: (SettingsAction) -> Unit,
+    onNavigateUp: () -> Unit,
 ) {
     LifecycleEventEffect(
         Lifecycle.Event.ON_RESUME,
@@ -164,6 +166,23 @@ fun SettingsScreen(
                 scrollBehavior = scrollBehavior,
                 colors = appTopAppBarColors(),
                 title = { Text(text = stringResource(SharedRes.strings.settings.resourceId)) },
+                // Settings is reached from the top-bar gear rather than the
+                // navigation bar, so it needs the up affordance every other
+                // pushed screen has.
+                navigationIcon = {
+                    IconButton(
+                        onClick = onNavigateUp,
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.minimumInteractiveComponentSize(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(
+                                SharedRes.strings.navigate_up.resourceId
+                            ),
+                        )
+                    }
+                },
                 actions = {
                     IconButton(
                         onClick = { onAction(SettingsAction.OnLogout) },
@@ -971,7 +990,8 @@ private fun SettingsPreview() {
     RustHubTheme {
         SettingsScreen(
             state = state,
-            onAction = {}
+            onAction = {},
+            onNavigateUp = {},
         )
     }
 }
