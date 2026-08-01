@@ -110,6 +110,13 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        getByName("androidHostTest").dependencies {
+            // `sqlite-bundled` resolves to the AAR, whose native library is
+            // built for Android ABIs only. Host tests run on a plain JVM, so
+            // the migration tests need the JVM-native variant to open a
+            // BundledSQLiteDriver connection.
+            implementation(libs.androidx.sqlite.bundled.jvm)
+        }
         iosMain.dependencies {
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.ktor.client.darwin)

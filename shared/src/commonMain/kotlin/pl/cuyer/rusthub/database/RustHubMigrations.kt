@@ -118,10 +118,12 @@ object Room25To26Migration : Migration(25, 26) {
             ON monumentSearchQueryEntity(query)
         """.trimIndent())
 
-        // Defensive: if any user reached v25 with the legacy
-        // `COLLATE NOCASE` itemEntity indices (e.g. via an internal build
-        // that skipped TableInfo validation), normalize them here too.
-        // Idempotent — no-op for users whose indices already match v26.
+        // Normalize the legacy `COLLATE NOCASE` itemEntity indices to BINARY
+        // so lookups behave the same on every install. This is cosmetic as far
+        // as Room is concerned: TableInfo reads `PRAGMA index_xinfo` but
+        // ignores its `coll` column, so collation never affects validation.
+        // A v25 database already has the correct `PRIMARY KEY(id)` itemEntity
+        // (SQLDelight 24.sqm narrowed it), so no table rebuild is needed here.
         connection.execSQL("DROP INDEX IF EXISTS itemEntity_language_name_index")
         connection.execSQL("DROP INDEX IF EXISTS itemEntity_language_short_name_index")
         connection.execSQL("""
@@ -179,14 +181,38 @@ object LegacyDatabase24ToRoom25Migration : Migration(24, 26) {
             ON monumentSearchQueryEntity(query)
         """.trimIndent())
 
-        // The legacy SQLDelight v24 schema created these indices with
-        // `COLLATE NOCASE` on the second column. Room's generated schema
-        // (v25/v26) declares them without any collation override, so the
-        // post-migration TableInfo check fails on the `itemEntity` indices
-        // for any user upgrading from SQLDelight v24. Drop and recreate
-        // them with BINARY collation so validation passes.
-        connection.execSQL("DROP INDEX IF EXISTS itemEntity_language_name_index")
-        connection.execSQL("DROP INDEX IF EXISTS itemEntity_language_short_name_index")
+        // A database still sitting at legacy version 24 carries the
+        // `PRIMARY KEY(id, language)` itemEntity introduced by SQLDelight
+        // migration 16. The narrowed `PRIMARY KEY(id)` only arrived in
+        // SQLDelight migration 24.sqm (24 -> 25), which these users never ran
+        // — they updated straight from a 24-era build to the Room build.
+        // Room's post-migration TableInfo check compares primary key
+        // membership, so `language` reporting primaryKeyPosition = 2 fails
+        // validation for the entire chain; the migration then rolls back and
+        // the app retries and fails on every launch. Rebuild the table the way
+        // 24.sqm did.
+        //
+        // The rows cannot be carried over: the composite key held one row per
+        // (id, language) and the narrowed key has no room for them. 24.sqm
+        // dropped them too. ItemCatalogSyncCoordinator re-downloads the
+        // catalogue on the next items screen open because its `isEmpty` check
+        // short-circuits the 24h freshness window; clearing itemSyncEntity
+        // keeps the sync metadata consistent with the now-empty table.
+        connection.execSQL("DROP TABLE IF EXISTS itemEntity")
+        connection.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `itemEntity` (
+                `id` INTEGER NOT NULL,
+                `name` TEXT,
+                `short_name` TEXT,
+                `image` TEXT,
+                `categories` TEXT,
+                `language` TEXT NOT NULL,
+                `description` TEXT,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
         connection.execSQL("""
             CREATE INDEX IF NOT EXISTS itemEntity_language_name_index
             ON itemEntity(language, name)
@@ -195,5 +221,6 @@ object LegacyDatabase24ToRoom25Migration : Migration(24, 26) {
             CREATE INDEX IF NOT EXISTS itemEntity_language_short_name_index
             ON itemEntity(language, short_name)
         """.trimIndent())
+        connection.execSQL("DELETE FROM itemSyncEntity")
     }
 }
