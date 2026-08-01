@@ -28,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
@@ -73,6 +72,8 @@ import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.ItemListItem
 import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
+import pl.cuyer.rusthub.android.designsystem.ListAppendFooter
+import pl.cuyer.rusthub.android.designsystem.ListAppendState
 import pl.cuyer.rusthub.android.designsystem.ListContentState
 import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
 import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
@@ -83,6 +84,7 @@ import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.navSharedBounds
 import pl.cuyer.rusthub.android.designsystem.rememberDisplayedListContentState
 import pl.cuyer.rusthub.android.designsystem.rememberPagerSwapGhostRows
+import pl.cuyer.rusthub.android.designsystem.resolveListAppendState
 import pl.cuyer.rusthub.android.designsystem.resolveListContentState
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.RustHubTheme
@@ -140,9 +142,10 @@ fun ItemScreen(
         currentOnAction(ItemAction.OnLanguageChange(language))
     }
 
-    val appendLoadingState = remember(pagedList) {
-        derivedStateOf { pagedList.loadState.append is LoadState.Loading }
+    val appendState = remember(pagedList) {
+        derivedStateOf { resolveListAppendState(pagedList.loadState.append) }
     }
+    val onRetryAppend = remember(pagedList) { { pagedList.retry() } }
     val refreshError by remember(pagedList) {
         derivedStateOf { (pagedList.loadState.refresh as? LoadState.Error)?.error }
     }
@@ -249,7 +252,8 @@ fun ItemScreen(
                 }
                 ItemPagedListContent(
                     itemCount = ghostRows?.size ?: pagedList.itemCount,
-                    appendLoadingState = appendLoadingState,
+                    appendState = appendState,
+                    onRetryAppend = onRetryAppend,
                     peekItem = peekListItem,
                     getItem = getListItem,
                     lazyListState = lazyListState,
@@ -452,7 +456,8 @@ private fun ItemStateMessage(
 @Composable
 private fun ItemPagedListContent(
     itemCount: Int,
-    appendLoadingState: State<Boolean>,
+    appendState: State<ListAppendState>,
+    onRetryAppend: () -> Unit,
     peekItem: (Int) -> ItemSummary?,
     getItem: (Int) -> ItemSummary?,
     lazyListState: LazyListState,
@@ -512,23 +517,12 @@ private fun ItemPagedListContent(
             )
         }
         item(key = "append", contentType = "append") {
-            ItemAppendLoadingItem(appendLoadingState = appendLoadingState)
+            ListAppendFooter(
+                appendState = appendState,
+                onRetry = onRetryAppend,
+                modifier = Modifier.widthIn(max = SinglePaneListMaxWidth)
+            )
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ItemAppendLoadingItem(
-    appendLoadingState: State<Boolean>,
-) {
-    if (!appendLoadingState.value) return
-
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
-        LoadingIndicator()
     }
 }
 

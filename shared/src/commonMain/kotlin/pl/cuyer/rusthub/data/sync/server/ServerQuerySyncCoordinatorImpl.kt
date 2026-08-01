@@ -120,11 +120,15 @@ class ServerQuerySyncCoordinatorImpl(
 
                 is Result.Error -> {
                     cacheDataSource.markFailed(cacheKey)
-                    if (result.exception.isRecoverableSyncFailure()) {
-                        ServerQuerySyncResult(endReached = true)
-                    } else {
-                        throw result.exception
-                    }
+                    // A failure never means endReached. That is Paging's signal
+                    // that the query is exhausted and it is sticky for the whole
+                    // generation, so treating a transient timeout as "no more
+                    // pages" stopped pagination for good — the user scrolled to
+                    // the bottom and got nothing, with no error and no retry.
+                    // Throwing surfaces MediatorResult.Error instead, which the
+                    // footer renders with a retry. Recoverable or not makes no
+                    // difference here: both were the wrong answer.
+                    throw result.exception
                 }
             }
         }

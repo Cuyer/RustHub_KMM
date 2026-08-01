@@ -27,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
@@ -62,6 +61,8 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
+import pl.cuyer.rusthub.android.designsystem.ListAppendFooter
+import pl.cuyer.rusthub.android.designsystem.ListAppendState
 import pl.cuyer.rusthub.android.designsystem.ListContentState
 import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
 import pl.cuyer.rusthub.android.designsystem.MonumentListItem
@@ -72,6 +73,7 @@ import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.rememberDisplayedListContentState
 import pl.cuyer.rusthub.android.designsystem.rememberPagerSwapGhostRows
+import pl.cuyer.rusthub.android.designsystem.resolveListAppendState
 import pl.cuyer.rusthub.android.designsystem.resolveListContentState
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.spacing
@@ -130,9 +132,10 @@ fun MonumentScreen(
             .collect { showScrollToTopFab = it }
     }
 
-    val appendLoadingState = remember(pagedList) {
-        derivedStateOf { pagedList.loadState.append is LoadState.Loading }
+    val appendState = remember(pagedList) {
+        derivedStateOf { resolveListAppendState(pagedList.loadState.append) }
     }
+    val onRetryAppend = remember(pagedList) { { pagedList.retry() } }
     val refreshError by remember(pagedList, syncState) {
         derivedStateOf {
             if (syncState == MonumentSyncState.PENDING) {
@@ -249,7 +252,8 @@ fun MonumentScreen(
                 }
                 MonumentPagedListContent(
                     itemCount = ghostRows?.size ?: pagedList.itemCount,
-                    appendLoadingState = appendLoadingState,
+                    appendState = appendState,
+                    onRetryAppend = onRetryAppend,
                     peekItem = peekMonument,
                     getItem = getMonument,
                     lazyListState = lazyListState,
@@ -438,7 +442,8 @@ private fun MonumentStateMessage(
 @Composable
 private fun MonumentPagedListContent(
     itemCount: Int,
-    appendLoadingState: State<Boolean>,
+    appendState: State<ListAppendState>,
+    onRetryAppend: () -> Unit,
     peekItem: (Int) -> Monument?,
     getItem: (Int) -> Monument?,
     lazyListState: LazyListState,
@@ -493,23 +498,12 @@ private fun MonumentPagedListContent(
             )
         }
         item(key = "append", contentType = "append") {
-            MonumentAppendLoadingItem(appendLoadingState = appendLoadingState)
+            ListAppendFooter(
+                appendState = appendState,
+                onRetry = onRetryAppend,
+                modifier = Modifier.widthIn(max = SinglePaneListMaxWidth)
+            )
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun MonumentAppendLoadingItem(
-    appendLoadingState: State<Boolean>,
-) {
-    if (!appendLoadingState.value) return
-
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
-        LoadingIndicator()
     }
 }
 

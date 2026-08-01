@@ -30,6 +30,11 @@ fun resolveListContentState(
     return when (itemCount) {
         0 if refresh is LoadState.Loading -> ListContentState.Loading
         0 if refresh is LoadState.Error -> ListContentState.Error
+        // An append can now fail rather than silently claiming the query is
+        // exhausted, and with nothing on screen there is no footer to hang the
+        // retry off — so the whole-screen error takes it instead of the
+        // skeleton the `0 ->` fallback below would leave spinning forever.
+        0 if append is LoadState.Error -> ListContentState.Error
         0 if refresh is LoadState.NotLoading &&
                 append.endOfPaginationReached -> ListContentState.Empty
         0 -> ListContentState.Loading
