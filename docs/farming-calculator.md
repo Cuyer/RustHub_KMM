@@ -310,8 +310,19 @@ Branches are independent (each `RoundSearch` owns its tally, its chosen counts
 and its result set; the solver holds only read-only rules), so the fix is
 `map { async { … } }.awaitAll()`. Results are folded in list order rather than
 completion order, which keeps `best` and the beam bit-identical to the
-sequential search — `CrossbreedSolverTest` pins that. Amdahl's ceiling is 6.2×
-on eight cores; phones have four big and four little, so expect 3–5×.
+sequential search. `CrossbreedSolverTest` checks the answer is stable across
+repeated solves, but it does **not** pin the fold-order invariant: scrambling
+the fold on its fixture yields the same plan every time, because nothing there
+ties on score, expected rounds *and* stranded donors at once. That invariant
+rests on `awaitAll` alone.
+
+Fan-out is capped at `SEARCH_PARALLELISM = 4` rather than the beam width.
+`RoundSearch.run()` never suspends, so a branch holds its worker until it
+finishes; eight of them take every CPU permit on `Dispatchers.Default`, and the
+farming screen's own clone flow maps under `flowOn(Dispatchers.Default)` — so an
+uncapped fan-out stalled pool edits, and the cancel path they trigger, until a
+branch returned. Amdahl's ceiling is 6.2× on eight cores; with the cap and
+big.LITTLE scheduling, expect 3–4×.
 
 ---
 
