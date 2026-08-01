@@ -16,6 +16,7 @@ internal val RustHubAppCheckResultKey = AttributeKey<String>("RustHubAppCheckRes
 
 internal const val APP_CHECK_RESULT_BYPASS = "bypass"
 internal const val APP_CHECK_RESULT_MISSING = "missing"
+internal const val APP_CHECK_RESULT_TIMEOUT = "timeout"
 internal const val APP_CHECK_RESULT_TOKEN = "token"
 
 private const val TAG = "http_diag"

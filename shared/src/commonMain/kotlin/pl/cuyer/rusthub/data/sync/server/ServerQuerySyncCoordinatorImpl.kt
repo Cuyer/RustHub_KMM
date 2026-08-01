@@ -67,7 +67,14 @@ class ServerQuerySyncCoordinatorImpl(
 
                 is Result.Error -> {
                     cacheDataSource.markFailed(cacheKey)
-                    if (!force && result.exception.isRecoverableSyncFailure()) {
+                    // Swallowing the failure is only a kindness when there is
+                    // cached data to fall back on. With an empty cache it
+                    // reports Success(endOfPaginationReached = true) to Paging,
+                    // which renders as a silent "no servers found" — the user
+                    // is told the query has no results when in fact the request
+                    // never completed. Surface it instead so Paging shows the
+                    // error state and its retry.
+                    if (!force && hasResults && result.exception.isRecoverableSyncFailure()) {
                         ServerQuerySyncResult(endReached = metadata?.endReached ?: true)
                     } else {
                         throw result.exception
