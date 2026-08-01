@@ -373,33 +373,49 @@ private fun RawGeneInput(
             // what is typed matches what the chips and the plan show.
             capitalization = KeyboardCapitalization.Characters,
             imeAction = ImeAction.Send,
-            // One complete gene string adds itself, so there is nothing to press.
-            // Submitting routes through the same action the Add button uses: for a
-            // list it commits the lot, and for a malformed string it reports why
+            // The same action the button below runs, so the keyboard's send key
+            // is a shortcut for it rather than a second way in: it commits every
+            // gene string in the field, and on a malformed one reports why
             // nothing was added.
             onSubmit = { onAction(FarmingAction.OnAddRawInput) },
             isError = inputError,
             errorText = stringResource(SharedRes.strings.invalid_gene_string.resourceId),
             supportingText = input.supportingText(),
         )
-        // Only a list needs a button. A dozen rows should not land in the library
-        // on a keystroke, and the field's own clear icon covers taking it back.
-        AnimatedVisibility(visible = input.isBatch) {
+        // The field never adds on its own — a list is only finished when the
+        // player says so, and adding at six letters made one impossible to type.
+        // No Clear beside it: the field's own icon already empties it.
+        AnimatedVisibility(visible = rawInput.isNotBlank()) {
             AppFilledButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onAction(FarmingAction.OnAddRawInput) },
                 enabled = input.genomes.isNotEmpty(),
             ) {
-                Text(stringResource(SharedRes.strings.add_all.resourceId))
+                Text(
+                    stringResource(
+                        if (input.genomes.size > 1) {
+                            SharedRes.strings.add_all.resourceId
+                        } else {
+                            SharedRes.strings.add_clone.resourceId
+                        }
+                    )
+                )
             }
         }
     }
 }
 
-/** How many gene strings the field found, once it holds more than one. */
+/**
+ * How many gene strings the field found, once there is a count worth showing.
+ *
+ * One recognised string and nothing rejected is just a gene string being typed,
+ * and "1 gene strings recognised" is worse than the hint it would replace.
+ */
 @Composable
 private fun ParsedGeneStrings.supportingText(): String? = when {
-    !isBatch -> stringResource(SharedRes.strings.gene_string_multi_hint.resourceId)
+    genomes.size <= 1 && rejected.isEmpty() ->
+        stringResource(SharedRes.strings.gene_string_multi_hint.resourceId)
+
     rejected.isNotEmpty() -> stringResource(
         SharedRes.strings.gene_strings_recognised_with_rejects.resourceId,
         genomes.size,

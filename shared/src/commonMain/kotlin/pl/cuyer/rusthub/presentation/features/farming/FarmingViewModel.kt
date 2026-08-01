@@ -189,15 +189,20 @@ class FarmingViewModel(
         }
     }
 
+    /**
+     * The field never adds on its own; that is what the add button is for.
+     *
+     * It used to add as soon as the text parsed to one complete genome, which
+     * quietly made a list impossible to type: `GGGYYY;GGYYHX` was swallowed and
+     * the field cleared on the sixth letter, before the `;` was ever reached.
+     * The gene pad is the fast path for a single genome and still adds on its
+     * sixth key press; the field is where a list is written, and a list is only
+     * finished when the player says it is.
+     */
     private fun setRawInput(value: String) {
-        val parsed = GeneStrings.parse(value)
-        _state.update { it.copy(rawInput = value, inputError = false, input = parsed) }
-        // One gene string is complete at exactly six valid letters, so typing or
-        // pasting the last one is the whole gesture and it adds itself. A list
-        // does not: dropping a dozen rows into the library on a keystroke is not
-        // something to do unasked, and half a list is not a list yet.
-        if (parsed.isBatch || parsed.rejected.isNotEmpty() || parsed.genomes.size != 1) return
-        coroutineScope.launch { if (saveClones(parsed.genomes)) clearRawInput(value) }
+        _state.update {
+            it.copy(rawInput = value, inputError = false, input = GeneStrings.parse(value))
+        }
     }
 
     private fun addRawInput() {

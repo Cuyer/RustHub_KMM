@@ -20,8 +20,6 @@ import kotlinx.collections.immutable.toImmutableList
 data class ParsedGeneStrings(
     val genomes: ImmutableList<Genome> = persistentListOf(),
     val rejected: ImmutableList<String> = persistentListOf(),
-    /** Whether the text is a list rather than one gene string. */
-    val isBatch: Boolean = false,
 )
 
 /** Reads the paste field: one gene string, or several separated by `;`. */
@@ -52,10 +50,6 @@ object GeneStrings {
         return ParsedGeneStrings(
             genomes = genomes.toImmutableList(),
             rejected = rejected.toImmutableList(),
-            // A separator anywhere means a list is being written, even one that
-            // currently holds a single genome — so a half-typed list is not
-            // added out from under the player on the sixth letter.
-            isBatch = raw.any { it in SEPARATORS },
         )
     }
 }
