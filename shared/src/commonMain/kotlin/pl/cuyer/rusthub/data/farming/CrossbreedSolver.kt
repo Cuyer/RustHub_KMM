@@ -3,6 +3,8 @@ package pl.cuyer.rusthub.data.farming
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -44,13 +46,21 @@ data class SolverProgress(
  *
  * So this is a depth-first branch & bound over donor multisets with an
  * incremental tally (add on descend, subtract on return, so each node costs
- * O(slots) rather than O(donors × slots)) and an admissible upper bound. In
- * benchmarks that took a 60-genome pool from ~3 billion candidates to about
- * 23,000 visited nodes.
+ * O(slots) rather than O(donors × slots)) and an admissible upper bound.
  *
- * All work happens on [Dispatchers.Default] and is cancellable: the node loop
- * checks the caller's job periodically, so a superseded request dies promptly
- * when the ViewModel uses `collectLatest`.
+ * How much that prunes depends entirely on the pool. A pool that reaches its
+ * target returns at generation 1 having visited a few thousand nodes. A pool
+ * that cannot — every genome mostly `W`/`X` but with a green in each slot, so
+ * the bound stays optimistic while nothing good is ever found to raise the
+ * cutoff — runs all three generations and visits tens of millions. Measured on
+ * a phone: 28 such genomes took 56 seconds before the searches were run
+ * concurrently.
+ *
+ * All work happens on [Dispatchers.Default]. Each generation's branches are
+ * searched in parallel, which is where nearly all the time is — generation 1 is
+ * one branch and roughly 4% of a hard solve, generations 2 and 3 are eight
+ * independent searches each. It stays cancellable throughout: the node loop
+ * checks the caller's job every few thousand nodes.
  */
 class CrossbreedSolver(
     private val rules: GeneticsRules = GeneticsRules.Default,
@@ -112,11 +122,26 @@ class CrossbreedSolver(
 
         for (generation in 1..maxGenerations) {
             val nextBranches = mutableListOf<Branch>()
+            context.ensureActive()
 
-            for (branch in branches) {
-                context.ensureActive()
-                val search = RoundSearch(branch.pool, target, beamWidth, context)
-                search.run()
+            // Each branch's search is self-contained — its tally, its chosen
+            // counts and its result set are all per-instance, and the solver
+            // itself holds nothing but read-only rules — so the whole generation
+            // runs at once. This is where the time is: generation 1 explores a
+            // single branch and costs about 4% of a hard solve, while
+            // generations 2 and 3 are eight independent searches apiece.
+            val searched = branches.map { branch ->
+                async {
+                    branch to RoundSearch(branch.pool, target, beamWidth, context)
+                        .apply { run() }
+                }
+            }.awaitAll()
+
+            // Folded back in the order the branches were listed, not the order
+            // they happened to finish. `awaitAll` preserves that order, which is
+            // what keeps `best` and the beam identical to the sequential search:
+            // the plan does not change, only how long it takes to find.
+            for ((branch, search) in searched) {
                 nodesTotal += search.nodes
 
                 for (result in search.results()) {

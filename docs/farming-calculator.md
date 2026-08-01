@@ -238,6 +238,23 @@ Measured node counts (target 3G/3Y, ≤8 donors):
 Node counts are non-monotonic in N because a larger pool finds a perfect genome
 sooner, which tightens the bound earlier.
 
+**These are all best cases, and reading them as typical was a mistake.** Every
+row above reaches its target, so the bound tightens almost immediately and the
+solve returns at generation 1. Change nothing but reachability and the picture
+inverts: a pool of mostly-`W`/`X` genomes carrying one green per slot keeps the
+bound optimistic while never finding anything good enough to raise the cutoff,
+so no pruning happens and all three generations run. Measured on a phone, at
+quantity 3:
+
+| distinct genomes | wall clock (sequential) |
+|---|---|
+| 16 | ~3.5 s |
+| 24 | 20 s |
+| 28 | 56 s |
+
+Growth is ×1.29 per genome. §3.6 covers what was done about it; the standing
+lesson is that a benchmark on the fast path says nothing about the slow one.
+
 ### 3.5 Multi-generation planning ("fastest path")
 
 One crossbreed rarely reaches a god clone. Model it as a search over pool states:
@@ -278,9 +295,23 @@ As requested, all of this runs on `Dispatchers.Default`:
   gives us restart-on-input-change for free;
 - emit progress (`nodes visited`, `best so far`) via a `Flow` so the UI can show
   a live-updating best result instead of a spinner;
-- split the DFS root's first level across cores with `async` when N is large.
+- search a generation's branches concurrently with `async`.
 
 Never `runBlocking`, and never touch this from `Dispatchers.Main`.
+
+**On the last point — it shipped late.** The first implementation walked the
+branches in a `for` loop, and the benchmark quoted in §3.4 hid it: a 60-genome
+pool that *reaches* its target returns at generation 1, which is the one
+generation that cannot be parallelised anyway. Pools that miss the target run
+all three, and there the split is measured at **4% / 48% / 48%** — so 96% of a
+hard solve was running on one core. 28 hostile genomes took **56 s on a phone**.
+
+Branches are independent (each `RoundSearch` owns its tally, its chosen counts
+and its result set; the solver holds only read-only rules), so the fix is
+`map { async { … } }.awaitAll()`. Results are folded in list order rather than
+completion order, which keeps `best` and the beam bit-identical to the
+sequential search — `CrossbreedSolverTest` pins that. Amdahl's ceiling is 6.2×
+on eight cores; phones have four big and four little, so expect 3–5×.
 
 ---
 
