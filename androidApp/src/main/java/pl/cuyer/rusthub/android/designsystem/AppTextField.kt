@@ -50,6 +50,8 @@ fun AppTextField(
     labelText: String,
     placeholderText: String,
     keyboardType: KeyboardType,
+    /** Gene strings are upper-case, so their field asks for a caps keyboard. */
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     suffix: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     imeAction: ImeAction,
@@ -118,7 +120,7 @@ fun AppTextField(
         state = textFieldState,
         lineLimits = lineLimits,
         keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.None,
+            capitalization = capitalization,
             keyboardType = keyboardType,
             imeAction = imeAction
         ),

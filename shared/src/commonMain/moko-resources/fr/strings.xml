@@ -724,7 +724,8 @@
     <string name="open_settings">Ouvrir les paramètres</string>
     <string name="target_unreachable_missing_genes">Aucun clone de votre bibliothèque ne possède %1$s. Le croisement ne transmet que les gènes déjà présents chez vos plantes : cet objectif est donc hors de portée tant que vous n'en trouvez pas un.</string>
     <string name="planter_hint">Placez-les dans une grande jardinière. La plante mise en évidence au centre est celle qui reçoit les nouveaux gènes.</string>
-    <string name="planter_all_crossbreed">Toutes les plantes de la jardinière se croisent, pas seulement celle du centre : celle du centre est simplement la seule à avoir ses huit voisines. Vos donneuses changent aussi, gardez donc des clones de rechange de tout ce que vous voulez replanter.</string>
+    <string name="planter_corners_note">Les donneuses vont dans les coins, où elles ne touchent que la plante du centre et pas entre elles : elles sortent donc du tour inchangées.</string>
+    <string name="planter_edges_note">Au-delà de quatre donneuses, les coins ne suffisent plus : celles des côtés se touchent et se croisent aussi. Gardez des clones de rechange de celles-là.</string>
     <string name="centre_any_plant">N'importe quelle plante</string>
     <string name="centre_any_plant_note">Toutes les cases se croisent ce tour-ci, la plante du centre ne garde donc rien d'elle-même. Mettez n'importe quel plant de rechange.</string>
     <string name="chance_certain">Cette plantation donne toujours ce résultat.</string>

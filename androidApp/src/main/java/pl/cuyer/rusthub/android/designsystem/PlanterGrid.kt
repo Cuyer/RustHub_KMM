@@ -48,6 +48,23 @@ private val PlanterCellBorder = 1.dp
 private val PlanterCentreBorder = 2.dp
 
 /**
+ * Where donors go, in fill order: the four corners first, then the edges.
+ *
+ * All eight cells around the middle touch it, so any of them works as a donor —
+ * but the corners are the only four that do not also touch *each other*. Filling
+ * those first is what keeps a step of four donors or fewer from crossbreeding
+ * its own donors, and that matters beyond tidiness: the plan is costed on the
+ * donors surviving the round unchanged and being available for the next one.
+ *
+ * Past four there is no such layout, and the extra donors do change. The card
+ * says so rather than pretending otherwise.
+ */
+private val DonorCells = intArrayOf(0, 2, 6, 8, 1, 3, 5, 7)
+
+/** How many donors a step can place without any two of them touching. */
+const val NON_ADJACENT_DONORS = 4
+
+/**
  * A large planter as the player has to physically lay it out: eight donor slots around the centre
  * plant that receives the crossbreed.
  *
@@ -76,7 +93,7 @@ fun PlanterGrid(step: BreedingStep, modifier: Modifier = Modifier) {
                     val genome = if (isCentre) {
                         step.centre
                     } else {
-                        donors.getOrNull(if (index < PLANTER_CENTRE) index else index - 1)
+                        donors.getOrNull(DonorCells.indexOf(index))
                     }
                     PlanterCell(
                         genome = genome,

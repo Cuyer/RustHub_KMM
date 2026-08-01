@@ -82,6 +82,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -96,6 +97,7 @@ import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.GeneChip
 import pl.cuyer.rusthub.android.designsystem.GeneStringRow
+import pl.cuyer.rusthub.android.designsystem.NON_ADJACENT_DONORS
 import pl.cuyer.rusthub.android.designsystem.PlanterGrid
 import pl.cuyer.rusthub.android.designsystem.PredictedGenomeRow
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
@@ -367,6 +369,10 @@ private fun RawGeneInput(
             labelText = stringResource(SharedRes.strings.gene_string_hint.resourceId),
             placeholderText = "",
             keyboardType = KeyboardType.Text,
+            // Gene letters are upper-case everywhere else in the app, so the
+            // keyboard opens in caps. The parser lower-cases anyway; this is so
+            // what is typed matches what the chips and the plan show.
+            capitalization = KeyboardCapitalization.Characters,
             imeAction = ImeAction.Send,
             // One complete gene string adds itself, so there is nothing to press.
             // Submitting routes through the same action the Add button uses: for a
@@ -796,10 +802,19 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
             )
             PlanNote(stringResource(SharedRes.strings.planter_hint.resourceId))
             PlanterGrid(step = step, modifier = Modifier.fillMaxWidth())
-            // The plan only ever follows the centre plant, which invites the
-            // reading that the others sit the round out. They do not — they have
-            // neighbours of their own and come out changed.
-            PlanNote(stringResource(SharedRes.strings.planter_all_crossbreed.resourceId))
+            // The layout is load-bearing, not decoration: the plan costs each
+            // step assuming its donors survive to be used again, which only
+            // holds while they sit in the corners and touch nothing but the
+            // middle. Past four donors that is impossible, so say it.
+            PlanNote(
+                stringResource(
+                    if (step.donorCount > NON_ADJACENT_DONORS) {
+                        SharedRes.strings.planter_edges_note.resourceId
+                    } else {
+                        SharedRes.strings.planter_corners_note.resourceId
+                    }
+                )
+            )
             if (step.centre == null) {
                 PlanNote(stringResource(SharedRes.strings.centre_any_plant_note.resourceId))
             }

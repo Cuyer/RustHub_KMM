@@ -95,11 +95,24 @@ WWWWWW + XXXXXX               -> [WX]×6    red/red tie is still a tie
   plants 5, and the **centre plant has 8**.
 - **Small planters** isolate a genome you do not want crossbred.
 - Plants in *different* planters never crossbreed.
-- Never leave an empty slot next to a plant you care about — `X` is dominant and
-  spreads.
+- `X` is dominant and spreads, so do not plant an `X`-carrying genome next to one
+  you care about. An *empty* cell is not the same thing: it holds no plant and so
+  contributes no genes, which is what makes the layout below work at all.
 
 This is why every calculator caps donors at **8**: the modelled plant is the
 centre of a full large planter.
+
+**Every plant crossbreeds, not only the centre** — each one resolves against its
+own neighbours. Modelling the centre alone is therefore only honest if the donors
+are placed so they do not touch each other, and in a 3×3 exactly one such
+arrangement exists: the **four corners**, which each touch the centre
+diagonally and nothing else. That is what the established calculators do, and it
+is why `PlanterGrid` fills corners before edges.
+
+Past four donors no such layout exists — the extras go on the edges, touch each
+other, and come out changed. The plan costs each step assuming its donors survive
+for the next one, so a step needing five or more says outright that those donors
+will not.
 
 > **Differentiator.** Because a `?` slot means "keep your own gene", *which
 > genome you put in the centre is a real decision* that the popular web
@@ -570,12 +583,16 @@ must never be withheld because an ad could not be delivered.
 
 ## 11. Open questions
 
-1. **Rule validation.** Before advertising exactness, verify the 5 : 3 model
+1. **Donors past four.** The solver may pick up to 8 donors, but only 4 can be
+   placed without touching each other. Beyond that the plan's "donors survive the
+   round" assumption breaks and the card says so — but the search does not yet
+   *prefer* a 4-donor step over a 5-donor one of equal score. Worth revisiting.
+2. **Rule validation.** Before advertising exactness, verify the 5 : 3 model
    against real in-game outcomes. Recommend logging anonymous
    predicted-vs-actual pairs (with consent) to tune the RemoteConfig weights.
-2. **Small planter capacity.** Sources conflict (1 vs 3 slots). Only matters if
+3. **Small planter capacity.** Sources conflict (1 vs 3 slots). Only matters if
    we simulate small planters; the 8-donor large-planter model is unaffected.
-3. **`CLAUDE.md` drift.** It states minSdk 30, Kotlin 2.3.21, Koin 4.2.1,
+4. **`CLAUDE.md` drift.** It states minSdk 30, Kotlin 2.3.21, Koin 4.2.1,
    Room 3.0.0, DB v28. Actual: minSdk **26**, Kotlin **2.4.10**, Koin **4.2.2**,
    Room **3.0.1**, DB **v29**. Unrelated to this feature, but worth a fix.
 
