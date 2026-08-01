@@ -312,13 +312,24 @@ class CrossbreedSolverTest {
     }
 
     /**
-     * The branches of a generation are searched concurrently, so the plan must
-     * not depend on which of them happens to finish first.
+     * The same pool always produces the same plan.
      *
-     * Results are folded back in the order the branches were listed rather than
-     * the order they completed, which is what keeps this true. A pool that
-     * cannot reach its target is the one worth checking: it runs every
-     * generation to the end instead of returning from the first.
+     * Worth stating plainly what this does and does not prove. It runs the
+     * concurrent solver repeatedly and checks the answer never moves, which is
+     * the property a user experiences. It does **not** prove that folding
+     * results in completion order rather than list order would be caught:
+     * scrambling the fold order on this fixture was measured to produce an
+     * identical plan every time, because no two candidates here tie on score,
+     * expected rounds *and* stranded donors, so nothing depends on which is seen
+     * first. An earlier version of this comment claimed otherwise.
+     *
+     * Order-independence is held by `awaitAll` returning in list order, and by
+     * that alone — it is not currently pinned by a test. Constructing a fixture
+     * with a genuine three-way tie across two branches would be fragile; making
+     * the tie-break total on content instead would make the property structural.
+     *
+     * The pool is deliberately unreachable so every generation runs and the
+     * concurrent path is exercised: it fans out to 1, then 8, then 8 branches.
      */
     @Test
     fun theSamePoolAlwaysProducesTheSamePlan() = runBlocking {

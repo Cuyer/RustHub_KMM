@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.farming
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.currentCoroutineContext
@@ -131,7 +132,7 @@ class CrossbreedSolver(
             // single branch and costs about 4% of a hard solve, while
             // generations 2 and 3 are eight independent searches apiece.
             val searched = branches.map { branch ->
-                async {
+                async(searchDispatcher) {
                     branch to RoundSearch(branch.pool, target, beamWidth, context)
                         .apply { run() }
                 }
@@ -580,6 +581,35 @@ class CrossbreedSolver(
     }
 
     companion object {
+        /**
+         * How many branches may search at once.
+         *
+         * Deliberately below [DEFAULT_BEAM_WIDTH]. `RoundSearch.run()` is
+         * ordinary recursion with no suspension point — `ensureActive()` throws,
+         * it never yields — so a branch holds its worker thread from dispatch
+         * until it finishes. Fanning all eight onto [Dispatchers.Default], whose
+         * budget is `max(2, availableProcessors)`, takes every CPU permit on a
+         * four- or eight-core phone. Nothing else dispatched there can start,
+         * and that includes this very screen's clone flow, which maps under
+         * `flowOn(Dispatchers.Default)` — so editing the pool mid-solve would
+         * stop updating the list, and stop cancelling the now-stale solve, until
+         * some branch happened to return.
+         *
+         * Four leaves headroom on the eight-core devices this targets while
+         * still keeping the big cores busy. On a two-core device Default's
+         * budget is already 2 and this cap does nothing; reading the real core
+         * count would need an `expect val`, which is not worth it for that case.
+         */
+        private const val SEARCH_PARALLELISM = 4
+
+        /**
+         * Cached rather than built per solve: a fresh view each time would hand
+         * every concurrent solve its own budget and undo the cap.
+         */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val searchDispatcher =
+            Dispatchers.Default.limitedParallelism(SEARCH_PARALLELISM)
+
         private const val GENE_COUNT = 5
 
         /** Bits of [Gene.WATER] and [Gene.EMPTY] — the two non-beneficial genes. */
