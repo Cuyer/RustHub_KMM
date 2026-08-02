@@ -4,27 +4,31 @@ package pl.cuyer.rusthub.data.local.mapper
 
 import database.FiltersEntity
 import database.FiltersOptionsEntity
+import database.ItemEntity
+import database.ItemSearchQueryEntity
+import database.MonumentEntity
+import database.MonumentSearchQueryEntity
+import database.RaidEntity
 import database.SearchQueryEntity
 import database.ServerEntity
 import database.UserEntity
-import database.ItemEntity
-import database.ItemSearchQueryEntity
-import database.MonumentSearchQueryEntity
-import database.MonumentEntity
-import database.RaidEntity
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.datetime.LocalDateTime
 import pl.cuyer.rusthub.data.local.model.DifficultyEntity
-import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.data.local.model.FlagEntity
+import pl.cuyer.rusthub.data.local.model.LanguageEntity
 import pl.cuyer.rusthub.data.local.model.MapsEntity
 import pl.cuyer.rusthub.data.local.model.OrderEntity
 import pl.cuyer.rusthub.data.local.model.RegionEntity
-import pl.cuyer.rusthub.data.local.model.LanguageEntity
 import pl.cuyer.rusthub.data.local.model.ServerFilterEntity
 import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
 import pl.cuyer.rusthub.data.local.model.WipeScheduleEntity
@@ -34,43 +38,36 @@ import pl.cuyer.rusthub.data.local.payload.ServerDetailPayload
 import pl.cuyer.rusthub.data.local.payload.ServerListPayload
 import pl.cuyer.rusthub.data.local.secure.SecureTokens
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.domain.model.Difficulty
 import pl.cuyer.rusthub.domain.model.FiltersOptions
 import pl.cuyer.rusthub.domain.model.Flag
+import pl.cuyer.rusthub.domain.model.ItemCategory
+import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Maps
+import pl.cuyer.rusthub.domain.model.Mining
+import pl.cuyer.rusthub.domain.model.Monument
+import pl.cuyer.rusthub.domain.model.MonumentAttributes
+import pl.cuyer.rusthub.domain.model.MonumentNpc
+import pl.cuyer.rusthub.domain.model.MonumentPuzzle
+import pl.cuyer.rusthub.domain.model.MonumentSpawns
 import pl.cuyer.rusthub.domain.model.Order
+import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.Region
+import pl.cuyer.rusthub.domain.model.RentingType
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ServerInfo
 import pl.cuyer.rusthub.domain.model.ServerQuery
 import pl.cuyer.rusthub.domain.model.ServerStatus
-import pl.cuyer.rusthub.domain.model.Settings
-import pl.cuyer.rusthub.domain.model.Theme
+import pl.cuyer.rusthub.domain.model.UsableEntity
 import pl.cuyer.rusthub.domain.model.User
+import pl.cuyer.rusthub.domain.model.VendingShop
 import pl.cuyer.rusthub.domain.model.WipeSchedule
 import pl.cuyer.rusthub.domain.model.WipeType
-import pl.cuyer.rusthub.domain.model.ItemCategory
-import pl.cuyer.rusthub.domain.model.ItemSummary
-import pl.cuyer.rusthub.domain.model.Monument
-import pl.cuyer.rusthub.domain.model.CctvCamera
-import pl.cuyer.rusthub.domain.model.MonumentAttributes
-import pl.cuyer.rusthub.domain.model.MonumentSpawns
-import pl.cuyer.rusthub.domain.model.Raid
-import pl.cuyer.rusthub.domain.model.MonumentPuzzle
-import pl.cuyer.rusthub.domain.model.MonumentNpc
-import pl.cuyer.rusthub.domain.model.RentingType
-import pl.cuyer.rusthub.domain.model.VendingShop
-import pl.cuyer.rusthub.domain.model.UsableEntity
-import pl.cuyer.rusthub.domain.model.Mining
-import kotlin.time.Instant
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 /** Pojedyncza instancja Json do (de)serializacji bloków [serverEntity.list_payload],
  *  [serverEntity.detail_payload] i [filtersEntity.payload]. `ignoreUnknownKeys`
@@ -361,7 +358,13 @@ fun RaidEntity.toRaid(): Raid {
     return Raid(
         id = id,
         name = name,
-        dateTime = LocalDateTime.parse(dateTime),
+        // The LocalDateTime fallback is required, not defensive: every row already on a device
+        // predates the instant format, and a bare Instant.parse on those would throw inside
+        // observeRaids() and break the raid screens for the whole installed base on upgrade.
+        // Legacy rows self-heal on the next successful sync.
+        dateTime = runCatching { Instant.parse(dateTime) }
+            .map { it.toLocalDateTime(TimeZone.currentSystemDefault()) }
+            .getOrElse { LocalDateTime.parse(dateTime) },
         steamIds = steamIds.split(",").filter { it.isNotBlank() }.toImmutableList(),
         description = description,
         raidStartReminderEnabled = raidStartReminderEnabled == 1L,

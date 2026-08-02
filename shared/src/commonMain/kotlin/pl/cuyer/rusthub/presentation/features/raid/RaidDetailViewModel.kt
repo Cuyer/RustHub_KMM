@@ -21,7 +21,10 @@ import kotlinx.datetime.toInstant
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.exception.ConnectivityException
+import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.model.Raid
+import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceResult
 import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
@@ -115,6 +118,9 @@ class RaidDetailViewModel(
                     it.copy(
                         formattedRaidDateTime = timing.dateLabel,
                         timeToRaidText = timing.timeToRaidText,
+                        // "Next refresh in N min" has to count down with the clock, not only when
+                        // a fetch happens to answer.
+                        presenceCoverageLabel = it.coverageLabel(now),
                     )
                 }
                 reanchorPresenceWindowIfDrifted(now)
@@ -154,10 +160,32 @@ class RaidDetailViewModel(
             }
             RaidDetailAction.OnDelete -> deleteRaid()
             RaidDetailAction.OnResume -> refresh(initial = !hasLoadedOnce)
-            RaidDetailAction.OnRefresh -> refresh(initial = false)
+            RaidDetailAction.OnRefresh -> refresh(initial = false, userInitiated = true)
             is RaidDetailAction.OnPresenceWindowSelected ->
                 selectPresenceWindow(hours = action.hours)
         }
+    }
+
+    /**
+     * Records the failure so the screen can say so once, and — only for a pull-to-refresh — raises
+     * a snackbar. Connectivity and service-unavailable errors are excluded because the offline
+     * banner already covers them, matching RaidSchedulerViewModel.
+     */
+    private suspend fun reportRefreshFailure(error: Throwable, userInitiated: Boolean) {
+        // One refresh runs the user lookup and the presence fetch back to back, so a single
+        // outage reaches here twice. The flag is idempotent; the snackbar is not, so it fires
+        // only for the first failure of a given refresh.
+        val alreadyReported = _state.value.hasPresenceError
+        _state.update { it.copy(isRefreshing = false, hasPresenceError = true) }
+        if (!userInitiated || alreadyReported) return
+        if (error is ConnectivityException || error is ServiceUnavailableException) return
+        snackbarController.sendEvent(
+            SnackbarEvent(
+                message = error.toUserMessage(stringProvider)
+                    ?: stringProvider.get(SharedRes.strings.error_unknown),
+                duration = Duration.SHORT,
+            )
+        )
     }
 
     private fun observeRaidChanges() {
@@ -181,11 +209,9 @@ class RaidDetailViewModel(
                             presenceFromEpochSeconds = detailValues.presenceFromEpochSeconds,
                             presenceToEpochSeconds = detailValues.presenceToEpochSeconds,
                             users = if (idsChanged) {
-                                val kept = state.users.filterKeys { it in updated.steamIds }
-                                val missing = updated.steamIds
-                                    .filterNot { it in kept.keys }
-                                    .associateWith { null }
-                                kept + missing
+                                updated.steamIds.associateWith { id ->
+                                    state.users[id] ?: SteamUserLookup.Loading
+                                }
                             } else state.users,
                             presence = if (idsChanged) {
                                 state.presence.filterKeys { it in updated.steamIds }
@@ -238,12 +264,15 @@ class RaidDetailViewModel(
                     hasObservedUsers = true
                     val cached = cachedUsers.associateBy { it.steamId }
                     _state.update { state ->
-                        val current = state.users.filterKeys { it in steamIds }
-                        val fallback = steamIds
-                            .filter { it !in current.keys && it !in cached.keys }
-                            .associateWith { null }
+                        val merged = steamIds.associateWith { id ->
+                            cached[id]?.let { SteamUserLookup.Resolved(it) }
+                                ?: state.users[id]
+                                ?: SteamUserLookup.Loading
+                        }
                         state.copy(
-                            users = current + cached + fallback,
+                            // Offline the cache is the last word, so an id it does not hold is
+                            // settled rather than left shimmering for a fetch that cannot run.
+                            users = if (state.isConnected) merged else merged.settled(),
                             isInitialLoading = if (state.isConnected) {
                                 state.isInitialLoading
                             } else {
@@ -273,7 +302,12 @@ class RaidDetailViewModel(
         }
     }
 
-    private fun refresh(initial: Boolean) {
+    /**
+     * @param userInitiated only a pull-to-refresh raises a snackbar. The other five callers fire on
+     *   init, resume, window change, raid change and connectivity regain, so toasting on all of
+     *   them would nag on every foreground while the backend is down.
+     */
+    private fun refresh(initial: Boolean, userInitiated: Boolean = false) {
         val current = _state.value
         val steamIds = current.raid.steamIds
         if (steamIds.isEmpty()) {
@@ -285,6 +319,7 @@ class RaidDetailViewModel(
             _state.update {
                 it.copy(
                     isRefreshing = false,
+                    users = if (hasObservedUsers) it.users.settled() else it.users,
                     isInitialLoading = if (hasObservedUsers) false else it.isInitialLoading,
                 )
             }
@@ -292,40 +327,102 @@ class RaidDetailViewModel(
         }
         refreshJob?.cancel()
         refreshJob = coroutineScope.launch {
-            if (initial) {
-                _state.update { it.copy(isInitialLoading = true) }
-            } else {
-                _state.update { it.copy(isRefreshing = true) }
+            _state.update {
+                if (initial) {
+                    it.copy(isInitialLoading = true, hasPresenceError = false)
+                } else {
+                    it.copy(isRefreshing = true, hasPresenceError = false)
+                }
             }
             when (val result = searchSteamUserUseCase(steamIds).first()) {
                 is Result.Success -> {
                     val fetched = result.data.associateBy { it.steamId }
-                    val fallback = steamIds
-                        .filter { it !in fetched.keys }
-                        .associateWith { null }
                     _state.update { state ->
                         state.copy(
-                            users = state.users.filterKeys { it in steamIds } + fetched + fallback,
+                            users = steamIds.associateWith { id ->
+                                // The lookup answered for every id it was given, so one missing
+                                // from the response is a profile Steam does not have. A profile the
+                                // cache already resolved survives — the omission does not un-know
+                                // it — but a pending row is now settled either way.
+                                fetched[id]?.let { SteamUserLookup.Resolved(it) }
+                                    ?: state.users[id]?.takeIf { it is SteamUserLookup.Resolved }
+                                    ?: SteamUserLookup.Unresolved
+                            },
                         )
                     }
                 }
-                is Result.Error -> _state.update {
-                    it.copy(isRefreshing = false)
-                }
+                is Result.Error -> reportRefreshFailure(result.exception, userInitiated)
             }
             fetchSteamPresenceUseCase(
                 steamIds = steamIds,
                 fromEpochSeconds = current.presenceFromEpochSeconds,
                 toEpochSeconds = current.presenceToEpochSeconds,
             )
-                .catch { e -> e.rethrowIfCancellation() }
+                .catch { e ->
+                    e.rethrowIfCancellation()
+                    reportRefreshFailure(e, userInitiated)
+                }
                 .collectLatest { presenceResult ->
-                    if (presenceResult is Result.Error) {
-                        presenceResult.exception.rethrowIfCancellation()
+                    when (presenceResult) {
+                        is Result.Success -> applyPresenceCoverage(presenceResult.data)
+                        is Result.Error -> {
+                            presenceResult.exception.rethrowIfCancellation()
+                            reportRefreshFailure(presenceResult.exception, userInitiated)
+                        }
                     }
                 }
             hasLoadedOnce = true
-            _state.update { it.copy(isRefreshing = false, isInitialLoading = false) }
+            // Single place that guarantees nothing is left "in flight" once a refresh returns,
+            // whichever of the two calls above failed.
+            _state.update {
+                it.copy(
+                    isRefreshing = false,
+                    isInitialLoading = false,
+                    users = it.users.settled(),
+                )
+            }
+        }
+    }
+
+    /**
+     * Records what the backend said about its own coverage, so the screen can explain an empty
+     * timeline instead of asserting that there is no activity.
+     */
+    private fun applyPresenceCoverage(result: SteamPresenceResult) {
+        val now = Clock.System.now()
+        _state.update { state ->
+            val updated = state.copy(
+                isPresenceStale = result.stale,
+                isPresenceRefreshQueued = result.refreshQueued,
+                presenceNextRefreshAtEpochSeconds = result.nextRefreshAt,
+            )
+            updated.copy(presenceCoverageLabel = updated.coverageLabel(now))
+        }
+    }
+
+    /**
+     * A queued refresh outranks staleness: the backend usually sets both, and "more is on the way"
+     * is the more actionable half. `null` means it claims current coverage and the screen stays
+     * quiet.
+     */
+    private fun RaidDetailState.coverageLabel(now: Instant): String? {
+        if (isPresenceRefreshQueued) {
+            val secondsUntilRefresh = presenceNextRefreshAtEpochSeconds
+                ?.minus(now.epochSeconds)
+                ?.takeIf { it > 0L }
+                ?: return stringProvider.get(SharedRes.strings.presence_collecting)
+            // Rounded up and floored at one minute: "in 0 min" reads as a promise already broken.
+            val minutes = ((secondsUntilRefresh + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE)
+                .coerceAtLeast(1L)
+            return stringProvider.get(
+                SharedRes.strings.presence_collecting_next_refresh,
+                minutes.toInt(),
+            )
+        }
+        return if (isPresenceStale) {
+            stringProvider.get(SharedRes.strings.presence_data_stale)
+        } else {
+            null
         }
     }
 
@@ -344,6 +441,11 @@ class RaidDetailViewModel(
                         state.copy(
                             isConnected = false,
                             isRefreshing = false,
+                            users = if (hasObservedUsers) {
+                                state.users.settled()
+                            } else {
+                                state.users
+                            },
                             isInitialLoading = if (hasObservedUsers) {
                                 false
                             } else {
@@ -386,6 +488,7 @@ class RaidDetailViewModel(
     companion object {
         const val DEFAULT_PRESENCE_WINDOW_HOURS: Int = 24
         private const val SECONDS_PER_HOUR: Long = 3600L
+        private const val SECONDS_PER_MINUTE: Long = 60L
     }
 
     private fun Raid.toDetailState(windowHours: Int): RaidDetailState {
@@ -394,7 +497,7 @@ class RaidDetailViewModel(
             raid = this,
             formattedRaidDateTime = detailValues.formattedRaidDateTime,
             timeToRaidText = detailValues.timeToRaidText,
-            users = steamIds.associateWith { null },
+            users = steamIds.associateWith { SteamUserLookup.Loading },
             presenceWindowHours = windowHours,
             presenceWindowLabel = detailValues.presenceWindowLabel,
             presenceFromEpochSeconds = detailValues.presenceFromEpochSeconds,
@@ -425,6 +528,15 @@ class RaidDetailViewModel(
         )
     }
 }
+
+/**
+ * Collapses anything still marked in-flight. Called wherever a lookup can no longer produce a
+ * result, so [SteamUserLookup.Loading] — and with it the shimmer — only ever means "in flight".
+ */
+private fun Map<String, SteamUserLookup>.settled(): Map<String, SteamUserLookup> =
+    mapValues { (_, lookup) ->
+        if (lookup is SteamUserLookup.Loading) SteamUserLookup.Unresolved else lookup
+    }
 
 @OptIn(ExperimentalTime::class)
 private fun Raid.rawEpoch(): Long =

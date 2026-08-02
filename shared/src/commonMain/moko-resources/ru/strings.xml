@@ -645,6 +645,9 @@
     <string name="presence_window_chip">%1$d ч</string>
     <string name="presence_legend_title">Обозначения статуса</string>
     <string name="presence_tracking_disclaimer">Активность появляется, когда RustHub ее собирает или уже хранит в кеше. В старых периодах могут быть пробелы.</string>
+    <string name="presence_collecting_next_refresh">Сбор данных об активности. Следующее обновление через %1$d мин.</string>
+    <string name="presence_collecting">Сбор данных об активности. Они появятся, когда RustHub их получит.</string>
+    <string name="presence_data_stale">Эти данные об активности могут быть устаревшими.</string>
     <string name="pro_badge">Pro</string>
     <string name="raid_date_in_past">Выберите будущую дату</string>
     <string name="raid_details">Детали рейда</string>

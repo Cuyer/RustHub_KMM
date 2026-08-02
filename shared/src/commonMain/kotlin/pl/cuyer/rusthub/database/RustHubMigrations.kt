@@ -4,6 +4,24 @@ import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
+/**
+ * Adds the hourly presence occupancy aggregate.
+ *
+ * Pure ADD COLUMN with NOT NULL DEFAULT 0, so existing rows keep their `persona_state` history and
+ * simply report `sample_count = 0`, which the timeline reads as "occupancy unknown" and renders the
+ * pre-aggregate way rather than as "never online".
+ */
+object Room30To31Migration : Migration(30, 31) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "ALTER TABLE steamPresenceEntity ADD COLUMN online_quarter_mask INTEGER NOT NULL DEFAULT 0"
+        )
+        connection.execSQL(
+            "ALTER TABLE steamPresenceEntity ADD COLUMN sample_count INTEGER NOT NULL DEFAULT 0"
+        )
+    }
+}
+
 object Room29To30Migration : Migration(29, 30) {
     override suspend fun migrate(connection: SQLiteConnection) {
         connection.execSQL(

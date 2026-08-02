@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -65,6 +66,7 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
@@ -109,6 +111,8 @@ import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerState
 import pl.cuyer.rusthub.presentation.model.RaidTimingUi
 
+private val SinglePaneListMaxWidth = 720.dp
+
 @Composable
 fun RaidSchedulerScreen(
     state: State<RaidSchedulerState>,
@@ -131,6 +135,10 @@ fun RaidSchedulerScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        // Let RustHubBackground's gradient show through instead of the Scaffold's
+        // opaque surface, matching every other top-level list screen.
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
             // Hide the FAB while scrolling down; bring it back on scroll-up
             // or when the list is back at the top.
@@ -252,6 +260,7 @@ fun RaidSchedulerScreen(
                                 end = 0.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag(TestTags.RAID_LIST),
@@ -263,8 +272,9 @@ fun RaidSchedulerScreen(
                             ) {
                                 RaidItemShimmer(
                                     modifier = Modifier
-                                        .animateItem()
+                                        .widthIn(max = SinglePaneListMaxWidth)
                                         .fillMaxWidth()
+                                        .animateItem()
                                 )
                             }
                         }
@@ -328,6 +338,7 @@ fun RaidSchedulerScreen(
                                 end = 0.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag(TestTags.RAID_LIST)
@@ -335,6 +346,8 @@ fun RaidSchedulerScreen(
                             itemsIndexed(raids, key = { _, raid -> raid.id }) { _, raid ->
                                 RaidItem(
                                     modifier = Modifier
+                                        .widthIn(max = SinglePaneListMaxWidth)
+                                        .fillMaxWidth()
                                         .animateItem(),
                                     raid = raid,
                                     timing = state.value.raidTimings[raid.id],
@@ -373,7 +386,10 @@ private fun RaidStateMessage(
     onRetry: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .widthIn(max = SinglePaneListMaxWidth)
+            .fillMaxWidth()
+            .padding(horizontal = spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(
             spacing.small,
@@ -525,7 +541,7 @@ private fun RaidItem(
             ) {
                 Text(
                     raid.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

@@ -9,4 +9,7 @@ interface SteamUserDataSource {
     suspend fun upsertUsers(users: List<SteamUser>)
 
     suspend fun pruneOlderThan(thresholdEpochSeconds: Long)
+
+    /** Drops every cached persona; used on local teardown. */
+    suspend fun clear()
 }

@@ -21,4 +21,7 @@ interface SteamPresenceDataSource {
     suspend fun upsertPresence(entries: List<SteamPresenceEntry>)
 
     suspend fun pruneOlderThan(thresholdEpochSeconds: Long)
+
+    /** Drops every cached sample; used on local teardown. */
+    suspend fun clear()
 }

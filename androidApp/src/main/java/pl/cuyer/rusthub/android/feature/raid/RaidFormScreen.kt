@@ -47,9 +47,13 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.TimePickerDialogDefaults
+import androidx.compose.material3.TimePickerDisplayMode
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.isInputValid
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -58,13 +62,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -141,6 +148,10 @@ fun RaidFormScreen(
     val focusManager = LocalFocusManager.current
 
     Scaffold(
+        // Transparent container lets RustHubBackground's gradient show through; the default
+        // `background` color would paint an opaque slab over it like every other screen avoids.
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 colors = appTopAppBarColors(),
@@ -517,7 +528,8 @@ private fun PlayerRowShimmer() {
 
 /**
  * Date first, then time. Both dialogs are driven purely by [RaidFormState]; the screen keeps no
- * date state of its own, so a rotation mid-pick resumes where the user left off.
+ * date state of its own, so a rotation mid-pick resumes where the user left off. The only local
+ * state is the time picker's dial/keyboard mode, which is a view concern the ViewModel never sees.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
 @Composable
@@ -568,18 +580,43 @@ private fun RaidDateTimePickers(
             initialMinute = state.timePickerInitialMinute,
             is24Hour = DateFormat.is24HourFormat(LocalContext.current),
         )
+        // TimePickerDisplayMode is a value class and not Saveable, so the flag behind it is what
+        // survives rotation.
+        val keyboardEntry = rememberSaveable { mutableStateOf(false) }
+        // Below this height Material renders text entry only, so offering the toggle there would
+        // advertise a dial mode that never shows up.
+        val dialFits = LocalConfiguration.current.screenHeightDp.dp >
+            TimePickerDialogDefaults.MinHeightForTimePicker
+        val displayMode = if (keyboardEntry.value || !dialFits) {
+            TimePickerDisplayMode.Input
+        } else {
+            TimePickerDisplayMode.Picker
+        }
         TimePickerDialog(
             onDismissRequest = { onAction(RaidFormAction.OnDismissDateTimePicker) },
             title = { Text(stringResource(SharedRes.strings.select_time.resourceId)) },
-            confirmButton = {
-                AppTextButton(onClick = {
-                    onAction(
-                        RaidFormAction.OnTimePicked(
-                            hour = timePickerState.hour,
-                            minute = timePickerState.minute,
-                        )
+            modeToggleButton = {
+                if (dialFits) {
+                    TimePickerDialogDefaults.DisplayModeToggle(
+                        displayMode = displayMode,
+                        onDisplayModeChange = { keyboardEntry.value = !keyboardEntry.value },
                     )
-                }) { Text(stringResource(SharedRes.strings.ok.resourceId)) }
+                }
+            },
+            confirmButton = {
+                AppTextButton(
+                    // Typed entry can hold an out-of-range value (e.g. "99" minutes); committing
+                    // it would schedule the raid at a time the picker never actually showed.
+                    enabled = timePickerState.isInputValid,
+                    onClick = {
+                        onAction(
+                            RaidFormAction.OnTimePicked(
+                                hour = timePickerState.hour,
+                                minute = timePickerState.minute,
+                            )
+                        )
+                    },
+                ) { Text(stringResource(SharedRes.strings.ok.resourceId)) }
             },
             dismissButton = {
                 AppTextButton(onClick = { onAction(RaidFormAction.OnDismissDateTimePicker) }) {
@@ -587,7 +624,11 @@ private fun RaidDateTimePickers(
                 }
             },
         ) {
-            TimePicker(state = timePickerState)
+            if (displayMode == TimePickerDisplayMode.Picker) {
+                TimePicker(state = timePickerState)
+            } else {
+                TimeInput(state = timePickerState)
+            }
         }
     }
 }

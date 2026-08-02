@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -21,11 +22,15 @@ import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
 import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsDataSource
+import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
+import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.domain.repository.search.ItemSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.MonumentSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
+import pl.cuyer.rusthub.domain.repository.steam.SteamUserDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
+import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.TokenRefresher
@@ -43,6 +48,10 @@ class AuthDataSourceImpl(
     private val monumentSearchQueryDataSource: MonumentSearchQueryDataSource,
     private val favouriteSyncDataSource: FavouriteSyncDataSource,
     private val subscriptionSyncDataSource: SubscriptionSyncDataSource,
+    private val raidDataSource: RaidDataSource,
+    private val steamUserDataSource: SteamUserDataSource,
+    private val steamPresenceDataSource: SteamPresenceDataSource,
+    private val alarmScheduler: AlarmScheduler,
 ) : AuthDataSource, Queries(db) {
     private val authDao = db.authDao()
 
@@ -107,6 +116,17 @@ class AuthDataSourceImpl(
             deleteStep("clear_monument_search_queries") { monumentSearchQueryDataSource.clearQueries() }
             deleteStep("clear_favourite_sync") { favouriteSyncDataSource.clearOperations() }
             deleteStep("clear_subscription_sync") { subscriptionSyncDataSource.clearOperations() }
+            // Alarms must be cancelled from the still-populated table: once the rows are gone
+            // there is nothing left to derive the pending alarm ids from, and a scheduled raid
+            // reminder would fire for whoever signs in next.
+            deleteStep("cancel_raid_alarms") {
+                raidDataSource.observeRaids().first().forEach(alarmScheduler::cancel)
+            }
+            deleteStep("clear_raids") { raidDataSource.clear() }
+            // Third-party personal data: personas and hour-by-hour online history of the players
+            // this account was tracking. Wiped with everything else rather than inherited.
+            deleteStep("clear_steam_users") { steamUserDataSource.clear() }
+            deleteStep("clear_steam_presence") { steamPresenceDataSource.clear() }
             deleteStep("clear_token_refresher") { tokenRefresher.clear() }
             CrashReporter.setUserId(null)
             AuthLogoutLogger.debug(

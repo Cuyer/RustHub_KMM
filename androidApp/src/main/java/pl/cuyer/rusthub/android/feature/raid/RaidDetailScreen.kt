@@ -23,11 +23,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -35,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -46,12 +48,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,9 +79,9 @@ import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
-import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailState
+import pl.cuyer.rusthub.presentation.features.raid.SteamUserLookup
 import kotlin.time.ExperimentalTime
 
 @OptIn(
@@ -153,6 +158,10 @@ fun RaidDetailScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        // Transparent like every other screen, so RustHubBackground's gradient shows through
+        // instead of being covered by an opaque `surface` slab.
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             Column {
                 MediumFlexibleTopAppBar(
@@ -235,12 +244,35 @@ fun RaidDetailScreen(
                         description = raid.description,
                     )
                 }
+                // Once, at screen level: a per-player banner would repeat the same sentence for
+                // every row. Only while online — an offline device already shows its own banner.
+                if (current.hasPresenceError && current.isConnected) {
+                    item("presenceError") {
+                        Text(
+                            text = stringResource(SharedRes.strings.error_oops.resourceId),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
                 item("playersHeader") {
                     Text(
                         modifier = Modifier.semantics { heading() },
                         text = stringResource(SharedRes.strings.raid_players.resourceId),
                         style = MaterialTheme.typography.titleMediumEmphasized,
                     )
+                }
+                // Above the timelines it explains: the backend's own coverage signal, so an empty
+                // bar reads as "not collected yet" rather than "this player was never online".
+                current.presenceCoverageLabel?.let { coverage ->
+                    item("presenceCoverage") {
+                        Text(
+                            text = coverage,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 if (raid.steamIds.isEmpty()) {
                     item("empty") {
@@ -270,7 +302,7 @@ fun RaidDetailScreen(
                             } else {
                                 PlayerRow(
                                     steamId = id,
-                                    user = current.users[id],
+                                    lookup = current.users[id] ?: SteamUserLookup.Loading,
                                     presence = current.presence[id].orEmpty().toImmutableList(),
                                     fromEpochSeconds = current.presenceFromEpochSeconds,
                                     toEpochSeconds = current.presenceToEpochSeconds,
@@ -279,7 +311,7 @@ fun RaidDetailScreen(
                         }
                     }
                     item("presenceWindowChips") {
-                        PresenceWindowChips(
+                        PresenceWindowSelector(
                             selectedHours = current.presenceWindowHours,
                             onSelectedChange = {
                                 onAction(RaidDetailAction.OnPresenceWindowSelected(it))
@@ -311,27 +343,35 @@ fun RaidDetailScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PresenceWindowChips(
+private fun PresenceWindowSelector(
     selectedHours: Int,
     onSelectedChange: (Int) -> Unit,
 ) {
-    val options = listOf(24, 48, 72)
-    FlowRow(
+    // Connected button group — the Expressive successor of the segmented button, as used by
+    // FilterBottomSheet's server-type selector. The raw FilterChips it replaces pinned their own
+    // shape and so opted out of press morphing.
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.small),
-        verticalArrangement = Arrangement.spacedBy(spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-        options.forEach { hours ->
-            FilterChip(
-                selected = selectedHours == hours,
-                onClick = { onSelectedChange(hours) },
-                shape = MaterialTheme.shapes.extraSmall,
-                label = {
-                    Text(stringResource(SharedRes.strings.presence_window_chip.resourceId, hours))
+        PresenceWindowOptions.forEachIndexed { index, hours ->
+            ToggleButton(
+                checked = selectedHours == hours,
+                onCheckedChange = { onSelectedChange(hours) },
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { role = Role.RadioButton },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    PresenceWindowOptions.lastIndex ->
+                        ButtonGroupDefaults.connectedTrailingButtonShapes()
+
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-            )
+            ) {
+                Text(stringResource(SharedRes.strings.presence_window_chip.resourceId, hours))
+            }
         }
     }
 }
@@ -417,25 +457,34 @@ private fun RaidInfoCard(
 @Composable
 private fun PlayerRow(
     steamId: String,
-    user: SteamUser?,
+    lookup: SteamUserLookup,
     presence: ImmutableList<SteamPresenceEntry>,
     fromEpochSeconds: Long,
     toEpochSeconds: Long,
 ) {
+    val user = lookup.user
     AppListItem(
         modifier = Modifier.fillMaxWidth(),
         leadingContent = {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(AvatarSize)
                     .clip(MaterialTheme.shapes.small)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
-                if (user != null) {
-                    SubcomposeAsyncImage(
+                when {
+                    // Shimmer means "in flight" and nothing else — a finished lookup that found
+                    // no profile settles on the static placeholder below.
+                    lookup is SteamUserLookup.Loading -> Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .matchParentSize()
+                            .shimmer(),
+                    )
+
+                    user != null && user.avatar.isNotBlank() -> SubcomposeAsyncImage(
+                        modifier = Modifier
+                            .size(AvatarSize)
                             .clip(MaterialTheme.shapes.small),
                         contentScale = ContentScale.Crop,
                         model = ImageRequest.Builder(LocalContext.current)
@@ -451,11 +500,11 @@ private fun PlayerRow(
                             )
                         },
                     )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .shimmer(),
+
+                    else -> Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -538,7 +587,7 @@ private fun PlayerRowShimmer() {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(AvatarSize)
                         .clip(MaterialTheme.shapes.small)
                         .shimmer()
                         .clearAndSetSemantics {},
@@ -586,3 +635,5 @@ private fun PlayerRowShimmer() {
 }
 
 private val RaidDetailMaxWidth = 840.dp
+private val AvatarSize = 48.dp
+private val PresenceWindowOptions = listOf(24, 48, 72)

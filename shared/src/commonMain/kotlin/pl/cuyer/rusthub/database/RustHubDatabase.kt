@@ -57,7 +57,7 @@ import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
         SteamPresenceEntity::class,
         CloneEntity::class,
     ],
-    version = 30,
+    version = 31,
     exportSchema = true,
 )
 @ColumnTypeConverters(RustHubTypeConverters::class)

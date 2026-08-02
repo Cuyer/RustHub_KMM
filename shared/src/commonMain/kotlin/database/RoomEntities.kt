@@ -249,6 +249,13 @@ data class SteamPresenceEntity(
     val hour_epoch: Long,
     val persona_state: Long,
     val recorded_at: Long,
+    /**
+     * Bit per quarter-hour observed online (bit 0 = :00-:15 … bit 3 = :45-:00). Stored as a scalar
+     * because this schema has no list converter; the wire carries the equivalent index list.
+     */
+    @ColumnInfo(defaultValue = "0") val online_quarter_mask: Long = 0,
+    /** Observations the server merged into this hour. 0 means occupancy is unknown. */
+    @ColumnInfo(defaultValue = "0") val sample_count: Long = 0,
 )
 
 @Entity(

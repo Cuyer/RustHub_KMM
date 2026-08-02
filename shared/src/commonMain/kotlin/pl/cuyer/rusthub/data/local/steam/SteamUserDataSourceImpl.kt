@@ -69,6 +69,14 @@ class SteamUserDataSourceImpl(
         }
     }
 
+    override suspend fun clear() {
+        withContext(Dispatchers.IO) {
+            safeExecuteAsync {
+                steamUserDao.clear()
+            }
+        }
+    }
+
     private fun SteamUserEntity.toDomain(): SteamUser =
         SteamUser(
             steamId = steam_id,

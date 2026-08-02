@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.time.ExperimentalTime::class)
+
 package pl.cuyer.rusthub.data.local.raid
 
 import database.RaidEntity
@@ -7,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import pl.cuyer.rusthub.data.local.Queries
 import pl.cuyer.rusthub.data.local.mapper.toRaid
 import pl.cuyer.rusthub.database.RustHubDatabase
@@ -81,13 +85,24 @@ class RaidDataSourceImpl(
             }
         }
     }
+
+    override suspend fun clear() {
+        withContext(Dispatchers.IO) {
+            safeExecuteAsync {
+                raidDao.clear()
+            }
+        }
+    }
 }
 
 private fun Raid.toEntity(): RaidEntity {
     return RaidEntity(
         id = id,
         name = name,
-        dateTime = dateTime.toString(),
+        // Absolute instant, not wall-clock text. The old zone-less form was re-resolved against
+        // whatever zone the phone was in at read time, so a raid meant a different moment after
+        // travelling and the boot-armed alarm could fire hours off.
+        dateTime = dateTime.toInstant(TimeZone.currentSystemDefault()).toString(),
         steamIds = steamIds.joinToString(","),
         description = description,
         raidStartReminderEnabled = if (raidStartReminderEnabled) 1L else 0L,

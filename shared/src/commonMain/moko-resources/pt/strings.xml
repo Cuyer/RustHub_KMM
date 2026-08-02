@@ -645,6 +645,9 @@
     <string name="presence_window_chip">%1$d h</string>
     <string name="presence_legend_title">Legenda de estado</string>
     <string name="presence_tracking_disclaimer">A atividade aparece quando o RustHub a recolhe ou já a tem em cache. Períodos antigos podem ter lacunas.</string>
+    <string name="presence_collecting_next_refresh">A recolher dados de atividade. Próxima atualização em %1$d min.</string>
+    <string name="presence_collecting">A recolher dados de atividade. Aparecerão assim que o RustHub os tiver.</string>
+    <string name="presence_data_stale">Estes dados de atividade podem estar desatualizados.</string>
     <string name="pro_badge">Pro</string>
     <string name="raid_date_in_past">Selecione uma data futura</string>
     <string name="raid_details">Detalhes da incursão</string>

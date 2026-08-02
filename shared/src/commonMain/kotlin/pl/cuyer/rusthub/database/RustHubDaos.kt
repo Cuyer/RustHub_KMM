@@ -421,6 +421,9 @@ interface RaidDao {
 
     @Query("DELETE FROM raidEntity WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("DELETE FROM raidEntity")
+    suspend fun clear()
 }
 
 @Dao
@@ -433,6 +436,9 @@ interface SteamUserDao {
 
     @Query("DELETE FROM steamUserEntity WHERE updated_at < :thresholdEpoch")
     suspend fun pruneOlderThan(thresholdEpoch: Long)
+
+    @Query("DELETE FROM steamUserEntity")
+    suspend fun clear()
 }
 
 @Dao

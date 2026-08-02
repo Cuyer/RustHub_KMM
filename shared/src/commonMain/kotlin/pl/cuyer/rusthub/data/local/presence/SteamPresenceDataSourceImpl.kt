@@ -70,6 +70,8 @@ class SteamPresenceDataSourceImpl(
                                 hour_epoch = entry.hourEpochSeconds,
                                 persona_state = entry.personaState.toLong(),
                                 recorded_at = entry.recordedAtEpochSeconds,
+                                online_quarter_mask = entry.onlineQuarters.toQuarterMask(),
+                                sample_count = entry.sampleCount.toLong(),
                             )
                         )
                     }
@@ -86,11 +88,28 @@ class SteamPresenceDataSourceImpl(
         }
     }
 
+    override suspend fun clear() {
+        withContext(Dispatchers.IO) {
+            safeExecuteAsync {
+                steamPresenceDao.clear()
+            }
+        }
+    }
+
     private fun SteamPresenceEntity.toDomain(): SteamPresenceEntry =
         SteamPresenceEntry(
             steamId = steam_id,
             hourEpochSeconds = hour_epoch,
             personaState = persona_state.toInt(),
             recordedAtEpochSeconds = recorded_at,
+            onlineQuarters = online_quarter_mask.toQuarterList(),
+            sampleCount = sample_count.toInt(),
         )
 }
+
+/** Quarter indices <-> the scalar bitmask Room stores; the table has no list converter. */
+private fun List<Int>.toQuarterMask(): Long =
+    fold(0L) { mask, quarter -> if (quarter in 0..3) mask or (1L shl quarter) else mask }
+
+private fun Long.toQuarterList(): List<Int> =
+    (0..3).filter { quarter -> this and (1L shl quarter) != 0L }

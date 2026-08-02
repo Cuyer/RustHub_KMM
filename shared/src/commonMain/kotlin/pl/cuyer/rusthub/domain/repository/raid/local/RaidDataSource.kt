@@ -8,4 +8,7 @@ interface RaidDataSource {
     suspend fun upsertRaid(raid: Raid)
     suspend fun upsertRaids(raids: List<Raid>)
     suspend fun deleteRaid(id: String)
+
+    /** Drops every cached raid; used on local teardown. */
+    suspend fun clear()
 }

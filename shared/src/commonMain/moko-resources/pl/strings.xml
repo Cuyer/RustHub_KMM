@@ -632,6 +632,9 @@
     <string name="no_presence_data">Brak danych o aktywności. Pojawią się, gdy RustHub je zbierze.</string>
     <string name="presence_legend_title">Legenda statusów</string>
     <string name="presence_tracking_disclaimer">Aktywność graczy pojawi się, gdy zostanie wykryta przez aplikację. W starszych zakresach mogą być luki.</string>
+    <string name="presence_collecting_next_refresh">Zbieranie danych o aktywności. Następne odświeżenie za %1$d min.</string>
+    <string name="presence_collecting">Zbieranie danych o aktywności. Pojawią się, gdy RustHub je zbierze.</string>
+    <string name="presence_data_stale">Te dane o aktywności mogą być nieaktualne.</string>
     <string name="no_user_found">Nie znaleziono użytkownika</string>
     <string name="new_raid">Nowy rajd</string>
     <string name="edit_raid">Edytuj rajd</string>
