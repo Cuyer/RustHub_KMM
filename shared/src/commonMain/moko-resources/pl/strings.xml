@@ -627,6 +627,7 @@
     <string name="no_players_added">Nie dodano jeszcze żadnych graczy</string>
     <string name="presence_last_24h">Aktywność w ostatnich 24h przed rajdem</string>
     <string name="presence_last_hours">Aktywność w ostatnich %1$d godzinach przed rajdem</string>
+    <string name="presence_last_hours_now">Aktywność w ostatnich %1$d godzinach</string>
     <string name="presence_window_chip">%1$d h</string>
     <string name="no_presence_data">Brak danych o aktywności. Pojawią się, gdy RustHub je zbierze.</string>
     <string name="presence_legend_title">Legenda statusów</string>

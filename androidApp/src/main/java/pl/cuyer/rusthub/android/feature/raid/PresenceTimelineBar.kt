@@ -48,7 +48,10 @@ fun PresenceTimelineBar(
 ) {
     val unknownColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val startHourEpoch = remember(fromEpochSeconds) { fromEpochSeconds.ceilToHourEpoch() }
-    val endHourEpoch = remember(toEpochSeconds) { toEpochSeconds.floorToHourEpoch() }
+    // Last bucket that starts strictly before the upper bound, making the range half-open. With an
+    // inclusive end a "24 h" window drew 25 cells, the extra one being the hour that begins at the
+    // raid; off-the-hour bounds still land on the bucket containing that moment.
+    val endHourEpoch = remember(toEpochSeconds) { (toEpochSeconds - 1).floorToHourEpoch() }
     val slotCount = remember(startHourEpoch, endHourEpoch) {
         if (endHourEpoch >= startHourEpoch) {
             (((endHourEpoch - startHourEpoch) / 3600L) + 1L).toInt()
@@ -110,7 +113,9 @@ fun PresenceTimelineBar(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val ticks = buildTickLabels(fromEpochSeconds, toEpochSeconds)
+            // Labelled from the range actually drawn, not the raw bounds, so the right-hand tick
+            // matches the last cell instead of naming an hour that is not rendered.
+            val ticks = buildTickLabels(startHourEpoch, endHourEpoch + 3600L)
             ticks.forEach { label ->
                 Text(
                     text = label,

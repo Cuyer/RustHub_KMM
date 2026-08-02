@@ -26,13 +26,22 @@ class FetchSteamPresenceUseCase(
         ).map { result ->
             if (result is Result.Success) {
                 dataSource.upsertPresence(result.data)
-                dataSource.pruneOlderThan(Clock.System.now().epochSeconds - PRUNE_WINDOW_SECONDS)
+                // The prune deletes by sample time (`hour_epoch`), but the requested window is
+                // anchored to the raid's own date, not to now. Clamping to the window just written
+                // stops a fetch for an older raid from deleting its own rows microseconds later.
+                dataSource.pruneOlderThan(
+                    minOf(
+                        Clock.System.now().epochSeconds - PRUNE_WINDOW_SECONDS,
+                        fromEpochSeconds,
+                    )
+                )
             }
             result
         }
     }
 
     private companion object {
-        const val PRUNE_WINDOW_SECONDS: Long = 7L * 24L * 3600L
+        /** Matches the server's own 30-day sample retention, so the two stop fighting. */
+        const val PRUNE_WINDOW_SECONDS: Long = 30L * 24L * 3600L
     }
 }

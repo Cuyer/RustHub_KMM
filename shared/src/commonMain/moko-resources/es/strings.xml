@@ -642,6 +642,7 @@
     <string name="no_presence_data">Aún no hay datos de actividad. Aparecerán cuando RustHub los recopile.</string>
     <string name="presence_last_24h">Actividad en las últimas 24 h antes de la incursión</string>
     <string name="presence_last_hours">Actividad en las últimas %1$d horas antes de la incursión</string>
+    <string name="presence_last_hours_now">Actividad en las últimas %1$d horas</string>
     <string name="presence_window_chip">%1$d h</string>
     <string name="presence_legend_title">Leyenda de estado</string>
     <string name="presence_tracking_disclaimer">La actividad aparece cuando RustHub la recopila o ya la tiene en caché. Puede haber huecos en periodos antiguos.</string>

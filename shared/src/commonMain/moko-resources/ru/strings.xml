@@ -641,6 +641,7 @@
     <string name="no_presence_data">Данных об активности пока нет. Они появятся, когда RustHub их соберет.</string>
     <string name="presence_last_24h">Активность за последние 24 ч перед рейдом</string>
     <string name="presence_last_hours">Активность за последние %1$d ч перед рейдом</string>
+    <string name="presence_last_hours_now">Активность за последние %1$d ч</string>
     <string name="presence_window_chip">%1$d ч</string>
     <string name="presence_legend_title">Обозначения статуса</string>
     <string name="presence_tracking_disclaimer">Активность появляется, когда RustHub ее собирает или уже хранит в кеше. В старых периодах могут быть пробелы.</string>

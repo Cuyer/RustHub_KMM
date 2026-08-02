@@ -647,6 +647,7 @@
     <string name="no_players_added">No players added yet</string>
     <string name="presence_last_24h">Activity in the last 24h before raid</string>
     <string name="presence_last_hours">Activity in the last %1$d hours before raid</string>
+    <string name="presence_last_hours_now">Activity in the last %1$d hours</string>
     <string name="presence_window_chip">%1$d h</string>
     <string name="no_presence_data">No activity data yet. It will appear when RustHub collects it.</string>
     <string name="presence_legend_title">Status legend</string>

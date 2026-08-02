@@ -442,7 +442,7 @@ interface SteamPresenceDao {
         SELECT * FROM steamPresenceEntity
         WHERE steam_id = :steamId
           AND hour_epoch >= :fromEpoch
-          AND hour_epoch <= :toEpoch
+          AND hour_epoch < :toEpoch
         ORDER BY hour_epoch ASC
         """,
     )
@@ -457,7 +457,7 @@ interface SteamPresenceDao {
         SELECT * FROM steamPresenceEntity
         WHERE steam_id = :steamId
           AND hour_epoch >= :fromEpoch
-          AND hour_epoch <= :toEpoch
+          AND hour_epoch < :toEpoch
         ORDER BY hour_epoch ASC
         """,
     )

@@ -42,6 +42,7 @@ import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 @OptIn(ExperimentalTime::class)
 class RaidDetailViewModel(
@@ -85,10 +86,11 @@ class RaidDetailViewModel(
     init {
         observeConnectivity()
         observeUsers(raid.steamIds)
+        // Same bounds the initial state was built with, so the collector and the state agree.
         observePresence(
             steamIds = raid.steamIds,
-            fromEpoch = raid.fromEpoch(DEFAULT_PRESENCE_WINDOW_HOURS),
-            toEpoch = raid.toEpoch(),
+            fromEpoch = _state.value.presenceFromEpochSeconds,
+            toEpoch = _state.value.presenceToEpochSeconds,
         )
         observeRaidChanges()
         observeRaidTiming()
@@ -97,7 +99,11 @@ class RaidDetailViewModel(
         refresh(initial = true)
     }
 
-    /** Keeps the countdown honest while the screen stays open. */
+    /**
+     * Keeps the countdown honest while the screen stays open, and re-anchors the presence window
+     * as time passes — a window clamped to `now` when the screen opened stops reaching the
+     * present once the screen has been up for a while.
+     */
     private fun observeRaidTiming() {
         timingJob?.cancel()
         timingJob = coroutineScope.launch {
@@ -111,9 +117,34 @@ class RaidDetailViewModel(
                         timeToRaidText = timing.timeToRaidText,
                     )
                 }
+                reanchorPresenceWindowIfDrifted(now)
                 delay(current.untilNextRaidMinuteTick(now))
             }
         }
+    }
+
+    /**
+     * Restarts the presence collector once the clamped window has moved a whole bucket, which is
+     * the granularity the samples and the timeline both use. Re-running it every minute would
+     * churn the Room flow for bounds that round to the same hour.
+     */
+    private fun reanchorPresenceWindowIfDrifted(now: Instant) {
+        val current = _state.value
+        val values = current.raid.buildDetailValues(current.presenceWindowHours, now)
+        if (values.presenceToEpochSeconds - current.presenceToEpochSeconds < SECONDS_PER_HOUR) return
+        _state.update {
+            it.copy(
+                presenceWindowLabel = values.presenceWindowLabel,
+                presenceFromEpochSeconds = values.presenceFromEpochSeconds,
+                presenceToEpochSeconds = values.presenceToEpochSeconds,
+            )
+        }
+        observePresence(
+            steamIds = current.raid.steamIds,
+            fromEpoch = values.presenceFromEpochSeconds,
+            toEpoch = values.presenceToEpochSeconds,
+        )
+        refresh(initial = false)
     }
 
     fun onAction(action: RaidDetailAction) {
@@ -354,6 +385,7 @@ class RaidDetailViewModel(
 
     companion object {
         const val DEFAULT_PRESENCE_WINDOW_HOURS: Int = 24
+        private const val SECONDS_PER_HOUR: Long = 3600L
     }
 
     private fun Raid.toDetailState(windowHours: Int): RaidDetailState {
@@ -370,29 +402,48 @@ class RaidDetailViewModel(
         )
     }
 
-    private fun Raid.buildDetailValues(windowHours: Int): RaidDetailValues {
+    private fun Raid.buildDetailValues(
+        windowHours: Int,
+        now: Instant = Clock.System.now(),
+    ): RaidDetailValues {
         // Date label and countdown share the one formatter the scheduler list uses.
-        val timing = toTimingUi(stringProvider, Clock.System.now())
+        val timing = toTimingUi(stringProvider, now)
+        val raidIsInFuture = toEpoch(now) < rawEpoch()
         return RaidDetailValues(
             formattedRaidDateTime = timing.dateLabel,
             timeToRaidText = timing.timeToRaidText,
             presenceWindowLabel = stringProvider.get(
-                SharedRes.strings.presence_last_hours,
+                if (raidIsInFuture) {
+                    SharedRes.strings.presence_last_hours_now
+                } else {
+                    SharedRes.strings.presence_last_hours
+                },
                 windowHours,
             ),
-            presenceFromEpochSeconds = fromEpoch(windowHours),
-            presenceToEpochSeconds = toEpoch(),
+            presenceFromEpochSeconds = fromEpoch(now, windowHours),
+            presenceToEpochSeconds = toEpoch(now),
         )
     }
 }
 
 @OptIn(ExperimentalTime::class)
-private fun Raid.toEpoch(): Long =
+private fun Raid.rawEpoch(): Long =
     this.dateTime.toInstant(TimeZone.currentSystemDefault()).epochSeconds
 
+/**
+ * Upper bound of the presence window, clamped to [now].
+ *
+ * Samples are only ever written for hours that have happened, so an unclamped future raid asks
+ * for a window that cannot contain a single row and the timeline reads as "no data collected"
+ * when it is really "that time has not arrived". For a past raid this is a no-op.
+ */
 @OptIn(ExperimentalTime::class)
-private fun Raid.fromEpoch(windowHours: Int): Long =
-    toEpoch() - windowHours * 3600L
+private fun Raid.toEpoch(now: Instant): Long =
+    minOf(rawEpoch(), now.epochSeconds)
+
+@OptIn(ExperimentalTime::class)
+private fun Raid.fromEpoch(now: Instant, windowHours: Int): Long =
+    toEpoch(now) - windowHours * 3600L
 
 private data class RaidDetailValues(
     val formattedRaidDateTime: String,

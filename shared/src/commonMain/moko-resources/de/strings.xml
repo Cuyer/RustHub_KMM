@@ -641,6 +641,7 @@
     <string name="no_presence_data">Noch keine Aktivitätsdaten. Sie erscheinen, sobald RustHub sie erfasst.</string>
     <string name="presence_last_24h">Aktivität in den letzten 24 Stunden vor dem Raid</string>
     <string name="presence_last_hours">Aktivität in den letzten %1$d Stunden vor dem Raid</string>
+    <string name="presence_last_hours_now">Aktivität in den letzten %1$d Stunden</string>
     <string name="presence_window_chip">%1$d h</string>
     <string name="presence_legend_title">Status-Legende</string>
     <string name="presence_tracking_disclaimer">Aktivität erscheint, wenn RustHub sie erfasst oder bereits im Cache hat. In älteren Zeiträumen können Lücken bleiben.</string>
