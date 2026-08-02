@@ -24,7 +24,7 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.ConnectivityException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.model.Raid
-import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceResult
+import pl.cuyer.rusthub.domain.model.SteamPresenceResult
 import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.FetchSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase

@@ -11,8 +11,8 @@ import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
+import pl.cuyer.rusthub.domain.model.SteamPresenceResult
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceRepository
-import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceResult
 
 @Serializable
 private data class SteamPresenceQueryRequestDto(

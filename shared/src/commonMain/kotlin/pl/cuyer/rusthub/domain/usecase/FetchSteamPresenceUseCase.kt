@@ -3,9 +3,9 @@ package pl.cuyer.rusthub.domain.usecase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.SteamPresenceResult
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceRepository
-import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceResult
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
