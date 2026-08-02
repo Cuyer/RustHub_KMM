@@ -233,7 +233,12 @@ struct RaidDetailView: View {
     // MARK: - Helpers
 
     private func userFor(_ steamId: String) -> SteamUser? {
-        return (vm.state.users as? [String: SteamUser?])?[steamId] ?? nil
+        // `users` is Map<String, SteamUserLookup> now, not Map<String, SteamUser?>. The old
+        // conditional cast failed for every entry and silently returned nil for every player.
+        guard let lookup = (vm.state.users as? [String: SteamUserLookup])?[steamId] else {
+            return nil
+        }
+        return lookup.user
     }
 
     private func presenceFor(_ steamId: String) -> [SteamPresenceEntry] {
