@@ -334,6 +334,8 @@ actual fun platformModule(passphrase: String): Module {
                 createRaidUseCase = get(),
                 updateRaidUseCase = get(),
                 searchSteamUserUseCase = get(),
+                searchRaidServersUseCase = get(),
+                getServerPlayersUseCase = get(),
                 alarmScheduler = get(),
                 permissionsController = get(),
                 snackbarController = get(),

@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
@@ -10,6 +11,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
@@ -28,9 +31,9 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.ConnectivityException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.model.FreeTierLimits
-import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.User
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isPasswordBased
@@ -38,23 +41,26 @@ import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
+import pl.cuyer.rusthub.presentation.model.RaidTimingUi
+import pl.cuyer.rusthub.presentation.model.toTimingUi
+import pl.cuyer.rusthub.presentation.model.untilNextRaidMinuteTick
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.presentation.navigation.UiEvent.*
+import pl.cuyer.rusthub.presentation.navigation.UiEvent.Navigate
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ConnectivityObserver
@@ -62,7 +68,10 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 @OptIn(ExperimentalTime::class)
 class RaidSchedulerViewModel(
@@ -103,6 +112,7 @@ class RaidSchedulerViewModel(
     private var subscriptionJob: Job? = null
     private var refreshUserJob: Job? = null
     private var userJob: Job? = null
+    private var timingJob: Job? = null
 
     init {
         getUserPreferencesUseCase()
@@ -116,7 +126,31 @@ class RaidSchedulerViewModel(
         observeUser()
         observeConnectivity()
         refreshSubscription()
+        observeRaidTimings()
     }
+
+    /**
+     * Re-emits every raid's countdown on the minute. Aligned to the soonest raid's own boundary so
+     * the value changes when its minute rolls over rather than drifting from when the screen opened.
+     */
+    private fun observeRaidTimings() {
+        timingJob?.cancel()
+        timingJob = coroutineScope.launch {
+            while (isActive) {
+                val now = Clock.System.now()
+                val raids = _state.value.raids
+                _state.update { state -> state.copy(raidTimings = raids.toTimings(now)) }
+                val nextTick = raids
+                    .minOfOrNull { raid -> raid.untilNextRaidMinuteTick(now) }
+                    ?: 1.minutes
+                delay(nextTick)
+            }
+        }
+    }
+
+    /** One clock read for the whole list, so no two rows straddle a minute boundary. */
+    private fun List<Raid>.toTimings(now: Instant): ImmutableMap<String, RaidTimingUi> =
+        associate { raid -> raid.id to raid.toTimingUi(stringProvider, now) }.toImmutableMap()
 
     fun onAction(action: RaidSchedulerAction) {
         when (action) {
@@ -384,9 +418,11 @@ class RaidSchedulerViewModel(
                 when (result) {
                     is Result.Success -> {
                         val raids = result.data
+                        val now = Clock.System.now()
                         _state.update {
                             it.copy(
                                 raids = raids.toImmutableList(),
+                                raidTimings = raids.toTimings(now),
                                 isInitialLoading = false,
                                 isRefreshing = false,
                                 hasError = false,

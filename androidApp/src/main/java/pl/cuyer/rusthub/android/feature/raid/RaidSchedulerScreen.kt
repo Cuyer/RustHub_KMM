@@ -62,7 +62,6 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,8 +89,6 @@ import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
@@ -110,8 +107,7 @@ import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerState
-import pl.cuyer.rusthub.util.formatLocalDateTime
-import kotlin.time.Clock
+import pl.cuyer.rusthub.presentation.model.RaidTimingUi
 
 @Composable
 fun RaidSchedulerScreen(
@@ -341,6 +337,7 @@ fun RaidSchedulerScreen(
                                     modifier = Modifier
                                         .animateItem(),
                                     raid = raid,
+                                    timing = state.value.raidTimings[raid.id],
                                     users = state.value.users,
                                     selected = raid.id in selectedIds,
                                     selectionMode = selectionMode,
@@ -423,6 +420,7 @@ private fun resolveRaidListContentState(
 @Composable
 private fun RaidItem(
     raid: Raid,
+    timing: RaidTimingUi?,
     users: ImmutableMap<String, SteamUser?>,
     selected: Boolean,
     selectionMode: Boolean,
@@ -484,24 +482,6 @@ private fun RaidItem(
         },
         enableDismissFromStartToEnd = false,
         content = {
-            val daysShort = stringResource(SharedRes.strings.days_short.resourceId)
-            val hoursShort = stringResource(SharedRes.strings.hours_short.resourceId)
-            val minutesShort = stringResource(SharedRes.strings.minutes_short.resourceId)
-            val timeLeft = remember(raid.dateTime, daysShort, hoursShort, minutesShort) {
-                val diff =
-                    raid.dateTime.toInstant(TimeZone.currentSystemDefault()) - Clock.System.now()
-                val minutes = diff.inWholeMinutes
-                if (minutes <= 0) null else {
-                    val days = minutes / (60 * 24)
-                    val hours = (minutes % (60 * 24)) / 60
-                    val mins = minutes % 60
-                    buildString {
-                        if (days > 0) append("${days}$daysShort ")
-                        if (hours > 0) append("${hours}$hoursShort ")
-                        append("${mins}$minutesShort")
-                    }
-                }
-            }
             AppListItem(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -531,14 +511,12 @@ private fun RaidItem(
                 supportingContent = {
                     Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
                         Text(
-                            formatLocalDateTime(raid.dateTime),
+                            text = timing?.dateLabel.orEmpty(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = timeLeft?.let {
-                                stringResource(SharedRes.strings.time_to_raid.resourceId, it)
-                            } ?: stringResource(SharedRes.strings.its_time_to_raid.resourceId),
+                            text = timing?.timeToRaidText.orEmpty(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

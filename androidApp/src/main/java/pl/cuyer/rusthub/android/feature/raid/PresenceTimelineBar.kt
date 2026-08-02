@@ -67,6 +67,9 @@ fun PresenceTimelineBar(
         states.map { state -> personaStateColor(state, unknownColor) }
     }
     val hasVisibleData = remember(states) { states.any { it != UNKNOWN_STATE } }
+    // Persona state is an unvalidated Int off the wire, so the lookup must be total: an
+    // undocumented Steam value used to throw out of composition and take the screen with it.
+    val unknownLabel = stringResource(SharedRes.strings.unknown.resourceId)
     val stateLabels = mapOf(
         0 to stringResource(SharedRes.strings.offline.resourceId),
         1 to stringResource(SharedRes.strings.online.resourceId),
@@ -75,13 +78,13 @@ fun PresenceTimelineBar(
         4 to stringResource(SharedRes.strings.snooze.resourceId),
         5 to stringResource(SharedRes.strings.looking_to_trade.resourceId),
         6 to stringResource(SharedRes.strings.looking_to_play.resourceId),
-        UNKNOWN_STATE to stringResource(SharedRes.strings.unknown.resourceId),
+        UNKNOWN_STATE to unknownLabel,
     )
     val hoursShort = stringResource(SharedRes.strings.hours_short.resourceId)
     val stateSummary = states
         .distinct()
         .joinToString(separator = " · ") { state ->
-            "${stateLabels.getValue(state)} ${states.count { it == state }}$hoursShort"
+            "${stateLabels[state] ?: unknownLabel} ${states.count { it == state }}$hoursShort"
         }
 
     Column(modifier = modifier) {

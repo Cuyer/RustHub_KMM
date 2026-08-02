@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.presentation.features.raid
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -26,6 +28,8 @@ import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamUsersUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
+import pl.cuyer.rusthub.presentation.model.toTimingUi
+import pl.cuyer.rusthub.presentation.model.untilNextRaidMinuteTick
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
@@ -33,7 +37,6 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.ConnectivityObserver
-import pl.cuyer.rusthub.util.formatLocalDateTime
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
@@ -73,7 +76,11 @@ class RaidDetailViewModel(
     private var usersJob: Job? = null
     private var presenceJob: Job? = null
     private var connectivityJob: Job? = null
+    private var timingJob: Job? = null
     private var hasObservedUsers: Boolean = raid.steamIds.isEmpty()
+
+    /** Set once a refresh completes, so a resume never re-flashes the skeleton over loaded rows. */
+    private var hasLoadedOnce: Boolean = false
 
     init {
         observeConnectivity()
@@ -84,6 +91,29 @@ class RaidDetailViewModel(
             toEpoch = raid.toEpoch(),
         )
         observeRaidChanges()
+        observeRaidTiming()
+        // Seeded here rather than from an Android lifecycle callback, so the fetch also happens
+        // on hosts that have no such callback. Runs last: the observers above must be live first.
+        refresh(initial = true)
+    }
+
+    /** Keeps the countdown honest while the screen stays open. */
+    private fun observeRaidTiming() {
+        timingJob?.cancel()
+        timingJob = coroutineScope.launch {
+            while (isActive) {
+                val now = Clock.System.now()
+                val current = _state.value.raid
+                val timing = current.toTimingUi(stringProvider, now)
+                _state.update {
+                    it.copy(
+                        formattedRaidDateTime = timing.dateLabel,
+                        timeToRaidText = timing.timeToRaidText,
+                    )
+                }
+                delay(current.untilNextRaidMinuteTick(now))
+            }
+        }
     }
 
     fun onAction(action: RaidDetailAction) {
@@ -92,7 +122,8 @@ class RaidDetailViewModel(
                 _uiEvent.send(UiEvent.Navigate(RaidForm(_state.value.raid)))
             }
             RaidDetailAction.OnDelete -> deleteRaid()
-            is RaidDetailAction.OnRefresh -> refresh(initial = action.initial)
+            RaidDetailAction.OnResume -> refresh(initial = !hasLoadedOnce)
+            RaidDetailAction.OnRefresh -> refresh(initial = false)
             is RaidDetailAction.OnPresenceWindowSelected ->
                 selectPresenceWindow(hours = action.hours)
         }
@@ -262,6 +293,7 @@ class RaidDetailViewModel(
                         presenceResult.exception.rethrowIfCancellation()
                     }
                 }
+            hasLoadedOnce = true
             _state.update { it.copy(isRefreshing = false, isInitialLoading = false) }
         }
     }
@@ -339,27 +371,11 @@ class RaidDetailViewModel(
     }
 
     private fun Raid.buildDetailValues(windowHours: Int): RaidDetailValues {
-        val daysShort = stringProvider.get(SharedRes.strings.days_short)
-        val hoursShort = stringProvider.get(SharedRes.strings.hours_short)
-        val minutesShort = stringProvider.get(SharedRes.strings.minutes_short)
-        val timeToRaidValue = buildString {
-            val diff = dateTime.toInstant(TimeZone.currentSystemDefault()) - Clock.System.now()
-            val minutes = diff.inWholeMinutes
-            if (minutes > 0) {
-                val days = minutes / (60 * 24)
-                val hours = (minutes % (60 * 24)) / 60
-                val mins = minutes % 60
-                if (days > 0) append("${days}$daysShort ")
-                if (hours > 0) append("${hours}$hoursShort ")
-                append("${mins}$minutesShort")
-            }
-        }.takeIf { it.isNotBlank() }
-
+        // Date label and countdown share the one formatter the scheduler list uses.
+        val timing = toTimingUi(stringProvider, Clock.System.now())
         return RaidDetailValues(
-            formattedRaidDateTime = formatLocalDateTime(dateTime),
-            timeToRaidText = timeToRaidValue?.let {
-                stringProvider.get(SharedRes.strings.time_to_raid, it)
-            } ?: stringProvider.get(SharedRes.strings.its_time_to_raid),
+            formattedRaidDateTime = timing.dateLabel,
+            timeToRaidText = timing.timeToRaidText,
             presenceWindowLabel = stringProvider.get(
                 SharedRes.strings.presence_last_hours,
                 windowHours,

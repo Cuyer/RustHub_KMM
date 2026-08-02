@@ -109,6 +109,7 @@ import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
+import pl.cuyer.rusthub.domain.usecase.GetServerPlayersUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginUserUseCase
@@ -127,6 +128,7 @@ import pl.cuyer.rusthub.domain.usecase.SaveFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveItemSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveMonumentSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
+import pl.cuyer.rusthub.domain.usecase.SearchRaidServersUseCase
 import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
@@ -223,6 +225,7 @@ val appModule = module {
     single { PasswordValidator(get()) }
     single { UsernameValidator(get()) }
     single { GetPagedServersUseCase(get(), get(), get()) }
+    single { SearchRaidServersUseCase(get()) }
     single { GetPagedItemsUseCase(get(), get()) }
     single { GetPagedMonumentsUseCase(get(), get()) }
     single { GetRaidsUseCase(get()) }
@@ -231,6 +234,7 @@ val appModule = module {
     single { UpdateRaidUseCase(get()) }
     single { DeleteRaidUseCase(get()) }
     single { SearchSteamUserUseCase(get(), get()) }
+    single { GetServerPlayersUseCase(get()) }
     single { ObserveSteamUsersUseCase(get()) }
     single { ObserveSteamPresenceUseCase(get()) }
     single { FetchSteamPresenceUseCase(get(), get()) }

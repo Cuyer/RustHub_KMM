@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android.feature.raid
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -36,6 +39,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +53,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -57,9 +63,13 @@ import coil3.request.crossfade
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
 import pl.cuyer.rusthub.android.designsystem.AppListItem
 import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
+import pl.cuyer.rusthub.android.designsystem.AppTextButton
+import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.appTopAppBarColors
 import pl.cuyer.rusthub.android.theme.spacing
@@ -84,61 +94,123 @@ fun RaidDetailScreen(
     LifecycleEventEffect(
         Lifecycle.Event.ON_RESUME,
     ) {
-        onAction(RaidDetailAction.OnRefresh(true))
+        onAction(RaidDetailAction.OnResume)
     }
 
     val current = state.value
     val raid = current.raid
+    val raidName = raid.name.ifBlank {
+        stringResource(SharedRes.strings.raid_details.resourceId)
+    }
+    var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = null,
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(
+                        SharedRes.strings.raid_delete_confirmation_title.resourceId,
+                        raidName,
+                    )
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(
+                        SharedRes.strings.raid_delete_confirmation_message.resourceId
+                    )
+                )
+            },
+            confirmButton = {
+                AppFilledButton(
+                    onClick = {
+                        showDeleteConfirmation = false
+                        onAction(RaidDetailAction.OnDelete)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
+                    Text(text = stringResource(SharedRes.strings.delete.resourceId))
+                }
+            },
+            dismissButton = {
+                AppTextButton(onClick = { showDeleteConfirmation = false }) {
+                    Text(text = stringResource(SharedRes.strings.cancel.resourceId))
+                }
+            },
+        )
+    }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            MediumFlexibleTopAppBar(
-                scrollBehavior = scrollBehavior,
-                colors = appTopAppBarColors(),
-                title = {
-                    Text(
-                        text = raid.name.ifBlank { stringResource(SharedRes.strings.raid_details.resourceId) },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateUp,
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(SharedRes.strings.back.resourceId),
+            Column {
+                MediumFlexibleTopAppBar(
+                    scrollBehavior = scrollBehavior,
+                    colors = appTopAppBarColors(),
+                    title = {
+                        Text(
+                            text = raidName,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                },
-                actions = {
-                    val editDesc = stringResource(SharedRes.strings.edit.resourceId)
-                    val deleteDesc = stringResource(SharedRes.strings.delete.resourceId)
-                    IconButton(
-                        onClick = { onAction(RaidDetailAction.OnEdit) },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(Icons.Default.Edit, contentDescription = editDesc)
-                    }
-                    IconButton(
-                        onClick = { onAction(RaidDetailAction.OnDelete) },
-                        shapes = IconButtonDefaults.shapes(),
-                        enabled = !current.isDeleting,
-                    ) {
-                        Icon(Icons.Default.Delete, contentDescription = deleteDesc)
-                    }
-                },
-            )
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onNavigateUp,
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(
+                                    SharedRes.strings.back.resourceId
+                                ),
+                            )
+                        }
+                    },
+                    actions = {
+                        val editDesc = stringResource(SharedRes.strings.edit.resourceId)
+                        val deleteDesc = stringResource(SharedRes.strings.delete.resourceId)
+                        IconButton(
+                            onClick = { onAction(RaidDetailAction.OnEdit) },
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = editDesc)
+                        }
+                        IconButton(
+                            onClick = { showDeleteConfirmation = true },
+                            shapes = IconButtonDefaults.shapes(),
+                            enabled = !current.isDeleting,
+                        ) {
+                            Icon(Icons.Default.Delete, contentDescription = deleteDesc)
+                        }
+                    },
+                )
+                // Pinned and motion-driven, like every other screen in the app, instead of a
+                // list item that blinks in and scrolls away with the content.
+                OfflineCachedBanner(
+                    visible = !current.isConnected,
+                    text = stringResource(
+                        SharedRes.strings.offline_cached_raid_details_info.resourceId
+                    ),
+                )
+            }
         }
     ) { innerPadding ->
         val pullToRefreshState = rememberPullToRefreshState()
         AppPullToRefreshBox(
             isRefreshing = current.isRefreshing,
-            onRefresh = { onAction(RaidDetailAction.OnRefresh(false)) },
+            onRefresh = { onAction(RaidDetailAction.OnRefresh) },
             state = pullToRefreshState,
             modifier = Modifier
                 .padding(innerPadding)
@@ -163,20 +235,6 @@ fun RaidDetailScreen(
                         description = raid.description,
                     )
                 }
-                if (!current.isConnected) {
-                    item("offlineInfo") {
-                        Text(
-                            textAlign = TextAlign.Center,
-                            text = stringResource(SharedRes.strings.offline_cached_raid_details_info.resourceId),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.secondaryContainer)
-                                .padding(spacing.xsmall),
-                        )
-                    }
-                }
                 item("playersHeader") {
                     Text(
                         modifier = Modifier.semantics { heading() },
@@ -192,24 +250,33 @@ fun RaidDetailScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                } else if (current.isInitialLoading) {
-                    items(count = raid.steamIds.size, key = { "shimmer-$it" }) {
-                        PlayerRowShimmer()
-                    }
                 } else {
+                    // One keyed row per player that crossfades between skeleton and content, so
+                    // the swap animates instead of the whole list changing identity in one frame.
                     items(
                         items = raid.steamIds,
                         key = { it },
+                        contentType = { "player" },
                     ) { id ->
-                        val user = current.users[id]
-                        val presence = current.presence[id].orEmpty().toImmutableList()
-                        PlayerRow(
-                            steamId = id,
-                            user = user,
-                            presence = presence,
-                            fromEpochSeconds = current.presenceFromEpochSeconds,
-                            toEpochSeconds = current.presenceToEpochSeconds,
-                        )
+                        val fade = defaultFadeTransition()
+                        AnimatedContent(
+                            targetState = current.isInitialLoading,
+                            transitionSpec = { fade },
+                            label = "PlayerRowTransition",
+                            modifier = Modifier.animateItem(),
+                        ) { loading ->
+                            if (loading) {
+                                PlayerRowShimmer()
+                            } else {
+                                PlayerRow(
+                                    steamId = id,
+                                    user = current.users[id],
+                                    presence = current.presence[id].orEmpty().toImmutableList(),
+                                    fromEpochSeconds = current.presenceFromEpochSeconds,
+                                    toEpochSeconds = current.presenceToEpochSeconds,
+                                )
+                            }
+                        }
                     }
                     item("presenceWindowChips") {
                         PresenceWindowChips(

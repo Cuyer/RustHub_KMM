@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.domain.usecase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.SteamPlayerSearchResponse
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.domain.repository.steam.SteamRepository
 import pl.cuyer.rusthub.domain.repository.steam.SteamUserDataSource
@@ -21,6 +22,18 @@ class SearchSteamUserUseCase(
         steamRepository.searchUsers(queries).map { result ->
             if (result is Result.Success) {
                 dataSource.upsertUsers(result.data)
+                dataSource.pruneOlderThan(
+                    Clock.System.now().epochSeconds - PRUNE_WINDOW_SECONDS
+                )
+            }
+            result
+        }
+
+    @OptIn(ExperimentalTime::class)
+    fun withResults(queries: List<String>): Flow<Result<SteamPlayerSearchResponse>> =
+        steamRepository.searchUsersWithResults(queries).map { result ->
+            if (result is Result.Success) {
+                dataSource.upsertUsers(result.data.players)
                 dataSource.pruneOlderThan(
                     Clock.System.now().epochSeconds - PRUNE_WINDOW_SECONDS
                 )

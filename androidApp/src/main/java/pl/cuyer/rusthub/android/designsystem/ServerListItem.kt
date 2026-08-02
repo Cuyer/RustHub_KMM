@@ -52,6 +52,7 @@ fun ServerListItem(
     details: ImmutableList<DetailUi>,
     isFavourite: Boolean = false,
     isSubscribed: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
@@ -78,6 +79,7 @@ fun ServerListItem(
     }
     AppListItem(
         onClick = onClick,
+        enabled = enabled,
         onLongClick = onLongClick,
         onLongClickLabel = onLongClickLabel,
         verticalAlignment = Alignment.CenterVertically,

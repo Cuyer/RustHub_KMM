@@ -1,0 +1,1007 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+
+package pl.cuyer.rusthub.android.feature.raid
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import kotlinx.coroutines.flow.drop
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.android.designsystem.AppFilledButton
+import pl.cuyer.rusthub.android.designsystem.AppListItem
+import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.android.designsystem.AppOutlinedButton
+import pl.cuyer.rusthub.android.designsystem.AppTextButton
+import pl.cuyer.rusthub.android.designsystem.AppTextField
+import pl.cuyer.rusthub.android.designsystem.ServerListItem
+import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
+import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.domain.model.ServerPlayerCandidate
+import pl.cuyer.rusthub.domain.model.ServerPlayerRosterAvailability
+import pl.cuyer.rusthub.domain.model.SteamUser
+import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
+import pl.cuyer.rusthub.presentation.features.raid.RaidFormState
+import pl.cuyer.rusthub.presentation.features.raid.RaidPlayerPickerMode
+
+@Composable
+fun RaidPlayerPickerBottomSheet(
+    state: RaidFormState,
+    onAction: (RaidFormAction) -> Unit,
+) {
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    // Kept in composition one beat longer than the ViewModel flag so a programmatic close
+    // (after adding players) slides out instead of vanishing.
+    var rendered by remember { mutableStateOf(false) }
+    LaunchedEffect(state.searchDialogVisible) {
+        if (state.searchDialogVisible) {
+            rendered = true
+        } else if (rendered) {
+            runCatching { sheetState.hide() }
+            rendered = false
+        }
+    }
+    if (!rendered) return
+
+    ModalBottomSheet(
+        onDismissRequest = { onAction(RaidFormAction.OnDismissSearch) },
+        sheetState = sheetState,
+    ) {
+        // One fixed height for every mode and result count. The sheet used to resize itself
+        // per result bucket, which made it jump on each keystroke and tab switch.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(state.playerPickerHeightFraction),
+        ) {
+            PlayerPickerHeader()
+            PlayerPickerModeSelector(
+                selected = state.playerPickerMode,
+                enabled = !state.isAddingServerPlayers,
+                onSelected = { onAction(RaidFormAction.OnPlayerPickerModeChange(it)) },
+            )
+
+            val fadeTransition = defaultFadeTransition()
+            AnimatedContent(
+                targetState = state.playerPickerMode,
+                transitionSpec = { fadeTransition },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) { mode ->
+                when (mode) {
+                    RaidPlayerPickerMode.SERVER -> ServerPickerContent(
+                        state = state,
+                        onServerQueryChange = {
+                            onAction(RaidFormAction.OnServerSearchQueryChange(it))
+                        },
+                        onSearchServers = { onAction(RaidFormAction.OnSearchServers) },
+                        onServerSelected = { onAction(RaidFormAction.OnServerSelected(it)) },
+                        onChangeServer = { onAction(RaidFormAction.OnChangeServer) },
+                        onPlayerFilterChange = {
+                            onAction(RaidFormAction.OnServerPlayerFilterChange(it))
+                        },
+                        onTogglePlayer = {
+                            onAction(RaidFormAction.OnToggleServerPlayer(it))
+                        },
+                        onManualFallback = {
+                            onAction(
+                                RaidFormAction.OnPlayerPickerModeChange(
+                                    RaidPlayerPickerMode.MANUAL
+                                )
+                            )
+                        },
+                    )
+
+                    RaidPlayerPickerMode.MANUAL -> ManualPlayerPickerContent(
+                        state = state,
+                        onQueryChange = { onAction(RaidFormAction.OnSearchQueryChange(it)) },
+                        onSearch = { onAction(RaidFormAction.OnSearchUser) },
+                        onToggleUser = {
+                            onAction(RaidFormAction.OnToggleFoundUser(it))
+                        },
+                    )
+                }
+            }
+
+            if (state.playerPickerFooterVisible) {
+                PlayerPickerFooter(
+                    selectedCount = state.selectedPlayerPickerCount,
+                    isAdding = state.isAddingServerPlayers,
+                    onDismiss = { onAction(RaidFormAction.OnDismissSearch) },
+                    onAdd = {
+                        when (state.playerPickerMode) {
+                            RaidPlayerPickerMode.SERVER -> {
+                                onAction(RaidFormAction.OnAddServerPlayers)
+                            }
+
+                            RaidPlayerPickerMode.MANUAL -> {
+                                onAction(RaidFormAction.OnAddFoundUsers)
+                            }
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerPickerHeader() {
+    Text(
+        text = stringResource(SharedRes.strings.add_players.resourceId),
+        style = MaterialTheme.typography.titleLargeEmphasized,
+        modifier = Modifier
+            .padding(horizontal = spacing.medium, vertical = spacing.small)
+            .semantics { heading() },
+    )
+}
+
+@Composable
+private fun PlayerPickerModeSelector(
+    selected: RaidPlayerPickerMode,
+    enabled: Boolean,
+    onSelected: (RaidPlayerPickerMode) -> Unit,
+) {
+    val options = listOf(
+        RaidPlayerPickerMode.SERVER to
+            stringResource(SharedRes.strings.raid_picker_from_server.resourceId),
+        RaidPlayerPickerMode.MANUAL to
+            stringResource(SharedRes.strings.raid_picker_manual.resourceId),
+    )
+    val selectedIndex = when (selected) {
+        RaidPlayerPickerMode.SERVER -> 0
+        RaidPlayerPickerMode.MANUAL -> 1
+    }
+    PrimaryTabRow(
+        selectedTabIndex = selectedIndex,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        options.forEach { (mode, label) ->
+            Tab(
+                selected = selected == mode,
+                onClick = { onSelected(mode) },
+                enabled = enabled,
+                text = {
+                    Text(
+                        text = label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ServerPickerContent(
+    state: RaidFormState,
+    onServerQueryChange: (String) -> Unit,
+    onSearchServers: () -> Unit,
+    onServerSelected: (Long) -> Unit,
+    onChangeServer: () -> Unit,
+    onPlayerFilterChange: (String) -> Unit,
+    onTogglePlayer: (String) -> Unit,
+    onManualFallback: () -> Unit,
+) {
+    if (state.selectedServer == null) {
+        ServerSearchContent(
+            state = state,
+            onQueryChange = onServerQueryChange,
+            onSearch = onSearchServers,
+            onServerSelected = onServerSelected,
+        )
+    } else {
+        ServerPlayerSelectionContent(
+            state = state,
+            onChangeServer = onChangeServer,
+            onPlayerFilterChange = onPlayerFilterChange,
+            onTogglePlayer = onTogglePlayer,
+            onManualFallback = onManualFallback,
+        )
+    }
+}
+
+@Composable
+private fun ServerSearchContent(
+    state: RaidFormState,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onServerSelected: (Long) -> Unit,
+) {
+    val queryState = rememberPickerTextFieldState(state.serverSearchQuery, onQueryChange)
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        AppTextField(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.medium, vertical = spacing.small),
+            textFieldState = queryState,
+            labelText = stringResource(SharedRes.strings.raid_search_server.resourceId),
+            placeholderText = stringResource(
+                SharedRes.strings.raid_search_server_hint.resourceId
+            ),
+            keyboardType = KeyboardType.Text,
+            imeAction = ImeAction.Search,
+            onSubmit = onSearch,
+            requestFocus = true,
+            maxLength = ServerQueryMaxLength,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            // Always present so the field keeps a constant height while typing.
+            supportingText = stringResource(SharedRes.strings.raid_search_minimum.resourceId),
+        )
+
+        when {
+            state.serverSearchLoading -> PickerList {
+                items(ServerShimmerCount) {
+                    ServerListItemShimmer(modifier = Modifier.fillMaxWidth())
+                }
+            }
+
+            state.serverSearchError -> PickerMessage(
+                message = stringResource(SharedRes.strings.error_oops.resourceId),
+                actionLabel = stringResource(SharedRes.strings.search.resourceId),
+                onAction = onSearch,
+            )
+
+            state.serverSearchNotFound -> PickerMessage(
+                message = stringResource(SharedRes.strings.raid_no_servers_found.resourceId),
+            )
+
+            state.serverSearchResults.isNotEmpty() -> PickerList {
+                items(
+                    items = state.serverSearchResults,
+                    key = { server -> server.id ?: server.name },
+                    contentType = { "server" },
+                ) { server ->
+                    ServerListItem(
+                        modifier = Modifier.fillMaxWidth(),
+                        serverName = server.name,
+                        isOnline = server.isOnline,
+                        flag = server.flag,
+                        labels = server.labels,
+                        details = server.details,
+                        isFavourite = server.isFavourite,
+                        isSubscribed = server.isSubscribed,
+                        onClick = { server.id?.let(onServerSelected) },
+                    )
+                }
+            }
+
+            else -> PickerMessage(
+                message = stringResource(SharedRes.strings.raid_search_server_info.resourceId),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ServerPlayerSelectionContent(
+    state: RaidFormState,
+    onChangeServer: () -> Unit,
+    onPlayerFilterChange: (String) -> Unit,
+    onTogglePlayer: (String) -> Unit,
+    onManualFallback: () -> Unit,
+) {
+    val server = state.selectedServer ?: return
+    val filterState = rememberPickerTextFieldState(state.serverPlayerFilter, onPlayerFilterChange)
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = spacing.medium, end = spacing.xsmall),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(SharedRes.strings.raid_select_players.resourceId),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            AppTextButton(
+                onClick = onChangeServer,
+                enabled = !state.isAddingServerPlayers,
+            ) {
+                Text(stringResource(SharedRes.strings.raid_change_server.resourceId))
+            }
+        }
+        Text(
+            text = server.name,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = spacing.medium),
+        )
+        if (state.serverPlayers.isNotEmpty()) {
+            AppTextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.medium, vertical = spacing.small),
+                textFieldState = filterState,
+                labelText = stringResource(SharedRes.strings.raid_filter_players.resourceId),
+                placeholderText = stringResource(SharedRes.strings.search.resourceId),
+                keyboardType = KeyboardType.Text,
+                imeAction = ImeAction.Done,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                maxLength = ServerPlayerFilterMaxLength,
+            )
+        }
+
+        when {
+            state.serverPlayersLoading -> PickerList {
+                items(RosterShimmerCount) { PlayerRowShimmer() }
+            }
+
+            state.serverRosterAvailability == ServerPlayerRosterAvailability.PRIVATE -> {
+                RosterFallback(
+                    message = stringResource(
+                        SharedRes.strings.raid_server_roster_private.resourceId
+                    ),
+                    onManualFallback = onManualFallback,
+                )
+            }
+
+            state.serverRosterAvailability == ServerPlayerRosterAvailability.UNAVAILABLE -> {
+                RosterFallback(
+                    message = stringResource(
+                        SharedRes.strings.raid_server_roster_unavailable.resourceId
+                    ),
+                    onManualFallback = onManualFallback,
+                )
+            }
+
+            state.serverPlayers.isEmpty() -> {
+                RosterFallback(
+                    message = stringResource(SharedRes.strings.raid_no_current_players.resourceId),
+                    onManualFallback = onManualFallback,
+                )
+            }
+
+            else -> PickerList {
+                if (state.serverPlayers.any { it.steamId == null }) {
+                    item(contentType = "banner") {
+                        PickerInfoBanner(
+                            text = stringResource(
+                                SharedRes.strings.raid_server_roster_partial.resourceId
+                            )
+                        )
+                    }
+                }
+                if (state.serverRosterTruncated) {
+                    item(contentType = "banner") {
+                        PickerInfoBanner(
+                            text = stringResource(
+                                SharedRes.strings.raid_server_roster_truncated.resourceId,
+                                state.serverPlayers.size,
+                            )
+                        )
+                    }
+                }
+                if (state.visibleServerPlayers.isEmpty()) {
+                    item(contentType = "banner") {
+                        PickerInfoBanner(
+                            text = stringResource(
+                                SharedRes.strings.raid_no_players_found.resourceId
+                            )
+                        )
+                    }
+                }
+                items(
+                    items = state.visibleServerPlayers,
+                    key = { player -> player.sourcePlayerId },
+                    contentType = { "player" },
+                ) { player ->
+                    ServerPlayerListItem(
+                        player = player,
+                        selected = player.sourcePlayerId in state.selectedServerPlayerIds,
+                        alreadyAdded = player.steamId?.let { it in state.steamIds } == true,
+                        enabled = !state.isAddingServerPlayers,
+                        onClick = { onTogglePlayer(player.sourcePlayerId) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RosterFallback(
+    message: String,
+    onManualFallback: () -> Unit,
+) {
+    PickerMessage(
+        message = message,
+        // Sends the user to the tab that can still find the player, so the label names it.
+        actionLabel = stringResource(SharedRes.strings.raid_picker_manual.resourceId),
+        onAction = onManualFallback,
+    )
+}
+
+@Composable
+private fun ServerPlayerListItem(
+    player: ServerPlayerCandidate,
+    selected: Boolean,
+    alreadyAdded: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val checked = selected || alreadyAdded
+    val rowEnabled = enabled && !alreadyAdded
+    val stateDescription = stringResource(
+        if (checked) SharedRes.strings.enabled.resourceId
+        else SharedRes.strings.disabled.resourceId
+    )
+    AppListItem(
+        onClick = onClick,
+        enabled = rowEnabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                role = Role.Checkbox
+                toggleableState = ToggleableState(checked)
+                this.stateDescription = stateDescription
+            },
+        colors = AppListItemDefaults.colors(
+            containerColor = if (checked) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainer
+            },
+        ),
+        leadingContent = {
+            Surface(
+                modifier = Modifier.size(PlayerAvatarSize),
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(PlayerIconSize),
+                    )
+                }
+            }
+        },
+        trailingContent = {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = rowEnabled,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
+        },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
+                Text(
+                    text = player.steamId ?: stringResource(
+                        SharedRes.strings.raid_match_by_name.resourceId
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (alreadyAdded) {
+                    Text(
+                        text = stringResource(SharedRes.strings.raid_already_added.resourceId),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        },
+    ) {
+        Text(
+            text = player.displayName,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ManualPlayerPickerContent(
+    state: RaidFormState,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onToggleUser: (String) -> Unit,
+) {
+    val queryState = rememberPickerTextFieldState(state.searchQuery, onQueryChange)
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        AppTextField(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.medium, vertical = spacing.small),
+            textFieldState = queryState,
+            labelText = stringResource(SharedRes.strings.raid_players.resourceId),
+            placeholderText = stringResource(
+                SharedRes.strings.enter_steam_id_or_name.resourceId
+            ),
+            keyboardType = KeyboardType.Text,
+            imeAction = ImeAction.Search,
+            onSubmit = onSearch,
+            requestFocus = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            maxLength = ManualQueryMaxLength,
+            supportingText = stringResource(
+                SharedRes.strings.search_players_info.resourceId
+            ),
+            trailingIcon = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (queryState.text.isNotEmpty()) {
+                        IconButton(
+                            onClick = { queryState.setTextAndPlaceCursorAtEnd("") },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Clear,
+                                contentDescription = stringResource(
+                                    SharedRes.strings.clear.resourceId
+                                ),
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = onSearch,
+                        enabled = queryState.text.isNotBlank() && !state.searchLoading,
+                    ) {
+                        if (state.searchLoading) {
+                            LoadingIndicator(modifier = Modifier.size(PlayerIconSize))
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = stringResource(
+                                    SharedRes.strings.search.resourceId
+                                ),
+                            )
+                        }
+                    }
+                }
+            },
+        )
+
+        when {
+            state.searchLoading -> PickerList {
+                items(ManualShimmerCount) { PlayerRowShimmer() }
+            }
+
+            state.visibleFoundUsers.isNotEmpty() -> {
+                // Resolved here: the LazyListScope lambda below is not a composable scope.
+                val banner = manualStatusBanner(state)
+                PickerList {
+                    if (banner != null) {
+                        item(contentType = "banner") { PickerInfoBanner(text = banner) }
+                    }
+                    items(
+                        items = state.visibleFoundUsers,
+                        key = { user -> user.steamId },
+                        contentType = { "user" },
+                    ) { user ->
+                        SteamUserListItem(
+                            user = user,
+                            selected = user.steamId in state.selectedFoundIds,
+                            alreadyAdded = user.steamId in state.steamIds,
+                            onClick = { onToggleUser(user.steamId) },
+                        )
+                    }
+                }
+            }
+
+            state.searchNotFound -> PickerMessage(
+                message = stringResource(SharedRes.strings.raid_no_players_found.resourceId),
+            )
+
+            state.searchUnavailable -> PickerMessage(
+                message = stringResource(SharedRes.strings.error_service_unavailable.resourceId),
+                actionLabel = stringResource(SharedRes.strings.search.resourceId),
+                onAction = onSearch,
+            )
+
+            state.searchError -> PickerMessage(
+                message = stringResource(SharedRes.strings.error_oops.resourceId),
+                actionLabel = stringResource(SharedRes.strings.search.resourceId),
+                onAction = onSearch,
+            )
+
+            else -> PickerMessage(
+                message = stringResource(SharedRes.strings.search_players_info.resourceId),
+            )
+        }
+    }
+}
+
+@Composable
+private fun manualStatusBanner(state: RaidFormState): String? = when {
+    state.searchNotFound -> stringResource(SharedRes.strings.raid_no_players_found.resourceId)
+    state.searchUnavailable ->
+        stringResource(SharedRes.strings.error_service_unavailable.resourceId)
+
+    state.searchError -> stringResource(SharedRes.strings.error_oops.resourceId)
+    state.searchAmbiguous ->
+        stringResource(SharedRes.strings.raid_select_matching_profile.resourceId)
+
+    else -> null
+}
+
+/**
+ * Rosters run to 100 rows, so the list recycles. [key] and [contentType] are set on every
+ * `items` call to keep reuse working across the mixed banner/row content.
+ */
+@Composable
+private fun PickerList(content: LazyListScope.() -> Unit) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
+        contentPadding = PaddingValues(
+            horizontal = spacing.medium,
+            vertical = spacing.small,
+        ),
+        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
+        content = content,
+    )
+}
+
+@Composable
+private fun SteamUserListItem(
+    user: SteamUser,
+    selected: Boolean,
+    alreadyAdded: Boolean,
+    onClick: () -> Unit,
+) {
+    val checked = selected || alreadyAdded
+    val rowEnabled = !alreadyAdded
+    val stateDescription = stringResource(
+        if (checked) SharedRes.strings.enabled.resourceId
+        else SharedRes.strings.disabled.resourceId
+    )
+    AppListItem(
+        onClick = onClick,
+        enabled = rowEnabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                role = Role.Checkbox
+                toggleableState = ToggleableState(checked)
+                this.stateDescription = stateDescription
+            },
+        colors = AppListItemDefaults.colors(
+            containerColor = if (checked) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainer
+            },
+        ),
+        leadingContent = { SteamUserAvatar(user = user) },
+        trailingContent = {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = rowEnabled,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
+        },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
+                Text(
+                    text = user.steamId,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (alreadyAdded) {
+                    Text(
+                        text = stringResource(SharedRes.strings.raid_already_added.resourceId),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    Text(
+                        text = personaStateLabel(user.personaState),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = personaStateColor(
+                            state = user.personaState,
+                            unknownColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    )
+                }
+            }
+        },
+    ) {
+        Text(
+            text = user.personaName,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun SteamUserAvatar(user: SteamUser) {
+    Box(
+        modifier = Modifier
+            .size(PlayerAvatarSize)
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (user.avatar.isBlank()) {
+            Icon(
+                imageVector = Icons.Default.Person,
+                contentDescription = null,
+                modifier = Modifier.size(PlayerIconSize),
+            )
+        } else {
+            SubcomposeAsyncImage(
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(user.avatar)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = null,
+                loading = {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .shimmer(),
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerRowShimmer() {
+    AppListItem(
+        onClick = { },
+        enabled = false,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { },
+        leadingContent = {
+            Box(
+                modifier = Modifier
+                    .size(PlayerAvatarSize)
+                    .clip(MaterialTheme.shapes.small)
+                    .shimmer(),
+            )
+        },
+        supportingContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.45f)
+                    .height(ShimmerLineHeight)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .shimmer(),
+            )
+        },
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.65f)
+                .height(ShimmerTitleHeight)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .shimmer(),
+        )
+    }
+}
+
+@Composable
+private fun personaStateLabel(state: Int): String = when (state) {
+    0 -> stringResource(SharedRes.strings.offline.resourceId)
+    1 -> stringResource(SharedRes.strings.online.resourceId)
+    2 -> stringResource(SharedRes.strings.busy.resourceId)
+    3 -> stringResource(SharedRes.strings.away.resourceId)
+    4 -> stringResource(SharedRes.strings.snooze.resourceId)
+    5 -> stringResource(SharedRes.strings.looking_to_trade.resourceId)
+    6 -> stringResource(SharedRes.strings.looking_to_play.resourceId)
+    else -> stringResource(SharedRes.strings.unknown.resourceId)
+}
+
+@Composable
+private fun PickerMessage(
+    message: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(spacing.large),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (actionLabel != null && onAction != null) {
+            AppFilledButton(onClick = onAction) {
+                Text(actionLabel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerInfoBanner(text: String) {
+    // Deliberately not secondaryContainer: that colour means "selected row" in this sheet.
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(spacing.medium),
+        )
+    }
+}
+
+@Composable
+private fun PlayerPickerFooter(
+    selectedCount: Int,
+    isAdding: Boolean,
+    onDismiss: () -> Unit,
+    onAdd: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = spacing.large, vertical = spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(spacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppOutlinedButton(
+                modifier = Modifier.weight(1f),
+                onClick = onDismiss,
+            ) {
+                Text(stringResource(SharedRes.strings.cancel.resourceId))
+            }
+            AppFilledButton(
+                modifier = Modifier.weight(1f),
+                onClick = onAdd,
+                enabled = selectedCount > 0,
+                isLoading = isAdding,
+            ) {
+                Text(
+                    text = stringResource(
+                        SharedRes.strings.raid_add_selected_players.resourceId,
+                        selectedCount,
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Two-way bridge between a [TextFieldState] and the ViewModel. Only adopts an incoming value
+ * that the field did not itself produce — echoing every round trip back into the field drops
+ * characters when the user types faster than state propagates.
+ */
+@Composable
+private fun rememberPickerTextFieldState(
+    value: String,
+    onValueChange: (String) -> Unit,
+): TextFieldState {
+    val state = rememberTextFieldState(value)
+    val lastEmitted = remember { mutableStateOf(value) }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }
+            .drop(1)
+            .collect { text ->
+                lastEmitted.value = text
+                onValueChange(text)
+            }
+    }
+    LaunchedEffect(value) {
+        if (value != lastEmitted.value) {
+            lastEmitted.value = value
+            state.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+    return state
+}
+
+private const val ServerQueryMaxLength = 100
+private const val ServerPlayerFilterMaxLength = 100
+private const val ManualQueryMaxLength = 200
+private const val ServerShimmerCount = 5
+private const val RosterShimmerCount = 6
+private const val ManualShimmerCount = 3
+private val PlayerAvatarSize = 48.dp
+private val PlayerIconSize = 24.dp
+private val ShimmerLineHeight = 12.dp
+private val ShimmerTitleHeight = 16.dp
