@@ -568,6 +568,17 @@
     <string name="ore_yield">Rendimiento de mineral</string>
     <string name="scrap_yield">Rendimiento de desecho</string>
     <string name="rad_resistance">Rad. Resistencia</string>
+    <string name="base_type">Tipo de base</string>
+    <string name="grade">Grado</string>
+    <string name="decay_time">Tiempo de decaimiento</string>
+    <string name="workbench_tier">Nivel del banco de trabajo</string>
+    <string name="spoil_time">Tiempo de descomposición</string>
+    <string name="poison">Envenenamiento</string>
+    <string name="mounted_seats">Asientos</string>
+    <string name="headlights">Faros</string>
+    <string name="horse_gallop_speed">Velocidad de galope del caballo</string>
+    <string name="explodes_on_death">Explota al destruirse</string>
+    <string name="deployable_on_boats">Desplegable en barcos</string>
     <string name="type">Tipo</string>
     <string name="safe_zone">Zona segura</string>
     <string name="tunnel_entrance">Entrada del túnel</string>

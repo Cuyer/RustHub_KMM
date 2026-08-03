@@ -130,6 +130,33 @@ costs twenty minutes.
 > every slot. Verified over 3,059 donor multisets — none left a slot unresolved.
 > The middle plant therefore keeps none of its own genes and any spare will do,
 > which is what the planter card now says.
+>
+> **Qualified.** "Structural" was too strong, and `CentrePlantTest` now separates
+> the two halves. Donors-only tallying *is* structural. "One donor resolves every
+> slot" is not — it holds because `greenWeight == threshold`, a relationship
+> nothing enforces: `GeneticsRules.init` constrains the weights and the donor cap
+> and says nothing about the threshold, and §2.4 of this note is an argument for
+> pushing exactly these numbers from RemoteConfig. Set the threshold one above the
+> green weight and unresolved slots reappear, at which point the middle plant is
+> the decision the retraction says it is not — the test shows two donors taking a
+> genome's one wrong slot and leaving the other five, turning a 1-in-32 round into
+> a certainty.
+>
+> The planner handles that badly rather than not at all. An unresolved slot scores
+> `VALUE_UNCHANGED = 0.0`, ahead of a red's `-5.0`, so those arrangements outrank
+> buildable ones in the beam — and then `bestCase()` returns null, `BreedingStep
+> .result` is null, and `solve` drops them. A pool it solves today comes back with
+> no plan and no diagnostic. Two cheap guards would close it: `require(threshold
+> <= greenWeight)` in `GeneticsRules` if the centre is never coming back, or
+> scoring an unresolved slot as unreachable rather than neutral if it is.
+>
+> **A second sense in which the middle is not free.** The four-corner layout is
+> costed on its donors surviving the round (`crowdedDonors`, and the note above).
+> By the model's own rules they do not: a corner's only planted neighbour is the
+> middle, one donor resolves every slot, so each corner comes back as a copy of
+> the middle plant's genome. That makes the middle a live decision today — it
+> decides what the donors turn into — and it means a plan reusing a donor genome
+> in a later generation is costed as free when it is not.
 
 > **Second differentiator.** The reference calculators enumerate *distinct*
 > genomes only — they never consider planting **two clones of the same plant**,
@@ -280,6 +307,32 @@ expectedTime   = expectedRounds × roundDuration   // ~20 min to crossbreed stag
 This is what actually answers "easiest and fastest". A 2-step deterministic plan
 beats a 1-step plan with a 25% chance every time, and step-counting would get
 that backwards.
+
+**What "succeeds" means, and the bug that came from getting it wrong.** The
+target is a *composition*: `GGGYYY`, `GYGYGY` and `YYYGGG` are the same plant and
+any of them ends the plan. But `P(step succeeds)` was read off
+`PredictedGenome.successProbability`, which is the chance of rolling one *named*
+genome — the one `bestCase()` picks, and `bestCase()` prefers `G` to `Y` to `H`
+whatever the player asked for. So six `[GYH]` slots read as `GGGGGG` at 1 in 729,
+when they finish a 3G/3Y plan 20 times in 729. Every other ordering was thrown
+away. An exhaustive census over all 117,649 green-only outcomes put the loss at
+**72.6% of reachable outcomes for Temperate, 93.7% for Cold, 98.4% for MaxYield**;
+MaxGrowth is immune, because a pure-`G` target is the one that agrees with the
+preference by accident.
+
+Found by a player checking a real pool against a web calculator: the app quoted
+1280 minutes for a pool it finishes in 729.
+
+The fix is `PredictedGenome.matching(target)` — the odds of landing on *any*
+arrangement of the target, plus one genome that is one. `buildStep` uses it when
+the round can reach the target and falls back to `bestCase` when it cannot, which
+is the right split rather than a blanket relaxation: a round that only feeds the
+next one hands over a **donor**, and there slot order decides everything, since
+slot 3 only ever fights slot 3. A round that *can* roll the target is always the
+last one — `solve` returns as soon as a branch reaches it, and no genome outscores
+one that does — so the looser reading never reaches a donor.
+`TargetCompositionTest` pins both halves, and checks the counting against a
+roll-by-roll enumeration over 4,096 outcomes.
 
 Cost estimate: each solver call is 1–20 ms, so depth 3 with beam 12 ≈ 144 calls
 ≈ 0.15–3 s, and the root branches parallelise cleanly across cores.

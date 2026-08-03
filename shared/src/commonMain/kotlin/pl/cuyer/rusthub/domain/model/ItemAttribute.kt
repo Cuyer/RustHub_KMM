@@ -37,7 +37,24 @@ enum class ItemAttributeType(val key: String) {
     WOOD_YIELD("woodYield"),
     ORE_YIELD("oreYield"),
     SCRAP_YIELD("scrapYield"),
-    RAD_RESISTANCE("radResistance");
+    RAD_RESISTANCE("radResistance"),
+
+    // Attributes the backend scraper started emitting once it stopped identifying them
+    // by their translated on-page label. Mostly building and world-entity stats, which
+    // previously never reached the API at all. Unknown keys are dropped by
+    // `RustItemNetworkMapper`, so these were silently invisible rather than broken.
+    BASE_TYPE("baseType"),
+    GRADE("grade"),
+    DECAY_TIME("decayTime"),
+    WORKBENCH_TIER("workbenchTier"),
+    SPOIL_TIME("spoilTime"),
+    POISON("poison"),
+    STORAGE_SLOTS("storageSlots"),
+    MOUNTED_SEATS("mountedSeats"),
+    HEADLIGHTS("headlights"),
+    HORSE_GALLOP_SPEED("horseGallopSpeed"),
+    EXPLODES_ON_DEATH("explodesOnDeath"),
+    DEPLOYABLE_ON_BOATS("deployableOnBoats");
 
     companion object {
         fun fromKey(key: String): ItemAttributeType? = values().find { it.key == key }
@@ -69,5 +86,17 @@ fun ItemAttributeType.toNameRes(stringProvider: StringProvider): String {
         ItemAttributeType.ORE_YIELD -> stringProvider.get(SharedRes.strings.ore_yield)
         ItemAttributeType.SCRAP_YIELD -> stringProvider.get(SharedRes.strings.scrap_yield)
         ItemAttributeType.RAD_RESISTANCE -> stringProvider.get(SharedRes.strings.rad_resistance)
+        ItemAttributeType.BASE_TYPE -> stringProvider.get(SharedRes.strings.base_type)
+        ItemAttributeType.GRADE -> stringProvider.get(SharedRes.strings.grade)
+        ItemAttributeType.DECAY_TIME -> stringProvider.get(SharedRes.strings.decay_time)
+        ItemAttributeType.WORKBENCH_TIER -> stringProvider.get(SharedRes.strings.workbench_tier)
+        ItemAttributeType.SPOIL_TIME -> stringProvider.get(SharedRes.strings.spoil_time)
+        ItemAttributeType.POISON -> stringProvider.get(SharedRes.strings.poison)
+        ItemAttributeType.STORAGE_SLOTS -> stringProvider.get(SharedRes.strings.storage_slots)
+        ItemAttributeType.MOUNTED_SEATS -> stringProvider.get(SharedRes.strings.mounted_seats)
+        ItemAttributeType.HEADLIGHTS -> stringProvider.get(SharedRes.strings.headlights)
+        ItemAttributeType.HORSE_GALLOP_SPEED -> stringProvider.get(SharedRes.strings.horse_gallop_speed)
+        ItemAttributeType.EXPLODES_ON_DEATH -> stringProvider.get(SharedRes.strings.explodes_on_death)
+        ItemAttributeType.DEPLOYABLE_ON_BOATS -> stringProvider.get(SharedRes.strings.deployable_on_boats)
     }
 }

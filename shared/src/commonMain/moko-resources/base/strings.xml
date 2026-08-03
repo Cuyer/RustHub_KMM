@@ -587,6 +587,17 @@
     <string name="ore_yield">Ore Yield</string>
     <string name="scrap_yield">Scrap Yield</string>
     <string name="rad_resistance">Rad. Resistance</string>
+    <string name="base_type">Base Type</string>
+    <string name="grade">Grade</string>
+    <string name="decay_time">Decay Time</string>
+    <string name="workbench_tier">Workbench Tier</string>
+    <string name="spoil_time">Spoil Time</string>
+    <string name="poison">Poison</string>
+    <string name="mounted_seats">Mounted Seats</string>
+    <string name="headlights">Headlights</string>
+    <string name="horse_gallop_speed">Horse Gallop Speed</string>
+    <string name="explodes_on_death">Explodes On Death</string>
+    <string name="deployable_on_boats">Deployable on Boats</string>
     <string name="type">Type</string>
     <string name="safe_zone">Safe Zone</string>
     <string name="tunnel_entrance">Tunnel Entrance</string>

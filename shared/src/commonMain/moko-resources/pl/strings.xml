@@ -567,6 +567,17 @@
     <string name="ore_yield">Wydajność rudy</string>
     <string name="scrap_yield">Wydajność złomu</string>
     <string name="rad_resistance">Odporność na promieniowanie</string>
+    <string name="base_type">Typ konstrukcji</string>
+    <string name="grade">Poziom</string>
+    <string name="decay_time">Czas rozpadu</string>
+    <string name="workbench_tier">Poziom warsztatu</string>
+    <string name="spoil_time">Czas psucia</string>
+    <string name="poison">Trucizna</string>
+    <string name="mounted_seats">Miejsca siedzące</string>
+    <string name="headlights">Reflektory</string>
+    <string name="horse_gallop_speed">Prędkość galopu konia</string>
+    <string name="explodes_on_death">Wybucha po zniszczeniu</string>
+    <string name="deployable_on_boats">Można postawić na łodziach</string>
     <string name="type">Typ</string>
     <string name="safe_zone">Bezpieczna strefa</string>
     <string name="tunnel_entrance">Wejście do tunelu</string>

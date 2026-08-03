@@ -567,6 +567,17 @@
     <string name="ore_yield">Добыча руды</string>
     <string name="scrap_yield">Добыча металлолома</string>
     <string name="rad_resistance">Сопротивление радиации</string>
+    <string name="base_type">Тип постройки</string>
+    <string name="grade">Уровень</string>
+    <string name="decay_time">Время гниения</string>
+    <string name="workbench_tier">Уровень верстака</string>
+    <string name="spoil_time">Время порчи</string>
+    <string name="poison">Отравление</string>
+    <string name="mounted_seats">Посадочные места</string>
+    <string name="headlights">Фары</string>
+    <string name="horse_gallop_speed">Скорость галопа лошади</string>
+    <string name="explodes_on_death">Взрывается при уничтожении</string>
+    <string name="deployable_on_boats">Можно ставить на лодках</string>
     <string name="type">Тип</string>
     <string name="safe_zone">Безопасная зона</string>
     <string name="tunnel_entrance">Вход в туннель</string>

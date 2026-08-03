@@ -22,9 +22,12 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
+import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,6 +82,7 @@ import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
 import pl.cuyer.rusthub.presentation.navigation.MonumentList
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
+import pl.cuyer.rusthub.presentation.navigation.PrivacyPolicy
 import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
@@ -86,6 +90,7 @@ import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.Settings
 import pl.cuyer.rusthub.presentation.navigation.Subscription
+import pl.cuyer.rusthub.presentation.navigation.Terms
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.navigation.toAnalyticsScreenName
 import pl.cuyer.rusthub.presentation.review.ReviewPromptChoice
@@ -196,16 +201,25 @@ fun NavigationRoot(
 
     val currentTopLevelKey = navigationState.currentTopLevelKey
 
-    // Two independent questions, deliberately answered separately.
+    // Three independent questions, deliberately answered separately.
     //
     // `selectedBottomNav` is presentation only: which bar item lights up. It is
     // null on Settings, which is top level but has no bar item any more.
+    //
+    // `hidesNavigationBar` is about the key on top of the current sub stack, not
+    // the stack itself: a bar destination can push a screen that owns the whole
+    // display.
     //
     // `isAuthenticatedShell` is the gate for deferred work that must not run
     // over onboarding (today: the UMP consent form). It has to stay true for
     // every signed-in top-level stack — including Settings — otherwise a user
     // whose first post-login screen is Settings would never be prompted.
     val selectedBottomNav = currentTopLevelKey.toBottomNavKey()
+    // Derived so the root only recomposes when the answer flips, not on every
+    // push and pop inside a tab.
+    val hidesNavigationBar by remember(navigationState) {
+        derivedStateOf { navigationState.currentKey.hidesNavigationBar() }
+    }
     val isAuthenticatedShell = currentTopLevelKey.isAuthenticatedShellKey()
     val enterAuthenticatedShell by rememberUpdatedState(onEnterAuthenticatedShell)
     LaunchedEffect(isAuthenticatedShell) {
@@ -224,9 +238,30 @@ fun NavigationRoot(
         // entered from the gear and dismissed with up — showing a bar with
         // nothing selected would misrepresent it as a sibling of the tabs.
         if (selectedBottomNav != null) {
+            // Hiding through the scaffold state rather than by dropping the
+            // scaffold: swapping the branch would tear down [AppScaffold] with
+            // it, and the NavDisplay underneath would lose its saveable state
+            // and its transition every time the paywall opens or closes. The
+            // initial value keeps a restore straight onto a hidden destination
+            // from animating a bar the user never saw.
+            val navigationSuiteState = rememberNavigationSuiteScaffoldState(
+                initialValue = if (hidesNavigationBar) {
+                    NavigationSuiteScaffoldValue.Hidden
+                } else {
+                    NavigationSuiteScaffoldValue.Visible
+                }
+            )
+            LaunchedEffect(hidesNavigationBar) {
+                if (hidesNavigationBar) {
+                    navigationSuiteState.hide()
+                } else {
+                    navigationSuiteState.show()
+                }
+            }
             NavigationSuiteScaffold(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onBackground,
+                state = navigationSuiteState,
                 navigationItems = {
                     BottomBarItems(selectedBottomNav) { navigator.navigate(it.root) }
                 },
@@ -236,7 +271,7 @@ fun NavigationRoot(
                         snackbarType = snackbarType,
                         navigationState = navigationState,
                         navigator = navigator,
-                        hasBottomNav = true,
+                        hasBottomNav = !hidesNavigationBar,
                     )
                 }
             )
@@ -422,6 +457,24 @@ private fun NavKey?.toBottomNavKey(): BottomNavKey? = when (this) {
     RaidScheduler, is RaidForm -> BottomNavKey.Raids
     FarmingCalculator -> BottomNavKey.Farming
     else -> null
+}
+
+/**
+ * Whether this key takes over the whole display while it is on top of its sub
+ * stack. Subscription is the paywall: it is pushed from Settings, from a
+ * server's alerts toggle and from the raid limit, so on every route but the
+ * Settings one it lands on a stack that does show the bar. Leaving the tabs up
+ * over it both invites a tab switch mid-purchase and lets the global banner ad
+ * sit under the screen selling the ad-free upgrade.
+ *
+ * The two legal screens are here because the paywall links to them: they are
+ * otherwise only reachable from Settings, where the bar is already gone, so
+ * listing them costs nothing and stops the bar from sliding back in when the
+ * user opens the terms and then returns to the offer.
+ */
+private fun NavKey.hidesNavigationBar(): Boolean = when (this) {
+    is Subscription, PrivacyPolicy, Terms -> true
+    else -> false
 }
 
 /**

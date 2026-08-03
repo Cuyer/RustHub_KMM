@@ -566,6 +566,17 @@
     <string name="ore_yield">Rendement en minerai</string>
     <string name="scrap_yield">Rendement en ferraille</string>
     <string name="rad_resistance">Résistance aux radiations</string>
+    <string name="base_type">Type de base</string>
+    <string name="grade">Niveau</string>
+    <string name="decay_time">Temps de décomposition de la base</string>
+    <string name="workbench_tier">Niveau d\'établi</string>
+    <string name="spoil_time">Temps de péremption</string>
+    <string name="poison">Poison</string>
+    <string name="mounted_seats">Sièges montés</string>
+    <string name="headlights">Projecteurs</string>
+    <string name="horse_gallop_speed">Vitesse de galop du cheval</string>
+    <string name="explodes_on_death">Explose en mourant</string>
+    <string name="deployable_on_boats">Déployable sur les bateaux</string>
     <string name="type">Type</string>
     <string name="safe_zone">Zone sûre</string>
     <string name="tunnel_entrance">Entrée de tunnel</string>

@@ -117,6 +117,18 @@ class CrossbreedSolver(
             )
         }
 
+        // Cost the plan by what its misses are worth, not by replanting one
+        // arrangement and binning everything else — see [AdaptiveRounds]. The
+        // valuation is bounded from above by the old number and returns null
+        // rather than a guess when it cannot finish, so the search below stays
+        // the answer for everything it does not improve.
+        AdaptiveRounds(
+            target = target,
+            arrangementsOf = { candidates -> arrangementsFor(candidates, target, context) },
+        ).plan(distinctPool, context)?.let { (rounds, line) ->
+            adaptivePlan(target, rounds, line)?.let { plan -> return@withContext plan }
+        }
+
         var branches = listOf(Branch(pool = distinctPool, steps = emptyList()))
         var best: Branch? = null
         var nodesTotal = 0L
@@ -151,6 +163,7 @@ class CrossbreedSolver(
                         pool = branch.pool,
                         donorCounts = result.donorCounts,
                         outcome = result.outcome,
+                        target = target,
                     )
                     val produced = step.result ?: continue
                     // A round that ends holding a genome this branch already has
@@ -219,6 +232,70 @@ class CrossbreedSolver(
 
     // ---------------------------------------------------------------- helpers
 
+    /**
+     * Candidate arrangements for one pool, for the valuation to price.
+     *
+     * The same beam the plan search uses, only wider: the valuation compares
+     * arrangements on what their misses are worth, which the beam's heuristic
+     * score does not know about, so it is given more of them to choose from.
+     */
+    private fun arrangementsFor(
+        pool: List<CloneEntry>,
+        target: GeneTarget,
+        context: CoroutineContext,
+    ): List<Arrangement> =
+        RoundSearch(pool, target, ADAPTIVE_CANDIDATES, context)
+            .apply { run() }
+            .results()
+            .map { result ->
+                Arrangement(
+                    donorCounts = result.donorCounts,
+                    donorTotal = result.donorTotal,
+                    outcome = result.outcome,
+                )
+            }
+
+    /**
+     * The valued line, as a plan.
+     *
+     * Each round keeps the honest per-planting odds from [buildStep] — the
+     * chance *that* planting finishes — while the plan's total comes from the
+     * valuation. The two answer different questions and neither is the other:
+     * one planting either lands or does not, and the total is what it costs to
+     * keep going, misses and all.
+     */
+    private fun adaptivePlan(
+        target: GeneTarget,
+        rounds: Double,
+        line: List<AdaptiveStep>,
+    ): BreedingPlan? {
+        val steps = line.mapIndexed { index, step ->
+            buildStep(
+                index = index,
+                pool = step.pool,
+                donorCounts = step.arrangement.donorCounts,
+                outcome = step.arrangement.outcome,
+                target = target,
+            )
+        }
+        val last = steps.lastOrNull() ?: return null
+        val produced = last.result ?: return null
+
+        return BreedingPlan(
+            id = planId(target, steps),
+            target = target,
+            steps = steps.toImmutableList(),
+            finalGenome = produced,
+            finalOutcome = last.outcome,
+            // A finite valuation *is* reachability: it is the number of rounds
+            // to a genome on target, so the line stopping short of naming one
+            // does not mean the player cannot get there.
+            reachesTarget = rounds.isFinite(),
+            score = scoreOf(produced, target),
+            expectedRounds = rounds,
+        )
+    }
+
     private fun dedupe(pool: List<CloneEntry>): List<CloneEntry> =
         pool.groupBy { it.genome.symbols }
             .map { (_, entries) ->
@@ -267,6 +344,7 @@ class CrossbreedSolver(
         pool: List<CloneEntry>,
         donorCounts: IntArray,
         outcome: PredictedGenome,
+        target: GeneTarget,
     ): BreedingStep {
         // `mapIndexedNotNull` is not generated for primitive arrays, so build the
         // list explicitly rather than boxing the whole thing just to filter it.
@@ -276,11 +354,24 @@ class CrossbreedSolver(
             }
         }
 
+        // A round that can roll the target is always the last round of its plan:
+        // `solve` returns as soon as a branch reaches it, and no genome scores
+        // higher than one that does. So aiming this round at the target — and
+        // costing it at the odds of landing on *any* arrangement of it — never
+        // hands an ordering-sensitive genome to a later round as a donor.
+        //
+        // Aiming it at `bestCase` instead is what made the planner quote 64
+        // rounds where 36 would do: `bestCase` prefers G to Y to H whatever the
+        // player asked for, so six `[GYH]` slots read as `GGGGGG`, a genome
+        // that misses a 3G/3Y target the same slots hit 20 times in 729.
+        val match = outcome.matching(target)
+
         return BreedingStep(
             index = index,
             donors = donors.toImmutableList(),
             outcome = outcome,
-            result = outcome.bestCase(),
+            result = match?.genome ?: outcome.bestCase(),
+            successProbability = match?.probability ?: outcome.successProbability,
         )
     }
 
@@ -628,5 +719,14 @@ class CrossbreedSolver(
 
         const val DEFAULT_MAX_GENERATIONS = 3
         const val DEFAULT_BEAM_WIDTH = 8
+
+        /**
+         * Arrangements handed to the valuation per pool.
+         *
+         * Wider than [DEFAULT_BEAM_WIDTH] because the beam ranks on a heuristic
+         * that cannot see what a miss is worth, so the arrangement with the best
+         * misses is often not the one with the best odds.
+         */
+        private const val ADAPTIVE_CANDIDATES = 16
     }
 }

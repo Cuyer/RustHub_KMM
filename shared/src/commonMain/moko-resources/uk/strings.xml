@@ -568,6 +568,17 @@
     <string name="ore_yield">Руда врожайність</string>
     <string name="scrap_yield">Урожайність брухту</string>
     <string name="rad_resistance">Рад. Опір</string>
+    <string name="base_type">Тип споруди</string>
+    <string name="grade">Рівень</string>
+    <string name="decay_time">Час розпаду</string>
+    <string name="workbench_tier">Рівень верстата</string>
+    <string name="spoil_time">Час псування</string>
+    <string name="poison">Отруєння</string>
+    <string name="mounted_seats">Посадкові місця</string>
+    <string name="headlights">Фари</string>
+    <string name="horse_gallop_speed">Швидкість галопу коня</string>
+    <string name="explodes_on_death">Вибухає при знищенні</string>
+    <string name="deployable_on_boats">Можна ставити на човнах</string>
     <string name="type">Тип</string>
     <string name="safe_zone">Безпечна зона</string>
     <string name="tunnel_entrance">Вхід в тунель</string>

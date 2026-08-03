@@ -31,6 +31,20 @@ data class BreedingStep(
     val donors: ImmutableList<DonorPlacement>,
     val outcome: PredictedGenome,
     val result: Genome?,
+    /**
+     * Chance one planting of this step lands [result].
+     *
+     * Passed in rather than read off [outcome] because on the round that
+     * *finishes* a plan it is a different number. The target is a composition,
+     * so every ordering of it counts: six `[GYH]` slots finish a 3G/3Y plan 20
+     * times in 729, not the 1 in 729 that hitting one named genome would take.
+     * A round whose result feeds the next round as a donor keeps the stricter
+     * number, because there the ordering is what the next round breeds from.
+     *
+     * The default is that stricter reading, so a step built without an opinion
+     * costs what it always did.
+     */
+    val successProbability: Double = outcome.successProbability,
 ) {
     /** Total plants this step puts in the planter, excluding the centre. */
     val donorCount: Int get() = donors.sumOf { it.count }
@@ -46,9 +60,6 @@ data class BreedingStep(
      */
     val crowdedDonors: Int
         get() = (donorCount - GeneticsRules.NON_ADJACENT_DONORS).coerceAtLeast(0)
-
-    /** Chance one planting of this step rolls [result]. */
-    val successProbability: Double get() = outcome.successProbability
 
     /** True when this planting cannot come out as anything else. */
     val isCertain: Boolean get() = successProbability >= 1.0
@@ -75,15 +86,25 @@ data class BreedingPlan(
     val finalOutcome: PredictedGenome,
     val reachesTarget: Boolean,
     val score: Double,
+    /**
+     * Expected plantings across the whole plan, retries included. Multiplied by
+     * the crossbreed cycle time, this is the "how long will this actually take"
+     * figure shown to the player.
+     *
+     * Passed in rather than summed from the steps because summing `1/P` prices
+     * a miss at nothing: it is the cost of replanting one arrangement forever
+     * and binning every plant that comes out wrong. A miss is a clone you now
+     * own, so the pool grows every round and the next one is cheaper.
+     * `AdaptiveRounds` prices that, and on the pool that exposed it the honest
+     * figure is 7.24 rounds where the sum says 36.45.
+     *
+     * The default is the old sum, so a plan built without a valuation costs what
+     * it always did — and since the valuation only ever lowers it, this is the
+     * ceiling rather than an estimate that could drift either way.
+     */
+    val expectedRounds: Double = steps.sumOf { it.expectedAttempts },
 ) {
     val generations: Int get() = steps.size
-
-    /**
-     * Expected plantings across the whole plan, retries included. This is the
-     * ranking key, and multiplied by the crossbreed cycle time it is the
-     * "how long will this actually take" figure shown to the player.
-     */
-    val expectedRounds: Double get() = steps.sumOf { it.expectedAttempts }
 
     /**
      * [expectedRounds] as wall-clock minutes — the "how long will this actually

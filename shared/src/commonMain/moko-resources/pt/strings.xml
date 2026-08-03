@@ -567,6 +567,17 @@
     <string name="ore_yield">Rendimento de minério</string>
     <string name="scrap_yield">Rendimento de sucata</string>
     <string name="rad_resistance">Rad. Resistência</string>
+    <string name="base_type">Tipo base</string>
+    <string name="grade">Grau</string>
+    <string name="decay_time">Tempo até desmoronar</string>
+    <string name="workbench_tier">Nível da mesa de trabalho</string>
+    <string name="spoil_time">Tempo de apodrecimento</string>
+    <string name="poison">Veneno</string>
+    <string name="mounted_seats">Assentos</string>
+    <string name="headlights">Faróis</string>
+    <string name="horse_gallop_speed">Velocidade de galope do cavalo</string>
+    <string name="explodes_on_death">Explode ao morrer</string>
+    <string name="deployable_on_boats">Implantável em barcos</string>
     <string name="type">Tipo</string>
     <string name="safe_zone">Zona segura</string>
     <string name="tunnel_entrance">Entrada de túnel</string>

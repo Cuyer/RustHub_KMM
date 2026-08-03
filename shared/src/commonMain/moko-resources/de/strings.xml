@@ -567,6 +567,17 @@
     <string name="ore_yield">Erzausbeute</string>
     <string name="scrap_yield">Schrottausbeute</string>
     <string name="rad_resistance">Strahlungsresistenz</string>
+    <string name="base_type">Basistyp</string>
+    <string name="grade">Material</string>
+    <string name="decay_time">Zerfallszeit</string>
+    <string name="workbench_tier">Werkbank-Stufe</string>
+    <string name="spoil_time">Verderbzeit</string>
+    <string name="poison">Gift</string>
+    <string name="mounted_seats">Sitzplätze</string>
+    <string name="headlights">Scheinwerfer</string>
+    <string name="horse_gallop_speed">Galopptempo des Pferdes</string>
+    <string name="explodes_on_death">Explodiert beim Zerstören</string>
+    <string name="deployable_on_boats">Auf Booten platzierbar</string>
     <string name="type">Typ</string>
     <string name="safe_zone">Sichere Zone</string>
     <string name="tunnel_entrance">Tunneleingang</string>
