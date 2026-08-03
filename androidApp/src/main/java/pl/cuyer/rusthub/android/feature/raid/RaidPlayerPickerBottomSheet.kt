@@ -434,7 +434,13 @@ private fun ServerPlayerSelectionContent(
             }
 
             else -> PickerList {
-                if (state.serverPlayers.any { it.steamId == null }) {
+                // The native roster (A2S) never carries Steam IDs — matching by name is the
+                // normal path now, not an anomaly worth a permanent banner. PARTIAL without
+                // truncation only occurs on the legacy fallback this message describes.
+                if (
+                    state.serverRosterAvailability == ServerPlayerRosterAvailability.PARTIAL &&
+                    !state.serverRosterTruncated
+                ) {
                     item(contentType = "banner") {
                         PickerInfoBanner(
                             text = stringResource(
@@ -525,16 +531,37 @@ private fun ServerPlayerListItem(
             },
         ),
         leadingContent = {
-            Surface(
-                modifier = Modifier.size(PlayerAvatarSize),
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            // Avatar arrives as a cache-only enrichment from the backend — most entries
+            // fall back to the placeholder icon, matching the manual-search rows' look.
+            Box(
+                modifier = Modifier
+                    .size(PlayerAvatarSize)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                if (player.avatar.isNullOrBlank()) {
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = null,
                         modifier = Modifier.size(PlayerIconSize),
+                    )
+                } else {
+                    SubcomposeAsyncImage(
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(player.avatar)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        loading = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .shimmer(),
+                            )
+                        },
                     )
                 }
             }

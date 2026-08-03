@@ -82,6 +82,7 @@ private data class ServerPlayerCandidateDto(
     val sourcePlayerId: String,
     val displayName: String,
     val steamId: String? = null,
+    val avatar: String? = null,
 )
 
 class SteamRepositoryImpl(
@@ -217,6 +218,7 @@ class SteamRepositoryImpl(
                     sourcePlayerId = player.sourcePlayerId,
                     displayName = player.displayName,
                     steamId = player.steamId,
+                    avatar = player.avatar,
                 )
             },
             truncated = truncated,

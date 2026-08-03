@@ -907,8 +907,9 @@ class RaidFormViewModel(
             .take(MAX_PLAYERS_PER_ADD)
         if (selectedPlayers.isEmpty()) return
 
-        // BattleMetrics rarely exposes Steam IDs, so fall back to the display name, which the
-        // backend resolves through its persona-name lookup.
+        // The native roster (A2S) carries display names only — the backend resolves them
+        // to Steam profiles through its persona-name lookup; an explicit Steam ID (legacy
+        // fallback path) is used directly when present.
         val queries = selectedPlayers
             .mapNotNull { player ->
                 player.steamId?.takeIf { it.isNotBlank() }

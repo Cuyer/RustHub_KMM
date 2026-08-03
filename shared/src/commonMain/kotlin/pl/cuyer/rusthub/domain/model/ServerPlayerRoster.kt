@@ -15,6 +15,8 @@ data class ServerPlayerCandidate(
     val sourcePlayerId: String,
     val displayName: String,
     val steamId: String?,
+    /** Cache-only enrichment from the backend; null for names nobody has resolved yet. */
+    val avatar: String? = null,
 )
 
 @Immutable
