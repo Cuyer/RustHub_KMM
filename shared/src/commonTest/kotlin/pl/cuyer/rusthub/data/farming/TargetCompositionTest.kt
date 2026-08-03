@@ -195,28 +195,25 @@ class TargetCompositionTest {
      * between the true optimum and the number it replaces.
      */
     /**
-     * The pasted pool holds one `YYYYYY` and nothing else carrying `Y` in the
-     * back half, so `Y` tops out at 3 there and can never take a slot off
-     * anything. A second copy is what makes the target reachable at all — which
-     * is the defended bar's blunt lesson: clone before you breed.
+     * A gene the donors can never win is not a gene the plan cannot have.
+     *
+     * This pool holds one `YYYYYY` and nothing else carrying `Y` in the back
+     * half, so `Y` tops out at 3 there and can never take a slot off anything.
+     * The target is still reachable, because a slot does not have to be *won* —
+     * it can be **kept**, by putting a plant that already has it in the middle.
+     * That is the whole difference the defended bar makes.
      */
     @Test
-    fun oneCopyOfAGeneCanNeverTakeASlot() = runBlocking {
-        val single = assertNotNull(solver.solve(pastedPool(), GeneTarget.Temperate))
-        assertFalse(single.reachesTarget)
+    fun aGeneTheDonorsCannotWinCanStillBeKept() = runBlocking {
+        val plan = assertNotNull(solver.solve(pastedPool(), GeneTarget.Temperate))
 
-        val cloned = pastedPool().map { entry ->
-            if (entry.genome.symbols == "YYYYYY") entry.copy(quantity = 2) else entry
-        }
-        assertTrue(assertNotNull(solver.solve(cloned, GeneTarget.Temperate)).reachesTarget)
+        assertTrue(plan.reachesTarget)
+        plan.steps.forEach { step -> assertNotNull(step.centre) }
     }
 
     @Test
     fun theSolverPricesWhatTheMissesAreWorth() = runBlocking {
-        val pool = pastedPool().map { entry ->
-            if (entry.genome.symbols == "YYYYYY") entry.copy(quantity = 2) else entry
-        }
-        val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
+        val plan = assertNotNull(solver.solve(pastedPool(), GeneTarget.Temperate))
 
         assertTrue(plan.reachesTarget)
         assertTrue(plan.expectedRounds > 0.0 && plan.expectedRounds.isFinite())
