@@ -185,9 +185,14 @@ class CrossbreedSolverTest {
         assertEquals(1.0, plan.expectedRounds, absoluteTolerance = TOLERANCE)
     }
 
+    /**
+     * Two of each, because one of each takes nothing: a lone donor weighs 3,
+     * which ties a green slot rather than beating it. Cloning a plant before
+     * you breed with it is not optional under a defended bar.
+     */
     @Test
     fun anAmbiguousStepCostsMoreThanOneRound() = runBlocking {
-        val pool = listOf(clone("GGGHHH"), clone("HHHYYY"))
+        val pool = listOf(clone("GGGHHH", quantity = 2), clone("HHHYYY", quantity = 2))
 
         val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
 
@@ -287,7 +292,8 @@ class CrossbreedSolverTest {
     @Test
     fun anEquallyGoodStepIsPreferredWhenItStrandsNoDonors() = runBlocking {
         val pool = listOf(
-            clone("GGGHHH"), clone("HHHYYY"), clone("WXWXWX"), clone("XWXWXW"),
+            clone("GGGHHH", quantity = 2), clone("HHHYYY", quantity = 2),
+            clone("WXWXWX"), clone("XWXWXW"),
             clone("GHGHWX"), clone("YHYHXW"), clone("HGWXHY"), clone("WYHXGH"),
             clone("XHGWYH"), clone("HYWGXH"),
         )

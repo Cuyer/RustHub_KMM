@@ -194,9 +194,29 @@ class TargetCompositionTest {
      * the answer back towards the replant figure. What must hold is that it sits
      * between the true optimum and the number it replaces.
      */
+    /**
+     * The pasted pool holds one `YYYYYY` and nothing else carrying `Y` in the
+     * back half, so `Y` tops out at 3 there and can never take a slot off
+     * anything. A second copy is what makes the target reachable at all — which
+     * is the defended bar's blunt lesson: clone before you breed.
+     */
+    @Test
+    fun oneCopyOfAGeneCanNeverTakeASlot() = runBlocking {
+        val single = assertNotNull(solver.solve(pastedPool(), GeneTarget.Temperate))
+        assertFalse(single.reachesTarget)
+
+        val cloned = pastedPool().map { entry ->
+            if (entry.genome.symbols == "YYYYYY") entry.copy(quantity = 2) else entry
+        }
+        assertTrue(assertNotNull(solver.solve(cloned, GeneTarget.Temperate)).reachesTarget)
+    }
+
     @Test
     fun theSolverPricesWhatTheMissesAreWorth() = runBlocking {
-        val plan = assertNotNull(solver.solve(pastedPool(), GeneTarget.Temperate))
+        val pool = pastedPool().map { entry ->
+            if (entry.genome.symbols == "YYYYYY") entry.copy(quantity = 2) else entry
+        }
+        val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
 
         assertTrue(plan.reachesTarget)
         assertTrue(plan.expectedRounds > 0.0 && plan.expectedRounds.isFinite())
@@ -249,7 +269,10 @@ class TargetCompositionTest {
     /** A step built without an opinion still costs what it always did. */
     @Test
     fun theDefaultCostIsTheStricterReading() {
-        val outcome = solver.crossbreed(listOf(genome("GGGGGG"), genome("YYYYYY")))
+        val outcome = solver.crossbreed(
+            listOf(genome("GGGGGG"), genome("GGGGGG"), genome("YYYYYY"), genome("YYYYYY")),
+            genome("WWWWWW"),
+        )
         val step = BreedingStep(
             index = 0,
             donors = emptyList<DonorPlacement>().toImmutableList(),
