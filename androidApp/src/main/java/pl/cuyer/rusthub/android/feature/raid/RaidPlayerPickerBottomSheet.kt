@@ -531,16 +531,37 @@ private fun ServerPlayerListItem(
             },
         ),
         leadingContent = {
-            Surface(
-                modifier = Modifier.size(PlayerAvatarSize),
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            // Avatar arrives as a cache-only enrichment from the backend — most entries
+            // fall back to the placeholder icon, matching the manual-search rows' look.
+            Box(
+                modifier = Modifier
+                    .size(PlayerAvatarSize)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                if (player.avatar.isNullOrBlank()) {
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = null,
                         modifier = Modifier.size(PlayerIconSize),
+                    )
+                } else {
+                    SubcomposeAsyncImage(
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(player.avatar)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        loading = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .shimmer(),
+                            )
+                        },
                     )
                 }
             }
