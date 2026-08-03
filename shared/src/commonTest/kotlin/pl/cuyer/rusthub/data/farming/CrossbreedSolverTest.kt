@@ -21,35 +21,34 @@ class CrossbreedSolverTest {
 
     // ------------------------------------------------------ crossbreed rules
 
+    /**
+     * A plant defends what it already holds: the donors have to *outweigh* the
+     * gene in a slot, not merely reach a fixed bar. One green weighs 3, which
+     * ties a green centre and loses to a red one, so a lone green donor takes
+     * nothing from anybody.
+     */
     @Test
-    fun aLoneGreenDonorIsAdopted() {
-        val outcome = crossbreed("GGGGGG")
-
-        assertEquals("GGGGGG", outcome.display)
-        assertTrue(outcome.isDeterministic)
+    fun aLoneGreenDonorCannotTakeASlot() {
+        assertEquals("YYYYYY", crossbreed(centre = "YYYYYY", "GGGGGG").display)
+        assertEquals("WWWWWW", crossbreed(centre = "WWWWWW", "GGGGGG").display)
     }
 
     @Test
-    fun twoDifferentGreensLeaveEverySlotAmbiguous() {
-        val outcome = crossbreed("GGGGGG", "YYYYYY")
-
-        assertEquals("[GY][GY][GY][GY][GY][GY]", outcome.display)
-        outcome.slots.forEach { slot ->
-            assertEquals(listOf(Gene.GROWTH, Gene.YIELD), slot.candidates)
-        }
+    fun twoOfAKindTakeASlotFromAnything() {
+        assertEquals("GGGGGG", crossbreed(centre = "YYYYYY", "GGGGGG", "GGGGGG").display)
+        assertEquals("GGGGGG", crossbreed(centre = "WWWWWW", "GGGGGG", "GGGGGG").display)
     }
 
     @Test
-    fun twoOfAKindWinsOutright() {
-        val outcome = crossbreed("GGGGGG", "GGGGGG")
-
-        assertEquals("GGGGGG", outcome.display)
-        assertTrue(outcome.isDeterministic)
+    fun oneRedBeatsOneGreenButNotAnotherRed() {
+        assertEquals("WWWWWW", crossbreed(centre = "GGGGGG", "WWWWWW").display)
+        // 5 does not exceed 5, so a red slot holds against a single red donor.
+        assertEquals("XXXXXX", crossbreed(centre = "XXXXXX", "WWWWWW").display)
     }
 
     @Test
-    fun oneRedBeatsOneGreen() {
-        val outcome = crossbreed("WWWWWW", "GGGGGG")
+    fun oneRedBeatsOneGreenDonor() {
+        val outcome = crossbreed(centre = "YYYYYY", "WWWWWW", "GGGGGG")
 
         assertEquals("WWWWWW", outcome.display)
         assertTrue(outcome.isDeterministic)
@@ -57,7 +56,7 @@ class CrossbreedSolverTest {
 
     @Test
     fun twoGreensBeatOneRed() {
-        val outcome = crossbreed("WWWWWW", "GGGGGG", "GGGGGG")
+        val outcome = crossbreed(centre = "YYYYYY", "WWWWWW", "GGGGGG", "GGGGGG")
 
         assertEquals("GGGGGG", outcome.display)
         assertTrue(outcome.isDeterministic)
@@ -65,15 +64,33 @@ class CrossbreedSolverTest {
 
     @Test
     fun twoRedsBeatTwoGreens() {
-        val outcome = crossbreed("WWWWWW", "WWWWWW", "GGGGGG", "GGGGGG")
+        val outcome = crossbreed(centre = "YYYYYY", "WWWWWW", "WWWWWW", "GGGGGG", "GGGGGG")
 
         assertEquals("WWWWWW", outcome.display)
         assertTrue(outcome.isDeterministic)
     }
 
+    /**
+     * Tied donors share the slot and the game rolls between them — but only once
+     * they have cleared the centre. Two greens against two others is 6 apiece,
+     * which beats any centre; one against one is 3 apiece, which beats none.
+     */
     @Test
-    fun twoDifferentRedsLeaveEverySlotAmbiguous() {
-        val outcome = crossbreed("WWWWWW", "XXXXXX")
+    fun tiedDonorsRollOnlyOnceTheyHaveClearedTheCentre() {
+        val rolled = crossbreed(centre = "WWWWWW", "GGGGGG", "GGGGGG", "YYYYYY", "YYYYYY")
+
+        assertEquals("[GY][GY][GY][GY][GY][GY]", rolled.display)
+        rolled.slots.forEach { slot ->
+            assertEquals(listOf(Gene.GROWTH, Gene.YIELD), slot.candidates)
+        }
+
+        // The same tie at half the weight cannot take the slot at all.
+        assertEquals("HHHHHH", crossbreed(centre = "HHHHHH", "GGGGGG", "YYYYYY").display)
+    }
+
+    @Test
+    fun twoDifferentRedsTieOverAGreenCentre() {
+        val outcome = crossbreed(centre = "GGGGGG", "WWWWWW", "XXXXXX")
 
         assertEquals("[WX][WX][WX][WX][WX][WX]", outcome.display)
         outcome.slots.forEach { slot ->
@@ -81,13 +98,14 @@ class CrossbreedSolverTest {
         }
     }
 
+    /** No donors, nothing to outweigh anything: the plant keeps its own genes. */
     @Test
-    fun noDonorsLeavesEverySlotUnchanged() {
-        val outcome = solver.crossbreed(emptyList())
+    fun noDonorsLeavesThePlantExactlyAsItWas() {
+        val outcome = solver.crossbreed(emptyList(), genome("GYHWXG"))
 
-        assertEquals("??????", outcome.display)
-        assertTrue(outcome.slots.all { it.isUnchanged })
-        assertFalse(outcome.isDeterministic)
+        assertEquals("GYHWXG", outcome.display)
+        assertTrue(outcome.isDeterministic)
+        assertFalse(outcome.hasUnchangedSlots)
     }
 
     // ------------------------------------------------------- integer weights
@@ -103,21 +121,25 @@ class CrossbreedSolverTest {
         // inexact tally drifts, so pin the search space this test relies on.
         assertTrue(multisets.size > 5_000)
 
-        // Nothing can beat a deterministic on-target genome in one round, so
-        // the set of multisets producing one is the optimum by any ranking.
+        val plan = assertNotNull(solver.solve(pool, target))
+        assertTrue(plan.reachesTarget)
+        assertEquals(1, plan.generations)
+
+        // Nothing can beat a deterministic on-target genome in one round, so the
+        // set of multisets producing one is the optimum by any ranking. Judged
+        // against the plant the plan put in the middle, since that is what sets
+        // the bar every donor set here has to clear.
+        val step = plan.steps.single()
+        val centre = assertNotNull(step.centre)
         val optimal = multisets.filter { donors ->
-            val outcome = solver.crossbreed(donors)
+            val outcome = solver.crossbreed(donors, centre)
             outcome.isDeterministic && outcome.bestCase()?.let(target::isSatisfiedBy) == true
         }
         assertTrue(optimal.isNotEmpty())
         assertTrue(optimal.size < multisets.size)
 
-        val plan = assertNotNull(solver.solve(pool, target))
-        assertTrue(plan.reachesTarget)
-        assertEquals(1, plan.generations)
-
         val optimalKeys = optimal.map { it.key() }.toSet()
-        assertTrue(optimalKeys.contains(plan.steps.single().donorGenomes().key()))
+        assertTrue(optimalKeys.contains(step.donorGenomes().key()))
     }
 
     @Test
@@ -126,7 +148,11 @@ class CrossbreedSolverTest {
         assertTrue(plan.steps.isNotEmpty())
 
         plan.steps.forEach { step ->
-            assertEquals(solver.crossbreed(step.donorGenomes()).display, step.outcome.display)
+            val centre = assertNotNull(step.centre)
+            assertEquals(
+                solver.crossbreed(step.donorGenomes(), centre).display,
+                step.outcome.display,
+            )
         }
     }
 
@@ -280,35 +306,20 @@ class CrossbreedSolverTest {
     }
 
     /**
-     * One donor is always enough to resolve every slot, so a plan can never
-     * contain a `?`.
+     * A plan can never contain a `?`, but for the opposite reason it used to.
      *
-     * Every donor puts its whole weight on exactly one gene per slot, and the
-     * lightest weight — green — equals the threshold. The design note once
-     * claimed the middle plant was a real decision because it would keep its own
-     * gene wherever the donors fell short; the donors cannot fall short, and the
-     * reference implementation crossbreeds from them alone.
+     * Every slot resolves: the donors take it, or the plant in the middle keeps
+     * it. Both are concrete genes. `CentrePlantTest` carries the rule itself —
+     * this only pins that nothing downstream ever sees an unknown slot.
      */
     @Test
-    fun oneDonorResolvesEverySlot() {
-        val letters = listOf("G", "Y", "H", "W", "X")
-        letters.forEach { first ->
-            letters.forEach { second ->
-                val outcome = crossbreed(first.repeat(3) + second.repeat(3))
+    fun noStepEverHoldsAnUnknownSlot() = runBlocking {
+        val plan = assertNotNull(solver.solve(deepPool(), GeneTarget.Temperate))
 
-                assertFalse(outcome.hasUnchangedSlots, "$first$second left a slot unresolved")
-                assertNotNull(outcome.bestCase())
-            }
+        plan.steps.forEach { step ->
+            assertFalse(step.outcome.hasUnchangedSlots, "step ${step.index + 1} holds a `?`")
+            assertNotNull(step.result)
         }
-    }
-
-    /** The one way to get a `?`: ask for a crossbreed with nothing to breed from. */
-    @Test
-    fun onlyAnEmptyDonorSetLeavesSlotsUnresolved() {
-        val outcome = solver.crossbreed(emptyList())
-
-        assertTrue(outcome.hasUnchangedSlots)
-        assertNull(outcome.bestCase())
     }
 
     /**
@@ -375,8 +386,8 @@ class CrossbreedSolverTest {
 
     // -------------------------------------------------------------- fixtures
 
-    private fun crossbreed(vararg raw: String): PredictedGenome =
-        solver.crossbreed(raw.map(::genome))
+    private fun crossbreed(centre: String, vararg raw: String): PredictedGenome =
+        solver.crossbreed(raw.map(::genome), genome(centre))
 
     private fun genome(raw: String): Genome =
         Genome.parseOrNull(raw) ?: error("Not a genome: $raw")

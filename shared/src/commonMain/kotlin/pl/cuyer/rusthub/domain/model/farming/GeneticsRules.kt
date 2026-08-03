@@ -26,6 +26,7 @@ data class GeneticsRules(
     val redWeight: Int = DEFAULT_RED_WEIGHT,
     val threshold: Int = DEFAULT_THRESHOLD,
     val maxDonors: Int = DEFAULT_MAX_DONORS,
+    val centreDefends: Boolean = DEFAULT_CENTRE_DEFENDS,
 ) {
 
     init {
@@ -37,10 +38,47 @@ data class GeneticsRules(
 
     fun weightOf(gene: Gene): Int = if (gene.isBeneficial) greenWeight else redWeight
 
+    /**
+     * The tally a slot's donors must **strictly exceed** to take it.
+     *
+     * With [centreDefends] the bar is the receiving plant's own gene, so a plant
+     * defends what it already has: one green donor (3) never takes a slot from
+     * anything, two greens (6) take it from anything, and one red (5) takes a
+     * green slot but not a red one. Otherwise the bar is a constant one below
+     * [threshold], which reproduces the older "reaching the threshold is enough"
+     * reading exactly — a lone green lands on 3 and takes the slot.
+     */
+    fun barFor(centreGene: Gene): Int =
+        if (centreDefends) weightOf(centreGene) else threshold - 1
+
     companion object {
         const val DEFAULT_GREEN_WEIGHT = 3
         const val DEFAULT_RED_WEIGHT = 5
         const val DEFAULT_THRESHOLD = 3
+
+        /**
+         * Whether the plant in the middle defends its own genes.
+         *
+         * On by default because the two implementations that are independent of
+         * each other both work this way. `rustbreeder.com` states it outright —
+         * *"if Surrounding Plant genes don't outweigh the Center Plant gene on a
+         * given position, it remains unchanged"* — and its code tests
+         * `centre.weight >= winnerTotal` before keeping the centre's gene;
+         * `rustgenetics.com` reports the centre as unchanged on a three-way tie,
+         * which is the same rule seen from a different angle.
+         *
+         * The dissenting family — `wgn.si/genetics/genetics-worker.js` and the
+         * four ports of it — has no receiving plant at all and a flat 0.6 bar.
+         * It agrees with itself on all twenty cross-checked vectors, but it is
+         * one codebase and its transcriptions, so it is one opinion rather than
+         * five.
+         *
+         * Nobody has Facepunch's source; every model here is reverse-engineered.
+         * One planter settles it: two plants side by side, `GGGGGG` and
+         * `YYYYYY`. If they swap genes the flat-bar family is right and this
+         * should be turned off. If nothing happens, this is right.
+         */
+        const val DEFAULT_CENTRE_DEFENDS = true
 
         /**
          * A large planter holds 9 plants in a 3×3 grid; the centre plant is the

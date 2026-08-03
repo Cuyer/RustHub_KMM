@@ -45,6 +45,16 @@ data class BreedingStep(
      * costs what it always did.
      */
     val successProbability: Double = outcome.successProbability,
+    /**
+     * The plant that goes in the middle, and a real decision again.
+     *
+     * It sets the bar in every slot — the donors have to *outweigh* the gene it
+     * already holds there, not merely reach a fixed threshold — and it keeps
+     * every slot they cannot take. So a middle plant that already has the genes
+     * you want is worth choosing, which is exactly what the earlier
+     * donors-only model said could never matter.
+     */
+    val centre: Genome? = null,
 ) {
     /** Total plants this step puts in the planter, excluding the centre. */
     val donorCount: Int get() = donors.sumOf { it.count }

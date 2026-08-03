@@ -21,6 +21,8 @@ internal class Arrangement(
     val donorCounts: IntArray,
     val donorTotal: Int,
     val outcome: PredictedGenome,
+    /** The plant in the middle this outcome was resolved against. */
+    val centre: Genome,
 )
 
 /** One round of a plan: what to plant, and what to carry out of it. */

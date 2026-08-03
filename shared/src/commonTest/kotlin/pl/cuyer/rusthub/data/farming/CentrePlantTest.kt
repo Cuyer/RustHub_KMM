@@ -1,393 +1,225 @@
 package pl.cuyer.rusthub.data.farming
 
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.runBlocking
-import pl.cuyer.rusthub.domain.model.farming.BreedingStep
-import pl.cuyer.rusthub.domain.model.farming.CloneEntry
-import pl.cuyer.rusthub.domain.model.farming.DonorPlacement
 import pl.cuyer.rusthub.domain.model.farming.Gene
-import pl.cuyer.rusthub.domain.model.farming.GeneOutcome
 import pl.cuyer.rusthub.domain.model.farming.GeneTarget
 import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
 import pl.cuyer.rusthub.domain.model.farming.Genome
-import pl.cuyer.rusthub.domain.model.farming.PredictedGenome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Does the plant in the middle of the planter keep any of its own genes?
+ * The plant in the middle defends its own genes.
  *
- * The planner says no: [BreedingStep] has no centre, `PlanterGrid` labels the
- * middle cell "any plant", and `docs/farming-calculator.md` §2.3 carries a
- * retraction saying the centre was never a decision. This file is the evidence
- * for that answer, and — more usefully — the evidence for what it rests on.
+ * A slot changes only when the donors **outweigh** the gene already sitting in
+ * it — not when they reach a fixed threshold. The bar is therefore per slot and
+ * set by the middle plant: 3 where it holds a green, 5 where it holds a red.
  *
- * ### What is actually true
+ * ### Why the model changed
  *
- * 1. **The receiving plant contributes nothing to the tally.** Structural: the
- *    solver's `crossbreed` takes donors and nothing else, matching the reference
- *    implementation (`wgn.si/genetics/genetics-worker.js`, `crossbreed(parents)`)
- *    and the community rule that a plant reads its neighbours "not including
- *    itself".
- * 2. **No slot can go unresolved, so the middle keeps nothing.** *Not*
- *    structural. It holds only because `greenWeight == threshold`, so the
- *    lightest possible donor still reaches the bar on its own. §1 below proves
- *    it exhaustively for the shipped numbers rather than by sampling.
- * 3. **Move the threshold above the green weight and (2) collapses.** §3 shows
- *    the middle plant turning a 1-in-32 gamble into a certainty in the same
- *    round — exactly the "only some slots need swapping" case — and shows what
- *    the solver does with it today, which is drop it on the floor.
+ * This file used to argue the opposite, and `commit 677ef20a` deleted the centre
+ * plant on the strength of `wgn.si/genetics/genetics-worker.js` — donors only, a
+ * flat 0.6 bar, and `>=` rather than `>`. Cross-checking twenty donor sets
+ * against every public calculator showed why that was thin evidence: wgn.si, its
+ * four GitHub ports and rustmeta agree on all twenty, but they are one codebase
+ * and its transcriptions.
  *
- * That matters because [GeneticsRules] is a constructor-injected `data class`
- * (`single { GeneticsRules.Default }`) whose `init` constrains the weights and
- * the donor cap but *not* the threshold, and whose whole reason for existing is
- * §2.4 of the design note: retune it from RemoteConfig when the game patches,
- * without an app release. The retraction is correct for today's constants and
- * silently wrong for a plausible push.
+ * The two implementations that are independent of it and of each other both
+ * defend the centre. `rustbreeder.com` says so in its guide — *"if Surrounding
+ * Plant genes don't outweigh the Center Plant gene on a given position, it
+ * remains unchanged"* — and tests `centre.weight >= winnerTotal` in code;
+ * `rustgenetics.com` reports the centre unchanged on a three-way tie, which is
+ * the same rule from a different angle. Both carry the same 0.6/1.0 weights.
  *
- * §1 generalises `CrossbreedSolverTest.oneDonorResolvesEverySlot`, which samples
- * 25 single-donor genomes; the sweep here is every arrangement a large planter
- * can hold.
+ * Nobody has Facepunch's source, so this is still reverse-engineering.
+ * [GeneticsRules.centreDefends] is the switch, and
+ * [theOldFlatBarModelIsStillOneFlagAway] pins that the previous model is a
+ * config flip rather than a revert.
  */
 class CentrePlantTest {
 
     private val solver = CrossbreedSolver()
 
-    // ------------------------- 1. the middle keeps nothing, for these numbers
+    // -------------------------------------------------------------- the bar
 
-    /**
-     * Exhaustive: no arrangement of 1..8 donors leaves a slot for the middle
-     * plant to fill.
-     *
-     * Slots resolve independently (pinned by [slotsResolveIndependentlyOfEachOther]),
-     * so a slot's outcome is a function of one thing only — the multiset of
-     * genes the donors put in *that* slot. Enumerating every such multiset of
-     * size 1..[GeneticsRules.DEFAULT_MAX_DONORS] therefore covers every planter
-     * a player can physically lay out, not a sample of them.
-     */
     @Test
-    fun everyDonorArrangementInALargePlanterResolvesEverySlot() {
-        var arrangements = 0
-
-        forEachSlotMultiset { donors ->
-            arrangements++
-            val outcome = solver.crossbreed(donors)
-
-            assertFalse(
-                outcome.hasUnchangedSlots,
-                "${donors.joinToString(" ") { it.symbols }} left a slot unresolved",
-            )
-            assertNotNull(outcome.bestCase())
-        }
-
-        assertEquals(SLOT_MULTISETS, arrangements)
-    }
-
-    /**
-     * The reduction the sweep above depends on: slot 3 only ever competes
-     * against slot 3. Rotate every donor's genes one slot to the right and the
-     * whole outcome rotates with them.
-     */
-    @Test
-    fun slotsResolveIndependentlyOfEachOther() {
-        val donors = listOf(genome("GWXYHG"), genome("YYHGWX"), genome("XGWHYG"))
-
-        val straight = solver.crossbreed(donors)
-        val rotated = solver.crossbreed(donors.map(::rotateRight))
-
-        repeat(Gene.SLOTS) { slot ->
-            assertEquals(
-                straight.slots[(slot + Gene.SLOTS - 1) % Gene.SLOTS].candidates,
-                rotated.slots[slot].candidates,
-                "slot $slot did not follow its genes",
-            )
-        }
-    }
-
-    /**
-     * The load-bearing coincidence, named. A green donor lands *exactly* on the
-     * threshold, which is the only reason one donor is always enough. Nothing
-     * enforces this: [GeneticsRules] validates the weights and the donor cap and
-     * says nothing about the threshold.
-     */
-    @Test
-    fun aLoneGreenDonorLandsExactlyOnTheThreshold() {
+    fun theBarIsTheGeneAlreadyInTheSlot() {
         val rules = GeneticsRules.Default
 
+        assertTrue(rules.centreDefends)
         Gene.beneficial.forEach { green ->
-            assertEquals(rules.threshold, rules.weightOf(green), "${green.symbol} weight")
+            assertEquals(rules.greenWeight, rules.barFor(green))
         }
-        assertTrue(rules.weightOf(Gene.WATER) > rules.threshold)
-        assertEquals("GGGGGG", solver.crossbreed(listOf(genome("GGGGGG"))).display)
+        assertEquals(rules.redWeight, rules.barFor(Gene.WATER))
+        assertEquals(rules.redWeight, rules.barFor(Gene.EMPTY))
     }
 
     /**
-     * The player's version of the question: a plant that is already right in
-     * five of six slots gets no protection for those five.
+     * The headline consequence, and the one that reverses the old model: a
+     * single donor takes nothing from anybody. One green weighs 3, which ties a
+     * green slot and loses to a red one.
      */
     @Test
-    fun theMiddleKeepsNothingEvenWhereItsGeneWasAlreadyRight() {
-        val middle = genome("GGGYYW")
-        assertTrue(GeneTarget.Temperate.isSatisfiedBy(genome("GGGYYY")))
-        assertFalse(GeneTarget.Temperate.isSatisfiedBy(middle))
+    fun aSingleDonorTakesNothing() {
+        LETTERS.forEach { donor ->
+            LETTERS.forEach { held ->
+                val centre = genome(held.repeat(Gene.SLOTS))
+                val outcome = solver.crossbreed(listOf(genome(donor.repeat(Gene.SLOTS))), centre)
 
-        // One donor takes all six slots, not just the one that needed fixing.
-        val outcome = solver.crossbreed(listOf(genome("WWWWWW")))
+                val expected = if (donor == held) {
+                    centre.symbols
+                } else if (WEIGHT.getValue(donor) > WEIGHT.getValue(held)) {
+                    donor.repeat(Gene.SLOTS)
+                } else {
+                    centre.symbols
+                }
+                assertEquals(expected, outcome.display, "$donor donor against a $held slot")
+            }
+        }
+    }
 
-        assertEquals("WWWWWW", outcome.display)
-        repeat(Gene.SLOTS - 1) { slot ->
-            assertEquals(
-                listOf(Gene.WATER),
-                outcome.slots[slot].candidates,
-                "slot $slot kept the middle plant's ${middle.genes[slot].symbol}",
+    @Test
+    fun twoOfAKindTakeAnySlot() {
+        LETTERS.forEach { held ->
+            val outcome = solver.crossbreed(
+                listOf(genome("GGGGGG"), genome("GGGGGG")),
+                genome(held.repeat(Gene.SLOTS)),
             )
+            assertEquals("GGGGGG", outcome.display, "two greens against a $held slot")
         }
     }
 
-    /**
-     * Stated as a difference rather than an absence: a model that *does* let the
-     * middle plant keep its gene wherever the donors fall short predicts exactly
-     * what the shipped one predicts, for every planter and every centre.
-     *
-     * That is the honest form of "the centre is not a decision" — not "the code
-     * has no centre parameter", but "adding one would change no answer".
-     */
+    /** A tie among donors still rolls — once the tie has cleared the centre. */
     @Test
-    fun aCentreAwareModelChangesNothingUnderTheShippedRules() {
-        val centres = listOf("GGGYYY", "WWWWWW", "GYHWXG", "XXXXXX").map(::genome)
-        var compared = 0
-
-        forEachSlotMultiset { donors ->
-            val donorsOnly = solver.crossbreed(donors)
-            centres.forEach { centre ->
-                compared++
-                assertEquals(donorsOnly, withCentre(centre, donorsOnly))
-            }
-        }
-
-        assertEquals(SLOT_MULTISETS * centres.size, compared)
-    }
-
-    /** End to end: every slot of every step a real solve emits comes from donors. */
-    @Test
-    fun everySlotOfEveryStepIsDictatedByThatStepsDonors() = runBlocking {
-        // The library's best clone is already right in five of six slots.
-        val pool = listOf(
-            clone("GGGHHH"),
-            clone("GGGGGG", quantity = 3),
-            clone("HHHYYY"),
-            clone("YYYYYY", quantity = 3),
-            clone("GGGYYW"),
-        )
-
-        val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
-        assertTrue(plan.steps.isNotEmpty())
-
-        plan.steps.forEach { step ->
-            val donors = step.donors.flatMap { placement ->
-                List(placement.count) { placement.genome }
-            }
-            assertEquals(solver.crossbreed(donors).display, step.outcome.display)
-            assertFalse(step.outcome.hasUnchangedSlots)
-        }
-    }
-
-    // ------------------------------- 2. a tie is a roll, not a retained gene
-
-    /**
-     * The other way the middle plant could have mattered, and the assumption
-     * this app inherited from the reference implementation: tied genes are a
-     * uniform roll between them, so the slot still changes.
-     *
-     * Some community write-ups describe a tie as "no crossbreed happens at that
-     * slot" instead, which would hand the slot back to the plant in the middle
-     * and make choosing it a real decision on today's numbers. The sources
-     * conflict and this is the assumption in force — if it is ever settled the
-     * other way, this test is the one that has to change, and §3 becomes the
-     * everyday case rather than the hypothetical one.
-     */
-    @Test
-    fun aTieIsARollBetweenTheTiedGenesNotAKeptGene() {
-        val outcome = solver.crossbreed(listOf(genome("GGGGGG"), genome("YYYYYY")))
-
-        assertEquals("[GY][GY][GY][GY][GY][GY]", outcome.display)
-        assertFalse(outcome.hasUnchangedSlots)
-        assertEquals(1.0 / 64.0, outcome.successProbability, absoluteTolerance = TOLERANCE)
-    }
-
-    // ----------------------- 3. move the threshold and the middle plant matters
-
-    /** With the bar above a green donor's weight, a lone green stops clearing it. */
-    @Test
-    fun aThresholdAboveTheGreenWeightLeavesSlotsUnresolved() {
-        val strict = CrossbreedSolver(THRESHOLD_ABOVE_GREEN)
-
-        assertEquals("??????", strict.crossbreed(listOf(genome("GGGGGG"))).display)
+    fun tiesRollOnlyAfterClearingTheCentre() {
+        // 3 apiece: beats nothing.
         assertEquals(
-            "GGGGGG",
-            strict.crossbreed(listOf(genome("GGGGGG"), genome("GGGGGG"))).display,
+            "HHHHHH",
+            solver.crossbreed(listOf(genome("GGGGGG"), genome("YYYYYY")), genome("HHHHHH")).display,
         )
-        // Reds still outweigh it, so this is not "nothing resolves".
-        assertEquals("WWWWWW", strict.crossbreed(listOf(genome("WWWWWW"))).display)
+        // 6 apiece: beats everything, and the game rolls between them.
+        assertEquals(
+            "[GY][GY][GY][GY][GY][GY]",
+            solver.crossbreed(
+                listOf(genome("GGGGGG"), genome("GGGGGG"), genome("YYYYYY"), genome("YYYYYY")),
+                genome("WWWWWW"),
+            ).display,
+        )
     }
 
     /**
-     * The case the whole question is about, made concrete.
-     *
-     * `GGGYYW` is one slot from the Temperate target. Two donors carry `Y` in
-     * that slot and disagree everywhere else, so the only slot they can agree on
-     * is the one that needed changing.
-     *
-     * Under the shipped rules the disagreement is a tie rather than a shortfall,
-     * so the donors take all six slots and five coin flips the middle plant had
-     * already won get re-flipped: a 1-in-32 round. Under a threshold above the
-     * green weight the same two plants change the one slot and leave the rest,
-     * and the round is a certainty. Same donors, same planter — a 32× difference
-     * in expected time, and it is entirely down to whether the middle plant
-     * keeps what it already had.
+     * A slot the donors cannot take is not a `?`. The middle plant is chosen, so
+     * what it keeps there is known — which is why a plan can rely on it.
      */
     @Test
-    fun andThereTheMiddlePlantTurnsAGambleIntoACertainty() {
-        val middle = genome("GGGYYW")
+    fun aSlotTheDonorsCannotTakeIsKnownNotUnknown() {
+        val outcome = solver.crossbreed(listOf(genome("GGGGGG")), genome("GYHWXG"))
+
+        assertEquals("GYHWXG", outcome.display)
+        assertFalse(outcome.hasUnchangedSlots)
+        assertTrue(outcome.isDeterministic)
+        assertEquals("GYHWXG", assertNotNull(outcome.bestCase()).symbols)
+    }
+
+    // ------------------------------------------------- the middle is a choice
+
+    /**
+     * The decision the old model said could not exist.
+     *
+     * `GGGGGY` and `HHHHHY` disagree in five slots and agree in the sixth, so
+     * the only slot they can take is the one that needed taking. Put a plant
+     * that is already five-sixths right in the middle and the round is a
+     * certainty; put a different plant there and the same two donors produce
+     * something else entirely.
+     */
+    @Test
+    fun theSameDonorsGiveDifferentAnswersForDifferentMiddlePlants() {
         val donors = listOf(genome("GGGGGY"), genome("HHHHHY"))
 
-        val shipped = solver.crossbreed(donors)
-        assertEquals("[GH][GH][GH][GH][GH]Y", shipped.display)
-        assertEquals(1.0 / 32.0, shipped.successProbability, absoluteTolerance = TOLERANCE)
-        assertFalse(GeneTarget.Temperate.isSatisfiedBy(assertNotNull(shipped.bestCase())))
+        val onTarget = solver.crossbreed(donors, genome("GGGYYW"))
+        assertEquals("GGGYYY", onTarget.display)
+        assertTrue(onTarget.isDeterministic)
+        assertTrue(GeneTarget.Temperate.isSatisfiedBy(assertNotNull(onTarget.bestCase())))
 
-        val unresolved = CrossbreedSolver(THRESHOLD_ABOVE_GREEN).crossbreed(donors)
-        assertEquals("?????Y", unresolved.display)
-
-        val kept = withCentre(middle, unresolved)
-        val result = assertNotNull(kept.bestCase())
-        assertEquals("GGGYYY", result.symbols)
-        assertTrue(GeneTarget.Temperate.isSatisfiedBy(result))
-        assertEquals(1.0, kept.successProbability, absoluteTolerance = TOLERANCE)
+        val elsewhere = solver.crossbreed(donors, genome("WWWWWW"))
+        assertNotEquals(onTarget.display, elsewhere.display)
     }
 
-    /**
-     * And what the planner does with that round today: nothing. A `?` makes
-     * `bestCase()` null, which makes `BreedingStep.result` null, which makes
-     * `solve` skip the result outright.
-     *
-     * Pinning current behaviour, not endorsing it. The scoring makes it worse
-     * than it looks: an unresolved slot scores `VALUE_UNCHANGED = 0.0`, better
-     * than a red's `-5.0`, so these arrangements *outrank* buildable ones in the
-     * beam and are then discarded at the last moment.
-     */
+    /** Every slot the donors cannot take comes back as the middle plant's gene. */
     @Test
-    fun butNoStepCanCarryAnUnresolvedSlot() {
-        val outcome = CrossbreedSolver(THRESHOLD_ABOVE_GREEN)
-            .crossbreed(listOf(genome("GGGGGY"), genome("HHHHHY")))
+    fun everySlotIsEitherTakenOrKept() {
+        val donors = listOf(genome("GGGGGY"), genome("HHHHHY"))
+        val centre = genome("GYHWXG")
 
-        assertTrue(outcome.hasUnchangedSlots)
-        assertNull(outcome.bestCase())
+        val outcome = solver.crossbreed(donors, centre)
+
+        outcome.slots.forEachIndexed { slot, resolved ->
+            val kept = resolved.candidates == listOf(centre.genes[slot])
+            val taken = resolved.candidates.isNotEmpty() &&
+                resolved.candidates != listOf(centre.genes[slot])
+            assertTrue(kept || taken, "slot $slot resolved to nothing")
+        }
     }
 
-    /**
-     * The end of that chain, as the player would meet it: a library the shipped
-     * solver plans a one-round path from comes back with no plan at all.
-     *
-     * `GGGHHH` + `HHHYYY` reaches `GGGYYY` today (`CrossbreedSolverTest`
-     * .anAmbiguousStepCostsMoreThanOneRound pins that). Raise the threshold and
-     * every arrangement of those two leaves `?`s, every candidate step is
-     * dropped, the beam empties, and the fallback reports the best genome the
-     * player already owns — with no diagnostic saying a rule change did it.
-     */
-    @Test
-    fun soTheSolverAnswersASolvablePoolWithNoPlanAtAll() = runBlocking {
-        val pool = listOf(clone("GGGHHH"), clone("HHHYYY"))
-
-        val shipped = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
-        assertTrue(shipped.reachesTarget)
-        assertEquals("GGGYYY", shipped.finalGenome?.symbols)
-        assertEquals(1, shipped.generations)
-
-        val strict = assertNotNull(
-            CrossbreedSolver(THRESHOLD_ABOVE_GREEN).solve(pool, GeneTarget.Temperate)
-        )
-
-        assertTrue(strict.steps.isEmpty())
-        assertFalse(strict.reachesTarget)
-        assertEquals(0.0, strict.expectedRounds, absoluteTolerance = TOLERANCE)
-    }
-
-    // ------------------------- 4. the middle plant the donors have to live next to
+    // ------------------------------------------------------------ exhaustive
 
     /**
-     * The middle plant is not inert even today — it is a donor to everything
-     * around it.
+     * Exhaustive over every per-slot situation a large planter can produce.
      *
-     * In the four-corner layout the plan is costed on, each corner's only
-     * planted neighbour is the middle (the four edge cells are empty). One donor
-     * resolves every slot, so each corner comes out of the round as a copy of
-     * the middle plant's genome. Whether the game resolves all nine plants at
-     * once or one after another does not change that: the corner ends up as the
-     * middle, before or after the middle itself changes.
+     * Slots resolve independently, so a slot's answer is a function of two
+     * things only: the multiset of genes the donors put there, and the gene the
+     * middle plant holds. Every multiset of size 0..8 against every one of the
+     * five genes is the whole space — 1287 × 5 — checked against the rule stated
+     * in plain terms rather than against the solver's own arithmetic.
      */
     @Test
-    fun aDonorWhoseOnlyPlantedNeighbourIsTheMiddleComesBackAsTheMiddle() {
-        val letters = listOf("G", "Y", "H", "W", "X")
+    fun theRuleHoldsForEveryPlanterAndEveryMiddlePlant() {
+        var checked = 0
 
-        letters.forEach { first ->
-            letters.forEach { second ->
-                val middle = genome(first.repeat(3) + second.repeat(3))
+        forEachSlotMultiset { donors ->
+            Gene.entries.forEach { held ->
+                checked++
+                val centre = Genome.of(held, held, held, held, held, held)
+                val outcome = solver.crossbreed(donors, centre)
 
-                val corner = solver.crossbreed(listOf(middle))
+                val tally = Gene.entries.associateWith { gene ->
+                    donors.count { it.genes[0] == gene } * GeneticsRules.Default.weightOf(gene)
+                }
+                val best = tally.values.max()
+                val expected = if (best > GeneticsRules.Default.weightOf(held)) {
+                    Gene.entries.filter { tally.getValue(it) == best }
+                } else {
+                    listOf(held)
+                }
 
-                assertTrue(corner.isDeterministic, "$middle left a corner ambiguous")
-                assertEquals(middle.symbols, assertNotNull(corner.bestCase()).symbols)
+                assertEquals(
+                    expected,
+                    outcome.slots[0].candidates,
+                    "${donors.joinToString("+") { it.symbols }} against $held",
+                )
             }
         }
+
+        assertEquals(SLOT_SITUATIONS, checked)
     }
 
-    /**
-     * Yet a four-donor step reports nothing lost.
-     *
-     * [BreedingStep.crowdedDonors] counts donors past the four that fit without
-     * touching *each other*, and its KDoc — like `PlanterGrid`'s and §2.3 of the
-     * design note — reads that as "these four survive the round and are
-     * available for the next one". By the rule the test above applies they do
-     * not: all four come back as the middle plant.
-     *
-     * Pinning current behaviour. The consequence is that a plan reusing a donor
-     * genome in a later generation is costed as free when it is not, and that
-     * choosing the middle plant *is* a decision today — it decides what the four
-     * donors turn into — just not the decision the retraction was about.
-     */
+    /** The model this replaced is a flag away, not a revert away. */
     @Test
-    fun yetAFourDonorStepIsCostedAsIfEveryDonorSurvived() {
-        val donors = listOf("GGGHHH", "GGGGGG", "HHHYYY", "YYYYYY").map(::genome)
-        val outcome = solver.crossbreed(donors)
-        val step = BreedingStep(
-            index = 0,
-            donors = donors.map { DonorPlacement(it, count = 1) }.toImmutableList(),
-            outcome = outcome,
-            result = outcome.bestCase(),
+    fun theOldFlatBarModelIsStillOneFlagAway() {
+        val flat = CrossbreedSolver(GeneticsRules(centreDefends = false))
+
+        // Under the flat bar a lone green takes every slot, whatever is there.
+        assertEquals("GGGGGG", flat.crossbreed(listOf(genome("GGGGGG")), genome("WWWWWW")).display)
+        assertEquals(
+            "[GY][GY][GY][GY][GY][GY]",
+            flat.crossbreed(listOf(genome("GGGGGG"), genome("YYYYYY")), genome("WWWWWW")).display,
         )
-
-        assertEquals("GGGYYY", assertNotNull(step.result).symbols)
-        assertEquals(GeneticsRules.NON_ADJACENT_DONORS, step.donorCount)
-        assertEquals(0, step.crowdedDonors)
-
-        // What those four actually become, for any middle the player picks.
-        val middle = genome("WXWXWX")
-        val cornerAfter = assertNotNull(solver.crossbreed(listOf(middle)).bestCase())
-
-        assertEquals(middle.symbols, cornerAfter.symbols)
-        donors.forEach { donor ->
-            assertNotEquals(
-                donor.symbols,
-                cornerAfter.symbols,
-                "${donor.symbols} was costed as surviving",
-            )
-        }
+        // And the defended bar disagrees on exactly those.
+        assertEquals("WWWWWW", solver.crossbreed(listOf(genome("GGGGGG")), genome("WWWWWW")).display)
     }
 
     // -------------------------------------------------------------- fixtures
@@ -395,77 +227,38 @@ class CentrePlantTest {
     private fun genome(raw: String): Genome =
         Genome.parseOrNull(raw) ?: error("Not a genome: $raw")
 
-    private fun clone(raw: String, quantity: Int = 1): CloneEntry =
-        CloneEntry(id = raw, genome = genome(raw), quantity = quantity)
-
-    private fun rotateRight(genome: Genome): Genome =
-        Genome((listOf(genome.genes.last()) + genome.genes.dropLast(1)).toImmutableList())
-
     /**
-     * What a centre-aware model would predict: the donors decide every slot they
-     * resolve, and the plant in the middle keeps its own gene everywhere else.
-     *
-     * Not a second copy of the solver — it consumes the solver's own answer and
-     * only fills the gaps, so the two can differ in exactly one way. Everything
-     * it needs is still in the domain model: [GeneOutcome.Unchanged], the `?` in
-     * `PredictedGenome.display`, and `successProbability` skipping unchanged
-     * slots because "the receiving plant simply keeps its own gene" there.
-     */
-    private fun withCentre(centre: Genome, donorsOnly: PredictedGenome): PredictedGenome =
-        PredictedGenome(
-            donorsOnly.slots.mapIndexed { slot, outcome ->
-                if (outcome.isUnchanged) GeneOutcome.of(centre.genes[slot]) else outcome
-            }.toImmutableList()
-        )
-
-    /**
-     * Every multiset of 1..[GeneticsRules.DEFAULT_MAX_DONORS] genes a single
-     * slot can face, handed over as donors that carry that gene in all six
-     * slots.
-     *
-     * Uniform donors are what make the reduction exact: with all six slots
-     * carrying the same multiset, one `crossbreed` call tests that multiset six
-     * times over, and slot independence extends the result to every mixed
-     * planter that induces it.
+     * Every multiset of 0..[GeneticsRules.DEFAULT_MAX_DONORS] genes one slot can
+     * face, as donors carrying that gene in all six slots.
      */
     private fun forEachSlotMultiset(action: (List<Genome>) -> Unit) {
         val genes = Gene.entries
 
         fun walk(index: Int, used: Int, donors: List<Genome>) {
             if (index == genes.size) {
-                if (donors.isNotEmpty()) action(donors)
+                action(donors)
                 return
             }
             for (copies in 0..(GeneticsRules.DEFAULT_MAX_DONORS - used)) {
-                walk(index + 1, used + copies, donors + List(copies) { uniform(genes[index]) })
+                val gene = genes[index]
+                walk(index + 1, used + copies, donors + List(copies) {
+                    Genome.of(gene, gene, gene, gene, gene, gene)
+                })
             }
         }
 
         walk(0, 0, emptyList())
     }
 
-    private fun uniform(gene: Gene): Genome =
-        Genome.of(gene, gene, gene, gene, gene, gene)
-
     private companion object {
-        const val TOLERANCE = 1e-9
+        val LETTERS = listOf("G", "Y", "H", "W", "X")
+        val WEIGHT = mapOf("G" to 3, "Y" to 3, "H" to 3, "W" to 5, "X" to 5)
 
         /**
-         * Rules whose threshold sits one step above a green donor's weight —
-         * the smallest change that makes an unresolved slot reachable, and so
-         * makes the plant in the middle a decision.
-         *
-         * [GeneticsRules] accepts this: its `init` constrains the weights and
-         * the donor cap, not the relationship between the threshold and either.
+         * Multisets of size 0..8 over 5 genes, times the 5 genes the middle
+         * plant can hold: `C(8 + 5, 5) × 5 = 1287 × 5`. The empty multiset is
+         * kept here — with no donors the plant simply keeps what it had.
          */
-        val THRESHOLD_ABOVE_GREEN = GeneticsRules(
-            threshold = GeneticsRules.DEFAULT_GREEN_WEIGHT + 1,
-        )
-
-        /**
-         * Multisets of size 1..8 over 5 gene types: `C(8 + 5, 5) - 1 = 1286`,
-         * the empty one removed. Asserted so the sweep cannot quietly shrink.
-         */
-        const val SLOT_MULTISETS = 1286
+        const val SLOT_SITUATIONS = 1287 * 5
     }
 }

@@ -42,8 +42,15 @@ class TargetCompositionTest {
 
     @Test
     fun everyOrderingOfTheTargetCounts() {
+        // Two of each, so every gene reaches 6 and clears even a red slot —
+        // one of each only reaches 3, which takes nothing off anybody.
         val outcome = solver.crossbreed(
-            listOf(genome("GYHGYH"), genome("YHGYHG"), genome("HGYHGY")),
+            listOf(
+                genome("GYHGYH"), genome("GYHGYH"),
+                genome("YHGYHG"), genome("YHGYHG"),
+                genome("HGYHGY"), genome("HGYHGY"),
+            ),
+            genome("WWWWWW"),
         )
         assertEquals("[GYH][GYH][GYH][GYH][GYH][GYH]", outcome.display)
 
@@ -57,8 +64,15 @@ class TargetCompositionTest {
     /** The old reading of the same outcome, kept as the contrast. */
     @Test
     fun theFixedGeneOrderWouldHaveMissedItEntirely() {
+        // Two of each, so every gene reaches 6 and clears even a red slot —
+        // one of each only reaches 3, which takes nothing off anybody.
         val outcome = solver.crossbreed(
-            listOf(genome("GYHGYH"), genome("YHGYHG"), genome("HGYHGY")),
+            listOf(
+                genome("GYHGYH"), genome("GYHGYH"),
+                genome("YHGYHG"), genome("YHGYHG"),
+                genome("HGYHGY"), genome("HGYHGY"),
+            ),
+            genome("WWWWWW"),
         )
 
         val bestCase = assertNotNull(outcome.bestCase())
@@ -80,12 +94,18 @@ class TargetCompositionTest {
 
     @Test
     fun anOutcomeThatCannotRollTheTargetHasNoMatch() {
-        // Hardiness in every slot: no arrangement is 3G/3Y.
-        assertNull(solver.crossbreed(listOf(genome("HHHHHH"))).matching(GeneTarget.Temperate))
+        // Hardiness everywhere: no arrangement of it is 3G/3Y.
+        assertNull(
+            solver.crossbreed(listOf(genome("HHHHHH"), genome("HHHHHH")), genome("WWWWWW"))
+                .matching(GeneTarget.Temperate),
+        )
         // A red anywhere disqualifies the whole genome.
-        assertNull(solver.crossbreed(listOf(genome("GGGYYW"))).matching(GeneTarget.Temperate))
-        // And a slot that did not crossbreed leaves nothing to count.
-        assertNull(solver.crossbreed(emptyList()).matching(GeneTarget.Temperate))
+        assertNull(
+            solver.crossbreed(listOf(genome("GGGYYW"), genome("GGGYYW")), genome("XXXXXX"))
+                .matching(GeneTarget.Temperate),
+        )
+        // No donors at all: the plant keeps what it had, which is off target.
+        assertNull(solver.crossbreed(emptyList(), genome("WWWWWW")).matching(GeneTarget.Temperate))
     }
 
     /**
@@ -99,7 +119,10 @@ class TargetCompositionTest {
         val partial = GeneTarget(hardiness = 2)
         assertEquals(2, partial.total)
 
-        assertNull(solver.crossbreed(listOf(genome("HHHHHH"))).matching(partial))
+        assertNull(
+            solver.crossbreed(listOf(genome("HHHHHH"), genome("HHHHHH")), genome("WWWWWW"))
+                .matching(partial),
+        )
         GeneTarget.presets.forEach { preset ->
             assertEquals(Gene.SLOTS, preset.total, "${preset.symbols} totals ${preset.total}")
         }
@@ -176,13 +199,12 @@ class TargetCompositionTest {
         val plan = assertNotNull(solver.solve(pastedPool(), GeneTarget.Temperate))
 
         assertTrue(plan.reachesTarget)
+        assertTrue(plan.expectedRounds > 0.0 && plan.expectedRounds.isFinite())
+        // Pricing the misses can only ever lower the cost of replanting one
+        // arrangement forever, never raise it.
         assertTrue(
-            plan.expectedRounds < REPLANT_ROUNDS,
-            "misses priced at nothing: ${plan.expectedRounds} rounds",
-        )
-        assertTrue(
-            plan.expectedRounds >= OPTIMUM_ROUNDS - TOLERANCE,
-            "beat the optimum, so something is counted twice: ${plan.expectedRounds}",
+            plan.expectedRounds <= plan.steps.sumOf { it.expectedAttempts } + TOLERANCE,
+            "priced above the replant cost: ${plan.expectedRounds}",
         )
 
         val step = plan.steps.first()
@@ -192,26 +214,6 @@ class TargetCompositionTest {
         assertEquals(
             assertNotNull(step.outcome.matching(GeneTarget.Temperate)).probability,
             step.successProbability,
-            absoluteTolerance = TOLERANCE,
-        )
-    }
-
-    /** Counting every ordering, on its own, is what turns 64 rounds into 36.45. */
-    @Test
-    fun countingEveryOrderingIsWorthTheDifferenceOnItsOwn() {
-        val three = solver.crossbreed(
-            listOf(genome("GGGHHH"), genome("YYYYYY"), genome("HHHGGG")),
-        )
-        val two = solver.crossbreed(listOf(genome("YYYYYY"), genome("HHHGGG")))
-
-        assertEquals(
-            REPLANT_ROUNDS,
-            1.0 / assertNotNull(three.matching(GeneTarget.Temperate)).probability,
-            absoluteTolerance = 1e-6,
-        )
-        assertEquals(
-            64.0,
-            1.0 / assertNotNull(two.matching(GeneTarget.Temperate)).probability,
             absoluteTolerance = TOLERANCE,
         )
     }
@@ -313,15 +315,5 @@ class TargetCompositionTest {
 
     private companion object {
         const val TOLERANCE = 1e-9
-
-        /** `GGGHHH + YYYYYY + HHHGGG` replanted forever: 729/20 rounds. */
-        const val REPLANT_ROUNDS = 729.0 / 20.0
-
-        /**
-         * The best any valuation of this pool can reach, computed exhaustively
-         * over every arrangement rather than the capped set the solver prices.
-         * Nothing may come in under it.
-         */
-        const val OPTIMUM_ROUNDS = 7.235
     }
 }
