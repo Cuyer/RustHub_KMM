@@ -434,7 +434,13 @@ private fun ServerPlayerSelectionContent(
             }
 
             else -> PickerList {
-                if (state.serverPlayers.any { it.steamId == null }) {
+                // The native roster (A2S) never carries Steam IDs — matching by name is the
+                // normal path now, not an anomaly worth a permanent banner. PARTIAL without
+                // truncation only occurs on the legacy fallback this message describes.
+                if (
+                    state.serverRosterAvailability == ServerPlayerRosterAvailability.PARTIAL &&
+                    !state.serverRosterTruncated
+                ) {
                     item(contentType = "banner") {
                         PickerInfoBanner(
                             text = stringResource(
