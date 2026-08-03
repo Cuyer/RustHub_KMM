@@ -768,6 +768,7 @@
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="target_unreachable_missing_genes">Kein Klon in deiner Bibliothek trägt %1$s. Kreuzung gibt nur Gene weiter, die deine Pflanzen bereits haben – dieses Ziel bleibt also unerreichbar, bis du eine findest.</string>
     <string name="planter_hint">Setze diese in einen großen Pflanzkasten. Die hervorgehobene Pflanze in der Mitte übernimmt die neuen Gene.</string>
+    <string name="planter_centre_note">Die Pflanze in der Mitte behält jedes Gen, das die Spender nicht überwiegen, pflanze also genau die gezeigte — eine andere ergibt ein anderes Ergebnis.</string>
     <string name="planter_corners_note">Die Spender kommen in die Ecken, wo sie nur die mittlere Pflanze berühren und nicht einander — so gehen sie unverändert aus der Runde.</string>
     <string name="planter_edges_note">Mehr als vier Spender passen nicht in die Ecken, die an den Seiten berühren sich also und kreuzen sich ebenfalls. Behalte davon Ersatzklone.</string>
     <string name="centre_any_plant">Beliebige Pflanze</string>

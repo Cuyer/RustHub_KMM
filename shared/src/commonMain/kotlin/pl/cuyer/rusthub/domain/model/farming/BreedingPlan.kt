@@ -16,14 +16,14 @@ data class DonorPlacement(
 }
 
 /**
- * A single crossbreed round: fill a large planter with [donors] around any spare
- * plant, wait for the crossbreed stage, and that plant becomes [outcome].
+ * A single crossbreed round: fill a large planter with [donors] around [centre],
+ * wait for the crossbreed stage, and the middle plant becomes [outcome].
  *
- * Which plant sits in the middle is not a decision. It contributes nothing to
- * the tally — the crossbreed is computed from the donors alone — and since every
- * donor puts its whole weight on one gene per slot, no slot can go unresolved
- * while there is at least one donor. The middle plant therefore keeps none of
- * its own genes.
+ * Which plant sits in the middle is a decision. It contributes nothing to the
+ * tally — the crossbreed is computed from the donors alone — but it sets the bar
+ * the donors have to clear in each slot, and it keeps every slot they cannot
+ * take off it. So a slot the donors fail to win is not unresolved: it is
+ * whatever the middle plant already held there.
  */
 @Immutable
 data class BreedingStep(

@@ -906,6 +906,13 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
             // Centred rather than stretched: the grid holds itself to a readable
             // width, and left-aligning it in a wide card reads as a broken row.
             PlanterGrid(step = step, modifier = Modifier.align(Alignment.CenterHorizontally))
+            // The middle plant is a choice, not a spare: it keeps every slot the
+            // donors cannot outweigh, so planting a different one there is a
+            // different result. Only said when the plan names one — a step
+            // without a centre really does take any plant.
+            if (step.centre != null) {
+                PlanNote(stringResource(SharedRes.strings.planter_centre_note.resourceId))
+            }
             // The layout is load-bearing, not decoration: the plan costs each
             // step assuming its donors survive to be used again, which only
             // holds while they sit in the corners and touch nothing but the
