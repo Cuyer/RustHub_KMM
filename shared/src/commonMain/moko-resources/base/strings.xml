@@ -773,6 +773,7 @@
     <string name="open_settings">Open settings</string>
     <string name="target_unreachable_missing_genes">No clone in your library carries %1$s. Crossbreeding only passes on genes your plants already have, so this target is out of reach until you find one.</string>
     <string name="planter_hint">Place these in a large planter box. The highlighted plant in the middle is the one that takes on the new genes.</string>
+    <string name="planter_centre_note">The middle plant keeps any gene the donors cannot outweigh, so plant the one shown — a different one gives a different result.</string>
     <string name="planter_corners_note">Donors go in the corners, where they only touch the middle plant and not each other, so they come out of the round unchanged.</string>
     <string name="planter_edges_note">More than four donors will not fit in the corners, so the ones on the edges touch each other and crossbreed too. Keep spare clones of those.</string>
     <string name="centre_any_plant">Any plant</string>

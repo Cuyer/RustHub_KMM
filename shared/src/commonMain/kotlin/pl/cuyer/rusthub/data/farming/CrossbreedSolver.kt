@@ -257,13 +257,6 @@ class CrossbreedSolver(
     // ---------------------------------------------------------------- helpers
 
     /**
-     * Candidate arrangements for one pool, for the valuation to price.
-     *
-     * The same beam the plan search uses, only wider: the valuation compares
-     * arrangements on what their misses are worth, which the beam's heuristic
-     * score does not know about, so it is given more of them to choose from.
-     */
-    /**
      * Plants worth putting in the middle.
      *
      * The middle plant is a real choice: it sets the bar in every slot and keeps
@@ -276,6 +269,13 @@ class CrossbreedSolver(
             .sortedByDescending { scoreOf(it, target) }
             .take(CENTRE_CANDIDATES)
 
+    /**
+     * Candidate arrangements for one pool, for the valuation to price.
+     *
+     * The same beam the plan search uses, only wider: the valuation compares
+     * arrangements on what their misses are worth, which the beam's heuristic
+     * score does not know about, so it is given more of them to choose from.
+     */
     private fun arrangementsFor(
         pool: List<CloneEntry>,
         target: GeneTarget,
@@ -382,14 +382,13 @@ class CrossbreedSolver(
     }
 
     /**
-     * Assemble one round from the donors the search settled on.
+     * Assemble one round from the donors the search settled on, around [centre].
      *
-     * There is no centre plant to choose. The receiving plant contributes
-     * nothing to the tally — the reference implementation crossbreeds from the
-     * donors alone — and every donor puts its whole weight on one gene per slot,
-     * so with at least one donor some gene in every slot always reaches the
-     * threshold. A slot can therefore never go unresolved, and whatever sits in
-     * the middle keeps none of its own genes.
+     * The receiving plant contributes nothing to the tally — the crossbreed is
+     * computed from the donors alone — but it is still an input: it sets the bar
+     * per slot and keeps the slots the donors cannot take. So the round is
+     * described by the pair, and the middle plant is carried on the step rather
+     * than left to the player to pick.
      */
     private fun buildStep(
         index: Int,

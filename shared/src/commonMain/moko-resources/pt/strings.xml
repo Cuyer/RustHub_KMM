@@ -767,6 +767,7 @@
     <string name="open_settings">Abrir configurações</string>
     <string name="target_unreachable_missing_genes">Nenhum clone na sua biblioteca tem %1$s. O cruzamento só transmite genes que as suas plantas já possuem, por isso este objetivo é inalcançável até encontrar um.</string>
     <string name="planter_hint">Coloque-as num vaso grande. A planta destacada no centro é a que recebe os novos genes.</string>
+    <string name="planter_centre_note">A planta do centro mantém qualquer gene que as doadoras não superem, por isso plante exatamente a que é mostrada — outra dá um resultado diferente.</string>
     <string name="planter_corners_note">As dadoras vão nos cantos, onde só tocam na planta do meio e não umas nas outras, por isso saem da ronda sem alterações.</string>
     <string name="planter_edges_note">Mais de quatro dadoras não cabem nos cantos, por isso as dos lados tocam-se e também se cruzam. Guarde clones sobressalentes dessas.</string>
     <string name="centre_any_plant">Qualquer planta</string>

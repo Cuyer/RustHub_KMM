@@ -70,14 +70,25 @@ is resolved **independently** — slot 3 only ever competes against slot 3.
 Per slot, tally the weight of each gene across all donors, then:
 
 - the gene with the **highest** tally wins;
-- a tally must **exceed the threshold (3)** to win outright;
+- that tally must **strictly exceed the bar** to take the slot;
+- the bar is **the weight of the gene the receiving plant already holds there**
+  (`GeneticsRules.barFor`) — a plant defends what it has, so 3 to take a slot off
+  a green and 5 to take one off a red;
 - a tally **equal** to the current best is **ambiguous** — the outcome is a
   uniform random pick among the tied genes;
-- if nothing reaches the threshold, **no crossbreed happens** and the plant keeps
-  its own gene at that slot (we render this as `?`).
+- if nothing clears the bar, **no crossbreed happens** at that slot and the plant
+  keeps its own gene there. Since the middle plant is chosen, that gene is known
+  and the slot resolves to it rather than to a `?`.
 
-This single rule reproduces every behaviour the community documents. Verified
-against the canonical implementation (`wgn.si/genetics/genetics-worker.js`):
+With `centreDefends` off the bar is instead a constant `threshold - 1`, which is
+the older "reaching the threshold (3) is enough" reading, and a lone green lands
+on 3 and takes the slot. See the note in §2.3 for which model ships and why.
+
+The vectors below are the flat-bar family's, verified against
+`wgn.si/genetics/genetics-worker.js`. Under the defended bar they depend on what
+the receiving plant holds in that slot; against a plant holding a green there,
+the last five come out the same and the first two do not, because one green (3)
+no longer outweighs a green already in the slot:
 
 ```
 GGGGGG                        -> GGGGGG    single green donor is adopted
@@ -117,46 +128,56 @@ score first, then expected rounds, then stranded donors. Crowding ranks below
 waiting time deliberately — a lost donor costs one plant, an extra expected round
 costs twenty minutes.
 
-> **Retracted.** An earlier draft claimed the centre plant was "a real decision
-> the popular web calculators ignore", and the planner was built to choose it.
-> That was wrong, and checking the reference implementation settles it:
-> `crossbreed(parents)` in `wgn.si/genetics/genetics-worker.js` takes the donors
-> alone — the receiving plant contributes nothing to the tally. A `?` arises
-> there only from a `U` (unknown) gene in the *input*, which this app does not
-> model, since `Genome` requires six known genes.
+> **The middle plant is a decision — twice retracted, now settled the other way.**
+> An early draft said it was one, a later one said it was not, and the code now
+> says it is. The history is kept because the flip is one config flag away.
 >
-> It is also structural: every donor puts its whole weight on one gene per slot
-> and the lightest weight (green, 3) equals the threshold, so one donor resolves
-> every slot. Verified over 3,059 donor multisets — none left a slot unresolved.
-> The middle plant therefore keeps none of its own genes and any spare will do,
-> which is what the planter card now says.
+> The donors-only reading came from `crossbreed(parents)` in
+> `wgn.si/genetics/genetics-worker.js`, which takes the donors alone against a
+> flat bar. It agrees with itself across all twenty cross-checked vectors, but
+> `wgn.si` and its four ports are one codebase and its transcriptions — one
+> opinion, not five. The two implementations that are independent of it both
+> disagree: `rustbreeder.com` states outright that *"if Surrounding Plant genes
+> don't outweigh the Center Plant gene on a given position, it remains
+> unchanged"* and tests `centre.weight >= winnerTotal` before keeping the
+> centre's gene, and `rustgenetics.com` reports the centre unchanged on a
+> three-way tie, which is the same rule seen from another angle.
 >
-> **Qualified.** "Structural" was too strong, and `CentrePlantTest` now separates
-> the two halves. Donors-only tallying *is* structural. "One donor resolves every
-> slot" is not — it holds because `greenWeight == threshold`, a relationship
-> nothing enforces: `GeneticsRules.init` constrains the weights and the donor cap
-> and says nothing about the threshold, and §2.4 of this note is an argument for
-> pushing exactly these numbers from RemoteConfig. Set the threshold one above the
-> green weight and unresolved slots reappear, at which point the middle plant is
-> the decision the retraction says it is not — the test shows two donors taking a
-> genome's one wrong slot and leaving the other five, turning a 1-in-32 round into
-> a certainty.
+> So `GeneticsRules.barFor(gene)` is the gene already in the slot, strictly
+> exceeded, and `DEFAULT_CENTRE_DEFENDS = true`. One green donor (3) never takes
+> a slot from anything, two greens (6) take it from anything, and one red (5)
+> takes a green slot but not a red one. `crossbreed(donors, centre)` therefore
+> takes the middle plant as an input, and a slot the donors cannot take resolves
+> to the centre's own gene rather than a `?`. `CentrePlantTest` sweeps all 6,435
+> per-slot situations — every donor multiset 0–8 against every gene the middle
+> can hold.
 >
-> The planner handles that badly rather than not at all. An unresolved slot scores
-> `VALUE_UNCHANGED = 0.0`, ahead of a red's `-5.0`, so those arrangements outrank
-> buildable ones in the beam — and then `bestCase()` returns null, `BreedingStep
-> .result` is null, and `solve` drops them. A pool it solves today comes back with
-> no plan and no diagnostic. Two cheap guards would close it: `require(threshold
-> <= greenWeight)` in `GeneticsRules` if the centre is never coming back, or
-> scoring an unresolved slot as unreachable rather than neutral if it is.
+> Turning the flag off restores the flat-bar model exactly: `barFor` falls back
+> to `threshold - 1`, a lone green lands on 3 and takes the slot. That path is
+> pinned by `theOldFlatBarModelIsStillOneFlagAway`. The flag sits on
+> `GeneticsRules` alongside the weights, so it moves with them the day §2.4's
+> RemoteConfig wiring lands — until then Koin binds `GeneticsRules.Default` and
+> switching families is a one-line app release. Nobody has
+> Facepunch's source; every model here is reverse-engineered. **One planter
+> settles it:** two plants side by side, `GGGGGG` and `YYYYYY`. If they swap
+> genes the flat-bar family is right and the flag should go off. If nothing
+> happens, the defended bar is right.
 >
-> **A second sense in which the middle is not free.** The four-corner layout is
-> costed on its donors surviving the round (`crowdedDonors`, and the note above).
-> By the model's own rules they do not: a corner's only planted neighbour is the
-> middle, one donor resolves every slot, so each corner comes back as a copy of
-> the middle plant's genome. That makes the middle a live decision today — it
-> decides what the donors turn into — and it means a plan reusing a donor genome
-> in a later generation is costed as free when it is not.
+> **The planner chooses the middle plant.** `RoundSearch` takes a centre and the
+> solver runs one search per (branch, middle plant) over the `CENTRE_CANDIDATES`
+> clones that already serve the target best — the bar is per-slot and the middle
+> sets it, so a different plant in the middle is a different search rather than
+> another node inside one. `BreedingStep.centre` carries the choice through to
+> `PlanterGrid`, which spells it out in the highlighted cell instead of "any
+> plant", and the step card says why it has to be that plant.
+>
+> **The middle is not free in a second sense.** The four-corner layout is costed
+> on its donors surviving the round (`crowdedDonors`, and the note above). A
+> corner's only planted neighbour is the middle, so under the flat bar every
+> corner came back as a copy of the middle plant's genome. The defended bar
+> softens that — a corner keeps any slot the middle cannot outweigh — but it does
+> not remove it: a plan reusing a donor genome in a later generation is still
+> costed as free when it is not.
 
 > **Second differentiator.** The reference calculators enumerate *distinct*
 > genomes only — they never consider planting **two clones of the same plant**,
@@ -172,7 +193,7 @@ costs twenty minutes.
 | Reds outrank greens; 2 greens beat 1 red | **High** |
 | Large planter = 9, centre sees 8 neighbours | **High** |
 | The exact 5 : 3 weight ratio and threshold semantics | **Medium** — community reverse-engineering, not an official Facepunch spec |
-| Whether the receiver's own gene competes at full weight | **Medium** — the standard model folds this into the threshold |
+| Whether the receiver's own gene competes at full weight | **Medium** — two independent implementations say yes and one codebase (plus its ports) says no; shipped as yes behind `centreDefends`, settled in-game by the `GGGGGG`/`YYYYYY` planter above |
 
 Two consequences:
 
