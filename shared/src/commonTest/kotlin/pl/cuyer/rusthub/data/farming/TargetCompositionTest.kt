@@ -224,7 +224,9 @@ class TargetCompositionTest {
             "priced above the replant cost: ${plan.expectedRounds}",
         )
 
-        val step = plan.steps.first()
+        // The last round is the one that finishes; earlier ones breed the
+        // intermediates it needs.
+        val step = plan.steps.last()
         assertTrue(GeneTarget.Temperate.isSatisfiedBy(assertNotNull(step.result)))
         // The per-planting odds stay the odds of *that* planting finishing —
         // the total is what accounts for the misses, not this.
