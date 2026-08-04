@@ -276,6 +276,38 @@ class CrossbreedSolverTest {
     }
 
     /**
+     * The middle plant is picked for what it can **keep**, not for how good it is.
+     *
+     * `YYYYYY` is the worst clone here against a 2G/2Y/2H target — four genes
+     * short on its own — and it is the only plant in the library carrying a `Y`
+     * at all, so it is the one that has to go in the middle. The other two then
+     * disagree three against three in the slots it needs to hold, clear nothing,
+     * and the round lands the target outright.
+     *
+     * Ranked by how good a plant it was, `YYYYYY` came last and was skipped as a
+     * middle. The app planted it as a donor instead, where two copies weigh six
+     * and tie every slot, and quoted a coin flip for a round that is a certainty.
+     * `rustbreeder.com` gets this one right and the app did not.
+     */
+    @Test
+    fun theMiddlePlantIsChosenForWhatOnlyItCanHold() = runBlocking {
+        val pool = listOf(
+            clone("GGHHHH", quantity = 2),
+            clone("GGGGHH", quantity = 2),
+            clone("YYYYYY", quantity = 2),
+        )
+
+        val plan = assertNotNull(solver.solve(pool, GeneTarget.Cold))
+
+        assertTrue(plan.reachesTarget)
+        assertEquals(1, plan.steps.size, "took ${plan.steps.size} rounds for a one-round pool")
+        val step = plan.steps.single()
+        assertEquals("YYYYYY", step.centre?.symbols)
+        assertEquals("GGYYHH", step.result?.symbols)
+        assertEquals(1.0, step.successProbability, absoluteTolerance = TOLERANCE)
+    }
+
+    /**
      * Two clones that disagree in every slot cannot be blended.
      *
      * `GGGHHH` and `HHHYYY` tie `G` against `H` in the front half and `H`
