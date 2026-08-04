@@ -190,12 +190,16 @@ costs twenty minutes.
 > **Order is a lever, not a coin flip.** There is no RNG in `GrowableGenetics`;
 > a tie goes to whichever gene reached the winning total first in the neighbour
 > walk. `PlantingOrderPlanner` searches the donor multiset exactly — at most
-> `8! = 40320` orders, and far fewer once copies are folded — for the order
-> settling the most ties the plan's way, tie-breaking towards winning as early in
-> the order as possible. `PlanterGrid` numbers the donor cells with it. It stays
-> out of `successProbability`: the game gives us the walk order, not the claim
-> that planting order determines it, so the odds are still costed as if every tie
-> were even.
+> `8! = 40320` orders, and far fewer once copies are folded — replaying every
+> slot into the one genome each order produces and keeping the order whose genome
+> lands on target, tie-breaking towards winning as early in the order as possible.
+> "Lands on target" is read the same way the round's odds are: the whole
+> composition on the round that finishes a plan, the one named genome on a round
+> breeding a donor for the next — so the advice and the quoted chance never
+> disagree about what counts. `PlanterGrid` numbers the donor cells with it. It
+> stays out of `successProbability`: the game gives us the walk order, not the
+> claim that planting order determines it, so the odds are still costed as if
+> every tie were even.
 
 > **Second differentiator.** The reference calculators enumerate *distinct*
 > genomes only — they never consider planting **two clones of the same plant**,
@@ -248,13 +252,15 @@ Consequences:
    weights then becomes a config push, not an app release. This matters more
    than it did — the weights are the only part still unpinned.
 2. Ties are a lever, not a coin flip. `PlantingOrderPlanner` searches the donor
-   multiset for the order that settles the most ties in the plan's favour and
-   the planter numbers the donors accordingly, following `rustbreeder.com`'s
-   reading that planting order is what the sphere query returns. It deliberately
-   does **not** feed `successProbability`: tying planting time to query order is
-   the one step the game's code does not hand us, so the odds stay costed as if
-   every tie were an even roll. If the reading holds the player beats the plan;
-   if it does not, the plan was still honest.
+   multiset for the order whose replayed genome lands on target — read the same
+   way the round's odds are, the whole composition on a finishing round and one
+   named genome on a donor round — and the planter numbers the donors
+   accordingly, following `rustbreeder.com`'s reading that planting order is what
+   the sphere query returns. It deliberately does **not** feed
+   `successProbability`: tying planting time to query order is the one step the
+   game's code does not hand us, so the odds stay costed as if every tie were an
+   even roll. If the reading holds the player beats the plan; if it does not, the
+   plan was still honest.
 3. A target is a **composition, and an at-least one**. `GeneTarget`'s KDoc always
    said a target of `2H` means "two hardiness and four of whatever else is
    good", but `isSatisfiedBy` demanded equality and `matching` counted down to
