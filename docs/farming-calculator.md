@@ -301,7 +301,22 @@ Consequences:
    with teeth: pools whose clones disagree in every slot (`GGGHHH` beside
    `HHHYYY`) used to get a plan and now correctly get none, because those two
    donors can only ever give back one of themselves.
-4. A target is a **composition, and an at-least one**. `GeneTarget`'s KDoc always
+4. The middle plant is chosen for **what only it can hold**. `centresFor` used to
+   rank candidates by `scoreOf` — how close the plant is to the target on its own
+   — which is the wrong question. A library of `GGHHHH`, `GGGGHH` and `YYYYYY`
+   aimed at 2G/2Y/2H ranks `YYYYYY` last, four genes short, while it is the only
+   source of `Y` in the library and therefore the only possible middle. Put it
+   there and the two `G`/`H` clones disagree three-to-three in the slots it has to
+   keep, clear nothing, and the round lands `GGYYHH` outright. Ranked by score the
+   app planted it as a donor instead, where two copies weigh six and tie every
+   slot, and quoted 50% for a certainty — `rustbreeder.com` gets this one right and
+   the app did not. `centreValue` now ranks a middle by the target genes it holds
+   that are scarce elsewhere in the pool, and that candidate is always tried.
+   Relatedly, `AdaptiveRounds` no longer *returns* its plan: it prices only
+   `ADAPTIVE_CENTRES` middles where the search tries `CENTRE_CANDIDATES`, so both
+   run and `preferred` keeps the better on replant cost. The valuation is the cost
+   model, not the planner.
+5. A target is a **composition, and an at-least one**. `GeneTarget`'s KDoc always
    said a target of `2H` means "two hardiness and four of whatever else is
    good", but `isSatisfiedBy` demanded equality and `matching` counted down to
    an exact landing — so every target totalling less than six was unsatisfiable
@@ -311,7 +326,7 @@ Consequences:
    also renders the achieved genome through `Genome.sortedSymbols` and names the
    shortfall: slot order is meaningless to the comparison, and `YYGYGG` printed
    under a target of `GGGGYY` reads as a shuffle when the difference is one `G`.
-5. A middle plant only has to be named when it can defend something. Donors
+6. A middle plant only has to be named when it can defend something. Donors
    clearing `GeneticsRules.highestBar` in all six slots resolve the round
    identically for every plant that could be standing there, so
    `BreedingStep.centre` is null and the planter says "any plant". Something
@@ -857,7 +872,7 @@ somebody was given. Gene strings themselves are never sent.
    predicted-vs-actual pairs (with consent) to tune the RemoteConfig weights.
 2. **Small planter capacity.** Sources conflict (1 vs 3 slots). Only matters if
    we simulate small planters; the 8-donor large-planter model is unaffected.
-4. **`CLAUDE.md` drift.** It states minSdk 30, Kotlin 2.3.21, Koin 4.2.1,
+5. **`CLAUDE.md` drift.** It states minSdk 30, Kotlin 2.3.21, Koin 4.2.1,
    Room 3.0.0, DB v28. Actual: minSdk **26**, Kotlin **2.4.10**, Koin **4.2.2**,
    Room **3.0.1**, DB **v29**. Unrelated to this feature, but worth a fix.
 

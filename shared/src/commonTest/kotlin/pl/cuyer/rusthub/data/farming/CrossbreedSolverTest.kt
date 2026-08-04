@@ -256,19 +256,23 @@ class CrossbreedSolverTest {
     }
 
     /**
-     * Two of each, because one of each takes nothing: a lone donor weighs 3,
-     * which ties a green slot rather than beating it. Cloning a plant before
-     * you breed with it is not optional under a defended bar.
+     * A round with a slot still in contention is a round you may have to replant.
+     *
+     * A scavenged library rather than a tidy pair, because a tidy pair has no
+     * ambiguity left to have: two clones settle every slot one way or the other
+     * and the round is a certainty — see [theMiddlePlantIsChosenForWhatOnlyItCanHold].
+     * Here two slots stay contested, four orderings can come out of it and two of
+     * them are on target, so the round lands three times in five and the plan
+     * costs more than the one round it takes to plant.
      */
     @Test
     fun anAmbiguousStepCostsMoreThanOneRound() = runBlocking {
         val pool = listOf(
-            clone("GGHHHH", quantity = 2),
-            clone("GGGGHH", quantity = 2),
-            clone("YYYYYY", quantity = 2),
+            clone("GYWGHY"), clone("YGGWXH"), clone("HYGYWG"),
+            clone("GGXYHY"), clone("WYHGGX"), clone("YHWGGY"),
         )
 
-        val plan = assertNotNull(solver.solve(pool, GeneTarget.Cold))
+        val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
 
         assertTrue(plan.reachesTarget)
         assertFalse(plan.isDeterministic)
