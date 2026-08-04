@@ -191,11 +191,18 @@ class CrossbreedSolver(
         // valuation is bounded from above by the old number and returns null
         // rather than a guess when it cannot finish, so the search below stays
         // the answer for everything it does not improve.
-        AdaptiveRounds(
+        //
+        // It used to return here outright, which quietly made the valuation the
+        // planner rather than the cost model. It prices only
+        // `ADAPTIVE_CENTRES` middle plants where the search below tries
+        // `CENTRE_CANDIDATES`, so a round that needs the middle the valuation
+        // skipped was answered with a gamble while a certainty sat one candidate
+        // away. Both now run and the better one is kept.
+        val adaptive = AdaptiveRounds(
             target = target,
             arrangementsOf = { candidates -> arrangementsFor(candidates, target, context) },
         ).plan(distinctPool, context)?.let { (rounds, line) ->
-            adaptivePlan(target, rounds, line)?.let { plan -> return@withContext plan }
+            adaptivePlan(target, rounds, line)
         }
 
         var branches = listOf(Branch(pool = distinctPool, steps = emptyList()))
@@ -277,7 +284,7 @@ class CrossbreedSolver(
             val reached = best
             val reachedGenome = reached?.finalGenome()
             if (reachedGenome != null && target.isSatisfiedBy(reachedGenome)) {
-                return@withContext reached.toPlan(target)
+                return@withContext preferred(adaptive, reached.toPlan(target))
             }
 
             if (nextBranches.isEmpty()) break
@@ -295,19 +302,22 @@ class CrossbreedSolver(
         val outcome = bestBranch?.finalGenome()
         if (bestBranch == null || outcome == null || outcome.symbols in owned) {
             val bestOwned = distinctPool.maxByOrNull { scoreOf(it.genome, target) }?.genome
-                ?: return@withContext null
-            return@withContext BreedingPlan(
-                id = planId(target, emptyList()),
-                target = target,
-                steps = emptyList<BreedingStep>().toImmutableList(),
-                finalGenome = bestOwned,
-                finalOutcome = certainOutcome(bestOwned),
-                reachesTarget = target.isSatisfiedBy(bestOwned),
-                score = scoreOf(bestOwned, target),
+                ?: return@withContext adaptive
+            return@withContext preferred(
+                adaptive,
+                BreedingPlan(
+                    id = planId(target, emptyList()),
+                    target = target,
+                    steps = emptyList<BreedingStep>().toImmutableList(),
+                    finalGenome = bestOwned,
+                    finalOutcome = certainOutcome(bestOwned),
+                    reachesTarget = target.isSatisfiedBy(bestOwned),
+                    score = scoreOf(bestOwned, target),
+                ),
             )
         }
 
-        bestBranch.toPlan(target)
+        preferred(adaptive, bestBranch.toPlan(target))
     }
 
     // ---------------------------------------------------------------- helpers
@@ -333,10 +343,48 @@ class CrossbreedSolver(
      * first, and of two equal plans the one tying up fewer good clones is the
      * one to hand the player.
      */
-    private fun centresFor(pool: List<CloneEntry>, target: GeneTarget): List<Genome?> =
-        listOf<Genome?>(null) + pool.map { it.genome }
-            .sortedByDescending { scoreOf(it, target) }
-            .take(CENTRE_CANDIDATES)
+    private fun centresFor(pool: List<CloneEntry>, target: GeneTarget): List<Genome?> {
+        val genomes = pool.map { it.genome }
+        // The best plant and the most useful middle are different questions, and
+        // ranking on the first alone loses rounds outright. A pool of `GGHHHH`,
+        // `GGGGHH` and `YYYYYY` aimed at 2G/2Y/2H scores `YYYYYY` **last** — it
+        // is four genes short of the target on its own — yet it is the only
+        // source of `Y` in the library, so it is the one plant that has to be in
+        // the middle. The two `G`/`H` clones then disagree three-to-three in the
+        // slots it needs to keep, clear nothing, and the round lands the target
+        // outright. Ranked by score the app instead planted `YYYYYY` as a donor
+        // and quoted a coin flip for a round that is a certainty.
+        val complement = genomes.maxWithOrNull(
+            compareBy<Genome> { centreValue(it, target, genomes) }
+                // Stable among equals, so a pool always plans the same way.
+                .thenByDescending { it.symbols }
+        )
+        return (listOf<Genome?>(null) + listOfNotNull(complement) +
+            genomes.sortedByDescending { scoreOf(it, target) })
+            .distinct()
+            .take(CENTRE_CANDIDATES + 1)
+    }
+
+    /**
+     * How much a plant is worth **in the middle**, as opposed to on its own.
+     *
+     * The middle plant's whole job is to hold on to what the donors cannot win,
+     * so what matters is not how close it is to the target but how much of the
+     * target it carries that nothing else in the library does. A gene no other
+     * clone holds scores a full point per slot; one every clone holds scores
+     * almost nothing, because any donor can supply it instead.
+     */
+    private fun centreValue(genome: Genome, target: GeneTarget, pool: List<Genome>): Double {
+        var value = 0.0
+        genome.genes.forEach { gene ->
+            if (!target.isDesired(gene)) return@forEach
+            val elsewhere = pool.count { other ->
+                other.symbols != genome.symbols && other.genes.contains(gene)
+            }
+            value += 1.0 / (1.0 + elsewhere)
+        }
+        return value
+    }
 
     /**
      * Candidate arrangements for one pool, for the valuation to price.
@@ -420,6 +468,33 @@ class CrossbreedSolver(
             score = scoreOf(produced, target),
             expectedRounds = rounds,
         )
+    }
+
+    /**
+     * The better of the valuation's plan and the search's, or whichever exists.
+     *
+     * Compared on the **replant** cost — `Σ 1/P` over the steps — rather than on
+     * `expectedRounds`, which the two arrive at differently: the valuation's
+     * number is lowered by pricing what its misses are worth, the search's is
+     * not, so comparing them directly would hand every tie to the valuation on
+     * nothing but the way it was measured. Both plans still carry their own
+     * `expectedRounds` for display; this only decides which is shown.
+     *
+     * Reaching the target comes first, because a plan that finishes at all beats
+     * a cheaper one that does not, and a plan with no steps loses to any plan
+     * with some — it is the "you already hold the best clone" answer, which is
+     * only the answer when nothing can be bred.
+     */
+    private fun preferred(first: BreedingPlan?, second: BreedingPlan?): BreedingPlan? {
+        val a = first ?: return second
+        val b = second ?: return a
+        if (a.reachesTarget != b.reachesTarget) return if (a.reachesTarget) a else b
+        if (a.steps.isEmpty() != b.steps.isEmpty()) return if (a.steps.isEmpty()) b else a
+        val costA = a.steps.sumOf { it.expectedAttempts }
+        val costB = b.steps.sumOf { it.expectedAttempts }
+        if (costA != costB) return if (costA < costB) a else b
+        if (a.score != b.score) return if (a.score > b.score) a else b
+        return a
     }
 
     private fun dedupe(pool: List<CloneEntry>): List<CloneEntry> =
