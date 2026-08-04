@@ -109,23 +109,84 @@ class TargetCompositionTest {
     }
 
     /**
-     * A partial target cannot be met exactly, so it has no match. Six beneficial
-     * slots always sum to six, while `GeneTarget.isSatisfiedBy` wants the counts
-     * to be equal — worth pinning, because the class KDoc reads as though "at
-     * least two hardiness" were supported. Every shipped preset totals six.
+     * A target that does not total six means **at least** that many.
+     *
+     * The class KDoc always said so — *"a target of 2H that sums to 2 means at
+     * least two hardiness, fill the rest with anything beneficial"* — but
+     * `isSatisfiedBy` demanded equality and `matching` counted down to an exact
+     * landing, so a partial target was unsatisfiable by construction: six
+     * beneficial slots cannot hold two `H` and nothing else. The screen's
+     * steppers let one be dialled in the whole time, and the plan then reported
+     * a target it could never reach however good the library was.
      */
     @Test
-    fun aTargetThatDoesNotTotalSixHasNoMatch() {
+    fun aPartialTargetMeansAtLeastThatMany() {
         val partial = GeneTarget(hardiness = 2)
         assertEquals(2, partial.total)
 
-        assertNull(
-            solver.crossbreed(listOf(genome("HHHHHH"), genome("HHHHHH")), genome("WWWWWW"))
-                .matching(partial),
+        assertTrue(partial.isSatisfiedBy(genome("GGGGHH")))
+        assertTrue(partial.isSatisfiedBy(genome("HHHHHH")))
+        assertTrue(partial.isSatisfiedBy(genome("GYHYGH")))
+        assertFalse(partial.isSatisfiedBy(genome("GGGGGH")), "one H is not two")
+        assertFalse(partial.isSatisfiedBy(genome("GGGGHW")), "a W is never on target")
+
+        // Six [GYH] slots: 473 of the 729 rolls carry two or more H.
+        val outcome = solver.crossbreed(
+            listOf(
+                genome("GGGGGG"), genome("GGGGGG"),
+                genome("YYYYYY"), genome("YYYYYY"),
+                genome("HHHHHH"), genome("HHHHHH"),
+            ),
+            genome("WWWWWW"),
         )
+        assertEquals("[GYH][GYH][GYH][GYH][GYH][GYH]", outcome.display)
+
+        val match = assertNotNull(outcome.matching(partial))
+        assertTrue(partial.isSatisfiedBy(match.genome))
+        assertEquals(473.0 / 729.0, match.probability, absoluteTolerance = TOLERANCE)
+
         GeneTarget.presets.forEach { preset ->
             assertEquals(Gene.SLOTS, preset.total, "${preset.symbols} totals ${preset.total}")
         }
+    }
+
+    /**
+     * A target totalling six is still exact, which "at least" gives for free.
+     *
+     * Six beneficial slots sum to six and so do the counts, so a genome one gene
+     * over on growth is one gene under somewhere else — there is no genome that
+     * clears every count without matching them all.
+     */
+    @Test
+    fun aFullTargetIsStillExact() {
+        assertTrue(GeneTarget.Temperate.isSatisfiedBy(genome("GGGYYY")))
+        assertFalse(GeneTarget.Temperate.isSatisfiedBy(genome("GGGGYY")), "four G is not three")
+        assertFalse(GeneTarget.Temperate.isSatisfiedBy(genome("GGYYHH")), "an H is not asked for")
+        assertTrue(GeneTarget.MaxGrowth.isSatisfiedBy(genome("GGGGGG")))
+        assertFalse(GeneTarget.MaxGrowth.isSatisfiedBy(genome("GGGGGY")))
+    }
+
+    /**
+     * What the banner needs to say why a plan missed.
+     *
+     * Two gene strings side by side do not show it: the result comes out in slot
+     * order, so `YYGYGG` under a target of `GGGGYY` reads as a shuffle when the
+     * difference is one `G`. Sorting the result makes the counts line up, and
+     * the shortfall names the gene outright.
+     */
+    @Test
+    fun aMissedTargetCanSayWhichGeneIsShort() {
+        val target = GeneTarget(growth = 4, yield = 2)
+        val achieved = genome("YYGYGG")
+
+        assertEquals("GGGGYY", target.symbols)
+        assertEquals("GGGYYY", achieved.sortedSymbols)
+        assertFalse(target.isSatisfiedBy(achieved))
+        assertEquals(listOf(Gene.GROWTH to 1), target.shortfallFrom(achieved))
+
+        // Nothing to report once the target is met.
+        assertTrue(target.shortfallFrom(genome("GYGGYG")).isEmpty())
+        assertTrue(target.isSatisfiedBy(genome("GYGGYG")))
     }
 
     /**

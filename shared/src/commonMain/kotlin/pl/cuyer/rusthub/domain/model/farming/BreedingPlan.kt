@@ -46,15 +46,33 @@ data class BreedingStep(
      */
     val successProbability: Double = outcome.successProbability,
     /**
-     * The plant that goes in the middle, and a real decision again.
+     * The plant that goes in the middle, or `null` when any plant will do.
      *
      * It sets the bar in every slot — the donors have to *outweigh* the gene it
      * already holds there, not merely reach a fixed threshold — and it keeps
      * every slot they cannot take. So a middle plant that already has the genes
      * you want is worth choosing, which is exactly what the earlier
      * donors-only model said could never matter.
+     *
+     * It stops mattering the moment the donors clear [GeneticsRules.highestBar]
+     * in all six slots: nothing a plant can hold survives that, so the round
+     * comes out the same whatever goes in the middle. Naming a clone anyway is
+     * worse than useless — it reads as a requirement, and it spends the
+     * library's best plant on the one position that gets overwritten. So a round
+     * like that carries no centre, and the planter says "any plant".
+     *
+     * Note it is always *a* plant: the crossbreed rewrites the genes of a plant
+     * that is already in the ground, so an empty middle slot produces nothing at
+     * all.
      */
     val centre: Genome? = null,
+    /**
+     * The order to put the donors in, when order changes what the round rolls.
+     *
+     * `null` when it does not — see [PlantingOrder], which also explains why
+     * this deliberately does not feed [successProbability].
+     */
+    val plantingOrder: PlantingOrder? = null,
 ) {
     /** Total plants this step puts in the planter, excluding the centre. */
     val donorCount: Int get() = donors.sumOf { it.count }

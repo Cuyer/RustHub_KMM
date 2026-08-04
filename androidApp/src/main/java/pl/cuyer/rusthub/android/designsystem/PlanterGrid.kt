@@ -39,6 +39,7 @@ import pl.cuyer.rusthub.domain.model.farming.Gene
 import pl.cuyer.rusthub.domain.model.farming.GeneOutcome
 import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
 import pl.cuyer.rusthub.domain.model.farming.Genome
+import pl.cuyer.rusthub.domain.model.farming.PlantingOrder
 import pl.cuyer.rusthub.domain.model.farming.PredictedGenome
 
 private const val PLANTER_SIDE = 3
@@ -47,6 +48,7 @@ private const val GENE_LINE_LENGTH = Gene.SLOTS / 2
 
 private val PlanterCellBorder = 1.dp
 private val PlanterCentreBorder = 2.dp
+private val PlanterBadgePadding = 3.dp
 
 /**
  * Square cells split whatever width they are given, so on a tablet the grid grew
@@ -74,19 +76,25 @@ private val DonorCells = intArrayOf(0, 2, 6, 8, 1, 3, 5, 7)
  * A large planter as the player has to physically lay it out: donor slots around the middle plant
  * that receives the crossbreed.
  *
- * The middle is named, because it is a choice again: it sets the bar in every slot and keeps
- * whatever the donors cannot outweigh, so the plan picks a plant for it and the cell spells that
- * plant out. A step carrying no [BreedingStep.centre] falls back to "any plant" — that is the old
- * donors-only reading, and it is still what a step built without one means.
+ * The middle is named whenever it is a choice: it sets the bar in every slot and keeps whatever the
+ * donors cannot outweigh, so the plan picks a plant for it and the cell spells that plant out. A
+ * step carrying no [BreedingStep.centre] falls back to "any plant", which is not the old
+ * donors-only reading but its opposite — the donors outweigh everything a plant could hold there,
+ * so the round comes out the same whatever goes in. Something still has to, because the crossbreed
+ * rewrites a plant that is already in the ground.
+ *
+ * When [BreedingStep.plantingOrder] says order changes what the round rolls, donor cells carry the
+ * position to plant them in. Which cell a donor sits in is not what the number means — every cell
+ * around the middle touches it — so the numbers follow the fill order rather than the layout.
  *
  * Cells stay neutral and let the middle carry the emphasis through its border, so the error tint
  * on `W`/`X` letters keeps its contrast in every cell.
  */
 @Composable
 fun PlanterGrid(step: BreedingStep, modifier: Modifier = Modifier) {
-    val donors = remember(step.donors) {
-        step.donors
-            .flatMap { placement -> List(placement.count) { placement.genome } }
+    val order = step.plantingOrder?.takeIf { it.isWorthShowing }
+    val donors = remember(step.donors, order) {
+        (order?.plants ?: step.donors.flatMap { placement -> List(placement.count) { placement.genome } })
             .take(GeneticsRules.MAX_SUPPORTED_DONORS)
     }
     Column(
@@ -101,17 +109,15 @@ fun PlanterGrid(step: BreedingStep, modifier: Modifier = Modifier) {
                 repeat(PLANTER_SIDE) { column ->
                     val index = row * PLANTER_SIDE + column
                     val isCentre = index == PLANTER_CENTRE
+                    val position = if (isCentre) -1 else DonorCells.indexOf(index)
                     // The middle plant keeps every slot the donors cannot take
                     // off it, so which one goes there is part of the plan and
                     // gets named like any donor.
-                    val genome = if (isCentre) {
-                        step.centre
-                    } else {
-                        donors.getOrNull(DonorCells.indexOf(index))
-                    }
+                    val genome = if (isCentre) step.centre else donors.getOrNull(position)
                     PlanterCell(
                         genome = genome,
                         isCentre = isCentre,
+                        sequence = (position + 1).takeIf { order != null && genome != null },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -124,18 +130,24 @@ fun PlanterGrid(step: BreedingStep, modifier: Modifier = Modifier) {
 private fun PlanterCell(
     genome: Genome?,
     isCentre: Boolean,
+    sequence: Int?,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val centreLabel = stringResource(SharedRes.strings.put_in_centre.resourceId)
     val emptyLabel = stringResource(SharedRes.strings.none.resourceId)
-    // Only reached by a step that names no middle plant. A highlighted centre
-    // with nothing in it reads as "the plan forgot one", where it means the
-    // donors settle every slot on their own and any spare will do.
+    // Reached by a step that names no middle plant: the donors settle every slot
+    // on their own, so any spare will do. A highlighted centre left blank would
+    // read as "the plan forgot one", which is why the cell says so in words.
     val anyPlantLabel = stringResource(SharedRes.strings.centre_any_plant.resourceId)
     val spelled = genome?.genes?.joinToString(" ") { it.symbol.toString() }
+    val orderLabel = sequence?.let { stringResource(SharedRes.strings.plant_nth.resourceId, it) }
     val description = when {
         spelled != null && isCentre -> "$centreLabel: $spelled"
+        // The order is the point of the number, so it leads — a screen reader
+        // hearing the genome first would have to hold six letters to find out
+        // when to plant them.
+        spelled != null && orderLabel != null -> "$orderLabel: $spelled"
         spelled != null -> spelled
         isCentre -> "$centreLabel: $anyPlantLabel"
         else -> emptyLabel
@@ -167,7 +179,39 @@ private fun PlanterCell(
                     modifier = Modifier.padding(horizontal = spacing.xxsmall),
                 )
             }
+            if (sequence != null && genome != null) {
+                PlantingOrderBadge(
+                    sequence = sequence,
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
+            }
         }
+    }
+}
+
+/**
+ * The position a donor goes in, when order decides how a tie lands.
+ *
+ * Sits in the corner of the cell rather than beside the letters: it is not part
+ * of the genome, and a player scanning the grid for "what do I plant first"
+ * should find four numbers rather than four six-letter strings with a digit in
+ * them. The cell already carries the whole thing as one label for screen
+ * readers, so this is decorative.
+ */
+@Composable
+private fun PlantingOrderBadge(sequence: Int, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.padding(spacing.xxsmall),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    ) {
+        Text(
+            text = sequence.toString(),
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = PlanterBadgePadding),
+        )
     }
 }
 
@@ -225,6 +269,39 @@ private fun PlanterGridPreview() {
                 ),
                 result = null,
                 centre = centre,
+                plantingOrder = PlantingOrder(
+                    plants = List(5) { donor }.toImmutableList(),
+                    decidedSlots = 2,
+                    tiedSlots = 2,
+                ),
+            ),
+            modifier = Modifier.width(220.dp),
+        )
+    }
+}
+
+/** The other shape a step takes: donors that settle every slot, so the middle is free. */
+@Preview
+@Composable
+private fun PlanterGridAnyCentrePreview() {
+    val donor = Genome.of(
+        Gene.GROWTH,
+        Gene.GROWTH,
+        Gene.YIELD,
+        Gene.YIELD,
+        Gene.HARDINESS,
+        Gene.HARDINESS,
+    )
+    RustHubTheme {
+        PlanterGrid(
+            step = BreedingStep(
+                index = 0,
+                donors = persistentListOf(DonorPlacement(donor, 2)),
+                outcome = PredictedGenome(
+                    List(Gene.SLOTS) { GeneOutcome.of(Gene.GROWTH) }.toImmutableList()
+                ),
+                result = null,
+                centre = null,
             ),
             modifier = Modifier.width(220.dp),
         )

@@ -128,20 +128,17 @@ score first, then expected rounds, then stranded donors. Crowding ranks below
 waiting time deliberately — a lost donor costs one plant, an extra expected round
 costs twenty minutes.
 
-> **The middle plant is a decision — twice retracted, now settled the other way.**
-> An early draft said it was one, a later one said it was not, and the code now
-> says it is. The history is kept because the flip is one config flag away.
+> **The middle plant is a decision — twice retracted, and now settled by the
+> game's own code.** An early draft said it was one, a later one said it was not,
+> and `GrowableGenetics.cs` says it is. See §2.4 for the five lines that decide
+> it; the history is kept only because the flag is what carries a weight change.
 >
 > The donors-only reading came from `crossbreed(parents)` in
 > `wgn.si/genetics/genetics-worker.js`, which takes the donors alone against a
-> flat bar. It agrees with itself across all twenty cross-checked vectors, but
-> `wgn.si` and its four ports are one codebase and its transcriptions — one
-> opinion, not five. The two implementations that are independent of it both
-> disagree: `rustbreeder.com` states outright that *"if Surrounding Plant genes
-> don't outweigh the Center Plant gene on a given position, it remains
-> unchanged"* and tests `centre.weight >= winnerTotal` before keeping the
-> centre's gene, and `rustgenetics.com` reports the centre unchanged on a
-> three-way tie, which is the same rule seen from another angle.
+> flat bar. It was wrong. `rustbreeder.com` had it right all along — *"if
+> Surrounding Plant genes don't outweigh the Center Plant gene on a given
+> position, it remains unchanged"* — and its `centre.weight >= winnerTotal` is
+> the same inequality as ours with the operands transposed.
 >
 > So `GeneticsRules.barFor(gene)` is the gene already in the slot, strictly
 > exceeded, and `DEFAULT_CENTRE_DEFENDS = true`. One green donor (3) never takes
@@ -150,34 +147,55 @@ costs twenty minutes.
 > takes the middle plant as an input, and a slot the donors cannot take resolves
 > to the centre's own gene rather than a `?`. `CentrePlantTest` sweeps all 6,435
 > per-slot situations — every donor multiset 0–8 against every gene the middle
-> can hold.
+> can hold. Cross-checked against the deployed `rustbreeder.com` worker over the
+> same 6,435: zero divergences, including the exact-tie cases.
 >
 > Turning the flag off restores the flat-bar model exactly: `barFor` falls back
 > to `threshold - 1`, a lone green lands on 3 and takes the slot. That path is
-> pinned by `theOldFlatBarModelIsStillOneFlagAway`. The flag sits on
-> `GeneticsRules` alongside the weights, so it moves with them the day §2.4's
-> RemoteConfig wiring lands — until then Koin binds `GeneticsRules.Default` and
-> switching families is a one-line app release. Nobody has
-> Facepunch's source; every model here is reverse-engineered. **One planter
-> settles it:** two plants side by side, `GGGGGG` and `YYYYYY`. If they swap
-> genes the flat-bar family is right and the flag should go off. If nothing
-> happens, the defended bar is right.
+> pinned by `theOldFlatBarModelIsStillOneFlagAway` and kept as a config escape
+> hatch for a weight retune, not as a live alternative.
 >
-> **The planner chooses the middle plant.** `RoundSearch` takes a centre and the
-> solver runs one search per (branch, middle plant) over the `CENTRE_CANDIDATES`
-> clones that already serve the target best — the bar is per-slot and the middle
-> sets it, so a different plant in the middle is a different search rather than
-> another node inside one. `BreedingStep.centre` carries the choice through to
-> `PlanterGrid`, which spells it out in the highlighted cell instead of "any
-> plant", and the step card says why it has to be that plant.
+> **The planner chooses the middle plant — or declines to.** `RoundSearch` takes
+> a centre and the solver runs one search per (branch, middle plant) over the
+> `CENTRE_CANDIDATES` clones that already serve the target best, plus one for
+> "any plant". `BreedingStep.centre` carries the choice through to `PlanterGrid`,
+> which spells it out in the highlighted cell, and the step card says why it has
+> to be that plant.
 >
-> **The middle is not free in a second sense.** The four-corner layout is costed
+> The "any plant" search is not a fifth clone: it bars every slot at
+> `GeneticsRules.highestBar` and keeps only arrangements that settle all six
+> outright. It exists because naming a centre costs the player twice when the
+> centre cannot defend anything — it reads as a requirement the game does not
+> impose, and it spends the library's best clone on the position that gets
+> overwritten. `buildStep` drops a named centre for the same reason whenever the
+> donors it settled on turn out to overwhelm every slot anyway.
+>
+> **The middle plant is also a copy.** `RoundSearch` withholds one copy of the
+> centre's genome from the donor quantities. Without that a plan can name
+> `GGGYYY` as the centre while listing `GGGYYY` twice among the donors, needing
+> three of a clone the player has two of — which the player discovers at the
+> planter. The "any plant" search is what keeps this from costing coverage:
+> a library of single copies can still use all of them as donors, it just has to
+> settle every slot to do it.
+>
+> **The middle is not free in a third sense.** The four-corner layout is costed
 > on its donors surviving the round (`crowdedDonors`, and the note above). A
-> corner's only planted neighbour is the middle, so under the flat bar every
-> corner came back as a copy of the middle plant's genome. The defended bar
-> softens that — a corner keeps any slot the middle cannot outweigh — but it does
-> not remove it: a plan reusing a donor genome in a later generation is still
-> costed as free when it is not.
+> corner's only planted neighbour is the middle, and one neighbour never
+> outweighs a gene of equal class — so a green corner around a green middle does
+> come back unchanged. It does not where the middle holds a `W` or `X`: that
+> weighs 5 against the corner's 3, and the corner loses the slot. `centresFor`
+> ranks red-heavy clones last, so the plan rarely puts one there, but "donors are
+> reusable next generation" remains an assumption rather than a guarantee.
+>
+> **Order is a lever, not a coin flip.** There is no RNG in `GrowableGenetics`;
+> a tie goes to whichever gene reached the winning total first in the neighbour
+> walk. `PlantingOrderPlanner` searches the donor multiset exactly — at most
+> `8! = 40320` orders, and far fewer once copies are folded — for the order
+> settling the most ties the plan's way, tie-breaking towards winning as early in
+> the order as possible. `PlanterGrid` numbers the donor cells with it. It stays
+> out of `successProbability`: the game gives us the walk order, not the claim
+> that planting order determines it, so the odds are still costed as if every tie
+> were even.
 
 > **Second differentiator.** The reference calculators enumerate *distinct*
 > genomes only — they never consider planting **two clones of the same plant**,
@@ -187,21 +205,71 @@ costs twenty minutes.
 
 ### 2.4 Confidence, and why weights belong in RemoteConfig
 
+This table used to be entirely reverse-engineering. It is not any more: the whole
+mechanic is 87 lines of `Assembly-CSharp/GrowableGenetics.cs`, and every public
+decompile of it agrees token for token.
+
+```csharp
+public static void CrossBreed(GrowableEntity growable) {
+    Vis.Entities(growable.transform.position, 1.5f, list, 524288);
+    for (int i = 0; i < 6; i++) {
+        GrowableGene growableGene = growable.Genes.Genes[i];
+        GeneWeighting dominantGeneWeighting = GetDominantGeneWeighting(growable, list, i);
+        if (dominantGeneWeighting.Weighting >
+            growable.Properties.Genes.Weights[(int)growableGene.Type].CrossBreedingWeight)
+        { growableGene.Set(dominantGeneWeighting.GeneType); }
+    }
+}
+```
+
+…and inside `GetDominantGeneWeighting`, per neighbour:
+
+```csharp
+float num = (neighbourWeights[(int)type].Weighting += crossBreedingWeight);
+if (num > dominant.Weighting) { dominant.Weighting = num; dominant.GeneType = type; }
+```
+
 | Claim | Confidence |
 |---|---|
-| 6 slots, 5 types, per-slot independence, ties are random | **High** — unanimous across sources |
-| Reds outrank greens; 2 greens beat 1 red | **High** |
-| Large planter = 9, centre sees 8 neighbours | **High** |
-| The exact 5 : 3 weight ratio and threshold semantics | **Medium** — community reverse-engineering, not an official Facepunch spec |
-| Whether the receiver's own gene competes at full weight | **Medium** — two independent implementations say yes and one codebase (plus its ports) says no; shipped as yes behind `centreDefends`, settled in-game by the `GGGGGG`/`YYYYYY` planter above |
+| 6 slots, 5 types, per-slot independence | **Settled** — `for (int i = 0; i < 6; i++)`, one independent `GetDominantGeneWeighting` per slot |
+| The crossbreed **mutates an existing plant**, never spawns into an empty slot | **Settled** — `growableGene.Set(...)` on `growable.Genes.Genes[i]`; the only call site is `GrowableEntity.ChangeState` on entry to `State.Crossbreed` |
+| The receiver's own gene is the bar, at exactly one gene's weight | **Settled** — compared against `Weights[(int)growableGene.Type].CrossBreedingWeight`, and the receiver is excluded from the tally by `!(neighbour == crossBreedingGrowable)` |
+| The comparison is strict, so a level score changes nothing | **Settled** — `>`, not `>=`, in both places |
+| Only the **same species** crossbreeds | **Settled** — `neighbour.prefabID == crossBreedingGrowable.prefabID` |
+| Reds outrank greens; 2 greens beat 1 red | **High** — follows from 0.6/1.0, which is not itself in code |
+| The exact 5 : 3 weight ratio | **Medium** — `CrossBreedingWeight` is a Unity ScriptableObject field, so the numbers are asset data outside the decompiled C#. Community-derived, and shared by every calculator |
+| Large planter = 9, centre sees 8 neighbours | **Medium** — the code does a 1.5 m `Vis.Entities` sphere; the socket spacing is prefab data, so the mapping onto "the 8 touching cells" is corroborated, not read off |
+| ~~Ties are random~~ | **Refuted** — there is no RNG in the file. The running best only moves on a strict `>`, so of two genes finishing level the one that **reached that total first** wins, and the walk order is whatever `Vis.Entities` returned |
 
-Two consequences:
+Consequences:
 
 1. Keep every constant in one `GeneticsRules` object and **source it from
    `RemoteConfig`** (already wired in this repo). A Rust patch that retunes
-   weights then becomes a config push, not an app release.
-2. Add an in-app "report a mismatch" path and validate against real in-game
-   results before advertising the feature as exact.
+   weights then becomes a config push, not an app release. This matters more
+   than it did — the weights are the only part still unpinned.
+2. Ties are a lever, not a coin flip. `PlantingOrderPlanner` searches the donor
+   multiset for the order that settles the most ties in the plan's favour and
+   the planter numbers the donors accordingly, following `rustbreeder.com`'s
+   reading that planting order is what the sphere query returns. It deliberately
+   does **not** feed `successProbability`: tying planting time to query order is
+   the one step the game's code does not hand us, so the odds stay costed as if
+   every tie were an even roll. If the reading holds the player beats the plan;
+   if it does not, the plan was still honest.
+3. A target is a **composition, and an at-least one**. `GeneTarget`'s KDoc always
+   said a target of `2H` means "two hardiness and four of whatever else is
+   good", but `isSatisfiedBy` demanded equality and `matching` counted down to
+   an exact landing — so every target totalling less than six was unsatisfiable
+   by construction while the screen's steppers happily dialled one in. Both now
+   work in "at least" terms; a target totalling six is still exact, because six
+   beneficial slots and six counts cannot come apart. The missed-target banner
+   also renders the achieved genome through `Genome.sortedSymbols` and names the
+   shortfall: slot order is meaningless to the comparison, and `YYGYGG` printed
+   under a target of `GGGGYY` reads as a shuffle when the difference is one `G`.
+4. A middle plant only has to be named when it can defend something. Donors
+   clearing `GeneticsRules.highestBar` in all six slots resolve the round
+   identically for every plant that could be standing there, so
+   `BreedingStep.centre` is null and the planter says "any plant". Something
+   still has to be in the middle — see the second row of the table.
 
 ---
 
@@ -773,9 +841,24 @@ inspection and by mirroring adjacent features.
 
 ## Sources
 
+**Primary.** The game's own code, which supersedes everything below it on the
+algorithm itself (though not on the weights — see §2.4):
+
+- `Assembly-CSharp/GrowableGenetics.cs` and `GrowableEntity.ChangeState` —
+  [Ailtop/RustDocuments](https://github.com/Ailtop/RustDocuments/blob/master/Assembly-CSharp/GrowableGenetics.cs),
+  corroborated token-for-token by
+  [MillionthOdin16/RustChangelog](https://github.com/MillionthOdin16/RustChangelog),
+  CodeWithBryan/rust-research and stevefan1999-personal/rustpseudo
+
+**Community implementations**, useful for cross-checking and for the parts the
+code does not settle:
+
+- [rustbreeder.com](https://rustbreeder.com/) — source at
+  [FlareFlo/rust-breeder](https://github.com/FlareFlo/rust-breeder); the model
+  that matched the decompiled code, and the origin of the planting-order reading
 - [wgn.si Rust Genetics Calculator](https://wgn.si/genetics/) — and its
-  `genetics-worker.js`, the canonical open implementation of the crossbreed
-  algorithm
+  `genetics-worker.js`; the flat-bar, no-receiving-plant model, kept here as the
+  one the game contradicts
 - [rustgenetics.com — Genetics Guide](https://rustgenetics.com/en/rust-genetics-guide/)
 - [rustgenes.gg — Planters Guide](https://rustgenes.gg/guides/rust-planters-guide)
 - [Gamer Empire — Rust Farming Guide](https://gamerempire.net/rust-farming-guide/)

@@ -10,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -19,26 +20,26 @@ import kotlin.test.assertTrue
  * it — not when they reach a fixed threshold. The bar is therefore per slot and
  * set by the middle plant: 3 where it holds a green, 5 where it holds a red.
  *
- * ### Why the model changed
+ * ### Why the model changed, and why it is now settled
  *
  * This file used to argue the opposite, and `commit 677ef20a` deleted the centre
  * plant on the strength of `wgn.si/genetics/genetics-worker.js` — donors only, a
- * flat 0.6 bar, and `>=` rather than `>`. Cross-checking twenty donor sets
- * against every public calculator showed why that was thin evidence: wgn.si, its
- * four GitHub ports and rustmeta agree on all twenty, but they are one codebase
- * and its transcriptions.
+ * flat 0.6 bar, and `>=` rather than `>`. That was thin evidence: wgn.si, its
+ * four GitHub ports and rustmeta agree with each other on every vector, but they
+ * are one codebase and its transcriptions.
  *
- * The two implementations that are independent of it and of each other both
- * defend the centre. `rustbreeder.com` says so in its guide — *"if Surrounding
- * Plant genes don't outweigh the Center Plant gene on a given position, it
- * remains unchanged"* — and tests `centre.weight >= winnerTotal` in code;
- * `rustgenetics.com` reports the centre unchanged on a three-way tie, which is
- * the same rule from a different angle. Both carry the same 0.6/1.0 weights.
+ * It is not a judgement call any more. `Assembly-CSharp/GrowableGenetics.cs`
+ * compares the neighbours' heaviest gene against
+ * `growable.Properties.Genes.Weights[(int)growableGene.Type].CrossBreedingWeight`
+ * — the receiving plant's own gene — under a strict `>`, and excludes that plant
+ * from the tally it is compared against. Defended bar, strict comparison, one
+ * gene's worth of defence. `rustbreeder.com` had it right; the flat-bar family
+ * did not.
  *
- * Nobody has Facepunch's source, so this is still reverse-engineering.
- * [GeneticsRules.centreDefends] is the switch, and
- * [theOldFlatBarModelIsStillOneFlagAway] pins that the previous model is a
- * config flip rather than a revert.
+ * [GeneticsRules.centreDefends] stays a flag because the *weights* are still
+ * asset data rather than code, so a patch could move them —
+ * [theOldFlatBarModelIsStillOneFlagAway] pins that the old model is a config
+ * flip rather than a revert.
  */
 class CentrePlantTest {
 
@@ -163,6 +164,66 @@ class CentrePlantTest {
                 resolved.candidates != listOf(centre.genes[slot])
             assertTrue(kept || taken, "slot $slot resolved to nothing")
         }
+    }
+
+    // ------------------------------------------------ when it stops mattering
+
+    /**
+     * Past a point the middle plant is not a choice, it is a formality.
+     *
+     * Nothing a plant can hold weighs more than a red, so donors outweighing a
+     * red in every slot resolve the round identically for all five genes the
+     * middle could be holding. Asking for a particular clone there is then a
+     * requirement the game does not impose — and an expensive one, because the
+     * plant named is the one whose genes get overwritten.
+     */
+    @Test
+    fun donorsOutweighingARedSettleTheSlotForEveryMiddlePlant() {
+        val donors = listOf(genome("GGGGGG"), genome("GGGGGG"))
+
+        val results = LETTERS.map { held ->
+            solver.crossbreed(donors, genome(held.repeat(Gene.SLOTS))).display
+        }
+
+        assertEquals(listOf("GGGGGG"), results.distinct())
+        // And asked with no middle plant at all, the same answer — which is what
+        // makes the question answerable without naming one.
+        assertEquals("GGGGGG", solver.crossbreed(donors, null).display)
+    }
+
+    /**
+     * With no middle plant named, a slot the donors cannot settle is a `?`.
+     *
+     * That is the honest reading and the one the solver leans on: an
+     * arrangement is only safe to describe without a middle plant when it has
+     * no `?` in it, because a `?` is precisely a slot whose answer depends on
+     * which plant is standing there.
+     */
+    @Test
+    fun withNoMiddlePlantAnUnsettledSlotIsUnknown() {
+        val outcome = solver.crossbreed(listOf(genome("GGGYYY")), null)
+
+        assertEquals("??????", outcome.display)
+        assertTrue(outcome.hasUnchangedSlots)
+        assertNull(outcome.bestCase())
+    }
+
+    /** The bar with no middle plant is the heaviest one any plant could set. */
+    @Test
+    fun theBarWithNoMiddlePlantIsTheHeaviestAPlantCouldSet() {
+        val rules = GeneticsRules.Default
+
+        assertEquals(rules.redWeight, rules.highestBar)
+        Gene.entries.forEach { gene ->
+            assertTrue(rules.barFor(gene) <= rules.highestBar)
+        }
+
+        // One red donor ties that bar and takes nothing; two clear it.
+        assertEquals("??????", solver.crossbreed(listOf(genome("WWWWWW")), null).display)
+        assertEquals(
+            "WWWWWW",
+            solver.crossbreed(listOf(genome("WWWWWW"), genome("WWWWWW")), null).display,
+        )
     }
 
     // ------------------------------------------------------------ exhaustive

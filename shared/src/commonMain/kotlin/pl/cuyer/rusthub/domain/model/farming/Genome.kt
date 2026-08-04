@@ -24,6 +24,25 @@ data class Genome(val genes: ImmutableList<Gene>) {
     /** The 6-letter representation, e.g. `"GGGYYY"`. */
     val symbols: String get() = buildString(Gene.SLOTS) { genes.forEach { append(it.symbol) } }
 
+    /**
+     * The same six letters in a fixed order, e.g. `"YYGYGG"` as `"GGGYYY"`.
+     *
+     * Slot order changes nothing about how a plant behaves, so anything holding
+     * a genome up against a [GeneTarget] — which is a composition — has to show
+     * it this way. `YYGYGG` printed beside a target of `GGGGYY` reads as a
+     * shuffle when the actual difference is one gene, and the player cannot see
+     * which without counting letters.
+     *
+     * Not a replacement for [symbols]: slot order is exactly what matters when a
+     * genome is going back into a planter as a donor, because slot 3 only ever
+     * fights slot 3.
+     */
+    val sortedSymbols: String
+        get() = buildString(Gene.SLOTS) {
+            val counts = composition
+            Gene.entries.forEach { gene -> repeat(counts[gene.ordinal]) { append(gene.symbol) } }
+        }
+
     /** How many of each gene this genome carries, indexed by [Gene.ordinal]. */
     val composition: IntArray
         get() = IntArray(Gene.entries.size).also { counts ->

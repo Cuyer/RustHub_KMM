@@ -128,9 +128,10 @@ class CrossbreedSolverTest {
         // Nothing can beat a deterministic on-target genome in one round, so the
         // set of multisets producing one is the optimum by any ranking. Judged
         // against the plant the plan put in the middle, since that is what sets
-        // the bar every donor set here has to clear.
+        // the bar every donor set here has to clear — or against no plant at
+        // all, which is the same question with the bar at its highest.
         val step = plan.steps.single()
-        val centre = assertNotNull(step.centre)
+        val centre = step.centre
         val optimal = multisets.filter { donors ->
             val outcome = solver.crossbreed(donors, centre)
             outcome.isDeterministic && outcome.bestCase()?.let(target::isSatisfiedBy) == true
@@ -148,11 +149,80 @@ class CrossbreedSolverTest {
         assertTrue(plan.steps.isNotEmpty())
 
         plan.steps.forEach { step ->
-            val centre = assertNotNull(step.centre)
             assertEquals(
-                solver.crossbreed(step.donorGenomes(), centre).display,
+                solver.crossbreed(step.donorGenomes(), step.centre).display,
                 step.outcome.display,
             )
+        }
+    }
+
+    /**
+     * A step never asks for a plant the player does not have.
+     *
+     * The middle is one of the copies. A plan naming a genome there while also
+     * listing it among the donors needs one more of it than the library holds,
+     * and the player finds that out at the planter.
+     */
+    @Test
+    fun aStepNeverNeedsMoreCopiesThanTheLibraryHolds() = runBlocking {
+        val pools = listOf(
+            listOf(clone("GGGHHH"), clone("HHHYYY"), clone("GYWXGH")),
+            listOf(clone("GGGHHH", quantity = 2), clone("HHHYYY", quantity = 2)),
+            deepPool(),
+        )
+
+        pools.forEach { pool ->
+            val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
+            val owned = pool.associate { it.genome.symbols to it.quantity }
+
+            plan.steps.forEach { step ->
+                val needed = mutableMapOf<String, Int>()
+                step.donors.forEach { needed[it.genome.symbols] = it.count }
+                step.centre?.let { needed[it.symbols] = (needed[it.symbols] ?: 0) + 1 }
+
+                needed.forEach { (symbols, count) ->
+                    // Bred genomes are produced by an earlier step of the same
+                    // plan, so the library's count does not bound them.
+                    val held = owned[symbols] ?: return@forEach
+                    assertTrue(
+                        count <= held,
+                        "Step ${step.index + 1} needs $count x $symbols, library holds $held",
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * A step names a middle plant exactly when one changes the outcome.
+     *
+     * `crossbreed(donors, null)` is that question asked directly: it bars every
+     * slot at the heaviest gene a plant can hold, so a slot it leaves unresolved
+     * is a slot some middle plant could have defended. Named centre and
+     * unresolved slot therefore have to agree — a named centre with nothing to
+     * defend is a requirement the game does not impose and a clone the player
+     * loses for nothing, and an unnamed one with something to defend is a plan
+     * that does not reproduce.
+     */
+    @Test
+    fun aMiddlePlantIsNamedExactlyWhenItChangesTheOutcome() = runBlocking {
+        val pools = listOf(
+            deepPool(),
+            listOf(clone("GGGHHH", quantity = 2), clone("HHHYYY", quantity = 2)),
+            listOf(clone("GGGHHH"), clone("HHHYYY"), clone("GYWXGH"), clone("XGYWHG")),
+            listOf(clone("GGGGGG", quantity = 2), clone("YYYYYY", quantity = 2)),
+        )
+
+        pools.forEach { pool ->
+            val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
+            plan.steps.forEach { step ->
+                val defensible = solver.crossbreed(step.donorGenomes(), null).hasUnchangedSlots
+                assertEquals(
+                    defensible,
+                    step.centre != null,
+                    "Step ${step.index + 1} of ${pool.map { it.genome.symbols }}",
+                )
+            }
         }
     }
 

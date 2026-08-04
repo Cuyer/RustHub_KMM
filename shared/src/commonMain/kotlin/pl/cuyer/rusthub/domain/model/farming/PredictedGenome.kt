@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.domain.model.farming
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlin.math.min
 
 /**
  * What a single slot resolves to after a crossbreed.
@@ -122,14 +123,19 @@ data class PredictedGenome(val slots: ImmutableList<GeneOutcome>) {
      * slot that did not crossbreed at all.
      *
      * Counted with a small table rather than by walking all 5⁶ rolls: `ways`
-     * holds, per slot, how many ways the slots after it can still supply a given
-     * number of each gene. That table also rebuilds the returned genome, so the
-     * same outcome always names the same one.
+     * holds, per slot, how many fillings of the slots after it finish the job
+     * from a given position. That table also rebuilds the returned genome, so
+     * the same outcome always names the same one.
+     *
+     * Positions count **up to** the target rather than down from it, and are
+     * capped there. A fourth `G` against a target of three is the same position
+     * as the third — which is exactly what makes a target of `2H` mean "two
+     * hardiness and four of whatever else is good" rather than an impossibility.
+     * The table used to count down and require an exact landing, so every target
+     * totalling less than [Gene.SLOTS] matched nothing at all.
      */
     fun matching(target: GeneTarget): TargetMatch? {
-        // Six beneficial slots always sum to six, so a target asking for any
-        // other total cannot be met exactly — see GeneTarget.isSatisfiedBy.
-        if (target.total != Gene.SLOTS) return null
+        if (target.total > Gene.SLOTS) return null
         if (slots.any { it.isUnchanged }) return null
 
         val want = IntArray(Gene.GREEN_COUNT) { target.countOf(Gene.entries[it]) }
@@ -138,22 +144,28 @@ data class PredictedGenome(val slots: ImmutableList<GeneOutcome>) {
         fun at(growth: Int, yield: Int, hardiness: Int): Int =
             (growth * span[1] + yield) * span[2] + hardiness
 
+        /** The position [gene] moves to from `(growth, yield, hardiness)`. */
+        fun step(gene: Gene, growth: Int, yield: Int, hardiness: Int): Int = when (gene) {
+            Gene.GROWTH -> at(min(growth + 1, want[0]), yield, hardiness)
+            Gene.YIELD -> at(growth, min(yield + 1, want[1]), hardiness)
+            else -> at(growth, yield, min(hardiness + 1, want[2]))
+        }
+
         val ways = Array(Gene.SLOTS + 1) { LongArray(span[0] * span[1] * span[2]) }
-        ways[Gene.SLOTS][at(0, 0, 0)] = 1L
+        // Past the last slot, only "every count met" is a finished roll.
+        ways[Gene.SLOTS][at(want[0], want[1], want[2])] = 1L
         for (slot in Gene.SLOTS - 1 downTo 0) {
             val candidates = slots[slot].candidates
             for (growth in 0 until span[0]) {
                 for (yield in 0 until span[1]) {
                     for (hardiness in 0 until span[2]) {
                         var total = 0L
-                        if (growth > 0 && Gene.GROWTH in candidates) {
-                            total += ways[slot + 1][at(growth - 1, yield, hardiness)]
-                        }
-                        if (yield > 0 && Gene.YIELD in candidates) {
-                            total += ways[slot + 1][at(growth, yield - 1, hardiness)]
-                        }
-                        if (hardiness > 0 && Gene.HARDINESS in candidates) {
-                            total += ways[slot + 1][at(growth, yield, hardiness - 1)]
+                        // A `W` or `X` anywhere fails the target outright, so
+                        // only the beneficial candidates carry a position on.
+                        Gene.beneficial.forEach { gene ->
+                            if (gene in candidates) {
+                                total += ways[slot + 1][step(gene, growth, yield, hardiness)]
+                            }
                         }
                         ways[slot][at(growth, yield, hardiness)] = total
                     }
@@ -161,31 +173,25 @@ data class PredictedGenome(val slots: ImmutableList<GeneOutcome>) {
             }
         }
 
-        val matches = ways[0][at(want[0], want[1], want[2])]
+        val matches = ways[0][at(0, 0, 0)]
         if (matches == 0L) return null
 
-        var growthLeft = want[0]
-        var yieldLeft = want[1]
-        var hardinessLeft = want[2]
+        var growth = 0
+        var yield = 0
+        var hardiness = 0
         val genes = ArrayList<Gene>(Gene.SLOTS)
         for (slot in 0 until Gene.SLOTS) {
             // Some candidate must keep the roll completable — that is what a
             // non-zero `ways` entry means — so this only falls through if the
             // table is wrong, and then a null beats a genome that is not.
             val gene = Gene.beneficial.firstOrNull { candidate ->
-                candidate in slots[slot].candidates && when (candidate) {
-                    Gene.GROWTH -> growthLeft > 0 &&
-                        ways[slot + 1][at(growthLeft - 1, yieldLeft, hardinessLeft)] > 0L
-                    Gene.YIELD -> yieldLeft > 0 &&
-                        ways[slot + 1][at(growthLeft, yieldLeft - 1, hardinessLeft)] > 0L
-                    else -> hardinessLeft > 0 &&
-                        ways[slot + 1][at(growthLeft, yieldLeft, hardinessLeft - 1)] > 0L
-                }
+                candidate in slots[slot].candidates &&
+                    ways[slot + 1][step(candidate, growth, yield, hardiness)] > 0L
             } ?: return null
             when (gene) {
-                Gene.GROWTH -> growthLeft--
-                Gene.YIELD -> yieldLeft--
-                else -> hardinessLeft--
+                Gene.GROWTH -> growth = min(growth + 1, want[0])
+                Gene.YIELD -> yield = min(yield + 1, want[1])
+                else -> hardiness = min(hardiness + 1, want[2])
             }
             genes += gene
         }

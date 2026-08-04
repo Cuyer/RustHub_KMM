@@ -126,6 +126,16 @@ private val GeneRowHeight = 40.dp
 
 private const val CloneShimmerRows = 3
 
+/**
+ * Punctuation for the shortfall line, e.g. `1×G, 2×H`.
+ *
+ * Not localized on purpose: gene letters are game identifiers, and `×` between a
+ * count and a letter reads the same in every language this ships in. A format
+ * string per locale would only invite one of them to translate the `G`.
+ */
+private const val MULTIPLY_SIGN = "×"
+private const val SHORTFALL_SEPARATOR = ", "
+
 /** Matches the cap the server and item lists use, so the app widens as one thing. */
 private val SinglePaneContentMaxWidth = 720.dp
 
@@ -799,18 +809,33 @@ private fun TargetMissedBanner(
                     label = stringResource(SharedRes.strings.target.resourceId),
                     value = target.symbols,
                 )
+                // Sorted, not as it came out of the planter. The target is a
+                // composition and the comparison is on counts, so printing the
+                // result in slot order puts `YYGYGG` under `GGGGYY` and asks the
+                // player to spot a one-gene difference through a shuffle. They
+                // read it as the app caring about order, which it does not.
                 achieved?.let {
                     LabelledValue(
                         label = stringResource(SharedRes.strings.result.resourceId),
-                        value = it.symbols,
+                        value = it.sortedSymbols,
                     )
                 }
-                // Two genomes side by side and a warning triangle say that
-                // something went wrong without saying what, which reads as a
-                // solver limitation. Only the composition case is explained
-                // here: when a gene is missing outright, [MissingGenesNotice] is
-                // already on screen above the Calculate button saying so, and it
-                // stays there for exactly as long as this banner does.
+                // And say outright which gene is short, because two gene strings
+                // and a warning triangle otherwise report that something went
+                // wrong without saying what.
+                val shortfall = achieved?.let { target.shortfallFrom(it) }.orEmpty()
+                if (shortfall.isNotEmpty()) {
+                    LabelledValue(
+                        label = stringResource(SharedRes.strings.target_short_by.resourceId),
+                        value = shortfall.joinToString(SHORTFALL_SEPARATOR) { (gene, count) ->
+                            "$count${MULTIPLY_SIGN}${gene.symbol}"
+                        },
+                    )
+                }
+                // Only the composition case is explained here: when a gene is
+                // missing outright, [MissingGenesNotice] is already on screen
+                // above the Calculate button saying so, and it stays there for
+                // exactly as long as this banner does.
                 if (missingGenes.isEmpty()) {
                     Text(
                         text = stringResource(
@@ -906,12 +931,38 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
             // Centred rather than stretched: the grid holds itself to a readable
             // width, and left-aligning it in a wide card reads as a broken row.
             PlanterGrid(step = step, modifier = Modifier.align(Alignment.CenterHorizontally))
-            // The middle plant is a choice, not a spare: it keeps every slot the
-            // donors cannot outweigh, so planting a different one there is a
-            // different result. Only said when the plan names one — a step
-            // without a centre really does take any plant.
-            if (step.centre != null) {
-                PlanNote(stringResource(SharedRes.strings.planter_centre_note.resourceId))
+            // Two opposite things to say, and saying the wrong one is worse than
+            // saying nothing. Where the middle plant is a choice it keeps every
+            // slot the donors cannot outweigh, so a different one there is a
+            // different result. Where it is not, the donors outweigh anything it
+            // could hold and insisting on a named clone would cost the player
+            // their best one for nothing.
+            PlanNote(
+                stringResource(
+                    if (step.centre != null) {
+                        SharedRes.strings.planter_centre_note.resourceId
+                    } else {
+                        SharedRes.strings.planter_centre_any_note.resourceId
+                    }
+                )
+            )
+            // Every plant crossbreeds when *it* reaches the stage, reading its
+            // neighbours' genes as they are at that moment. A donor that got
+            // there first passes on what it turned into, not what was planted —
+            // which is a silently wrong round, so the fix is said up front.
+            PlanNote(stringResource(SharedRes.strings.planter_stagger_note.resourceId))
+            // Ties are settled by which gene reaches the winning weight first,
+            // not by a roll, so the order is a lever. Only shown when it moves
+            // something: on a round that resolves outright the numbers would be
+            // ceremony.
+            step.plantingOrder?.takeIf { it.isWorthShowing }?.let { order ->
+                PlanNote(
+                    stringResource(
+                        SharedRes.strings.planting_order_note.resourceId,
+                        order.decidedSlots,
+                        order.tiedSlots,
+                    )
+                )
             }
             // The layout is load-bearing, not decoration: the plan costs each
             // step assuming its donors survive to be used again, which only

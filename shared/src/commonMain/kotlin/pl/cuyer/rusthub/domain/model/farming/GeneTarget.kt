@@ -58,13 +58,42 @@ data class GeneTarget(
         return Gene.beneficial.filter { countOf(it) > 0 && it !in available }
     }
 
-    /** True when this genome is exactly the target composition. */
+    /**
+     * True when this genome carries **at least** every gene the target asks for
+     * and nothing bad.
+     *
+     * At-least rather than exactly, because that is what the counts mean: a
+     * target of `2H` says two hardiness and four of whatever else is good, and
+     * demanding `growth == 0` there would make it unreachable by construction —
+     * six beneficial slots cannot hold two `H` and nothing else. This used to
+     * demand equality, so every target totalling less than [Gene.SLOTS] was
+     * permanently unsatisfiable while the UI happily let one be dialled in.
+     *
+     * A target totalling exactly [Gene.SLOTS] is unaffected: six beneficial
+     * slots sum to six and so do the counts, so "at least" and "exactly" cannot
+     * come apart — one gene above its count forces another below.
+     */
     fun isSatisfiedBy(genome: Genome): Boolean {
         if (!genome.isPerfect) return false
         val counts = genome.composition
-        return counts[Gene.GROWTH.ordinal] == growth &&
-            counts[Gene.YIELD.ordinal] == yield &&
-            counts[Gene.HARDINESS.ordinal] == hardiness
+        return Gene.beneficial.all { gene -> counts[gene.ordinal] >= countOf(gene) }
+    }
+
+    /**
+     * How far [genome] falls short, per gene, most-wanted first.
+     *
+     * Empty exactly when [isSatisfiedBy] holds for a genome with no `W`/`X`.
+     * Exists so a screen can say *which* gene is missing instead of printing two
+     * gene strings side by side and leaving the player to count letters — the
+     * comparison is on counts, and a raw genome string is in slot order, so the
+     * two do not line up by eye even when they differ by one gene.
+     */
+    fun shortfallFrom(genome: Genome): List<Pair<Gene, Int>> {
+        val counts = genome.composition
+        return Gene.beneficial.mapNotNull { gene ->
+            val missing = countOf(gene) - counts[gene.ordinal]
+            if (missing > 0) gene to missing else null
+        }
     }
 
     companion object {

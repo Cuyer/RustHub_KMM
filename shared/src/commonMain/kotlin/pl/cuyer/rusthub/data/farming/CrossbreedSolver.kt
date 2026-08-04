@@ -67,13 +67,19 @@ class CrossbreedSolver(
     private val rules: GeneticsRules = GeneticsRules.Default,
 ) {
 
+    private val plantingOrders = PlantingOrderPlanner(rules)
+
     /**
      * Resolve one crossbreed round from a concrete list of donor plants.
      *
      * Exposed on its own because it is the rule the whole feature rests on, and
      * because it is what unit tests pin against the documented behaviours.
+     *
+     * A `null` [centre] asks the other question: what do these donors settle
+     * *whatever* is in the middle. Slots they cannot settle come back as `?`,
+     * because with no named plant there is genuinely nothing to put there.
      */
-    fun crossbreed(donors: List<Genome>, centre: Genome): PredictedGenome {
+    fun crossbreed(donors: List<Genome>, centre: Genome?): PredictedGenome {
         val tally = IntArray(Gene.SLOTS * GENE_COUNT)
         donors.forEach { genome ->
             genome.genes.forEachIndexed { slot, gene ->
@@ -91,11 +97,52 @@ class CrossbreedSolver(
      *
      * A slot the donors cannot take is not a `?` — the plant in the middle is
      * chosen, so what it keeps there is known.
+     *
+     * With no middle plant named the bar is [GeneticsRules.highestBar], the most
+     * any plant could defend with, and a slot under it resolves to 0: no plant
+     * is holding it, so nothing is known about it. That is what makes a
+     * no-centre arrangement checkable — every slot has to be settled outright,
+     * and [RoundSearch.record] drops the ones that are not.
      */
-    private fun keepingCentre(tally: IntArray, slot: Int, centre: Genome): Int {
+    private fun keepingCentre(tally: IntArray, slot: Int, centre: Genome?): Int {
+        if (centre == null) return resolve(tally, slot * GENE_COUNT, rules.highestBar)
         val gene = centre.genes[slot]
         val taken = resolve(tally, slot * GENE_COUNT, rules.barFor(gene))
         return if (taken == 0) gene.bit else taken
+    }
+
+    /**
+     * Whether the plant in the middle changes anything for these donors.
+     *
+     * False when every slot's heaviest donor tally clears
+     * [GeneticsRules.highestBar] — then no plant defends anywhere, the round
+     * resolves identically for all five genes it could hold in each slot, and
+     * naming one would be a requirement the game does not impose.
+     */
+    private fun centreMatters(tally: IntArray): Boolean {
+        val bar = rules.highestBar
+        for (slot in 0 until Gene.SLOTS) {
+            val base = slot * GENE_COUNT
+            var best = 0
+            for (gene in 0 until GENE_COUNT) {
+                val value = tally[base + gene]
+                if (value > best) best = value
+            }
+            if (best <= bar) return true
+        }
+        return false
+    }
+
+    /** The donor tally an arrangement produces, rebuilt from its pool indices. */
+    private fun tallyOf(pool: List<CloneEntry>, donorCounts: IntArray): IntArray {
+        val tally = IntArray(Gene.SLOTS * GENE_COUNT)
+        donorCounts.forEachIndexed { index, count ->
+            if (count <= 0) return@forEachIndexed
+            pool[index].genome.genes.forEachIndexed { slot, gene ->
+                tally[slot * GENE_COUNT + gene.ordinal] += rules.weightOf(gene) * count
+            }
+        }
+        return tally
     }
 
     /**
@@ -159,7 +206,8 @@ class CrossbreedSolver(
             // generations 2 and 3 are eight independent searches apiece.
             // One search per (branch, middle plant): the bar is per-slot and the
             // middle plant sets it, so a different plant in the middle is a
-            // different search rather than another node inside one.
+            // different search rather than another node inside one. "Any plant"
+            // is one of them — see `centresFor`.
             val searched = branches.flatMap { branch ->
                 centresFor(branch.pool, target).map { centre -> branch to centre }
             }.map { (branch, centre) ->
@@ -257,15 +305,28 @@ class CrossbreedSolver(
     // ---------------------------------------------------------------- helpers
 
     /**
-     * Plants worth putting in the middle.
+     * Plants worth putting in the middle, `null` — "any plant" — first.
      *
      * The middle plant is a real choice: it sets the bar in every slot and keeps
      * whatever the donors cannot take off it. Trying every clone would multiply
      * the search by the size of the library, so this takes the few whose genes
      * are worth keeping — the ones that already serve the target best.
+     *
+     * The `null` candidate is a different search rather than a fifth clone. It
+     * bars every slot at [GeneticsRules.highestBar] and keeps only arrangements
+     * that settle all six outright, which buys two things a named centre cannot:
+     * the round needs no spare copy of anything, so every clone in the library
+     * stays available as a donor, and the plan can say "any plant" instead of
+     * asking the player to sacrifice their best one to a slot that gets
+     * overwritten.
+     *
+     * It is listed first so that when it ties a named centre on score and
+     * rounds, it is the one kept — `isBetterThan` holds on to whatever it saw
+     * first, and of two equal plans the one tying up fewer good clones is the
+     * one to hand the player.
      */
-    private fun centresFor(pool: List<CloneEntry>, target: GeneTarget): List<Genome> =
-        pool.map { it.genome }
+    private fun centresFor(pool: List<CloneEntry>, target: GeneTarget): List<Genome?> =
+        listOf<Genome?>(null) + pool.map { it.genome }
             .sortedByDescending { scoreOf(it, target) }
             .take(CENTRE_CANDIDATES)
 
@@ -280,23 +341,27 @@ class CrossbreedSolver(
         pool: List<CloneEntry>,
         target: GeneTarget,
         context: CoroutineContext,
-    ): List<Arrangement> {
-        // One middle plant for the valuation, rather than the four the plan
+    ): List<Arrangement> =
+        // Two middle plants for the valuation, rather than the five the plan
         // search tries: the valuation already prices a sub-search per kept miss,
-        // and multiplying that by the middle-plant choice too is not affordable.
-        val centre = centresFor(pool, target).first()
-        return RoundSearch(pool, target, ADAPTIVE_CANDIDATES, context, centre)
-            .apply { run() }
-            .results()
-            .map { result ->
-                Arrangement(
-                    donorCounts = result.donorCounts,
-                    donorTotal = result.donorTotal,
-                    outcome = result.outcome,
-                    centre = centre,
-                )
-            }
-    }
+        // and multiplying that by the whole middle-plant choice is not
+        // affordable. "Any plant" is one of the two because it is the case that
+        // frees the rest of the library to be donors — dropping it would hide
+        // the arrangements a player with one copy of everything can actually
+        // plant, which is the common library rather than an edge case.
+        centresFor(pool, target).take(ADAPTIVE_CENTRES).flatMap { centre ->
+            RoundSearch(pool, target, ADAPTIVE_CANDIDATES, context, centre)
+                .apply { run() }
+                .results()
+                .map { result ->
+                    Arrangement(
+                        donorCounts = result.donorCounts,
+                        donorTotal = result.donorTotal,
+                        outcome = result.outcome,
+                        centre = centre,
+                    )
+                }
+        }
 
     /**
      * The valued line, as a plan.
@@ -312,16 +377,18 @@ class CrossbreedSolver(
         rounds: Double,
         line: List<AdaptiveStep>,
     ): BreedingPlan? {
-        val steps = line.mapIndexed { index, step ->
-            buildStep(
-                index = index,
-                pool = step.pool,
-                donorCounts = step.arrangement.donorCounts,
-                outcome = step.arrangement.outcome,
-                target = target,
-                centre = step.arrangement.centre,
-            )
-        }
+        val steps = ordered(
+            line.mapIndexed { index, step ->
+                buildStep(
+                    index = index,
+                    pool = step.pool,
+                    donorCounts = step.arrangement.donorCounts,
+                    outcome = step.arrangement.outcome,
+                    target = target,
+                    centre = step.arrangement.centre,
+                )
+            }
+        )
         val last = steps.lastOrNull() ?: return null
         val produced = last.result ?: return null
 
@@ -389,6 +456,14 @@ class CrossbreedSolver(
      * per slot and keeps the slots the donors cannot take. So the round is
      * described by the pair, and the middle plant is carried on the step rather
      * than left to the player to pick.
+     *
+     * Unless it is not an input at all. A search run against a named centre can
+     * still land on donors that overwhelm every slot, and then the name is
+     * wrong twice over: it reads as a requirement the game does not impose, and
+     * it spends the library's best clone on the position that gets overwritten.
+     * So the centre is dropped here whenever [centreMatters] says the round
+     * resolves the same without it — the outcome is untouched, because that is
+     * exactly what "does not matter" means.
      */
     private fun buildStep(
         index: Int,
@@ -396,7 +471,7 @@ class CrossbreedSolver(
         donorCounts: IntArray,
         outcome: PredictedGenome,
         target: GeneTarget,
-        centre: Genome,
+        centre: Genome?,
     ): BreedingStep {
         // `mapIndexedNotNull` is not generated for primitive arrays, so build the
         // list explicitly rather than boxing the whole thing just to filter it.
@@ -424,9 +499,20 @@ class CrossbreedSolver(
             outcome = outcome,
             result = match?.genome ?: outcome.bestCase(),
             successProbability = match?.probability ?: outcome.successProbability,
-            centre = centre,
+            centre = centre?.takeIf { centreMatters(tallyOf(pool, donorCounts)) },
         )
     }
+
+    /**
+     * Fill in each step's planting order.
+     *
+     * Done once a plan is settled rather than inside [buildStep]: the order is
+     * an exact search over the donor multiset, which is cheap for the two or
+     * three steps of a finished plan and ruinous for the thousands of candidate
+     * steps the beam builds and throws away.
+     */
+    private fun ordered(steps: List<BreedingStep>): List<BreedingStep> =
+        steps.map { step -> step.copy(plantingOrder = plantingOrders.order(step)) }
 
     private fun scoreOf(genome: Genome?, target: GeneTarget): Double {
         if (genome == null) return Double.NEGATIVE_INFINITY
@@ -449,13 +535,24 @@ class CrossbreedSolver(
 
         /**
          * Prefer the higher-scoring genome, then fewer *expected* rounds — that
-         * is what determines how long the player waits — and only then fewer
-         * donors left crowded.
+         * is what determines how long the player waits — then fewer donors left
+         * crowded, and last fewer plants overall.
          *
          * Crowding ranks below waiting time on purpose: a donor lost to an edge
          * costs one plant, where an extra expected round costs twenty minutes.
          * It ranks above nothing at all, though, because two plans that take the
          * same time are not equally cheap if one of them eats its own donors.
+         *
+         * Plant count is last but it is not optional. Since "any plant" became a
+         * middle-plant candidate in its own right, two plans reaching the same
+         * genome in the same time can differ by two whole plants — a round that
+         * overwhelms every slot needs donors heavy enough to do it, where one
+         * defending a chosen middle can get there with fewer. Without this the
+         * bigger arrangement wins on nothing but being listed first.
+         *
+         * A full tie leaves `best` where it is, which is what makes the "any
+         * plant" candidate worth listing first: same score, same rounds, same
+         * plants, and it does not tie up a clone the player wants to keep.
          */
         fun isBetterThan(other: Branch?, target: GeneTarget): Boolean {
             if (other == null) return true
@@ -465,19 +562,31 @@ class CrossbreedSolver(
             if (expectedRounds() != other.expectedRounds()) {
                 return expectedRounds() < other.expectedRounds()
             }
-            return crowdedDonors() < other.crowdedDonors()
+            if (crowdedDonors() != other.crowdedDonors()) {
+                return crowdedDonors() < other.crowdedDonors()
+            }
+            return plantsUsed() < other.plantsUsed()
         }
 
         fun expectedRounds(): Double = steps.sumOf { it.expectedAttempts }
 
         fun crowdedDonors(): Int = steps.sumOf { it.crowdedDonors }
 
+        /**
+         * Plants this plan puts in the ground, middles included.
+         *
+         * The middle counts whether or not it is named: an unnamed one is still
+         * a plant the player has to have, it just does not have to be a
+         * particular one.
+         */
+        fun plantsUsed(): Int = steps.sumOf { it.donorCount + 1 }
+
         fun toPlan(target: GeneTarget): BreedingPlan {
             val genome = finalGenome()
             return BreedingPlan(
                 id = planId(target, steps),
                 target = target,
-                steps = steps.toImmutableList(),
+                steps = ordered(steps).toImmutableList(),
                 finalGenome = genome,
                 finalOutcome = steps.lastOrNull()?.outcome
                     ?: PredictedGenome.fromMasks(IntArray(Gene.SLOTS)),
@@ -569,18 +678,37 @@ class CrossbreedSolver(
          * to clear and fill every slot they cannot. Fixed for the whole search:
          * the bar is per-slot, so a different middle plant is a different search
          * rather than a different node in this one.
+         *
+         * `null` searches for arrangements that need no particular plant there —
+         * every slot barred at [GeneticsRules.highestBar], and anything short of
+         * settling all six thrown away by [record].
          */
-        private val centre: Genome,
+        private val centre: Genome?,
     ) {
         private val size = pool.size
 
-        private val bars = IntArray(Gene.SLOTS) { rules.barFor(centre.genes[it]) }
+        private val bars = IntArray(Gene.SLOTS) { slot ->
+            centre?.let { rules.barFor(it.genes[slot]) } ?: rules.highestBar
+        }
 
         /** `[candidate][slot]` → gene ordinal. Flat arrays keep the hot loop tight. */
         private val genes = Array(size) { index ->
             IntArray(Gene.SLOTS) { slot -> pool[index].genome.genes[slot].ordinal }
         }
-        private val quantities = IntArray(size) { min(pool[it].quantity, rules.maxDonors) }
+
+        /**
+         * Copies of each clone available as donors.
+         *
+         * The plant in the middle is one of them, so its genome has a copy
+         * withheld: a player holding a single `GGGYYY` cannot plant it in the
+         * middle *and* in a corner, and a plan that asks them to is one they
+         * cannot follow. [dedupe] merges duplicate genomes before the search, so
+         * at most one entry ever matches.
+         */
+        private val quantities = IntArray(size) { index ->
+            val spentOnCentre = if (pool[index].genome.symbols == centre?.symbols) 1 else 0
+            min(max(pool[index].quantity - spentOnCentre, 0), rules.maxDonors)
+        }
         private val tally = IntArray(Gene.SLOTS * GENE_COUNT)
         private val chosen = IntArray(size)
         private val compositionCeiling = COMPOSITION_WEIGHT * target.total
@@ -613,6 +741,7 @@ class CrossbreedSolver(
 
             if (used > 0) record(used)
             if (used == rules.maxDonors) return
+            if (centre == null && !canStillSettleEverySlot(start, used)) return
             if (used > 0 && bound(start, used) <= worstKept()) return
 
             for (index in start until size) {
@@ -649,6 +778,11 @@ class CrossbreedSolver(
 
         private fun record(used: Int) {
             val masks = IntArray(Gene.SLOTS) { keepingCentre(tally, it, centre) }
+            // With no plant named for the middle, a slot the donors cannot
+            // settle is unknown rather than kept — and an unknown slot scores
+            // above a bad one, so it would otherwise beat honest arrangements
+            // on nothing but its own vagueness.
+            if (centre == null && masks.any { it == 0 }) return
             val score = scoreMasks(masks, target)
             if (score <= worstKept()) return
 
@@ -679,6 +813,40 @@ class CrossbreedSolver(
         }
 
         /**
+         * Whether any completion of the current donors could settle all six slots.
+         *
+         * Only the no-centre search asks. It needs this rather more than the
+         * scoring bound does: [record] throws away anything with an unsettled
+         * slot, so on a pool where nothing settles everything `found` stays
+         * empty, `worstKept` stays at negative infinity, and [bound] never
+         * prunes a thing — the search would walk every multiset in the pool for
+         * want of a single result to compare against.
+         *
+         * The estimate is deliberately generous: it lets every remaining
+         * candidate carrying a gene count towards that gene alone, ignoring the
+         * other five slots those same plants would also fill. So a slot it
+         * writes off is one no arrangement could have settled, and pruning there
+         * loses nothing.
+         */
+        private fun canStillSettleEverySlot(start: Int, used: Int): Boolean {
+            val room = rules.maxDonors - used
+            for (slot in 0 until Gene.SLOTS) {
+                val base = slot * GENE_COUNT
+                var reachable = 0
+                for (gene in 0 until GENE_COUNT) {
+                    var available = 0
+                    for (index in start until size) {
+                        if (genes[index][slot] == gene) available += quantities[index]
+                    }
+                    val value = tally[base + gene] + weight(gene) * min(available, room)
+                    if (value > reachable) reachable = value
+                }
+                if (reachable <= rules.highestBar) return false
+            }
+            return true
+        }
+
+        /**
          * Optimistic ceiling on any completion of the current partial donor set.
          *
          * Per slot, take the better of keeping the current resolution and any
@@ -687,6 +855,12 @@ class CrossbreedSolver(
          * the composition term lands perfectly. Both relaxations only ever
          * inflate the estimate, which is what keeps the bound admissible: it can
          * never prune away a genuinely better branch.
+         *
+         * A slot with no middle plant and nothing settling it prices at
+         * `VALUE_UNCHANGED`, above anything a completion could actually score
+         * there — every completion either settles it, which [record] prices for
+         * real, or is thrown away. So the no-centre search is bounded loosely
+         * rather than wrongly.
          */
         private fun bound(start: Int, used: Int): Double {
             val room = rules.maxDonors - used
@@ -794,12 +968,24 @@ class CrossbreedSolver(
         private const val ADAPTIVE_CANDIDATES = 16
 
         /**
-         * Plants tried in the middle per search.
+         * Named plants tried in the middle per search, on top of "any plant".
          *
          * Every one is a full extra search, so this is a straight trade of time
          * against how good the middle plant gets. Four covers the clones whose
          * genes are actually worth defending.
          */
         private const val CENTRE_CANDIDATES = 4
+
+        /**
+         * Middles the valuation prices, out of `CENTRE_CANDIDATES + 1`.
+         *
+         * Two: "any plant" and the best-scoring clone. The valuation runs a
+         * sub-search per kept miss, so each extra middle here multiplies the
+         * most expensive part of a solve rather than adding to it. Those two are
+         * the ones that answer different questions — one frees the whole library
+         * to be donors, the other defends the genes already worth keeping — and
+         * a third would mostly re-answer the second.
+         */
+        private const val ADAPTIVE_CENTRES = 2
     }
 }

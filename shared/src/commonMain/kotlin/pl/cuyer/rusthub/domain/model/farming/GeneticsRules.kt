@@ -51,6 +51,20 @@ data class GeneticsRules(
     fun barFor(centreGene: Gene): Int =
         if (centreDefends) weightOf(centreGene) else threshold - 1
 
+    /**
+     * The highest bar any middle plant can set.
+     *
+     * Donors clearing this in a slot take it whatever is sitting there, so a
+     * round clearing it in **all six** slots resolves the same for every
+     * possible middle plant — which is what lets a step say "any plant" instead
+     * of naming one. Under [centreDefends] that is the weight of a red, because
+     * a red is the heaviest gene a plant can hold; with the flat bar it
+     * collapses to the constant every slot already faces.
+     *
+     * Stored rather than computed on read: the solver tests it once per node.
+     */
+    val highestBar: Int = Gene.entries.maxOf { barFor(it) }
+
     companion object {
         const val DEFAULT_GREEN_WEIGHT = 3
         const val DEFAULT_RED_WEIGHT = 5
@@ -59,24 +73,37 @@ data class GeneticsRules(
         /**
          * Whether the plant in the middle defends its own genes.
          *
-         * On by default because the two implementations that are independent of
-         * each other both work this way. `rustbreeder.com` states it outright —
-         * *"if Surrounding Plant genes don't outweigh the Center Plant gene on a
-         * given position, it remains unchanged"* — and its code tests
-         * `centre.weight >= winnerTotal` before keeping the centre's gene;
-         * `rustgenetics.com` reports the centre as unchanged on a three-way tie,
-         * which is the same rule seen from a different angle.
+         * **It does, and this is no longer reverse-engineering.** The whole
+         * mechanic is 87 lines of `Assembly-CSharp/GrowableGenetics.cs`, and
+         * every public decompile of it agrees:
          *
-         * The dissenting family — `wgn.si/genetics/genetics-worker.js` and the
-         * four ports of it — has no receiving plant at all and a flat 0.6 bar.
-         * It agrees with itself on all twenty cross-checked vectors, but it is
-         * one codebase and its transcriptions, so it is one opinion rather than
-         * five.
+         * ```csharp
+         * GrowableGene growableGene = growable.Genes.Genes[i];
+         * GeneWeighting dominantGeneWeighting = GetDominantGeneWeighting(growable, list, i);
+         * if (dominantGeneWeighting.Weighting >
+         *     growable.Properties.Genes.Weights[(int)growableGene.Type].CrossBreedingWeight)
+         * {
+         *     growableGene.Set(dominantGeneWeighting.GeneType);
+         * }
+         * ```
          *
-         * Nobody has Facepunch's source; every model here is reverse-engineered.
-         * One planter settles it: two plants side by side, `GGGGGG` and
-         * `YYYYYY`. If they swap genes the flat-bar family is right and this
-         * should be turned off. If nothing happens, this is right.
+         * Three things fall out of those five lines. The bar is the receiving
+         * plant's **own** gene, which is what this flag models. The comparison
+         * is **strict**, so a level score leaves the slot alone — which is why
+         * [barFor] is something the donors must exceed rather than reach. And
+         * the receiving plant is excluded from the neighbour tally it is being
+         * compared against (`!(neighbour == crossBreedingGrowable)` in
+         * `GetDominantGeneWeighting`), so it defends at exactly one gene's
+         * weight rather than joining in.
+         *
+         * The flat-bar model this replaced — `wgn.si/genetics/genetics-worker.js`
+         * and its ports, no receiving plant and a constant threshold — is simply
+         * wrong, and turning this off reproduces it only as a curiosity.
+         *
+         * What is still not primary is the numbers: `CrossBreedingWeight` is a
+         * Unity ScriptableObject field, so 0.6 and 1.0 are community-derived
+         * asset values rather than anything in the code. Hence [greenWeight] and
+         * [redWeight] living in RemoteConfig.
          */
         const val DEFAULT_CENTRE_DEFENDS = true
 
