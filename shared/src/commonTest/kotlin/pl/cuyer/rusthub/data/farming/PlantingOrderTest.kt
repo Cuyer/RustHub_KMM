@@ -5,12 +5,14 @@ import pl.cuyer.rusthub.domain.model.farming.BreedingStep
 import pl.cuyer.rusthub.domain.model.farming.DonorPlacement
 import pl.cuyer.rusthub.domain.model.farming.Gene
 import pl.cuyer.rusthub.domain.model.farming.GeneOutcome
+import pl.cuyer.rusthub.domain.model.farming.GeneTarget
 import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
 import pl.cuyer.rusthub.domain.model.farming.Genome
 import pl.cuyer.rusthub.domain.model.farming.PredictedGenome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -31,7 +33,10 @@ import kotlin.test.assertTrue
  *
  * These tests pin the ordering against a reimplementation of that loop rather
  * than against the planner's own arithmetic, so they check the rule and not the
- * transcription of it.
+ * transcription of it. And they pin the *aim*: an order is scored by replaying
+ * all six slots into one genome and asking the [GeneTarget] whether it lands,
+ * so a finishing round accepts any arrangement of the composition while a donor
+ * round still wants the one named genome.
  */
 class PlantingOrderTest {
 
@@ -53,12 +58,11 @@ class PlantingOrderTest {
             donors = listOf("GGGGGG" to 2, "YYYYYY" to 2),
         )
 
-        val order = assertNotNull(planner.order(step))
+        val order = assertNotNull(planner.order(step, GeneTarget(growth = 6)))
 
-        assertEquals(Gene.SLOTS, order.decidedSlots)
-        assertEquals(Gene.SLOTS, order.tiedSlots)
-        assertTrue(order.settlesEverything)
+        assertTrue(order.landsOnPlan)
         assertTrue(order.isWorthShowing)
+        assertEquals("GGGGGG", order.result.symbols)
         // The last `GGGGGG` has to be in the ground before the last `YYYYYY`,
         // which is the whole of the rule.
         assertTrue(
@@ -74,13 +78,19 @@ class PlantingOrderTest {
         val donors = listOf("GGGGGG" to 2, "YYYYYY" to 2)
         val outcome = List(Gene.SLOTS) { setOf(Gene.GROWTH, Gene.YIELD) }
 
-        val forGrowth = assertNotNull(planner.order(step("GGGGGG", outcome, donors)))
-        val forYield = assertNotNull(planner.order(step("YYYYYY", outcome, donors)))
+        val forGrowth = assertNotNull(
+            planner.order(step("GGGGGG", outcome, donors), GeneTarget(growth = 6))
+        )
+        val forYield = assertNotNull(
+            planner.order(step("YYYYYY", outcome, donors), GeneTarget(yield = 6))
+        )
 
-        assertEquals(Gene.SLOTS, forGrowth.decidedSlots)
-        assertEquals(Gene.SLOTS, forYield.decidedSlots)
+        assertTrue(forGrowth.landsOnPlan)
+        assertTrue(forYield.landsOnPlan)
         assertEquals("GGGGGG", forGrowth.plants.first().symbols)
         assertEquals("YYYYYY", forYield.plants.first().symbols)
+        assertEquals("GGGGGG", forGrowth.result.symbols)
+        assertEquals("YYYYYY", forYield.result.symbols)
     }
 
     /**
@@ -99,34 +109,88 @@ class PlantingOrderTest {
             donors = listOf("GGGYYY" to 2, "YYYGGG" to 2),
         )
 
-        val order = assertNotNull(planner.order(step))
+        val order = assertNotNull(planner.order(step, GeneTarget(growth = 3, yield = 3)))
 
-        assertEquals(Gene.SLOTS, order.decidedSlots)
+        assertTrue(order.landsOnPlan)
         assertEquals("GGGYYY", order.plants.first().symbols)
+        assertEquals("GGGYYY", order.result.symbols)
     }
 
     /**
-     * Where no order can win everything, the count is the truth rather than the
-     * hope. `GGGGGG` supplies slots 0-2 and `YYYYYY` supplies 3-5, but both
-     * carry the same gene in all six, so whichever goes first takes all six.
+     * The point of scoring the whole composition: an order that lands a
+     * *different* arrangement of the same genes is advice, not a miss.
+     *
+     * `GYGYGY` and `YGYGYG` tie on every slot and can only ever come out as one
+     * of themselves — neither is the named `GGGYYY` the round is reconstructed
+     * around. The old planner scored slots against that one name and threw both
+     * away for not matching it letter for letter. They are perfectly good 3G/3Y
+     * clones, so the target accepts them and the order is shown.
      */
     @Test
-    fun anUnwinnableTieIsCountedHonestly() {
+    fun anEquallyValidArrangementOfTheCompositionIsShown() {
+        val step = step(
+            aim = "GGGYYY",
+            outcome = List(Gene.SLOTS) { setOf(Gene.GROWTH, Gene.YIELD) },
+            donors = listOf("GYGYGY" to 2, "YGYGYG" to 2),
+        )
+
+        val order = assertNotNull(planner.order(step, GeneTarget(growth = 3, yield = 3)))
+
+        assertTrue(order.landsOnPlan)
+        assertTrue(order.isWorthShowing)
+        assertNotEquals("GGGYYY", order.result.symbols)
+        assertEquals("GYGYGY", order.result.symbols)
+        // Different slot order, same composition — which is all the target asks.
+        assertTrue(GeneTarget(growth = 3, yield = 3).isSatisfiedBy(order.result))
+    }
+
+    /**
+     * Where no order can land the composition, the honest answer is `false`, not
+     * a hopeful one. `GGGGGG` and `YYYYYY` carry the same gene in all six slots,
+     * so whichever goes first takes every slot — the round is only ever `GGGGGG`
+     * or `YYYYYY`, and 3G/3Y is out of reach whatever the order.
+     */
+    @Test
+    fun anUnreachableCompositionIsReportedButNotShown() {
         val step = step(
             aim = "GGGYYY",
             outcome = List(Gene.SLOTS) { setOf(Gene.GROWTH, Gene.YIELD) },
             donors = listOf("GGGGGG" to 2, "YYYYYY" to 2),
         )
 
-        val order = assertNotNull(planner.order(step))
+        val order = assertNotNull(planner.order(step, GeneTarget(growth = 3, yield = 3)))
 
-        assertEquals(Gene.SLOTS, order.tiedSlots)
-        assertEquals(Gene.SLOTS / 2, order.decidedSlots)
-        assertFalse(order.settlesEverything)
-        // And therefore not shown. Half-settling is not a better gamble — under
-        // the order reading it is a different certainty, and the one it lands on
-        // here is not on target at all.
+        // Carried for diagnostics, kept off the screen: a genome that misses is
+        // a different certainty, not a better gamble.
+        assertFalse(order.landsOnPlan)
         assertFalse(order.isWorthShowing)
+        assertTrue(order.result.symbols == "GGGGGG" || order.result.symbols == "YYYYYY")
+    }
+
+    /**
+     * A donor round still wants its one named genome, not merely the composition.
+     *
+     * When the round's result feeds the next one as a donor, slot order is what
+     * gets crossed, so the aim is `bestCase` — a genome that does *not* satisfy
+     * the target. Here `GGGYYY` is bred as a donor towards a `4G` target: the
+     * order that reproduces it exactly lands, and one that only matches the gene
+     * counts would not.
+     */
+    @Test
+    fun aDonorRoundWantsTheNamedGenomeNotJustTheComposition() {
+        val step = step(
+            aim = "GGGYYY",
+            outcome = List(Gene.SLOTS) { setOf(Gene.GROWTH, Gene.YIELD) },
+            donors = listOf("GGGYYY" to 2, "YYYGGG" to 2),
+        )
+
+        // The aim does not satisfy the target, so the round is read the strict
+        // way: land exactly `GGGYYY`, not any 3G/3Y arrangement.
+        val order = assertNotNull(planner.order(step, GeneTarget(growth = 4)))
+
+        assertTrue(order.landsOnPlan)
+        assertEquals("GGGYYY", order.result.symbols)
+        assertEquals("GGGYYY", order.plants.first().symbols)
     }
 
     // --------------------------------------------------- when there is not one
@@ -139,7 +203,7 @@ class PlantingOrderTest {
             donors = listOf("GGGGGG" to 2, "YYYYYY" to 1),
         )
 
-        assertNull(planner.order(step))
+        assertNull(planner.order(step, GeneTarget(growth = 6)))
     }
 
     @Test
@@ -150,7 +214,7 @@ class PlantingOrderTest {
             donors = listOf("GGGGGG" to 1),
         )
 
-        assertNull(planner.order(step))
+        assertNull(planner.order(step, GeneTarget(growth = 6)))
     }
 
     @Test
@@ -161,31 +225,45 @@ class PlantingOrderTest {
             donors = listOf("GGGGGG" to 4),
         )
 
-        // Every order is the same order, so there is nothing to say — and the
-        // tie is not winnable by ordering either way.
-        assertNull(planner.order(step))
+        // Every order is the same order, so there is nothing to say.
+        assertNull(planner.order(step, GeneTarget(growth = 6)))
     }
 
     // -------------------------------------------------------------- the rule
 
     /**
-     * Replay the decompiled loop over the order the planner gave, and check it
-     * lands where the planner says it does.
+     * Replay the decompiled loop over the order the planner gave, and check the
+     * genome it produces is the one the planner reports and lands where it says.
      *
-     * This is the test that would fail if the planner optimised for its own
-     * idea of the rule rather than the game's.
+     * This is the test that would fail if the planner optimised for its own idea
+     * of the rule rather than the game's.
      */
     @Test
     fun theOrderIsCheckedAgainstTheGamesOwnLoop() {
         val cases = listOf(
-            Triple("GGGGGG", listOf("GGGGGG" to 2, "YYYYYY" to 2), Gene.SLOTS),
-            Triple("YYYYYY", listOf("GGGGGG" to 2, "YYYYYY" to 2), Gene.SLOTS),
-            Triple("GGGYYY", listOf("GGGYYY" to 2, "YYYGGG" to 2), Gene.SLOTS),
-            Triple("GGGYYY", listOf("GGGGGG" to 2, "YYYYYY" to 2), Gene.SLOTS / 2),
-            Triple("HHHHHH", listOf("HHHHHH" to 2, "GGGGGG" to 2, "YYYYYY" to 2), Gene.SLOTS),
+            OrderCase("GGGGGG", listOf("GGGGGG" to 2, "YYYYYY" to 2), GeneTarget(growth = 6), true),
+            OrderCase("YYYYYY", listOf("GGGGGG" to 2, "YYYYYY" to 2), GeneTarget(yield = 6), true),
+            OrderCase(
+                "GGGYYY",
+                listOf("GGGYYY" to 2, "YYYGGG" to 2),
+                GeneTarget(growth = 3, yield = 3),
+                true,
+            ),
+            OrderCase(
+                "GGGYYY",
+                listOf("GGGGGG" to 2, "YYYYYY" to 2),
+                GeneTarget(growth = 3, yield = 3),
+                false,
+            ),
+            OrderCase(
+                "HHHHHH",
+                listOf("HHHHHH" to 2, "GGGGGG" to 2, "YYYYYY" to 2),
+                GeneTarget(hardiness = 6),
+                true,
+            ),
         )
 
-        cases.forEach { (aim, donors, expected) ->
+        cases.forEach { (aim, donors, target, expectedLands) ->
             val step = step(
                 aim = aim,
                 outcome = List(Gene.SLOTS) { slot ->
@@ -195,13 +273,22 @@ class PlantingOrderTest {
                 },
                 donors = donors,
             )
-            val order = assertNotNull(planner.order(step), "no order for $aim from $donors")
+            val order = assertNotNull(planner.order(step, target), "no order for $aim from $donors")
 
-            val landed = (0 until Gene.SLOTS).count { slot ->
-                dominantGene(order.plants.map { it.genes[slot] }) == genome(aim).genes[slot]
-            }
-            assertEquals(expected, order.decidedSlots, "planner count for $aim from $donors")
-            assertEquals(expected, landed, "replayed count for $aim from $donors")
+            // Independently replay the game's loop over the order the planner
+            // handed back; the genome it produces must be the reported result.
+            val replayed = Genome(
+                (0 until Gene.SLOTS).map { slot ->
+                    assertNotNull(dominantGene(order.plants.map { it.genes[slot] }))
+                }.toImmutableList()
+            )
+            assertEquals(order.result.symbols, replayed.symbols, "replay for $aim from $donors")
+            assertEquals(expectedLands, order.landsOnPlan, "planner lands for $aim from $donors")
+            assertEquals(
+                expectedLands,
+                target.isSatisfiedBy(replayed),
+                "replayed lands for $aim from $donors",
+            )
         }
     }
 
@@ -212,17 +299,25 @@ class PlantingOrderTest {
             outcome = List(Gene.SLOTS) { setOf(Gene.GROWTH, Gene.YIELD, Gene.HARDINESS) },
             donors = listOf("GGGYYY" to 2, "YYYGGG" to 2, "HHHHHH" to 2),
         )
+        val target = GeneTarget(growth = 3, yield = 3)
 
-        val first = assertNotNull(planner.order(step))
+        val first = assertNotNull(planner.order(step, target))
         repeat(4) {
             assertEquals(
                 first.plants.map { plant -> plant.symbols },
-                assertNotNull(planner.order(step)).plants.map { plant -> plant.symbols },
+                assertNotNull(planner.order(step, target)).plants.map { plant -> plant.symbols },
             )
         }
     }
 
     // ------------------------------------------------------------- fixtures
+
+    private data class OrderCase(
+        val aim: String,
+        val donors: List<Pair<String, Int>>,
+        val target: GeneTarget,
+        val expectedLands: Boolean,
+    )
 
     /**
      * `GrowableGenetics.GetDominantGeneWeighting`, transcribed.
