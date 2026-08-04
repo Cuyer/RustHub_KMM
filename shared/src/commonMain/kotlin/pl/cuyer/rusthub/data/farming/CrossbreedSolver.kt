@@ -387,7 +387,8 @@ class CrossbreedSolver(
                     target = target,
                     centre = step.arrangement.centre,
                 )
-            }
+            },
+            target,
         )
         val last = steps.lastOrNull() ?: return null
         val produced = last.result ?: return null
@@ -511,8 +512,8 @@ class CrossbreedSolver(
      * three steps of a finished plan and ruinous for the thousands of candidate
      * steps the beam builds and throws away.
      */
-    private fun ordered(steps: List<BreedingStep>): List<BreedingStep> =
-        steps.map { step -> step.copy(plantingOrder = plantingOrders.order(step)) }
+    private fun ordered(steps: List<BreedingStep>, target: GeneTarget): List<BreedingStep> =
+        steps.map { step -> step.copy(plantingOrder = plantingOrders.order(step, target)) }
 
     private fun scoreOf(genome: Genome?, target: GeneTarget): Double {
         if (genome == null) return Double.NEGATIVE_INFINITY
@@ -586,7 +587,7 @@ class CrossbreedSolver(
             return BreedingPlan(
                 id = planId(target, steps),
                 target = target,
-                steps = ordered(steps).toImmutableList(),
+                steps = ordered(steps, target).toImmutableList(),
                 finalGenome = genome,
                 finalOutcome = steps.lastOrNull()?.outcome
                     ?: PredictedGenome.fromMasks(IntArray(Gene.SLOTS)),

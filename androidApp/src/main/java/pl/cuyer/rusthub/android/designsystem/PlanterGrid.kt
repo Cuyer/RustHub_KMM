@@ -283,12 +283,12 @@ private fun PlanterGridPreview() {
                 ),
                 result = null,
                 centre = centre,
-                // Two distinct donors and every tie settled — the shape that
-                // actually shows badges, so the preview exercises them.
+                // Two distinct donors and a genome that lands on target — the
+                // shape that actually shows badges, so the preview exercises them.
                 plantingOrder = PlantingOrder(
                     plants = (List(2) { donor } + List(2) { other }).toImmutableList(),
-                    decidedSlots = 2,
-                    tiedSlots = 2,
+                    result = donor,
+                    landsOnPlan = true,
                 ),
             ),
             modifier = Modifier.width(220.dp),

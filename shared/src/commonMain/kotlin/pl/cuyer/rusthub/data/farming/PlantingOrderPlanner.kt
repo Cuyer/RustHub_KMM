@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.farming
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.domain.model.farming.BreedingStep
 import pl.cuyer.rusthub.domain.model.farming.Gene
+import pl.cuyer.rusthub.domain.model.farming.GeneTarget
 import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
 import pl.cuyer.rusthub.domain.model.farming.Genome
 import pl.cuyer.rusthub.domain.model.farming.PlantingOrder
@@ -31,58 +32,68 @@ import pl.cuyer.rusthub.domain.model.farming.PlantingOrder
  * It stays off the hot path: this runs on the two or three steps of a finished
  * plan, never inside the solver's node loop.
  *
- * ### What the aim is, and why only a clean sweep ships
+ * ### What an order is scored against
  *
- * The genes it steers towards are `BreedingStep.result` — one *named* genome,
- * where the target it came from is a composition. That is deliberate but it is
- * also why a partial order is not advice: settling some ties towards a named
- * arrangement makes the round deterministic on a genome the target may not
- * accept, where leaving it alone would have been a real chance at any
- * arrangement. `PlantingOrder.isWorthShowing` therefore requires
- * [PlantingOrder.settlesEverything], and a full sweep lands exactly on
- * `BreedingStep.result` — which satisfies the target whenever the round could.
+ * An order is replayed across **all six slots** into the one genome the round
+ * comes out at when the donors go in that order — a single-candidate slot is the
+ * gene already settled there (a donor winner, or the kept centre gene), and a
+ * tied slot is the running-max winner of the game's own walk. That genome is
+ * then judged against the same reading the round's odds use, so the advice and
+ * the quoted chance cannot disagree about what "on target" means:
  *
- * That makes the gate **safe but conservative**, and knowingly so. An order
- * settling slot 0 to `G` and slot 2 to `Y` where the aim reads `G..G` is thrown
- * away even when the genome it produces is a perfectly good arrangement of the
- * same composition. Closing that gap means scoring an order by whether the
- * genome it produces satisfies the `GeneTarget` — replaying all six slots rather
- * than the tied ones, and taking the target as a parameter, which both call
- * sites of `CrossbreedSolver.ordered` already have in scope. Worth doing; not
- * done here, because hiding a usable order costs the player nothing and showing
- * a harmful one costs them a round.
+ * - On the round that **finishes** a plan the target is a composition, so
+ *   `BreedingStep.successProbability` counts every on-target arrangement — and
+ *   here an order lands when its genome satisfies the [GeneTarget], whichever
+ *   arrangement of the composition it happens to be.
+ * - On a round breeding a **donor** for the next one, slot order is everything,
+ *   so the odds price one named genome — and here an order lands only when it
+ *   reproduces `BreedingStep.result` exactly.
+ *
+ * The two are told apart by whether the aim (`BreedingStep.result`) satisfies
+ * the target: the finishing round is aimed at a genome that does, the donor
+ * round at `bestCase`, which by construction does not. So the target has to be a
+ * parameter, which both call sites of `CrossbreedSolver.ordered` already have in
+ * scope.
+ *
+ * This replaces an earlier gate that shipped only a **clean sweep** — every tied
+ * slot landing on the named `result`. That was safe but conservative: an order
+ * producing a different, equally valid arrangement of the same composition was
+ * thrown away for not matching the named genome slot for slot. Replaying the
+ * whole genome and asking the target, rather than counting tied slots against
+ * one arrangement, is what closes that gap. It stays safe — an order whose
+ * genome misses is carried with [PlantingOrder.landsOnPlan] `false` and never
+ * shown — because a miss under this reading is a different certainty, not a
+ * better gamble.
  */
 class PlantingOrderPlanner(
     private val rules: GeneticsRules = GeneticsRules.Default,
 ) {
 
     /**
-     * The order for [step], or `null` when order cannot change the outcome.
+     * The order for [step] aimed at [target], or `null` when order cannot change
+     * what the round makes.
      *
      * Null covers the cases where saying anything would be noise: a round with
-     * one plant in it, a round that resolves every slot outright, and a round
-     * whose ties cannot go the plan's way whatever the order.
+     * one plant in it, a round that resolves every slot outright, and copies of
+     * one clone that cannot be ordered against themselves. An order whose genome
+     * misses the target is *not* null — it comes back with
+     * [PlantingOrder.landsOnPlan] `false`, for tests and diagnostics, and the
+     * caller keeps it off the screen through [PlantingOrder.isWorthShowing].
      */
-    fun order(step: BreedingStep): PlantingOrder? {
+    fun order(step: BreedingStep, target: GeneTarget): PlantingOrder? {
         val plants = step.donors.flatMap { placement ->
             List(placement.count) { placement.genome }
         }
         if (plants.size < 2) return null
 
         val tied = (0 until Gene.SLOTS).filter { step.outcome.slots[it].candidates.size > 1 }
+        // Every slot already settled: order changes nothing, so there is no
+        // order worth naming.
         if (tied.isEmpty()) return null
 
         // The genome the round is planted for. Without one there is nothing to
-        // prefer at a tied slot, so there is no order worth naming.
+        // judge a replayed genome against.
         val aim = step.result ?: return null
-
-        // A tie the plan does not want to win either way — the aimed gene is not
-        // even among the candidates — is counted as a tie but can never be
-        // settled, so it is left out of the search and reported honestly.
-        val winnable = tied.filter { slot -> aim.genes[slot] in step.outcome.slots[slot].candidates }
-        if (winnable.isEmpty()) {
-            return null
-        }
 
         val distinct = plants.distinctBy { it.symbols }
         // Copies of one clone are the same plant. Numbering four of them 1 to 4
@@ -93,16 +104,27 @@ class PlantingOrderPlanner(
             plants.count { it.symbols == distinct[index].symbols }
         }
 
-        val search = Search(distinct, remaining, winnable, aim, plants.size)
+        // The gene each slot already holds, or -1 when it is tied and the order
+        // decides it. A single candidate is a donor winner or the centre's kept
+        // gene either way, so it is fixed whatever the order.
+        val fixed = IntArray(Gene.SLOTS) { slot ->
+            val candidates = step.outcome.slots[slot].candidates
+            if (candidates.size == 1) candidates[0].ordinal else -1
+        }
+
+        // Which reading the round's odds use, and so which this order is judged
+        // by: the finishing round aims at a genome that satisfies the target,
+        // the donor round at `bestCase`, which does not.
+        val wholeComposition = target.isSatisfiedBy(aim)
+
+        val search = Search(distinct, remaining, fixed, aim, target, wholeComposition, plants.size)
         search.run()
 
-        val best = search.bestOrder ?: return null
-        if (search.bestScore <= 0) return null
-
+        val producedGenes = search.bestGenes ?: return null
         return PlantingOrder(
-            plants = best.map { distinct[it] }.toImmutableList(),
-            decidedSlots = search.bestScore,
-            tiedSlots = tied.size,
+            plants = search.bestOrder!!.map { distinct[it] }.toImmutableList(),
+            result = Genome(producedGenes.map { Gene.entries[it] }.toImmutableList()),
+            landsOnPlan = search.bestLands,
         )
     }
 
@@ -116,23 +138,42 @@ class PlantingOrderPlanner(
     private inner class Search(
         private val distinct: List<Genome>,
         private val remaining: IntArray,
-        private val winnable: List<Int>,
+        /** Gene ordinal per slot, or -1 for a tied slot the order decides. */
+        private val fixed: IntArray,
         private val aim: Genome,
+        private val target: GeneTarget,
+        /** True when the round is judged on the whole composition, not one genome. */
+        private val wholeComposition: Boolean,
         private val total: Int,
     ) {
         private val order = IntArray(total)
 
-        /** Reused across leaves; [score] zeroes it per slot rather than reallocating. */
+        /** Reused across leaves; [replay] zeroes it per tied slot. */
         private val running = IntArray(GENE_COUNT)
+
+        /** The genome the current order produces, filled per leaf by [replay]. */
+        private val produced = IntArray(Gene.SLOTS)
+
+        private val aimGenes = IntArray(Gene.SLOTS) { aim.genes[it].ordinal }
 
         private var explored = 0
 
         var bestOrder: IntArray? = null
             private set
-        var bestScore = -1
+
+        /** Produced genome of [bestOrder] as gene ordinals, or `null` before the walk. */
+        var bestGenes: IntArray? = null
             private set
 
-        /** Lower is better; only compared between orders settling the same count. */
+        var bestLands = false
+            private set
+
+        /**
+         * Lower is better. Summed position at which each tied slot's winner
+         * reached its max — a gene that leads from the second plant has more
+         * room than one that only edges ahead on the last, so among orders that
+         * land equally the one that locks in earliest is the sturdier advice.
+         */
         private var bestSettledAt = Int.MAX_VALUE
 
         fun run() {
@@ -143,13 +184,17 @@ class PlantingOrderPlanner(
             if (explored >= MAX_ORDERS) return
             if (depth == total) {
                 explored++
-                val settled = score()
-                if (settled > bestScore ||
-                    (settled == bestScore && settledAt < bestSettledAt)
-                ) {
-                    bestScore = settled
+                val lands = replay()
+                val settledAt = lastSettledAt
+                // Landing beats missing; among equals, settling earliest wins,
+                // and an exact tie keeps whichever order was walked first.
+                val better = (lands && !bestLands) ||
+                    (lands == bestLands && settledAt < bestSettledAt)
+                if (better) {
+                    bestLands = lands
                     bestSettledAt = settledAt
                     bestOrder = order.copyOf()
+                    bestGenes = produced.copyOf()
                 }
                 return
             }
@@ -162,23 +207,26 @@ class PlantingOrderPlanner(
             }
         }
 
-        /** Filled by [score]: how late the settled slots were settled, summed. */
-        private var settledAt = 0
+        /** Filled by [replay]: how late this order's tied slots settled, summed. */
+        private var lastSettledAt = 0
 
         /**
-         * How many winnable ties [order] settles, replaying the game's own walk.
+         * Replay [order] across all six slots into [produced] and report whether
+         * that genome lands on plan.
          *
-         * Also records how far down the order each win landed. Two orders that
-         * settle the same slots are not equally good advice: a gene that takes
-         * the lead on the second plant and is never caught is a wider margin
-         * than one that only edges ahead on the last, and this is a reading of
-         * the game rather than a guarantee from it — so the order with the room
-         * to spare is the one to hand the player.
+         * A fixed slot is copied straight through; a tied slot re-runs the game's
+         * `GetDominantGeneWeighting` — a running weight per gene, a strict `>`,
+         * the first gene to reach the top of the pile winning — and records how
+         * far down the order that took.
          */
-        private fun score(): Int {
-            var count = 0
-            settledAt = 0
-            for (slot in winnable) {
+        private fun replay(): Boolean {
+            var settledAt = 0
+            for (slot in 0 until Gene.SLOTS) {
+                val fixedGene = fixed[slot]
+                if (fixedGene >= 0) {
+                    produced[slot] = fixedGene
+                    continue
+                }
                 running.fill(0)
                 var bestValue = 0
                 var winner = -1
@@ -193,12 +241,43 @@ class PlantingOrderPlanner(
                         winnerSettledAt = position
                     }
                 }
-                if (winner == aim.genes[slot].ordinal) {
-                    count++
-                    settledAt += winnerSettledAt
-                }
+                produced[slot] = winner
+                settledAt += winnerSettledAt
             }
-            return count
+            lastSettledAt = settledAt
+            return landsOnPlan()
+        }
+
+        /**
+         * Whether [produced] is a success under the round's own reading.
+         *
+         * The whole composition when the round finishes a plan — any arrangement
+         * the target accepts — and the exact named genome when the round breeds a
+         * donor for the next, where slot order is what the next round crosses.
+         */
+        private fun landsOnPlan(): Boolean {
+            if (wholeComposition) {
+                var growth = 0
+                var yield = 0
+                var hardiness = 0
+                for (gene in produced) {
+                    when (gene) {
+                        Gene.GROWTH.ordinal -> growth++
+                        Gene.YIELD.ordinal -> yield++
+                        Gene.HARDINESS.ordinal -> hardiness++
+                        // A `W`/`X` fails the target outright — the genome is not
+                        // perfect, so no composition can satisfy it.
+                        else -> return false
+                    }
+                }
+                return growth >= target.growth &&
+                    yield >= target.yield &&
+                    hardiness >= target.hardiness
+            }
+            for (slot in 0 until Gene.SLOTS) {
+                if (produced[slot] != aimGenes[slot]) return false
+            }
+            return true
         }
     }
 
