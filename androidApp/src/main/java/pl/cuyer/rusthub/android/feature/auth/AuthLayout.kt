@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android.feature.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,11 +69,19 @@ internal fun AuthPanel(
     }
 }
 
+/**
+ * Hero illustration for account flows. Monochrome icons (e.g. `ic_padlock`,
+ * `ic_rocket`) are rendered tinted so they inherit the container's on-color.
+ * Multicolor illustrations (e.g. `ic_mail`) must set [tinted] to `false`,
+ * otherwise the single tint flattens every colour into one silhouette and the
+ * shape becomes unreadable.
+ */
 @Composable
 internal fun AuthHeroImage(
     painter: Painter,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    tinted: Boolean = true,
 ) {
     Surface(
         modifier = modifier.size(72.dp),
@@ -84,12 +93,20 @@ internal fun AuthHeroImage(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painter = painter,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(40.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
+            if (tinted) {
+                Icon(
+                    painter = painter,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(40.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            } else {
+                Image(
+                    painter = painter,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(40.dp),
+                )
+            }
         }
     }
 }

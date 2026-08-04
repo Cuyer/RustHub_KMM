@@ -261,6 +261,9 @@ private fun ConfirmEmailStaticContent(email: () -> String, modifier: Modifier = 
         AuthHeroImage(
             painter = painterResource(getImageByFileName("ic_mail").drawableResId),
             contentDescription = stringResource(SharedRes.strings.mail_icon.resourceId),
+            // `ic_mail` is a multicolor illustration; tinting would flatten it
+            // into an unreadable silhouette, so keep its original colours.
+            tinted = false,
         )
 
         val template = stringResource(SharedRes.strings.confirmation_sent_message.resourceId)
