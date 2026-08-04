@@ -30,6 +30,27 @@ import pl.cuyer.rusthub.domain.model.farming.PlantingOrder
  *
  * It stays off the hot path: this runs on the two or three steps of a finished
  * plan, never inside the solver's node loop.
+ *
+ * ### What the aim is, and why only a clean sweep ships
+ *
+ * The genes it steers towards are `BreedingStep.result` — one *named* genome,
+ * where the target it came from is a composition. That is deliberate but it is
+ * also why a partial order is not advice: settling some ties towards a named
+ * arrangement makes the round deterministic on a genome the target may not
+ * accept, where leaving it alone would have been a real chance at any
+ * arrangement. `PlantingOrder.isWorthShowing` therefore requires
+ * [PlantingOrder.settlesEverything], and a full sweep lands exactly on
+ * `BreedingStep.result` — which satisfies the target whenever the round could.
+ *
+ * That makes the gate **safe but conservative**, and knowingly so. An order
+ * settling slot 0 to `G` and slot 2 to `Y` where the aim reads `G..G` is thrown
+ * away even when the genome it produces is a perfectly good arrangement of the
+ * same composition. Closing that gap means scoring an order by whether the
+ * genome it produces satisfies the `GeneTarget` — replaying all six slots rather
+ * than the tied ones, and taking the target as a parameter, which both call
+ * sites of `CrossbreedSolver.ordered` already have in scope. Worth doing; not
+ * done here, because hiding a usable order costs the player nothing and showing
+ * a harmful one costs them a round.
  */
 class PlantingOrderPlanner(
     private val rules: GeneticsRules = GeneticsRules.Default,

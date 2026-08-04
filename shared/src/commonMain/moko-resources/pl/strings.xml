@@ -771,8 +771,8 @@
     <string name="planter_centre_note">Roślina na środku zachowuje każdy gen, którego dawcy nie przeważą, więc posadź dokładnie tę pokazaną — inna da inny wynik.</string>
     <string name="planter_centre_any_note">Ci dawcy przeważają każdy gen, jaki roślina może mieć, więc na środek nadaje się dowolna zapasowa tego samego gatunku. Jakaś musi tam być: krzyżowanie nadpisuje geny rosnącej już rośliny, a nie pustego miejsca.</string>
     <string name="planter_stagger_note">Najpierw posadź środkową i pozwól jej rosnąć samej mniej więcej do połowy fazy sadzonki, dopiero potem dosadź dawców. Dawca, który skrzyżuje się przed środkową, przekaże to, w co sam się zmienił, a nie to, co posadziłeś.</string>
-    <string name="planting_order_note">Numery to kolejność sadzenia dawców. Remis w slocie wygrywa ten gen, który pierwszy osiągnie zwycięską wagę, więc ta kolejność przechyla %1$d z %2$d remisów na twoją stronę. Szansa poniżej tego nie zakłada.</string>
-    <string name="plant_nth">Sadź %1$d</string>
+    <string name="planting_order_note">Numery to kolejność sadzenia dawców. Remis w slocie wygrywa ten gen, który pierwszy osiągnie zwycięską wagę, więc ta kolejność przechyla każdy remis na twoją stronę. Szansa poniżej tego nie zakłada.</string>
+    <string name="plant_nth">Sadzić jako %1$d</string>
     <string name="planter_corners_note">Dawcy idą w rogi, gdzie stykają się ze środkową rośliną, a nie ze sobą. Wracają bez zmian, chyba że środkowa ma W lub X tam, gdzie oni mają dobry gen.</string>
     <string name="planter_edges_note">Więcej niż czterech dawców nie zmieści się w rogach, więc ci na bokach stykają się ze sobą i też się krzyżują. Zachowaj ich zapasowe klony.</string>
     <string name="centre_any_plant">Dowolna roślina</string>

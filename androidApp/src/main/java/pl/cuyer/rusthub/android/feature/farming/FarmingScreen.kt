@@ -952,17 +952,12 @@ private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
             // which is a silently wrong round, so the fix is said up front.
             PlanNote(stringResource(SharedRes.strings.planter_stagger_note.resourceId))
             // Ties are settled by which gene reaches the winning weight first,
-            // not by a roll, so the order is a lever. Only shown when it moves
-            // something: on a round that resolves outright the numbers would be
-            // ceremony.
-            step.plantingOrder?.takeIf { it.isWorthShowing }?.let { order ->
-                PlanNote(
-                    stringResource(
-                        SharedRes.strings.planting_order_note.resourceId,
-                        order.decidedSlots,
-                        order.tiedSlots,
-                    )
-                )
+            // not by a roll, so the order is a lever. Shown only when it settles
+            // every tie — a partial order is a different certainty rather than a
+            // better gamble, and can land further from the target than the odds
+            // below. See PlantingOrder.
+            if (step.plantingOrder?.isWorthShowing == true) {
+                PlanNote(stringResource(SharedRes.strings.planting_order_note.resourceId))
             }
             // The layout is load-bearing, not decoration: the plan costs each
             // step assuming its donors survive to be used again, which only

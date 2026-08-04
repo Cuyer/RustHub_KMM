@@ -263,13 +263,28 @@ class TargetCompositionTest {
      * The target is still reachable, because a slot does not have to be *won* —
      * it can be **kept**, by putting a plant that already has it in the middle.
      * That is the whole difference the defended bar makes.
+     *
+     * Stated on the rule rather than on `step.centre`, which used to be asserted
+     * non-null here. That was never the claim: the solver is free to reach the
+     * same target with donors that overwhelm every slot, and then there is no
+     * middle plant to name — a better plan, and one that would have failed an
+     * assertion about how the answer was arrived at rather than what it is.
      */
     @Test
     fun aGeneTheDonorsCannotWinCanStillBeKept() = runBlocking {
+        // Y tops out at 3 in the back half, which takes nothing off a green
+        // slot — and the middle plant keeps it there anyway.
+        assertEquals(
+            "GGGYYY",
+            solver.crossbreed(
+                listOf(genome("GGGGGG"), genome("GGGYYY")),
+                genome("YYYYYY"),
+            ).display,
+        )
+
         val plan = assertNotNull(solver.solve(pastedPool(), GeneTarget.Temperate))
 
         assertTrue(plan.reachesTarget)
-        plan.steps.forEach { step -> assertNotNull(step.centre) }
     }
 
     @Test

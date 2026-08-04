@@ -741,8 +741,11 @@ class CrossbreedSolver(
 
             if (used > 0) record(used)
             if (used == rules.maxDonors) return
-            if (centre == null && !canStillSettleEverySlot(start, used)) return
+            // Cheapest prune first. `bound` is the one that tightens as results
+            // accumulate, and it also scans fewer genes per candidate, so the
+            // no-centre check only pays for itself on the nodes it survives.
             if (used > 0 && bound(start, used) <= worstKept()) return
+            if (centre == null && !canStillSettleEverySlot(start, used)) return
 
             for (index in start until size) {
                 val maxCopies = min(quantities[index], rules.maxDonors - used)

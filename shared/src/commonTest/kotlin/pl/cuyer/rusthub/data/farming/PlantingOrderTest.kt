@@ -122,8 +122,11 @@ class PlantingOrderTest {
 
         assertEquals(Gene.SLOTS, order.tiedSlots)
         assertEquals(Gene.SLOTS / 2, order.decidedSlots)
-        assertTrue(order.isWorthShowing)
         assertFalse(order.settlesEverything)
+        // And therefore not shown. Half-settling is not a better gamble — under
+        // the order reading it is a different certainty, and the one it lands on
+        // here is not on target at all.
+        assertFalse(order.isWorthShowing)
     }
 
     // --------------------------------------------------- when there is not one

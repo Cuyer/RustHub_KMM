@@ -117,7 +117,13 @@ fun PlanterGrid(step: BreedingStep, modifier: Modifier = Modifier) {
                     PlanterCell(
                         genome = genome,
                         isCentre = isCentre,
-                        sequence = (position + 1).takeIf { order != null && genome != null },
+                        // `position` is -1 for the middle, which is not part of
+                        // the order — it goes in first and separately. Without
+                        // the guard `takeIf` keeps `-1 + 1`, and a badge reading
+                        // "0" on the middle plant is an instruction, not a
+                        // rendering artefact.
+                        sequence = (position + 1)
+                            .takeIf { !isCentre && order != null && genome != null },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -259,18 +265,28 @@ private fun PlanterGridPreview() {
         Gene.WATER,
         Gene.HARDINESS,
     )
+    val other = Genome.of(
+        Gene.YIELD,
+        Gene.YIELD,
+        Gene.GROWTH,
+        Gene.HARDINESS,
+        Gene.GROWTH,
+        Gene.HARDINESS,
+    )
     RustHubTheme {
         PlanterGrid(
             step = BreedingStep(
                 index = 0,
-                donors = persistentListOf(DonorPlacement(donor, 5)),
+                donors = persistentListOf(DonorPlacement(donor, 2), DonorPlacement(other, 2)),
                 outcome = PredictedGenome(
                     List(Gene.SLOTS) { GeneOutcome.of(Gene.GROWTH) }.toImmutableList()
                 ),
                 result = null,
                 centre = centre,
+                // Two distinct donors and every tie settled — the shape that
+                // actually shows badges, so the preview exercises them.
                 plantingOrder = PlantingOrder(
-                    plants = List(5) { donor }.toImmutableList(),
+                    plants = (List(2) { donor } + List(2) { other }).toImmutableList(),
                     decidedSlots = 2,
                     tiedSlots = 2,
                 ),

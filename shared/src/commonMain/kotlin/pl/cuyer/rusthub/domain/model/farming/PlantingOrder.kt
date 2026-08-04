@@ -28,12 +28,28 @@ import kotlinx.collections.immutable.ImmutableList
  * place them around the center"* — and it is the only published account of tie
  * behaviour that matches the decompiled code rather than assuming a dice roll.
  *
- * Which is why this is advice and **not** a probability. [decidedSlots] says how
- * many ties this order would settle if planting order is what the query returns;
- * `BreedingStep.successProbability` keeps costing every tie as an even roll. If
- * the reading holds the player does better than the plan promised, and if it
- * does not the plan is still honest. Wiring it into the odds would make the app
- * quote numbers it cannot stand behind.
+ * ### Why only a clean sweep is shown
+ *
+ * Under this reading a round is not six independent rolls — it is one order,
+ * walked once per slot, so the whole result is a deterministic function of it.
+ * That cuts both ways, and the direction matters:
+ *
+ * - An order settling **every** tie the plan's way makes the round come out at
+ *   the aimed genome. `BreedingStep.successProbability` still prices each tie as
+ *   an even roll, so the quoted chance is a floor: follow the order and the
+ *   reading pays, ignore it or the reading is wrong and the round is the gamble
+ *   the plan already costed.
+ * - An order settling **some** of them is not a better gamble, it is a different
+ *   certainty — and under the reading a partially-settled round lands on one
+ *   fixed genome that may miss the target outright, where the quoted chance
+ *   would have been a real chance. Printing it next to a percentage would be
+ *   advice that can make the round worse.
+ *
+ * So [isWorthShowing] requires [settlesEverything], and a partial order is
+ * carried here for tests and diagnostics without ever reaching the player. The
+ * odds stay out of it either way: tying planting time to the sphere query's
+ * order is the one step the game's code does not hand us, so the app does not
+ * quote a number that depends on it.
  */
 @Immutable
 data class PlantingOrder(
@@ -54,6 +70,14 @@ data class PlantingOrder(
     /** True when every tie in the round goes the plan's way. */
     val settlesEverything: Boolean get() = tiedSlots > 0 && decidedSlots == tiedSlots
 
-    /** True when this order is worth showing at all. */
-    val isWorthShowing: Boolean get() = decidedSlots > 0 && plants.size > 1
+    /**
+     * True when this order is worth handing the player.
+     *
+     * Needs [settlesEverything], not merely a win somewhere — see the class doc.
+     * A second plant is the other half of it: one plant has no order, and copies
+     * of one clone are the same plant, so [plants] having two distinct entries is
+     * what makes "first" mean anything.
+     */
+    val isWorthShowing: Boolean
+        get() = settlesEverything && plants.distinctBy { it.symbols }.size > 1
 }
