@@ -87,6 +87,12 @@ private val DonorCells = intArrayOf(0, 2, 6, 8, 1, 3, 5, 7)
  * position to plant them in. Which cell a donor sits in is not what the number means — every cell
  * around the middle touches it — so the numbers follow the fill order rather than the layout.
  *
+ * Only the first [PlantingOrder.decisive] cells are numbered. A tie is settled the moment its gene
+ * strictly exceeds every rival and nothing planted afterwards can overturn it, so the donors past
+ * that point go in whenever — numbering all eight would read as an instruction where there is no
+ * decision left to make. They still keep the cells the order put them in, because the plan needs
+ * them all in the ground; they simply are not a sequence.
+ *
  * Cells stay neutral and let the middle carry the emphasis through its border, so the error tint
  * on `W`/`X` letters keeps its contrast in every cell.
  */
@@ -122,8 +128,10 @@ fun PlanterGrid(step: BreedingStep, modifier: Modifier = Modifier) {
                         // the guard `takeIf` keeps `-1 + 1`, and a badge reading
                         // "0" on the middle plant is an instruction, not a
                         // rendering artefact.
-                        sequence = (position + 1)
-                            .takeIf { !isCentre && order != null && genome != null },
+                        sequence = (position + 1).takeIf {
+                            !isCentre && genome != null &&
+                                order != null && position < order.decisive
+                        },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -284,11 +292,14 @@ private fun PlanterGridPreview() {
                 result = null,
                 centre = centre,
                 // Two distinct donors and a genome that lands on target — the
-                // shape that actually shows badges, so the preview exercises them.
+                // shape that actually shows badges, so the preview exercises
+                // them, and a `decisive` short of the donor count so it also
+                // exercises the unnumbered tail.
                 plantingOrder = PlantingOrder(
                     plants = (List(2) { donor } + List(2) { other }).toImmutableList(),
                     result = donor,
                     landsOnPlan = true,
+                    decisive = 2,
                 ),
             ),
             modifier = Modifier.width(220.dp),

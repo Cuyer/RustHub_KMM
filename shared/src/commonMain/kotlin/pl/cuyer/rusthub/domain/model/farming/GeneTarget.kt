@@ -29,7 +29,19 @@ data class GeneTarget(
 
     val total: Int get() = growth + yield + hardiness
 
-    /** The composition as its gene letters, e.g. `GGGYYY`. */
+    /**
+     * True when the target names no gene at all.
+     *
+     * Not a missing target: [isSatisfiedBy] still demands a genome with no `W`
+     * or `X`, so all-zero reads as "any six good genes, I do not mind which" —
+     * a legitimate thing to breed for, and what the steppers produce when every
+     * count is walked down to nothing. It needs its own name because [symbols]
+     * comes back empty for it, and a screen printing that renders a blank where
+     * the target should be.
+     */
+    val isUnconstrained: Boolean get() = total == 0
+
+    /** The composition as its gene letters, e.g. `GGGYYY`. Empty when [isUnconstrained]. */
     val symbols: String
         get() = buildString {
             Gene.beneficial.forEach { gene -> repeat(countOf(gene)) { append(gene.symbol) } }

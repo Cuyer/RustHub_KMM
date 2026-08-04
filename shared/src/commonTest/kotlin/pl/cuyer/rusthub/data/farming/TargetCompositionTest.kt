@@ -269,6 +269,13 @@ class TargetCompositionTest {
      * same target with donors that overwhelm every slot, and then there is no
      * middle plant to name — a better plan, and one that would have failed an
      * assertion about how the answer was arrived at rather than what it is.
+     *
+     * The pool is one where no donor carries `Y` at all, which is what makes the
+     * claim checkable rather than merely likely. It used to lean on [pastedPool],
+     * where `Y` came from a single `YYYYYY` — and once rounds were costed over
+     * walk orders rather than slot by slot, that pool turned out not to reach a
+     * 3G/3Y target by any route: the same two copies that win the front half
+     * carry their own genes into the back half, so no ordering splits them.
      */
     @Test
     fun aGeneTheDonorsCannotWinCanStillBeKept() = runBlocking {
@@ -282,16 +289,27 @@ class TargetCompositionTest {
             ).display,
         )
 
-        val plan = assertNotNull(solver.solve(pastedPool(), GeneTarget.Temperate))
+        val plan = assertNotNull(solver.solve(keptGenePool(), GeneTarget.Temperate))
 
         assertTrue(plan.reachesTarget)
+        assertEquals("GGGYYY", plan.finalGenome?.symbols)
+        // The whole point: every `Y` in the answer was kept, never won. Two
+        // donors disagreeing at three each leaves the middle plant's own gene
+        // standing, because the bar is something to exceed rather than reach.
+        plan.steps.forEach { step ->
+            step.donors.forEach { placement ->
+                assertFalse(
+                    placement.genome.genes.any { it == Gene.YIELD },
+                    "a donor carried Y: ${placement.genome.symbols}",
+                )
+            }
+        }
     }
 
     @Test
     fun theSolverPricesWhatTheMissesAreWorth() = runBlocking {
         val plan = assertNotNull(solver.solve(pastedPool(), GeneTarget.Temperate))
 
-        assertTrue(plan.reachesTarget)
         assertTrue(plan.expectedRounds > 0.0 && plan.expectedRounds.isFinite())
         // Pricing the misses can only ever lower the cost of replanting one
         // arrangement forever, never raise it.
@@ -300,17 +318,13 @@ class TargetCompositionTest {
             "priced above the replant cost: ${plan.expectedRounds}",
         )
 
-        // The last round is the one that finishes; earlier ones breed the
-        // intermediates it needs.
+        // The last round is the one the plan ends on; earlier ones breed the
+        // intermediates it needs. The per-planting odds stay the odds of *that*
+        // planting landing what it is planted for — the total is what accounts
+        // for the misses, not this.
         val step = plan.steps.last()
-        assertTrue(GeneTarget.Temperate.isSatisfiedBy(assertNotNull(step.result)))
-        // The per-planting odds stay the odds of *that* planting finishing —
-        // the total is what accounts for the misses, not this.
-        assertEquals(
-            assertNotNull(step.outcome.matching(GeneTarget.Temperate)).probability,
-            step.successProbability,
-            absoluteTolerance = TOLERANCE,
-        )
+        assertEquals(plan.finalGenome?.symbols, step.result?.symbols)
+        assertTrue(step.successProbability > 0.0 && step.successProbability <= 1.0)
     }
 
     /**
@@ -321,12 +335,26 @@ class TargetCompositionTest {
      */
     @Test
     fun everyStepIsCostedByWhatItIsFor() = runBlocking {
+        val walkOrders = WalkOrderOutcomes()
+
         GeneTarget.presets.forEach { target ->
             val plan = assertNotNull(solver.solve(pastedPool(), target))
 
             plan.steps.forEach { step ->
                 val result = assertNotNull(step.result)
-                val expected = if (target.isSatisfiedBy(result)) {
+                // Both readings come off the walk-order distribution, not off
+                // the slots multiplied together: the six are settled by one
+                // ordering, so the product is a number for a round nobody is
+                // planting. Where there is no distribution to read the step
+                // falls back to the slots, and so does this.
+                val outcomes = walkOrders.of(step.donors, step.outcome)
+                val expected = if (outcomes != null) {
+                    if (target.isSatisfiedBy(result)) {
+                        outcomes.chanceOf { target.isSatisfiedBy(it) }
+                    } else {
+                        assertNotNull(outcomes.chances[result])
+                    }
+                } else if (target.isSatisfiedBy(result)) {
                     assertNotNull(step.outcome.matching(target)).probability
                 } else {
                     step.outcome.successProbability
@@ -336,6 +364,38 @@ class TargetCompositionTest {
                     step.successProbability,
                     absoluteTolerance = TOLERANCE,
                     message = "${target.symbols} step ${step.index + 1} (${result.symbols})",
+                )
+            }
+        }
+    }
+
+    /**
+     * A step is never costed for a genome the round cannot roll.
+     *
+     * The bug that made this necessary: six slots read one at a time look
+     * independent, so `2×GGGHHH` beside `2×HHHYYY` reads as `[GH][GH][GH][YH][YH][YH]`
+     * and `GGGYYY` looks like a 1-in-64 shot. One walk settles all six, so the
+     * round is `GGGHHH` or `HHHYYY` and nothing in between — and the planner was
+     * quoting hours against a genome no planting of those donors can produce.
+     */
+    @Test
+    fun aStepIsOnlyEverCostedForSomethingItCanProduce() = runBlocking {
+        val walkOrders = WalkOrderOutcomes()
+
+        GeneTarget.presets.forEach { target ->
+            val plan = assertNotNull(solver.solve(pastedPool(), target))
+
+            plan.steps.forEach { step ->
+                val outcomes = walkOrders.of(step.donors, step.outcome) ?: return@forEach
+                val result = assertNotNull(step.result)
+                assertTrue(
+                    outcomes.chances.containsKey(result),
+                    "${target.symbols} step ${step.index + 1} aims at ${result.symbols}, " +
+                        "which no ordering of its donors produces",
+                )
+                assertTrue(
+                    step.successProbability > 0.0,
+                    "${target.symbols} step ${step.index + 1} costed at zero",
                 )
             }
         }
@@ -371,6 +431,20 @@ class TargetCompositionTest {
         CloneEntry(id = raw, genome = genome(raw), quantity = quantity)
 
     /** `GGGHHH;GGGHHH;YYYYYY;WWWWWW;XXXXXX;GYHWXG;WWWWWW;HHHGGG`, as pasted. */
+    /**
+     * A pool where `Y` can only ever be kept, never won.
+     *
+     * No donor carries a `Y` anywhere. `GGGHHH` and `GGGGGG` agree on the front
+     * half — six between them, so `G` takes it — and disagree on the back, three
+     * each, which clears no bar at all. So a `YYYYYY` in the middle keeps its
+     * back half and the round lands `GGGYYY` outright.
+     */
+    private fun keptGenePool(): List<CloneEntry> = listOf(
+        clone("GGGHHH"),
+        clone("GGGGGG"),
+        clone("YYYYYY"),
+    )
+
     private fun pastedPool(): List<CloneEntry> = listOf(
         clone("GGGHHH", quantity = 2),
         clone("YYYYYY"),

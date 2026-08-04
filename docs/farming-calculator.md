@@ -196,10 +196,41 @@ costs twenty minutes.
 > "Lands on target" is read the same way the round's odds are: the whole
 > composition on the round that finishes a plan, the one named genome on a round
 > breeding a donor for the next — so the advice and the quoted chance never
-> disagree about what counts. `PlanterGrid` numbers the donor cells with it. It
-> stays out of `successProbability`: the game gives us the walk order, not the
-> claim that planting order determines it, so the odds are still costed as if
-> every tie were even.
+> disagree about what counts.
+>
+> `PlanterGrid` numbers only the cells that decide something —
+> `PlantingOrder.decisive`, one past the latest slot to settle. A tie is settled
+> the moment its gene strictly exceeds every rival, and nothing planted afterwards
+> can overturn it, so numbering all eight donors reads as an instruction where
+> there is no decision left. This is what `rustbreeder.com` shows as "1st, 2nd,
+> and so on before the others".
+>
+> Order still stays out of `successProbability`: the game gives us the walk
+> order, not the claim that planting order determines it. What the odds *do* now
+> account for is that there is only one walk — see below.
+
+> **A round is one walk, not six rolls.** `GrowableGenetics` builds the neighbour
+> list **once** and hands the same list to `GetDominantGeneWeighting` for every
+> slot, so all six slots are settled by a single ordering and are perfectly
+> correlated. `PredictedGenome.successProbability` multiplied them together as if
+> each rolled alone, which is not a small error: two `GGGGGG` beside two `YYYYYY`
+> read as `[GY]` six times over, so a 4G/2Y target looked like a 23% gamble when
+> the round can only ever produce `GGGGGG` or `YYYYYY`. The planner then quoted an
+> hour for it. `rustbreeder.com` reports no plan for the same pool, which is the
+> right answer.
+>
+> `WalkOrderOutcomes` replaces the product with the real distribution: the
+> genomes a round can reach, and how often. It is exact and cheap because only
+> each donor's **last** copy can settle anything, and donors carrying no contested
+> gene drop out entirely — eight plants drawn from three clones is `3!` orderings,
+> not `8!`. Both reductions are pinned against brute force over every permutation
+> in `WalkOrderOutcomesTest`. `buildStep` and `AdaptiveRounds.evaluate` both read
+> it, so an arrangement that cannot reach the target is never proposed rather than
+> merely re-labelled afterwards.
+>
+> The odds it produces stay order-agnostic — the share of walk orders that land
+> on target. If planting order does drive the sphere query the player beats them
+> by following the badges; if it does not, they are the odds.
 
 > **Second differentiator.** The reference calculators enumerate *distinct*
 > genomes only — they never consider planting **two clones of the same plant**,
@@ -235,7 +266,8 @@ if (num > dominant.Weighting) { dominant.Weighting = num; dominant.GeneType = ty
 
 | Claim | Confidence |
 |---|---|
-| 6 slots, 5 types, per-slot independence | **Settled** — `for (int i = 0; i < 6; i++)`, one independent `GetDominantGeneWeighting` per slot |
+| 6 slots, 5 types, each resolved by its own tally | **Settled** — `for (int i = 0; i < 6; i++)`, one `GetDominantGeneWeighting` per slot |
+| ~~The six slots roll independently~~ | **Refuted** — the neighbour list is built once, outside the loop, and every slot walks that same list in that same order. The slots share a walk, so their outcomes are correlated and the product of per-slot odds is a number for a round nobody plants. `WalkOrderOutcomes` is the correction |
 | The crossbreed **mutates an existing plant**, never spawns into an empty slot | **Settled** — `growableGene.Set(...)` on `growable.Genes.Genes[i]`; the only call site is `GrowableEntity.ChangeState` on entry to `State.Crossbreed` |
 | The receiver's own gene is the bar, at exactly one gene's weight | **Settled** — compared against `Weights[(int)growableGene.Type].CrossBreedingWeight`, and the receiver is excluded from the tally by `!(neighbour == crossBreedingGrowable)` |
 | The comparison is strict, so a level score changes nothing | **Settled** — `>`, not `>=`, in both places |
@@ -254,14 +286,22 @@ Consequences:
 2. Ties are a lever, not a coin flip. `PlantingOrderPlanner` searches the donor
    multiset for the order whose replayed genome lands on target — read the same
    way the round's odds are, the whole composition on a finishing round and one
-   named genome on a donor round — and the planter numbers the donors
-   accordingly, following `rustbreeder.com`'s reading that planting order is what
-   the sphere query returns. It deliberately does **not** feed
-   `successProbability`: tying planting time to query order is the one step the
-   game's code does not hand us, so the odds stay costed as if every tie were an
-   even roll. If the reading holds the player beats the plan; if it does not, the
-   plan was still honest.
-3. A target is a **composition, and an at-least one**. `GeneTarget`'s KDoc always
+   named genome on a donor round — and the planter numbers the donors that
+   actually settle something, following `rustbreeder.com`'s reading that planting
+   order is what the sphere query returns. It deliberately does **not** feed
+   `successProbability`: tying planting *time* to query order is the one step the
+   game's code does not hand us. If the reading holds the player beats the plan;
+   if it does not, the plan was still honest.
+3. But there is only **one** walk, and the odds have to know that. The neighbour
+   list is built once and reused for all six slots, so the slots are correlated
+   whether or not the player controls the order. `WalkOrderOutcomes` costs a
+   round over walk orders instead of multiplying slots, and both `buildStep` and
+   the valuation read it — so a target no ordering can reach is reported as
+   unreachable rather than priced at 23% and an hour. This is a behaviour change
+   with teeth: pools whose clones disagree in every slot (`GGGHHH` beside
+   `HHHYYY`) used to get a plan and now correctly get none, because those two
+   donors can only ever give back one of themselves.
+4. A target is a **composition, and an at-least one**. `GeneTarget`'s KDoc always
    said a target of `2H` means "two hardiness and four of whatever else is
    good", but `isSatisfiedBy` demanded equality and `matching` counted down to
    an exact landing — so every target totalling less than six was unsatisfiable
@@ -271,7 +311,7 @@ Consequences:
    also renders the achieved genome through `Genome.sortedSymbols` and names the
    shortfall: slot order is meaningless to the comparison, and `YYGYGG` printed
    under a target of `GGGGYY` reads as a shuffle when the difference is one `G`.
-4. A middle plant only has to be named when it can defend something. Donors
+5. A middle plant only has to be named when it can defend something. Donors
    clearing `GeneticsRules.highestBar` in all six slots resolve the round
    identically for every plant that could be standing there, so
    `BreedingStep.centre` is null and the planter says "any plant". Something
@@ -817,7 +857,7 @@ somebody was given. Gene strings themselves are never sent.
    predicted-vs-actual pairs (with consent) to tune the RemoteConfig weights.
 2. **Small planter capacity.** Sources conflict (1 vs 3 slots). Only matters if
    we simulate small planters; the 8-donor large-planter model is unaffected.
-3. **`CLAUDE.md` drift.** It states minSdk 30, Kotlin 2.3.21, Koin 4.2.1,
+4. **`CLAUDE.md` drift.** It states minSdk 30, Kotlin 2.3.21, Koin 4.2.1,
    Room 3.0.0, DB v28. Actual: minSdk **26**, Kotlin **2.4.10**, Koin **4.2.2**,
    Room **3.0.1**, DB **v29**. Unrelated to this feature, but worth a fix.
 

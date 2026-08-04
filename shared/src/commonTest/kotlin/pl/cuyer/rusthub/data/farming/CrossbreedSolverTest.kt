@@ -262,14 +262,43 @@ class CrossbreedSolverTest {
      */
     @Test
     fun anAmbiguousStepCostsMoreThanOneRound() = runBlocking {
+        val pool = listOf(
+            clone("GGHHHH", quantity = 2),
+            clone("GGGGHH", quantity = 2),
+            clone("YYYYYY", quantity = 2),
+        )
+
+        val plan = assertNotNull(solver.solve(pool, GeneTarget.Cold))
+
+        assertTrue(plan.reachesTarget)
+        assertFalse(plan.isDeterministic)
+        assertTrue(plan.expectedRounds > plan.generations)
+    }
+
+    /**
+     * Two clones that disagree in every slot cannot be blended.
+     *
+     * `GGGHHH` and `HHHYYY` tie `G` against `H` in the front half and `H`
+     * against `Y` in the back, so slot by slot it reads as sixty-four genomes
+     * with `GGGYYY` among them. One neighbour walk settles all six, and whichever
+     * clone finishes first takes every slot — so the round is `GGGHHH` or
+     * `HHHYYY` and there is no third answer.
+     *
+     * This used to be the fixture above, asserting a plan that reached `GGGYYY`
+     * in a handful of rounds. It could never have worked, and the app quoted the
+     * player an hour for it.
+     */
+    @Test
+    fun correlatedSlotsCannotBeBlended() = runBlocking {
         val pool = listOf(clone("GGGHHH", quantity = 2), clone("HHHYYY", quantity = 2))
 
         val plan = assertNotNull(solver.solve(pool, GeneTarget.Temperate))
 
-        assertTrue(plan.reachesTarget)
-        assertEquals("GGGYYY", plan.finalGenome?.symbols)
-        assertFalse(plan.isDeterministic)
-        assertTrue(plan.expectedRounds > plan.generations)
+        assertFalse(plan.reachesTarget, "quoted a plan for a genome no ordering produces")
+        assertTrue(
+            plan.finalGenome?.symbols in setOf("GGGHHH", "HHHYYY"),
+            "landed on ${plan.finalGenome?.symbols}, which these donors cannot make",
+        )
     }
 
     /**
@@ -358,11 +387,17 @@ class CrossbreedSolverTest {
      * plant the player does not get back. Between two arrangements that score
      * the same and take the same time, the cheaper one wins — this pool used to
      * be answered with a five-donor final step.
+     *
+     * The reachable core is `GGGHHH`/`GGGGGG`/`YYYYYY` rather than the
+     * `GGGHHH`/`HHHYYY` pair it started as: once rounds were costed over walk
+     * orders that pair stopped reaching a 3G/3Y target at all — see
+     * [correlatedSlotsCannotBeBlended] — and a pool with nothing to find cannot
+     * say anything about which of two answers is preferred.
      */
     @Test
     fun anEquallyGoodStepIsPreferredWhenItStrandsNoDonors() = runBlocking {
         val pool = listOf(
-            clone("GGGHHH", quantity = 2), clone("HHHYYY", quantity = 2),
+            clone("GGGHHH"), clone("GGGGGG"), clone("YYYYYY"),
             clone("WXWXWX"), clone("XWXWXW"),
             clone("GHGHWX"), clone("YHYHXW"), clone("HGWXHY"), clone("WYHXGH"),
             clone("XHGWYH"), clone("HYWGXH"),

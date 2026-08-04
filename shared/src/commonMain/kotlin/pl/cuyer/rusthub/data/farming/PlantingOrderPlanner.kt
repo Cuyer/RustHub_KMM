@@ -91,6 +91,12 @@ class PlantingOrderPlanner(
         // order worth naming.
         if (tied.isEmpty()) return null
 
+        // A slot no donor could take is one the middle plant keeps, and the step
+        // does not carry which gene that is. Replaying it would invent one out of
+        // the donors that just failed to win it, so there is nothing honest to
+        // say about the round as a whole.
+        if (step.outcome.hasUnchangedSlots) return null
+
         // The genome the round is planted for. Without one there is nothing to
         // judge a replayed genome against.
         val aim = step.result ?: return null
@@ -125,6 +131,7 @@ class PlantingOrderPlanner(
             plants = search.bestOrder!!.map { distinct[it] }.toImmutableList(),
             result = Genome(producedGenes.map { Gene.entries[it] }.toImmutableList()),
             landsOnPlan = search.bestLands,
+            decisive = search.bestDecisive,
         )
     }
 
@@ -168,6 +175,10 @@ class PlantingOrderPlanner(
         var bestLands = false
             private set
 
+        /** Plants of [bestOrder] the player has to obey — `PlantingOrder.decisive`. */
+        var bestDecisive = 1
+            private set
+
         /**
          * Lower is better. Summed position at which each tied slot's winner
          * reached its max — a gene that leads from the second plant has more
@@ -193,6 +204,7 @@ class PlantingOrderPlanner(
                 if (better) {
                     bestLands = lands
                     bestSettledAt = settledAt
+                    bestDecisive = lastDecisive
                     bestOrder = order.copyOf()
                     bestGenes = produced.copyOf()
                 }
@@ -211,6 +223,16 @@ class PlantingOrderPlanner(
         private var lastSettledAt = 0
 
         /**
+         * Filled by [replay]: leading plants of this order that decide anything.
+         *
+         * One past the **latest** slot to settle, where [lastSettledAt] sums them.
+         * The two answer different questions and the planner needs both: the sum
+         * ranks orders against each other, and this is what the player is asked
+         * to follow once one has been picked.
+         */
+        private var lastDecisive = 1
+
+        /**
          * Replay [order] across all six slots into [produced] and report whether
          * that genome lands on plan.
          *
@@ -221,6 +243,7 @@ class PlantingOrderPlanner(
          */
         private fun replay(): Boolean {
             var settledAt = 0
+            var latest = 0
             for (slot in 0 until Gene.SLOTS) {
                 val fixedGene = fixed[slot]
                 if (fixedGene >= 0) {
@@ -243,8 +266,10 @@ class PlantingOrderPlanner(
                 }
                 produced[slot] = winner
                 settledAt += winnerSettledAt
+                if (winnerSettledAt > latest) latest = winnerSettledAt
             }
             lastSettledAt = settledAt
+            lastDecisive = latest + 1
             return landsOnPlan()
         }
 

@@ -193,7 +193,91 @@ class PlantingOrderTest {
         assertEquals("GGGYYY", order.plants.first().symbols)
     }
 
+    // ------------------------------------------------- how much of it is advice
+
+    /**
+     * Only the plants that settle a tie are an instruction.
+     *
+     * Six donors, every slot tied three ways, and the whole round decided by
+     * which pair completes first — so two plants carry the order and the other
+     * four go in whenever. Numbering all six is what sends a player back to the
+     * planter to fix an ordering that was never wrong.
+     */
+    @Test
+    fun onlyThePlantsThatSettleATieAreCounted() {
+        val step = step(
+            aim = "GGGYYY",
+            outcome = List(Gene.SLOTS) { setOf(Gene.GROWTH, Gene.YIELD, Gene.HARDINESS) },
+            donors = listOf("GGGYYY" to 2, "YYYGGG" to 2, "HHHHHH" to 2),
+        )
+
+        val order = assertNotNull(planner.order(step, GeneTarget(growth = 3, yield = 3)))
+
+        assertEquals(6, order.plants.size)
+        assertEquals(2, order.decisive)
+    }
+
+    /**
+     * The claim [PlantingOrder.decisive] makes, checked rather than asserted:
+     * hold the decisive prefix and shuffle everything after it however you like,
+     * and the round still comes out at the same genome.
+     *
+     * Replayed through this file's own transcription of the game's loop, so a
+     * planner that miscounted the prefix could not hide behind its own
+     * arithmetic.
+     */
+    @Test
+    fun theTailOfAnOrderCanBePlantedInAnyOrder() {
+        val donors = listOf("GGGYYY" to 2, "YYYGGG" to 2, "HHHHHH" to 1, "GYHGYH" to 1)
+        val step = step(
+            aim = "GGGYYY",
+            outcome = List(Gene.SLOTS) { setOf(Gene.GROWTH, Gene.YIELD, Gene.HARDINESS) },
+            donors = donors,
+        )
+
+        val order = assertNotNull(planner.order(step, GeneTarget(growth = 3, yield = 3)))
+        assertTrue(order.decisive < order.plants.size, "nothing left to shuffle")
+
+        val head = order.plants.take(order.decisive)
+        val tail = order.plants.drop(order.decisive)
+        permutations(tail).forEach { shuffled ->
+            val replayed = Genome(
+                (0 until Gene.SLOTS).map { slot ->
+                    assertNotNull(dominantGene((head + shuffled).map { it.genes[slot] }))
+                }.toImmutableList()
+            )
+            assertEquals(
+                order.result.symbols,
+                replayed.symbols,
+                "tail order ${shuffled.map { it.symbols }} changed the round",
+            )
+        }
+    }
+
     // --------------------------------------------------- when there is not one
+
+    /**
+     * A slot no donor could take is one the middle plant keeps, and the step
+     * does not say which gene that is. Replaying it would invent one out of the
+     * donors that just lost it, so the whole round has nothing honest to say.
+     */
+    @Test
+    fun aRoundWithAnUnresolvedSlotHasNoOrderToGive() {
+        val step = BreedingStep(
+            index = 0,
+            donors = listOf(
+                DonorPlacement(genome("GGGGGG"), 2),
+                DonorPlacement(genome("YYYYYY"), 2),
+            ).toImmutableList(),
+            outcome = PredictedGenome(
+                (List(Gene.SLOTS - 1) { outcomeOf(setOf(Gene.GROWTH, Gene.YIELD)) } +
+                    GeneOutcome.Unchanged).toImmutableList()
+            ),
+            result = genome("GGGGGG"),
+        )
+
+        assertNull(planner.order(step, GeneTarget(growth = 6)))
+    }
 
     @Test
     fun aRoundThatResolvesOutrightNeedsNoOrder() {
@@ -360,4 +444,13 @@ class PlantingOrderTest {
 
     private fun genome(raw: String): Genome =
         Genome.parseOrNull(raw) ?: error("Not a genome: $raw")
+
+    /** Every arrangement of [items] — small lists only, which is all this needs. */
+    private fun <T> permutations(items: List<T>): List<List<T>> {
+        if (items.size <= 1) return listOf(items)
+        return items.indices.flatMap { index ->
+            val rest = items.toMutableList().apply { removeAt(index) }
+            permutations(rest).map { listOf(items[index]) + it }
+        }
+    }
 }

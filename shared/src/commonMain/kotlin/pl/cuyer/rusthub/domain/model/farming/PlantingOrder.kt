@@ -50,6 +50,16 @@ import kotlinx.collections.immutable.ImmutableList
  * odds stay out of it either way: tying planting time to the sphere query's
  * order is the one step the game's code does not hand us, so the app does not
  * quote a number that depends on it.
+ *
+ * ### Why only the first few plants are an instruction
+ *
+ * A tie is settled the moment its winning gene strictly exceeds every rival, and
+ * because the comparison is strict nothing planted afterwards can overturn it —
+ * a later plant that only draws level leaves the incumbent alone. So the order
+ * is an instruction up to the last slot's settling point and free after it, and
+ * [decisive] is where that line falls. Numbering every donor past it reads as a
+ * requirement the game does not impose, and sends the player back to the planter
+ * to fix an ordering that was never wrong.
  */
 @Immutable
 data class PlantingOrder(
@@ -66,11 +76,24 @@ data class PlantingOrder(
      * quoted under. `PlantingOrderPlanner` is where it is made.
      */
     val landsOnPlan: Boolean,
+    /**
+     * How many of the leading [plants] the player actually has to obey.
+     *
+     * One past the latest position at which a tied slot settled — see the class
+     * doc. Everything from here on contributes its weight whenever it goes in,
+     * so those plants are a set rather than a sequence and the planter leaves
+     * them unnumbered. Always at least 1: a round with nothing to settle has no
+     * order at all, and `PlantingOrderPlanner` returns `null` for it.
+     */
+    val decisive: Int,
 ) {
 
     init {
         require(plants.size >= 2) {
             "An order needs at least two plants to be an order, got ${plants.size}"
+        }
+        require(decisive in 1..plants.size) {
+            "Decisive count must be in 1..${plants.size}, got $decisive"
         }
     }
 

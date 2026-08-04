@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ensureActive
 import pl.cuyer.rusthub.domain.model.farming.CloneEntry
 import pl.cuyer.rusthub.domain.model.farming.CloneSource
+import pl.cuyer.rusthub.domain.model.farming.DonorPlacement
 import pl.cuyer.rusthub.domain.model.farming.Gene
 import pl.cuyer.rusthub.domain.model.farming.GeneTarget
 import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
@@ -26,6 +27,14 @@ internal class Arrangement(
      * the donors settle every slot and any plant will do.
      */
     val centre: Genome?,
+    /**
+     * The same donors as [donorCounts], resolved against the pool they index.
+     *
+     * Carried rather than rebuilt because the walk-order distribution needs the
+     * genomes and their copy counts, and the valuation asks for it once per
+     * arrangement per node.
+     */
+    val donors: List<DonorPlacement>,
 )
 
 /** One round of a plan: what to plant, and what to carry out of it. */
@@ -85,6 +94,14 @@ internal class AdaptiveRounds(
 
     private val memo = HashMap<String, Double>()
     private var nodes = 0L
+
+    /**
+     * What a round can really produce. The valuation is only as honest as the
+     * odds it prices against, and reading them slot by slot let it cost an
+     * arrangement at 23% that cannot reach the target at all — see
+     * [WalkOrderOutcomes].
+     */
+    private val walkOrders = WalkOrderOutcomes()
 
     /** True once the search stopped exploring and fell back on the old number. */
     var exhausted: Boolean = false
@@ -187,8 +204,7 @@ internal class AdaptiveRounds(
      * `(1 + Σ P·V) / P(keep)` for one arrangement, over the best keep-set.
      *
      * Rolls that land on target are counted as a block rather than enumerated —
-     * `matching` already knows how many there are, and every one of them
-     * continues at zero.
+     * every one of them continues at zero, so only their total share matters.
      */
     private fun evaluate(
         arrangement: Arrangement,
@@ -197,32 +213,40 @@ internal class AdaptiveRounds(
         context: CoroutineContext,
     ): Decision {
         val outcome = arrangement.outcome
-        val match = outcome.matching(target)
-        val onTarget = match?.probability ?: 0.0
+        val outcomes = walkOrders.of(arrangement.donors, outcome)
+
+        val onTarget: Double
+        var aim: Genome?
+        if (outcomes != null) {
+            onTarget = outcomes.chanceOf { target.isSatisfiedBy(it) }
+            aim = outcomes.likeliest { target.isSatisfiedBy(it) }
+        } else {
+            val match = outcome.matching(target)
+            onTarget = match?.probability ?: 0.0
+            aim = match?.genome
+        }
 
         // Keep only what finishes, replant everything else: the old number, and
         // the bar every kept miss has to beat.
         var best = if (onTarget > 0.0) 1.0 / onTarget else Double.POSITIVE_INFINITY
         var keepProbability = onTarget
-        var aim = match?.genome
 
-        val rolls = rollCount(outcome)
-        if (left > 1 && rolls in 1..MAX_ROLLS && !budgetSpent()) {
-            val each = 1.0 / rolls.toDouble()
-            val priced = candidateMisses(outcome, pool)
-                .map { miss ->
+        val misses = missesWorthPricing(outcomes, outcome, pool)
+        if (left > 1 && misses.isNotEmpty() && !budgetSpent()) {
+            val priced = misses
+                .map { (miss, chance) ->
                     context.ensureActive()
                     nodes++
-                    miss to value(pool + kept(miss), left - 1, context)
+                    Triple(miss, chance, value(pool + kept(miss), left - 1, context))
                 }
-                .filter { it.second.isFinite() }
-                .sortedBy { it.second }
+                .filter { it.third.isFinite() }
+                .sortedBy { it.third }
 
             var accProbability = onTarget
             var accCost = 0.0
-            priced.forEach { (_, carried) ->
-                accProbability += each
-                accCost += each * carried
+            priced.forEach { (_, chance, carried) ->
+                accProbability += chance
+                accCost += chance * carried
                 val rounds = (1.0 + accCost) / accProbability
                 if (rounds < best) {
                     best = rounds
@@ -238,19 +262,54 @@ internal class AdaptiveRounds(
     }
 
     /**
-     * Misses worth pricing, most promising first and capped.
+     * Misses worth carrying, with the share of plantings that produce each.
      *
-     * Pricing one costs a whole sub-search, so misses that could not plausibly
-     * be worth carrying are dropped rather than valued. Dropping a roll is the
-     * same as refusing to keep it, which can only raise `V` — the cap costs
-     * accuracy, never soundness.
+     * Off the walk-order distribution when there is one, which is what stops the
+     * valuation buying a continuation from a genome the round cannot roll. Every
+     * miss then carries its own chance rather than an equal slice of the roll
+     * space, because correlated slots do not make the reachable genomes equally
+     * likely — two clones that finish level split 50/50 whatever their genes.
      *
      * Rolls carrying a `W` or an `X` are skipped outright: the target is
      * all-green, so such a roll can never satisfy it and is never what anyone
      * carries forward. That prune is exact for the branch, not a guess.
      */
-    private fun candidateMisses(outcome: PredictedGenome, pool: List<CloneEntry>): List<Genome> {
+    private fun missesWorthPricing(
+        outcomes: RoundOutcomes?,
+        outcome: PredictedGenome,
+        pool: List<CloneEntry>,
+    ): List<Pair<Genome, Double>> {
         val held = pool.mapTo(HashSet()) { it.genome.symbols }
+        if (outcomes != null) {
+            return outcomes.chances
+                .filter { (genome, _) ->
+                    genome.isPerfect &&
+                        genome.symbols !in held &&
+                        !target.isSatisfiedBy(genome)
+                }
+                .map { (genome, chance) -> genome to chance }
+                .sortedByDescending { shortfall(it.first) }
+                .take(MAX_MISSES_PRICED)
+        }
+        // No distribution: fall back to the roll space, capped as it always was
+        // because that enumeration is the one that grows as `5^6`.
+        val rolls = rollCount(outcome)
+        if (rolls !in 1..MAX_ROLLS) return emptyList()
+        val each = 1.0 / rolls.toDouble()
+        return candidateMisses(outcome, held).map { it to each }
+    }
+
+    /**
+     * Misses worth pricing under the slot-by-slot reading, most promising first
+     * and capped.
+     *
+     * Only reached when there is no walk-order distribution to read — see
+     * [missesWorthPricing]. Pricing one costs a whole sub-search, so misses that
+     * could not plausibly be worth carrying are dropped rather than valued.
+     * Dropping a roll is the same as refusing to keep it, which can only raise
+     * `V` — the cap costs accuracy, never soundness.
+     */
+    private fun candidateMisses(outcome: PredictedGenome, held: Set<String>): List<Genome> {
         val found = mutableListOf<Genome>()
 
         fun walk(slot: Int, genes: List<Gene>) {

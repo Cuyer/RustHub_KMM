@@ -807,7 +807,15 @@ private fun TargetMissedBanner(
             ) {
                 LabelledValue(
                     label = stringResource(SharedRes.strings.target.resourceId),
-                    value = target.symbols,
+                    // A target of no genes at all is still a target — "anything,
+                    // as long as none of it is W or X" — but its composition
+                    // spells out to nothing, so the row would print a label and
+                    // a blank and read as the app having lost the target.
+                    value = if (target.isUnconstrained) {
+                        stringResource(SharedRes.strings.target_any_good_genes.resourceId)
+                    } else {
+                        target.symbols
+                    },
                 )
                 // Sorted, not as it came out of the planter. The target is a
                 // composition and the comparison is on counts, so printing the
@@ -838,8 +846,17 @@ private fun TargetMissedBanner(
                 // exactly as long as this banner does.
                 if (missingGenes.isEmpty()) {
                     Text(
+                        // A target asking for no gene in particular cannot be
+                        // missed on its composition — it is missed on the W/X
+                        // that every reachable genome still carries, and telling
+                        // the player "only how many of each gene" when they
+                        // asked for none of each explains the wrong thing.
                         text = stringResource(
-                            SharedRes.strings.target_missed_composition.resourceId
+                            if (target.isUnconstrained) {
+                                SharedRes.strings.target_missed_all_good.resourceId
+                            } else {
+                                SharedRes.strings.target_missed_composition.resourceId
+                            }
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = spacing.xxsmall),

@@ -764,6 +764,7 @@
     <string name="donors">Donors</string>
     <string name="result">Result</string>
     <string name="target_short_by">Short by</string>
+    <string name="target_any_good_genes">Any 6 good genes (no W or X)</string>
     <string name="success_chance">Chance</string>
     <string name="expected_rounds">Expected rounds</string>
     <string name="about_minutes">About %1$d min</string>
@@ -777,7 +778,7 @@
     <string name="planter_centre_note">The middle plant keeps any gene the donors cannot outweigh, so plant the one shown — a different one gives a different result.</string>
     <string name="planter_centre_any_note">These donors outweigh every gene a plant could hold, so the middle takes any spare of the same type. It still needs one: the crossbreed rewrites a plant that is already growing, not an empty slot.</string>
     <string name="planter_stagger_note">Plant the middle one first and let it grow alone to about halfway through the sapling stage, then add the donors. A donor that crossbreeds before the middle plant passes on what it turned into, not what you planted.</string>
-    <string name="planting_order_note">The numbers are the order to plant the donors in. A tied slot goes to whichever gene reaches the winning weight first, so this order turns every tie your way. The chance below does not count on it.</string>
+    <string name="planting_order_note">Plant the numbered donors first, in that order; the rest can go in any order. A tied slot goes to whichever gene reaches the winning weight first, so this settles every tie your way. The chance below does not count on it.</string>
     <string name="plant_nth">Plant %1$d</string>
     <string name="planter_corners_note">Donors go in the corners, where they touch the middle plant and not each other. They come back unchanged unless the middle holds a W or X where they hold a good gene.</string>
     <string name="planter_edges_note">More than four donors will not fit in the corners, so the ones on the edges touch each other and crossbreed too. Keep spare clones of those.</string>
@@ -786,6 +787,7 @@
     <string name="chance_retry">If it comes out different, replant the middle one and try again.</string>
     <string name="expected_rounds_note">Average plantings to get there, retries included.</string>
     <string name="target_missed_composition">Slot order does not matter — only how many of each gene, and no arrangement of these clones gets there. Add another clone, or a second copy of one you already have.</string>
+    <string name="target_missed_all_good">No arrangement of these clones produces a plant free of W and X. Add another clone, or a second copy of one you already have.</string>
     <string name="already_best_clone">No breeding needed — this is already the best clone your library can reach.</string>
     <string name="clear_all">Clear all</string>
     <string name="clones_cleared">All clones removed</string>

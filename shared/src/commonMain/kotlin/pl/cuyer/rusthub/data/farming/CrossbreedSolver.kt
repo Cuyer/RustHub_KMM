@@ -9,6 +9,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import pl.cuyer.rusthub.data.farming.CrossbreedSolver.Companion.DEFAULT_BEAM_WIDTH
 import pl.cuyer.rusthub.domain.model.farming.BreedingPlan
 import pl.cuyer.rusthub.domain.model.farming.BreedingStep
 import pl.cuyer.rusthub.domain.model.farming.CloneEntry
@@ -68,6 +69,13 @@ class CrossbreedSolver(
 ) {
 
     private val plantingOrders = PlantingOrderPlanner(rules)
+
+    /**
+     * What a round can actually come out at, over walk orders rather than per
+     * slot. Every quoted number goes through this — see [WalkOrderOutcomes] for
+     * why the slot-by-slot reading it replaces was quoting impossibilities.
+     */
+    private val walkOrders = WalkOrderOutcomes()
 
     /**
      * Resolve one crossbreed round from a concrete list of donor plants.
@@ -359,6 +367,7 @@ class CrossbreedSolver(
                         donorTotal = result.donorTotal,
                         outcome = result.outcome,
                         centre = centre,
+                        donors = placementsOf(pool, result.donorCounts),
                     )
                 }
         }
@@ -386,6 +395,11 @@ class CrossbreedSolver(
                     outcome = step.arrangement.outcome,
                     target = target,
                     centre = step.arrangement.centre,
+                    // The genome the valuation planted this round for, and the
+                    // one it added to the next round's pool. Rebuilding a
+                    // favourite here instead would let a step report a result
+                    // the round after it never receives as a donor.
+                    aim = step.result,
                 )
             },
             target,
@@ -473,14 +487,9 @@ class CrossbreedSolver(
         outcome: PredictedGenome,
         target: GeneTarget,
         centre: Genome?,
+        aim: Genome? = null,
     ): BreedingStep {
-        // `mapIndexedNotNull` is not generated for primitive arrays, so build the
-        // list explicitly rather than boxing the whole thing just to filter it.
-        val donors = buildList {
-            donorCounts.forEachIndexed { poolIndex, count ->
-                if (count > 0) add(DonorPlacement(pool[poolIndex].genome, count))
-            }
-        }
+        val donors = placementsOf(pool, donorCounts)
 
         // A round that can roll the target is always the last round of its plan:
         // `solve` returns as soon as a branch reaches it, and no genome scores
@@ -492,17 +501,72 @@ class CrossbreedSolver(
         // rounds where 36 would do: `bestCase` prefers G to Y to H whatever the
         // player asked for, so six `[GYH]` slots read as `GGGGGG`, a genome
         // that misses a 3G/3Y target the same slots hit 20 times in 729.
-        val match = outcome.matching(target)
+        val (result, probability) = aimOf(donors, outcome, target, aim)
 
         return BreedingStep(
             index = index,
             donors = donors.toImmutableList(),
             outcome = outcome,
-            result = match?.genome ?: outcome.bestCase(),
-            successProbability = match?.probability ?: outcome.successProbability,
+            result = result,
+            successProbability = probability,
             centre = centre?.takeIf { centreMatters(tallyOf(pool, donorCounts)) },
         )
     }
+
+    /**
+     * The genome a round is planted for, and how often it comes out.
+     *
+     * Read off the walk-order distribution wherever there is one, so both halves
+     * are restricted to genomes the round can actually produce. That restriction
+     * is the point: `PredictedGenome.bestCase` picks a favourite gene per slot
+     * independently, and six correlated `[GY]` slots have no arrangement that
+     * gives it — the round comes out at one of two genomes and the app used to
+     * name a third and quote odds for it.
+     *
+     * The finishing round takes the whole composition, since every arrangement
+     * of it ends the plan; a round breeding a donor takes one named genome and
+     * the chance of that one, because slot order is what the next round crosses.
+     * [aim] is the valuation's own pick for that donor — the miss it decided was
+     * worth carrying — and it wins when the round can produce it, so the genome
+     * the step reports is the genome the next step was costed against.
+     */
+    private fun aimOf(
+        donors: List<DonorPlacement>,
+        outcome: PredictedGenome,
+        target: GeneTarget,
+        aim: Genome?,
+    ): Pair<Genome?, Double> {
+        val outcomes = walkOrders.of(donors, outcome)
+            // No distribution to read: a slot the donors never settled, or more
+            // contested donors than the walk will enumerate. The slot-by-slot
+            // reading is wrong in the ways this method exists to fix, but it is
+            // what shipped and it is bounded, so it stays as the fallback.
+            ?: return outcome.matching(target).let { match ->
+                (match?.genome ?: outcome.bestCase()) to
+                    (match?.probability ?: outcome.successProbability)
+            }
+
+        outcomes.likeliest { target.isSatisfiedBy(it) }?.let { landed ->
+            return landed to outcomes.chanceOf { target.isSatisfiedBy(it) }
+        }
+        val carried = aim?.takeIf { outcomes.chances.containsKey(it) }
+            ?: outcomes.chances.keys.maxWithOrNull(
+                // Best genome the round can reach, and among equals the one
+                // sorting first so a pool always plans the same way.
+                compareBy<Genome> { scoreOf(it, target) }.thenByDescending { it.symbols }
+            )
+        return carried to (carried?.let { outcomes.chances[it] } ?: 0.0)
+    }
+
+    /** The donors an arrangement puts in, as placements rather than pool indices. */
+    private fun placementsOf(pool: List<CloneEntry>, donorCounts: IntArray): List<DonorPlacement> =
+        // `mapIndexedNotNull` is not generated for primitive arrays, so build the
+        // list explicitly rather than boxing the whole thing just to filter it.
+        buildList {
+            donorCounts.forEachIndexed { poolIndex, count ->
+                if (count > 0) add(DonorPlacement(pool[poolIndex].genome, count))
+            }
+        }
 
     /**
      * Fill in each step's planting order.
