@@ -391,8 +391,13 @@ class CrossbreedSolver(
      */
     private fun centreValue(genome: Genome, target: GeneTarget, pool: List<Genome>): Double {
         var value = 0.0
+        val ranking = target.ranking
         genome.genes.forEach { gene ->
-            if (!target.isDesired(gene)) return@forEach
+            // Ranked, so that an unconstrained target — which desires nothing,
+            // and would therefore value every possible middle at zero and pick
+            // one by tiebreak — still asks the question this method exists to
+            // answer.
+            if (!ranking.isDesired(gene)) return@forEach
             val elsewhere = pool.count { other ->
                 other.symbols != genome.symbols && other.genes.contains(gene)
             }
@@ -797,12 +802,20 @@ class CrossbreedSolver(
         // a target of `2H` each scored as much as the two that were asked for, and
         // `HHHHHH` outranked `GGGGHH` — six hardiness where two is plenty and the
         // other four slots could have been growth.
+        //
+        // Against [GeneTarget.ranking] rather than the target itself, which
+        // differ only for the unconstrained one: a target naming no gene has
+        // nothing to be close *to*, so this term vanishes and the ranking falls
+        // back to counting greens — which makes `GGGGGG` and `GGGYYY` equally
+        // good answers to "give me a good clone". They are not. See the KDoc
+        // there; satisfaction still uses the target the player set.
+        val ranking = target.ranking
         var shortfall = 0.0
         for (gene in 0 until Gene.GREEN_COUNT) {
-            val wanted = target.countOf(Gene.entries[gene])
+            val wanted = ranking.countOf(Gene.entries[gene])
             if (wanted > 0) shortfall += max(0.0, wanted - greenCounts[gene])
         }
-        return value + COMPOSITION_WEIGHT * (target.total - shortfall)
+        return value + COMPOSITION_WEIGHT * (ranking.total - shortfall)
     }
 
     /**
@@ -891,7 +904,10 @@ class CrossbreedSolver(
         }
         private val tally = IntArray(Gene.SLOTS * GENE_COUNT)
         private val chosen = IntArray(size)
-        private val compositionCeiling = COMPOSITION_WEIGHT * target.total
+        // Matches the term it bounds — [scoreMasks] prices the ranking
+        // composition, so a ceiling of the target's own total would sit *below*
+        // the real score of an unconstrained solve and prune the optimum away.
+        private val compositionCeiling = COMPOSITION_WEIGHT * target.ranking.total
 
         private val found = mutableListOf<RoundResult>()
         var nodes = 0L

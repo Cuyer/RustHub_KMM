@@ -52,6 +52,60 @@ class GenePreferenceTest {
     }
 
     /**
+     * With nothing asked for, the balanced clone is the answer.
+     *
+     * `GGGYYY` is what the whole community means by a god clone and what a
+     * player who stated no preference actually wants: six growth is a plant
+     * that comes back fast and gives almost nothing, six yield is the reverse.
+     * An unconstrained target used to rank all three the same, because it names
+     * no gene and so had no composition to be close to.
+     */
+    @Test
+    fun anUnconstrainedTargetPrefersTheBalancedClone() = runBlocking {
+        val pool = listOf(clone("GGGGGG"), clone("HHHHHH"), clone("GGGYYY"), clone("YYYYYY"))
+
+        val plan = assertNotNull(solver.solve(pool, GeneTarget()))
+
+        assertTrue(plan.reachesTarget)
+        assertEquals("GGGYYY", plan.finalGenome?.symbols)
+    }
+
+    /**
+     * And it prefers *closer* to balanced, not just balanced exactly.
+     *
+     * The ranking has to be a gradient rather than a single favourite genome,
+     * because it also points the search: a solve that only recognised `GGGYYY`
+     * would have nothing to say about which of two imperfect rounds gets nearer
+     * to it.
+     */
+    @Test
+    fun anUnconstrainedTargetRanksByHowBalancedAGenomeIs() = runBlocking {
+        val pool = listOf(clone("GGGGGG"), clone("GGGGYY"))
+
+        val plan = assertNotNull(solver.solve(pool, GeneTarget()))
+
+        assertEquals("GGGGYY", plan.finalGenome?.symbols)
+    }
+
+    /**
+     * Balance decides the ranking, never whether the player is finished.
+     *
+     * An unconstrained target is still satisfied by any clean genome — the
+     * player asked for six good genes and holds six good genes, and sending
+     * them back to the planter for twenty minutes to rearrange a clone they
+     * already own is not advice. So `GGGGGG` alone is a finished plan, and it
+     * is only against a `GGGYYY` in the same library that it comes second.
+     */
+    @Test
+    fun balanceRanksCloneItDoesNotWithholdTheAnswer() = runBlocking {
+        val plan = assertNotNull(solver.solve(listOf(clone("GGGGGG")), GeneTarget()))
+
+        assertTrue(plan.reachesTarget)
+        assertTrue(plan.steps.isEmpty(), "a god clone in hand is a finished plan")
+        assertEquals("GGGGGG", plan.finalGenome?.symbols)
+    }
+
+    /**
      * `G` and `Y` are worth the same, and the tie is broken by the gene rather
      * than by the library.
      *

@@ -386,6 +386,19 @@ the capped term, and the split was moved across at par (`2.0 + 1.5` became
 `1.0 + 2.5`), so scores inside the requested count are unchanged to the decimal
 and so is the bound's ceiling of 21.
 
+**A target that names nothing is ranked as `GGGYYY`.** The composition term is
+priced against `GeneTarget.ranking`, which is the target itself for everything
+except the unconstrained one — that ranks as `Temperate`. Without it the term
+vanishes for a target naming no gene, the ranking collapses to counting greens,
+and `GGGGGG` is as good an answer to "give me a good clone" as `GGGYYY`. It is
+not: six growth comes back fast and gives almost nothing, six yield is the
+reverse, and the balanced clone is what a player who stated no preference wants.
+This only ranks — `isSatisfiedBy` still uses the target the player set, so a god
+clone already in hand is still a finished plan rather than a round of rearranging
+a plant they own. `RoundSearch.compositionCeiling` has to follow the same
+substitution: a ceiling computed from the target's own total would sit *below*
+the real score of an unconstrained solve and prune the optimum away.
+
 **The greens are not interchangeable.** `G` and `Y` scale what a plant is worth;
 `H` only blunts the environment, and blunts it about as well at two copies as at
 six. Scoring all three alike meant an unconstrained target — every count stepped

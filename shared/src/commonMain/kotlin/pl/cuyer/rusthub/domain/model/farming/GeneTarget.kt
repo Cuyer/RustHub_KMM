@@ -41,6 +41,31 @@ data class GeneTarget(
      */
     val isUnconstrained: Boolean get() = total == 0
 
+    /**
+     * The composition this target is **ranked** by, which is not always the one
+     * it is **satisfied** by.
+     *
+     * They come apart for exactly one target: the unconstrained one. "Six good
+     * genes, I do not mind which" is a perfectly good thing to be *satisfied*
+     * by — a god clone is a god clone, and a player who already holds one is
+     * done — but it is no use at all for *ranking*, because it says every
+     * all-green genome is as good as every other. `GGGGGG` grows fast and
+     * gives almost nothing per harvest; `YYYYYY` gives plenty and takes its
+     * time; `HHHHHH` does neither and shrugs off weather nobody was worried
+     * about. Calling those three equal is how the screen came to report six
+     * hardiness as the best a library could reach.
+     *
+     * So a target that names nothing is ranked as [Temperate] — the balanced
+     * 3G/3Y clone, which is what a player who did not state a preference
+     * actually wants and what the whole community means by "god clone". It
+     * only ever breaks ties and points the search: [isSatisfiedBy] is untouched,
+     * so an unconstrained target is still met by any clean genome and never
+     * reports a shortfall against a composition the player never asked for.
+     *
+     * Every other target ranks by itself, because it already says what it wants.
+     */
+    val ranking: GeneTarget get() = if (isUnconstrained) Temperate else this
+
     /** The composition as its gene letters, e.g. `GGGYYY`. Empty when [isUnconstrained]. */
     val symbols: String
         get() = buildString {
