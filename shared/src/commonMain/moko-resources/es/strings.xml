@@ -25,6 +25,7 @@
     <string name="force_wipe_notification_channel_name">Force wipe</string>
     <string name="force_wipe_reminders_label">Recordatorios de force wipe</string>
     <string name="force_wipe_reminders_support">Recibe un aviso antes del force wipe mensual</string>
+    <string name="force_wipe_reminders_permission_required">Se requiere permiso de notificaciones para activar los recordatorios de force wipe.</string>
     <string name="force_wipe_notification_title">Force wipe inminente</string>
     <string name="force_wipe_notification_body">Force wipe de Rust en %s</string>
     <string name="force_wipe_widget_description">Cuenta atrás para el próximo force wipe de Rust</string>

@@ -1,10 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.server
 
-import dev.icerock.moko.permissions.DeniedAlwaysException
-import dev.icerock.moko.permissions.DeniedException
-import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
-import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -52,11 +48,13 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.NotificationPermissionResult
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.resolveNotificationPermission
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.math.roundToInt
 
@@ -363,13 +361,12 @@ class ServerDetailsViewModel(
                 )
                 return@launch
             }
-            try {
-                permissionsController.providePermission(Permission.REMOTE_NOTIFICATION)
-                toggleSubscription()
-            } catch (_: DeniedAlwaysException) {
-                permissionsController.openAppSettings()
-            } catch (_: DeniedException) {
-                showNotificationInfo(true)
+            when (permissionsController.resolveNotificationPermission()) {
+                NotificationPermissionResult.GRANTED -> toggleSubscription()
+                NotificationPermissionResult.DENIED_ALWAYS ->
+                    permissionsController.openAppSettings()
+
+                NotificationPermissionResult.DENIED -> showNotificationInfo(true)
             }
         }
     }

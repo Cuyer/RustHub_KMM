@@ -25,6 +25,7 @@
     <string name="force_wipe_notification_channel_name">Форс-вайп</string>
     <string name="force_wipe_reminders_label">Напоминания о форс-вайпе</string>
     <string name="force_wipe_reminders_support">Получать уведомления перед ежемесячным форс-вайпом</string>
+    <string name="force_wipe_reminders_permission_required">Для включения напоминаний о форс-вайпе требуется разрешение на уведомления.</string>
     <string name="force_wipe_notification_title">Скоро форс-вайп</string>
     <string name="force_wipe_notification_body">Форс-вайп в Rust через %s</string>
     <string name="force_wipe_widget_description">Отсчёт до следующего форс-вайпа в Rust</string>

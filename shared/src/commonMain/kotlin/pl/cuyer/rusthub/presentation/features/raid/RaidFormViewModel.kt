@@ -1,11 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
-import dev.icerock.moko.permissions.DeniedAlwaysException
-import dev.icerock.moko.permissions.DeniedException
-import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
-import dev.icerock.moko.permissions.RequestCanceledException
-import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
@@ -75,10 +70,12 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.NotificationPermissionResult
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.formatLocalDateTime
+import pl.cuyer.rusthub.util.resolveNotificationPermission
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.time.Clock
@@ -455,44 +452,31 @@ class RaidFormViewModel(
 
     private fun requestNotificationPermission(onGranted: suspend () -> Unit) {
         coroutineScope.launch {
-            try {
-                permissionsController.providePermission(Permission.REMOTE_NOTIFICATION)
-                onGranted()
-            } catch (_: DeniedAlwaysException) {
-                permissionsController.openAppSettings()
-            } catch (_: DeniedException) {
-                snackbarController.sendEvent(
-                    SnackbarEvent(
-                        message = stringProvider.get(
-                            SharedRes.strings.raid_notification_permission_required
-                        ),
-                        duration = Duration.SHORT,
-                    )
-                )
-            } catch (_: RequestCanceledException) {
-                snackbarController.sendEvent(
-                    SnackbarEvent(
-                        message = stringProvider.get(
-                            SharedRes.strings.raid_notification_permission_required
-                        ),
-                        duration = Duration.SHORT,
-                    )
-                )
+            when (permissionsController.resolveNotificationPermission()) {
+                NotificationPermissionResult.GRANTED -> onGranted()
+                NotificationPermissionResult.DENIED_ALWAYS ->
+                    permissionsController.openAppSettings()
+
+                NotificationPermissionResult.DENIED ->
+                    showRaidNotificationPermissionSnackbar()
             }
         }
     }
 
+    private suspend fun showRaidNotificationPermissionSnackbar() {
+        snackbarController.sendEvent(
+            SnackbarEvent(
+                message = stringProvider.get(
+                    SharedRes.strings.raid_notification_permission_required
+                ),
+                duration = Duration.SHORT,
+            )
+        )
+    }
+
     private suspend fun shouldShowPresenceAlertNotificationSettings(): Boolean {
-        return try {
-            permissionsController.providePermission(Permission.REMOTE_NOTIFICATION)
-            false
-        } catch (_: DeniedAlwaysException) {
-            true
-        } catch (_: DeniedException) {
-            true
-        } catch (_: RequestCanceledException) {
-            true
-        }
+        return permissionsController.resolveNotificationPermission() !=
+            NotificationPermissionResult.GRANTED
     }
 
     private suspend fun showPresenceAlertNotificationSettingsSnackbar() {
