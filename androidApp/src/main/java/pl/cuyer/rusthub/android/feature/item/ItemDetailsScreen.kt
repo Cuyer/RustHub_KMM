@@ -115,7 +115,6 @@ import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.CraftingIngredient
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
 import pl.cuyer.rusthub.domain.model.LootAmount
-import pl.cuyer.rusthub.domain.model.Recycler
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.ResearchTableCost
 import pl.cuyer.rusthub.domain.model.RustItem
@@ -128,13 +127,13 @@ import pl.cuyer.rusthub.presentation.features.item.ItemHeaderUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCalculatorEntryUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCostEntryUi
 import pl.cuyer.rusthub.presentation.features.item.RaidCostFilterUi
+import pl.cuyer.rusthub.presentation.features.item.RecyclerUi
 import pl.cuyer.rusthub.presentation.features.item.RaidResourceUi
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
 import pl.cuyer.rusthub.domain.model.Looting as LootingModel
-import pl.cuyer.rusthub.domain.model.Recycling as RecyclingModel
 import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
 
 private const val RAID_HP_SLIDER_DEBOUNCE_MS = 150L
@@ -516,7 +515,7 @@ private fun DetailsContent(
         is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe)
 
         is ItemDetailsPageUi.Recycling -> RecyclingContent(
-            recycling = data.recycling,
+            recyclers = data.recyclers,
             quantity = data.quantity,
             onAction = onAction,
         )
@@ -1138,7 +1137,7 @@ private fun TableRecipeRow(
 
 @Composable
 private fun RecyclingContent(
-    recycling: RecyclingModel,
+    recyclers: ImmutableList<RecyclerUi>,
     quantity: Int,
     onAction: (ItemDetailsAction) -> Unit,
 ) {
@@ -1159,8 +1158,8 @@ private fun RecyclingContent(
                 },
             )
         }
-        recycling.safezoneRecycler?.let { recycler ->
-            item(key = "safezone_recycler", contentType = "recycler") {
+        recyclers.forEach { recycler ->
+            item(key = recycler.id, contentType = "recycler") {
                 RecyclerItem(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1168,21 +1167,6 @@ private fun RecyclingContent(
                         .padding(horizontal = spacing.xmedium),
                     recycler = recycler,
                     quantity = quantity,
-                    title = stringResource(SharedRes.strings.safezone_recycler.resourceId)
-                )
-            }
-        }
-
-        recycling.radtownRecycler?.let { recycler ->
-            item(key = "radtown_recycler", contentType = "recycler") {
-                RecyclerItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem()
-                        .padding(horizontal = spacing.xmedium),
-                    recycler = recycler,
-                    quantity = quantity,
-                    title = stringResource(SharedRes.strings.radtown_recycler.resourceId)
                 )
             }
         }
@@ -1237,9 +1221,8 @@ private fun RecyclingQuantityCard(
 @Composable
 private fun RecyclerItem(
     modifier: Modifier = Modifier,
-    recycler: Recycler,
+    recycler: RecyclerUi,
     quantity: Int,
-    title: String
 ) {
     ElevatedCard(
         elevation = appElevatedCardElevation(),
@@ -1252,32 +1235,30 @@ private fun RecyclerItem(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             DetailsCardHeader(
-                title = title,
+                title = recycler.title,
                 leadingImageUrl = recycler.image
             )
 
-            recycler.guarantedOutput?.let {
+            if (recycler.guaranteedOutput.isNotEmpty()) {
                 RecyclerOutputRow(
                     modifier = Modifier
                         .padding(vertical = spacing.medium)
                         .fillMaxWidth(),
-                    outputs = it.toImmutableList(),
+                    outputs = recycler.guaranteedOutput,
                     quantity = quantity,
                     label = stringResource(SharedRes.strings.guaranteed_output.resourceId)
                 )
             }
 
-            recycler.extraChanceOutput?.let {
-                if (it.isNotEmpty()) {
-                    RecyclerOutputRow(
-                        modifier = Modifier
-                            .padding(vertical = spacing.medium)
-                            .fillMaxWidth(),
-                        outputs = it.toImmutableList(),
-                        label = stringResource(SharedRes.strings.extra_chance_output.resourceId),
-                        extraChance = true
-                    )
-                }
+            if (recycler.extraChanceOutput.isNotEmpty()) {
+                RecyclerOutputRow(
+                    modifier = Modifier
+                        .padding(vertical = spacing.medium)
+                        .fillMaxWidth(),
+                    outputs = recycler.extraChanceOutput,
+                    label = stringResource(SharedRes.strings.extra_chance_output.resourceId),
+                    extraChance = true
+                )
             }
         }
     }
@@ -1942,17 +1923,28 @@ private fun TableRecipeContentPreview() {
 private fun RecyclingContentPreview() {
     RustHubTheme {
         RecyclingContent(
-            recycling = RecyclingModel(
-                safezoneRecycler = Recycler(
+            recyclers = persistentListOf(
+                RecyclerUi(
+                    id = "safezone_recycler",
+                    title = "Safezone Recycler",
                     image = "",
-                    guarantedOutput = listOf(
+                    guaranteedOutput = persistentListOf(
                         RecyclerOutput(image = "", name = "Metal Fragments", amount = 100.0),
                         RecyclerOutput(image = "", name = "High Quality Metal", amount = 2.0)
                     ),
-                    extraChanceOutput = listOf(
+                    extraChanceOutput = persistentListOf(
                         RecyclerOutput(image = "", name = "Scrap", amount = 0.5)
-                    )
-                )
+                    ),
+                ),
+                RecyclerUi(
+                    id = "radtown_recycler",
+                    title = "Radtown Recycler",
+                    image = "",
+                    guaranteedOutput = persistentListOf(
+                        RecyclerOutput(image = "", name = "Metal Fragments", amount = 120.0),
+                    ),
+                    extraChanceOutput = persistentListOf(),
+                ),
             ),
             quantity = 3,
             onAction = {}

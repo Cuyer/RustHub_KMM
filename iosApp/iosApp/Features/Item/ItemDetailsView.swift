@@ -172,15 +172,26 @@ private struct ItemPageView: View {
                     }
                 }
             case let p as ItemDetailsPageUi.Recycling:
-                let yields = (p.recycling.radtownRecycler?.guarantedOutput ?? []) +
-                    (p.recycling.safezoneRecycler?.guarantedOutput ?? [])
-                if !yields.isEmpty {
-                    bullets(yields.compactMap { yield in
-                        guard let amt = yield.amount, let name = yield.name else { return nil }
-                        return "\(name) ×\(amt)"
-                    })
-                } else {
+                if p.recyclers.isEmpty {
                     Text("No recycling data").foregroundStyle(.secondary)
+                } else {
+                    ForEach(Array(p.recyclers.enumerated()), id: \.offset) { _, recycler in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(recycler.title)
+                                .font(.subheadline.weight(.semibold))
+                            let yields = recycler.guaranteedOutput
+                            if yields.isEmpty {
+                                Text("No output")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                bullets(yields.compactMap { yield in
+                                    guard let amt = yield.amount, let name = yield.name else { return nil }
+                                    return "\(name) ×\(amt)"
+                                })
+                            }
+                        }
+                    }
                 }
             case let p as ItemDetailsPageUi.Raiding:
                 Text("HP: \(p.hp) / \(p.maxHealth)")

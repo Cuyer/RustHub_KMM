@@ -11,7 +11,6 @@ import pl.cuyer.rusthub.data.network.item.model.CraftingRecipeDto
 import pl.cuyer.rusthub.data.network.item.model.ItemSummaryDto
 import pl.cuyer.rusthub.data.network.item.model.ResearchTableCostDto
 import pl.cuyer.rusthub.data.network.item.model.TechTreeCostDto
-import pl.cuyer.rusthub.data.network.item.model.RecyclingDto
 import pl.cuyer.rusthub.data.network.item.model.RecyclerDto
 import pl.cuyer.rusthub.data.network.item.model.RecyclerOutputDto
 import pl.cuyer.rusthub.data.network.item.model.RaidingDto
@@ -40,7 +39,6 @@ import pl.cuyer.rusthub.domain.model.CraftingIngredient
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
 import pl.cuyer.rusthub.domain.model.ResearchTableCost
 import pl.cuyer.rusthub.domain.model.TechTreeCost
-import pl.cuyer.rusthub.domain.model.Recycling
 import pl.cuyer.rusthub.domain.model.Recycler
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.Raiding
@@ -212,15 +210,18 @@ fun TableRecipeIngredientDto.toDomain(): TableRecipeIngredient {
     )
 }
 
-fun RecyclingDto.toDomain(): Recycling {
-    return Recycling(
-        radtownRecycler = radtownRecycler?.toDomain(),
-        safezoneRecycler = safezoneRecycler?.toDomain()
-    )
+/**
+ * Preserves the payload order of the recyclers, which is the order the wiki
+ * lists them in.
+ */
+fun Map<String, RecyclerDto>.toDomain(): List<Recycler> {
+    return map { (key, recycler) -> recycler.toDomain(key) }
 }
 
-fun RecyclerDto.toDomain(): Recycler {
+fun RecyclerDto.toDomain(key: String): Recycler {
     return Recycler(
+        key = key,
+        name = name,
         image = image,
         guarantedOutput = guarantedOutput?.map { it.toDomain() },
         extraChanceOutput = extraChanceOutput?.map { it.toDomain() }

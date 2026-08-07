@@ -51,11 +51,6 @@ fun Recycler.hasContent(): Boolean {
         !extraChanceOutput.isNullOrEmpty()
 }
 
-fun Recycling.hasContent(): Boolean {
-    return radtownRecycler?.hasContent() == true ||
-        safezoneRecycler?.hasContent() == true
-}
-
 fun StartingItem.hasContent(): Boolean {
     return icon != null || name != null
 }

@@ -6,7 +6,7 @@ import pl.cuyer.rusthub.data.network.item.model.ItemCategoryDto
 import pl.cuyer.rusthub.data.network.item.model.ItemLanguageDto
 import pl.cuyer.rusthub.data.network.item.model.LootingDto
 import pl.cuyer.rusthub.data.network.item.model.CraftingDto
-import pl.cuyer.rusthub.data.network.item.model.RecyclingDto
+import pl.cuyer.rusthub.data.network.item.model.RecyclerDto
 import pl.cuyer.rusthub.data.network.item.model.RaidingDto
 import pl.cuyer.rusthub.data.network.item.model.LootContentDto
 import pl.cuyer.rusthub.data.network.item.model.WhereToFindDto
@@ -28,7 +28,14 @@ data class RustItemDto(
     @SerialName("where_to_find") val whereToFind: List<WhereToFindDto>? = null,
     val crafting: CraftingDto? = null,
     @SerialName("table_recipe") val tableRecipe: TableRecipeDto? = null,
-    val recycling: RecyclingDto? = null,
+    /**
+     * Keyed by recycler slug (`safezone_recycler`, `radtown_recycler`,
+     * `shredder_powered`, ...). The set of recyclers is open-ended, so this is a
+     * map rather than a fixed pair of fields. The previous payload shape
+     * (`safezoneRecycler` / `radtownRecycler` object keys) decodes into the same
+     * map, which keeps older cached responses readable.
+     */
+    val recycling: Map<String, RecyclerDto>? = null,
     val raiding: RaidingDto? = null,
     @SerialName("short_name") val shortName: String? = null,
     val id: Long? = null,
