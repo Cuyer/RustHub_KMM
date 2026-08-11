@@ -8,8 +8,7 @@ import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.domain.model.PurchaseSyncOperation
 import pl.cuyer.rusthub.domain.model.SyncState
-import pl.cuyer.rusthub.domain.exception.NetworkUnavailableException
-import pl.cuyer.rusthub.domain.exception.TimeoutException
+import pl.cuyer.rusthub.domain.exception.ConnectivityException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
@@ -28,7 +27,10 @@ class ConfirmPurchaseUseCase(
                 }
                 is Result.Error -> {
                     when (result.exception) {
-                        is NetworkUnavailableException, is TimeoutException,
+                        // ConnectivityException rather than its two former
+                        // subclasses: AppCheckUnavailableException joined the
+                        // family and must queue for later sync just the same.
+                        is ConnectivityException,
                         is ServiceUnavailableException -> {
                             syncDataSource.upsertOperation(
                                 PurchaseSyncOperation(token, productId, SyncState.PENDING)

@@ -4,7 +4,9 @@ import io.github.aakira.napier.Napier
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequestBuilder
 import kotlinx.coroutines.withTimeoutOrNull
-import pl.cuyer.rusthub.domain.exception.NetworkUnavailableException
+import pl.cuyer.rusthub.domain.exception.AppCheckUnavailableException
+import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
+import pl.cuyer.rusthub.domain.model.AppCheckTokenResult
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.CrashReporter
 import kotlin.time.TimeSource
@@ -68,43 +70,72 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
             return@onRequest
         }
         val tokenMark = TimeSource.Monotonic.markNow()
-        // `currentToken()` returning null and the wait being abandoned are
-        // different failures worth telling apart in the logs, so the provider's
-        // own null is flattened to a blank string and null is reserved for
-        // "the budget ran out".
-        val fetched = withTimeoutOrNull(TOKEN_TIMEOUT_MILLIS) {
-            provider.currentToken() ?: ""
+        // A null here means the budget ran out — the provider itself never
+        // returns null, it reports its own failures as
+        // [AppCheckTokenResult.Failure] so the reason survives to the UI.
+        val result = withTimeoutOrNull(TOKEN_TIMEOUT_MILLIS) {
+            provider.currentToken()
         }
         val elapsedMillis = tokenMark.elapsedNow().inWholeMilliseconds
-        val token = fetched?.takeIf { it.isNotBlank() }
-        if (token != null) {
+
+        if (result is AppCheckTokenResult.Success && result.token.isNotBlank()) {
             request.recordRustHubAppCheckTiming(
                 elapsedMillis = elapsedMillis,
                 result = APP_CHECK_RESULT_TOKEN,
             )
-            request.headers.append(APP_CHECK_HEADER, token)
+            request.headers.append(APP_CHECK_HEADER, result.token)
             return@onRequest
         }
 
-        val timedOut = fetched == null
+        val failure = appCheckFailureFor(result)
         request.recordRustHubAppCheckTiming(
             elapsedMillis = elapsedMillis,
-            result = if (timedOut) APP_CHECK_RESULT_TIMEOUT else APP_CHECK_RESULT_MISSING,
+            result = if (failure.reason == AppCheckFailureReason.TIMEOUT) {
+                APP_CHECK_RESULT_TIMEOUT
+            } else {
+                APP_CHECK_RESULT_MISSING
+            },
         )
-        logMissingToken(request, elapsedMillis, timedOut)
-        throw NetworkUnavailableException("App Check token unavailable. Please try again.")
+        logMissingToken(request, elapsedMillis, failure)
+        throw AppCheckUnavailableException(
+            reason = failure.reason,
+            message = "App Check token unavailable (${failure.reason.code}): ${failure.detail}",
+        )
+    }
+}
+
+/**
+ * Reduce a token attempt to the failure the user will be told about.
+ *
+ * @param result what the provider returned, or `null` when
+ *   [TOKEN_TIMEOUT_MILLIS] elapsed first — the provider itself never returns
+ *   null, so null is unambiguous.
+ */
+internal fun appCheckFailureFor(result: AppCheckTokenResult?): AppCheckTokenResult.Failure {
+    return when (result) {
+        is AppCheckTokenResult.Failure -> result
+        // A Success carrying a blank token is a provider bug, not a device
+        // problem, so it is not folded into any of the diagnosable reasons.
+        is AppCheckTokenResult.Success -> AppCheckTokenResult.Failure(
+            reason = AppCheckFailureReason.UNKNOWN,
+            detail = "blank_token",
+        )
+        null -> AppCheckTokenResult.Failure(
+            reason = AppCheckFailureReason.TIMEOUT,
+            detail = "budgetMs=$TOKEN_TIMEOUT_MILLIS",
+        )
     }
 }
 
 private fun logMissingToken(
     request: HttpRequestBuilder,
     elapsedMillis: Long,
-    timedOut: Boolean,
+    failure: AppCheckTokenResult.Failure,
 ) {
-    val reason = if (timedOut) "token_timeout budgetMs=$TOKEN_TIMEOUT_MILLIS" else "missing_token"
     val message = "[app_check_diag] blocked_request method=${request.method.value} " +
         "path=${request.url.build().encodedPath} appCheckMs=$elapsedMillis " +
-        "totalMs=${request.rustHubRequestElapsedMillis() ?: -1} reason=$reason"
+        "totalMs=${request.rustHubRequestElapsedMillis() ?: -1} " +
+        "reason=${failure.reason.code} detail=${failure.detail}"
     Napier.w(tag = TAG, message = message)
     CrashReporter.log(message)
 }

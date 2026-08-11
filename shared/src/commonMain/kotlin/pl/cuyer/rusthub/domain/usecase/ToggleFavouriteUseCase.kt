@@ -4,8 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.domain.exception.NetworkUnavailableException
-import pl.cuyer.rusthub.domain.exception.TimeoutException
+import pl.cuyer.rusthub.domain.exception.ConnectivityException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.model.FavouriteSyncOperation
 import pl.cuyer.rusthub.domain.model.ServerFilter
@@ -49,7 +48,10 @@ class ToggleFavouriteUseCase(
 
                 is Result.Error -> {
                     when (result.exception) {
-                        is NetworkUnavailableException, is TimeoutException,
+                        // ConnectivityException rather than its two former
+                        // subclasses: AppCheckUnavailableException joined the
+                        // family and must queue for later sync just the same.
+                        is ConnectivityException,
                         is ServiceUnavailableException -> {
                             serverDataSource.updateFavourite(serverId, add)
                             if (add) {

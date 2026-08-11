@@ -94,7 +94,7 @@ actual fun platformModule(passphrase: String): Module {
             DatabaseDriverFactory(androidContext()).create()
         }
         single<SecureTokenStorage> { AndroidSecureTokenStorage(androidContext(), get()) }
-        single { AppCheckTokenProvider(get(), get()) }
+        single { AppCheckTokenProvider() }
         single {
             val previous = allowThreadDiskReads()
             try {
