@@ -19,6 +19,13 @@
     <string name="play_store_required">Потрібен Google Play Store. Будь ласка, встановіть або оновіть його.</string>
     <string name="play_services_required">Потрібні сервіси Google Play. Будь ласка, встановіть або оновіть їх.</string>
     <string name="play_store_sign_in_required">Потрібен обліковий запис Google Play Store. Будь ласка, увійдіть.</string>
+    <string name="error_app_check_api_unavailable">Цей пристрій не може перевірити застосунок: служба цілісності Google Play недоступна. Оновіть Google Play і повторіть спробу.</string>
+    <string name="error_app_check_install_unverified">Google Play не може перевірити це встановлення. Будь ласка, перевстановіть RustHub із Google Play Store.</string>
+    <string name="error_app_check_unreachable">Не вдалося перевірити застосунок: сервери Google недоступні. У деяких мережах і регіонах вони заблоковані — спробуйте іншу мережу.</string>
+    <string name="error_app_check_rate_limited">Забагато спроб перевірки. Зачекайте трохи та повторіть спробу.</string>
+    <string name="error_app_check_configuration">Перевірку застосунку налаштовано неправильно. Оновіть RustHub або повторіть спробу пізніше.</string>
+    <string name="error_app_check_timeout">Перевірка застосунку тривала занадто довго. Повторіть спробу.</string>
+    <string name="error_app_check_unknown">Не вдалося перевірити застосунок на цьому пристрої. Повторіть спробу.</string>
     <string name="wipe">Витирати</string>
     <string name="wiping_soon">Скоро вайп</string>
     <string name="force_wipe">Форс-вайп</string>

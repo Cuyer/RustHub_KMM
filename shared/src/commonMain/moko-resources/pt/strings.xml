@@ -19,6 +19,13 @@
     <string name="play_store_required">É necessário o Google Play Store. Instale-o ou atualize-o.</string>
     <string name="play_services_required">Os Serviços do Google Play são necessários. Instale-os ou atualize-os.</string>
     <string name="play_store_sign_in_required">É necessária uma conta no Google Play Store. Faça login.</string>
+    <string name="error_app_check_api_unavailable">Este dispositivo não consegue verificar a aplicação porque o serviço de integridade do Google Play está indisponível. Atualize o Google Play e tente novamente.</string>
+    <string name="error_app_check_install_unverified">O Google Play não consegue verificar esta instalação. Reinstale o RustHub a partir do Google Play Store.</string>
+    <string name="error_app_check_unreachable">Não foi possível verificar a aplicação porque não é possível aceder aos servidores da Google. Algumas redes e regiões bloqueiam-nos — experimente outra rede.</string>
+    <string name="error_app_check_rate_limited">Demasiadas tentativas de verificação. Aguarde um momento e tente novamente.</string>
+    <string name="error_app_check_configuration">A verificação da aplicação não está configurada corretamente. Atualize o RustHub ou tente mais tarde.</string>
+    <string name="error_app_check_timeout">A verificação da aplicação demorou demasiado. Tente novamente.</string>
+    <string name="error_app_check_unknown">Não foi possível verificar a aplicação neste dispositivo. Tente novamente.</string>
     <string name="wipe">Limpar</string>
     <string name="wiping_soon">Wipe em breve</string>
     <string name="force_wipe">Force wipe</string>

@@ -1,7 +1,9 @@
 package pl.cuyer.rusthub.util
 
+import dev.icerock.moko.resources.StringResource
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.exception.AnonymousUpgradeException
+import pl.cuyer.rusthub.domain.exception.AppCheckUnavailableException
 import pl.cuyer.rusthub.domain.exception.AuthException
 import pl.cuyer.rusthub.domain.exception.BadRequestException
 import pl.cuyer.rusthub.domain.exception.ConnectivityException
@@ -26,9 +28,15 @@ import pl.cuyer.rusthub.domain.exception.TimeoutException
 import pl.cuyer.rusthub.domain.exception.TooManyRequestsException
 import pl.cuyer.rusthub.domain.exception.UnauthorizedException
 import pl.cuyer.rusthub.domain.exception.UserAlreadyExistsException
+import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
 
 fun Throwable.toUserMessage(stringProvider: StringProvider): String? {
     return when (this) {
+        // Checked before the ConnectivityException family it belongs to: an
+        // App Check failure is not a connection problem, and telling the user
+        // to "check your connection" when the connection is fine leaves them
+        // with nothing to do — which is exactly how this got reported.
+        is AppCheckUnavailableException -> stringProvider.get(reason.toStringResource())
         is InvalidCredentialsException -> stringProvider.get(SharedRes.strings.provided_credentials_incorrect)
         is UserAlreadyExistsException -> stringProvider.get(SharedRes.strings.user_already_exists)
         is InvalidRefreshTokenException -> stringProvider.get(SharedRes.strings.error_invalid_refresh_token)
@@ -52,6 +60,36 @@ fun Throwable.toUserMessage(stringProvider: StringProvider): String? {
 }
 
 /**
+ * Copy for each App Check failure. Every entry names the thing that is actually
+ * wrong and, where the user can do something, what that is — a device with no
+ * Play Store cannot be fixed by checking Wi-Fi.
+ */
+private fun AppCheckFailureReason.toStringResource(): StringResource {
+    return when (this) {
+        AppCheckFailureReason.PLAY_STORE_MISSING ->
+            SharedRes.strings.play_store_required
+        AppCheckFailureReason.PLAY_STORE_ACCOUNT_MISSING ->
+            SharedRes.strings.play_store_sign_in_required
+        AppCheckFailureReason.PLAY_SERVICES_MISSING ->
+            SharedRes.strings.play_services_required
+        AppCheckFailureReason.INTEGRITY_API_UNAVAILABLE ->
+            SharedRes.strings.error_app_check_api_unavailable
+        AppCheckFailureReason.APP_INSTALL_UNVERIFIED ->
+            SharedRes.strings.error_app_check_install_unverified
+        AppCheckFailureReason.ATTESTATION_UNREACHABLE ->
+            SharedRes.strings.error_app_check_unreachable
+        AppCheckFailureReason.RATE_LIMITED ->
+            SharedRes.strings.error_app_check_rate_limited
+        AppCheckFailureReason.CONFIGURATION ->
+            SharedRes.strings.error_app_check_configuration
+        AppCheckFailureReason.TIMEOUT ->
+            SharedRes.strings.error_app_check_timeout
+        AppCheckFailureReason.UNKNOWN ->
+            SharedRes.strings.error_app_check_unknown
+    }
+}
+
+/**
  * Stable, low-cardinality `reason` value for analytics failure events.
  *
  * Literal names, not `::class.simpleName`: release builds obfuscate class
@@ -60,6 +98,10 @@ fun Throwable.toUserMessage(stringProvider: StringProvider): String? {
  */
 fun Throwable.toAnalyticsReason(): String {
     return when (this) {
+        // Carries the reason so the failure distribution is visible without a
+        // Crashlytics dive — which device/region problem is costing logins is
+        // the whole question here. Ten values, so cardinality stays low.
+        is AppCheckUnavailableException -> "AppCheckUnavailableException_${reason.code}"
         is InvalidCredentialsException -> "InvalidCredentialsException"
         is UserAlreadyExistsException -> "UserAlreadyExistsException"
         is InvalidRefreshTokenException -> "InvalidRefreshTokenException"
