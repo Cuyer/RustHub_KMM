@@ -338,7 +338,7 @@
     <string name="no_ads_icon_desc">Немає значка оголошень</string>
     <string name="terms_conditions">Умови та умови</string>
     <string name="terms_conditions_button">Кнопка Загальні положення та умови</string>
-    <string name="faq_lifetime_answer">План життя Rubthub Pro - це одноразова покупка. Ви отримаєте доступ до Rubsthub Pro Forever.</string>
+    <string name="faq_lifetime_answer">План RustHub Pro Lifetime — це одноразова покупка. Ви отримаєте доступ до RustHub Pro назавжди.\n\nЯкщо у вас уже є місячна або річна підписка і ви хочете перейти на Lifetime, спочатку скасуйте поточну підписку — покупку Lifetime можна завершити лише після її скасування, тож повторних списань не буде.</string>
     <string name="faq_renew_answer">Щомісячні та щорічні плани Rubthub Pro - це підписки, які автоматично поновлюються в кінці терміну підписки, щоб уникнути будь -яких перерв у вашій послузі. Якщо ви скасуєте підписку, ви продовжуєте мати доступ до Rubsthub Pro, поки не закінчиться підписка. План життя Rubthub Pro - це одноразова покупка.</string>
     <string name="theme">Тема</string>
     <string name="select_theme">Виберіть тему</string>
@@ -794,4 +794,6 @@
     <string name="already_best_clone">Схрещування не потрібне — це вже найкращий клон, якого можна досягти з вашою бібліотекою.</string>
     <string name="clear_all">Очистити все</string>
     <string name="clones_cleared">Усі клони видалено</string>
+    <string name="explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines">Досліджуйте монументи: мапи, точки луту, головоломки, NPC і торгові автомати.</string>
+    <string name="plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones">Плануйте схрещування з калькулятором генів і вирощуйте ідеальні клони.</string>
 </resources>

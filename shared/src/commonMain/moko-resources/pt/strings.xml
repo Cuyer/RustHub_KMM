@@ -337,7 +337,7 @@
     <string name="no_ads_icon_desc">Nenhum ícone de anúncios</string>
     <string name="terms_conditions">Termos e Condições</string>
     <string name="terms_conditions_button">Botão Termos e Condições</string>
-    <string name="faq_lifetime_answer">O plano vitalício do Rusthub Pro é uma compra única. Você terá acesso ao Rusthub Pro para sempre.</string>
+    <string name="faq_lifetime_answer">O plano RustHub Pro Lifetime é uma compra única. Você terá acesso ao RustHub Pro para sempre.\n\nSe você já assina um plano mensal ou anual e quer mudar para o plano vitalício, cancele primeiro a assinatura mensal ou anual — a compra do plano vitalício só pode ser concluída depois do cancelamento, evitando cobranças recorrentes.</string>
     <string name="faq_renew_answer">Os planos mensais e anuais do Rusthub Pro são assinaturas que renovam automaticamente no final do seu termo de assinatura para evitar qualquer interrupção no seu serviço. Se você cancelar sua assinatura, continuará tendo acesso ao Rusthub Pro até que sua assinatura expire. O plano vitalício do Rusthub Pro é uma compra única.</string>
     <string name="theme">Tema</string>
     <string name="select_theme">Selecione tema</string>
@@ -793,4 +793,6 @@
     <string name="already_best_clone">Não é preciso cruzar — este já é o melhor clone que a sua biblioteca consegue alcançar.</string>
     <string name="clear_all">Limpar tudo</string>
     <string name="clones_cleared">Todos os clones foram removidos</string>
+    <string name="explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines">Explore monumentos com mapas, spawns de loot, quebra-cabeças, NPCs e máquinas de venda.</string>
+    <string name="plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones">Planeje cruzamentos com a calculadora de genes e cultive clones perfeitos.</string>
 </resources>

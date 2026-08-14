@@ -34,11 +34,10 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
@@ -182,6 +181,9 @@ private enum class SocialAuthSectionState {
     Hidden,
 }
 
+// One slot per feature the shell actually ships (the five bottom-nav tabs, plus the two
+// server capabilities with their own value: wipe notifications and favourites). Icons for the
+// tab features mirror BottomNavItem so onboarding and the bar read as the same product.
 private val features = listOf(
     Feature(
         Icons.Default.Search,
@@ -189,19 +191,9 @@ private val features = listOf(
         SharedRes.strings.search_and_explore_rust_servers_by_name_type_last_wipe_or_more
     ),
     Feature(
-        Icons.Default.ContentCopy,
-        SharedRes.strings.copy_ips,
-        SharedRes.strings.quickly_copy_server_ip_addresses_to_send_them_to_your_friends
-    ),
-    Feature(
-        Icons.Default.Info,
-        SharedRes.strings.view_details,
-        SharedRes.strings.see_server_info_like_time_of_last_wipe_map_ranking_and_more
-    ),
-    Feature(
-        Icons.Default.FilterList,
-        SharedRes.strings.smart_filters,
-        SharedRes.strings.narrow_your_search_using_advanced_filtering_options
+        Icons.Default.Favorite,
+        SharedRes.strings.favourites,
+        SharedRes.strings.add_servers_to_your_favourites_to_easily_access_them
     ),
     Feature(
         Icons.Default.Notifications,
@@ -209,19 +201,25 @@ private val features = listOf(
         SharedRes.strings.receive_notifications_about_map_and_full_wipes
     ),
     Feature(
-        Icons.Default.Favorite,
-        SharedRes.strings.favourites,
-        SharedRes.strings.add_servers_to_your_favourites_to_easily_access_them
-    ),
-    Feature(
         Icons.Default.Inventory,
         SharedRes.strings.items,
         SharedRes.strings.search_items_check_details_how_to_craft_drop_and_raid_costs
     ),
     Feature(
+        Icons.Default.AccountBalance,
+        SharedRes.strings.monuments,
+        SharedRes.strings
+            .explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines
+    ),
+    Feature(
         Icons.Default.Alarm,
         SharedRes.strings.raids,
         SharedRes.strings.schedule_raids_get_notified_and_track_targets_online_status
+    ),
+    Feature(
+        Icons.Default.Grass,
+        SharedRes.strings.farming_calculator,
+        SharedRes.strings.plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones
     )
 )
 

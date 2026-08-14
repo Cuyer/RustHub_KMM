@@ -338,7 +338,7 @@
     <string name="no_ads_icon_desc">Иконка без рекламы</string>
     <string name="terms_conditions">Условия использования</string>
     <string name="terms_conditions_button">Кнопка условий использования</string>
-    <string name="faq_lifetime_answer">План RustHub Pro Lifetime — единоразовая покупка. Доступ к RustHub Pro навсегда. Если у вас уже есть месячная или годовая подписка и вы хотите перейти на Lifetime, не забудьте отменить предыдущую подписку, чтобы избежать двойных списаний.</string>
+    <string name="faq_lifetime_answer">План RustHub Pro Lifetime — единоразовая покупка. Доступ к RustHub Pro навсегда.\n\nЕсли у вас уже есть месячная или годовая подписка и вы хотите перейти на Lifetime, сначала отмените текущую подписку — покупку Lifetime можно завершить только после её отмены, поэтому повторных списаний не будет.</string>
     <string name="faq_renew_answer">Месячные и годовые планы RustHub Pro — это подписки с автопродлением. После отмены подписки вы пользуетесь сервисом до конца оплаченного периода. Lifetime — это разовая покупка.</string>
     <string name="theme">Тема</string>
     <string name="select_theme">Выберите тему</string>
@@ -794,4 +794,6 @@
     <string name="already_best_clone">Скрещивание не нужно — это уже лучший клон, которого можно добиться с вашей библиотекой.</string>
     <string name="clear_all">Очистить всё</string>
     <string name="clones_cleared">Все клоны удалены</string>
+    <string name="explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines">Изучайте монументы: карты, точки лута, головоломки, NPC и торговые автоматы.</string>
+    <string name="plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones">Планируйте скрещивание с калькулятором генов и выращивайте идеальные клоны.</string>
 </resources>

@@ -338,7 +338,7 @@
     <string name="no_ads_icon_desc">Sin icono de anuncios</string>
     <string name="terms_conditions">Términos y condiciones</string>
     <string name="terms_conditions_button">Botón Términos y condiciones</string>
-    <string name="faq_lifetime_answer">El plan RustHub Pro Lifetime es una compra única. Tendrá acceso a RusThub Pro Forever. \ N \ nif ya está suscrito a un plan mensual o anual y desea cambiar a un plan de por vida, asegúrese de cancelar su suscripción mensual o anual después de comprar el plan de por vida para evitar cargos recurrentes.</string>
+    <string name="faq_lifetime_answer">El plan RustHub Pro Lifetime es una compra única. Tendrás acceso a RustHub Pro para siempre.\n\nSi ya estás suscrito a un plan mensual o anual y quieres cambiar al plan de por vida, cancela primero tu suscripción mensual o anual: la compra del plan de por vida solo puede completarse una vez cancelada la suscripción, así evitarás cargos recurrentes.</string>
     <string name="faq_renew_answer">Los planes mensuales y anuales de RustHub Pro son suscripciones que se renuevan automáticamente al final de su plazo de suscripción para evitar cualquier interrupción en su servicio. Si cancela su suscripción, continuará teniendo acceso a Rusthub Pro hasta que expire su suscripción. El plan Rusthub Pro Lifetime es una compra única.</string>
     <string name="theme">Tema</string>
     <string name="select_theme">Seleccionar tema</string>
@@ -794,4 +794,6 @@
     <string name="already_best_clone">No hace falta cruzar: este ya es el mejor clon que puedes conseguir con tu biblioteca.</string>
     <string name="clear_all">Borrar todo</string>
     <string name="clones_cleared">Se han eliminado todos los clones</string>
+    <string name="explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines">Explora monumentos con mapas, apariciones de botín, puzles, NPC y máquinas expendedoras.</string>
+    <string name="plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones">Planifica cruces con la calculadora de genes y cultiva clones perfectos.</string>
 </resources>

@@ -1,17 +1,21 @@
 package pl.cuyer.rusthub.android
 
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -35,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -308,52 +313,67 @@ private fun AppScaffold(
     val entries = navigationState.toEntries(entryProvider)
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        bottomBar = { if (hasBottomNav) GlobalBottomBannerAd() },
-        snackbarHost = {
-            val snackbarModifier = if (hasBottomNav) {
-                Modifier
-            } else {
-                Modifier.navigationBarsPadding()
-            }
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = snackbarModifier,
-                snackbar = { snackbarData ->
-                    Snackbar(
-                        actionOnNewLine = snackbarType == SnackbarType.LongText,
-                        snackbarData = snackbarData,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
+    // Plain layout instead of a material Scaffold. The outer chrome only ever stacked the nav
+    // content above the banner ad and floated the snackbar over it — none of which needs
+    // Scaffold's slot machinery, and Scaffold is SubcomposeLayout-backed, so keeping it here
+    // meant every destination paid for two layers of measure-phase subcomposition (this one
+    // plus the screen's own Scaffold) on each constraint change.
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+        Column(modifier = modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    // With the banner (and the navigation bar below it) covering the bottom
+                    // edge, bottom insets are irrelevant to the content area — consuming them
+                    // here replicates the old Scaffold's consumeWindowInsets(contentPadding).
+                    .then(
+                        if (hasBottomNav) {
+                            Modifier.consumeWindowInsets(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+                            )
+                        } else {
+                            Modifier
+                        }
                     )
+            ) {
+                SharedTransitionLayout {
+                    val fadeTransition = defaultFadeTransition()
+                    CompositionLocalProvider(
+                        LocalSharedTransitionScope provides this@SharedTransitionLayout
+                    ) {
+                        NavDisplay(
+                            entries = entries,
+                            sharedTransitionScope = this@SharedTransitionLayout,
+                            modifier = Modifier.fillMaxSize(),
+                            sceneStrategies = listOf(listDetailStrategy),
+                            transitionSpec = { fadeTransition },
+                            popTransitionSpec = { fadeTransition },
+                            onBack = { navigator.goBack() },
+                        )
+                    }
                 }
-            )
-        },
-        content = { contentPadding ->
-            SharedTransitionLayout {
-                val fadeTransition = defaultFadeTransition()
-                CompositionLocalProvider(
-                    LocalSharedTransitionScope provides this@SharedTransitionLayout
-                ) {
-                    NavDisplay(
-                        entries = entries,
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        modifier = Modifier
-                            .padding(contentPadding)
-                            .consumeWindowInsets(contentPadding),
-                        sceneStrategies = listOf(listDetailStrategy),
-                        transitionSpec = { fadeTransition },
-                        popTransitionSpec = { fadeTransition },
-                        onBack = { navigator.goBack() },
-                    )
+                val snackbarModifier = if (hasBottomNav) {
+                    Modifier
+                } else {
+                    Modifier.navigationBarsPadding()
                 }
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = snackbarModifier.align(Alignment.BottomCenter),
+                    snackbar = { snackbarData ->
+                        Snackbar(
+                            actionOnNewLine = snackbarType == SnackbarType.LongText,
+                            snackbarData = snackbarData,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                )
             }
-        },
-    )
+            if (hasBottomNav) GlobalBottomBannerAd()
+        }
+    }
 }
 
 /**
@@ -399,7 +419,7 @@ private fun RatingPromptHost() {
 
 /**
  * The single banner anchored above the bottom navigation bar. Rendered as the
- * inner [Scaffold]'s bottom bar so content padding reserves space for it and
+ * last row of [AppScaffold]'s Column so the nav content is stacked above it and
  * list content is never covered. Emits nothing until ads are eligible.
  */
 @Composable
