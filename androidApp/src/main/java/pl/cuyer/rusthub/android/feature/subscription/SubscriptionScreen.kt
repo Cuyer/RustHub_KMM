@@ -354,6 +354,7 @@ private fun SubscriptionScreenCompact(
             onPrivacyPolicy = onPrivacyPolicy,
             onTerms = onTerms,
             onRestore = { onAction(SubscriptionAction.RestorePurchases) },
+            showRestore = currentPlan == null,
             currentPlan = currentPlan,
             hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
             isLoading = isLoading,
@@ -425,6 +426,7 @@ private fun SubscriptionScreenExpanded(
                 onPrivacyPolicy = onPrivacyPolicy,
                 onTerms = onTerms,
                 onRestore = { onAction(SubscriptionAction.RestorePurchases) },
+                showRestore = currentPlan == null,
                 currentPlan = currentPlan,
                 hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
                 isLoading = isLoading,
@@ -635,6 +637,7 @@ private fun SubscribeActions(
     onPrivacyPolicy: () -> Unit,
     onTerms: () -> Unit,
     onRestore: () -> Unit,
+    showRestore: Boolean,
     currentPlan: SubscriptionPlan?,
     hasFreeTrial: Boolean,
     isLoading: Boolean,
@@ -701,8 +704,10 @@ private fun SubscribeActions(
             Text(stringResource(SharedRes.strings.terms_conditions.resourceId))
         }
     }
-    AppTextButton(onClick = onRestore) {
-        Text(stringResource(SharedRes.strings.restore_purchases.resourceId))
+    if (showRestore) {
+        AppTextButton(onClick = onRestore) {
+            Text(stringResource(SharedRes.strings.restore_purchases.resourceId))
+        }
     }
 }
 

@@ -9,6 +9,7 @@ import pl.cuyer.rusthub.domain.model.ActiveSubscription
 import pl.cuyer.rusthub.domain.model.SubscriptionState
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -26,7 +27,12 @@ fun PurchaseInfoDto.toDomain(): ActiveSubscription? {
         subscriptionInfo?.subscriptionState?.toDomain() ?: subscriptionState?.toDomain()
             ?: productInfo?.purchaseStateContext?.purchaseState?.toDomain()
             ?: SubscriptionState.UNSPECIFIED
-    return plan?.let { ActiveSubscription(it, expiration, state) }
+    // A record past its expiry grants nothing no matter what state the server
+    // last stored — covers the window before an EXPIRED notification lands.
+    val effectiveState =
+        if (expiration != null && expiration < Clock.System.now()) SubscriptionState.EXPIRED
+        else state
+    return plan?.let { ActiveSubscription(it, expiration, effectiveState) }
 }
 
 fun List<PurchaseInfoDto>.toBestActiveSubscription(): ActiveSubscription? {

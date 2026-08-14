@@ -477,6 +477,7 @@
     <string name="restore_purchases">Restaurar compras</string>
     <string name="purchases_restored">Compras restauradas.</string>
     <string name="no_purchases_to_restore">No hay compras que restaurar.</string>
+    <string name="subscription_already_active">Tu suscripción ya está activa.</string>
     <string name="manage_subscription_play">Gestionar suscripción en Google Play</string>
     <string name="subscription_suspended">Suscripción suspendida. Actualiza tu método de pago en Google Play.</string>
     <string name="error_payment_declined">Pago rechazado: fondos insuficientes.</string>

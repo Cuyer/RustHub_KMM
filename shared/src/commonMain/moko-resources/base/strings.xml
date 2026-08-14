@@ -496,6 +496,7 @@
     <string name="restore_purchases">Restore purchases</string>
     <string name="purchases_restored">Purchases restored.</string>
     <string name="no_purchases_to_restore">No purchases to restore.</string>
+    <string name="subscription_already_active">Your subscription is already active.</string>
     <string name="manage_subscription_play">Manage subscription in Google Play</string>
     <string name="subscription_suspended">Subscription suspended. Update your payment method in Google Play.</string>
     <string name="error_payment_declined">Payment declined — insufficient funds.</string>

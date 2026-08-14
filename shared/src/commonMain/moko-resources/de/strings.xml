@@ -476,6 +476,7 @@
     <string name="restore_purchases">Käufe wiederherstellen</string>
     <string name="purchases_restored">Käufe wiederhergestellt.</string>
     <string name="no_purchases_to_restore">Keine Käufe zum Wiederherstellen.</string>
+    <string name="subscription_already_active">Ihr Abo ist bereits aktiv.</string>
     <string name="manage_subscription_play">Abo bei Google Play verwalten</string>
     <string name="subscription_suspended">Abo ausgesetzt. Aktualisieren Sie Ihre Zahlungsmethode bei Google Play.</string>
     <string name="error_payment_declined">Zahlung abgelehnt – nicht genügend Guthaben.</string>

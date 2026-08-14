@@ -476,6 +476,7 @@
     <string name="restore_purchases">Przywróć zakupy</string>
     <string name="purchases_restored">Zakupy przywrócone.</string>
     <string name="no_purchases_to_restore">Brak zakupów do przywrócenia.</string>
+    <string name="subscription_already_active">Twoja subskrypcja jest już aktywna.</string>
     <string name="manage_subscription_play">Zarządzaj subskrypcją w Google Play</string>
     <string name="subscription_suspended">Subskrypcja zawieszona. Zaktualizuj metodę płatności w Google Play.</string>
     <string name="error_payment_declined">Płatność odrzucona — niewystarczające środki.</string>

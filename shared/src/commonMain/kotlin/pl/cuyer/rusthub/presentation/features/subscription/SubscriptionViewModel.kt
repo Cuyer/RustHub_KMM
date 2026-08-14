@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.ActiveSubscription
 import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.domain.model.PurchaseReconcileResult
@@ -33,9 +34,9 @@ import pl.cuyer.rusthub.domain.model.toMessage
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
-import pl.cuyer.rusthub.domain.usecase.ReconcilePurchasesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.usecase.ReconcilePurchasesUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.presentation.navigation.AppDestination
@@ -238,51 +239,38 @@ class SubscriptionViewModel(
     // Manual restore: re-confirms every owned purchase (force), so users can
     // recover entitlement after reinstall, account switch, or stale server
     // state without support intervention.
+    //
+    // The message reports what changed for the user, not what the pipeline
+    // did: a forced pass re-confirms purchases the account already had, so
+    // "restored" is only truthful when access was actually missing before.
     private fun restorePurchases() {
         if (_state.value.isProcessing) return
         coroutineScope.launch {
             _state.update { it.copy(isProcessing = true) }
+            val hadPlan = _state.value.currentPlan != null
             runCatching { reconcilePurchasesUseCase(force = true) }
                 .onSuccess { result ->
-                    when (result) {
-                        PurchaseReconcileResult.CONFIRMED -> {
-                            refreshSubscription(showLoading = false)
-                            snackbarController.sendEvent(
-                                SnackbarEvent(
-                                    message = stringProvider.get(
-                                        SharedRes.strings.purchases_restored
-                                    )
-                                )
-                            )
-                        }
+                    val message = when (result) {
+                        PurchaseReconcileResult.SUSPENDED_FOUND ->
+                            SharedRes.strings.subscription_suspended
 
-                        PurchaseReconcileResult.SUSPENDED_FOUND -> snackbarController.sendEvent(
-                            SnackbarEvent(
-                                message = stringProvider.get(
-                                    SharedRes.strings.subscription_suspended
-                                )
-                            )
-                        )
+                        PurchaseReconcileResult.PENDING_FOUND ->
+                            SharedRes.strings.purchase_pending
 
-                        PurchaseReconcileResult.PENDING_FOUND -> snackbarController.sendEvent(
-                            SnackbarEvent(
-                                message = stringProvider.get(SharedRes.strings.purchase_pending)
-                            )
-                        )
+                        // Re-sync either way: the backend may have moved on its
+                        // own (RTDN) since the screen last loaded.
+                        PurchaseReconcileResult.CONFIRMED,
+                        PurchaseReconcileResult.NOTHING -> when {
+                            reloadSubscription() == null ->
+                                SharedRes.strings.no_purchases_to_restore
 
-                        PurchaseReconcileResult.NOTHING -> {
-                            // Still re-sync the plan display: the backend may
-                            // have moved on its own (RTDN) since the last load.
-                            refreshSubscription(showLoading = false)
-                            snackbarController.sendEvent(
-                                SnackbarEvent(
-                                    message = stringProvider.get(
-                                        SharedRes.strings.no_purchases_to_restore
-                                    )
-                                )
-                            )
+                            hadPlan -> SharedRes.strings.subscription_already_active
+                            else -> SharedRes.strings.purchases_restored
                         }
                     }
+                    snackbarController.sendEvent(
+                        SnackbarEvent(message = stringProvider.get(message))
+                    )
                 }
                 .onFailure { e ->
                     CrashReporter.recordException(e)
@@ -292,6 +280,29 @@ class SubscriptionViewModel(
                     )
                 }
             _state.update { it.copy(isProcessing = false) }
+        }
+    }
+
+    /** Single-shot entitlement refresh; returns the plan now in state. */
+    private suspend fun reloadSubscription(): SubscriptionPlan? {
+        subscriptionJob?.cancel()
+        applySubscriptionResult(getActiveSubscriptionUseCase().first())
+        return _state.value.currentPlan
+    }
+
+    private fun applySubscriptionResult(result: Result<ActiveSubscription?>) {
+        when (result) {
+            is Result.Success -> {
+                adsEntitlementCoordinator.markResolved(
+                    isSubscribed = result.data.grantsAdFreeAccess()
+                )
+                _state.update { it.copy(currentPlan = result.data?.plan, hasError = false) }
+            }
+
+            is Result.Error -> {
+                adsEntitlementCoordinator.markUnknown()
+                _state.update { it.copy(currentPlan = null, hasError = true) }
+            }
         }
     }
 
@@ -395,25 +406,7 @@ class SubscriptionViewModel(
                 _state.update { it.copy(hasError = false) }
             }
             getActiveSubscriptionUseCase()
-                .collectLatest { result ->
-                    when (result) {
-                        is Result.Success -> {
-                            adsEntitlementCoordinator.markResolved(
-                                isSubscribed = result.data.grantsAdFreeAccess()
-                            )
-                            _state.update {
-                                it.copy(currentPlan = result.data?.plan, hasError = false)
-                            }
-                        }
-
-                        is Result.Error -> {
-                            adsEntitlementCoordinator.markUnknown()
-                            _state.update {
-                                it.copy(currentPlan = null, hasError = true)
-                            }
-                        }
-                    }
-                }
+                .collectLatest { result -> applySubscriptionResult(result) }
             if (showLoading) {
                 _state.update { it.copy(isLoading = false) }
             }

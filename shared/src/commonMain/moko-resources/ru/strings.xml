@@ -476,6 +476,7 @@
     <string name="restore_purchases">Восстановить покупки</string>
     <string name="purchases_restored">Покупки восстановлены.</string>
     <string name="no_purchases_to_restore">Нет покупок для восстановления.</string>
+    <string name="subscription_already_active">Ваша подписка уже активна.</string>
     <string name="manage_subscription_play">Управлять подпиской в Google Play</string>
     <string name="subscription_suspended">Подписка приостановлена. Обновите способ оплаты в Google Play.</string>
     <string name="error_payment_declined">Платёж отклонён — недостаточно средств.</string>
