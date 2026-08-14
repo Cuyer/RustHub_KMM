@@ -131,12 +131,9 @@ fun ServerScreen(
     val lazyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
     var showScrollToTopFab by remember { mutableStateOf(false) }
-    // Create the search bar behavior modifier once per scrollBehavior to avoid recreating
-    // a new Modifier on every composition which would force ServerScreenTopBar to
-    // recompose unnecessarily.
-    val topBarModifier = remember(scrollBehavior) {
-        with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
-    }
+    // Stored on the behavior since m3 1.5.0-alpha26, so the same instance is
+    // handed to ServerScreenTopBar on every composition and it can keep skipping.
+    val topBarModifier = scrollBehavior.searchBarScrollBehaviorModifier
 
     LaunchedEffect(lazyListState) {
         snapshotFlow {

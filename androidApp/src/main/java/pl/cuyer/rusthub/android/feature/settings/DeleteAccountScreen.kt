@@ -258,11 +258,13 @@ private fun DeleteAccountFields(
                 textFieldState = passwordState,
                 labelText = stringResource(SharedRes.strings.password.resourceId),
                 placeholderText = stringResource(SharedRes.strings.enter_your_password.resourceId),
-                onSubmit = onDelete,
+                onSubmit = { if (passwordState.text.isNotBlank()) onDelete() },
                 isError = passwordError != null,
                 errorText = passwordError,
                 modifier = Modifier.fillMaxWidth(),
-                imeAction = if (passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done,
+                // Constant: switching Send/Done per keystroke restarts the IME session
+                // and the keyboard visibly flaps. Blank input is a no-op in onSubmit.
+                imeAction = ImeAction.Send,
                 keyboardState = keyboardState
             )
         }

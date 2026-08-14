@@ -572,11 +572,17 @@ private fun EmailTextField(
         labelText = stringResource(SharedRes.strings.e_mail.resourceId),
         placeholderText = stringResource(SharedRes.strings.enter_your_e_mail.resourceId),
         keyboardType = KeyboardType.Email,
-        imeAction = if (emailState.text.isNotBlank()) ImeAction.Send else ImeAction.Done,
+        // Constant on purpose: a per-keystroke Send/Done switch restarts the IME input
+        // session, which visibly dismisses and reopens the keyboard on the first typed
+        // character. The blank case is handled in onSubmit instead — Send with an empty
+        // field just clears focus, same as Done did.
+        imeAction = ImeAction.Send,
         isError = emailError() != null,
         errorText = emailError(),
         onSubmit = {
-            onAction(OnboardingAction.OnContinueWithEmail)
+            if (emailState.text.isNotBlank()) {
+                onAction(OnboardingAction.OnContinueWithEmail)
+            }
         },
         modifier = Modifier
             .fillMaxWidth()

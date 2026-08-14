@@ -249,18 +249,16 @@ private fun ChangePasswordFields(
             placeholderText = stringResource(SharedRes.strings.enter_new_password.resourceId),
             onSubmit = {
                 focusManager.clearFocus()
-                onSubmit()
+                if (oldPasswordState.text.isNotBlank() && newPasswordState.text.isNotBlank()) {
+                    onSubmit()
+                }
             },
             isError = newPasswordError != null,
             errorText = newPasswordError,
             modifier = Modifier.fillMaxWidth(),
-            imeAction = if (
-                oldPasswordState.text.isNotBlank() && newPasswordState.text.isNotBlank()
-            ) {
-                ImeAction.Send
-            } else {
-                ImeAction.Done
-            },
+            // Constant: switching Send/Done per keystroke restarts the IME session and
+            // the keyboard visibly flaps. Incomplete input is a no-op in onSubmit.
+            imeAction = ImeAction.Send,
             keyboardState = keyboardState
         )
     }

@@ -13,19 +13,19 @@ import kotlinx.coroutines.launch
 internal suspend fun SearchBarScrollBehavior.animateReveal(
     animationSpec: AnimationSpec<Float>,
 ) {
-    if (scrollOffset == 0f) {
-        contentOffset = 0f
+    if (scrollState.scrollOffset == 0f) {
+        scrollState.contentOffset = 0f
         return
     }
 
-    AnimationState(initialValue = scrollOffset).animateTo(
+    AnimationState(initialValue = scrollState.scrollOffset).animateTo(
         targetValue = 0f,
         animationSpec = animationSpec,
     ) {
-        scrollOffset = value
+        scrollState.scrollOffset = value
     }
-    scrollOffset = 0f
-    contentOffset = 0f
+    scrollState.scrollOffset = 0f
+    scrollState.contentOffset = 0f
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
