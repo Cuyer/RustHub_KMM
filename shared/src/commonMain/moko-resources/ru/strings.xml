@@ -472,6 +472,14 @@
     <string name="error_too_many_requests">Слишком много запросов. Подождите немного.</string>
     <string name="error_invalid_refresh_token">Сессия истекла. Войдите снова.</string>
     <string name="purchase_canceled">Покупка отменена.</string>
+    <string name="purchase_pending">Платёж в обработке. Доступ появится после его завершения.</string>
+    <string name="restore_purchases">Восстановить покупки</string>
+    <string name="purchases_restored">Покупки восстановлены.</string>
+    <string name="no_purchases_to_restore">Нет покупок для восстановления.</string>
+    <string name="manage_subscription_play">Управлять подпиской в Google Play</string>
+    <string name="subscription_suspended">Подписка приостановлена. Обновите способ оплаты в Google Play.</string>
+    <string name="error_payment_declined">Платёж отклонён — недостаточно средств.</string>
+    <string name="error_offer_not_eligible">Это предложение вам недоступно.</string>
     <string name="error_billing_unavailable">Служба оплаты недоступна.</string>
     <string name="error_item_unavailable">Товар недоступен.</string>
     <string name="error_developer_error">Ошибка разработчика.</string>

@@ -1,32 +1,29 @@
 package pl.cuyer.rusthub.presentation.features.auth.delete
 
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import pl.cuyer.rusthub.util.catchAndLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.domain.model.isSocial
-import pl.cuyer.rusthub.domain.usecase.DeleteAccountUseCase
-import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
-import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
-import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
+import pl.cuyer.rusthub.domain.model.isSocial
+import pl.cuyer.rusthub.domain.usecase.DeleteAccountUseCase
+import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.PasswordValidator
 
@@ -89,8 +86,13 @@ class DeleteAccountViewModel(
     private fun observeSubscription() {
         getActiveSubscriptionUseCase()
             .onEach { result ->
-                val hasSub = result is Result.Success && result.data != null
-                _state.update { it.copy(hasSubscription = hasSub) }
+                val plan = (result as? Result.Success)?.data?.plan
+                _state.update {
+                    it.copy(
+                        hasSubscription = plan != null,
+                        hasAutoRenewingPlan = plan != null && plan != SubscriptionPlan.LIFETIME,
+                    )
+                }
             }
             .launchIn(coroutineScope)
     }

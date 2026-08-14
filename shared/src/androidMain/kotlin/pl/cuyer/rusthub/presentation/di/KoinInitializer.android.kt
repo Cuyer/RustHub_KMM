@@ -169,6 +169,7 @@ actual fun platformModule(passphrase: String): Module {
                 monumentSyncDataSource = get(),
                 purchaseSyncDataSource = get(),
                 purchaseSyncScheduler = get(),
+                reconcilePurchasesUseCase = get(),
                 getActiveSubscriptionUseCase = get(),
                 adsEntitlementCoordinator = get(),
                 ensureMessagingRegistrationUseCase = get(),
@@ -455,6 +456,7 @@ actual fun platformModule(passphrase: String): Module {
             SubscriptionViewModel(
                 billingRepository = get(),
                 confirmPurchaseUseCase = get(),
+                reconcilePurchasesUseCase = get(),
                 refreshUserUseCase = get(),
                 getUserUseCase = get(),
                 snackbarController = get(),

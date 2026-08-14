@@ -492,6 +492,14 @@
     <string name="error_too_many_requests">You’re doing that too much. Please wait a moment.</string>
     <string name="error_invalid_refresh_token">Session expired. Please log in again.</string>
     <string name="purchase_canceled">Purchase canceled.</string>
+    <string name="purchase_pending">Payment pending. You’ll get access as soon as it completes.</string>
+    <string name="restore_purchases">Restore purchases</string>
+    <string name="purchases_restored">Purchases restored.</string>
+    <string name="no_purchases_to_restore">No purchases to restore.</string>
+    <string name="manage_subscription_play">Manage subscription in Google Play</string>
+    <string name="subscription_suspended">Subscription suspended. Update your payment method in Google Play.</string>
+    <string name="error_payment_declined">Payment declined — insufficient funds.</string>
+    <string name="error_offer_not_eligible">You’re not eligible for this offer.</string>
     <string name="error_billing_unavailable">Billing service unavailable.</string>
     <string name="error_item_unavailable">Item unavailable.</string>
     <string name="error_developer_error">Developer error.</string>

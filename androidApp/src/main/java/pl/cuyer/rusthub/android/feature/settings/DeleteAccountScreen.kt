@@ -43,7 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -60,6 +62,7 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountAction
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountState
+import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 
 private val DeleteAccountFormMaxWidth = 640.dp
 
@@ -88,15 +91,39 @@ fun DeleteAccountScreen(
     }
 
     if (currentState.showSubscriptionDialog) {
+        val uriHandler = LocalUriHandler.current
+        val packageName = LocalContext.current.packageName
         AlertDialog(
             onDismissRequest = { onAction(DeleteAccountAction.OnDismissDialog) },
             title = { Text(text = stringResource(SharedRes.strings.delete_account.resourceId)) },
             text = {
-                Text(
-                    text = stringResource(
-                        SharedRes.strings.delete_account_subscription_warning.resourceId
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+                    Text(
+                        text = stringResource(
+                            SharedRes.strings.delete_account_subscription_warning.resourceId
+                        )
                     )
-                )
+                    if (currentState.hasAutoRenewingPlan) {
+                        // Deleting the account does cancel auto-renew server-side,
+                        // but the Play page is where the user can see and manage
+                        // the charge themselves.
+                        AppTextButton(
+                            onClick = {
+                                uriHandler.openUri(
+                                    "https://play.google.com/store/account/subscriptions" +
+                                        "?sku=${SubscriptionPlan.SUBSCRIPTION_ID}" +
+                                        "&package=$packageName"
+                                )
+                            }
+                        ) {
+                            Text(
+                                stringResource(
+                                    SharedRes.strings.manage_subscription_play.resourceId
+                                )
+                            )
+                        }
+                    }
+                }
             },
             confirmButton = {
                 AppFilledButton(

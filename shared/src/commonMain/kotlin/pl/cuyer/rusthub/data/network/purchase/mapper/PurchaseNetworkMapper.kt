@@ -43,6 +43,8 @@ fun SubscriptionStateDto.toDomain(): SubscriptionState = when (this) {
     SubscriptionStateDto.EXPIRED -> SubscriptionState.EXPIRED
     SubscriptionStateDto.PENDING -> SubscriptionState.PENDING
     SubscriptionStateDto.UNSPECIFIED -> SubscriptionState.UNSPECIFIED
+    // Access continues until the scheduled pause actually starts.
+    SubscriptionStateDto.PAUSE_SCHEDULED -> SubscriptionState.ACTIVE
 }
 
 fun PurchaseStateDto.toDomain(): SubscriptionState = when (this) {

@@ -473,6 +473,14 @@
     <string name="error_too_many_requests">Ви робите це занадто багато. Будь ласка, зачекайте мить.</string>
     <string name="error_invalid_refresh_token">Закінчився сеанс. Будь ласка, увійдіть ще раз.</string>
     <string name="purchase_canceled">Покупка скасована.</string>
+    <string name="purchase_pending">Платіж в обробці. Доступ з’явиться після його завершення.</string>
+    <string name="restore_purchases">Відновити покупки</string>
+    <string name="purchases_restored">Покупки відновлено.</string>
+    <string name="no_purchases_to_restore">Немає покупок для відновлення.</string>
+    <string name="manage_subscription_play">Керувати підпискою в Google Play</string>
+    <string name="subscription_suspended">Підписку призупинено. Оновіть спосіб оплати в Google Play.</string>
+    <string name="error_payment_declined">Платіж відхилено — недостатньо коштів.</string>
+    <string name="error_offer_not_eligible">Ця пропозиція вам недоступна.</string>
     <string name="error_billing_unavailable">Служба виставлення рахунків недоступна.</string>
     <string name="error_item_unavailable">Пункт недоступний.</string>
     <string name="error_developer_error">Помилка розробника.</string>

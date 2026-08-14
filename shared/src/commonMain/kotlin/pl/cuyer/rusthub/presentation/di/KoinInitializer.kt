@@ -119,6 +119,7 @@ import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamUsersUseCase
+import pl.cuyer.rusthub.domain.usecase.ReconcilePurchasesUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
@@ -136,6 +137,7 @@ import pl.cuyer.rusthub.domain.usecase.SetForceWipeRemindersUseCase
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
+import pl.cuyer.rusthub.domain.usecase.ShowSubscriptionMessagesUseCase
 import pl.cuyer.rusthub.domain.usecase.SyncForceWipeTopicsUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
@@ -177,6 +179,9 @@ val appModule = module {
         Json {
             ignoreUnknownKeys = true
             explicitNulls = false
+            // Unknown enum values fall back to the property default instead of
+            // failing the whole response when the backend learns a new state.
+            coerceInputValues = true
         }
     }
     singleOf(::TokenRefresher)
@@ -291,6 +296,8 @@ val appModule = module {
     single { ToggleSubscriptionUseCase(get(), get(), get(), get(), get()) }
     singleOf(::PurchaseRepositoryImpl) bind PurchaseRepository::class
     single { ConfirmPurchaseUseCase(get(), get(), get()) }
+    single { ReconcilePurchasesUseCase(get(), get(), get()) }
+    single { ShowSubscriptionMessagesUseCase(get(), get()) }
     single { GetActiveSubscriptionUseCase(get(), get()) }
     single { RefreshUserUseCase(get(), get(), get()) }
 }

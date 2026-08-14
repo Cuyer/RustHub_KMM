@@ -26,12 +26,14 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.BillingProduct
+import pl.cuyer.rusthub.domain.model.PurchaseReconcileResult
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.toMessage
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
+import pl.cuyer.rusthub.domain.usecase.ReconcilePurchasesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
@@ -45,6 +47,7 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
@@ -67,11 +70,13 @@ data class SubscriptionState(
 sealed interface SubscriptionAction {
     data class Subscribe(val plan: SubscriptionPlan, val activity: Any) : SubscriptionAction
     data object Retry : SubscriptionAction
+    data object RestorePurchases : SubscriptionAction
 }
 
 class SubscriptionViewModel(
     private val billingRepository: BillingRepository,
     private val confirmPurchaseUseCase: ConfirmPurchaseUseCase,
+    private val reconcilePurchasesUseCase: ReconcilePurchasesUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
@@ -98,8 +103,12 @@ class SubscriptionViewModel(
     private var subscriptionJob: Job? = null
     private var productsJob: Job? = null
     private var purchasesJob: Job? = null
+    private var pendingPurchasesJob: Job? = null
     private var errorsJob: Job? = null
     private var connectivityJob: Job? = null
+
+    /** Base plans share one product id, so the purchase alone can't name the plan. */
+    private var lastLaunchedPlan: SubscriptionPlan? = null
 
     init {
         analytics.log(
@@ -109,14 +118,17 @@ class SubscriptionViewModel(
         refreshSubscription(showLoading = false)
         loadProducts()
         observePurchases()
+        observePendingPurchases()
         observeErrors()
         observeConnectivity()
+        reconcilePurchases()
     }
 
     fun onAction(action: SubscriptionAction) {
         when (action) {
             is SubscriptionAction.Subscribe -> subscribe(action.plan, action.activity)
             SubscriptionAction.Retry -> retry()
+            SubscriptionAction.RestorePurchases -> restorePurchases()
         }
     }
 
@@ -194,12 +206,102 @@ class SubscriptionViewModel(
             .launchIn(coroutineScope)
     }
 
+    private fun observePendingPurchases() {
+        pendingPurchasesJob?.cancel()
+
+        pendingPurchasesJob = billingRepository
+            .pendingPurchaseFlow
+            .onEach {
+                _state.update { s -> s.copy(isProcessing = false) }
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(SharedRes.strings.purchase_pending)
+                    )
+                )
+            }
+            .launchIn(coroutineScope)
+    }
+
+    // Replays purchases the backend may have missed (pending payments that
+    // settled while the app was closed, confirm calls lost to process death).
+    private fun reconcilePurchases() {
+        coroutineScope.launch {
+            val result = runCatching { reconcilePurchasesUseCase() }
+                .onFailure { CrashReporter.recordException(it) }
+                .getOrDefault(PurchaseReconcileResult.NOTHING)
+            if (result == PurchaseReconcileResult.CONFIRMED) {
+                refreshSubscription(showLoading = false)
+            }
+        }
+    }
+
+    // Manual restore: re-confirms every owned purchase (force), so users can
+    // recover entitlement after reinstall, account switch, or stale server
+    // state without support intervention.
+    private fun restorePurchases() {
+        if (_state.value.isProcessing) return
+        coroutineScope.launch {
+            _state.update { it.copy(isProcessing = true) }
+            runCatching { reconcilePurchasesUseCase(force = true) }
+                .onSuccess { result ->
+                    when (result) {
+                        PurchaseReconcileResult.CONFIRMED -> {
+                            refreshSubscription(showLoading = false)
+                            snackbarController.sendEvent(
+                                SnackbarEvent(
+                                    message = stringProvider.get(
+                                        SharedRes.strings.purchases_restored
+                                    )
+                                )
+                            )
+                        }
+
+                        PurchaseReconcileResult.SUSPENDED_FOUND -> snackbarController.sendEvent(
+                            SnackbarEvent(
+                                message = stringProvider.get(
+                                    SharedRes.strings.subscription_suspended
+                                )
+                            )
+                        )
+
+                        PurchaseReconcileResult.PENDING_FOUND -> snackbarController.sendEvent(
+                            SnackbarEvent(
+                                message = stringProvider.get(SharedRes.strings.purchase_pending)
+                            )
+                        )
+
+                        PurchaseReconcileResult.NOTHING -> {
+                            // Still re-sync the plan display: the backend may
+                            // have moved on its own (RTDN) since the last load.
+                            refreshSubscription(showLoading = false)
+                            snackbarController.sendEvent(
+                                SnackbarEvent(
+                                    message = stringProvider.get(
+                                        SharedRes.strings.no_purchases_to_restore
+                                    )
+                                )
+                            )
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    CrashReporter.recordException(e)
+                    showErrorSnackbar(
+                        e.toUserMessage(stringProvider)
+                            ?: stringProvider.get(SharedRes.strings.error_billing_generic)
+                    )
+                }
+            _state.update { it.copy(isProcessing = false) }
+        }
+    }
+
     private fun observeErrors() {
         errorsJob?.cancel()
 
+        // Deliberately no distinctUntilChanged: cancelling the sheet twice in
+        // a row should surface feedback both times.
         errorsJob = billingRepository
             .errorFlow
-            .distinctUntilChanged()
             .onEach { code ->
                 showErrorSnackbar(code.toMessage(stringProvider))
             }
@@ -231,6 +333,9 @@ class SubscriptionViewModel(
                 )
                 return@launch
             }
+            val current = _state.value.currentPlan
+            val replaceExisting =
+                current != null && current != plan && current.productId == plan.productId
             val id = plan.basePlanId ?: plan.productId
             val obfuscated = getUserUseCase().first()?.obfuscatedId
             analytics.log(
@@ -239,14 +344,18 @@ class SubscriptionViewModel(
                     source?.toAnalyticsScreenName() ?: "unknown",
                 )
             )
-            billingRepository.launchBillingFlow(activity, id, obfuscated)
+            lastLaunchedPlan = plan
+            billingRepository.launchBillingFlow(activity, id, obfuscated, replaceExisting)
         }
     }
 
     private fun confirmPurchase(productId: String, token: String) {
         coroutineScope.launch {
             billingRepository.clearPurchaseCache()
-            val plan = SubscriptionPlan.entries.firstOrNull { it.basePlanId == productId || it.productId == productId }
+            // Subscription purchases report the shared product id, never the
+            // base plan, so prefer the plan this session actually launched.
+            val plan = lastLaunchedPlan?.takeIf { it.productId == productId }
+                ?: SubscriptionPlan.entries.firstOrNull { it.basePlanId == productId || it.productId == productId }
             val id = plan?.takeIf { it.basePlanId == null }?.productId
             _state.update { it.copy(isProcessing = true) }
             confirmPurchaseUseCase(token, id)

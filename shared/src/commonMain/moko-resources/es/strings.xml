@@ -473,6 +473,14 @@
     <string name="error_too_many_requests">Lo estás haciendo demasiado. Por favor espere un momento.</string>
     <string name="error_invalid_refresh_token">Sesión expirada. Inicie sesión nuevamente.</string>
     <string name="purchase_canceled">Compra cancelada.</string>
+    <string name="purchase_pending">Pago pendiente. Obtendrás acceso en cuanto se complete.</string>
+    <string name="restore_purchases">Restaurar compras</string>
+    <string name="purchases_restored">Compras restauradas.</string>
+    <string name="no_purchases_to_restore">No hay compras que restaurar.</string>
+    <string name="manage_subscription_play">Gestionar suscripción en Google Play</string>
+    <string name="subscription_suspended">Suscripción suspendida. Actualiza tu método de pago en Google Play.</string>
+    <string name="error_payment_declined">Pago rechazado: fondos insuficientes.</string>
+    <string name="error_offer_not_eligible">No cumples los requisitos para esta oferta.</string>
     <string name="error_billing_unavailable">Servicio de facturación no disponible.</string>
     <string name="error_item_unavailable">Artículo no disponible.</string>
     <string name="error_developer_error">Error del desarrollador.</string>

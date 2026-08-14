@@ -472,6 +472,14 @@
     <string name="error_too_many_requests">Du führst diese Aktion zu oft aus. Bitte warte einen Moment.</string>
     <string name="error_invalid_refresh_token">Sitzung abgelaufen. Bitte melde dich erneut an.</string>
     <string name="purchase_canceled">Kauf abgebrochen.</string>
+    <string name="purchase_pending">Zahlung ausstehend. Sie erhalten Zugriff, sobald sie abgeschlossen ist.</string>
+    <string name="restore_purchases">Käufe wiederherstellen</string>
+    <string name="purchases_restored">Käufe wiederhergestellt.</string>
+    <string name="no_purchases_to_restore">Keine Käufe zum Wiederherstellen.</string>
+    <string name="manage_subscription_play">Abo bei Google Play verwalten</string>
+    <string name="subscription_suspended">Abo ausgesetzt. Aktualisieren Sie Ihre Zahlungsmethode bei Google Play.</string>
+    <string name="error_payment_declined">Zahlung abgelehnt – nicht genügend Guthaben.</string>
+    <string name="error_offer_not_eligible">Sie sind für dieses Angebot nicht berechtigt.</string>
     <string name="error_billing_unavailable">Dienst zum Abrechnen nicht verfügbar.</string>
     <string name="error_item_unavailable">Artikel nicht verfügbar.</string>
     <string name="error_developer_error">Entwicklerfehler.</string>

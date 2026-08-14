@@ -1,10 +1,9 @@
 package pl.cuyer.rusthub.domain.model
 
 import androidx.compose.runtime.Immutable
-import kotlin.time.Instant
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 
 @OptIn(ExperimentalTime::class)
@@ -17,9 +16,10 @@ data class ActiveSubscription(
 
 fun ActiveSubscription?.grantsAdFreeAccess(): Boolean {
     return when (this?.state) {
+        // PAUSED deliberately excluded: Play suspends benefits during a pause
+        // and the backend revokes access, so the client must agree.
         SubscriptionState.ACTIVE,
         SubscriptionState.IN_GRACE_PERIOD,
-        SubscriptionState.PAUSED,
         SubscriptionState.CANCELED -> true
         else -> false
     }

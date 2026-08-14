@@ -90,11 +90,22 @@ class StartupBenchmarks {
                 pressHome()
                 // `StartupMode.COLD` asserts the process is dead before the
                 // measure phase, and `pressHome()` only backgrounds it. This app
-                // schedules WorkManager sync on launch, so a worker firing after
-                // the harness's own kill is enough to resurrect the process and
-                // fail the run with "must not be running prior to cold start".
-                // Killing as the last thing setup does closes that window.
-                killProcess()
+                // schedules WorkManager sync on launch, and killProcess() sends a
+                // plain kill that leaves those JobScheduler jobs armed — a pending
+                // sync restarts the process within milliseconds, tripping the
+                // "must not be running prior to cold start" check even when the
+                // kill itself verifiably completed. force-stop is the only stop
+                // that also disarms the jobs and blocks restarts until the next
+                // explicit launch, which is exactly the state a cold start wants.
+                var attempts = 0
+                do {
+                    device.executeShellCommand("am force-stop $pkg")
+                    Thread.sleep(250)
+                    attempts++
+                } while (
+                    device.executeShellCommand("pidof $pkg").trim().isNotEmpty() &&
+                    attempts < 10
+                )
             },
             measureBlock = {
                 journey("cuj_startup_guest") {

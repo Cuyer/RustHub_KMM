@@ -25,6 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -40,6 +41,7 @@ import pl.cuyer.rusthub.android.util.composeUtil.isSystemInDarkTheme
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.usecase.ShowSubscriptionMessagesUseCase
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
@@ -73,6 +75,9 @@ class MainActivity : AppCompatActivity() {
 
     /** Guards against re-running UMP when the shell is re-entered (re-login). */
     private var adsConsentRequested = false
+
+    /** In-flight Play in-app-messaging pass; one at a time is enough. */
+    private var subscriptionMessagesJob: Job? = null
 
     @OptIn(ExperimentalComposeApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -298,6 +303,15 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (this::inAppUpdateManager.isInitialized) {
             inAppUpdateManager.onResume(this)
+        }
+        // Gives Google Play a chance to show its transactional messages
+        // (grace-period / account-hold payment fixes, opt-in price increases).
+        // Play decides whether anything needs showing, so this is a cheap
+        // no-op on most resumes.
+        if (subscriptionMessagesJob?.isActive != true) {
+            subscriptionMessagesJob = lifecycleScope.launch {
+                runCatching { get<ShowSubscriptionMessagesUseCase>().invoke(this@MainActivity) }
+            }
         }
     }
 
