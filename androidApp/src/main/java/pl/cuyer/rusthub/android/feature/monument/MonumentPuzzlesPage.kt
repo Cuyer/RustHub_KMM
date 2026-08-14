@@ -60,7 +60,9 @@ fun MonumentPuzzlesPage(
     // home — a BoxWithConstraints inside every expanded puzzle row — subcomposed during the
     // LazyColumn's measure pass for each visible puzzle.
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val isWide = maxWidth >= 600.dp
+        // Measured here, before the per-item horizontal padding is applied, so the padding is
+        // subtracted to keep the breakpoint equivalent to the previous per-row measurement.
+        val isWide = maxWidth - spacing.xmedium * 2 >= 600.dp
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = appDetailsContentPadding(),
