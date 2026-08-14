@@ -91,6 +91,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.compose.BindEffect
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.BuildConfig
@@ -134,6 +136,11 @@ fun SettingsScreen(
     onAction: (SettingsAction) -> Unit,
     onNavigateUp: () -> Unit,
 ) {
+    // Bound before the resume callback so the permission checks it kicks off
+    // have an activity to work with.
+    val permissionsController = koinInject<PermissionsController>()
+    BindEffect(permissionsController)
+
     LifecycleEventEffect(
         Lifecycle.Event.ON_RESUME,
     ) {

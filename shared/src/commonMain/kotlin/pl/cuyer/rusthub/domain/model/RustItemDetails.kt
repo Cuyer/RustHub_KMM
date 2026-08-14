@@ -113,19 +113,22 @@ data class RecyclerOutput(
     val amount: Double? = null
 )
 
+/**
+ * One recycling machine and what it gives back.
+ *
+ * [key] is the payload slug (`safezone_recycler`, `radtown_recycler`,
+ * `shredder_powered`, ...) and is the stable identity used for list keys and
+ * for looking up a translated title; [name] is the display name shipped with
+ * the payload and is the fallback for machines the app has no string for.
+ */
 @Serializable
 @Immutable
 data class Recycler(
+    val key: String,
+    val name: String? = null,
     val image: String? = null,
     val guarantedOutput: List<RecyclerOutput>? = null,
     val extraChanceOutput: List<RecyclerOutput>? = null
-)
-
-@Serializable
-@Immutable
-data class Recycling(
-    val radtownRecycler: Recycler? = null,
-    val safezoneRecycler: Recycler? = null
 )
 
 @Serializable

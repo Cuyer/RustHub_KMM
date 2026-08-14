@@ -20,7 +20,7 @@ data class RustItem(
     val whereToFind: List<WhereToFind>? = null,
     val crafting: Crafting? = null,
     val tableRecipe: TableRecipe? = null,
-    val recycling: Recycling? = null,
+    val recycling: List<Recycler>? = null,
     val raiding: Raiding? = null,
     val shortName: String? = null,
     val id: Long? = null,

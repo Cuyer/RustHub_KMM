@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.presentation.features.settings
 
+import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
@@ -53,15 +55,18 @@ import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.Terms
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
+import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.MonumentsScheduler
+import pl.cuyer.rusthub.util.NotificationPermissionResult
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.RemoveAdsAdChain
@@ -72,6 +77,7 @@ import pl.cuyer.rusthub.util.anonymousAccountExpiresIn
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.formatExpiration
 import pl.cuyer.rusthub.util.formatLocalDateTime
+import pl.cuyer.rusthub.util.resolveNotificationPermission
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.updateAppLanguage
 import kotlin.time.Clock
@@ -115,6 +121,14 @@ class SettingsViewModel(
     private var connectivityJob: Job? = null
     private var adsSessionJob: Job? = null
     private var suppressionCountdownJob: Job? = null
+    private var forceWipeRemindersJob: Job? = null
+    private var forceWipeReconcileJob: Job? = null
+
+    /**
+     * Set when the opt-in was interrupted by a trip to system settings, so the
+     * next resume can finish it instead of making the user toggle again.
+     */
+    private var awaitingNotificationPermission = false
     private val _state = MutableStateFlow(SettingsState())
     val state = _state.stateIn(
         scope = coroutineScope,
@@ -170,6 +184,7 @@ class SettingsViewModel(
             SettingsAction.OnResume -> {
                 refreshSubscription()
                 adsSessionCoordinator.refreshStatus(source = "settings_resume")
+                reconcileForceWipeReminders()
             }
             is SettingsAction.OnThemeChange -> setTheme(action.theme)
             is SettingsAction.OnDynamicColorsChange -> setDynamicColors(action.enabled)
@@ -369,8 +384,91 @@ class SettingsViewModel(
         coroutineScope.launch { setDynamicColorPreferenceUseCase(enabled) }
     }
 
+    /**
+     * Reminders are delivered over FCM, so joining the topic is pointless while
+     * the OS drops the notification — the switch would claim an alert the user
+     * never gets. The preference is only persisted once the permission is
+     * actually granted; until then the switch stays off on its own, because it
+     * renders straight from the stored preference.
+     */
     private fun setForceWipeReminders(enabled: Boolean) {
-        coroutineScope.launch { setForceWipeRemindersUseCase(enabled) }
+        forceWipeRemindersJob?.cancel()
+        forceWipeReconcileJob?.cancel()
+        forceWipeRemindersJob = coroutineScope.launch {
+            if (!enabled) {
+                awaitingNotificationPermission = false
+                setForceWipeRemindersUseCase(false)
+                return@launch
+            }
+            when (permissionsController.resolveNotificationPermission()) {
+                NotificationPermissionResult.GRANTED -> setForceWipeRemindersUseCase(true)
+                // Only system settings can flip this back, so point the user
+                // there rather than asking again.
+                NotificationPermissionResult.DENIED_ALWAYS -> showAppSettingsSnackbar()
+                NotificationPermissionResult.DENIED -> showNotificationPermissionSnackbar()
+            }
+        }
+    }
+
+    /**
+     * Notification access can change while the app is backgrounded: the user may
+     * have just granted it after being sent to system settings, or revoked it
+     * long after opting in. Either way the stored preference has to follow, or
+     * the topic subscription outlives the ability to show anything.
+     */
+    private fun reconcileForceWipeReminders() {
+        // The system permission dialog pauses the host activity, so a resume can
+        // land while the opt-in is still suspended waiting for its result — that
+        // flow already knows the answer, so let it finish untouched.
+        if (forceWipeRemindersJob?.isActive == true) return
+        forceWipeReconcileJob?.cancel()
+        forceWipeReconcileJob = coroutineScope.launch {
+            val granted = permissionsController
+                .isPermissionGranted(Permission.REMOTE_NOTIFICATION)
+            val wasAwaitingPermission = awaitingNotificationPermission
+            awaitingNotificationPermission = false
+            val enabled = getUserPreferencesUseCase().first().forceWipeReminders
+            when {
+                wasAwaitingPermission && granted && !enabled ->
+                    setForceWipeRemindersUseCase(true)
+
+                enabled && !granted -> {
+                    setForceWipeRemindersUseCase(false)
+                    showAppSettingsSnackbar()
+                }
+            }
+        }
+    }
+
+    private suspend fun showNotificationPermissionSnackbar() {
+        snackbarController.sendEvent(
+            SnackbarEvent(
+                message = stringProvider.get(
+                    SharedRes.strings.force_wipe_reminders_permission_required
+                ),
+                duration = Duration.LONG,
+                type = SnackbarType.LongText,
+            )
+        )
+    }
+
+    private suspend fun showAppSettingsSnackbar() {
+        snackbarController.sendEvent(
+            SnackbarEvent(
+                message = stringProvider.get(
+                    SharedRes.strings.force_wipe_reminders_permission_required
+                ),
+                action = SnackbarAction(stringProvider.get(SharedRes.strings.settings)) {
+                    // Armed only once the user actually leaves for system
+                    // settings, so a dismissed snackbar can't silently opt them
+                    // in on some unrelated later resume.
+                    awaitingNotificationPermission = true
+                    permissionsController.openAppSettings()
+                },
+                duration = Duration.LONG,
+                type = SnackbarType.LongText,
+            )
+        )
     }
 
     private fun setUseSystemColors(enabled: Boolean) {

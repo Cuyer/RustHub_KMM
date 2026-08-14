@@ -328,12 +328,20 @@ internal class AdaptiveRounds(
         return found.sortedByDescending { shortfall(it) }.take(MAX_MISSES_PRICED)
     }
 
-    /** How close a genome sits to the target's composition; only shortfall counts. */
+    /**
+     * How close a genome sits to the target's composition; only shortfall counts.
+     *
+     * Ranked rather than literal, so that an unconstrained target — against
+     * which every genome is short of nothing, and this orders the candidates
+     * arbitrarily — still puts the balanced misses first. See
+     * [GeneTarget.ranking].
+     */
     private fun shortfall(genome: Genome): Int {
         val counts = genome.composition
+        val ranking = target.ranking
         var missing = 0
         Gene.beneficial.forEach { gene ->
-            val wanted = target.countOf(gene)
+            val wanted = ranking.countOf(gene)
             if (wanted > 0) missing += maxOf(0, wanted - counts[gene.ordinal])
         }
         return -missing

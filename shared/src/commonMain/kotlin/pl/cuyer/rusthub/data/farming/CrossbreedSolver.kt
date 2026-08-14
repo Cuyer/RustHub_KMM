@@ -174,17 +174,32 @@ class CrossbreedSolver(
         val context = currentCoroutineContext()
 
         // A genome already in the library that satisfies the target needs no work.
-        distinctPool.firstOrNull { target.isSatisfiedBy(it.genome) }?.let { existing ->
-            return@withContext BreedingPlan(
-                id = planId(target, emptyList()),
-                target = target,
-                steps = emptyList<BreedingStep>().toImmutableList(),
-                finalGenome = existing.genome,
-                finalOutcome = certainOutcome(existing.genome),
-                reachesTarget = true,
-                score = scoreOf(existing.genome, target),
+        //
+        // The best one, not the first one. A target is an "at least", so several
+        // clones can clear it at once — `GGGGHH` and `HHHHHH` both clear `2H`,
+        // and every all-green clone clears an unconstrained target — and taking
+        // whichever the library happened to list first is how a player holding
+        // `HHHHHH`, `YYYYYY` and `GGGGGG` was told six hardiness was the best
+        // clone they could reach.
+        distinctPool
+            .filter { target.isSatisfiedBy(it.genome) }
+            .maxWithOrNull(
+                compareBy<CloneEntry> { scoreOf(it.genome, target) }
+                    // Stable among equals, so a library always answers the same
+                    // whatever order its clones were entered in.
+                    .thenByDescending { it.genome.symbols }
             )
-        }
+            ?.let { existing ->
+                return@withContext BreedingPlan(
+                    id = planId(target, emptyList()),
+                    target = target,
+                    steps = emptyList<BreedingStep>().toImmutableList(),
+                    finalGenome = existing.genome,
+                    finalOutcome = certainOutcome(existing.genome),
+                    reachesTarget = true,
+                    score = scoreOf(existing.genome, target),
+                )
+            }
 
         // Cost the plan by what its misses are worth, not by replanting one
         // arrangement and binning everything else — see [AdaptiveRounds]. The
@@ -376,8 +391,13 @@ class CrossbreedSolver(
      */
     private fun centreValue(genome: Genome, target: GeneTarget, pool: List<Genome>): Double {
         var value = 0.0
+        val ranking = target.ranking
         genome.genes.forEach { gene ->
-            if (!target.isDesired(gene)) return@forEach
+            // Ranked, so that an unconstrained target — which desires nothing,
+            // and would therefore value every possible middle at zero and pick
+            // one by tiebreak — still asks the question this method exists to
+            // answer.
+            if (!ranking.isDesired(gene)) return@forEach
             val elsewhere = pool.count { other ->
                 other.symbols != genome.symbols && other.genes.contains(gene)
             }
@@ -761,7 +781,7 @@ class CrossbreedSolver(
 
         for (slot in 0 until Gene.SLOTS) {
             val mask = masks[slot]
-            value += slotValue(mask, target)
+            value += slotValue(mask)
             if (mask != 0 && mask and RED_MASK == 0) {
                 val bits = countBits(mask)
                 for (gene in 0 until Gene.GREEN_COUNT) {
@@ -773,15 +793,50 @@ class CrossbreedSolver(
         // Reward closeness to the requested composition. Only shortfall counts:
         // a target of "2 hardiness" means *at least* 2, and must not penalise the
         // remaining four slots for being G or Y.
+        //
+        // This term is also the **only** place a target gene is paid for, and it
+        // is capped at `target.total` by construction — `wanted - greenCounts` is
+        // floored at zero, so a copy beyond the requested count adds nothing. That
+        // cap is the point. [slotValue] used to pay `VALUE_DESIRED` for every copy
+        // of a named gene on top of this, so a fourth, fifth and sixth `H` against
+        // a target of `2H` each scored as much as the two that were asked for, and
+        // `HHHHHH` outranked `GGGGHH` — six hardiness where two is plenty and the
+        // other four slots could have been growth.
+        //
+        // Against [GeneTarget.ranking] rather than the target itself, which
+        // differ only for the unconstrained one: a target naming no gene has
+        // nothing to be close *to*, so this term vanishes and the ranking falls
+        // back to counting greens — which makes `GGGGGG` and `GGGYYY` equally
+        // good answers to "give me a good clone". They are not. See the KDoc
+        // there; satisfaction still uses the target the player set.
+        val ranking = target.ranking
         var shortfall = 0.0
         for (gene in 0 until Gene.GREEN_COUNT) {
-            val wanted = target.countOf(Gene.entries[gene])
+            val wanted = ranking.countOf(Gene.entries[gene])
             if (wanted > 0) shortfall += max(0.0, wanted - greenCounts[gene])
         }
-        return value + COMPOSITION_WEIGHT * (target.total - shortfall)
+        return value + COMPOSITION_WEIGHT * (ranking.total - shortfall)
     }
 
-    private fun slotValue(mask: Int, target: GeneTarget): Double {
+    /**
+     * What a resolved slot is worth **before** the target is consulted.
+     *
+     * Target-independent on purpose: what the player asked for is priced once,
+     * by the capped composition term in [scoreMasks], and pricing it here as
+     * well is what made surplus copies of a named gene look as good as the ones
+     * that were named. Within the requested count the two readings agree to the
+     * decimal — a gene the target wants is still worth
+     * `GREEN_VALUES[…] + COMPOSITION_WEIGHT` — so this is a cap on surplus, not
+     * a re-tune of the search.
+     *
+     * The greens are not interchangeable, which is the second half of the same
+     * fix. `G` and `Y` change what a plant is worth — how fast it comes back and
+     * how much it gives — while `H` only blunts the environment, and blunts it
+     * about as well at two copies as at six. So a slot the target has no opinion
+     * on is worth less as `H` than as `G` or `Y`, and a library of `GGGGGG`,
+     * `YYYYYY` and `HHHHHH` no longer reports all three as equally good clones.
+     */
+    private fun slotValue(mask: Int): Double {
         if (mask == 0) return VALUE_UNCHANGED
         val bits = countBits(mask)
         if (mask and RED_MASK != 0) {
@@ -789,9 +844,7 @@ class CrossbreedSolver(
         }
         var sum = 0.0
         for (gene in 0 until Gene.GREEN_COUNT) {
-            if (mask and (1 shl gene) != 0) {
-                sum += if (target.isDesired(Gene.entries[gene])) VALUE_DESIRED else VALUE_OTHER_GOOD
-            }
+            if (mask and (1 shl gene) != 0) sum += GREEN_VALUES[gene]
         }
         return sum / bits - if (bits > 1) AMBIGUITY_PENALTY else 0.0
     }
@@ -851,7 +904,10 @@ class CrossbreedSolver(
         }
         private val tally = IntArray(Gene.SLOTS * GENE_COUNT)
         private val chosen = IntArray(size)
-        private val compositionCeiling = COMPOSITION_WEIGHT * target.total
+        // Matches the term it bounds — [scoreMasks] prices the ranking
+        // composition, so a ceiling of the target's own total would sit *below*
+        // the real score of an unconstrained solve and prune the optimum away.
+        private val compositionCeiling = COMPOSITION_WEIGHT * target.ranking.total
 
         private val found = mutableListOf<RoundResult>()
         var nodes = 0L
@@ -1015,7 +1071,7 @@ class CrossbreedSolver(
                     tally[base + Gene.WATER.ordinal],
                     tally[base + Gene.EMPTY.ordinal],
                 )
-                var best = slotValue(keepingCentre(tally, slot, centre), target)
+                var best = slotValue(keepingCentre(tally, slot, centre))
 
                 for (gene in 0 until Gene.GREEN_COUNT) {
                     var available = 0
@@ -1026,11 +1082,7 @@ class CrossbreedSolver(
                     // Clearing the middle plant's bar is now part of winning the
                     // slot, so a green that cannot clear it is not reachable.
                     if (reachable > red && reachable > bars[slot]) {
-                        val candidate = if (target.isDesired(Gene.entries[gene])) {
-                            VALUE_DESIRED
-                        } else {
-                            VALUE_OTHER_GOOD
-                        }
+                        val candidate = GREEN_VALUES[gene]
                         if (candidate > best) best = candidate
                     }
                 }
@@ -1087,13 +1139,58 @@ class CrossbreedSolver(
         /** Bits of [Gene.WATER] and [Gene.EMPTY] — the two non-beneficial genes. */
         private val RED_MASK = Gene.WATER.bit or Gene.EMPTY.bit
 
-        private const val VALUE_DESIRED = 2.0
-        private const val VALUE_OTHER_GOOD = 1.0
+        /** `G` and `Y` — the two genes that change what a harvest is worth. */
+        private const val VALUE_PAYOFF_GREEN = 1.0
+
+        /**
+         * `H`, in a slot the target did not ask for.
+         *
+         * Below [VALUE_PAYOFF_GREEN] because hardiness is not the same kind of
+         * good gene. Growth and yield scale a plant's output without limit —
+         * more of either is always more crop per hour — where hardiness only
+         * softens environmental damage, and a plant that survives its biome
+         * survives it no harder for carrying six copies instead of two. Six `H`
+         * is a clone that grows slowly and gives little, and scoring it level
+         * with `GGGGGG` is how it came to be reported as the best a library
+         * could reach.
+         *
+         * Deliberately still positive: an `H` is a green, and a green slot is
+         * always worth more than the `W` or `X` that would otherwise be sitting
+         * there. This ranks the beneficial genes, it does not make one of them
+         * bad.
+         */
+        private const val VALUE_SPARE_HARDINESS = 0.6
+
         private const val VALUE_UNCHANGED = 0.0
         private const val VALUE_MIXED_BAD = -3.0
         private const val VALUE_BAD = -5.0
         private const val AMBIGUITY_PENALTY = 0.4
-        private const val COMPOSITION_WEIGHT = 1.5
+
+        /**
+         * What one gene of the requested composition is worth, on top of its
+         * [GREEN_VALUES] entry.
+         *
+         * `2.5` rather than the `1.5` this used to be, because it absorbed the
+         * `VALUE_DESIRED`/`VALUE_OTHER_GOOD` split that [slotValue] used to
+         * apply per slot: a wanted gene scored `2.0 + 1.5` there and scores
+         * `1.0 + 2.5` here. Identical for every copy inside the requested count,
+         * which is what keeps this a fix to surplus rather than a re-tune — and
+         * the ceiling the bound relaxes to (`COMPOSITION_WEIGHT * total` plus a
+         * green in every slot) comes to the same 21 it always did.
+         */
+        private const val COMPOSITION_WEIGHT = 2.5
+
+        /**
+         * Per-slot value of each beneficial gene, indexed by [Gene] ordinal.
+         *
+         * Safe to index by ordinal: [Gene] documents the greens as occupying
+         * `0 until GREEN_COUNT`, and the whole solver already relies on it.
+         */
+        private val GREEN_VALUES = doubleArrayOf(
+            VALUE_PAYOFF_GREEN, // Gene.GROWTH
+            VALUE_PAYOFF_GREEN, // Gene.YIELD
+            VALUE_SPARE_HARDINESS, // Gene.HARDINESS
+        )
 
         /** Check for cancellation every 4096 nodes. */
         private const val CANCELLATION_CHECK_MASK = 0xFFFL

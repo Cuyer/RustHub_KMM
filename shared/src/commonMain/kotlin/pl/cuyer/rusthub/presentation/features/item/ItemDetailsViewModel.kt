@@ -24,6 +24,7 @@ import pl.cuyer.rusthub.domain.model.RaidCalculatorResource
 import pl.cuyer.rusthub.domain.model.RaidCostResource
 import pl.cuyer.rusthub.domain.model.RaidingCostEntry
 import pl.cuyer.rusthub.domain.model.RaidingCosts
+import pl.cuyer.rusthub.domain.model.Recycler
 import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.displayName
@@ -217,14 +218,16 @@ class ItemDetailsViewModel(
         )
     }
 
-    /** Same scoping as [withRebuiltRaidingPage], for the recycling quantity stepper. */
+    /**
+     * Same scoping as [withRebuiltRaidingPage], for the recycling quantity stepper. Only the
+     * quantity changes on that action, so the page's recycler list keeps its identity.
+     */
     private fun ItemDetailsState.withRebuiltRecyclingPage(): ItemDetailsState {
-        val recycling = item?.recycling ?: return this
         if (pages.none { it is ItemDetailsPageUi.Recycling }) return this
         return copy(
             pages = pages.map { page ->
                 if (page is ItemDetailsPageUi.Recycling) {
-                    ItemDetailsPageUi.Recycling(recycling, recyclingQuantity)
+                    page.copy(quantity = recyclingQuantity)
                 } else {
                     page
                 }
@@ -251,13 +254,52 @@ class ItemDetailsViewModel(
         tableRecipe?.takeIf { it.hasContent() }?.let {
             add(ItemDetailsPageUi.TableRecipe(it))
         }
-        recycling?.takeIf { it.hasContent() }?.let {
-            add(ItemDetailsPageUi.Recycling(it, state.recyclingQuantity))
-        }
+        recycling
+            ?.filter { it.hasContent() }
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { recyclers ->
+                add(
+                    ItemDetailsPageUi.Recycling(
+                        recyclers = recyclers.map { it.toUi() }.toImmutableList(),
+                        quantity = state.recyclingQuantity,
+                    )
+                )
+            }
         raiding?.takeIf { it.hasContent() }?.let {
             add(buildRaidingPage(this@toItemDetailsPages, state))
         }
     }.toImmutableList()
+
+    private fun Recycler.toUi(): RecyclerUi = RecyclerUi(
+        id = key,
+        title = title(),
+        image = image,
+        guaranteedOutput = guarantedOutput.orEmpty().toImmutableList(),
+        extraChanceOutput = extraChanceOutput.orEmpty().toImmutableList(),
+    )
+
+    /**
+     * The payload ships an open-ended set of recyclers, so only the two the app
+     * has translations for are resolved from resources. Anything else falls
+     * back to the payload name, and finally to the slug itself so a new machine
+     * still renders with a readable header.
+     */
+    private fun Recycler.title(): String {
+        recyclerTitleResource(key)?.let { return stringProvider.get(it) }
+        name?.takeIf { it.isNotBlank() }?.let { return it }
+        return key.replace('_', ' ')
+            .replaceFirstChar { it.uppercase() }
+    }
+
+    private fun recyclerTitleResource(key: String): StringResource? {
+        // Tolerates both the current slugs ("safezone_recycler") and the
+        // camelCase keys the payload used before ("safezoneRecycler").
+        return when (key.lowercase().filter { it.isLetterOrDigit() }) {
+            "safezonerecycler" -> SharedRes.strings.safezone_recycler
+            "radtownrecycler" -> SharedRes.strings.radtown_recycler
+            else -> null
+        }
+    }
 
     private fun RustItem.toHeaderUi(): ItemHeaderUi = ItemHeaderUi(
         name = name.orEmpty(),

@@ -9,11 +9,11 @@ import kotlinx.collections.immutable.persistentSetOf
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.LootContent
+import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.domain.model.Crafting as ItemCrafting
 import pl.cuyer.rusthub.domain.model.Looting as ItemLooting
-import pl.cuyer.rusthub.domain.model.Recycling as ItemRecycling
 import pl.cuyer.rusthub.domain.model.TableRecipe as ItemTableRecipe
 import pl.cuyer.rusthub.domain.model.WhereToFind as ItemWhereToFind
 
@@ -128,6 +128,22 @@ data class RaidCostEntryUi(
     val expanded: Boolean,
 )
 
+/**
+ * One recycling machine, ready to render.
+ *
+ * The payload no longer ships a fixed safezone/radtown pair, so the title is
+ * resolved once in the view model: a translated string when the app knows the
+ * machine, otherwise the name that came with the payload.
+ */
+@Immutable
+data class RecyclerUi(
+    val id: String,
+    val title: String,
+    val image: String?,
+    val guaranteedOutput: ImmutableList<RecyclerOutput>,
+    val extraChanceOutput: ImmutableList<RecyclerOutput>,
+)
+
 @Immutable
 sealed class ItemDetailsPageUi(val title: StringResource) {
     @Immutable
@@ -165,7 +181,7 @@ sealed class ItemDetailsPageUi(val title: StringResource) {
      */
     @Immutable
     data class Recycling(
-        val recycling: ItemRecycling,
+        val recyclers: ImmutableList<RecyclerUi>,
         val quantity: Int,
     ) : ItemDetailsPageUi(SharedRes.strings.recycling)
 

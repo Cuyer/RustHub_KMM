@@ -361,9 +361,9 @@ Make the score **slot-separable** wherever possible, because that is what makes 
 *tight admissible bound* possible:
 
 ```
-slotValue(outcome) =
-    clean desired green   -> +2.0
-    clean other green     -> +1.0
+slotValue(outcome) =                               // target-independent
+    clean G or Y          -> +1.0
+    clean H               -> +0.6
     ambiguous all-green   -> mean(above) - 0.4     // uncertainty costs
     '?' (no crossbreed)   ->  0.0
     clean red (W/X)       -> -5.0
@@ -371,8 +371,44 @@ slotValue(outcome) =
 ```
 
 plus one non-separable **composition term** rewarding closeness to the target
-multiset (`{G:3, Y:3}`). The composition term is bounded by a constant, so the
-overall bound stays admissible.
+multiset (`{G:3, Y:3}`) at `+2.5` per gene met. The composition term is bounded
+by a constant, so the overall bound stays admissible.
+
+Two things about this are load-bearing and were both wrong at first.
+
+**The target is priced once.** `slotValue` used to pay `+2.0` for a gene the
+target named and `+1.0` for any other green, *on top of* the composition term —
+so a named gene was paid for in every slot it turned up in, uncapped, while the
+composition term capped it at the requested count. Against a target of `2H`
+that made a fourth, fifth and sixth `H` each worth as much as the two that were
+asked for, and `HHHHHH` outranked `GGGGHH`. The desire reward now lives only in
+the capped term, and the split was moved across at par (`2.0 + 1.5` became
+`1.0 + 2.5`), so scores inside the requested count are unchanged to the decimal
+and so is the bound's ceiling of 21.
+
+**A target that names nothing is ranked as `GGGYYY`.** The composition term is
+priced against `GeneTarget.ranking`, which is the target itself for everything
+except the unconstrained one — that ranks as `Temperate`. Without it the term
+vanishes for a target naming no gene, the ranking collapses to counting greens,
+and `GGGGGG` is as good an answer to "give me a good clone" as `GGGYYY`. It is
+not: six growth comes back fast and gives almost nothing, six yield is the
+reverse, and the balanced clone is what a player who stated no preference wants.
+This only ranks — `isSatisfiedBy` still uses the target the player set, so a god
+clone already in hand is still a finished plan rather than a round of rearranging
+a plant they own. `RoundSearch.compositionCeiling` has to follow the same
+substitution: a ceiling computed from the target's own total would sit *below*
+the real score of an unconstrained solve and prune the optimum away.
+
+**The greens are not interchangeable.** `G` and `Y` scale what a plant is worth;
+`H` only blunts the environment, and blunts it about as well at two copies as at
+six. Scoring all three alike meant an unconstrained target — every count stepped
+to zero, "six good genes, I do not mind which" — tied `GGGGGG`, `YYYYYY` and
+`HHHHHH` outright, and `solve` then broke the tie by taking the *first* entry in
+the library that satisfied the target. A player whose `HHHHHH` was typed in first
+was told six hardiness was the best clone they could reach. Ranking `H` below the
+other two fixes the tie; taking the best-scoring satisfying clone rather than the
+first fixes the tiebreak, which mattered anyway — a target is an "at least", so
+several clones clear one and library order should never decide between them.
 
 ### 3.3 The float trap (found the hard way)
 

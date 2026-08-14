@@ -213,15 +213,18 @@ fun TableRecipeIngredientDto.toDomain(): TableRecipeIngredient {
     )
 }
 
-fun RecyclingDto.toDomain(): Recycling {
-    return Recycling(
-        radtownRecycler = radtownRecycler?.toDomain(),
-        safezoneRecycler = safezoneRecycler?.toDomain()
-    )
+/**
+ * Preserves the payload order of the recyclers, which is the order the wiki
+ * lists them in.
+ */
+fun Map<String, RecyclerDto>.toDomain(): List<Recycler> {
+    return map { (key, recycler) -> recycler.toDomain(key) }
 }
 
-fun RecyclerDto.toDomain(): Recycler {
+fun RecyclerDto.toDomain(key: String): Recycler {
     return Recycler(
+        key = key,
+        name = name,
         image = image,
         guarantedOutput = guarantedOutput?.map { it.toDomain() },
         extraChanceOutput = extraChanceOutput?.map { it.toDomain() }
