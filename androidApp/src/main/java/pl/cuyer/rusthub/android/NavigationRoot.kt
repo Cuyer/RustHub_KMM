@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,8 +119,9 @@ fun NavigationRoot(
     val snackbarHostState = remember { SnackbarHostState() }
     var snackbarType by remember { mutableStateOf(SnackbarType.Default) }
     val keyboardController by rememberUpdatedState(LocalSoftwareKeyboardController.current)
-    val updatedNavigationState by rememberUpdatedState(navigationState)
-    val navigator = Navigator(updatedNavigationState)
+    // Remembered: Navigator has no equals, so a fresh instance per recomposition would fail
+    // the skip comparison of everything it is passed to (AppScaffold, the bottom bar lambdas).
+    val navigator = remember(navigationState) { Navigator(navigationState) }
     val analytics: AppAnalytics = koinInject()
     val getRaidById: GetRaidByIdUseCase = koinInject()
 
@@ -165,22 +167,28 @@ fun NavigationRoot(
             }
     }
 
-    LaunchedEffect(snackbarHostState) {
-        SnackbarController.events.collectLatest { event ->
-            keyboardController?.hide()
-            snackbarType = event.type
-            snackbarHostState.currentSnackbarData?.dismiss()
-            val result = snackbarHostState.showSnackbar(
-                message = event.message,
-                actionLabel = event.action?.name,
-                duration = when (event.duration) {
-                    Duration.SHORT -> SnackbarDuration.Short
-                    Duration.LONG -> SnackbarDuration.Long
-                    Duration.INDEFINITE -> SnackbarDuration.Indefinite
+    // Gated to STARTED like the sibling ObserveAsEvents collectors below; kept inline because
+    // this collector must suspend (showSnackbar) with collectLatest's cancel-previous
+    // semantics, which the non-suspending ObserveAsEvents callback cannot express.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(snackbarHostState, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            SnackbarController.events.collectLatest { event ->
+                keyboardController?.hide()
+                snackbarType = event.type
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar(
+                    message = event.message,
+                    actionLabel = event.action?.name,
+                    duration = when (event.duration) {
+                        Duration.SHORT -> SnackbarDuration.Short
+                        Duration.LONG -> SnackbarDuration.Long
+                        Duration.INDEFINITE -> SnackbarDuration.Indefinite
+                    }
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    event.action?.action?.invoke()
                 }
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                event.action?.action?.invoke()
             }
         }
     }

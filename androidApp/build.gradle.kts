@@ -13,6 +13,14 @@ plugins {
 
 composeCompiler {
     stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
+    // Compose compiler reports (classes.txt/composables.txt) and metrics, one flag away:
+    //   ./gradlew :androidApp:assembleProductionRelease -PcomposeReports
+    // Output lands in androidApp/build/compose_compiler/. Read them from a release build —
+    // debug builds disable the optimizations the reports are meant to diagnose.
+    if (project.hasProperty("composeReports")) {
+        reportsDestination.set(layout.buildDirectory.dir("compose_compiler"))
+        metricsDestination.set(layout.buildDirectory.dir("compose_compiler"))
+    }
 }
 
 composeStabilityAnalyzer {

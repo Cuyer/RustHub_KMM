@@ -8,6 +8,26 @@ name: Android CI
         branches: [main, develop]
 
 jobs:
+    # Fails the build when Compose stability regresses against the committed
+    # baseline (androidApp/stability/). Unlike the build jobs below it is not
+    # branch-gated, so it runs on every PR as well as pushes. Needs no signing
+    # secrets: it only compiles, never packages.
+    stability:
+        name: Compose Stability Check
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+
+            - name: Set up JDK 17
+              uses: actions/setup-java@v5
+              with:
+                  distribution: temurin
+                  java-version: '17'
+                  cache: 'gradle'
+
+            - name: Verify Compose stability against baseline
+              run: ./gradlew :androidApp:stabilityCheck
+
     build-dev:
         if: github.ref == 'refs/heads/develop'
         name: Build Dev APK

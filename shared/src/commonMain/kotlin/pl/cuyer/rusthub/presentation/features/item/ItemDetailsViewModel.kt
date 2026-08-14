@@ -81,7 +81,7 @@ class ItemDetailsViewModel(
             is ItemDetailsAction.OnRaidTargetQuantityChange -> updateRaidingState {
                 it.copy(raidTargetQuantity = action.quantity.coerceAtLeast(1))
             }
-            is ItemDetailsAction.OnRecyclingQuantityChange -> updateRaidingState {
+            is ItemDetailsAction.OnRecyclingQuantityChange -> updateRecyclingState {
                 it.copy(recyclingQuantity = action.quantity.coerceAtLeast(1))
             }
             is ItemDetailsAction.OnRaidHpChange -> updateRaidingState {
@@ -179,7 +179,18 @@ class ItemDetailsViewModel(
             if (updated == current) {
                 current
             } else {
-                updated.withBuiltPages()
+                updated.withRebuiltRaidingPage()
+            }
+        }
+    }
+
+    private fun updateRecyclingState(transform: (ItemDetailsState) -> ItemDetailsState) {
+        _state.update { current ->
+            val updated = transform(current)
+            if (updated == current) {
+                current
+            } else {
+                updated.withRebuiltRecyclingPage()
             }
         }
     }
@@ -187,6 +198,38 @@ class ItemDetailsViewModel(
     private fun ItemDetailsState.withBuiltPages(): ItemDetailsState {
         val item = item ?: return copy(pages = persistentListOf())
         return copy(pages = item.toItemDetailsPages(this))
+    }
+
+    /**
+     * Swaps only the Raiding entry in [ItemDetailsState.pages]. The untouched pages keep their
+     * object identity, so their composables' equality checks short-circuit — rebuilding every
+     * page here (the old behavior) re-walked all page sources on each HP-slider tick and
+     * expand/collapse click. Page membership never changes from raid actions, so a missing
+     * Raiding page simply means there is nothing to rebuild.
+     */
+    private fun ItemDetailsState.withRebuiltRaidingPage(): ItemDetailsState {
+        val item = item ?: return this
+        if (pages.none { it is ItemDetailsPageUi.Raiding }) return this
+        return copy(
+            pages = pages.map { page ->
+                if (page is ItemDetailsPageUi.Raiding) buildRaidingPage(item, this) else page
+            }.toImmutableList()
+        )
+    }
+
+    /** Same scoping as [withRebuiltRaidingPage], for the recycling quantity stepper. */
+    private fun ItemDetailsState.withRebuiltRecyclingPage(): ItemDetailsState {
+        val recycling = item?.recycling ?: return this
+        if (pages.none { it is ItemDetailsPageUi.Recycling }) return this
+        return copy(
+            pages = pages.map { page ->
+                if (page is ItemDetailsPageUi.Recycling) {
+                    ItemDetailsPageUi.Recycling(recycling, recyclingQuantity)
+                } else {
+                    page
+                }
+            }.toImmutableList()
+        )
     }
 
     private fun RustItem.toItemDetailsPages(

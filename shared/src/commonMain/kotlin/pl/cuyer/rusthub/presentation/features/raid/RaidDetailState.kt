@@ -1,6 +1,9 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.domain.model.SteamUser
@@ -39,8 +42,8 @@ data class RaidDetailState(
     val raid: Raid,
     val formattedRaidDateTime: String = "",
     val timeToRaidText: String = "",
-    val users: Map<String, SteamUserLookup> = emptyMap(),
-    val presence: Map<String, List<SteamPresenceEntry>> = emptyMap(),
+    val users: ImmutableMap<String, SteamUserLookup> = persistentMapOf(),
+    val presence: ImmutableMap<String, ImmutableList<SteamPresenceEntry>> = persistentMapOf(),
     val presenceWindowHours: Int = 24,
     val presenceWindowLabel: String = "",
     val presenceFromEpochSeconds: Long = 0L,

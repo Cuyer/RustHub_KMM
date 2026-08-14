@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.subscription
 
+import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
@@ -50,6 +51,7 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
 
+@Immutable
 data class SubscriptionState(
     val products: ImmutableMap<SubscriptionPlan, BillingProduct> = persistentMapOf(),
     val isLoading: Boolean = true,

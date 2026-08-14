@@ -1,9 +1,14 @@
+@file:UseSerializers(ImmutableListSerializer::class)
+
 package pl.cuyer.rusthub.domain.model
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import pl.cuyer.rusthub.domain.model.ItemCategory
+import kotlinx.serialization.UseSerializers
+import pl.cuyer.rusthub.domain.serialization.ImmutableListSerializer
 
 
 @Serializable
@@ -14,6 +19,6 @@ data class ItemSummary(
     @SerialName("short_name")
     val shortName: String? = null,
     val image: String? = null,
-    val categories: List<ItemCategory> = emptyList(),
+    val categories: ImmutableList<ItemCategory> = persistentListOf(),
     val description: String? = null
 )

@@ -67,6 +67,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -407,9 +408,10 @@ private fun RawGeneInput(
     modifier: Modifier = Modifier,
 ) {
     val inputState = rememberSyncedTextFieldState(rawInput)
+    val currentOnAction by rememberUpdatedState(onAction)
     LaunchedEffect(inputState) {
         snapshotFlow { inputState.text.toString() }
-            .collect { onAction(FarmingAction.OnRawInputChange(it)) }
+            .collect { currentOnAction(FarmingAction.OnRawInputChange(it)) }
     }
     Column(
         modifier = modifier.fillMaxWidth(),

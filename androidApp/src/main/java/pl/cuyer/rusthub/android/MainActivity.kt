@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Trace
 import android.util.Log
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
@@ -157,6 +158,10 @@ class MainActivity : AppCompatActivity() {
                     dynamicColor = themeSettings.dynamicColor
                 ) {
                     val state = startupViewModel.state.collectAsStateWithLifecycle()
+                    // TTFD floor: without any fully-drawn signal, StartupTimingMetric can only
+                    // report first-frame time. ServerScreen adds the "first page of content is
+                    // on screen" condition on top; the reporter fires once all conditions hold.
+                    ReportDrawnWhen { !state.value.isLoading }
                     if (!state.value.isLoading) {
                         val navigationState = rememberNavigationState(
                             startKey = state.value.startDestination,

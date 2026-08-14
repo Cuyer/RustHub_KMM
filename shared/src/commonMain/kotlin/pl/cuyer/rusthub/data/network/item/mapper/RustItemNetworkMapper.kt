@@ -1,65 +1,66 @@
 package pl.cuyer.rusthub.data.network.item.mapper
 
-import pl.cuyer.rusthub.data.network.item.model.ItemCategoryDto
-import pl.cuyer.rusthub.data.network.item.model.ItemLanguageDto
-import pl.cuyer.rusthub.data.network.item.model.RustItemDto
-import pl.cuyer.rusthub.data.network.item.model.LootingDto
-import pl.cuyer.rusthub.data.network.item.model.LootAmountDto
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.data.network.item.model.CraftingDto
 import pl.cuyer.rusthub.data.network.item.model.CraftingIngredientDto
 import pl.cuyer.rusthub.data.network.item.model.CraftingRecipeDto
+import pl.cuyer.rusthub.data.network.item.model.ItemCategoryDto
+import pl.cuyer.rusthub.data.network.item.model.ItemLanguageDto
 import pl.cuyer.rusthub.data.network.item.model.ItemSummaryDto
-import pl.cuyer.rusthub.data.network.item.model.ResearchTableCostDto
-import pl.cuyer.rusthub.data.network.item.model.TechTreeCostDto
-import pl.cuyer.rusthub.data.network.item.model.RecyclingDto
-import pl.cuyer.rusthub.data.network.item.model.RecyclerDto
-import pl.cuyer.rusthub.data.network.item.model.RecyclerOutputDto
-import pl.cuyer.rusthub.data.network.item.model.RaidingDto
+import pl.cuyer.rusthub.data.network.item.model.ItemsResponseDto
+import pl.cuyer.rusthub.data.network.item.model.LootContentDto
+import pl.cuyer.rusthub.data.network.item.model.LootingDto
 import pl.cuyer.rusthub.data.network.item.model.RaidBulletDto
 import pl.cuyer.rusthub.data.network.item.model.RaidCalculatorEntryDto
 import pl.cuyer.rusthub.data.network.item.model.RaidCostResourceDto
-import pl.cuyer.rusthub.data.network.item.model.StartingItemDto
 import pl.cuyer.rusthub.data.network.item.model.RaidItemDto
 import pl.cuyer.rusthub.data.network.item.model.RaidResourceDto
 import pl.cuyer.rusthub.data.network.item.model.RaidToolDto
 import pl.cuyer.rusthub.data.network.item.model.RaidingCostEntryDto
 import pl.cuyer.rusthub.data.network.item.model.RaidingCostsDto
-import pl.cuyer.rusthub.data.network.item.model.LootContentDto
-import pl.cuyer.rusthub.data.network.item.model.WhereToFindDto
+import pl.cuyer.rusthub.data.network.item.model.RaidingDto
+import pl.cuyer.rusthub.data.network.item.model.RecyclerDto
+import pl.cuyer.rusthub.data.network.item.model.RecyclerOutputDto
+import pl.cuyer.rusthub.data.network.item.model.RecyclingDto
+import pl.cuyer.rusthub.data.network.item.model.ResearchTableCostDto
+import pl.cuyer.rusthub.data.network.item.model.RustItemDto
+import pl.cuyer.rusthub.data.network.item.model.StartingItemDto
 import pl.cuyer.rusthub.data.network.item.model.TableRecipeDto
 import pl.cuyer.rusthub.data.network.item.model.TableRecipeIngredientDto
-import pl.cuyer.rusthub.data.network.item.model.ItemsResponseDto
-import pl.cuyer.rusthub.domain.model.ItemCategory
-import pl.cuyer.rusthub.domain.model.Language
-import pl.cuyer.rusthub.domain.model.RustItem
-import pl.cuyer.rusthub.domain.model.ItemsResponse
-import pl.cuyer.rusthub.domain.model.Looting
-import pl.cuyer.rusthub.domain.model.LootAmount
+import pl.cuyer.rusthub.data.network.item.model.TechTreeCostDto
+import pl.cuyer.rusthub.data.network.item.model.WhereToFindDto
 import pl.cuyer.rusthub.domain.model.Crafting
 import pl.cuyer.rusthub.domain.model.CraftingIngredient
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
-import pl.cuyer.rusthub.domain.model.ResearchTableCost
-import pl.cuyer.rusthub.domain.model.TechTreeCost
-import pl.cuyer.rusthub.domain.model.Recycling
-import pl.cuyer.rusthub.domain.model.Recycler
-import pl.cuyer.rusthub.domain.model.RecyclerOutput
-import pl.cuyer.rusthub.domain.model.Raiding
+import pl.cuyer.rusthub.domain.model.ItemAttribute
+import pl.cuyer.rusthub.domain.model.ItemAttributeType
+import pl.cuyer.rusthub.domain.model.ItemCategory
+import pl.cuyer.rusthub.domain.model.ItemSummary
+import pl.cuyer.rusthub.domain.model.ItemsResponse
+import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.domain.model.LootAmount
+import pl.cuyer.rusthub.domain.model.LootContent
+import pl.cuyer.rusthub.domain.model.Looting
 import pl.cuyer.rusthub.domain.model.RaidBullet
 import pl.cuyer.rusthub.domain.model.RaidCalculatorEntry
 import pl.cuyer.rusthub.domain.model.RaidCalculatorItem
 import pl.cuyer.rusthub.domain.model.RaidCalculatorResource
 import pl.cuyer.rusthub.domain.model.RaidCostResource
-import pl.cuyer.rusthub.domain.model.StartingItem
 import pl.cuyer.rusthub.domain.model.RaidTool
+import pl.cuyer.rusthub.domain.model.Raiding
 import pl.cuyer.rusthub.domain.model.RaidingCostEntry
 import pl.cuyer.rusthub.domain.model.RaidingCosts
-import pl.cuyer.rusthub.domain.model.LootContent
-import pl.cuyer.rusthub.domain.model.WhereToFind
+import pl.cuyer.rusthub.domain.model.Recycler
+import pl.cuyer.rusthub.domain.model.RecyclerOutput
+import pl.cuyer.rusthub.domain.model.Recycling
+import pl.cuyer.rusthub.domain.model.ResearchTableCost
+import pl.cuyer.rusthub.domain.model.RustItem
+import pl.cuyer.rusthub.domain.model.StartingItem
 import pl.cuyer.rusthub.domain.model.TableRecipe
 import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
-import pl.cuyer.rusthub.domain.model.ItemAttribute
-import pl.cuyer.rusthub.domain.model.ItemAttributeType
-import pl.cuyer.rusthub.domain.model.ItemSummary
+import pl.cuyer.rusthub.domain.model.TechTreeCost
+import pl.cuyer.rusthub.domain.model.WhereToFind
 
 fun RustItemDto.toDomain(): RustItem {
     return RustItem(
@@ -127,7 +128,7 @@ fun ItemSummaryDto.toDomain(): ItemSummary {
         name = name,
         shortName = shortName,
         image = image,
-        categories = categories?.map { it.toDomain() } ?: emptyList(),
+        categories = categories?.map { it.toDomain() }?.toImmutableList() ?: persistentListOf(),
         description = description
     )
 }

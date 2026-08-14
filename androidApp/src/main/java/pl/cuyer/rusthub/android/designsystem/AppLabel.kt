@@ -1,19 +1,19 @@
 package pl.cuyer.rusthub.android.designsystem
 
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import pl.cuyer.rusthub.android.theme.LabelAccent
 import pl.cuyer.rusthub.android.theme.RustHubTheme
 import pl.cuyer.rusthub.android.theme.appElevatedCardElevation
@@ -25,9 +25,13 @@ fun AppLabel(
     modifier: Modifier = Modifier,
     text: String
 ) {
+    // The accent stripe is drawn, not laid out: the previous VerticalDivider needed
+    // `height(IntrinsicSize.Max)` on the card to be given a height, which cost an extra
+    // intrinsic measure pass per label — paid by every tag on every server row of the main
+    // list. A drawBehind covers the same pixels for one draw call and no extra measuring.
+    val stripeWidth = spacing.xsmall
     ElevatedCard(
-        modifier = modifier
-            .height(IntrinsicSize.Max),
+        modifier = modifier,
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
@@ -35,21 +39,26 @@ fun AppLabel(
         elevation = appElevatedCardElevation(),
         shape = MaterialTheme.shapes.extraSmall
     ) {
-        Row(
+        Text(
             modifier = Modifier
-        ) {
-            VerticalDivider(
-                modifier = Modifier,
-                thickness = spacing.xsmall,
-                color = LabelAccent
-            )
-            Text(
-                modifier = Modifier
-                    .padding(vertical = spacing.small, horizontal = spacing.medium),
-                style = MaterialTheme.typography.labelLargeEmphasized,
-                text = text
-            )
-        }
+                .drawBehind {
+                    val stripe = stripeWidth.toPx()
+                    val left = if (layoutDirection == LayoutDirection.Rtl) {
+                        size.width - stripe
+                    } else {
+                        0f
+                    }
+                    drawRect(
+                        color = LabelAccent,
+                        topLeft = Offset(left, 0f),
+                        size = Size(stripe, size.height),
+                    )
+                }
+                .padding(vertical = spacing.small)
+                .padding(start = stripeWidth + spacing.medium, end = spacing.medium),
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            text = text
+        )
     }
 }
 

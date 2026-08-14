@@ -1,8 +1,13 @@
+@file:UseSerializers(ImmutableListSerializer::class)
+
 package pl.cuyer.rusthub.domain.model
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import pl.cuyer.rusthub.domain.serialization.ImmutableListSerializer
 
 @Serializable
 @Immutable
@@ -89,7 +94,7 @@ data class MonumentNpc(
     val name: String? = null,
     val image: String? = null,
     val photo: String? = null,
-    val missions: List<NpcMission>? = null
+    val missions: ImmutableList<NpcMission>? = null
 )
 
 @Serializable

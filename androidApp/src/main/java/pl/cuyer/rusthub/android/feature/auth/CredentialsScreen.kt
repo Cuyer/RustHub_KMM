@@ -426,7 +426,9 @@ private fun SubmitButton(
     isLoading: Boolean,
     onSubmit: () -> Unit,
 ) {
-    val buttonEnabled by remember {
+    // Keyed on [userExists]: it is a plain parameter, not snapshot state, so a
+    // keyless remember would freeze the value captured on first composition.
+    val buttonEnabled by remember(userExists) {
         derivedStateOf {
             userExists && passwordState.text.isNotBlank() ||
                 (!userExists && usernameState.text.isNotBlank() && passwordState.text.isNotBlank())

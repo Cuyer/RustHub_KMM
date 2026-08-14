@@ -1387,6 +1387,7 @@ private fun RaidingContent(
                 RaidCalculatorCard(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateItem()
                         .padding(horizontal = spacing.xmedium),
                     entry = item,
                     onExpandedChange = {
@@ -1422,6 +1423,7 @@ private fun RaidingContent(
             RaidCostCard(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .animateItem()
                     .padding(horizontal = spacing.xmedium),
                 icon = item.icon,
                 title = item.title,

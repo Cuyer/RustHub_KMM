@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -62,13 +61,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -411,14 +414,24 @@ private fun FeatureCarousel(pagerState: PagerState) {
                             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                             label = "onboarding-indicator-color",
                         )
+                        val indicatorShape = MaterialTheme.shapes.extraSmall
                         Box(
                             modifier = Modifier
-                                .width(indicatorWidth)
                                 .height(spacing.xsmall)
-                                .background(
-                                    color = indicatorColor,
-                                    shape = MaterialTheme.shapes.extraSmall,
-                                )
+                                // Width is read in the Layout phase and color in the Draw
+                                // phase; the value-form width()/background() overloads
+                                // recomposed this row on every animation frame instead.
+                                .layout { measurable, constraints ->
+                                    val width = indicatorWidth.roundToPx()
+                                    val placeable = measurable.measure(
+                                        constraints.copy(minWidth = width, maxWidth = width)
+                                    )
+                                    layout(placeable.width, placeable.height) {
+                                        placeable.place(0, 0)
+                                    }
+                                }
+                                .clip(indicatorShape)
+                                .drawBehind { drawRect(indicatorColor) }
                                 .semantics { contentDescription = cd }
                         )
                     }
@@ -548,10 +561,11 @@ private fun EmailTextField(
     val emailState = rememberTextFieldState(email())
     LaunchedEffect(email) { emailState.setTextAndPlaceCursorAtEnd(email()) }
 
+    val currentOnAction by rememberUpdatedState(onAction)
     LaunchedEffect(emailState) {
         snapshotFlow { emailState.text }
             .collect { typed ->
-                onAction(OnboardingAction.OnEmailChange(typed.toString()))
+                currentOnAction(OnboardingAction.OnEmailChange(typed.toString()))
             }
     }
 

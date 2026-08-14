@@ -145,11 +145,27 @@ class RaidFormViewModel(
 
     /**
      * Every state write goes through here so the lists the picker renders are always recomputed
-     * from their sources. Keeps the derivation out of the composables.
+     * from their sources. Keeps the derivation out of the composables. Writes that leave all
+     * four picker sources untouched — name/description keystrokes, date and time picks,
+     * notification toggles — skip the recompute: the derived lists carried over by `copy` are
+     * still correct, and re-deriving them re-filtered the full server roster on every keystroke.
      */
     private inline fun updateState(block: (RaidFormState) -> RaidFormState) {
-        _state.update { block(it).withDerivedPickerLists() }
+        _state.update { previous ->
+            val updated = block(previous)
+            if (updated.pickerSourcesUnchanged(previous)) {
+                updated
+            } else {
+                updated.withDerivedPickerLists()
+            }
+        }
     }
+
+    private fun RaidFormState.pickerSourcesUnchanged(previous: RaidFormState): Boolean =
+        serverPlayerFilter == previous.serverPlayerFilter &&
+            serverPlayers === previous.serverPlayers &&
+            foundUsers === previous.foundUsers &&
+            selectedFoundUsers === previous.selectedFoundUsers
 
     private fun RaidFormState.withDerivedPickerLists(): RaidFormState {
         val filter = serverPlayerFilter.trim()

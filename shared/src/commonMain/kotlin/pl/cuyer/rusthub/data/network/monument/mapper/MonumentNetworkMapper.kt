@@ -1,7 +1,46 @@
 package pl.cuyer.rusthub.data.network.monument.mapper
 
-import pl.cuyer.rusthub.data.network.monument.model.*
-import pl.cuyer.rusthub.domain.model.*
+import kotlinx.collections.immutable.toImmutableList
+import pl.cuyer.rusthub.data.network.monument.model.CctvCameraDto
+import pl.cuyer.rusthub.data.network.monument.model.MiningDto
+import pl.cuyer.rusthub.data.network.monument.model.MiningItemDto
+import pl.cuyer.rusthub.data.network.monument.model.MiningProductionDto
+import pl.cuyer.rusthub.data.network.monument.model.MonumentAttributesDto
+import pl.cuyer.rusthub.data.network.monument.model.MonumentDto
+import pl.cuyer.rusthub.data.network.monument.model.MonumentNpcDto
+import pl.cuyer.rusthub.data.network.monument.model.MonumentPuzzleDto
+import pl.cuyer.rusthub.data.network.monument.model.MonumentSpawnsDto
+import pl.cuyer.rusthub.data.network.monument.model.NpcMissionDto
+import pl.cuyer.rusthub.data.network.monument.model.PuzzleRequirementDto
+import pl.cuyer.rusthub.data.network.monument.model.RentingCostDto
+import pl.cuyer.rusthub.data.network.monument.model.RentingTypeDto
+import pl.cuyer.rusthub.data.network.monument.model.SpawnGroupDto
+import pl.cuyer.rusthub.data.network.monument.model.SpawnOptionDto
+import pl.cuyer.rusthub.data.network.monument.model.UsableEntityDto
+import pl.cuyer.rusthub.data.network.monument.model.VendingItemDto
+import pl.cuyer.rusthub.data.network.monument.model.VendingOfferDto
+import pl.cuyer.rusthub.data.network.monument.model.VendingShopDto
+import pl.cuyer.rusthub.domain.model.CctvCamera
+import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.domain.model.Mining
+import pl.cuyer.rusthub.domain.model.MiningItem
+import pl.cuyer.rusthub.domain.model.MiningProduction
+import pl.cuyer.rusthub.domain.model.Monument
+import pl.cuyer.rusthub.domain.model.MonumentAttributes
+import pl.cuyer.rusthub.domain.model.MonumentNpc
+import pl.cuyer.rusthub.domain.model.MonumentPuzzle
+import pl.cuyer.rusthub.domain.model.MonumentSpawns
+import pl.cuyer.rusthub.domain.model.MonumentType
+import pl.cuyer.rusthub.domain.model.NpcMission
+import pl.cuyer.rusthub.domain.model.PuzzleRequirement
+import pl.cuyer.rusthub.domain.model.RentingCost
+import pl.cuyer.rusthub.domain.model.RentingType
+import pl.cuyer.rusthub.domain.model.SpawnGroup
+import pl.cuyer.rusthub.domain.model.SpawnOption
+import pl.cuyer.rusthub.domain.model.UsableEntity
+import pl.cuyer.rusthub.domain.model.VendingItem
+import pl.cuyer.rusthub.domain.model.VendingOffer
+import pl.cuyer.rusthub.domain.model.VendingShop
 
 fun MonumentDto.toDomain(): Monument {
     return Monument(
@@ -87,7 +126,7 @@ fun MonumentNpcDto.toDomain(): MonumentNpc {
         name = name,
         image = image,
         photo = photo,
-        missions = missions?.map { it.toDomain() }
+        missions = missions?.map { it.toDomain() }?.toImmutableList()
     )
 }
 
