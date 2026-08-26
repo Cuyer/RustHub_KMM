@@ -1,9 +1,7 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
-import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.kotlinCocoapods)
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
@@ -32,22 +30,19 @@ kotlin {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
-    iosArm64()
-    iosSimulatorArm64()
-
-    cocoapods {
-        homepage = "https://github.com/Cuyer"
-        summary = "Application shared module"
-        version = "1.0"
-        ios.deploymentTarget = "16.0"
-        podfile = project.file("../iosApp/Podfile")
-        framework {
+    // Direct Xcode integration. The iOS app builds and embeds this framework
+    // through the embedAndSignAppleFrameworkForXcode build phase rather than
+    // receiving it as a pod — the Kotlin CocoaPods plugin is on its way out and
+    // CocoaPods trunk goes read-only at the end of 2026.
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64(),
+    ).forEach { iosTarget ->
+        iosTarget.binaries.framework {
             baseName = "shared"
             isStatic = false
             export(libs.moko.resources)
         }
-        xcodeConfigurationToNativeBuildType["CUSTOM_DEBUG"] = NativeBuildType.DEBUG
-        xcodeConfigurationToNativeBuildType["CUSTOM_RELEASE"] = NativeBuildType.RELEASE
     }
 
     sourceSets {

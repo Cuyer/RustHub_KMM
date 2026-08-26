@@ -1,7 +1,8 @@
 target 'iosApp' do
   use_frameworks!
   platform :ios, '16.0'
-  pod 'shared', :path => '../shared'
+  # The :shared framework is no longer delivered through CocoaPods — Xcode
+  # builds and embeds it directly via embedAndSignAppleFrameworkForXcode.
   pod 'SwiftProtobuf', '~> 1.23'
   pod 'Firebase/Core'
   pod 'Firebase/Crashlytics'

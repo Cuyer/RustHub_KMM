@@ -176,7 +176,6 @@ PODS:
   - PromisesObjC (2.4.0)
   - PromisesSwift (2.4.0):
     - PromisesObjC (= 2.4.0)
-  - shared (1.0)
   - SwiftProtobuf (1.30.0)
 
 DEPENDENCIES:
@@ -189,7 +188,6 @@ DEPENDENCIES:
   - GoogleSignIn
   - GoogleSignInSwiftSupport
   - GoogleUserMessagingPlatform
-  - shared (from `../shared`)
   - SwiftProtobuf (~> 1.23)
 
 SPEC REPOS:
@@ -226,10 +224,6 @@ SPEC REPOS:
     - PromisesSwift
     - SwiftProtobuf
 
-EXTERNAL SOURCES:
-  shared:
-    :path: "../shared"
-
 SPEC CHECKSUMS:
   AppAuth: 1c1a8afa7e12f2ec3a294d9882dfa5ab7d3cb063
   AppCheckCore: cc8fd0a3a230ddd401f326489c99990b013f0c4f
@@ -261,9 +255,8 @@ SPEC CHECKSUMS:
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
   PromisesSwift: 9d77319bbe72ebf6d872900551f7eeba9bce2851
-  shared: a5f9915f3ba23617e652743124bc205ba22fc4f8
   SwiftProtobuf: 3697407f0d5b23bedeba9c2eaaf3ec6fdff69349
 
-PODFILE CHECKSUM: f1fffce21cae6b335c4097e1226bc0f83bd79820
+PODFILE CHECKSUM: 85013ef446dca26f67343363f4530644e9689bd0
 
 COCOAPODS: 1.16.2

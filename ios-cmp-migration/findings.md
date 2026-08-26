@@ -400,3 +400,35 @@ It proves the APIs **exist and compile**. It does not prove they **render
 identically** to Jetpack alpha26, and it does not cover the rest of the port —
 Navigation 3 destination-key serialisation on iOS, moko-resources under CMP,
 paging, and Coil are all still unproven. Those are W8 work, not W7.
+
+## W10 stage 1 done: Kotlin CocoaPods plugin removed (2026-08-26)
+
+The `:shared` framework is no longer delivered as a pod. Xcode builds and embeds
+it directly through an `embedAndSignAppleFrameworkForXcode` build phase.
+
+What changed:
+- `shared/build.gradle.kts`: `cocoapods { }` block and the
+  `kotlinCocoapods` plugin removed; the framework is now declared on each iOS
+  target via `binaries.framework { baseName = "shared"; isStatic = false }`.
+  The root `build.gradle.kts` plugin alias went too.
+- `iosApp/Podfile`: `pod 'shared'` removed (10 direct pods now, was 11).
+- The Xcode build phase was added by
+  `XCODEPROJ_PATH=... GRADLE_PROJECT_PATH=':shared' ./gradlew :shared:integrateEmbedAndSign`.
+
+**Do not also run `:shared:integrateLinkagePackage`.** It wires a local SwiftPM
+package at `iosApp/KotlinMultiplatformLinkedPackage` that only exists when the
+build declares `swiftPMDependencies { }`. With none declared, nothing generates
+it and every subsequent build dies at package resolution:
+`the package at '.../KotlinMultiplatformLinkedPackage' cannot be accessed`.
+The recovery is to reset `project.pbxproj` and re-run only `integrateEmbedAndSign`.
+
+`isStatic = false` means moko-resources ride inside the framework, so the
+`copyPodFrameworkResourcesToApp` phase the moko warning talks about is not
+needed. That warning fires regardless and is noise here.
+
+**Verified:** `BUILD SUCCEEDED`, installed and launched on the iPhone 16
+simulator, onboarding renders with both Apple and Google buttons.
+
+Stage 2 — moving the eleven third-party pods (Firebase, GoogleSignIn,
+Google-Mobile-Ads-SDK, UMP, SwiftProtobuf) to SPM — is still open. CocoaPods
+still works; it is the Kotlin plugin that was the urgent half.

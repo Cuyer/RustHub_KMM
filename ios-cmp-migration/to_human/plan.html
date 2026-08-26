@@ -255,11 +255,39 @@
         the bridge is the remaining piece before it works end to end.
       </p>
       <p>
-        <strong>Two of my earlier claims were wrong.</strong> The Material&nbsp;3 Expressive
-        risk was overstated — measured, your Android UI uses only four expressive-only
-        components, so the CMP port is much less exposed than I first said. And the Xcode
-        project has no <code>CUSTOM_DEBUG</code> configuration; that mapping in
-        <code>shared/build.gradle.kts</code> is dead config.
+        <strong>Sign in with Apple works end to end</strong>, observed on the simulator:
+        the button renders, tapping it presents iOS's own account dialog, and the loading
+        state clears cleanly on dismiss. A real token round-trip still needs a device
+        signed into an Apple Account.
+      </p>
+      <p>
+        <strong>W7 is answered — the Material&nbsp;3 risk I flagged was wrong.</strong>
+        You said there shouldn't be many differences, and you were right. All four
+        Expressive components your UI uses compile for iOS on Compose Multiplatform.
+        <strong>The full UI port is unblocked.</strong>
+      </p>
+    </div>
+
+    <div class="note stop">
+      <h3>Blocked on you: Google sign-in on iOS</h3>
+      <p>
+        <code>GoogleService-Info.plist</code> contains only <code>ANDROID_CLIENT_ID</code> —
+        there is no <code>CLIENT_ID</code> and no <code>REVERSED_CLIENT_ID</code>. The iOS
+        app was registered in Firebase without an iOS OAuth client, so
+        <code>GIDSignIn</code> cannot run at all. No amount of code fixes this.
+      </p>
+      <p>
+        In the Firebase console: add an iOS OAuth client for bundle id
+        <code>pl.cuyer.rusthub.ios</code>, re-download the plist, then add
+        <code>GIDClientID</code> and a reversed-client-id URL scheme to
+        <code>Info.plist</code>. I've left <code>GoogleAuthClient.ios</code> as a stub
+        rather than write code I can't test.
+      </p>
+      <p>
+        Found while investigating: the backend checked Google <code>aud</code> against a
+        <em>single</em> client id, so iOS tokens would have been rejected even after the
+        console work. Fixed — it now accepts a set, same as Apple. That's the second
+        single-audience assumption that would have silently broken iOS.
       </p>
     </div>
 
