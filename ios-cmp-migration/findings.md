@@ -569,3 +569,40 @@ observed dispatching an `OnboardingAction`.
   That is fine for now but is not the end state.
 - Layout is close to but not identical with the Android screen (no hero image,
   no legal links row).
+
+## Theme ported to iOS; moko fonts work under CMP (2026-08-26)
+
+`shared/src/iosMain/.../ui/theme/` now carries `Color.kt` (copied verbatim from
+androidApp — plain Compose `Color` values, nothing Android-specific),
+`Theme.kt` (`RustHubTheme`) and `Typography.kt`.
+
+Observed on the simulator: RustHub green replaces Material's purple, the
+near-square `RustHubShapes` are visible on the text field, the pale-green
+`BackgroundLight` fills the screen, and **Kanit renders** — so moko *fonts*
+work under Compose Multiplatform on iOS as well as strings.
+
+Three differences from the Android theme, all deliberate:
+- **No dynamic colour.** It is an Android 12+ feature with no iOS equivalent, so
+  `RustHubTheme` takes no `dynamicColor` parameter.
+- **No `LocalSpacing`** until a ported screen needs it.
+- **Typography is a `@Composable` function, not a top-level `val`.** moko exposes
+  fonts to Compose via `asFont()`, which is itself composable and returns null
+  until loaded; Android reaches the same files through `fontResourceId`, an
+  Android resource id with no iOS equivalent. Empty families throw, so it falls
+  back to `FontFamily.Default` while unresolved.
+
+Two gotchas:
+- The expressive `Shapes` slots (`largeIncreased`, `extraLargeIncreased`,
+  `extraExtraLarge`) and `MotionScheme.expressive()` all need
+  `ExperimentalMaterial3ExpressiveApi`; a file-level `@file:OptIn` is tidiest.
+- **A Compose root with no `Surface` is transparent**, showing the host's white
+  rather than the theme background. Wrap the content in
+  `Surface(Modifier.fillMaxSize())`.
+
+`Color.kt` is now duplicated between androidApp and shared. That is intentional
+and temporary: the two collapse into one commonMain file when androidApp moves
+to Compose Multiplatform, and until then a colour change must be made in both.
+
+Remaining on this screen: no hero image, no legal links, and the SwiftUI
+navigation bar still paints its own white strip above the Compose content — a
+seam that disappears once navigation moves into Compose.
