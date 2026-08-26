@@ -52,3 +52,18 @@ console work: the Firebase config has no iOS OAuth client at all.
 Ran the W7 spike and it came back clean: all four Expressive components the
 Android UI uses compile for iOS on Compose Multiplatform. The version delta I
 flagged as the main risk to the port is not one. W8 is unblocked.
+
+## 2026-08-26 — CocoaPods plugin dropped, Compose reaches the screen
+
+Removed the Kotlin CocoaPods plugin; Xcode now builds and embeds the shared
+framework directly. Verified the app still builds and runs.
+
+Then got Compose Multiplatform rendering inside the iOS app. Two runtime issues:
+a missing `CADisableMinimumFrameDurationOnPhone` plist key, which Compose
+diagnoses precisely and is now fixed; and moko-resources failing to initialise
+once `:composeUi` produced the framework instead of `:shared`.
+
+The second one is structural rather than a bug: moko puts its bundle inside
+`:shared`'s framework, so whichever module ships the framework must be `:shared`.
+Backed that change out rather than leave a crashing app, and revised the plan to
+move the Compose UI into `:shared` instead.

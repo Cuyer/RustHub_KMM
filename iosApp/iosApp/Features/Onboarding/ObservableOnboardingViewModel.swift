@@ -17,6 +17,10 @@ final class ObservableOnboardingViewModel: ObservableViewModel<OnboardingState> 
 
     private let vm: OnboardingViewModel
 
+    /// Exposed so the Compose screen can be driven by the same instance
+    /// that backs this wrapper's state and events.
+    var sharedViewModel: OnboardingViewModel { vm }
+
     init() {
         let resolved = KoinDI.shared.onboarding()
         self.vm = resolved

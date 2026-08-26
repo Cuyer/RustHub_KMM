@@ -140,10 +140,9 @@ workstreams:
     scope: "Per-feature parity checklist Android vs iOS, run on both"
 
 current_focus: >
-  W7 done — Expressive gap is not a blocker, W8 unblocked. Next: W10
-  CocoaPods->SPM (retires a whole class of build breakage and must precede
-  RevenueCat), then start W8 with one real screen end to end.
-  Google sign-in on iOS stays BLOCKED on console work.
+  W8: move the Compose UI into :shared (Compose plugin there, deps iosMain-only)
+  so the single framework is the one moko puts resources in. :composeUi compiles
+  and is kept as staging. Google sign-in on iOS stays BLOCKED on console work.
 
 open_for_human:
   - "BLOCKER: create an iOS OAuth client for pl.cuyer.rusthub.ios in the Firebase

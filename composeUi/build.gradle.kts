@@ -23,6 +23,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.shared)
+            api(libs.moko.resources)
 
             implementation(compose.runtime)
             implementation(compose.foundation)

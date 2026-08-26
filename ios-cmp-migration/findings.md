@@ -476,3 +476,53 @@ Rejected alternatives: two frameworks (duplicate runtime), and moving the UI
 into `:shared` directly (applies the Compose plugin to the Android target too,
 putting CMP's material3 on `androidApp`'s classpath next to its own alpha26 —
 unnecessary risk to the shipping app while the port is incremental).
+
+## W8: Compose renders on iOS, but the framework topology has to change (2026-08-26)
+
+Got Compose Multiplatform running inside the iOS app and hit two runtime issues.
+Both are now understood; the first is fixed, the second decides the module layout.
+
+### 1. FIXED — CMP requires a plist key, and says so
+```
+kotlin.IllegalStateException: Error: `Info.plist` doesn't have a valid
+`CADisableMinimumFrameDurationOnPhone` entry, or has it set to `false`.
+```
+Compose's own `PlistSanityCheck` throws at startup without it. Added
+`CADisableMinimumFrameDurationOnPhone = true` to `iosApp/iosApp/Info.plist`.
+Excellent error message — it names the exact key and the opt-out.
+
+### 2. THE REAL CONSTRAINT — moko resources live in :shared's framework
+With `:composeUi` producing the app's framework instead of `:shared`, Compose got
+as far as calling `OnboardingScreen` and then died:
+```
+FileFailedToInitializeException ... at kfun:pl.cuyer.rusthub.SharedRes.strings
+```
+Cause, confirmed by inspecting both bundles: moko generates
+`RustHub:shared.bundle` **inside `:shared`'s framework**
+(`shared/build/bin/iosSimulatorArm64/debugFramework/shared.framework/`). When
+`:shared` stops producing a framework, that bundle ships nowhere, and every
+`SharedRes` access fails at class-init. With `:shared` producing the framework
+again the bundle is present in `iosApp.app` and the app runs.
+
+**So the "one framework from :composeUi exporting :shared" plan does not work as
+drawn.** It is right about needing a single framework — two would duplicate the
+Kotlin runtime — but the framework has to be the one moko puts resources in.
+
+**Revised plan:** move the Compose UI *into* `:shared`, applying the Compose
+Multiplatform plugin there but keeping the Compose dependencies in `iosMain`
+only at first. `:shared` then keeps producing the single framework, resources
+keep working, and `androidApp` sees no Compose dependency change until the port
+is ready to switch it over. `:composeUi` becomes a staging area or goes away.
+
+### State right now
+Backed the topology change out rather than leave the app crashing:
+`:shared` produces the framework again, Onboarding is SwiftUI again, and the app
+builds, installs and runs. `:composeUi` still compiles and links on its own, so
+the ported screen and the `ComposeUIViewController` entry point are kept.
+The `CADisableMinimumFrameDurationOnPhone` key stays — it is needed either way
+and harmless meanwhile.
+
+Also worth noting: moko resource delivery on iOS used to come from the CocoaPods
+integration (`copyPodFrameworkResourcesToApp`). After dropping that plugin it
+works only because the bundle sits inside `:shared`'s dynamic framework. That is
+a load-bearing detail for anything that changes which module ships the framework.
