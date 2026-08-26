@@ -665,3 +665,41 @@ Verified running on the simulator: Onboarding renders with Koin-resolved VMs.
 simulator input tool is still in its crash loop, so nothing has driven the app
 past Onboarding. The entry compiles and its ViewModel resolves the same way
 Onboarding's does, but it has not been seen on screen.
+
+## ServerList renders; it is empty because App Check rejects the simulator (2026-08-26)
+
+Verified the ServerList destination by temporarily launching straight into it
+(`RustHubNavDisplay(startDestination = ServerList)`), since the simulator input
+tool is still crash-looping and nothing can tap. The screen renders — themed
+background, no crash, ViewModel resolved — but shows no rows.
+
+The cause is **not** the port. From the device log:
+
+```
+AppCheckBridgeException: HTTP status code: 403
+URL: https://firebaseappcheck.googleapis.com/v1/projects/rust-hub-a705d/
+     apps/1:791569076001:ios:4baaf569f229564d17f860:exchangeDebugToken
+```
+
+`AppCheckDebugProviderFactory` mints a debug token on first launch and prints it,
+but Firebase rejects it until it is registered. Every API request therefore
+fails App Check, so the paging source has nothing to serve.
+
+**Needs a human, in the Firebase console** — App Check → Apps → the iOS app →
+Manage debug tokens → add:
+
+```
+2704627A-5890-426D-B134-ECC8B7F85D49
+```
+
+The token is per install on this simulator; wiping the app regenerates it, and
+the new one is printed at launch under `[AppCheckCore][I-GAC004001]`.
+
+There is an alternative for automated runs: `shared/build.gradle.kts` reads
+`RUSTHUB_APPCHECK_BYPASS_TOKEN` into `SharedBuildConfig.APP_CHECK_BYPASS_TOKEN`,
+which the client sends as `X-AppCheck-Bypass`. That needs the shared secret the
+backend accepts, which is not in the repo.
+
+**So: no networked screen can be verified on the simulator until App Check
+passes.** Rendering, theming, navigation and ViewModel wiring are all
+verifiable; anything that needs live data is not.
