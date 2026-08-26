@@ -21,6 +21,7 @@ fun RemoteConfig.isSocialAuthProviderEnabled(provider: AuthProvider): Boolean {
     return when (provider) {
         AuthProvider.GOOGLE -> getBoolean(RemoteConfigKeys.GOOGLE_AUTH_ENABLED)
         AuthProvider.VK -> getBoolean(RemoteConfigKeys.VK_AUTH_ENABLED)
+        AuthProvider.APPLE -> getBoolean(RemoteConfigKeys.APPLE_AUTH_ENABLED)
         AuthProvider.LOCAL,
         AuthProvider.ANONYMOUS -> false
     }
@@ -28,6 +29,7 @@ fun RemoteConfig.isSocialAuthProviderEnabled(provider: AuthProvider): Boolean {
 
 object RemoteConfigKeys {
     const val GOOGLE_AUTH_ENABLED = "GOOGLE_AUTH_ENABLED"
+    const val APPLE_AUTH_ENABLED = "APPLE_AUTH_ENABLED"
     const val VK_AUTH_ENABLED = "VK_AUTH_ENABLED"
     const val FEATURE_SUBSCRIPTION_ENABLED = "FEATURE_SUBSCRIPTION_ENABLED"
     const val FEATURE_ADS_ENABLED = "FEATURE_ADS_ENABLED"
@@ -35,4 +37,7 @@ object RemoteConfigKeys {
     const val ADS_FARMING_RESULT_ENABLED = "ADS_FARMING_RESULT_ENABLED"
 }
 
-private val socialAuthProvidersInDisplayOrder = listOf(AuthProvider.GOOGLE, AuthProvider.VK)
+// Apple first on iOS by App Store convention; the remote-config gate keeps it
+// off Android, where AppleAuthClient is inert.
+private val socialAuthProvidersInDisplayOrder =
+    listOf(AuthProvider.APPLE, AuthProvider.GOOGLE, AuthProvider.VK)

@@ -21,6 +21,7 @@ import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
+import pl.cuyer.rusthub.domain.usecase.LoginWithAppleUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
 import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
@@ -38,6 +39,8 @@ import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.AppleAuthClient
+import pl.cuyer.rusthub.util.AppleCredential
 import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
@@ -63,8 +66,10 @@ class CredentialsViewModel(
     private val passwordValidator: PasswordValidator,
     private val usernameValidator: UsernameValidator,
     private val loginWithGoogleUseCase: LoginWithGoogleUseCase,
+    private val loginWithAppleUseCase: LoginWithAppleUseCase,
     private val loginWithVkUseCase: LoginWithVkUseCase,
     private val googleAuthClient: GoogleAuthClient,
+    private val appleAuthClient: AppleAuthClient,
     private val vkAuthClient: VkAuthClient,
     private val remoteConfig: RemoteConfig,
     private val stringProvider: StringProvider,
@@ -215,6 +220,7 @@ class CredentialsViewModel(
             if (!remoteConfig.isSocialAuthProviderEnabled(provider)) return@launch
             when (provider) {
                 AuthProvider.GOOGLE -> startGoogleLogin()
+                AuthProvider.APPLE -> startAppleLogin()
                 AuthProvider.VK -> startVkLogin()
                 AuthProvider.LOCAL,
                 AuthProvider.ANONYMOUS -> Unit
@@ -243,6 +249,44 @@ class CredentialsViewModel(
         } finally {
             updateLoadingAuthProvider(null)
         }
+    }
+
+    private suspend fun startAppleLogin() {
+        if (!remoteConfig.getBoolean(RemoteConfigKeys.APPLE_AUTH_ENABLED)) {
+            showErrorSnackbar(
+                stringProvider.get(SharedRes.strings.apple_sign_in_disabled)
+            )
+            return
+        }
+
+        updateLoadingAuthProvider(AuthProvider.APPLE)
+        try {
+            val credential = appleAuthClient.signIn()
+            if (credential != null) {
+                loginWithAppleCredential(credential)
+            } else {
+                showErrorSnackbar(
+                    stringProvider.get(SharedRes.strings.apple_sign_in_failed)
+                )
+            }
+        } finally {
+            updateLoadingAuthProvider(null)
+        }
+    }
+
+    private suspend fun loginWithAppleCredential(credential: AppleCredential) {
+        loginWithAppleUseCase(credential.identityToken, credential.displayName)
+            .catchAndLog { e ->
+                showErrorSnackbar(e.toUserMessage(stringProvider))
+            }
+            .collectLatest { result ->
+                when (result) {
+                    is Result.Success -> navigate(ServerList)
+                    is Result.Error -> showErrorSnackbar(
+                        stringProvider.get(SharedRes.strings.apple_sign_in_failed)
+                    )
+                }
+            }
     }
 
     private suspend fun startVkLogin() {

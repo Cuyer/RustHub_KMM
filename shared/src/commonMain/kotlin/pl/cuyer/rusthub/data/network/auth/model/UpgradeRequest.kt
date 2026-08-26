@@ -13,4 +13,6 @@ data class UpgradeRequest(
     val code: String? = null,
     val deviceId: String? = null,
     val codeVerifier: String? = null,
+    /** Sign in with Apple, first authorization only. */
+    val displayName: String? = null,
 )

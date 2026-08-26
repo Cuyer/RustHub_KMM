@@ -18,6 +18,7 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.usecase.AuthAnonymouslyUseCase
 import pl.cuyer.rusthub.domain.usecase.CheckUserExistsUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
+import pl.cuyer.rusthub.domain.usecase.LoginWithAppleUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
 import pl.cuyer.rusthub.presentation.navigation.Credentials
 import pl.cuyer.rusthub.presentation.navigation.NavKey
@@ -33,6 +34,8 @@ import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.AppleAuthClient
+import pl.cuyer.rusthub.util.AppleCredential
 import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
@@ -46,8 +49,10 @@ class OnboardingViewModel(
     private val authAnonymouslyUseCase: AuthAnonymouslyUseCase,
     private val checkUserExistsUseCase: CheckUserExistsUseCase,
     private val loginWithGoogleUseCase: LoginWithGoogleUseCase,
+    private val loginWithAppleUseCase: LoginWithAppleUseCase,
     private val loginWithVkUseCase: LoginWithVkUseCase,
     private val googleAuthClient: GoogleAuthClient,
+    private val appleAuthClient: AppleAuthClient,
     private val vkAuthClient: VkAuthClient,
     private val snackbarController: SnackbarController,
     private val emailValidator: EmailValidator,
@@ -203,6 +208,7 @@ class OnboardingViewModel(
             if (!remoteConfig.isSocialAuthProviderEnabled(provider)) return@launch
             when (provider) {
                 AuthProvider.GOOGLE -> startGoogleLogin()
+                AuthProvider.APPLE -> startAppleLogin()
                 AuthProvider.VK -> startVkLogin()
                 AuthProvider.LOCAL,
                 AuthProvider.ANONYMOUS -> Unit
@@ -231,6 +237,58 @@ class OnboardingViewModel(
         } finally {
             updateLoadingAuthProvider(null)
         }
+    }
+
+    private suspend fun startAppleLogin() {
+        if (!remoteConfig.getBoolean(RemoteConfigKeys.APPLE_AUTH_ENABLED)) {
+            showErrorSnackbar(
+                stringProvider.get(SharedRes.strings.apple_sign_in_disabled)
+            )
+            return
+        }
+
+        updateLoadingAuthProvider(AuthProvider.APPLE)
+        try {
+            val credential = appleAuthClient.signIn()
+            if (credential != null) {
+                loginWithAppleCredential(credential)
+            } else {
+                showErrorSnackbar(
+                    stringProvider.get(SharedRes.strings.apple_sign_in_failed)
+                )
+            }
+        } finally {
+            updateLoadingAuthProvider(null)
+        }
+    }
+
+    private suspend fun loginWithAppleCredential(credential: AppleCredential) {
+        loginWithAppleUseCase(credential.identityToken, credential.displayName)
+            .catchAndLog { e ->
+                showErrorSnackbar(e.toUserMessage(stringProvider))
+            }
+            .collectLatest { result ->
+                when (result) {
+                    is Result.Success -> {
+                        analytics.log(
+                            AnalyticsEvent.AuthCompleted(AUTH_METHOD_APPLE, isNewUser = false)
+                        )
+                        navigate(ServerList)
+                    }
+                    is Result.Error -> {
+                        analytics.log(
+                            AnalyticsEvent.AuthFailed(
+                                method = AUTH_METHOD_APPLE,
+                                reason = result.exception.toAnalyticsReason(),
+                            )
+                        )
+                        showErrorSnackbar(
+                            result.exception.toUserMessage(stringProvider)
+                                ?: stringProvider.get(SharedRes.strings.apple_sign_in_failed)
+                        )
+                    }
+                }
+            }
     }
 
     private suspend fun startVkLogin() {
@@ -367,5 +425,6 @@ class OnboardingViewModel(
         const val AUTH_METHOD_GUEST = "guest"
         const val AUTH_METHOD_GOOGLE = "google"
         const val AUTH_METHOD_VK = "vk"
+        const val AUTH_METHOD_APPLE = "apple"
     }
 }

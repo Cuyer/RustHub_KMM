@@ -61,6 +61,7 @@ import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.FarmingInterstitialController
+import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.InterstitialAdManager
@@ -151,6 +152,7 @@ actual fun platformModule(passphrase: String): Module {
                 AndroidEnvironmentConfigHolder.requireConfig().googleClientId,
             )
         }
+        single { AppleAuthClient() }
         single { VkAuthClient() }
         single { RemoteConfig() }
         single { StringProvider(androidContext()) }
@@ -182,8 +184,10 @@ actual fun platformModule(passphrase: String): Module {
                 authAnonymouslyUseCase = get(),
                 checkUserExistsUseCase = get(),
                 loginWithGoogleUseCase = get(),
+                loginWithAppleUseCase = get(),
                 loginWithVkUseCase = get(),
                 googleAuthClient = get(),
+                appleAuthClient = get(),
                 vkAuthClient = get(),
                 snackbarController = get(),
                 emailValidator = get(),
@@ -208,8 +212,10 @@ actual fun platformModule(passphrase: String): Module {
                 passwordValidator = get(),
                 usernameValidator = get(),
                 loginWithGoogleUseCase = get(),
+                loginWithAppleUseCase = get(),
                 loginWithVkUseCase = get(),
                 googleAuthClient = get(),
+                appleAuthClient = get(),
                 vkAuthClient = get(),
                 remoteConfig = get(),
                 stringProvider = get(),
@@ -409,8 +415,10 @@ actual fun platformModule(passphrase: String): Module {
             UpgradeViewModel(
                 upgradeAccountUseCase = get(),
                 upgradeWithGoogleUseCase = get(),
+                upgradeWithAppleUseCase = get(),
                 upgradeWithVkUseCase = get(),
                 googleAuthClient = get(),
+                appleAuthClient = get(),
                 vkAuthClient = get(),
                 snackbarController = get(),
                 usernameValidator = get(),

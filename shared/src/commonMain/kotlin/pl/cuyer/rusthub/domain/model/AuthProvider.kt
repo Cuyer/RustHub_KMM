@@ -9,6 +9,7 @@ enum class AuthProvider {
     LOCAL,
     GOOGLE,
     VK,
+    APPLE,
     ANONYMOUS
 }
 
@@ -19,4 +20,6 @@ val AuthProvider.isAnonymous: Boolean
     get() = this == AuthProvider.ANONYMOUS
 
 val AuthProvider.isSocial: Boolean
-    get() = this == AuthProvider.GOOGLE || this == AuthProvider.VK
+    get() = this == AuthProvider.GOOGLE ||
+        this == AuthProvider.VK ||
+        this == AuthProvider.APPLE

@@ -427,6 +427,8 @@
     <string name="google_sign_in_failed">Google sign in failed</string>
     <string name="error_google_sign_in">An error occurred during Google sign-in.</string>
     <string name="google_sign_in_disabled">Signing in with Google is currently disabled</string>
+    <string name="apple_sign_in_failed">Apple sign in failed</string>
+    <string name="apple_sign_in_disabled">Signing in with Apple is currently disabled</string>
     <string name="vk_sign_in_failed">VK ID sign in failed</string>
     <string name="error_vk_sign_in">An error occurred during VK ID sign-in.</string>
     <string name="vk_sign_in_disabled">Signing in with VK ID is currently disabled</string>

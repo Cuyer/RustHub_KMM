@@ -42,6 +42,9 @@ private fun AuthProvider.buttonColors(): AuthProviderButtonColors {
             background = VkBrand,
             content = Color.White,
         )
+        // Apple sign-in is iOS-only; RemoteConfig keeps APPLE off the Android UI,
+        // so it shares the inert branch rather than needing Android assets.
+        AuthProvider.APPLE,
         AuthProvider.LOCAL,
         AuthProvider.ANONYMOUS -> AuthProviderButtonColors(
             background = Color.Black,
@@ -54,6 +57,9 @@ private fun AuthProvider.iconName(): String {
     return when (this) {
         AuthProvider.GOOGLE -> "ic_google"
         AuthProvider.VK -> "ic_vk"
+        // Apple sign-in is iOS-only; RemoteConfig keeps APPLE off the Android UI,
+        // so it shares the inert branch rather than needing Android assets.
+        AuthProvider.APPLE,
         AuthProvider.LOCAL,
         AuthProvider.ANONYMOUS -> "ic_mail"
     }
@@ -64,6 +70,9 @@ private fun AuthProvider.logoDescription(): String {
     return when (this) {
         AuthProvider.GOOGLE -> stringResource(SharedRes.strings.google_logo.resourceId)
         AuthProvider.VK -> stringResource(SharedRes.strings.vk_logo.resourceId)
+        // Apple sign-in is iOS-only; RemoteConfig keeps APPLE off the Android UI,
+        // so it shares the inert branch rather than needing Android assets.
+        AuthProvider.APPLE,
         AuthProvider.LOCAL,
         AuthProvider.ANONYMOUS -> ""
     }

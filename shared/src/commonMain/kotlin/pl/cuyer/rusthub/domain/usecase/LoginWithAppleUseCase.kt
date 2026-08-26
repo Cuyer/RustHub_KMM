@@ -1,0 +1,46 @@
+package pl.cuyer.rusthub.domain.usecase
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
+import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
+import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
+import pl.cuyer.rusthub.util.MessagingRegistrationManager
+import pl.cuyer.rusthub.util.TokenRefresher
+
+/**
+ * @param displayName non-null only on the user's first Apple authorization —
+ * Apple never sends the name again, so the backend persists it on that one call.
+ */
+class LoginWithAppleUseCase(
+    private val client: AuthRepository,
+    private val dataSource: AuthDataSource,
+    private val registrationManager: MessagingRegistrationManager,
+    private val tokenRefresher: TokenRefresher,
+) {
+    operator fun invoke(token: String, displayName: String?): Flow<Result<Unit>> = channelFlow {
+        client.loginWithApple(token, displayName).collectLatest { result ->
+            when (result) {
+                is Result.Success -> {
+                    with(result.data) {
+                        dataSource.insertUser(
+                            email = email,
+                            username = username,
+                            accessToken = accessToken,
+                            refreshToken = refreshToken,
+                            obfuscatedId = obfuscatedId,
+                            provider = provider,
+                            subscribed = subscribed,
+                            emailConfirmed = emailConfirmed ?: true,
+                        )
+                        tokenRefresher.clear()
+                        registrationManager.currentInstallationId()
+                        send(Result.Success(Unit))
+                    }
+                }
+                is Result.Error -> send(Result.Error(result.exception))
+            }
+        }
+    }
+}

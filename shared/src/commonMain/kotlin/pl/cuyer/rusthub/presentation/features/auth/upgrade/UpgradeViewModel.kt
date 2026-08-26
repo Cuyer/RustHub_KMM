@@ -16,6 +16,7 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
+import pl.cuyer.rusthub.domain.usecase.UpgradeWithAppleUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithVkUseCase
 import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.Subscription
@@ -29,6 +30,8 @@ import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.AppleAuthClient
+import pl.cuyer.rusthub.util.AppleCredential
 import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
@@ -41,8 +44,10 @@ import pl.cuyer.rusthub.util.validator.UsernameValidator
 class UpgradeViewModel(
     private val upgradeAccountUseCase: UpgradeAccountUseCase,
     private val upgradeWithGoogleUseCase: UpgradeWithGoogleUseCase,
+    private val upgradeWithAppleUseCase: UpgradeWithAppleUseCase,
     private val upgradeWithVkUseCase: UpgradeWithVkUseCase,
     private val googleAuthClient: GoogleAuthClient,
+    private val appleAuthClient: AppleAuthClient,
     private val vkAuthClient: VkAuthClient,
     private val snackbarController: SnackbarController,
     private val usernameValidator: UsernameValidator,
@@ -190,6 +195,7 @@ class UpgradeViewModel(
             if (!remoteConfig.isSocialAuthProviderEnabled(provider)) return@launch
             when (provider) {
                 AuthProvider.GOOGLE -> startGoogleLogin()
+                AuthProvider.APPLE -> startAppleLogin()
                 AuthProvider.VK -> startVkLogin()
                 AuthProvider.LOCAL,
                 AuthProvider.ANONYMOUS -> Unit
@@ -218,6 +224,44 @@ class UpgradeViewModel(
         } finally {
             updateLoadingAuthProvider(null)
         }
+    }
+
+    private suspend fun startAppleLogin() {
+        if (!remoteConfig.getBoolean(RemoteConfigKeys.APPLE_AUTH_ENABLED)) {
+            showErrorSnackbar(
+                stringProvider.get(SharedRes.strings.apple_sign_in_disabled)
+            )
+            return
+        }
+
+        updateLoadingAuthProvider(AuthProvider.APPLE)
+        try {
+            val credential = appleAuthClient.signIn()
+            if (credential != null) {
+                upgradeWithAppleCredential(credential)
+            } else {
+                showErrorSnackbar(
+                    stringProvider.get(SharedRes.strings.apple_sign_in_failed)
+                )
+            }
+        } finally {
+            updateLoadingAuthProvider(null)
+        }
+    }
+
+    private suspend fun upgradeWithAppleCredential(credential: AppleCredential) {
+        upgradeWithAppleUseCase(credential.identityToken, credential.displayName)
+            .catchAndLog { e ->
+                showErrorSnackbar(e.toUserMessage(stringProvider))
+            }
+            .collectLatest { result ->
+                when (result) {
+                    is Result.Success -> handleUpgradeSuccess(UPGRADE_METHOD_APPLE)
+                    is Result.Error -> showErrorSnackbar(
+                        result.exception.toUserMessage(stringProvider)
+                    )
+                }
+            }
     }
 
     private suspend fun startVkLogin() {
@@ -316,6 +360,7 @@ class UpgradeViewModel(
         const val UPGRADE_METHOD_EMAIL = "email"
         const val UPGRADE_METHOD_GOOGLE = "google"
         const val UPGRADE_METHOD_VK = "vk"
+        const val UPGRADE_METHOD_APPLE = "apple"
     }
 
 }

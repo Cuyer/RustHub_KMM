@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.auth.model.AccessTokenDto
+import pl.cuyer.rusthub.data.network.auth.model.AppleLoginRequest
 import pl.cuyer.rusthub.data.network.auth.model.ChangePasswordRequest
 import pl.cuyer.rusthub.data.network.auth.model.DeleteAccountRequest
 import pl.cuyer.rusthub.data.network.auth.model.ForgotPasswordRequest
@@ -118,6 +119,38 @@ class AuthRepositoryImpl(
         return safeApiCall<TokenPairDto> {
             httpClient.post("auth/google") {
                 setBody(GoogleLoginRequest(token))
+            }
+        }.map { result ->
+            when (result) {
+                is Result.Success -> Result.Success(result.data.toDomain())
+                is Result.Error -> result
+            }
+        }
+    }
+
+    override fun loginWithApple(token: String, displayName: String?): Flow<Result<TokenPair>> {
+        return safeApiCall<TokenPairDto> {
+            httpClient.post("auth/apple") {
+                setBody(AppleLoginRequest(token = token, displayName = displayName))
+            }
+        }.map { result ->
+            when (result) {
+                is Result.Success -> Result.Success(result.data.toDomain())
+                is Result.Error -> result
+            }
+        }
+    }
+
+    override fun upgradeWithApple(token: String, displayName: String?): Flow<Result<TokenPair>> {
+        return safeApiCall<TokenPairDto> {
+            httpClient.post("auth/upgrade") {
+                setBody(
+                    UpgradeRequest(
+                        token = token,
+                        provider = AuthProvider.APPLE,
+                        displayName = displayName,
+                    ),
+                )
             }
         }.map { result ->
             when (result) {
