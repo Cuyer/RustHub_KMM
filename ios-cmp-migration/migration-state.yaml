@@ -1,0 +1,146 @@
+project: RustHub — iOS parity via Compose Multiplatform
+started: 2026-08-26
+repos:
+  app:     /Users/kchecinski/AndroidStudioProjects/RustHub   # KMM, branch main
+  backend: /Users/kchecinski/Development/thedome              # Ktor + MongoDB
+
+goal: >
+  iOS app at feature parity with Android, UI shared via Compose Multiplatform.
+  Migrate monetization to RevenueCat (both platforms). Port ads to iOS.
+  Add Sign in with Apple. Backend adjusted to match.
+
+# ---------------------------------------------------------------- ground truth
+# Verified 2026-08-26 by direct inspection. CLAUDE.md is STALE on several points.
+ground_truth:
+  claude_md_is_stale:
+    - "Says iOS is 'stub Text(...) placeholders'. FALSE — 5,902 LOC of real SwiftUI
+       across ~50 files exists (ServerList/Details, Item, Monument, Raid, Settings,
+       Subscription, Onboarding, Auth) with Observable*ViewModel bridges, KoinDI,
+       NavigationRouter, SnackbarHost, UiEventHandler."
+    - "Says minSdk 30. Actual: 26 (gradle/libs.versions.toml)."
+    - "Says Kotlin 2.3.21 / Koin 4.2.1 / Ktor 3.5.1 / Room 3.0.0.
+       Actual: 2.4.20-RC / 4.2.2 / 3.5.2 / 3.0.1."
+  the_real_ios_gap: >
+    Not UI. The iosMain platform actuals are stubs:
+      GoogleAuthClient.ios.kt      -> getIdToken() = null
+      BillingRepositoryImpl.ios.kt -> all flows empty, launchBillingFlow() = {}
+      AdsSessionCoordinator.ios.kt -> canRequestAds=false, all calls no-op
+      MessagingTokenManager.ios.kt -> false/null (no push at all)
+    So iOS screens render but nothing behind them works. This is true under
+    EITHER UI toolkit — it is path-independent work.
+  scale:
+    android_ui_loc: 27339   # androidApp/src/main/java, 37 feature files + 52 designsystem
+    ios_swift_loc:   5902
+  cmp_not_yet_present: >
+    No org.jetbrains.compose plugin anywhere. Android UI is androidx Compose
+    (BOM 2026.08.00, material3 1.5.0-alpha26) + androidx.navigation3 1.2.0-alpha07.
+    commonMain only pulls compose-runtime (for @Immutable/@Stable + snapshot state).
+  version_gaps:
+    material3: "Android 1.5.0-alpha26 vs CMP 1.10.3 ships 1.10.0-alpha05 (= Jetpack 1.5.0-alpha08)"
+    nav3:      "org.jetbrains.androidx.navigation3:navigation3-ui 1.10.0-alpha06; alpha on non-Android"
+  ads_asymmetry: >
+    Android uses next-gen com.google.android.libraries.ads.mobile.sdk:1.4.0.
+    No iOS counterpart — iOS must use classic Google-Mobile-Ads-SDK (already in Podfile).
+    Ads therefore stay expect/actual on both platforms regardless of UI toolkit.
+  backend_billing_today: >
+    thedome has BillingEndpoint + BillingService handling Google Play RTDN via
+    PubSubEnvelope/RtdnPayload, SubscriptionNotification, VoidedPurchase polling.
+    ExternalAuthorizer abstraction exists with GoogleAuthorizer + VkIdAuthorizer
+    -> clean seam to add AppleAuthorizer.
+
+# ---------------------------------------------------------------- decisions
+decisions:
+  - id: D1
+    decision: "Sequence platform-services + backend BEFORE the CMP UI port."
+    rationale: >
+      The reason iOS is broken is stubbed actuals, not SwiftUI. Doing services
+      first makes iOS actually functional under the SwiftUI app that already
+      exists, lands value early, and keeps a working fallback if the CMP
+      material3 gap turns out to be fatal. The CMP port is then a UI-only swap.
+  - id: D2
+    decision: "Sign in with Apple is mandatory, alongside Google."
+    rationale: >
+      App Store Review Guideline 4.8 requires an equivalent private login option
+      when an app offers third-party sign-in (Google/VK). Not optional.
+  - id: D3
+    decision: "VK sign-in on iOS: ship behind the existing RemoteConfig provider gate, not at launch."
+    rationale: >
+      VKID iOS SDK is extra weight for a mostly-RU audience; RemoteConfig already
+      gates providers in OnboardingViewModel/CredentialsViewModel. Cheap to enable later.
+  - id: D4
+    decision: "RevenueCat unified across BOTH platforms via official purchases-kmp-core 3.x."
+    rationale: >
+      Cross-platform entitlement is the entire point; running Play Billing on
+      Android and RevenueCat on iOS would mean two sources of truth.
+    cost_flag: >
+      This replaces the Play Billing client+backend path that was audited AND
+      fixed in Aug 2026 (incl. voided-purchases polling). Real, deliberate rework.
+  - id: D5
+    decision: "Prove CMP with a spike before porting 27k LOC."
+    rationale: >
+      material3 alpha26 -> alpha08 gap is the one thing that could sink parity.
+      Spike the heaviest real screen (ServerList: paging + filters + ads slot).
+
+# ---------------------------------------------------------------- workstreams
+workstreams:
+  - id: W0
+    name: "iOS build unblocked (Xcode 27 vs stale pod deployment targets)"
+    status: fix_applied_verifying
+    path_independent: true
+    scope: >
+      Podfile post_install pins all pod targets to IPHONEOS_DEPLOYMENT_TARGET 16.0.
+      Was hard-failing at XCODEBUILD_EXIT=65 before Kotlin compiled. pod install
+      regenerated clean. Verification build in flight.
+  - id: W1
+    name: "iOS platform actuals — auth"
+    status: not_started
+    path_independent: true
+    scope: "GoogleAuthClient.ios (GoogleSignIn pod is already in Podfile) + new AppleAuthClient"
+  - id: W2
+    name: "Backend — Sign in with Apple"
+    status: scoped
+    path_independent: true
+    scope: >
+      AppleAuthorizer : ExternalAuthorizer (JWKS RS256, aud=pl.cuyer.rusthub.ios);
+      AuthProvider.APPLE in both enums; POST /auth/apple; register in
+      di/KoinModules.kt:704. NO refactor needed — User.authSubject already
+      generalizes provider identity; googleId is legacy backfill only.
+    blockers_found:
+      - "Apple token has no name claim -> AppleAuthRequest needs optional displayName"
+      - "Private relay email breaks existingByEmail account linking -> duplicate accounts"
+  - id: W3
+    name: "RevenueCat — client"
+    status: not_started
+    scope: "purchases-kmp-core; reimplement BillingRepository in commonMain; retire BillingRepositoryImpl.android/.ios"
+  - id: W4
+    name: "RevenueCat — backend"
+    status: not_started
+    scope: "RevenueCat webhooks replace RTDN/PubSub; migrate BillingService; keep entitlement contract stable for the client"
+  - id: W5
+    name: "iOS ads"
+    status: not_started
+    path_independent: true
+    scope: "AdsSessionCoordinator.ios + UMP consent + banner/rewarded/interstitial via GADBannerView"
+  - id: W6
+    name: "iOS push (currently absent entirely)"
+    status: not_started
+    path_independent: true
+    scope: "MessagingTokenManager.ios via FirebaseMessaging pod; APNs; deep links; wipe alerts"
+  - id: W7
+    name: "CMP spike"
+    status: not_started
+    scope: "Port ServerList to commonMain Compose; run on iOS sim; measure material3 gap"
+  - id: W8
+    name: "CMP full UI port"
+    status: blocked_on: W7
+    scope: "27,339 LOC androidApp -> commonMain; Nav3 KMP; retire SwiftUI"
+  - id: W9
+    name: "Parity test harness"
+    status: not_started
+    scope: "Per-feature parity checklist Android vs iOS, run on both"
+
+current_focus: W0 verification build -> then W7 spike in parallel with W1/W2
+
+open_for_human:
+  - "D4 means rewriting the Play Billing integration you just audited+fixed. Confirm."
+  - "D1 defers the CMP port. If you want UI-first regardless, say so and I'll flip the order."
