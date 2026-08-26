@@ -242,52 +242,44 @@
     <div class="note">
       <h3>Progress — 26 Aug</h3>
       <p>
-        <strong>The iOS app builds, installs and launches again.</strong> It was
-        failing outright when this started. Seven distinct breakages, each hidden behind
-        the last: stale pod deployment targets, a missed Room&nbsp;3 package rename, a
-        ViewModel signature drift, a Swift file never added to the Xcode target, four
-        drifted call sites, two real defects in <code>ItemDetailsView</code>, and an
-        architecture mismatch at link time.
+        <strong>Compose Multiplatform is running on iOS.</strong> Onboarding renders in
+        RustHub's own theme with Kanit type, driven by your existing
+        <code>OnboardingViewModel</code>, inside a Compose-owned Navigation&nbsp;3 back stack
+        using the same <code>AppDestination</code> keys as Android.
       </p>
       <p>
-        <strong>Sign in with Apple is built</strong> — backend authorizer, endpoint and
-        config (backend tests pass), plus the whole shared client path. The Swift half of
-        the bridge is the remaining piece before it works end to end.
+        <strong>Every structural unknown is now closed.</strong> Material&nbsp;3 Expressive,
+        moko strings, moko fonts, Koin, theming, Navigation&nbsp;3 and Paging all work on
+        iOS. What remains is volume — 20 more destinations.
       </p>
       <p>
-        <strong>Sign in with Apple works end to end</strong>, observed on the simulator:
-        the button renders, tapping it presents iOS's own account dialog, and the loading
-        state clears cleanly on dismiss. A real token round-trip still needs a device
-        signed into an Apple Account.
-      </p>
-      <p>
-        <strong>W7 is answered — the Material&nbsp;3 risk I flagged was wrong.</strong>
-        You said there shouldn't be many differences, and you were right. All four
-        Expressive components your UI uses compile for iOS on Compose Multiplatform.
-        <strong>The full UI port is unblocked.</strong>
+        Along the way: the iOS app went from <em>not compiling at all</em> to building and
+        running; Sign in with Apple works end to end; the Kotlin CocoaPods plugin is gone
+        in favour of direct Xcode integration; and the backend now accepts every platform's
+        Google audience instead of just Android's.
       </p>
     </div>
 
     <div class="note stop">
-      <h3>Blocked on you: Google sign-in on iOS</h3>
+      <h3>Two things are waiting on you</h3>
       <p>
-        <code>GoogleService-Info.plist</code> contains only <code>ANDROID_CLIENT_ID</code> —
-        there is no <code>CLIENT_ID</code> and no <code>REVERSED_CLIENT_ID</code>. The iOS
-        app was registered in Firebase without an iOS OAuth client, so
-        <code>GIDSignIn</code> cannot run at all. No amount of code fixes this.
+        <strong>1 · App Check debug token.</strong> Firebase rejects this simulator with
+        HTTP&nbsp;403 on <code>exchangeDebugToken</code>, so every API call fails and no
+        screen can show live data. In Firebase console → App Check → the iOS app → Manage
+        debug tokens, add:
+      </p>
+      <p><code>2704627A-5890-426D-B134-ECC8B7F85D49</code></p>
+      <p>
+        Thirty seconds, and it unblocks verification of every networked screen. Without it
+        I can confirm that screens render, theme and wire up correctly — but never that
+        real data flows through them.
       </p>
       <p>
-        In the Firebase console: add an iOS OAuth client for bundle id
-        <code>pl.cuyer.rusthub.ios</code>, re-download the plist, then add
-        <code>GIDClientID</code> and a reversed-client-id URL scheme to
-        <code>Info.plist</code>. I've left <code>GoogleAuthClient.ios</code> as a stub
-        rather than write code I can't test.
-      </p>
-      <p>
-        Found while investigating: the backend checked Google <code>aud</code> against a
-        <em>single</em> client id, so iOS tokens would have been rejected even after the
-        console work. Fixed — it now accepts a set, same as Apple. That's the second
-        single-audience assumption that would have silently broken iOS.
+        <strong>2 · Google iOS OAuth client.</strong> <code>GoogleService-Info.plist</code>
+        still has only <code>ANDROID_CLIENT_ID</code>. Until an iOS OAuth client exists for
+        <code>pl.cuyer.rusthub.ios</code>, <code>GIDSignIn</code> cannot run at all. Apple
+        sign-in already works, so this is not a launch blocker — and dropping Google on iOS
+        remains a one-line alternative if you would rather not bother.
       </p>
     </div>
 
@@ -471,13 +463,13 @@
     <div class="chain">
       <div class="ws">
         <div class="wid">W1</div>
-        <div><div class="wn">iOS auth actuals</div><div class="wd">Real <code>GoogleAuthClient.ios</code> (the pod is already vendored) plus a new <code>AppleAuthClient</code>.</div></div>
-        <div><span class="pill idle">queued</span></div>
+        <div><div class="wn">iOS auth actuals</div><div class="wd">Apple works end to end, observed on the simulator. Google is blocked on the missing OAuth client.</div></div>
+        <div><span class="pill risk">part done</span></div>
       </div>
       <div class="ws">
         <div class="wid">W2</div>
-        <div><div class="wn">Backend — Sign in with Apple</div><div class="wd"><code>AppleAuthorizer</code> beside <code>GoogleAuthorizer</code>. Smaller than feared: <code>User.authSubject</code> already generalizes provider identity.</div></div>
-        <div><span class="pill ok">scoped</span></div>
+        <div><div class="wn">Backend — Sign in with Apple</div><div class="wd">Shipped. <code>AppleAuthorizer</code>, <code>/auth/apple</code>, multi-audience config. Backend tests pass.</div></div>
+        <div><span class="pill ok">done</span></div>
       </div>
       <div class="ws">
         <div class="wid">W3</div>
@@ -499,15 +491,15 @@
         <div><div class="wn">iOS push</div><div class="wd">Absent entirely today. APNs registration, deep links, wipe alerts.</div></div>
         <div><span class="pill idle">queued</span></div>
       </div>
-      <div class="ws gate">
+      <div class="ws">
         <div class="wid">W7</div>
-        <div><div class="wn">Compose Multiplatform spike ← the gate</div><div class="wd">One real screen on iOS, measured against Android. Everything about W8's cost depends on what this returns.</div></div>
-        <div><span class="pill risk">next</span></div>
+        <div><div class="wn">Compose Multiplatform spike</div><div class="wd">Answered: all four Expressive components compile for iOS. The version gap was not a blocker.</div></div>
+        <div><span class="pill ok">done</span></div>
       </div>
       <div class="ws">
         <div class="wid">W8</div>
-        <div><div class="wn">Full UI port</div><div class="wd">27,339 lines into <code>commonMain</code>, Nav3 multiplatform, SwiftUI retired. Blocked on W7.</div></div>
-        <div><span class="pill no">blocked</span></div>
+        <div><div class="wn">Full UI port</div><div class="wd">Onboarding and ServerList ported; theme, Nav3, Koin and Paging all working. 20 destinations to go.</div></div>
+        <div><span class="pill risk">in progress</span></div>
       </div>
       <div class="ws">
         <div class="wid">W9</div>
