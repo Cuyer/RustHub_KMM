@@ -32,7 +32,10 @@ enum class SubscriptionStateDto {
     CANCELED,
     @SerialName("SUBSCRIPTION_STATE_EXPIRED")
     @JsonNames("EXPIRED")
-    EXPIRED
+    EXPIRED,
+    @SerialName("SUBSCRIPTION_STATE_PAUSE_SCHEDULED")
+    @JsonNames("PAUSE_SCHEDULED")
+    PAUSE_SCHEDULED
 }
 
 @Serializable

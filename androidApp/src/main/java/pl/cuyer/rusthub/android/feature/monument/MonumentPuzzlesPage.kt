@@ -55,25 +55,35 @@ fun MonumentPuzzlesPage(
     puzzles: ImmutableList<MonumentPuzzleUi>,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = appDetailsContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-    ) {
-        itemsIndexed(
-            items = puzzles,
-            key = { index, puzzle -> puzzle.key(index) },
-            contentType = { _, _ -> "puzzle" },
-        ) { index, puzzle ->
-            PuzzleRoute(
-                puzzle = puzzle,
-                index = index,
-                showRouteHeader = puzzles.size > 1,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateItem()
-                    .padding(horizontal = spacing.xmedium),
-            )
+    // One subcomposition for the whole page: the two-column threshold only depends on the
+    // page width, so it is answered here once and passed down as a plain Boolean. Its previous
+    // home — a BoxWithConstraints inside every expanded puzzle row — subcomposed during the
+    // LazyColumn's measure pass for each visible puzzle.
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        // Measured here, before the per-item horizontal padding is applied, so the padding is
+        // subtracted to keep the breakpoint equivalent to the previous per-row measurement.
+        val isWide = maxWidth - spacing.xmedium * 2 >= 600.dp
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = appDetailsContentPadding(),
+            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        ) {
+            itemsIndexed(
+                items = puzzles,
+                key = { index, puzzle -> puzzle.key(index) },
+                contentType = { _, _ -> "puzzle" },
+            ) { index, puzzle ->
+                PuzzleRoute(
+                    puzzle = puzzle,
+                    index = index,
+                    showRouteHeader = puzzles.size > 1,
+                    isWide = isWide,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .padding(horizontal = spacing.xmedium),
+                )
+            }
         }
     }
 }
@@ -83,6 +93,7 @@ private fun PuzzleRoute(
     puzzle: MonumentPuzzleUi,
     index: Int,
     showRouteHeader: Boolean,
+    isWide: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable(index) { mutableStateOf(index == 0) }
@@ -101,7 +112,7 @@ private fun PuzzleRoute(
         }
 
         AppExpandableContent(expanded = !showRouteHeader || expanded) {
-            PuzzleRouteContent(puzzle = puzzle)
+            PuzzleRouteContent(puzzle = puzzle, isWide = isWide)
         }
     }
 }
@@ -176,67 +187,66 @@ private fun PuzzleRouteHeader(
 @Composable
 private fun PuzzleRouteContent(
     puzzle: MonumentPuzzleUi,
+    isWide: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val useTwoColumns = maxWidth >= 600.dp &&
-            puzzle.needToBring.isNotEmpty() && puzzle.needToActivate.isNotEmpty()
+    val useTwoColumns = isWide &&
+        puzzle.needToBring.isNotEmpty() && puzzle.needToActivate.isNotEmpty()
 
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(spacing.medium),
-        ) {
-            if (useTwoColumns) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    PuzzleRequirementSection(
-                        title = stringResource(SharedRes.strings.need_to_bring.resourceId),
-                        requirements = puzzle.needToBring,
-                        modifier = Modifier.weight(1f),
-                    )
-                    PuzzleRequirementSection(
-                        title = stringResource(SharedRes.strings.need_to_activate.resourceId),
-                        requirements = puzzle.needToActivate,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            } else {
-                puzzle.needToBring.takeIf { it.isNotEmpty() }?.let { requirements ->
-                    PuzzleRequirementSection(
-                        title = stringResource(SharedRes.strings.need_to_bring.resourceId),
-                        requirements = requirements,
-                    )
-                }
-                puzzle.needToActivate.takeIf { it.isNotEmpty() }?.let { requirements ->
-                    PuzzleRequirementSection(
-                        title = stringResource(SharedRes.strings.need_to_activate.resourceId),
-                        requirements = requirements,
-                    )
-                }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+    ) {
+        if (useTwoColumns) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+                verticalAlignment = Alignment.Top,
+            ) {
+                PuzzleRequirementSection(
+                    title = stringResource(SharedRes.strings.need_to_bring.resourceId),
+                    requirements = puzzle.needToBring,
+                    modifier = Modifier.weight(1f),
+                )
+                PuzzleRequirementSection(
+                    title = stringResource(SharedRes.strings.need_to_activate.resourceId),
+                    requirements = puzzle.needToActivate,
+                    modifier = Modifier.weight(1f),
+                )
             }
+        } else {
+            puzzle.needToBring.takeIf { it.isNotEmpty() }?.let { requirements ->
+                PuzzleRequirementSection(
+                    title = stringResource(SharedRes.strings.need_to_bring.resourceId),
+                    requirements = requirements,
+                )
+            }
+            puzzle.needToActivate.takeIf { it.isNotEmpty() }?.let { requirements ->
+                PuzzleRequirementSection(
+                    title = stringResource(SharedRes.strings.need_to_activate.resourceId),
+                    requirements = requirements,
+                )
+            }
+        }
 
-            puzzle.entityGroups
-                .filter { it.options.isNotEmpty() }
-                .takeIf { it.isNotEmpty() }
-                ?.let { groups ->
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(spacing.small),
-                    ) {
-                        PuzzleSectionHeading(
-                            title = stringResource(SharedRes.strings.entities.resourceId),
-                        )
-                        groups.forEachIndexed { groupIndex, group ->
-                            key(groupIndex, group.key) {
-                                PuzzleEntityGroup(group = group)
-                            }
+        puzzle.entityGroups
+            .filter { it.options.isNotEmpty() }
+            .takeIf { it.isNotEmpty() }
+            ?.let { groups ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.small),
+                ) {
+                    PuzzleSectionHeading(
+                        title = stringResource(SharedRes.strings.entities.resourceId),
+                    )
+                    groups.forEachIndexed { groupIndex, group ->
+                        key(groupIndex, group.key) {
+                            PuzzleEntityGroup(group = group)
                         }
                     }
                 }
-        }
+            }
     }
 }
 

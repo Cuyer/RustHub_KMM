@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -35,11 +34,10 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
@@ -62,13 +60,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -179,6 +181,9 @@ private enum class SocialAuthSectionState {
     Hidden,
 }
 
+// One slot per feature the shell actually ships (the five bottom-nav tabs, plus the two
+// server capabilities with their own value: wipe notifications and favourites). Icons for the
+// tab features mirror BottomNavItem so onboarding and the bar read as the same product.
 private val features = listOf(
     Feature(
         Icons.Default.Search,
@@ -186,19 +191,9 @@ private val features = listOf(
         SharedRes.strings.search_and_explore_rust_servers_by_name_type_last_wipe_or_more
     ),
     Feature(
-        Icons.Default.ContentCopy,
-        SharedRes.strings.copy_ips,
-        SharedRes.strings.quickly_copy_server_ip_addresses_to_send_them_to_your_friends
-    ),
-    Feature(
-        Icons.Default.Info,
-        SharedRes.strings.view_details,
-        SharedRes.strings.see_server_info_like_time_of_last_wipe_map_ranking_and_more
-    ),
-    Feature(
-        Icons.Default.FilterList,
-        SharedRes.strings.smart_filters,
-        SharedRes.strings.narrow_your_search_using_advanced_filtering_options
+        Icons.Default.Favorite,
+        SharedRes.strings.favourites,
+        SharedRes.strings.add_servers_to_your_favourites_to_easily_access_them
     ),
     Feature(
         Icons.Default.Notifications,
@@ -206,19 +201,25 @@ private val features = listOf(
         SharedRes.strings.receive_notifications_about_map_and_full_wipes
     ),
     Feature(
-        Icons.Default.Favorite,
-        SharedRes.strings.favourites,
-        SharedRes.strings.add_servers_to_your_favourites_to_easily_access_them
-    ),
-    Feature(
         Icons.Default.Inventory,
         SharedRes.strings.items,
         SharedRes.strings.search_items_check_details_how_to_craft_drop_and_raid_costs
     ),
     Feature(
+        Icons.Default.AccountBalance,
+        SharedRes.strings.monuments,
+        SharedRes.strings
+            .explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines
+    ),
+    Feature(
         Icons.Default.Alarm,
         SharedRes.strings.raids,
         SharedRes.strings.schedule_raids_get_notified_and_track_targets_online_status
+    ),
+    Feature(
+        Icons.Default.Grass,
+        SharedRes.strings.farming_calculator,
+        SharedRes.strings.plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones
     )
 )
 
@@ -411,14 +412,24 @@ private fun FeatureCarousel(pagerState: PagerState) {
                             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                             label = "onboarding-indicator-color",
                         )
+                        val indicatorShape = MaterialTheme.shapes.extraSmall
                         Box(
                             modifier = Modifier
-                                .width(indicatorWidth)
                                 .height(spacing.xsmall)
-                                .background(
-                                    color = indicatorColor,
-                                    shape = MaterialTheme.shapes.extraSmall,
-                                )
+                                // Width is read in the Layout phase and color in the Draw
+                                // phase; the value-form width()/background() overloads
+                                // recomposed this row on every animation frame instead.
+                                .layout { measurable, constraints ->
+                                    val width = indicatorWidth.roundToPx()
+                                    val placeable = measurable.measure(
+                                        constraints.copy(minWidth = width, maxWidth = width)
+                                    )
+                                    layout(placeable.width, placeable.height) {
+                                        placeable.place(0, 0)
+                                    }
+                                }
+                                .clip(indicatorShape)
+                                .drawBehind { drawRect(indicatorColor) }
                                 .semantics { contentDescription = cd }
                         )
                     }
@@ -548,10 +559,11 @@ private fun EmailTextField(
     val emailState = rememberTextFieldState(email())
     LaunchedEffect(email) { emailState.setTextAndPlaceCursorAtEnd(email()) }
 
+    val currentOnAction by rememberUpdatedState(onAction)
     LaunchedEffect(emailState) {
         snapshotFlow { emailState.text }
             .collect { typed ->
-                onAction(OnboardingAction.OnEmailChange(typed.toString()))
+                currentOnAction(OnboardingAction.OnEmailChange(typed.toString()))
             }
     }
 
@@ -560,11 +572,17 @@ private fun EmailTextField(
         labelText = stringResource(SharedRes.strings.e_mail.resourceId),
         placeholderText = stringResource(SharedRes.strings.enter_your_e_mail.resourceId),
         keyboardType = KeyboardType.Email,
-        imeAction = if (emailState.text.isNotBlank()) ImeAction.Send else ImeAction.Done,
+        // Constant on purpose: a per-keystroke Send/Done switch restarts the IME input
+        // session, which visibly dismisses and reopens the keyboard on the first typed
+        // character. The blank case is handled in onSubmit instead — Send with an empty
+        // field just clears focus, same as Done did.
+        imeAction = ImeAction.Send,
         isError = emailError() != null,
         errorText = emailError(),
         onSubmit = {
-            onAction(OnboardingAction.OnContinueWithEmail)
+            if (emailState.text.isNotBlank()) {
+                onAction(OnboardingAction.OnContinueWithEmail)
+            }
         },
         modifier = Modifier
             .fillMaxWidth()

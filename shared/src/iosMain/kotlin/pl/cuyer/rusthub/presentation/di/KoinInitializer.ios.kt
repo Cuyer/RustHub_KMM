@@ -129,6 +129,7 @@ actual fun platformModule(passphrase: String): Module = module {
             monumentSyncDataSource = get(),
             purchaseSyncDataSource = get(),
             purchaseSyncScheduler = get(),
+            reconcilePurchasesUseCase = get(),
             getActiveSubscriptionUseCase = get(),
             adsEntitlementCoordinator = get(),
             ensureMessagingRegistrationUseCase = get(),

@@ -409,15 +409,20 @@ private fun UpgradeFields(
             textFieldState = passwordState,
             labelText = stringResource(SharedRes.strings.password.resourceId),
             placeholderText = stringResource(SharedRes.strings.enter_password.resourceId),
-            onSubmit = onSubmit,
+            onSubmit = {
+                if (usernameState.text.isNotBlank() &&
+                    emailState.text.isNotBlank() &&
+                    passwordState.text.isNotBlank()
+                ) {
+                    onSubmit()
+                }
+            },
             isError = passwordError != null,
             errorText = passwordError,
             modifier = Modifier.fillMaxWidth(),
-            imeAction = if (
-                usernameState.text.isNotBlank() &&
-                    emailState.text.isNotBlank() &&
-                    passwordState.text.isNotBlank()
-            ) ImeAction.Send else ImeAction.Done,
+            // Constant: switching Send/Done per keystroke restarts the IME session and
+            // the keyboard visibly flaps. Incomplete input is a no-op in onSubmit.
+            imeAction = ImeAction.Send,
             keyboardState = keyboardState,
         )
     }

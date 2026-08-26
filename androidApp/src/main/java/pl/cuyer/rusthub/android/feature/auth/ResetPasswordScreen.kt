@@ -268,8 +268,10 @@ private fun ResetPasswordField(
         labelText = stringResource(SharedRes.strings.e_mail.resourceId),
         placeholderText = stringResource(SharedRes.strings.enter_your_e_mail.resourceId),
         keyboardType = KeyboardType.Email,
-        imeAction = if (emailState.text.isNotBlank()) ImeAction.Send else ImeAction.Done,
-        onSubmit = onSubmit,
+        // Constant: switching Send/Done per keystroke restarts the IME session and the
+        // keyboard visibly flaps. Blank input is handled in onSubmit instead.
+        imeAction = ImeAction.Send,
+        onSubmit = { if (emailState.text.isNotBlank()) onSubmit() },
         isError = emailError != null,
         errorText = emailError,
         modifier = Modifier.fillMaxWidth(),

@@ -1,5 +1,9 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
@@ -211,10 +215,11 @@ class RaidDetailViewModel(
                             users = if (idsChanged) {
                                 updated.steamIds.associateWith { id ->
                                     state.users[id] ?: SteamUserLookup.Loading
-                                }
+                                }.toImmutableMap()
                             } else state.users,
                             presence = if (idsChanged) {
                                 state.presence.filterKeys { it in updated.steamIds }
+                                    .toImmutableMap()
                             } else state.presence,
                         )
                     }
@@ -268,7 +273,7 @@ class RaidDetailViewModel(
                             cached[id]?.let { SteamUserLookup.Resolved(it) }
                                 ?: state.users[id]
                                 ?: SteamUserLookup.Loading
-                        }
+                        }.toImmutableMap()
                         state.copy(
                             // Offline the cache is the last word, so an id it does not hold is
                             // settled rather than left shimmering for a fetch that cannot run.
@@ -294,7 +299,10 @@ class RaidDetailViewModel(
                         .catch { e -> e.rethrowIfCancellation() }
                         .collect { entries ->
                             _state.update { state ->
-                                state.copy(presence = state.presence + (id to entries))
+                                state.copy(
+                                    presence = state.presence.toPersistentMap()
+                                        .put(id, entries.toImmutableList())
+                                )
                             }
                         }
                 }
@@ -347,7 +355,7 @@ class RaidDetailViewModel(
                                 fetched[id]?.let { SteamUserLookup.Resolved(it) }
                                     ?: state.users[id]?.takeIf { it is SteamUserLookup.Resolved }
                                     ?: SteamUserLookup.Unresolved
-                            },
+                            }.toImmutableMap(),
                         )
                     }
                 }
@@ -497,7 +505,7 @@ class RaidDetailViewModel(
             raid = this,
             formattedRaidDateTime = detailValues.formattedRaidDateTime,
             timeToRaidText = detailValues.timeToRaidText,
-            users = steamIds.associateWith { SteamUserLookup.Loading },
+            users = steamIds.associateWith { SteamUserLookup.Loading }.toImmutableMap(),
             presenceWindowHours = windowHours,
             presenceWindowLabel = detailValues.presenceWindowLabel,
             presenceFromEpochSeconds = detailValues.presenceFromEpochSeconds,
@@ -532,11 +540,15 @@ class RaidDetailViewModel(
 /**
  * Collapses anything still marked in-flight. Called wherever a lookup can no longer produce a
  * result, so [SteamUserLookup.Loading] — and with it the shimmer — only ever means "in flight".
+ * Returns the same instance when nothing is in flight, so callers on the settled path emit a
+ * state whose [RaidDetailState.users] compares equal by reference.
  */
-private fun Map<String, SteamUserLookup>.settled(): Map<String, SteamUserLookup> =
-    mapValues { (_, lookup) ->
+private fun ImmutableMap<String, SteamUserLookup>.settled(): ImmutableMap<String, SteamUserLookup> {
+    if (values.none { it is SteamUserLookup.Loading }) return this
+    return mapValues { (_, lookup) ->
         if (lookup is SteamUserLookup.Loading) SteamUserLookup.Unresolved else lookup
-    }
+    }.toImmutableMap()
+}
 
 @OptIn(ExperimentalTime::class)
 private fun Raid.rawEpoch(): Long =

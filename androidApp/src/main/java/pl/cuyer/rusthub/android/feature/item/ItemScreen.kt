@@ -122,11 +122,9 @@ fun ItemScreen(
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
     var showScrollToTopFab by remember { mutableStateOf(false) }
-    // Create the search bar behavior modifier once per scrollBehavior to avoid recreating
-    // a new Modifier on every composition which would force ItemScreenTopBar to recompose.
-    val topBarModifier = remember(scrollBehavior) {
-        with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
-    }
+    // Stored on the behavior since m3 1.5.0-alpha26, so the same instance is
+    // handed to ItemScreenTopBar on every composition and it can keep skipping.
+    val topBarModifier = scrollBehavior.searchBarScrollBehaviorModifier
     val currentOnAction by rememberUpdatedState(onAction)
 
     LaunchedEffect(lazyListState) {

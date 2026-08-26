@@ -34,6 +34,7 @@ import pl.cuyer.rusthub.domain.usecase.EnsureMessagingRegistrationUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.domain.usecase.ReconcilePurchasesUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
@@ -63,6 +64,7 @@ class StartupViewModel(
     private val monumentSyncDataSource: MonumentSyncDataSource,
     private val purchaseSyncDataSource: PurchaseSyncDataSource,
     private val purchaseSyncScheduler: PurchaseSyncScheduler,
+    private val reconcilePurchasesUseCase: ReconcilePurchasesUseCase,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val ensureMessagingRegistrationUseCase: EnsureMessagingRegistrationUseCase,
@@ -101,6 +103,12 @@ class StartupViewModel(
                 }
             }
             initializationJob.start()
+        }
+        // Off the critical path: replays store purchases the backend may have
+        // missed (completed-while-dead pending payments, lost confirm calls).
+        coroutineScope.launch {
+            runCatching { reconcilePurchasesUseCase() }
+                .onFailure { CrashReporter.recordException(it) }
         }
     }
 

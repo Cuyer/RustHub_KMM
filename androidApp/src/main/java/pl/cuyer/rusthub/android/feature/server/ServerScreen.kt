@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.android.feature.server
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Arrangement
@@ -130,12 +131,9 @@ fun ServerScreen(
     val lazyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
     var showScrollToTopFab by remember { mutableStateOf(false) }
-    // Create the search bar behavior modifier once per scrollBehavior to avoid recreating
-    // a new Modifier on every composition which would force ServerScreenTopBar to
-    // recompose unnecessarily.
-    val topBarModifier = remember(scrollBehavior) {
-        with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
-    }
+    // Stored on the behavior since m3 1.5.0-alpha26, so the same instance is
+    // handed to ServerScreenTopBar on every composition and it can keep skipping.
+    val topBarModifier = scrollBehavior.searchBarScrollBehaviorModifier
 
     LaunchedEffect(lazyListState) {
         snapshotFlow {
@@ -166,6 +164,11 @@ fun ServerScreen(
     // Filter toggles rebuild the Pager; without the grace period every toggle
     // crossfaded the list to the shimmer skeleton and back — the flash.
     val displayedContentState = rememberDisplayedListContentState(contentState)
+    // TTFD: the server list is the start destination, so "first rows (or a terminal
+    // empty/error state) are on screen" is when the app is actually usable. Combined with
+    // MainActivity's startup condition, this is what reportFullyDrawn waits for — and what
+    // StartupTimingMetric reports as timeToFullDisplay.
+    ReportDrawnWhen { displayedContentState != ListContentState.Loading }
     val currentOnAction by rememberUpdatedState(onAction)
     val onRefresh = remember { { currentOnAction(ServerAction.OnRefresh) } }
     val onDismissSheet = remember { { showSheet = false } }

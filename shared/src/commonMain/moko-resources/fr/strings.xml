@@ -338,7 +338,7 @@
     <string name="no_ads_icon_desc">Icône sans pub</string>
     <string name="terms_conditions">Conditions générales</string>
     <string name="terms_conditions_button">Bouton conditions générales</string>
-    <string name="faq_lifetime_answer">Le plan RustHub Pro Lifetime est un achat unique. Vous aurez un accès à vie à RustHub Pro.\n\nSi vous avez déjà un abonnement mensuel ou annuel et que vous souhaitez passer au Lifetime, pensez à annuler votre ancien abonnement pour éviter toute facturation récurrente.</string>
+    <string name="faq_lifetime_answer">Le plan RustHub Pro Lifetime est un achat unique. Vous aurez un accès à vie à RustHub Pro.\n\nSi vous avez déjà un abonnement mensuel ou annuel et que vous souhaitez passer au Lifetime, annulez d'abord votre ancien abonnement — l'achat Lifetime ne peut être finalisé qu'une fois l'abonnement récurrent annulé, ce qui évite toute facturation récurrente.</string>
     <string name="faq_renew_answer">Les formules mensuelles et annuelles de RustHub Pro sont des abonnements qui se renouvellent automatiquement. Après annulation, vous gardez l'accès à RustHub Pro jusqu'à la fin de la période en cours. La formule Lifetime est un achat unique.</string>
     <string name="theme">Thème</string>
     <string name="select_theme">Choisir le thème</string>
@@ -471,6 +471,15 @@
     <string name="error_too_many_requests">Vous effectuez cette action trop souvent. Veuillez patienter.</string>
     <string name="error_invalid_refresh_token">Session expirée. Veuillez vous reconnecter.</string>
     <string name="purchase_canceled">Achat annulé.</string>
+    <string name="purchase_pending">Paiement en attente. Vous aurez accès dès qu’il sera finalisé.</string>
+    <string name="restore_purchases">Restaurer les achats</string>
+    <string name="purchases_restored">Achats restaurés.</string>
+    <string name="no_purchases_to_restore">Aucun achat à restaurer.</string>
+    <string name="subscription_already_active">Votre abonnement est déjà actif.</string>
+    <string name="manage_subscription_play">Gérer l’abonnement dans Google Play</string>
+    <string name="subscription_suspended">Abonnement suspendu. Mettez à jour votre moyen de paiement dans Google Play.</string>
+    <string name="error_payment_declined">Paiement refusé — fonds insuffisants.</string>
+    <string name="error_offer_not_eligible">Vous n’êtes pas éligible à cette offre.</string>
     <string name="error_billing_unavailable">Service de facturation indisponible.</string>
     <string name="error_item_unavailable">Article indisponible.</string>
     <string name="error_developer_error">Erreur développeur.</string>
@@ -794,4 +803,6 @@
     <string name="already_best_clone">Aucun croisement nécessaire : c'est déjà le meilleur clone que votre bibliothèque permet d'obtenir.</string>
     <string name="clear_all">Tout effacer</string>
     <string name="clones_cleared">Tous les clones ont été supprimés</string>
+    <string name="explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines">Explorez les monuments avec cartes, apparitions de loot, énigmes, PNJ et distributeurs.</string>
+    <string name="plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones">Planifiez les croisements avec le calculateur de gènes et obtenez des clones parfaits.</string>
 </resources>

@@ -45,7 +45,7 @@ class ServerDetailsBenchmark {
             metrics = listOf(FrameTimingMetric()),
             compilationMode = compilationMode,
             startupMode = StartupMode.WARM,
-            iterations = 1,
+            iterations = 5,
             setupBlock = {
                 applyBenchmarkBypass()
                 pressHome()

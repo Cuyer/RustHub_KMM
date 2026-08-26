@@ -48,13 +48,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -70,8 +70,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import kotlinx.coroutines.flow.drop
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppFilledButton
@@ -83,6 +81,7 @@ import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.ServerListItem
 import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.theme.spacing
 import pl.cuyer.rusthub.domain.model.ServerPlayerCandidate
@@ -328,7 +327,9 @@ private fun ServerSearchContent(
                     contentType = { "server" },
                 ) { server ->
                     ServerListItem(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem(),
                         serverName = server.name,
                         isOnline = server.isOnline,
                         flag = server.flag,
@@ -479,6 +480,7 @@ private fun ServerPlayerSelectionContent(
                         alreadyAdded = player.steamId?.let { it in state.steamIds } == true,
                         enabled = !state.isAddingServerPlayers,
                         onClick = { onTogglePlayer(player.sourcePlayerId) },
+                        modifier = Modifier.animateItem(),
                     )
                 }
             }
@@ -506,6 +508,7 @@ private fun ServerPlayerListItem(
     alreadyAdded: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val checked = selected || alreadyAdded
     val rowEnabled = enabled && !alreadyAdded
@@ -516,7 +519,7 @@ private fun ServerPlayerListItem(
     AppListItem(
         onClick = onClick,
         enabled = rowEnabled,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .semantics {
                 role = Role.Checkbox
@@ -550,10 +553,7 @@ private fun ServerPlayerListItem(
                     SubcomposeAsyncImage(
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(player.avatar)
-                            .crossfade(true)
-                            .build(),
+                        model = rememberImageRequest(player.avatar),
                         contentDescription = null,
                         loading = {
                             Box(
@@ -687,6 +687,7 @@ private fun ManualPlayerPickerContent(
                             selected = user.steamId in state.selectedFoundIds,
                             alreadyAdded = user.steamId in state.steamIds,
                             onClick = { onToggleUser(user.steamId) },
+                            modifier = Modifier.animateItem(),
                         )
                     }
                 }
@@ -753,6 +754,7 @@ private fun SteamUserListItem(
     selected: Boolean,
     alreadyAdded: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val checked = selected || alreadyAdded
     val rowEnabled = !alreadyAdded
@@ -763,7 +765,7 @@ private fun SteamUserListItem(
     AppListItem(
         onClick = onClick,
         enabled = rowEnabled,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .semantics {
                 role = Role.Checkbox
@@ -842,10 +844,7 @@ private fun SteamUserAvatar(user: SteamUser) {
             SubcomposeAsyncImage(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(user.avatar)
-                    .crossfade(true)
-                    .build(),
+                model = rememberImageRequest(user.avatar),
                 contentDescription = null,
                 loading = {
                     Box(
@@ -1005,12 +1004,15 @@ private fun rememberPickerTextFieldState(
 ): TextFieldState {
     val state = rememberTextFieldState(value)
     val lastEmitted = remember { mutableStateOf(value) }
+    // The effect is keyed on the never-changing state instance, so without this the collector
+    // would call the onValueChange captured on first composition forever.
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }
             .drop(1)
             .collect { text ->
                 lastEmitted.value = text
-                onValueChange(text)
+                currentOnValueChange(text)
             }
     }
     LaunchedEffect(value) {

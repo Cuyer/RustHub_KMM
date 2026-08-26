@@ -338,7 +338,7 @@
     <string name="no_ads_icon_desc">Keine Werbung Symbol</string>
     <string name="terms_conditions">AGB</string>
     <string name="terms_conditions_button">AGB-Button</string>
-    <string name="faq_lifetime_answer">Der RustHub Pro Lifetime-Plan ist ein einmaliger Kauf. Du hast dauerhaft Zugriff auf RustHub Pro. Wenn du bereits ein monatliches oder jährliches Abo hast und auf Lifetime wechseln willst, kündige das alte Abo nach dem Kauf des Lifetime-Plans, um doppelte Zahlungen zu vermeiden.</string>
+    <string name="faq_lifetime_answer">Der RustHub Pro Lifetime-Plan ist ein einmaliger Kauf. Du hast dauerhaft Zugriff auf RustHub Pro.\n\nWenn du bereits ein monatliches oder jährliches Abo hast und auf Lifetime wechseln willst, kündige zuerst das alte Abo — der Lifetime-Kauf kann erst nach der Kündigung abgeschlossen werden, sodass keine doppelten Zahlungen entstehen.</string>
     <string name="faq_renew_answer">Die monatlichen und jährlichen RustHub Pro-Pläne sind Abos, die sich automatisch verlängern. Nach einer Kündigung bleibt der Zugriff bis zum Ende des Abos erhalten. Lifetime ist ein einmaliger Kauf.</string>
     <string name="theme">Thema</string>
     <string name="select_theme">Thema auswählen</string>
@@ -472,6 +472,15 @@
     <string name="error_too_many_requests">Du führst diese Aktion zu oft aus. Bitte warte einen Moment.</string>
     <string name="error_invalid_refresh_token">Sitzung abgelaufen. Bitte melde dich erneut an.</string>
     <string name="purchase_canceled">Kauf abgebrochen.</string>
+    <string name="purchase_pending">Zahlung ausstehend. Sie erhalten Zugriff, sobald sie abgeschlossen ist.</string>
+    <string name="restore_purchases">Käufe wiederherstellen</string>
+    <string name="purchases_restored">Käufe wiederhergestellt.</string>
+    <string name="no_purchases_to_restore">Keine Käufe zum Wiederherstellen.</string>
+    <string name="subscription_already_active">Ihr Abo ist bereits aktiv.</string>
+    <string name="manage_subscription_play">Abo bei Google Play verwalten</string>
+    <string name="subscription_suspended">Abo ausgesetzt. Aktualisieren Sie Ihre Zahlungsmethode bei Google Play.</string>
+    <string name="error_payment_declined">Zahlung abgelehnt – nicht genügend Guthaben.</string>
+    <string name="error_offer_not_eligible">Sie sind für dieses Angebot nicht berechtigt.</string>
     <string name="error_billing_unavailable">Dienst zum Abrechnen nicht verfügbar.</string>
     <string name="error_item_unavailable">Artikel nicht verfügbar.</string>
     <string name="error_developer_error">Entwicklerfehler.</string>
@@ -794,4 +803,6 @@
     <string name="already_best_clone">Keine Kreuzung nötig – das ist bereits der beste Klon, den deine Bibliothek hergibt.</string>
     <string name="clear_all">Alle löschen</string>
     <string name="clones_cleared">Alle Klone entfernt</string>
+    <string name="explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines">Erkunde Monumente mit Karten, Loot-Spawns, Rätseln, NPCs und Verkaufsautomaten.</string>
+    <string name="plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones">Plane Kreuzungen mit dem Gen-Rechner und züchte perfekte Klone.</string>
 </resources>

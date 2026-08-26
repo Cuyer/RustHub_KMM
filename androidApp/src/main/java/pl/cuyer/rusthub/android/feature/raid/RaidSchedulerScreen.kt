@@ -63,6 +63,12 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,7 +76,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -84,13 +89,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
-import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
@@ -100,6 +104,7 @@ import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
 import pl.cuyer.rusthub.android.testing.TestTags
 import pl.cuyer.rusthub.android.theme.SettingsIconButton
@@ -128,9 +133,24 @@ fun RaidSchedulerScreen(
     val raids = state.value.raids
     val selectedIds = state.value.selectedIds
     val selectionMode = selectedIds.isNotEmpty()
+    // Sliced so per-row reads below don't subscribe every row to the whole state
+    // object; rows then only recompose when the map they read actually changes.
+    val raidTimings by remember(state) { derivedStateOf { state.value.raidTimings } }
+    val users by remember(state) { derivedStateOf { state.value.users } }
     val pullToRefreshState = rememberPullToRefreshState()
     val permissionsController = koinInject<PermissionsController>()
     BindEffect(permissionsController)
+
+    // Deferred out of the FAB slot's composition: [lastScrolledForward] and
+    // [canScrollBackward] change nearly every scroll frame, so reading them
+    // directly there recomposes the FAB continuously during a fling. Mirrors
+    // the scroll-to-top FAB pattern on the other list screens.
+    var fabVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        snapshotFlow { !listState.lastScrolledForward || !listState.canScrollBackward }
+            .distinctUntilChanged()
+            .collect { fabVisible = it }
+    }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -142,7 +162,6 @@ fun RaidSchedulerScreen(
         floatingActionButton = {
             // Hide the FAB while scrolling down; bring it back on scroll-up
             // or when the list is back at the top.
-            val fabVisible = !listState.lastScrolledForward || !listState.canScrollBackward
             FloatingActionButton(
                 onClick = { onAction(RaidSchedulerAction.OnAddClick) },
                 modifier = Modifier
@@ -344,14 +363,23 @@ fun RaidSchedulerScreen(
                                 .testTag(TestTags.RAID_LIST)
                         ) {
                             itemsIndexed(raids, key = { _, raid -> raid.id }) { _, raid ->
+                                // Only the users this row can actually show. A presence
+                                // update elsewhere in the global map then produces an
+                                // equal per-row map and the row skips, instead of every
+                                // row recomposing on any single user's change.
+                                val rowUsers = remember(users, raid.steamIds) {
+                                    raid.steamIds.take(3)
+                                        .associateWith { users[it] }
+                                        .toImmutableMap()
+                                }
                                 RaidItem(
                                     modifier = Modifier
                                         .widthIn(max = SinglePaneListMaxWidth)
                                         .fillMaxWidth()
                                         .animateItem(),
                                     raid = raid,
-                                    timing = state.value.raidTimings[raid.id],
-                                    users = state.value.users,
+                                    timing = raidTimings[raid.id],
+                                    users = rowUsers,
                                     selected = raid.id in selectedIds,
                                     selectionMode = selectionMode,
                                     onLongClick = {
@@ -517,7 +545,7 @@ private fun RaidItem(
                 trailingContent = if (raid.steamIds.isNotEmpty()) {
                     {
                         RaidPlayersPreview(
-                            steamIds = raid.steamIds.toImmutableList(),
+                            steamIds = raid.steamIds,
                             users = users,
                         )
                     }
@@ -576,10 +604,7 @@ private fun RaidPlayersPreview(
                             .size(32.dp)
                             .clip(MaterialTheme.shapes.small),
                         contentScale = ContentScale.Crop,
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(user.avatar)
-                            .crossfade(true)
-                            .build(),
+                        model = rememberImageRequest(user.avatar),
                         contentDescription = null,
                         loading = {
                             Box(

@@ -17,6 +17,8 @@ enum class BillingErrorCode {
     FEATURE_NOT_SUPPORTED,
     NETWORK_ERROR,
     SERVICE_DISCONNECTED,
+    PAYMENT_DECLINED,
+    OFFER_NOT_ELIGIBLE,
     UNKNOWN
 }
 
@@ -32,6 +34,8 @@ fun BillingErrorCode.toMessage(stringProvider: StringProvider): String {
         BillingErrorCode.ITEM_NOT_OWNED -> stringProvider.get(SharedRes.strings.error_item_not_owned)
         BillingErrorCode.FEATURE_NOT_SUPPORTED -> stringProvider.get(SharedRes.strings.error_feature_not_supported)
         BillingErrorCode.NETWORK_ERROR -> stringProvider.get(SharedRes.strings.error_network)
+        BillingErrorCode.PAYMENT_DECLINED -> stringProvider.get(SharedRes.strings.error_payment_declined)
+        BillingErrorCode.OFFER_NOT_ELIGIBLE -> stringProvider.get(SharedRes.strings.error_offer_not_eligible)
         BillingErrorCode.UNKNOWN -> stringProvider.get(SharedRes.strings.error_unknown)
     }
 }

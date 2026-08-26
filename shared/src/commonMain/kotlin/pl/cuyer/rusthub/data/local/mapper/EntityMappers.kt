@@ -12,6 +12,7 @@ import database.RaidEntity
 import database.SearchQueryEntity
 import database.ServerEntity
 import database.UserEntity
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -316,7 +317,7 @@ fun ItemEntity.toItemSummary(): ItemSummary {
         image = image,
         categories = categories?.split(",")?.mapNotNull {
             runCatching { ItemCategory.valueOf(it) }.getOrNull()
-        } ?: emptyList(),
+        }?.toImmutableList() ?: persistentListOf(),
         description = description
     )
 }
