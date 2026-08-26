@@ -336,3 +336,35 @@ on a device or a simulator signed into one.
   but the completion still runs — otherwise the shared coroutine never resumes
   and the button spins forever.
 - Adding entitlements did not break simulator signing.
+
+## BLOCKED: Google sign-in on iOS needs console work (2026-08-26)
+
+`iosApp/iosApp/GoogleService-Info.plist` contains **only** `ANDROID_CLIENT_ID`.
+There is no `CLIENT_ID` and no `REVERSED_CLIENT_ID`, which means the iOS app was
+registered in Firebase without an iOS OAuth client. `GIDSignIn` cannot run
+without one, so no amount of Swift or Kotlin makes Google sign-in work on iOS.
+
+`Info.plist` also has no `CFBundleURLTypes` and no `GIDClientID` — both required
+for the OAuth callback — but those only become fillable once the client exists.
+
+**Needs a human, in the Firebase / Google Cloud console:**
+1. Add an iOS app / OAuth client for bundle id `pl.cuyer.rusthub.ios`.
+2. Download the regenerated `GoogleService-Info.plist` (it will then carry
+   `CLIENT_ID` and `REVERSED_CLIENT_ID`).
+3. Add `GIDClientID` and a `CFBundleURLTypes` entry with the reversed client id
+   to `Info.plist`.
+4. Add the new iOS client id to the backend's `GOOGLE_CLIENT_IDS`.
+
+Writing `GoogleSignInBridge.swift` before step 1 would be untestable, so it is
+deliberately not written yet. `GoogleAuthClient.ios` stays a stub.
+
+### Fixed while here: backend rejected every non-Android Google token
+
+`GoogleAuthorizer` pinned `aud` to a single `googleClientId`. Android, iOS and
+web each sign with their own client id, so an iOS token would have been rejected
+even after the console work. Now checks `aud` against a set
+(`GOOGLE_CLIENT_IDS`, defaulting to `googleClientId` so existing deployments are
+unaffected) — the same shape as `AppleAuthorizer`. Backend tests pass.
+
+This is the second time a single-audience assumption would have silently broken
+iOS. Worth checking any other place that pins a platform-specific identifier.

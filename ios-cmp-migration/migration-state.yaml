@@ -140,9 +140,13 @@ workstreams:
     scope: "Per-feature parity checklist Android vs iOS, run on both"
 
 current_focus: >
-  Next: real GoogleAuthClient.ios (GoogleSignIn pod already vendored), then
-  W10 CocoaPods->SPM before adding RevenueCat, then W7 CMP spike.
+  W7 CMP spike next. Google sign-in on iOS is BLOCKED on console work (no iOS
+  OAuth client in GoogleService-Info.plist) — see findings.md; backend
+  multi-audience fix landed meanwhile.
 
 open_for_human:
+  - "BLOCKER: create an iOS OAuth client for pl.cuyer.rusthub.ios in the Firebase
+     console and re-download GoogleService-Info.plist. Google sign-in on iOS
+     cannot work until then. Details in findings.md."
   - "D4 means rewriting the Play Billing integration you just audited+fixed. Confirm."
   - "D1 defers the CMP port. If you want UI-first regardless, say so and I'll flip the order."
