@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.mokoMultiplatformResources)
     alias(libs.plugins.buildKonfig)
 }
@@ -116,6 +118,19 @@ kotlin {
         iosMain.dependencies {
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.ktor.client.darwin)
+
+            // Compose Multiplatform UI lives here rather than commonMain for now:
+            // this keeps androidApp on its own androidx Compose stack until the
+            // port is ready to switch it, while :shared stays the single
+            // framework — which it must be, because moko-resources packages
+            // RustHub:shared.bundle inside it. See ios-cmp-migration/findings.md.
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.ui)
+            // Not `compose.material3` — the stable line has no Expressive APIs.
+            implementation(libs.compose.multiplatform.material3)
+            implementation(libs.lifecycle.runtime)
+            implementation(libs.moko.resources.compose)
         }
     }
 }

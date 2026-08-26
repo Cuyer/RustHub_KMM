@@ -132,7 +132,7 @@ workstreams:
     scope: "Port ServerList to commonMain Compose; run on iOS sim; measure material3 gap"
   - id: W8
     name: "CMP full UI port"
-    status: UNBLOCKED by W7
+    status: IN PROGRESS — Onboarding rendering on iOS via Compose; theme not ported
     scope: "27,339 LOC androidApp -> commonMain; Nav3 KMP; retire SwiftUI"
   - id: W9
     name: "Parity test harness"
@@ -140,9 +140,10 @@ workstreams:
     scope: "Per-feature parity checklist Android vs iOS, run on both"
 
 current_focus: >
-  W8: move the Compose UI into :shared (Compose plugin there, deps iosMain-only)
-  so the single framework is the one moko puts resources in. :composeUi compiles
-  and is kept as staging. Google sign-in on iOS stays BLOCKED on console work.
+  W8: Onboarding renders in Compose on iOS, driven by the shared VM, with moko
+  resources working. Next: confirm a tap reaches the VM (simulator input tool
+  needs reopening), port the RustHub theme so it stops looking like stock
+  Material, then the next screen. Google sign-in stays BLOCKED on console work.
 
 open_for_human:
   - "BLOCKER: create an iOS OAuth client for pl.cuyer.rusthub.ios in the Firebase

@@ -526,3 +526,46 @@ Also worth noting: moko resource delivery on iOS used to come from the CocoaPods
 integration (`copyPodFrameworkResourcesToApp`). After dropping that plugin it
 works only because the bundle sits inside `:shared`'s dynamic framework. That is
 a load-bearing detail for anything that changes which module ships the framework.
+
+## W8: Compose Multiplatform renders on iOS, driven by the shared ViewModel (2026-08-26)
+
+The Compose UI now lives in `shared/src/iosMain/kotlin/pl/cuyer/rusthub/ui/`, with
+the Compose Multiplatform plugin applied to `:shared` and the Compose
+dependencies scoped to `iosMain`. `:composeUi` is deleted — it existed only to
+answer the topology question, and the answer was "put it in `:shared`".
+
+Why this arrangement:
+- `:shared` keeps producing the single framework, so moko's
+  `RustHub:shared.bundle` still ships (the constraint found last tick).
+- `androidApp` is untouched: it still resolves
+  `androidx.compose.material3:material3:1.5.0-alpha26`, and CMP's material3
+  does **not** appear on its classpath. Verified by reading the
+  `developmentDebugRuntimeClasspath` dependency tree, not by assumption.
+- Moving the composables to `commonMain` later is a file move plus widening the
+  dependency scope, once androidApp is ready to switch.
+
+### Verified on the iPhone 16 simulator
+Onboarding is Compose, not SwiftUI. The screenshot shows Material 3 components
+rendering on iOS with:
+- "Welcome to RustHub" **resolved through moko `SharedRes`** — so resources work
+  under Compose Multiplatform, on device, not just at compile time.
+- "Continue with Apple" and "Continue with Google" rendered from
+  `state.availableSocialAuthProviders`, which only populates after the shared VM
+  runs `remoteConfig.fetchAndActivate()` and `updateAvailableSocialAuthProviders()`.
+  That is the ViewModel driving the UI for real.
+- "Continue" correctly disabled, matching `state.email` being blank.
+
+### NOT verified
+**Taps flowing back into the ViewModel.** The simulator input tool entered a
+crash loop and stopped accepting `tap`, so the UI→VM direction is unproven. The
+VM→UI direction is proven. Do not claim the loop is closed until a tap is
+observed dispatching an `OnboardingAction`.
+
+### Remaining parity gaps on this screen
+- **No theme.** It renders with stock `MaterialExpressiveTheme` defaults —
+  the purple accent is Material's, not RustHub's. The Android colour scheme,
+  typography and shapes still need porting.
+- The SwiftUI shell still owns navigation, UiEvent handling and the nav title.
+  That is fine for now but is not the end state.
+- Layout is close to but not identical with the Android screen (no hero image,
+  no legal links row).

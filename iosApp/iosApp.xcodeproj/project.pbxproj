@@ -13,6 +13,7 @@
 		439983D733C55C9AD49F72D4 /* AppleSignInBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1AEDD88DDDE71DA3646ACC /* AppleSignInBridge.swift */; };
 		7555FF83242A565900829871 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7555FF82242A565900829871 /* ContentView.swift */; };
 		7C49359F81BBC03A0D6AB775 /* AnalyticsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */; };
+		8E135F8FEF6E3C1A01B3C65D /* ComposeOnboardingContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD380AE579E6C8926EF3AE58 /* ComposeOnboardingContent.swift */; };
 		BC14F47A2FA8069E00D0B48A /* SnackbarHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4772FA8069E00D0B48A /* SnackbarHost.swift */; };
 		BC14F47B2FA8069E00D0B48A /* UiEventHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4782FA8069E00D0B48A /* UiEventHandler.swift */; };
 		BC14F47C2FA8069E00D0B48A /* AppRouteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4722FA8069E00D0B48A /* AppRouteView.swift */; };
@@ -121,6 +122,7 @@
 		BC2887F12FB0824E005B1F24 /* Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Navigation.swift; sourceTree = "<group>"; };
 		BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		F510C0D4011B432AF4DE80E2 /* iosApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = iosApp.entitlements; sourceTree = "<group>"; };
+		FD380AE579E6C8926EF3AE58 /* ComposeOnboardingContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ComposeOnboardingContent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -289,6 +291,7 @@
 			children = (
 				BC2887B02FB08076005B1F24 /* ObservableOnboardingViewModel.swift */,
 				BC2887B12FB08076005B1F24 /* OnboardingView.swift */,
+				FD380AE579E6C8926EF3AE58 /* ComposeOnboardingContent.swift */,
 			);
 			path = Onboarding;
 			sourceTree = "<group>";
@@ -572,6 +575,7 @@
 				BC2887E22FB09001005B1F24 /* RootView.swift in Sources */,
 				7C49359F81BBC03A0D6AB775 /* AnalyticsBridge.swift in Sources */,
 				439983D733C55C9AD49F72D4 /* AppleSignInBridge.swift in Sources */,
+				8E135F8FEF6E3C1A01B3C65D /* ComposeOnboardingContent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

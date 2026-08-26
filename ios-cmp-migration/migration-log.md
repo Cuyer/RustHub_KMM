@@ -67,3 +67,15 @@ The second one is structural rather than a bug: moko puts its bundle inside
 `:shared`'s framework, so whichever module ships the framework must be `:shared`.
 Backed that change out rather than leave a crashing app, and revised the plan to
 move the Compose UI into `:shared` instead.
+
+## 2026-08-26 — Compose Multiplatform rendering on iOS
+
+Moved the Compose UI into `:shared` with the dependencies scoped to `iosMain`,
+which resolves the resource constraint: `:shared` keeps producing the single
+framework moko packages its bundle into, and androidApp keeps its own Compose
+stack untouched — confirmed by reading its dependency tree rather than assuming.
+
+Onboarding now renders in Compose on the simulator, with text coming through
+moko `SharedRes` and the social provider buttons produced from shared ViewModel
+state. Taps back into the ViewModel are still unverified because the simulator
+input tool crashed; the theme is still stock Material rather than RustHub's.
