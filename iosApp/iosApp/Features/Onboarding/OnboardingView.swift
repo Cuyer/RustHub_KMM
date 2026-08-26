@@ -23,7 +23,7 @@ struct OnboardingView: View {
     @EnvironmentObject private var router: NavigationRouter
 
     var body: some View {
-        ComposeOnboardingContent(viewModel: vm.sharedViewModel)
+        ComposeOnboardingContent()
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .navigationTitle("Welcome")
             .navigationBarTitleDisplayMode(.large)

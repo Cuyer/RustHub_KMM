@@ -133,6 +133,8 @@ kotlin {
             implementation(libs.moko.resources.compose)
             implementation(libs.androidx.navigation)
             implementation(libs.navigation3.multiplatform.ui)
+            implementation(libs.paging.compose)
+            implementation(libs.coil.compose)
         }
     }
 }

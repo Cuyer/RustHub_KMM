@@ -2,20 +2,19 @@ import SwiftUI
 import UIKit
 import shared
 
-/// Hosts the shared Compose Multiplatform onboarding screen inside SwiftUI.
+/// Hosts the shared Compose Multiplatform navigation display inside SwiftUI.
 ///
-/// The surrounding `OnboardingView` keeps ownership of navigation and UiEvent
-/// handling; only the visual content comes from Compose. The same
-/// `OnboardingViewModel` instance drives both, so no state is duplicated.
+/// ViewModels are resolved by Koin on the Kotlin side, so nothing needs to be
+/// handed across the boundary. The surrounding SwiftUI view still owns the
+/// navigation bar; navigation *between* ported destinations now happens inside
+/// Compose.
 struct ComposeOnboardingContent: UIViewControllerRepresentable {
 
-    let viewModel: OnboardingViewModel
-
     func makeUIViewController(context: Context) -> UIViewController {
-        OnboardingUIViewControllerKt.OnboardingUIViewController(viewModel: viewModel)
+        OnboardingUIViewControllerKt.OnboardingUIViewController()
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
-        // Compose observes the shared StateFlow itself; nothing to push here.
+        // Compose observes the shared StateFlows itself; nothing to push here.
     }
 }

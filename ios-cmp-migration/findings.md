@@ -641,3 +641,27 @@ separate step.
   koin, theme, Navigation 3. Nothing structural is left unknown.
 - Remaining is volume: 21 more destinations, plus paging and Coil, which appear
   first on the Server and Item lists.
+
+## Paging, Coil and Koin-from-Compose on iOS (2026-08-26)
+
+- **`androidx.paging:paging-compose` works on iOS.** `LazyPagingItems` and
+  `collectAsLazyPagingItems()` compile against the existing catalog entry; no
+  separate multiplatform artifact is needed. `ServerListScreen` is ported and
+  consumes `ServerViewModel.paging` directly.
+- **Coil 3 resolves** for the iOS target, but is *not yet exercised* — no ported
+  screen loads a network image so far. Do not treat it as proven until one does.
+- **`GlobalContext` does not resolve from a Kotlin/Native source set.**
+  `org.koin.mp.KoinPlatform.getKoin()` is the multiplatform-safe accessor and
+  works. This matters a lot: it means the nav display resolves its own
+  ViewModels, instead of 22 destinations' worth being threaded across the Swift
+  boundary.
+
+`RustHubNavDisplay` now registers Onboarding and ServerList, resolves each
+ViewModel through Koin, and routes `UiEvent.Navigate` / `NavigateUp` into the
+back stack — so navigation stays where the shared ViewModels already put it.
+Verified running on the simulator: Onboarding renders with Koin-resolved VMs.
+
+**Not verified:** the ServerList entry itself. Reaching it needs a tap, and the
+simulator input tool is still in its crash loop, so nothing has driven the app
+past Onboarding. The entry compiles and its ViewModel resolves the same way
+Onboarding's does, but it has not been seen on screen.
