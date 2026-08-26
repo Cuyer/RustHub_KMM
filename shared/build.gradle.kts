@@ -156,6 +156,13 @@ multiplatformResources {
 // when unset (the default), the field is empty and the client sends a real
 // Firebase App Check token instead. Treated as a credential — keep it out of
 // VCS and out of regular release builds.
+// Base URL for the iOS build. Android picks its own per product flavor, so this
+// only affects iOS. Defaults to production; override with
+// `-PRUSTHUB_BASE_URL=https://api.dev.rusthub.me/` or the matching env var.
+val baseUrl = providers.gradleProperty("RUSTHUB_BASE_URL")
+    .orElse(providers.environmentVariable("RUSTHUB_BASE_URL"))
+    .orNull ?: "https://api.rusthub.me/"
+
 val appCheckBypassToken = providers.gradleProperty("RUSTHUB_APPCHECK_BYPASS_TOKEN")
     .orElse(providers.environmentVariable("RUSTHUB_APPCHECK_BYPASS_TOKEN"))
     .orNull ?: ""
@@ -166,6 +173,7 @@ buildkonfig {
     defaultConfigs {
         buildConfigField(STRING, "VERSION_NAME", project.property("VERSION_NAME") as String)
         buildConfigField(STRING, "APP_CHECK_BYPASS_TOKEN", appCheckBypassToken)
+        buildConfigField(STRING, "BASE_URL", baseUrl)
     }
 }
 

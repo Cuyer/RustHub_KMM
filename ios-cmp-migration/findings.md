@@ -764,3 +764,35 @@ Ported so far (5 of 22 destinations):
 The pattern is now mechanical: read the feature's `State`/`Action`, write a
 stateless composable, add an `entry<Destination>` that resolves the ViewModel
 and wires `NavigateOnUiEvent`. Nothing structural remains.
+
+## App Check is genuinely blocking, and iOS had no environment switch (2026-08-26)
+
+Tested the assumption rather than carrying it: `AppCheckPlugin` **throws**
+`AppCheckUnavailableException` when no token is available (line ~126), so the
+request never leaves the device. The empty screens really are App Check, not a
+paging or wiring fault.
+
+Probed both backends directly:
+
+```
+prod  https://api.rusthub.me/servers      -> 403   (App Check enforced)
+dev   https://api.dev.rusthub.me/servers  -> 503   (not running)
+```
+
+So pointing the app at dev would not have unblocked verification either.
+
+### Parity gap found and fixed: iOS hardcoded production
+
+`NetworkConstants.ios` returned a hardcoded `https://api.rusthub.me/`, while
+Android resolves its base URL per product flavor via
+`AndroidEnvironmentConfigHolder` (`development` -> api.dev, `production` -> api).
+iOS had no equivalent at all. The leftover `@OptIn(ExperimentalNativeApi::class)`
+on a constant suggests it once switched on build type and was simplified away.
+
+The value now comes from BuildKonfig, **defaulting to production so nothing
+changes**, overridable with `-PRUSTHUB_BASE_URL=...` or the env var.
+
+Deliberately *not* keyed on `Platform.isDebugBinary`: a debug build silently
+talking to a different backend than the developer expects is a nasty surprise,
+and iOS splits on configuration rather than flavor, so mapping it onto Android's
+flavors would not have been honest. I wrote that version first and backed it out.
