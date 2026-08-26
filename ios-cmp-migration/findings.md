@@ -737,3 +737,30 @@ that registration when it is (W6).
 **Verified:** Settings now resolves and renders instead of crashing. It sits on
 its loading indicator because the user data behind it needs the API, which App
 Check is still blocking — consistent with the known blocker, not a new fault.
+
+## Item and Monument lists ported; Coil now actually used (2026-08-26)
+
+Five destinations are registered in `RustHubNavDisplay` now: Onboarding,
+ServerList, ItemList, MonumentList, Settings. Each resolves its own ViewModel
+through `KoinPlatform` and routes `UiEvent` into the back stack.
+
+`ItemListScreen` and `MonumentListScreen` render `coil3.compose.AsyncImage`
+against `ItemSummary.image` and `Monument.iconUrl`, so Coil is no longer just a
+resolved dependency — it is compiled into real screen code. It still has not
+been seen *loading* an image, because the lists come from the API and App Check
+blocks that; the images themselves are CDN URLs and should load as soon as a
+list has rows.
+
+Ported so far (5 of 22 destinations):
+
+| Destination  | Renders | Live data |
+|--------------|---------|-----------|
+| Onboarding   | yes, observed | n/a |
+| Settings     | yes, observed (stuck on loading) | blocked by App Check |
+| ServerList   | yes, observed (empty) | blocked by App Check |
+| ItemList     | compiles, not observed | blocked by App Check |
+| MonumentList | compiles, not observed | blocked by App Check |
+
+The pattern is now mechanical: read the feature's `State`/`Action`, write a
+stateless composable, add an `entry<Destination>` that resolves the ViewModel
+and wires `NavigateOnUiEvent`. Nothing structural remains.

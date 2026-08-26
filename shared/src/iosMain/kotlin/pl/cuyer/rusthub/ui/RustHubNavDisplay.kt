@@ -16,9 +16,13 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.flow.Flow
 import org.koin.mp.KoinPlatform
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingViewModel
+import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
+import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerViewModel
 import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
+import pl.cuyer.rusthub.presentation.navigation.ItemList
+import pl.cuyer.rusthub.presentation.navigation.MonumentList
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.Settings
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -71,6 +75,24 @@ fun RustHubNavDisplay(startDestination: NavKey = Onboarding) {
                             servers = servers,
                             onAction = viewModel::onAction,
                         )
+                    }
+
+                    entry<ItemList> {
+                        val viewModel = remember { KoinPlatform.getKoin().get<ItemViewModel>() }
+                        val items = viewModel.paging.collectAsLazyPagingItems()
+
+                        NavigateOnUiEvent(viewModel.uiEvent, backStack)
+
+                        ItemListScreen(items = items, onAction = viewModel::onAction)
+                    }
+
+                    entry<MonumentList> {
+                        val viewModel = remember { KoinPlatform.getKoin().get<MonumentViewModel>() }
+                        val monuments = viewModel.paging.collectAsLazyPagingItems()
+
+                        NavigateOnUiEvent(viewModel.uiEvent, backStack)
+
+                        MonumentListScreen(monuments = monuments, onAction = viewModel::onAction)
                     }
 
                     entry<Settings> {
