@@ -239,6 +239,30 @@
       </div>
     </div>
 
+    <div class="note">
+      <h3>Progress — 26 Aug</h3>
+      <p>
+        <strong>The iOS app builds, installs and launches again.</strong> It was
+        failing outright when this started. Seven distinct breakages, each hidden behind
+        the last: stale pod deployment targets, a missed Room&nbsp;3 package rename, a
+        ViewModel signature drift, a Swift file never added to the Xcode target, four
+        drifted call sites, two real defects in <code>ItemDetailsView</code>, and an
+        architecture mismatch at link time.
+      </p>
+      <p>
+        <strong>Sign in with Apple is built</strong> — backend authorizer, endpoint and
+        config (backend tests pass), plus the whole shared client path. The Swift half of
+        the bridge is the remaining piece before it works end to end.
+      </p>
+      <p>
+        <strong>Two of my earlier claims were wrong.</strong> The Material&nbsp;3 Expressive
+        risk was overstated — measured, your Android UI uses only four expressive-only
+        components, so the CMP port is much less exposed than I first said. And the Xcode
+        project has no <code>CUSTOM_DEBUG</code> configuration; that mapping in
+        <code>shared/build.gradle.kts</code> is dead config.
+      </p>
+    </div>
+
     <div class="note stop">
       <h3>Found first: the iOS app didn't compile at all</h3>
       <p>

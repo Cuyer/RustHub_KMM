@@ -298,3 +298,41 @@ and the compiler is the only thing that finds them all.
   inert even though the pod is vendored.
 - Apple private-relay duplicate accounts: unaddressed by design, flagged for the
   human. See the account-linking note in `AuthService`.
+
+## Apple sign-in verified end to end on the simulator (2026-08-26)
+
+Swift half of the bridge written and wired; observed working, not assumed.
+
+`AppleSignInBridge.swift` runs `ASAuthorizationController` with a delegate and a
+presentation anchor resolved from the foreground `UIWindowScene`, and
+`iOSApp.init` installs it into `IosAppleAuthBridge` alongside the existing
+AppCheck/Crashlytics/Analytics bridges. Added `iosApp.entitlements` with
+`com.apple.developer.applesignin` and pointed `CODE_SIGN_ENTITLEMENTS` at it.
+
+**Observed on iPhone 16 simulator:** "Continue with Apple" renders above Google
+(the display order in `RemoteConfig` puts Apple first, and `RemoteConfig.ios`
+returns `true` for every key except VK). Tapping it presents iOS's own
+"Sign in to your Apple Account" dialog — the correct response on a simulator
+with no Apple Account — with a spinner on the button. Dismissing clears the
+spinner, raises no error snackbar, and leaves the app running.
+
+That single dialog proves a lot at once: the entitlement is accepted (without
+it `ASAuthorization` fails with error 1000 and no dialog appears at all), the
+Kotlin↔Swift closure crossing works in both directions, the controller got a
+valid anchor, and `updateLoadingAuthProvider` sets and clears correctly.
+What is *not* proven is a real token round-trip — that needs an Apple Account
+on a device or a simulator signed into one.
+
+### Gotchas worth keeping
+
+- **Add every new Swift file to the Xcode target.** `project.pbxproj` has no
+  synchronized file groups (`objectVersion = 54`), so a file on disk is
+  invisible to the compiler — exactly how `AnalyticsBridge.swift` was lost.
+  Use the `xcodeproj` gem, reachable with
+  `GEM_HOME=/opt/homebrew/Cellar/cocoapods/1.16.2_1/libexec` +
+  `/opt/homebrew/opt/ruby/bin/ruby`.
+- **A user-cancelled sheet is not an error.** `ASAuthorizationError.canceled`
+  is reported to the shared layer as `(nil, nil, nil)` so no snackbar fires,
+  but the completion still runs — otherwise the shared coroutine never resumes
+  and the button spins forever.
+- Adding entitlements did not break simulator signing.

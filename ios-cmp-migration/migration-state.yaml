@@ -93,7 +93,7 @@ workstreams:
       regenerated clean. Verification build in flight.
   - id: W1
     name: "iOS platform actuals — auth"
-    status: partial — Apple shared plumbing done; Swift bridge + GoogleAuthClient.ios still stubs
+    status: Apple DONE end-to-end (verified on simulator); GoogleAuthClient.ios still a stub
     path_independent: true
     scope: "GoogleAuthClient.ios (GoogleSignIn pod is already in Podfile) + new AppleAuthClient"
   - id: W2
@@ -140,8 +140,8 @@ workstreams:
     scope: "Per-feature parity checklist Android vs iOS, run on both"
 
 current_focus: >
-  Next: Swift side of IosAppleAuthBridge (ASAuthorizationController) + real
-  GoogleAuthClient.ios, then W10 CocoaPods->SPM before adding RevenueCat.
+  Next: real GoogleAuthClient.ios (GoogleSignIn pod already vendored), then
+  W10 CocoaPods->SPM before adding RevenueCat, then W7 CMP spike.
 
 open_for_human:
   - "D4 means rewriting the Play Billing integration you just audited+fixed. Confirm."

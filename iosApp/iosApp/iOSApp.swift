@@ -60,6 +60,15 @@ struct iOSApp: App {
             AnalyticsBridge.logEvent(name, parameters: parameters)
         }
 
+        // Sign in with Apple. ASAuthorizationController needs a delegate and a
+        // presentation anchor, so the flow lives in Swift and only its result
+        // crosses into `:shared`.
+        IosAppleAuthBridge.shared.configure { completion in
+            AppleSignInBridge.shared.signIn { token, displayName, error in
+                completion(token, displayName, error)
+            }
+        }
+
         KoinInitializerKt.doInitKoin(passphrase: "") { _ in }
     }
 
