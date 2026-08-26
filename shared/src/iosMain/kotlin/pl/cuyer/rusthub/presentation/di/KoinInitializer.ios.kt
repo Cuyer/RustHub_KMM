@@ -310,6 +310,7 @@ actual fun platformModule(passphrase: String): Module = module {
         SubscriptionViewModel(
             billingRepository = get(),
             confirmPurchaseUseCase = get(),
+            reconcilePurchasesUseCase = get(),
             refreshUserUseCase = get(),
             getUserUseCase = get(),
             getActiveSubscriptionUseCase = get(),
