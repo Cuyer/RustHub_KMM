@@ -5,6 +5,7 @@ import pl.cuyer.rusthub.domain.model.AppCheckTokenResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class AppCheckPluginTest {
@@ -26,7 +27,23 @@ class AppCheckPluginTest {
     }
 
     @Test
-    fun abandonedTokenWaitIsReportedAsTimeout() {
+    fun aStillRunningMintIsNotReportedAsATimeout() {
+        // The defect this guards: a budget that expired while attestation was
+        // still running was recorded as a failure. Abandoning the wait cancels
+        // our coroutine and nothing else — the SDK keeps minting and caches the
+        // result — so the next request usually resolves App Check in ~0 ms.
+        // Calling that a timeout put a device-problem message in front of a
+        // user whose device was fine.
+        val result = appCheckFailureFor(AppCheckTokenResult.InFlight)
+
+        assertEquals(AppCheckFailureReason.PREPARING, result.reason)
+        assertNotEquals(AppCheckFailureReason.TIMEOUT, result.reason)
+    }
+
+    @Test
+    fun backstopExpiryIsStillReportedAsTimeout() {
+        // Null now means only one thing: the provider failed to honour the
+        // budget it was given and the pipeline's backstop fired.
         val result = appCheckFailureFor(null)
 
         assertEquals(AppCheckFailureReason.TIMEOUT, result.reason)
@@ -57,5 +74,25 @@ class AppCheckPluginTest {
         assertFalse(AppCheckFailureReason.APP_INSTALL_UNVERIFIED.isTransient)
         assertFalse(AppCheckFailureReason.RATE_LIMITED.isTransient)
         assertTrue(AppCheckFailureReason.ATTESTATION_UNREACHABLE.isTransient)
+    }
+
+    @Test
+    fun preparingIsNotRetriedInsideTheProvider() {
+        // It can only be produced by the budget being exhausted, so a retry has
+        // nothing left to spend. Marking it transient would make the provider
+        // loop on an empty budget.
+        assertFalse(AppCheckFailureReason.PREPARING.isTransient)
+    }
+
+    @Test
+    fun everyReasonKeepsAStableAnalyticsCode() {
+        // Codes are spelled out rather than derived from `name` because R8
+        // renames enum constants in exactly the builds these diagnostics have
+        // to be readable in. A duplicate would silently merge two failure
+        // populations in the analytics breakdown.
+        val codes = AppCheckFailureReason.entries.map { it.code }
+
+        assertEquals(codes.size, codes.toSet().size)
+        assertTrue(codes.none { it.isBlank() })
     }
 }

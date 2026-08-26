@@ -4,6 +4,7 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
 import pl.cuyer.rusthub.domain.model.AppCheckTokenResult
 import kotlin.coroutines.resume
@@ -11,7 +12,7 @@ import kotlin.time.TimeSource
 
 actual class AppCheckTokenProvider actual constructor() {
 
-    actual suspend fun currentToken(): AppCheckTokenResult {
+    actual suspend fun currentToken(budgetMs: Long): AppCheckTokenResult {
         if (!IosAppCheckBridge.isConfigured) {
             logAppCheckToken(
                 message = "token_unavailable_bridge_not_configured",
@@ -23,25 +24,47 @@ actual class AppCheckTokenProvider actual constructor() {
             )
         }
 
-        var currentDelay = INITIAL_DELAY_MS
         val totalMark = TimeSource.Monotonic.markNow()
+        var currentDelay = INITIAL_DELAY_MS
         var lastFailure = AppCheckTokenResult.Failure(
             reason = AppCheckFailureReason.UNKNOWN,
             detail = "no_attempt_completed",
         )
-        repeat(MAX_RETRIES) { attempt ->
-            val attemptNumber = attempt + 1
+        var attemptNumber = 0
+
+        while (attemptNumber < MAX_ATTEMPTS) {
+            attemptNumber++
+            val remaining = budgetMs - totalMark.elapsedNow().inWholeMilliseconds
+            if (remaining < MIN_ATTEMPT_BUDGET_MS) {
+                logAppCheckToken(
+                    message = "token_budget_exhausted attempt=$attemptNumber " +
+                        "remainingMs=$remaining budgetMs=$budgetMs " +
+                        "reason=${lastFailure.reason.code}",
+                    warn = true,
+                )
+                break
+            }
+
             val attemptMark = TimeSource.Monotonic.markNow()
             var throwable: Throwable? = null
             val outcome: AppCheckTokenResult = try {
-                val token = requestToken(forceRefresh = attempt > 0)
-                if (token.isNullOrBlank()) {
-                    AppCheckTokenResult.Failure(
+                // Wrapped rather than awaited bare because the bridge can
+                // legitimately hand back a null token, and `withTimeoutOrNull`
+                // signals its own expiry with null too. Android disambiguates
+                // by asking the SDK's `Task.isComplete`; there is no task here,
+                // so the holder carries the distinction instead. A null holder
+                // means our budget expired with the bridge's completion still
+                // unfired — which is exactly what InFlight describes.
+                val holder = withTimeoutOrNull(remaining) {
+                    TokenHolder(requestToken(forceRefresh = attemptNumber > 1))
+                }
+                when {
+                    holder == null -> AppCheckTokenResult.InFlight
+                    holder.token.isNullOrBlank() -> AppCheckTokenResult.Failure(
                         reason = AppCheckFailureReason.UNKNOWN,
                         detail = "blank_token",
                     )
-                } else {
-                    AppCheckTokenResult.Success(token)
+                    else -> AppCheckTokenResult.Success(holder.token)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -51,24 +74,38 @@ actual class AppCheckTokenProvider actual constructor() {
             }
 
             val elapsedMillis = attemptMark.elapsedNow().inWholeMilliseconds
+            val totalMillis = totalMark.elapsedNow().inWholeMilliseconds
+
             if (outcome is AppCheckTokenResult.Success) {
                 logAppCheckToken(
                     message = "token_success attempt=$attemptNumber " +
-                        "elapsedMs=$elapsedMillis " +
-                        "totalMs=${totalMark.elapsedNow().inWholeMilliseconds}",
+                        "elapsedMs=$elapsedMillis totalMs=$totalMillis budgetMs=$budgetMs",
                 )
+                return outcome
+            }
+
+            if (outcome is AppCheckTokenResult.InFlight) {
+                logAppCheckToken(
+                    message = "token_in_flight attempt=$attemptNumber " +
+                        "elapsedMs=$elapsedMillis totalMs=$totalMillis budgetMs=$budgetMs",
+                )
+                // The budget is gone by construction; nothing left to retry with.
                 return outcome
             }
 
             val failure = outcome as AppCheckTokenResult.Failure
             lastFailure = failure
-            val isLastAttempt = attempt == MAX_RETRIES - 1
-            if (!failure.reason.isTransient || isLastAttempt) {
+
+            val nextAttemptCost = currentDelay + MIN_ATTEMPT_BUDGET_MS
+            val budgetAllowsRetry =
+                totalMark.elapsedNow().inWholeMilliseconds + nextAttemptCost <= budgetMs
+            val isLastAttempt = attemptNumber == MAX_ATTEMPTS
+            if (!failure.reason.isTransient || isLastAttempt || !budgetAllowsRetry) {
                 logAppCheckToken(
                     message = "token_failed attempt=$attemptNumber " +
-                        "elapsedMs=$elapsedMillis " +
-                        "totalMs=${totalMark.elapsedNow().inWholeMilliseconds} " +
-                        "reason=${failure.reason.code} detail=${failure.detail}",
+                        "elapsedMs=$elapsedMillis totalMs=$totalMillis budgetMs=$budgetMs " +
+                        "reason=${failure.reason.code} detail=${failure.detail} " +
+                        "budgetAllowedRetry=$budgetAllowsRetry",
                     warn = true,
                     throwable = throwable,
                 )
@@ -79,8 +116,8 @@ actual class AppCheckTokenProvider actual constructor() {
             }
 
             logAppCheckToken(
-                message = "token_retry attempt=$attemptNumber " +
-                    "elapsedMs=$elapsedMillis delayMs=$currentDelay reason=${failure.reason.code}",
+                message = "token_retry attempt=$attemptNumber elapsedMs=$elapsedMillis " +
+                    "totalMs=$totalMillis delayMs=$currentDelay reason=${failure.reason.code}",
                 warn = true,
                 throwable = throwable,
             )
@@ -88,6 +125,22 @@ actual class AppCheckTokenProvider actual constructor() {
             currentDelay *= 2
         }
         return lastFailure
+    }
+
+    /**
+     * Fire-and-forget mint through the bridge.
+     *
+     * No wedge escape on this platform: the process-wide stuck-task problem is
+     * a shape of `DefaultFirebaseAppCheck` on Android (one `cachedTokenTask`
+     * handed to every caller and clearable by nothing public). `FIRAppCheck`
+     * coalesces differently, and reaching `limitedUseToken(completion:)` would
+     * need a second bridge entry point on the Swift side — worth adding only if
+     * iOS is ever seen to wedge.
+     */
+    actual fun warm() {
+        if (!IosAppCheckBridge.isConfigured) return
+        IosAppCheckBridge.fetchToken(forceRefresh = false) { _, _ -> }
+        logAppCheckToken("warm_started")
     }
 
     /**
@@ -142,10 +195,25 @@ actual class AppCheckTokenProvider actual constructor() {
         CrashReporter.log(fullMessage)
     }
 
+    /** Distinguishes "the bridge returned null" from "we stopped waiting". */
+    private class TokenHolder(val token: String?)
+
     private companion object {
         private const val TAG = "app_check_diag"
-        private const val MAX_RETRIES = 3
+
+        /**
+         * Cap on attempts within one call. The budget is the real limit; this
+         * only stops a pathological fast-failing chain from spinning.
+         */
+        private const val MAX_ATTEMPTS = 3
         private const val INITIAL_DELAY_MS = 1000L
+
+        /**
+         * Least remaining budget worth starting an attempt with. Below this an
+         * attempt can only end in a timeout. Matches the Android actual so the
+         * two platforms spend one budget the same way.
+         */
+        private const val MIN_ATTEMPT_BUDGET_MS = 1_500L
 
         /** Keeps a diagnostic detail loggable rather than a response dump. */
         private const val MAX_DETAIL_LENGTH = 200

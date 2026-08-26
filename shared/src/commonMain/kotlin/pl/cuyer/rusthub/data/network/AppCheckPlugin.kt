@@ -29,9 +29,30 @@ private const val TAG = "app_check_diag"
  * neither cancels that fetch nor discards its result — the SDK still caches the
  * token it eventually mints. So a request that times out here warms the token
  * for the next one, which is exactly what the incident logs show: the retry
- * five minutes later resolved App Check in 0 ms.
+ * five minutes later resolved App Check in 0 ms. That is why an expiry now
+ * arrives as [AppCheckTokenResult.InFlight] rather than as a failure.
+ *
+ * Kept at 8 s rather than raised to cover a cold mint, which measured close to
+ * it end to end (Play Integrity's middle leg alone: 7.3 s and 2.7 s on a Galaxy
+ * A53). Raising it would put those seconds in front of the splash screen, since
+ * `StartupViewModel.initialize` awaits its first request before it can pick a
+ * start destination. The cold cost is absorbed by [AppCheckTokenProvider.warm]
+ * at process start instead, which begins the mint seconds before the first
+ * request asks for it — so this budget covers the tail of a chain, not all of
+ * it.
  */
-private const val TOKEN_TIMEOUT_MILLIS = 8_000L
+private const val TOKEN_BUDGET_MILLIS = 8_000L
+
+/**
+ * Slack on top of [TOKEN_BUDGET_MILLIS] before the pipeline stops waiting
+ * regardless.
+ *
+ * The provider enforces [TOKEN_BUDGET_MILLIS] itself and reports what it found;
+ * this exists only so a bug in that enforcement cannot hang the request
+ * pipeline, which is the failure mode the 32 s incident above was made of. In
+ * normal operation it never fires.
+ */
+private const val TOKEN_BUDGET_GRACE_MILLIS = 500L
 
 /**
  * Header used to send a shared-secret bypass value that the backend matches
@@ -70,11 +91,11 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
             return@onRequest
         }
         val tokenMark = TimeSource.Monotonic.markNow()
-        // A null here means the budget ran out — the provider itself never
-        // returns null, it reports its own failures as
-        // [AppCheckTokenResult.Failure] so the reason survives to the UI.
-        val result = withTimeoutOrNull(TOKEN_TIMEOUT_MILLIS) {
-            provider.currentToken()
+        // A null here means the backstop fired — the provider owns the real
+        // budget and reports its own outcomes, so null means it failed to
+        // honour that contract.
+        val result = withTimeoutOrNull(TOKEN_BUDGET_MILLIS + TOKEN_BUDGET_GRACE_MILLIS) {
+            provider.currentToken(TOKEN_BUDGET_MILLIS)
         }
         val elapsedMillis = tokenMark.elapsedNow().inWholeMilliseconds
 
@@ -90,13 +111,18 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
         val failure = appCheckFailureFor(result)
         request.recordRustHubAppCheckTiming(
             elapsedMillis = elapsedMillis,
-            result = if (failure.reason == AppCheckFailureReason.TIMEOUT) {
-                APP_CHECK_RESULT_TIMEOUT
-            } else {
-                APP_CHECK_RESULT_MISSING
+            result = when (failure.reason) {
+                AppCheckFailureReason.PREPARING -> APP_CHECK_RESULT_PREPARING
+                AppCheckFailureReason.TIMEOUT -> APP_CHECK_RESULT_TIMEOUT
+                else -> APP_CHECK_RESULT_MISSING
             },
         )
         logMissingToken(request, elapsedMillis, failure)
+        // Still thrown, even for PREPARING: without the header the backend
+        // answers 403, and ForbiddenResponsePlugin turns a 403 into a logout.
+        // Sending the request bare would cost the user their session. What
+        // changes for PREPARING is everything downstream of the throw — the
+        // copy, the analytics reason, and the absence of a Crashlytics report.
         throw AppCheckUnavailableException(
             reason = failure.reason,
             message = "App Check token unavailable (${failure.reason.code}): ${failure.detail}",
@@ -107,13 +133,19 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
 /**
  * Reduce a token attempt to the failure the user will be told about.
  *
- * @param result what the provider returned, or `null` when
- *   [TOKEN_TIMEOUT_MILLIS] elapsed first — the provider itself never returns
- *   null, so null is unambiguous.
+ * @param result what the provider returned, or `null` when the backstop fired
+ *   first — the provider itself never returns null, so null is unambiguous.
  */
 internal fun appCheckFailureFor(result: AppCheckTokenResult?): AppCheckTokenResult.Failure {
     return when (result) {
         is AppCheckTokenResult.Failure -> result
+        // Not a device problem and not a timeout: the mint is still running and
+        // will cache its token. Named so the copy can say "not yet" and so the
+        // analytics reason does not read as an error.
+        AppCheckTokenResult.InFlight -> AppCheckTokenResult.Failure(
+            reason = AppCheckFailureReason.PREPARING,
+            detail = "fetch_in_flight",
+        )
         // A Success carrying a blank token is a provider bug, not a device
         // problem, so it is not folded into any of the diagnosable reasons.
         is AppCheckTokenResult.Success -> AppCheckTokenResult.Failure(
@@ -122,7 +154,7 @@ internal fun appCheckFailureFor(result: AppCheckTokenResult?): AppCheckTokenResu
         )
         null -> AppCheckTokenResult.Failure(
             reason = AppCheckFailureReason.TIMEOUT,
-            detail = "budgetMs=$TOKEN_TIMEOUT_MILLIS",
+            detail = "backstopMs=${TOKEN_BUDGET_MILLIS + TOKEN_BUDGET_GRACE_MILLIS}",
         )
     }
 }

@@ -24,7 +24,9 @@ import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.dsl.module
+import pl.cuyer.rusthub.SharedBuildConfig
 import pl.cuyer.rusthub.util.ActivityProvider
+import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.AutomationFlags
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.work.CustomWorkerFactory
@@ -181,12 +183,60 @@ abstract class RustHubApplication : Application() {
         } else {
             PlayIntegrityAppCheckProviderFactory.getInstance()
         }
-        FirebaseAppCheck.getInstance().installAppCheckProviderFactory(factory)
+        val appCheck = FirebaseAppCheck.getInstance()
+        // Two-arg overload. The one-arg form defers to
+        // `FirebaseApp.isDataCollectionDefaultEnabled()`, which is not a
+        // decision about token refresh and can be flipped by an unrelated
+        // manifest or consent change.
+        appCheck.installAppCheckProviderFactory(factory, true)
+        armTokenAutoRefresh(appCheck)
         Log.d(
             APPCHECK_TAG,
             "App Check provider installed: ${factory.javaClass.simpleName} " +
                 "(isDebug=${config.isDebug}, benchmarkFlag=$benchmarkFlag)",
         )
+
+        // The benchmark / baseline-profile builds replace App Check with a
+        // shared-secret header, so warming a token there would buy nothing and
+        // add a debug-provider round trip to every measured startup.
+        if (SharedBuildConfig.APP_CHECK_BYPASS_TOKEN.isBlank()) {
+            AppCheckTokenProvider().warm()
+        }
+    }
+
+    /**
+     * Make App Check's own token refresher able to run at all.
+     *
+     * `setTokenAutoRefreshEnabled(true)` is necessary and nowhere near
+     * sufficient. `TokenRefreshManager.shouldScheduleRefresh` also requires
+     * `currentListenerCount > 0`, and that counter only moves when something
+     * registers an App Check listener. Firestore, Storage, Functions and
+     * Realtime Database each register one; RustHub uses none of them, and
+     * nothing in Crashlytics, Analytics, Messaging, Installations, Performance
+     * or Remote Config does either — verified against the shipped AARs. So the
+     * count sat at zero and the refresher never once scheduled, in any state.
+     *
+     * That is why every token expiry (App Check tokens last an hour) was paid
+     * cold and in line by whichever request drew the short straw, which on a
+     * cold start is the one holding the splash screen.
+     *
+     * The listener is empty on purpose: it is registered for its effect on the
+     * counter, not for its callback. Do not "clean it up" — deleting it silently
+     * disables proactive refresh again. Registering it does not itself trigger
+     * a fetch: `shouldScheduleRefresh` also needs `nextRefreshTimeMillis`, which
+     * is only set once a token has actually been minted.
+     *
+     * Even armed, the SDK's refresher is foreground-only (`!isBackgrounded`,
+     * driven by GMS's `BackgroundDetector`). Background work is covered by
+     * [AppCheckTokenProvider.warm] at process start instead.
+     */
+    private fun armTokenAutoRefresh(appCheck: FirebaseAppCheck) {
+        // Redundant against the two-arg `installAppCheckProviderFactory` above,
+        // which sets the same flag. Kept so that this function alone is enough
+        // to guarantee the invariant it is named for, whatever the install call
+        // above is later changed to.
+        appCheck.setTokenAutoRefreshEnabled(true)
+        appCheck.addAppCheckListener { }
     }
 
     /**

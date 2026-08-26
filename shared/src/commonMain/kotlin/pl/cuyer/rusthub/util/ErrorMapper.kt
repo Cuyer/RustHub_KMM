@@ -84,6 +84,13 @@ private fun AppCheckFailureReason.toStringResource(): StringResource {
             SharedRes.strings.error_app_check_configuration
         AppCheckFailureReason.TIMEOUT ->
             SharedRes.strings.error_app_check_timeout
+        // Deliberately not the timeout copy. The verification did not fail and
+        // did not take "too long" in any sense the user can act on — it is
+        // still running, and it will normally have finished by the time they
+        // tap again, so "try again" is genuinely the right instruction here in
+        // a way it is not for the other reasons.
+        AppCheckFailureReason.PREPARING ->
+            SharedRes.strings.error_app_check_preparing
         AppCheckFailureReason.UNKNOWN ->
             SharedRes.strings.error_app_check_unknown
     }

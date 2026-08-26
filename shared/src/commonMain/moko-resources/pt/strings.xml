@@ -25,6 +25,7 @@
     <string name="error_app_check_rate_limited">Demasiadas tentativas de verificação. Aguarde um momento e tente novamente.</string>
     <string name="error_app_check_configuration">A verificação da aplicação não está configurada corretamente. Atualize o RustHub ou tente mais tarde.</string>
     <string name="error_app_check_timeout">A verificação da aplicação demorou demasiado. Tente novamente.</string>
+    <string name="error_app_check_preparing">Este dispositivo ainda está a ser verificado. Tente novamente dentro de momentos.</string>
     <string name="error_app_check_unknown">Não foi possível verificar a aplicação neste dispositivo. Tente novamente.</string>
     <string name="wipe">Limpar</string>
     <string name="wiping_soon">Wipe em breve</string>

@@ -25,6 +25,7 @@
     <string name="error_app_check_rate_limited">Слишком много попыток проверки. Подождите немного и повторите попытку.</string>
     <string name="error_app_check_configuration">Проверка приложения настроена неверно. Обновите RustHub или повторите попытку позже.</string>
     <string name="error_app_check_timeout">Проверка приложения заняла слишком много времени. Повторите попытку.</string>
+    <string name="error_app_check_preparing">Устройство ещё проверяется. Повторите попытку через мгновение.</string>
     <string name="error_app_check_unknown">Не удалось проверить приложение на этом устройстве. Повторите попытку.</string>
     <string name="wipe">Вайп</string>
     <string name="wiping_soon">Скоро вайп</string>

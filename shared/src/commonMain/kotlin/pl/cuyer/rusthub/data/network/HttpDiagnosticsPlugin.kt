@@ -16,6 +16,14 @@ internal val RustHubAppCheckResultKey = AttributeKey<String>("RustHubAppCheckRes
 
 internal const val APP_CHECK_RESULT_BYPASS = "bypass"
 internal const val APP_CHECK_RESULT_MISSING = "missing"
+
+/**
+ * The token budget expired with the mint still running. Distinct from
+ * [APP_CHECK_RESULT_TIMEOUT] so the logs separate "slower than one request
+ * would wait" from "gave up on a fetch that had already settled" — only the
+ * second is a problem.
+ */
+internal const val APP_CHECK_RESULT_PREPARING = "preparing"
 internal const val APP_CHECK_RESULT_TIMEOUT = "timeout"
 internal const val APP_CHECK_RESULT_TOKEN = "token"
 

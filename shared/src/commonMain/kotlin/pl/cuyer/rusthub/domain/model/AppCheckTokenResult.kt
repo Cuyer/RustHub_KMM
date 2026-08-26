@@ -61,8 +61,26 @@ enum class AppCheckFailureReason(
     /** Server-side/project misconfiguration. Nothing the user can do. */
     CONFIGURATION("configuration"),
 
-    /** The token wait exceeded its budget without resolving either way. */
+    /**
+     * The budget ran out and the mint was **not** still running — the SDK had
+     * already settled without handing us a token. Distinct from [PREPARING],
+     * which is the far more common shape of a budget expiry.
+     */
     TIMEOUT("timeout"),
+
+    /**
+     * The budget ran out while attestation was still in progress. Nothing is
+     * wrong with the device, the network, or the install: the mint is simply
+     * slower than one request is willing to wait for.
+     *
+     * Play Integrity is three sequential round trips and its middle leg alone
+     * was measured at 7.3 s and 2.7 s on a Galaxy A53, so this is an ordinary
+     * outcome on a cold token, not an error state. The mint keeps running and
+     * its token lands in the SDK's cache, so the next request usually resolves
+     * App Check in ~0 ms — which is why this must never open a cooldown, be
+     * reported as a crash, or be dressed up as a device problem.
+     */
+    PREPARING("preparing"),
 
     /** Classified as nothing more specific. */
     UNKNOWN("unknown"),
@@ -72,6 +90,10 @@ enum class AppCheckFailureReason(
      * Whether retrying inside the provider has any chance of a different
      * answer. A missing Play Store will still be missing in one second, so
      * retrying it only delays the error the user needs to see.
+     *
+     * [PREPARING] is excluded for a different reason: it can only be produced
+     * by the budget being exhausted, so by construction there is nothing left
+     * to retry with.
      */
     val isTransient: Boolean
         get() = this == ATTESTATION_UNREACHABLE || this == UNKNOWN
@@ -80,6 +102,23 @@ enum class AppCheckFailureReason(
 /** Outcome of an [pl.cuyer.rusthub.util.AppCheckTokenProvider] token request. */
 sealed interface AppCheckTokenResult {
     data class Success(val token: String) : AppCheckTokenResult
+
+    /**
+     * The budget expired while the mint was still running.
+     *
+     * A third outcome rather than a [Failure] because it is not one: giving up
+     * on the wait cancels our coroutine and nothing else. The SDK hands every
+     * concurrent caller the same in-flight task and caches whatever that task
+     * eventually mints, so an abandoned wait *warms* the token for the next
+     * caller instead of wasting it.
+     *
+     * The current request still cannot be sent — the backend rejects a request
+     * with no App Check header, and [pl.cuyer.rusthub.data.network.ForbiddenResponsePlugin]
+     * turns that 403 into a logout — but everything downstream of the failure
+     * (copy, Crashlytics, retry policy) must treat this as "not ready yet",
+     * never as "this device is broken".
+     */
+    data object InFlight : AppCheckTokenResult
 
     /**
      * @param detail low-level diagnostic (SDK error code, exception type) kept
