@@ -368,3 +368,35 @@ unaffected) — the same shape as `AppleAuthorizer`. Backend tests pass.
 
 This is the second time a single-audience assumption would have silently broken
 iOS. Worth checking any other place that pins a platform-specific identifier.
+
+## W7 ANSWERED: the Material 3 Expressive gap is not a blocker (2026-08-26)
+
+Built `:cmpspike`, an iOS-only Gradle module on Compose Multiplatform 1.10.3
+with `org.jetbrains.compose.material3:material3:1.10.0-alpha05`, containing one
+composable that uses all four Expressive-only components `androidApp` actually
+needs. Kept out of `:shared` and `:androidApp` so the spike cannot destabilise
+either.
+
+```
+./gradlew :cmpspike:compileKotlinIosSimulatorArm64
+BUILD SUCCESSFUL
+```
+
+`MediumFlexibleTopAppBar`, `LoadingIndicator`, `CircularWavyProgressIndicator`
+and `ToggleButton` **all exist and compile for iOS**. The single failure on the
+first attempt was an opt-in, not a missing API: `ToggleButton` is gated behind
+`ExperimentalMaterial3Api`, not `ExperimentalMaterial3ExpressiveApi`. Widening
+the opt-in fixed it.
+
+**Conclusion: W8 (the full UI port) is unblocked, and my original risk
+assessment was wrong.** The Jetpack-alpha26-vs-CMP-alpha08 version delta looked
+alarming in the abstract, but the Android UI only touches four Expressive
+components and CMP's alpha carries all of them. The human's pushback on this
+was correct; measuring settled it in one small module.
+
+### Caveat on what this does and does not prove
+
+It proves the APIs **exist and compile**. It does not prove they **render
+identically** to Jetpack alpha26, and it does not cover the rest of the port —
+Navigation 3 destination-key serialisation on iOS, moko-resources under CMP,
+paging, and Coil are all still unproven. Those are W8 work, not W7.

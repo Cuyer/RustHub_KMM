@@ -37,3 +37,18 @@ Corrected two earlier claims: the Xcode project has no CUSTOM_DEBUG config, and
 the Material 3 Expressive risk was overstated — the Android UI uses only four
 expressive-only components, so the CMP port is far less exposed than first
 assessed.
+
+## 2026-08-26 — Apple sign-in shipped, W7 answered
+
+Apple sign-in now works end to end on iOS: Swift bridge, entitlement, and the
+system dialog observed on the simulator with the loading state setting and
+clearing correctly.
+
+Found and fixed a second single-audience assumption in the backend — Google
+tokens were checked against one client id, which would have rejected iOS even
+with everything else correct. Google sign-in on iOS is nonetheless blocked on
+console work: the Firebase config has no iOS OAuth client at all.
+
+Ran the W7 spike and it came back clean: all four Expressive components the
+Android UI uses compile for iOS on Compose Multiplatform. The version delta I
+flagged as the main risk to the port is not one. W8 is unblocked.

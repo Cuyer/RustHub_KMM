@@ -128,11 +128,11 @@ workstreams:
     scope: "MessagingTokenManager.ios via FirebaseMessaging pod; APNs; deep links; wipe alerts"
   - id: W7
     name: "CMP spike"
-    status: not_started
+    status: DONE — all 4 Expressive components compile for iOS on CMP 1.10.3
     scope: "Port ServerList to commonMain Compose; run on iOS sim; measure material3 gap"
   - id: W8
     name: "CMP full UI port"
-    status: blocked_on: W7
+    status: UNBLOCKED by W7
     scope: "27,339 LOC androidApp -> commonMain; Nav3 KMP; retire SwiftUI"
   - id: W9
     name: "Parity test harness"
@@ -140,9 +140,10 @@ workstreams:
     scope: "Per-feature parity checklist Android vs iOS, run on both"
 
 current_focus: >
-  W7 CMP spike next. Google sign-in on iOS is BLOCKED on console work (no iOS
-  OAuth client in GoogleService-Info.plist) — see findings.md; backend
-  multi-audience fix landed meanwhile.
+  W7 done — Expressive gap is not a blocker, W8 unblocked. Next: W10
+  CocoaPods->SPM (retires a whole class of build breakage and must precede
+  RevenueCat), then start W8 with one real screen end to end.
+  Google sign-in on iOS stays BLOCKED on console work.
 
 open_for_human:
   - "BLOCKER: create an iOS OAuth client for pl.cuyer.rusthub.ios in the Firebase
