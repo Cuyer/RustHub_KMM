@@ -132,7 +132,7 @@ struct RaidFormView: View {
         Binding(get: { vm.state.name }, set: vm.setName)
     }
     private var dateTimeBinding: Binding<String> {
-        Binding(get: { vm.state.dateTime }, set: vm.setDateTime)
+        Binding(get: { vm.state.dateTime }, set: { _ in })
     }
     private var descriptionBinding: Binding<String> {
         Binding(get: { vm.state.description_ }, set: vm.setDescription)

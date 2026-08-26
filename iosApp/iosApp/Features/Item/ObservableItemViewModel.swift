@@ -75,7 +75,7 @@ final class ObservableItemViewModel: ObservableViewModel<ItemState> {
     }
 
     func tapItem(id: Int64, name: String) {
-        vm.onAction(action: ItemActionOnItemClick(id: id, name: name))
+        vm.onAction(action: ItemActionOnItemClick(id: id, name: name, image: nil))
     }
 
     func selectCategory(_ category: ItemCategory?) {

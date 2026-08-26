@@ -23,7 +23,7 @@ final class ObservableRaidFormViewModel: ObservableViewModel<RaidFormState> {
 
     // Field setters
     func setName(_ value: String)        { vm.onAction(action: RaidFormActionOnNameChange(value: value)) }
-    func setDateTime(_ value: String)    { vm.onAction(action: RaidFormActionOnDateTimeChange(value: value)) }
+    func openDateTimePicker()            { vm.onAction(action: RaidFormActionOnDateTimeFieldClick.shared) }
     func setDescription(_ value: String) { vm.onAction(action: RaidFormActionOnDescriptionChange(value: value)) }
 
     // Steam search dialog

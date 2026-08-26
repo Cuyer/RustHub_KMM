@@ -55,7 +55,7 @@ struct RaidDetailView: View {
             .navigationDestination(for: AppRoute.self) { route in
                 AppRouteView(route: route)
             }
-            .onAppear { vm.refresh(initial: true) }
+            .onAppear { vm.refresh() }
     }
 
     // MARK: - Content

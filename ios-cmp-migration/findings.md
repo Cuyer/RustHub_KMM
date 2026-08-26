@@ -90,9 +90,12 @@ Apple therefore needs **no** refactor of that logic; it is purely additive:
 ## Build environment — verified 2026-08-26
 
 Xcode 27.0, CocoaPods 1.16.2, Pods vendored, simulators available (iPhone 16 et al).
-iOS build config is `CUSTOM_DEBUG`/`CUSTOM_RELEASE` (mapped in
-`shared/build.gradle.kts` via `xcodeConfigurationToNativeBuildType`) — **not**
-Debug/Release; using the wrong config silently skips the Kotlin framework mapping.
+**CORRECTED:** the Xcode project defines only `Debug` and `Release`. The
+`CUSTOM_DEBUG` / `CUSTOM_RELEASE` names in `shared/build.gradle.kts`
+(`xcodeConfigurationToNativeBuildType`) do **not** exist in the app project, so
+that mapping is dead configuration and `-configuration CUSTOM_DEBUG` silently
+falls back to Release. Worth either creating those configs or deleting the
+mapping — right now it misleads.
 
 Firebase pods are at **11.8.0** while Android is on firebase-bom **34.18.0**.
 Large skew; check App Check / Messaging behaviour parity before trusting either.
@@ -162,3 +165,101 @@ behaviour change, not a build fix — but it belongs on the W9 parity checklist.
 `commonMain`. Every shared-VM signature change must be mirrored in
 `KoinInitializer.ios.kt`. Worth an actual CI job (`:shared:compileKotlinIosSimulatorArm64`)
 as part of this project — cheap, and it prevents the whole class of failure.
+
+## CORRECTION: Material 3 Expressive risk was overstated (2026-08-26)
+
+Measured instead of assumed. `androidApp/src/main` uses only **four**
+expressive-only components:
+
+| Component | Uses |
+|---|---|
+| `LoadingIndicator` | 17 |
+| `MediumFlexibleTopAppBar` | 13 |
+| `ToggleButton` | 6 |
+| `CircularWavyProgressIndicator` | 2 |
+
+The 195 `ExperimentalMaterial3ExpressiveApi` hits are mostly `@OptIn`
+annotations at call sites, not distinct API surface. Everything else is plain
+material3 (`Text`, `Icon`, `Surface`, `Scaffold`, `IconButton`, `FilterChip`,
+`ElevatedCard`, `pulltorefresh`, `windowsizeclass`) that CMP has carried for
+releases. CMP 1.9.3+ ships `MaterialExpressiveTheme`.
+
+**Revised assessment:** the alpha26-vs-alpha08 delta is a four-component
+question, not a wholesale gap. W7 demoted from "the gate" to a spike checkbox —
+confirm those four resolve on CMP's material3, then proceed. W8 planning no
+longer needs to wait.
+
+## NEW WORKSTREAM W10: CocoaPods -> Swift Package Manager
+
+CocoaPods trunk goes read-only by end of 2026 and the Kotlin CocoaPods plugin is
+being superseded by direct XCFramework/SPM export. JetBrains ships a migration
+guide: https://kotlinlang.org/docs/multiplatform/multiplatform-cocoapods-spm-migration.html
+
+This is worth doing early, not late — the W0 blocker (25 pod targets with stale
+`IPHONEOS_DEPLOYMENT_TARGET`) is precisely the class of problem SPM removes, and
+all 11 current pods ship SPM packages. It also composes with RevenueCat:
+`purchases-kmp` 3.x builds its iOS target against the native `purchases-ios`
+**Swift package** via cinterop.
+
+Touches: `shared/build.gradle.kts` (`cocoapods {}` -> XCFramework export),
+the Xcode project (package dependencies instead of a pods workspace), and the
+moko-resources static-framework resource-copy phase, which needs rethinking
+under SPM.
+
+## Swift layer had drifted too — 5 distinct errors (2026-08-26)
+
+Kotlin compiled and linked clean; the failure moved to Swift. All five fixed:
+
+1. **`AnalyticsBridge.swift` existed on disk but was never added to the Xcode
+   target** — hence "cannot find 'AnalyticsBridge' in scope". Added via the
+   `xcodeproj` gem (reachable with
+   `GEM_HOME=/opt/homebrew/Cellar/cocoapods/1.16.2_1/libexec` +
+   `/opt/homebrew/opt/ruby/bin/ruby`; system Ruby 2.6 lacks it, and
+   `/opt/homebrew/bin/pod` is a bash wrapper, not Ruby).
+2. `ItemAction.OnItemClick` gained `image: String? = null`. **Kotlin default
+   arguments do not survive Kotlin/Native -> Swift interop**, so Swift must pass
+   all three explicitly.
+3. `RaidDetailAction.OnRefresh` became a `data object` — Swift needs
+   `.shared`, no `initial:` argument. Caller in `RaidDetailView.swift` updated.
+4. `RaidFormAction.OnDateTimeChange` no longer exists; the date/time flow moved
+   to a picker (`OnDateTimeFieldClick` / `OnDatePicked` / `OnTimePicked` /
+   `OnDismissDateTimePicker`). Swift `setDateTime` replaced with
+   `openDateTimePicker()`, and the `RaidFormView` text binding made read-only.
+5. `ItemDetailsView.swift:152` was a cascading diagnostic from (2).
+
+These SwiftUI fixes are **throwaway** if the CMP port lands — done only to get a
+green baseline that proves the toolchain end to end.
+
+## GREEN BUILD + RUNNING ON SIMULATOR (2026-08-26)
+
+`** BUILD SUCCEEDED **`, 0 errors. Installed and launched on iPhone 16 simulator
+(`51C7C4F9-AF94-4AA7-8DB0-012447524B83`); onboarding renders correctly.
+
+Full chain from red to green, in order — each fix only revealed the next:
+
+1. 25 pod targets below Xcode 27's minimum deployment target (Podfile post_install)
+2. `androidx.room` -> `androidx.room3` in `DatabaseDriverFactory.ios.kt`
+3. missing `reconcilePurchasesUseCase` in `KoinInitializer.ios.kt`
+4. `AnalyticsBridge.swift` on disk but absent from the Xcode target
+5. four Swift call sites drifted against shared VM actions
+6. `ItemDetailsView` — `Attributes.details` and `TableRecipe.tableRecipe` were
+   crossed, and `ImmutableList<T>` bridges as `[KotlinBase]` so every element
+   needs an explicit cast
+7. linking x86_64 while `shared.framework` is arm64 — the shared module declares
+   only `iosArm64()` + `iosSimulatorArm64()`, so build simulator with
+   `ONLY_ACTIVE_ARCH=YES` (project `Debug` has it; `Release` does not)
+
+### Two interop rules this cost us, worth remembering
+
+- **Kotlin default arguments do not survive Kotlin/Native -> Swift.** Swift must
+  pass every parameter explicitly.
+- **`kotlinx.collections.immutable.ImmutableList<T>` bridges as `[KotlinBase]`**,
+  losing the element type. Every element needs `as? T`. The Swift type checker
+  reports this as "failed to produce diagnostic for expression", pointing at the
+  whole `body` rather than the offending line — so treat that error as
+  "something inside lost its type", and bisect by splitting the builder.
+
+### Observed on device
+Onboarding shows email + **Continue with Google** + guest. No Sign in with Apple
+(W1/W2 still open), and Google sign-in is inert because `GoogleAuthClient.ios`
+returns `null`.

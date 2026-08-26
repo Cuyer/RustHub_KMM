@@ -25,8 +25,8 @@ final class ObservableRaidDetailViewModel: ObservableViewModel<RaidDetailState> 
 
     func edit()    { vm.onAction(action: RaidDetailActionOnEdit.shared) }
     func delete()  { vm.onAction(action: RaidDetailActionOnDelete.shared) }
-    func refresh(initial: Bool = false) {
-        vm.onAction(action: RaidDetailActionOnRefresh(initial: initial))
+    func refresh() {
+        vm.onAction(action: RaidDetailActionOnRefresh.shared)
     }
     func selectPresenceWindow(_ hours: Int32) {
         vm.onAction(action: RaidDetailActionOnPresenceWindowSelected(hours: hours))
