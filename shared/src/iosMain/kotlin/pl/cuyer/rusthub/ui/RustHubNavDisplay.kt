@@ -17,8 +17,10 @@ import kotlinx.coroutines.flow.Flow
 import org.koin.mp.KoinPlatform
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerViewModel
+import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.presentation.navigation.ServerList
+import pl.cuyer.rusthub.presentation.navigation.Settings
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 
@@ -67,6 +69,18 @@ fun RustHubNavDisplay(startDestination: NavKey = Onboarding) {
 
                         ServerListScreen(
                             servers = servers,
+                            onAction = viewModel::onAction,
+                        )
+                    }
+
+                    entry<Settings> {
+                        val viewModel = remember { KoinPlatform.getKoin().get<SettingsViewModel>() }
+                        val state by viewModel.state.collectAsStateWithLifecycle()
+
+                        NavigateOnUiEvent(viewModel.uiEvent, backStack)
+
+                        SettingsScreen(
+                            state = state,
                             onAction = viewModel::onAction,
                         )
                     }

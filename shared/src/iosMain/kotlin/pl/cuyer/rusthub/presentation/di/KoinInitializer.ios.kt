@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.di
 
+import dev.icerock.moko.permissions.PermissionsController
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -50,6 +51,7 @@ import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
+import pl.cuyer.rusthub.util.IosPermissionsController
 import pl.cuyer.rusthub.util.InterstitialAdManager
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
 import pl.cuyer.rusthub.util.MonumentsScheduler
@@ -105,6 +107,10 @@ actual fun platformModule(passphrase: String): Module = module {
     single { RewardedAdManager() }
     single { RewardedInterstitialAdManager() }
     single { InterstitialAdManager() }
+    // Settings, ServerDetails and RaidForm all take a PermissionsController.
+    // It was never registered here, so all three crashed at resolution the
+    // moment they were opened — under SwiftUI as much as under Compose.
+    single<PermissionsController> { IosPermissionsController() }
     single { StringProvider() }
     single { AdsConsentManager() }
     factory { (placement: AdPlacement) ->

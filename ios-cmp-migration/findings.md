@@ -703,3 +703,37 @@ backend accepts, which is not in the repo.
 **So: no networked screen can be verified on the simulator until App Check
 passes.** Rendering, theming, navigation and ViewModel wiring are all
 verifiable; anything that needs live data is not.
+
+## Latent bug found: three iOS screens crashed on open (2026-08-26)
+
+Porting Settings surfaced a pre-existing defect that has nothing to do with
+Compose. Opening it crashed with:
+
+```
+InstanceCreationException: Could not create instance for
+'[Factory: SettingsViewModel]'
+Caused by: NoDefinitionFoundException: No definition found for type
+'dev.icerock.moko.permissions.ios.PermissionsControllerProtocol'
+```
+
+`PermissionsController` was never registered in `KoinInitializer.ios.kt`.
+**Three ViewModels take one** — `SettingsViewModel`, `ServerDetailsViewModel`
+and `RaidFormViewModel` — so all three crashed the instant their screen opened,
+**in the existing SwiftUI app too**. The SwiftUI Settings, server-details and
+raid-form screens could never have worked.
+
+The fix is not a one-liner: on iOS moko ships `PermissionsController` as a bare
+`PermissionsControllerProtocol` typealias with **no implementation in the
+published artifacts** (`permissions-compose` has no iOS variant). The app has to
+provide one, so `IosPermissionsController` implements it against
+`UNUserNotificationCenter`. RustHub only ever requests `REMOTE_NOTIFICATION`, so
+that is what it implements; other permissions report granted rather than
+blocking a caller on something the app never asks for.
+
+It deliberately does **not** register for APNs — iOS push is not implemented
+(`MessagingTokenManager.ios` still returns null) and Firebase Messaging owns
+that registration when it is (W6).
+
+**Verified:** Settings now resolves and renders instead of crashing. It sits on
+its loading indicator because the user data behind it needs the API, which App
+Check is still blocking — consistent with the known blocker, not a new fault.
