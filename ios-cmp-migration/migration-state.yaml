@@ -85,7 +85,7 @@ decisions:
 workstreams:
   - id: W0
     name: "iOS build unblocked (Xcode 27 vs stale pod deployment targets)"
-    status: fix_applied_verifying
+    status: DONE — green build, installed and launched on iPhone 16 sim
     path_independent: true
     scope: >
       Podfile post_install pins all pod targets to IPHONEOS_DEPLOYMENT_TARGET 16.0.
@@ -93,12 +93,12 @@ workstreams:
       regenerated clean. Verification build in flight.
   - id: W1
     name: "iOS platform actuals — auth"
-    status: not_started
+    status: partial — Apple shared plumbing done; Swift bridge + GoogleAuthClient.ios still stubs
     path_independent: true
     scope: "GoogleAuthClient.ios (GoogleSignIn pod is already in Podfile) + new AppleAuthClient"
   - id: W2
     name: "Backend — Sign in with Apple"
-    status: scoped
+    status: DONE (backend) — committed on thedome branch ios-parity-apple-auth
     path_independent: true
     scope: >
       AppleAuthorizer : ExternalAuthorizer (JWKS RS256, aud=pl.cuyer.rusthub.ios);
@@ -139,7 +139,9 @@ workstreams:
     status: not_started
     scope: "Per-feature parity checklist Android vs iOS, run on both"
 
-current_focus: W0 verification build -> then W7 spike in parallel with W1/W2
+current_focus: >
+  Next: Swift side of IosAppleAuthBridge (ASAuthorizationController) + real
+  GoogleAuthClient.ios, then W10 CocoaPods->SPM before adding RevenueCat.
 
 open_for_human:
   - "D4 means rewriting the Play Billing integration you just audited+fixed. Confirm."

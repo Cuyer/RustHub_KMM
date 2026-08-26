@@ -19,3 +19,21 @@ risk to "same result as Android".
 Decided (D1) to sequence platform services + backend ahead of the UI port, so
 value lands early and the SwiftUI app stays as a working fallback while the CMP
 approach is proven by spike (D5).
+
+## 2026-08-26 — iOS build green, Apple auth landed
+
+Took the iOS app from "does not compile" to building, installing and launching
+on the simulator. Seven distinct breakages, each hidden behind the previous one;
+the two that cost the most were Kotlin default arguments not surviving Swift
+interop, and `ImmutableList<T>` bridging as `[KotlinBase]` — the latter surfaces
+only as "failed to produce diagnostic for expression" against the whole view
+body, which is close to useless as a pointer.
+
+Then built Sign in with Apple: backend authorizer, endpoint and config on
+`thedome`, and the shared client plumbing on `RustHub`. Backend tests pass; both
+platforms compile; the iOS app still builds green afterwards.
+
+Corrected two earlier claims: the Xcode project has no CUSTOM_DEBUG config, and
+the Material 3 Expressive risk was overstated — the Android UI uses only four
+expressive-only components, so the CMP port is far less exposed than first
+assessed.

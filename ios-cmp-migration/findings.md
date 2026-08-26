@@ -263,3 +263,38 @@ Full chain from red to green, in order — each fix only revealed the next:
 Onboarding shows email + **Continue with Google** + guest. No Sign in with Apple
 (W1/W2 still open), and Google sign-in is inert because `GoogleAuthClient.ios`
 returns `null`.
+
+## Sign in with Apple — backend + shared client landed (2026-08-26)
+
+Backend (`thedome`, branch `ios-parity-apple-auth`) and client shared layer
+(`RustHub`, branch `ios-parity-migration`) both committed and compiling.
+
+**Backend** — `AppleAuthorizer` verifies the identity token against
+`https://appleid.apple.com/auth/keys`, checks issuer, and matches `aud` against
+a configured set (`APPLE_CLIENT_IDS`, comma-separated) rather than pinning one,
+so a Services ID can be added later for web without code change. With no
+audiences configured it refuses to verify rather than trusting anything.
+`POST /auth/apple`, plus an APPLE branch in `/auth/upgrade` placed *before* the
+bare-token branch, which means Google. Backend test suite passes.
+
+**Client** — `AppleAuthClient` expect/actual. iOS delegates to a new
+`IosAppleAuthBridge` (same shape as `IosAppCheckBridge`), because
+`ASAuthorizationController` needs a presentation anchor and delegate that are
+far easier to provide from Swift. Android's actual is inert.
+
+### What adding one enum constant actually cost
+
+`AuthProvider.APPLE` broke **11 exhaustive `when` expressions** across
+commonMain and androidApp — 3 ViewModels, `RemoteConfig`, and 4 Android UI
+files. Worth knowing before touching that enum again: it is not a cheap change,
+and the compiler is the only thing that finds them all.
+
+### Still open on this workstream
+
+- **Swift side of the bridge is not written.** `signIn()` reports
+  "not configured" rather than hanging, so nothing breaks, but Apple sign-in
+  does not work end to end yet. That is the next concrete step.
+- `GoogleAuthClient.ios` still returns `null` — Google sign-in on iOS remains
+  inert even though the pod is vendored.
+- Apple private-relay duplicate accounts: unaddressed by design, flagged for the
+  human. See the account-linking note in `AuthService`.
