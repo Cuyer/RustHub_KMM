@@ -131,6 +131,8 @@ kotlin {
             implementation(libs.compose.multiplatform.material3)
             implementation(libs.lifecycle.runtime)
             implementation(libs.moko.resources.compose)
+            implementation(libs.androidx.navigation)
+            implementation(libs.navigation3.multiplatform.ui)
         }
     }
 }

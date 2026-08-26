@@ -606,3 +606,38 @@ to Compose Multiplatform, and until then a colour change must be made in both.
 Remaining on this screen: no hero image, no legal links, and the SwiftUI
 navigation bar still paints its own white strip above the Compose content — a
 seam that disappears once navigation moves into Compose.
+
+## Navigation 3 runs on iOS — last structural unknown cleared (2026-08-26)
+
+`NavDisplay` renders on the simulator with `AppDestination` as a real Navigation
+3 key. `NavKey.ios.kt` was a bare marker interface; it is now the same
+`androidx.navigation3.runtime.NavKey` typealias Android uses.
+
+Dependency shape, which cost a round trip:
+- **`org.jetbrains.androidx.navigation3:navigation3-runtime` does not exist.**
+  Only `navigation3-ui` has a separate JetBrains multiplatform build. The
+  runtime comes from `androidx.navigation3:navigation3-runtime`, which is
+  already multiplatform — the catalog entry `androidx-navigation` works on iOS
+  unchanged.
+- Published `navigation3-ui` versions top out at `1.2.0-alpha02`, not the
+  `1.10.0-alpha06` the Compose Multiplatform 1.10 release notes mention. Check
+  `maven-metadata.xml` rather than trusting the docs' version numbers.
+
+Two API details in this version: `entry` is a scope member of
+`entryProvider { }` and must not be imported, and `NavDisplay`'s `onBack` takes
+`() -> Unit`, not `(Int) -> Unit`.
+
+The back stack is a plain `mutableStateListOf` for now. `rememberNavBackStack`
+would survive process death but needs polymorphic serializers for every
+`AppDestination`; all 22 already carry `@SerialName`, so that is a small,
+separate step.
+
+### Where the port stands
+- `:shared` builds the single iOS framework and carries the Compose UI in
+  `iosMain`; `androidApp` is untouched and still on androidx material3 alpha26.
+- Onboarding renders in Compose with RustHub's theme, Kanit, moko strings, and
+  shared ViewModel state, inside a Compose-owned `NavDisplay`.
+- Everything proven: material3 Expressive, moko strings, moko fonts,
+  koin, theme, Navigation 3. Nothing structural is left unknown.
+- Remaining is volume: 21 more destinations, plus paging and Coil, which appear
+  first on the Server and Item lists.
