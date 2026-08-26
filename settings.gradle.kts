@@ -55,3 +55,5 @@ include(":shared")
 include(":baselineprofile")
 // W7 spike: measures the Compose Multiplatform material3 gap in isolation.
 include(":cmpspike")
+// Shared Compose Multiplatform UI — the W8 port target.
+include(":composeUi")

@@ -432,3 +432,47 @@ simulator, onboarding renders with both Apple and Google buttons.
 Stage 2 — moving the eleven third-party pods (Firebase, GoogleSignIn,
 Google-Mobile-Ads-SDK, UMP, SwiftProtobuf) to SPM — is still open. CocoaPods
 still works; it is the Kotlin plugin that was the urgent half.
+
+## W8 started: :composeUi compiles for iOS (2026-08-26)
+
+New `:composeUi` module holding shared Compose Multiplatform UI, with the first
+real screen ported — Onboarding, rendering the actual `OnboardingState` and
+emitting the actual `OnboardingAction`, so the shared `OnboardingViewModel`
+drives it unchanged.
+
+`./gradlew :composeUi:compileKotlinIosSimulatorArm64` → BUILD SUCCESSFUL, and
+`:androidApp` and `:shared` still compile.
+
+That clears three of the four unknowns findings.md flagged after W7:
+- **moko-resources works under CMP** via `dev.icerock.moko:resources-compose`
+  (`stringResource(SharedRes.strings.x)`), wrapped in one `stringRes` helper so
+  the plumbing can change in one place.
+- **koin-compose resolves** alongside the shared Koin graph.
+- **Expressive components compose in real screen code**, not just the probe.
+
+Navigation 3 destination-key serialisation on iOS, paging and Coil are still
+unproven — they belong to the screens that use them.
+
+Needed a new string: `continue_with_apple`. Android was unaffected because its
+`AuthProviderButton` groups APPLE into the inert branch.
+
+### Framework topology — decided, not yet applied
+
+Hosting Compose on iOS needs a decision, because **two Kotlin frameworks in one
+app means two copies of the Kotlin runtime and of `:shared`**. `:composeUi`
+depends on `:shared`, so building both as frameworks duplicates everything.
+
+Chosen: **one framework, produced by `:composeUi`, with
+`baseName = "shared"` and `export(projects.shared)`**, and `:shared` stops
+producing its own. Swift keeps writing `import shared` and sees both the
+ViewModels and the Compose view controllers, so none of the ~50 existing Swift
+files change. The Xcode embed phase then has to be re-pointed at `:composeUi`:
+
+```
+XCODEPROJ_PATH=... GRADLE_PROJECT_PATH=':composeUi' ./gradlew :composeUi:integrateEmbedAndSign
+```
+
+Rejected alternatives: two frameworks (duplicate runtime), and moving the UI
+into `:shared` directly (applies the Compose plugin to the Android target too,
+putting CMP's material3 on `androidApp`'s classpath next to its own alpha26 —
+unnecessary risk to the shipping app while the port is incremental).

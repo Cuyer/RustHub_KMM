@@ -79,6 +79,7 @@
     <string name="continue_further">Continue</string>
     <string name="continue_as_guest">Continue as Guest</string>
     <string name="continue_with_google">Continue with Google</string>
+    <string name="continue_with_apple">Continue with Apple</string>
     <string name="continue_with_vk">Continue with VK ID</string>
     <string name="continue_with_e_mail">Continue with email</string>
     <string name="copy_ips">Copy IPs</string>
