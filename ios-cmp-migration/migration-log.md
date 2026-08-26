@@ -79,3 +79,17 @@ Onboarding now renders in Compose on the simulator, with text coming through
 moko `SharedRes` and the social provider buttons produced from shared ViewModel
 state. Taps back into the ViewModel are still unverified because the simulator
 input tool crashed; the theme is still stock Material rather than RustHub's.
+
+## 2026-08-26 — paused
+
+App Check unblocked via the bypass token the human supplied; API calls now
+return 200. That immediately exposed a deeper problem: anonymous auth succeeds
+over HTTP but never reaches Result.Success, so the app never navigates onward.
+
+The reason it looked like silence is that the Compose nav display had no
+snackbar host, so every error the shared ViewModels report was being swallowed.
+That host now exists, which both fixes a real parity gap and should reveal the
+underlying error on the next run. Prime suspect is Room on iOS.
+
+Paused here at the human's request, with the temporary verification harness and
+diagnostic logging removed and both platforms compiling.

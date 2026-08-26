@@ -139,6 +139,15 @@ workstreams:
     status: not_started
     scope: "Per-feature parity checklist Android vs iOS, run on both"
 
+paused: 2026-08-26 — human asked to stop and record.
+
+next_step_on_resume: >
+  Build with RUSTHUB_APPCHECK_BYPASS_TOKEN set (the human holds the secret; it is
+  NOT in the repo), launch, dispatch guest sign-in, and read the snackbar the new
+  SnackbarHost now surfaces. Anonymous auth returns HTTP 200 but never reaches
+  Result.Success, so the failure is after the call — most likely Room on iOS,
+  whose driver file had never compiled before this migration.
+
 current_focus: >
   W8: Onboarding renders in Compose on iOS, driven by the shared VM, with moko
   resources working. Next: confirm a tap reaches the VM (simulator input tool

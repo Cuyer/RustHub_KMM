@@ -1,6 +1,10 @@
 package pl.cuyer.rusthub.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +30,7 @@ import pl.cuyer.rusthub.presentation.navigation.MonumentList
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.Settings
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 
 /**
@@ -47,8 +52,23 @@ import pl.cuyer.rusthub.ui.theme.RustHubTheme
 fun RustHubNavDisplay(startDestination: NavKey = Onboarding) {
     val backStack = remember { mutableStateListOf(startDestination) }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // The shared ViewModels report every failure through SnackbarController.
+    // Without a host here those errors are silently swallowed — which is exactly
+    // how a failing guest sign-in looked like nothing happening at all.
+    LaunchedEffect(Unit) {
+        SnackbarController.events.collect { event ->
+            snackbarHostState.showSnackbar(event.message)
+        }
+    }
+
     RustHubTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+        ) { padding ->
+        Surface(modifier = Modifier.fillMaxSize().padding(padding)) {
             NavDisplay(
                 backStack = backStack,
                 onBack = { backStack.removeLastOrNull() },
@@ -108,6 +128,7 @@ fun RustHubNavDisplay(startDestination: NavKey = Onboarding) {
                     }
                 },
             )
+        }
         }
     }
 }

@@ -796,3 +796,63 @@ Deliberately *not* keyed on `Platform.isDebugBinary`: a debug build silently
 talking to a different backend than the developer expects is a nasty surprise,
 and iOS splits on configuration rather than flavor, so mapping it onto Android's
 flavors would not have been honest. I wrote that version first and backed it out.
+
+## App Check bypass works — and it exposed a deeper failure (2026-08-26)
+
+The human supplied the `RUSTHUB_APPCHECK_BYPASS_TOKEN` secret. Passing it as an
+env var to `xcodebuild` reaches the Gradle build phase, lands in BuildKonfig and
+is sent as `X-AppCheck-Bypass`. Confirmed on device:
+
+```
+method=GET  path=/config/limits    status=200  appCheck=bypass
+method=POST path=/auth/anonymous   status=200  appCheck=bypass
+```
+
+Zero App Check 403s. **Do not commit this token** — it only ever lives in the
+build environment and in `build/`, never in a tracked file.
+
+### But the list is still empty, and the cause is NOT App Check
+
+With the bypass in place:
+
+```
+method=GET path=/servers status=401
+```
+
+`/servers` needs a session, and launching the nav display straight at ServerList
+skips the sign-in that creates one. So that particular emptiness was my test
+method, not a defect.
+
+Driving the real path instead — dispatching `OnContinueAsGuest` on launch —
+`POST /auth/anonymous` returned **200**, yet:
+
+- the app stayed on Onboarding,
+- `continueAsGuestLoading` went back to false,
+- and an instrumented collector on `viewModel.uiEvent` logged
+  `collector attached` but **never received `Navigate(ServerList)`**.
+
+So anonymous auth succeeds at the HTTP layer and then something between the
+response and `Result.Success` fails. `AuthAnonymouslyUseCase` does more than the
+call — it writes the user through `dataSource.insertUser` (Room) before emitting
+Success, and `catchAndLog` turns any failure there into a **snackbar**.
+
+**That is why it looked like nothing happened: the Compose nav display had no
+snackbar host, so every shared-ViewModel error was silently swallowed.**
+
+### Fixed as part of this: snackbars now have a host
+
+`RustHubNavDisplay` is now a `Scaffold` with a `SnackbarHost` collecting
+`SnackbarController.events`. This is required for parity regardless — every
+shared ViewModel reports failures through that singleton — and it is what will
+show the real error on the next run.
+
+### Next step when work resumes
+Run with the bypass and read the snackbar text on the Onboarding screen. The
+prime suspect is Room on iOS: `DatabaseDriverFactory.ios.kt` had never compiled
+before this migration (it still imported `androidx.room` instead of
+`androidx.room3`), so the iOS database has almost certainly never been opened
+successfully, and the legacy SQLDelight destructive-migration path has never run.
+
+Verified state at stop: `:shared` compiles for iOS, `:androidApp` compiles, the
+temporary sign-in harness and diagnostic logging are removed, and the snackbar
+host is kept.
