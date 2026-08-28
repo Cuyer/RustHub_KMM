@@ -62,8 +62,8 @@ uiautomator = "2.4.0"
 # Keep in lockstep with `baselineprofile` below — the Gradle plugin and the
 # macrobenchmark runtime ship from the same androidx.benchmark release train,
 # and 1.5.x is the first line that works with AGP 9 without `android.newDsl=false`.
-benchmarkMacroJunit4 = "1.5.0-rc01"
-baselineprofile = "1.5.0-rc01"
+benchmarkMacroJunit4 = "1.5.0-rc02"
+baselineprofile = "1.5.0-rc02"
 profileinstaller = "1.4.1"
 desugar-jdk-libs = "2.1.5"
 unityAdsAdapter = "4.20.0.1"
