@@ -21,7 +21,19 @@ import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.toApiValue
 import pl.cuyer.rusthub.domain.repository.item.ItemRepository
 
-private const val PAGE_SIZE = 100
+/**
+ * Rows per request for the full-catalog sync.
+ *
+ * Halved from 100 after production socket timeouts on
+ * `/items?page=N&size=100&language=ru`: the stack showed
+ * `Http2Stream.takeHeaders`, so the 10 s socket timeout fired waiting for the
+ * response *headers* — the backend had not started answering, rather than
+ * stalling mid-body. Three of those in flight at once on one HTTP/2 connection
+ * timed out together. A smaller page is cheaper for the backend to produce and
+ * fits inside the timeout; the extra round trips are pipelined behind
+ * [MAX_PAGE_CONCURRENCY] and cost far less than one lost catalog.
+ */
+private const val PAGE_SIZE = 50
 private const val MAX_PAGE_CONCURRENCY = 3
 
 class ItemsClientImpl(
@@ -63,18 +75,28 @@ class ItemsClientImpl(
         val items = firstPage.items.toMutableList()
 
         if (firstPage.totalPages > 1) {
-            val results = (1 until firstPage.totalPages)
-                .parallelMapLimited(MAX_PAGE_CONCURRENCY) { page ->
-                    page to fetchItemsPage(page, language)
-                }
-                .sortedBy { it.first }
-                .map { it.second }
+            val pages = try {
+                (1 until firstPage.totalPages)
+                    .parallelMapLimited(MAX_PAGE_CONCURRENCY) { page ->
+                        when (val res = fetchItemsPage(page, language)) {
+                            is Result.Success -> page to res.data
+                            // Thrown rather than collected so `coroutineScope`
+                            // inside parallelMapLimited cancels the sibling
+                            // pages. One failed page already loses the whole
+                            // batch — the catch below returns the error and
+                            // keeps none of it — so without this a 20-page
+                            // catalog on a bad network spends every remaining
+                            // page's full timeout-and-retry budget producing
+                            // something nothing will read.
+                            is Result.Error -> throw PageFetchException(res.exception)
+                        }
+                    }
+            } catch (e: PageFetchException) {
+                return Result.Error(e.failure)
+            }
 
-            for (res in results) {
-                when (res) {
-                    is Result.Success -> items += res.data.toDomain().items
-                    is Result.Error -> return res
-                }
+            pages.sortedBy { it.first }.forEach { (_, dto) ->
+                items += dto.toDomain().items
             }
         }
 
@@ -109,3 +131,10 @@ class ItemsClientImpl(
         }.first()
     }
 }
+
+/**
+ * Carries a page failure out of [parallelMapLimited] so the remaining pages are
+ * cancelled instead of running to completion. Never escapes
+ * [ItemsClientImpl.getItems], which unwraps it back into a [Result.Error].
+ */
+private class PageFetchException(val failure: Throwable) : Exception(failure)
