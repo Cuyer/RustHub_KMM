@@ -127,18 +127,19 @@ workstreams:
     scope: "RevenueCat webhooks replace RTDN/PubSub; migrate BillingService; keep entitlement contract stable for the client"
   - id: W5
     name: "iOS ads"
-    status: banner+consent pipeline DONE and device-verified up to console config.
-      Verified on sim: UMP requestConsentInfoUpdate runs, coordinator state machine
-      updates, gate logs canShowAds correctly. BLOCKED on human console task:
-      AdMob > Privacy & messaging > attach GDPR/US message to iOS app
-      ca-app-pub-4286204280518303~4275073926 (error was "no form(s) configured"),
-      plus create iOS banner ad unit (slot currently uses Google TEST unit).
-      No rewarded/interstitial yet (RemoveAdsOffer absent on iOS).
+    status: DONE except real unit ids. Consent form attached by human and VERIFIED
+      rendering on sim; DebugGeography.other (simulator-only) gets automated runs
+      past it; banner test creative VERIFIED live above tab bar; remove-ads chrome
+      row + rewarded offer dialog + RewardedAdManager.ios all implemented.
+      Remaining human: create iOS banner+rewarded ad units (task 4 in
+      to_human/needs-human.html).
     path_independent: true
     scope: "AdsSessionCoordinator.ios + UMP consent + banner/rewarded/interstitial via GADBannerView"
   - id: W6
     name: "iOS push (currently absent entirely)"
-    status: not_started
+    status: registration DONE and verified (iOS sim POST /fcm/installation -> 201);
+      topics + APNs plumbing + entitlement in place. Delivery blocked on human:
+      APNs .p8 into Firebase + Push capability on the App ID (task 6).
     path_independent: true
     scope: "MessagingTokenManager.ios via FirebaseMessaging pod; APNs; deep links; wipe alerts"
   - id: W7
@@ -147,14 +148,17 @@ workstreams:
     scope: "Port ServerList to commonMain Compose; run on iOS sim; measure material3 gap"
   - id: W8
     name: "CMP full UI port"
-    status: IN PROGRESS — Onboarding rendering on iOS via Compose; theme not ported
+    status: DONE — whole app (theme, 52 designsystem, 37 screens, Nav3 host,
+      transitions) lives in commonMain; verified feature-by-feature on sim;
+      SwiftUI reduced to a 6-file host shell
     scope: "27,339 LOC androidApp -> commonMain; Nav3 KMP; retire SwiftUI"
   - id: W9
     name: "Parity test harness"
     status: not_started
     scope: "Per-feature parity checklist Android vs iOS, run on both"
 
-paused: 2026-08-26 — human asked to stop and record.
+human_runbook: ios-cmp-migration/to_human/needs-human.html — 7 numbered console
+  tasks (artifact https://claude.ai/code/artifact/0358ce00-dc86-4de8-b72f-5cb6e25d517d).
 
 next_step_on_resume: >
   Build with RUSTHUB_APPCHECK_BYPASS_TOKEN set (the human holds the secret; it is
