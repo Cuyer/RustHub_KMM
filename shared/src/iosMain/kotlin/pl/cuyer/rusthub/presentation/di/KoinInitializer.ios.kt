@@ -5,6 +5,9 @@ import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
+import pl.cuyer.rusthub.SharedBuildConfig
+import pl.cuyer.rusthub.data.billing.RevenueCatBillingRepository
+import pl.cuyer.rusthub.data.billing.RevenueCatIdentitySync
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
@@ -87,7 +90,17 @@ actual fun platformModule(passphrase: String): Module = module {
     single { PurchaseSyncScheduler() }
     single { UserSyncScheduler() }
     single { AlarmScheduler() }
-    single { BillingRepositoryImpl() } bind BillingRepository::class
+    // RevenueCat once a store key is baked in (see configureRevenueCat);
+    // the StoreKit-shaped stub otherwise, so key-less builds keep working.
+    single<BillingRepository> {
+        if (SharedBuildConfig.REVENUECAT_API_KEY.isNotBlank()) {
+            RevenueCatBillingRepository().also { rc ->
+                RevenueCatIdentitySync(rc, get()).start()
+            }
+        } else {
+            BillingRepositoryImpl()
+        }
+    }
     single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
     single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
     single { InAppUpdateManager() }

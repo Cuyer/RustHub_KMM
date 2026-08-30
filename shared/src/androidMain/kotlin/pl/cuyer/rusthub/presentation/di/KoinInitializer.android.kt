@@ -11,6 +11,9 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import pl.cuyer.rusthub.data.billing.BillingRepositoryImpl
+import pl.cuyer.rusthub.SharedBuildConfig
+import pl.cuyer.rusthub.data.billing.RevenueCatBillingRepository
+import pl.cuyer.rusthub.data.billing.RevenueCatIdentitySync
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
@@ -135,7 +138,17 @@ actual fun platformModule(passphrase: String): Module {
         single { PurchaseSyncScheduler(get()) }
         single { UserSyncScheduler(get()) }
         single { AlarmScheduler(get()) }
-        single { BillingRepositoryImpl(androidContext()) } bind BillingRepository::class
+        // RevenueCat once a store key is baked in (see configureRevenueCat);
+        // the audited Play Billing implementation otherwise.
+        single<BillingRepository> {
+            if (SharedBuildConfig.REVENUECAT_API_KEY.isNotBlank()) {
+                RevenueCatBillingRepository().also { rc ->
+                RevenueCatIdentitySync(rc, get()).start()
+            }
+            } else {
+                BillingRepositoryImpl(androidContext())
+            }
+        }
         single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
         single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
         single { InAppUpdateManager(get(), get(), get()) }
