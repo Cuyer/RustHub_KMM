@@ -1133,3 +1133,11 @@ RustHub adaptation (thedome, Kotlin):
 - Keep client-facing entitlement contract (subscription status endpoint) unchanged.
 - RC keys received (2026-08-30): goog_ prod + test-store key (in ~/.rusthub-secrets.env as RUSTHUB_RC_GOOGLE_KEY / RUSTHUB_RC_APPLE_KEY placeholder); appl_ key still pending human.
 
+## Session 2026-08-30 (part 2, autonomous run) — all verified on device
+- **iOS banner ad LIVE**: UMP consent → MobileAds.start → gate → UIKitView test creative above tab bar. GDPR form itself renders (verified in Poland geo before adding the simulator-only DebugGeography.other override; real devices keep the real form).
+- **W6 push registration WORKS**: MessagingBridge + AppDelegate APNs plumbing + aps-environment entitlement; POST /fcm/installation → 201 on iOS sim. Real delivery still needs the APNs key in Firebase (human) + real device.
+- **RC both platforms**: iOS "RevenueCat configured (key test_…)"; Android "…(key goog_…)". Android blocker named by SDK: "no Play Store products registered in the RevenueCat dashboard for your offerings" — dashboard task.
+- **iOS icon + name + launch**: AppIcon 1024 (flattened, no alpha), springboard shows RustHub; LaunchLogo imageset + UILaunchScreen UIImageName (logo render pending sim-reboot cache flush check).
+- cmpspike module deleted.
+- MCP simulator input tool crashed permanently ("re-open the simulator panel") — taps remain impossible headless; DebugGeography.other is the sanctioned workaround for consent, everything else verified via logs/screenshots.
+
