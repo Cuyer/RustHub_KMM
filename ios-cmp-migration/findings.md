@@ -1024,3 +1024,27 @@ What it took, in order — each one found by crash, all now permanent:
 Not yet verified: taps (input tool still dead), Raids/Farming tabs on iOS
 (RaidScheduler VM registered; Farming VM iOS Koin registration UNCHECKED),
 swipe-back gesture behaviour.
+
+## Scrubline transitions + UX theming pass (2026-08-30)
+
+**Transitions**: copied scrubline's exact scheme (~/dev/Space/mobile Shell.kt) —
+fade-through: fadeIn on `motionScheme.defaultEffectsSpec()`, fadeOut on
+`fastEffectsSpec()`, push zIndex +1 / pop −1, predictivePop = pop. One explicit
+transform for both platforms because NavDisplay defaults differ per platform.
+`NavTransitions.kt` rewritten; the slide pair is gone.
+
+**Theming (ui-ux skill audit + measured contrast)**:
+- Real cause of "washed out" lists was NOT contrast ratios (secondary text
+  measured 4.9–5.5:1, passing) but **font weight metadata**: `asFont()` tags
+  every Kanit file Normal, so Medium/SemiBold requests fell back to the first
+  file. Fonts now registered with explicit `FontWeight` per file — this one
+  change transformed readability (before/after shots 37→38).
+- Typography: body+label → Medium, titles → SemiBold (Kanit renders lighter
+  than system faces at equal weight).
+- Palette (hue kept): OnSurfaceVariantLight 49673F→3E5233 (6.6:1),
+  OutlineLight 648358→4F6B44 (chip affordance), OutlineVariant →7FA271;
+  dark: OnSurfaceVariantDark →9DB292 (6.7:1), OutlineDark →7B9470.
+- FarmingViewModel registered in iOS Koin (was the only VM missing).
+
+Verified iOS simulator: live list, crisp text, bolder chips. Android: compiles;
+visual re-check pending (same commonMain code renders both).

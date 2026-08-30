@@ -1,27 +1,48 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package pl.cuyer.rusthub.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.scene.Scene
+
+/** The transforms NavDisplay installs; predictive pop's Int (gesture pop
+ *  count) is unused — same transform for one entry or three. */
+class RustHubNavTransitions(
+    val push: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform,
+    val pop: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform,
+    val predictivePop: AnimatedContentTransitionScope<Scene<NavKey>>.(Int) -> ContentTransform,
+)
 
 /**
- * Explicit push/pop transitions. Nav3's defaults read as an unstructured
- * cross-fade between screens; these give the platform-conventional horizontal
- * slide (push: new screen slides in from the trailing edge over a parallaxed
- * old one; pop: the reverse), which also matches what an iOS edge swipe-back
- * animates through.
+ * One explicit navigation transform for both platforms — NavDisplay's defaults
+ * differ per platform, so the same tap animated differently on iPhone than on
+ * Android. Fade-through, matching scrubline: the outgoing pane drops on the
+ * fast effects spring while the incoming rises on the default one, so the
+ * crossing point is two low alphas over the background instead of two
+ * half-images over each other (no see-through ghost). zIndex puts the pushed
+ * screen above and the popped screen below.
  */
-private const val DURATION_MS = 300
-private const val PARALLAX_DIVISOR = 4
-
-val pushTransition: ContentTransform =
-    (slideInHorizontally(tween(DURATION_MS)) { it } + fadeIn(tween(DURATION_MS))) togetherWith
-        (slideOutHorizontally(tween(DURATION_MS)) { -it / PARALLAX_DIVISOR } + fadeOut(tween(DURATION_MS)))
-
-val popTransition: ContentTransform =
-    (slideInHorizontally(tween(DURATION_MS)) { -it / PARALLAX_DIVISOR } + fadeIn(tween(DURATION_MS))) togetherWith
-        (slideOutHorizontally(tween(DURATION_MS)) { it } + fadeOut(tween(DURATION_MS)))
+@Composable
+fun rememberRustHubNavTransitions(): RustHubNavTransitions {
+    val enterSpec: FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.defaultEffectsSpec()
+    val exitSpec: FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.fastEffectsSpec()
+    return remember(enterSpec, exitSpec) {
+        val fade: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform = {
+            fadeIn(enterSpec) togetherWith fadeOut(exitSpec)
+        }
+        RustHubNavTransitions(
+            push = { fade().apply { targetContentZIndex = 1f } },
+            pop = { fade().apply { targetContentZIndex = -1f } },
+            predictivePop = { _ -> fade().apply { targetContentZIndex = -1f } },
+        )
+    }
+}

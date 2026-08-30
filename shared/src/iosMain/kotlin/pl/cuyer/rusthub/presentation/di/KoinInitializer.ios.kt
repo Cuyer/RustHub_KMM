@@ -147,6 +147,18 @@ actual fun platformModule(passphrase: String): Module = module {
         )
     }
     factory {
+        pl.cuyer.rusthub.presentation.features.farming.FarmingViewModel(
+            observeClonesUseCase = get(),
+            upsertCloneUseCase = get(),
+            deleteCloneUseCase = get(),
+            clearClonesUseCase = get(),
+            solveBreedingPlanUseCase = get(),
+            analytics = get(),
+            snackbarController = get(),
+            stringProvider = get(),
+        )
+    }
+    factory {
         ItemViewModel(
             getPagedItemsUseCase = get(),
             itemCatalogSyncCoordinator = get(),

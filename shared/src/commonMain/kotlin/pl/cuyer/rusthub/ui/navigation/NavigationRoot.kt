@@ -330,6 +330,7 @@ private fun AppScaffold(
                     )
             ) {
                 SharedTransitionLayout {
+                    val navTransitions = rememberRustHubNavTransitions()
                     CompositionLocalProvider(
                         LocalSharedTransitionScope provides this@SharedTransitionLayout
                     ) {
@@ -338,9 +339,9 @@ private fun AppScaffold(
                             sharedTransitionScope = this@SharedTransitionLayout,
                             modifier = Modifier.fillMaxSize(),
                             sceneStrategies = listOf(listDetailStrategy),
-                            transitionSpec = { pushTransition },
-                            popTransitionSpec = { popTransition },
-                            predictivePopTransitionSpec = { popTransition },
+                            transitionSpec = navTransitions.push,
+                            popTransitionSpec = navTransitions.pop,
+                            predictivePopTransitionSpec = navTransitions.predictivePop,
                             onBack = { navigator.goBack() },
                         )
                     }

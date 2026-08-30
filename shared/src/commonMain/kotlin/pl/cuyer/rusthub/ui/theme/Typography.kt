@@ -4,6 +4,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import dev.icerock.moko.resources.compose.asFont
 import pl.cuyer.rusthub.SharedRes
 
@@ -13,15 +14,18 @@ import pl.cuyer.rusthub.SharedRes
  */
 @Composable
 private fun kanitFontFamily(): FontFamily {
+    // Each file must carry its weight: asFont() defaults to Normal, and eight
+    // Normal-tagged fonts make every Medium/SemiBold request fall back to the
+    // first file — which is why the weight bump initially changed nothing.
     val fonts = listOfNotNull(
-        SharedRes.fonts.kanit_thin.asFont(),
-        SharedRes.fonts.kanit_light.asFont(),
-        SharedRes.fonts.kanit_regular.asFont(),
-        SharedRes.fonts.kanit_medium.asFont(),
-        SharedRes.fonts.kanit_semibold.asFont(),
-        SharedRes.fonts.kanit_bold.asFont(),
-        SharedRes.fonts.kanit_extrabold.asFont(),
-        SharedRes.fonts.kanit_black.asFont(),
+        SharedRes.fonts.kanit_thin.asFont(weight = FontWeight.Thin),
+        SharedRes.fonts.kanit_light.asFont(weight = FontWeight.Light),
+        SharedRes.fonts.kanit_regular.asFont(weight = FontWeight.Normal),
+        SharedRes.fonts.kanit_medium.asFont(weight = FontWeight.Medium),
+        SharedRes.fonts.kanit_semibold.asFont(weight = FontWeight.SemiBold),
+        SharedRes.fonts.kanit_bold.asFont(weight = FontWeight.Bold),
+        SharedRes.fonts.kanit_extrabold.asFont(weight = FontWeight.ExtraBold),
+        SharedRes.fonts.kanit_black.asFont(weight = FontWeight.Black),
     )
     // Before the fonts resolve, fall back rather than construct an empty family,
     // which throws.
@@ -33,6 +37,10 @@ private fun kanitFontFamily(): FontFamily {
 internal fun rustHubTypography(): Typography {
     val kanit = kanitFontFamily()
     val baseline = Typography()
+    // Kanit renders visibly lighter than Roboto/SF at the same weight, which
+    // made dense list text look washed out (UX audit 2026-08-30). Body and
+    // label sit at Medium, titles at SemiBold, so data rows stay scannable on
+    // the pale-green surfaces of the light theme.
     return baseline.copy(
         displayLarge = baseline.displayLarge.copy(fontFamily = kanit),
         displayMedium = baseline.displayMedium.copy(fontFamily = kanit),
@@ -40,15 +48,15 @@ internal fun rustHubTypography(): Typography {
         headlineLarge = baseline.headlineLarge.copy(fontFamily = kanit),
         headlineMedium = baseline.headlineMedium.copy(fontFamily = kanit),
         headlineSmall = baseline.headlineSmall.copy(fontFamily = kanit),
-        titleLarge = baseline.titleLarge.copy(fontFamily = kanit),
-        titleMedium = baseline.titleMedium.copy(fontFamily = kanit),
-        titleSmall = baseline.titleSmall.copy(fontFamily = kanit),
-        bodyLarge = baseline.bodyLarge.copy(fontFamily = kanit),
-        bodyMedium = baseline.bodyMedium.copy(fontFamily = kanit),
-        bodySmall = baseline.bodySmall.copy(fontFamily = kanit),
-        labelLarge = baseline.labelLarge.copy(fontFamily = kanit),
-        labelMedium = baseline.labelMedium.copy(fontFamily = kanit),
-        labelSmall = baseline.labelSmall.copy(fontFamily = kanit),
+        titleLarge = baseline.titleLarge.copy(fontFamily = kanit, fontWeight = FontWeight.SemiBold),
+        titleMedium = baseline.titleMedium.copy(fontFamily = kanit, fontWeight = FontWeight.SemiBold),
+        titleSmall = baseline.titleSmall.copy(fontFamily = kanit, fontWeight = FontWeight.SemiBold),
+        bodyLarge = baseline.bodyLarge.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
+        bodyMedium = baseline.bodyMedium.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
+        bodySmall = baseline.bodySmall.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
+        labelLarge = baseline.labelLarge.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
+        labelMedium = baseline.labelMedium.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
+        labelSmall = baseline.labelSmall.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
         // The expressive *Emphasized slots are separate; without these they keep
         // the platform default font instead of Kanit.
         displayLargeEmphasized = baseline.displayLargeEmphasized.copy(fontFamily = kanit),
