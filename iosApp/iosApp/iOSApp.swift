@@ -87,7 +87,11 @@ struct iOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(appModule: appModule)
+            // Entire UI is Kotlin/Compose Multiplatform. Swift is only the host:
+            // Firebase/AppCheck/Crashlytics/Analytics/AppleSignIn bridges above,
+            // one Compose view controller below.
+            ComposeRootView()
+                .ignoresSafeArea(.all)
         }
     }
 }

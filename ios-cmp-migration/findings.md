@@ -876,3 +876,23 @@ paging → 4× `GET /servers 200` → real server rows rendered in themed Compos
 LazyColumn (Kanit, RustHub green). **Room on iOS works** — paging reads it.
 
 Merged main into both branches (clean; backend compiles, tests untouched).
+
+## MILESTONE: app root is Compose; Swift is one host file (2026-08-30)
+
+`iOSApp.swift` now embeds a single `ComposeRootView`
+(`UIViewControllerRepresentable` → `RustHubRootViewController()`); everything
+visible is Kotlin. New `RustHubRoot` composable mirrors Android's
+`NavigationRoot` shape: StartupViewModel gate (LoadingIndicator → start
+destination from state), snackbar host, theme, then `RustHubNavDisplay`.
+SwiftUI RootView/ContentView/NavigationRouter are now dead code (left on disk,
+unreferenced — deletion is a later cleanup).
+
+Verified on simulator: cold start lands directly in Compose ServerList with
+live rows (session persisted across relaunch — Keychain fix holds), safe-area
+padding correct after applying Scaffold's padding (a Compose root ignores the
+notch otherwise), Cyrillic server names render.
+
+Still missing vs Android root: bottom tab bar, ad banner slot, rating prompt,
+back-gesture polish. Next: bottom tabs in Compose + port remaining detail
+screens (ServerDetails first — tap navigation already wired via
+ServerAction.OnServerClick → UiEvent).

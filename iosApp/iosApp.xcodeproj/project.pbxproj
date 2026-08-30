@@ -13,6 +13,7 @@
 		439983D733C55C9AD49F72D4 /* AppleSignInBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1AEDD88DDDE71DA3646ACC /* AppleSignInBridge.swift */; };
 		7555FF83242A565900829871 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7555FF82242A565900829871 /* ContentView.swift */; };
 		7C49359F81BBC03A0D6AB775 /* AnalyticsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */; };
+		80D5091744B45D047209FEE4 /* ComposeRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CAF7D437AD72405499758C2 /* ComposeRootView.swift */; };
 		8E135F8FEF6E3C1A01B3C65D /* ComposeOnboardingContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD380AE579E6C8926EF3AE58 /* ComposeOnboardingContent.swift */; };
 		BC14F47A2FA8069E00D0B48A /* SnackbarHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4772FA8069E00D0B48A /* SnackbarHost.swift */; };
 		BC14F47B2FA8069E00D0B48A /* UiEventHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14F4782FA8069E00D0B48A /* UiEventHandler.swift */; };
@@ -66,6 +67,7 @@
 /* Begin PBXFileReference section */
 		058557BA273AAA24004C7B11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
+		1CAF7D437AD72405499758C2 /* ComposeRootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ComposeRootView.swift; sourceTree = "<group>"; };
 		2152FB032600AC8F00CF470E /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
 		5DCA62EED3C8F5A21A2C2360 /* Pods-iosApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-iosApp.release.xcconfig"; path = "Target Support Files/Pods-iosApp/Pods-iosApp.release.xcconfig"; sourceTree = "<group>"; };
 		5E07DB1CC7E2FA193B45F45A /* Pods_iosApp.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_iosApp.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -195,6 +197,7 @@
 				BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */,
 				A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */,
 				F510C0D4011B432AF4DE80E2 /* iosApp.entitlements */,
+				1CAF7D437AD72405499758C2 /* ComposeRootView.swift */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -576,6 +579,7 @@
 				7C49359F81BBC03A0D6AB775 /* AnalyticsBridge.swift in Sources */,
 				439983D733C55C9AD49F72D4 /* AppleSignInBridge.swift in Sources */,
 				8E135F8FEF6E3C1A01B3C65D /* ComposeOnboardingContent.swift in Sources */,
+				80D5091744B45D047209FEE4 /* ComposeRootView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
