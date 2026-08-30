@@ -26,12 +26,24 @@ class RevenueCatIdentitySync(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     fun start() {
+        var loggedIn = false
         getUserUseCase()
             .map { user -> user?.let { it.obfuscatedId ?: it.username } }
             .distinctUntilChanged()
             .onEach { id ->
                 runCatching {
-                    if (id != null) repository.logIn(id) else repository.logOut()
+                    when {
+                        id != null -> {
+                            repository.logIn(id)
+                            loggedIn = true
+                        }
+                        // Only log out after a real log-in — RevenueCat treats
+                        // logOut on an anonymous customer as an error.
+                        loggedIn -> {
+                            repository.logOut()
+                            loggedIn = false
+                        }
+                    }
                 }.onFailure { Napier.e(it) { "RC identity sync failed" } }
             }
             .launchIn(scope)
