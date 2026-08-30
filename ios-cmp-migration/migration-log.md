@@ -93,3 +93,15 @@ underlying error on the next run. Prime suspect is Room on iOS.
 
 Paused here at the human's request, with the temporary verification harness and
 diagnostic logging removed and both platforms compiling.
+
+## 2026-08-30 — one app, two platforms
+
+Everything visible is commonMain now: theme, 52 designsystem files, all 37
+screens, and the whole navigation host (NavigationRoot/Entries/State, bottom
+bar, background, transitions). iOS boots the identical composition Android
+does; the simulator shows the real server screen with live data, flags, the
+force-wipe countdown ticking, and Android's five tabs. Swift is five bridge
+files. Six deep blockers fell on the way — NavKey expect-interface, iOS
+BaseViewModel not extending ViewModel, lifecycle coordinate duplication,
+NavKey saved-state polymorphism, moko painterResource's skiko cast, and the
+BSD-sed \b trap. All recorded in findings.
