@@ -1,0 +1,2033 @@
+package pl.cuyer.rusthub.ui.feature.item
+
+import dev.icerock.moko.resources.StringResource
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.rememberSliderState
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
+import dev.icerock.moko.resources.compose.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.ui.designsystem.AppExpandCollapseChevron
+import pl.cuyer.rusthub.ui.designsystem.AppExpandableContent
+import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
+import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.AppMetricGrid
+import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
+import pl.cuyer.rusthub.ui.designsystem.ItemDetailsShimmer
+import pl.cuyer.rusthub.ui.designsystem.ItemTooltipImage
+import pl.cuyer.rusthub.ui.designsystem.LootContentListItem
+import pl.cuyer.rusthub.ui.designsystem.LootingListItem
+import pl.cuyer.rusthub.ui.designsystem.WhereToFindListItem
+import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
+import pl.cuyer.rusthub.ui.designsystem.shimmer
+import pl.cuyer.rusthub.ui.testing.TestTags
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
+import pl.cuyer.rusthub.ui.theme.appElevatedCardColors
+import pl.cuyer.rusthub.ui.theme.appElevatedCardElevation
+import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.domain.model.CraftingIngredient
+import pl.cuyer.rusthub.domain.model.CraftingRecipe
+import pl.cuyer.rusthub.domain.model.LootAmount
+import pl.cuyer.rusthub.domain.model.RecyclerOutput
+import pl.cuyer.rusthub.domain.model.ResearchTableCost
+import pl.cuyer.rusthub.domain.model.RustItem
+import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
+import pl.cuyer.rusthub.domain.model.TechTreeCost
+import pl.cuyer.rusthub.presentation.features.item.ItemDetailsAction
+import pl.cuyer.rusthub.presentation.features.item.ItemDetailsPageUi
+import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
+import pl.cuyer.rusthub.presentation.features.item.ItemHeaderUi
+import pl.cuyer.rusthub.presentation.features.item.RaidCalculatorEntryUi
+import pl.cuyer.rusthub.presentation.features.item.RaidCostEntryUi
+import pl.cuyer.rusthub.presentation.features.item.RaidCostFilterUi
+import pl.cuyer.rusthub.presentation.features.item.RecyclerUi
+import pl.cuyer.rusthub.presentation.features.item.RaidResourceUi
+import pl.cuyer.rusthub.presentation.model.DetailUi
+import pl.cuyer.rusthub.util.getCurrentAppLanguage
+import kotlin.math.roundToInt
+import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
+import pl.cuyer.rusthub.domain.model.Looting as LootingModel
+import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
+import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
+import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
+
+private const val RAID_HP_SLIDER_DEBOUNCE_MS = 150L
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalSharedTransitionApi::class,
+    ExperimentalMaterial3WindowSizeClassApi::class
+)
+@Composable
+fun ItemDetailsScreen(
+    state: State<ItemDetailsState>,
+    onNavigateUp: () -> Unit,
+    onAction: (ItemDetailsAction) -> Unit,
+) {
+    // Shared elements are disabled in the two-pane list-detail layout where
+    // both ends of the transition are visible at the same time.
+        val isTwoPane = rememberWindowSizeClass().widthSizeClass >= WindowWidthSizeClass.Expanded
+    val title by remember(state) { derivedStateOf { state.value.item?.name ?: state.value.name } }
+    val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
+    val hasItem by remember(state) { derivedStateOf { state.value.item != null } }
+    val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
+    val header by remember(state) { derivedStateOf { state.value.header } }
+    val pageTitleResIds by remember(state) {
+        derivedStateOf { state.value.pages.map { it.title }.toImmutableList() }
+    }
+    val pagerState = rememberPagerState { pageCount }
+    val scope = rememberCoroutineScope()
+    val pullToRefreshState = rememberPullToRefreshState()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        onAction(ItemDetailsAction.OnLanguageChange(getCurrentAppLanguage()))
+    }
+
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Scaffold(
+        modifier = Modifier
+            .testTag(TestTags.ITEM_DETAILS_ROOT)
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            MediumFlexibleTopAppBar(
+                scrollBehavior = scrollBehavior,
+                colors = appTopAppBarColors(),
+                title = {
+                    val currentTitle = title
+                    if (currentTitle == null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.5f)
+                                .height(20.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .shimmer()
+                        )
+                    } else {
+                        Text(
+                            text = currentTitle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                subtitle = header?.shortName?.let { shortName ->
+                    {
+                        Text(
+                            text = shortName,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = onNavigateUp,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(SharedRes.strings.back),
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .fillMaxSize()
+        ) {
+            val contentState = resolveItemDetailsContentState(
+                isLoading = isLoading,
+                hasItem = hasItem,
+                pageCount = pageCount,
+            )
+            val fadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            AnimatedContent(
+                targetState = contentState,
+                transitionSpec = {
+                    fadeIn(animationSpec = fadeSpec) togetherWith
+                        fadeOut(animationSpec = fadeSpec)
+                },
+                label = "ItemDetailsContentTransition"
+            ) { detailsState ->
+                when (detailsState) {
+                    ItemDetailsContentState.Loading -> {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            header?.let {
+                                ItemHeader(
+                                    header = it,
+                                    imageModifier = Modifier.navSharedBounds(
+                                        key = "item-image-${it.image}",
+                                        enabled = !isTwoPane,
+                                    ),
+                                )
+                            }
+                            ItemDetailsShimmer()
+                        }
+                    }
+
+                    ItemDetailsContentState.Error -> {
+                        AppPullToRefreshBox(
+                            isRefreshing = false,
+                            onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
+                            state = pullToRefreshState
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState()),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(
+                                        spacing.small,
+                                        Alignment.CenterVertically
+                                    )
+                                ) {
+                                    Text(
+                                        text = "(×_×)",
+                                        style = MaterialTheme.typography.displayLargeEmphasized,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Text(
+                                        text = stringResource(SharedRes.strings.error_oops),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    AppFilledButton(
+                                        onClick = { onAction(ItemDetailsAction.OnRefresh) },
+                                    ) {
+                                        Text(stringResource(SharedRes.strings.refresh))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ItemDetailsContentState.Content -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            header?.let {
+                                ItemHeader(
+                                    header = it,
+                                    imageModifier = Modifier.navSharedBounds(
+                                        key = "item-image-${it.image}",
+                                        enabled = !isTwoPane,
+                                    ),
+                                )
+                            }
+                            PrimaryScrollableTabRow(
+                                selectedTabIndex = pagerState.currentPage
+                            ) {
+                                pageTitleResIds.forEachIndexed { index, titleResId ->
+                                    key(titleResId) {
+                                        Tab(
+                                            selected = pagerState.currentPage == index,
+                                            onClick = {
+                                                scope.launch {
+                                                    pagerState.animateScrollToPage(index)
+                                                }
+                                            },
+                                            text = { Text(stringResource(titleResId)) }
+                                        )
+                                    }
+                                }
+                            }
+
+                            HorizontalPager(
+                                modifier = Modifier.fillMaxSize(),
+                                state = pagerState
+                            ) { page ->
+                                AppPullToRefreshBox(
+                                    isRefreshing = false,
+                                    onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
+                                    state = pullToRefreshState
+                                ) {
+                                    CurrentDetailsContent(
+                                        data = state.value.pages.getOrNull(page),
+                                        onAction = onAction,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // The item loaded, it simply has none of the seven optional
+                    // data sets. Its name, image and description are still worth
+                    // showing — this used to render a sad face over loaded data.
+                    ItemDetailsContentState.Empty -> {
+                        AppPullToRefreshBox(
+                            isRefreshing = false,
+                            onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
+                            state = pullToRefreshState
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                header?.let {
+                                ItemHeader(
+                                    header = it,
+                                    imageModifier = Modifier.navSharedBounds(
+                                        key = "item-image-${it.image}",
+                                        enabled = !isTwoPane,
+                                    ),
+                                )
+                            }
+                                Text(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(spacing.xmedium),
+                                    text = stringResource(
+                                        SharedRes.strings.no_additional_details
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private enum class ItemDetailsContentState {
+    Loading,
+    Error,
+    Content,
+    Empty
+}
+
+private fun resolveItemDetailsContentState(
+    isLoading: Boolean,
+    hasItem: Boolean,
+    pageCount: Int,
+): ItemDetailsContentState {
+    return when {
+        isLoading -> ItemDetailsContentState.Loading
+        !hasItem -> ItemDetailsContentState.Error
+        pageCount > 0 -> ItemDetailsContentState.Content
+        else -> ItemDetailsContentState.Empty
+    }
+}
+
+@Composable
+private fun CurrentDetailsContent(
+    data: ItemDetailsPageUi?,
+    onAction: (ItemDetailsAction) -> Unit,
+) {
+    data ?: return
+    DetailsContent(
+        data = data,
+        onAction = onAction,
+    )
+}
+
+@Composable
+private fun DetailsContent(
+    data: ItemDetailsPageUi,
+    onAction: (ItemDetailsAction) -> Unit,
+) {
+    when (data) {
+        is ItemDetailsPageUi.Looting -> {
+            val looting = data.looting
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = appDetailsContentPadding(),
+                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
+            ) {
+                itemsIndexed(
+                    looting,
+                    key = { index, item ->
+                        "looting-${item.from.orEmpty()}-${item.image.orEmpty()}-" +
+                            "${item.chance}-${item.amount?.min}-${item.amount?.max}-$index"
+                    },
+                    contentType = { _, _ -> "looting" }
+                ) { _, item ->
+                    LootingListItem(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem()
+                            .padding(horizontal = spacing.xmedium),
+                        looting = item
+                    )
+                }
+            }
+        }
+
+        is ItemDetailsPageUi.WhereToFind -> {
+            val places = data.places
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = appDetailsContentPadding(),
+                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap)
+            ) {
+                itemsIndexed(
+                    places,
+                    key = { index, item ->
+                        "where-${item.place.orEmpty()}-${item.image.orEmpty()}-" +
+                            "${item.amount?.min}-${item.amount?.max}-$index"
+                    },
+                    contentType = { _, _ -> "where_to_find" }
+                ) { _, item ->
+                    WhereToFindListItem(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem()
+                            .padding(horizontal = spacing.xmedium),
+                        item = item
+                    )
+                }
+            }
+        }
+
+        is ItemDetailsPageUi.Contents -> {
+            val contents = data.contents
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = appDetailsContentPadding(),
+                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap)
+            ) {
+                itemsIndexed(
+                    contents,
+                    key = { index, item ->
+                        "contents-${item.spawn.orEmpty()}-${item.image.orEmpty()}-" +
+                            "${item.stack?.min}-${item.stack?.max}-${item.chance}-" +
+                            "${item.amount?.min}-${item.amount?.max}-$index"
+                    },
+                    contentType = { _, _ -> "contents" }
+                ) { _, item ->
+                    LootContentListItem(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem()
+                            .padding(horizontal = spacing.xmedium),
+                        content = item
+                    )
+                }
+            }
+        }
+
+        is ItemDetailsPageUi.Crafting -> CraftingContent(data.crafting)
+
+        is ItemDetailsPageUi.Attributes -> AttributesContent(data.details)
+
+        is ItemDetailsPageUi.TableRecipe -> TableRecipeContent(data.tableRecipe)
+
+        is ItemDetailsPageUi.Recycling -> RecyclingContent(
+            recyclers = data.recyclers,
+            quantity = data.quantity,
+            onAction = onAction,
+        )
+
+        is ItemDetailsPageUi.Raiding -> {
+            RaidingContent(
+                data = data,
+                onAction = onAction,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DetailsCardHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    leadingImageUrl: String? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                shape = MaterialTheme.shapes.extraSmall
+            )
+            .semantics { heading() }
+            .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(24.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = MaterialTheme.shapes.extraSmall,
+                )
+        )
+        leadingImageUrl?.let { ItemTooltipImage(imageUrl = it) }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMediumEmphasized
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QuantityStepper(
+    quantity: Int,
+    onQuantityChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FilledTonalIconButton(
+            enabled = quantity > 1,
+            shapes = IconButtonDefaults.shapes(),
+            onClick = { onQuantityChange(quantity - 1) }
+        ) {
+            Icon(
+                imageVector = Icons.Default.Remove,
+                contentDescription = stringResource(
+                    SharedRes.strings.decrease_target_amount
+                )
+            )
+        }
+        val animatedQuantity by animateIntAsState(
+            targetValue = quantity,
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "quantity_stepper"
+        )
+        Text(
+            text = "x$animatedQuantity",
+            style = MaterialTheme.typography.headlineSmallEmphasized
+        )
+        FilledTonalIconButton(
+            shapes = IconButtonDefaults.shapes(),
+            onClick = { onQuantityChange(quantity + 1) }
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = stringResource(
+                    SharedRes.strings.increase_target_amount
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun CraftingContent(
+    crafting: CraftingModel,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = appDetailsContentPadding(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    ) {
+        crafting.craftingRecipe?.let { recipe ->
+            item(key = "recipe", contentType = "recipe") {
+                CraftingRecipeItemList(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .padding(horizontal = spacing.xmedium),
+                    recipe = recipe
+                )
+            }
+        }
+
+        crafting.researchTableCost?.let { cost ->
+            item(key = "research_table_cost", contentType = "research_table_cost") {
+                ResearchTableCostItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .padding(horizontal = spacing.xmedium),
+                    cost = cost
+                )
+            }
+        }
+        crafting.techTreeCost?.let { cost ->
+            item(key = "tech_tree_cost", contentType = "tech_tree_cost") {
+                TechTreeCostItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .padding(horizontal = spacing.xmedium),
+                    cost = cost
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun CraftingRecipeItemList(
+    modifier: Modifier = Modifier,
+    recipe: CraftingRecipe
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
+        ) {
+            DetailsCardHeader(
+                title = stringResource(SharedRes.strings.crafting_recipe)
+            )
+
+            CraftingRecipeRow(
+                modifier = Modifier
+                    .padding(vertical = spacing.medium)
+                    .fillMaxWidth(),
+                recipe = recipe
+            )
+        }
+    }
+}
+
+@Composable
+private fun CraftingRecipeRow(
+    modifier: Modifier = Modifier,
+    recipe: CraftingRecipe
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        recipe.ingredients?.let { ingredients ->
+            ingredients.forEachIndexed { index, ingredient ->
+                ingredient.image?.let {
+                    ItemTooltipImage(
+                        imageUrl = it,
+                        text = "x${ingredient.amount}",
+                        tooltipText = ingredient.name
+                    )
+                }
+
+                if (index != ingredients.lastIndex) {
+                    Icon(
+                        modifier = Modifier.size(24.dp),
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null
+                    )
+                }
+            }
+        }
+
+        Icon(
+            modifier = Modifier.size(24.dp),
+            imageVector = Icons.AutoMirrored.Filled.ArrowRight,
+            contentDescription = null
+        )
+
+        recipe.outputImage?.let {
+            ItemTooltipImage(
+                imageUrl = it,
+                text = "x${recipe.outputAmount}",
+                tooltipText = recipe.outputName
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ResearchTableCostItem(
+    modifier: Modifier = Modifier,
+    cost: ResearchTableCost
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
+        ) {
+            DetailsCardHeader(
+                title = stringResource(SharedRes.strings.research_table_cost)
+            )
+
+            ResearchTableCostRow(
+                modifier = Modifier
+                    .padding(vertical = spacing.medium)
+                    .fillMaxWidth(),
+                cost = cost
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResearchTableCostRow(
+    modifier: Modifier = Modifier,
+    cost: ResearchTableCost
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        cost.itemImage?.let {
+            ItemTooltipImage(
+                imageUrl = it,
+                text = "x${cost.itemAmount}",
+                tooltipText = cost.itemName
+            )
+        }
+
+        Icon(
+            modifier = Modifier.size(24.dp),
+            imageVector = Icons.Default.Add,
+            contentDescription = null
+        )
+
+        cost.scrapImage?.let {
+            ItemTooltipImage(
+                imageUrl = it,
+                text = "x${cost.scrapAmount}",
+                tooltipText = cost.scrapName
+            )
+        }
+
+        Icon(
+            modifier = Modifier.size(24.dp),
+            imageVector = Icons.AutoMirrored.Filled.ArrowRight,
+            contentDescription = null
+        )
+
+        cost.outputImage?.let {
+            ItemTooltipImage(
+                imageUrl = it,
+                tooltipText = cost.outputName,
+                addBlueprint = true
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TechTreeCostItem(
+    modifier: Modifier = Modifier,
+    cost: TechTreeCost
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
+        ) {
+            DetailsCardHeader(
+                title = stringResource(SharedRes.strings.tech_tree_cost)
+            )
+
+            TechTreeCostRow(
+                modifier = Modifier
+                    .padding(vertical = spacing.medium)
+                    .fillMaxWidth(),
+                cost = cost
+            )
+        }
+    }
+}
+
+@Composable
+private fun TechTreeCostRow(
+    modifier: Modifier = Modifier,
+    cost: TechTreeCost
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        cost.workbenchImage?.let {
+            ItemTooltipImage(
+                imageUrl = it,
+                tooltipText = cost.workbenchName
+            )
+        }
+
+        Icon(
+            modifier = Modifier.size(24.dp),
+            imageVector = Icons.Default.Add,
+            contentDescription = null
+        )
+
+        cost.scrapImage?.let {
+            ItemTooltipImage(
+                imageUrl = it,
+                text = "x${cost.scrapAmount}",
+                tooltipText = cost.scrapName
+            )
+        }
+    }
+}
+
+@Composable
+private fun TableRecipeContent(
+    tableRecipe: TableRecipeModel,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = appDetailsContentPadding(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    ) {
+        tableRecipe.ingredients?.let { ingredients ->
+            item(key = "recipe", contentType = "recipe") {
+                TableRecipeItemList(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .padding(horizontal = spacing.xmedium),
+                    title = stringResource(SharedRes.strings.recipe),
+                    ingredients = ingredients.toImmutableList(),
+                    outputImage = tableRecipe.outputImage,
+                    outputName = tableRecipe.outputName,
+                    outputAmount = tableRecipe.outputAmount,
+                    tableImage = tableRecipe.tableImage,
+                    tableName = tableRecipe.tableName
+                )
+            }
+        }
+        tableRecipe.totalCost?.let { totalCost ->
+            if (totalCost.isNotEmpty()) {
+                item(key = "total_cost", contentType = "total_cost") {
+                    TableRecipeItemList(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem()
+                            .padding(horizontal = spacing.xmedium),
+                        title = stringResource(SharedRes.strings.total_cost),
+                        ingredients = totalCost.toImmutableList(),
+                        outputImage = tableRecipe.outputImage,
+                        outputName = tableRecipe.outputName,
+                        outputAmount = tableRecipe.outputAmount,
+                        tableImage = null,
+                        tableName = null
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Identity block shown above the tab pager on every content state.
+ *
+ * The screen previously rendered only the pager, so these fields were fetched
+ * from the API and never displayed.
+ */
+@Composable
+private fun ItemHeader(
+    modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
+    header: ItemHeaderUi,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xmedium, vertical = spacing.small),
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.xmedium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            header.image?.let { image ->
+                Surface(
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ) {
+                    AppAsyncImage(
+                        imageUrl = image,
+                        contentDescription = null,
+                        modifier = imageModifier
+                            .padding(spacing.xsmall)
+                            .size(64.dp)
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+            ) {
+                Text(
+                    text = header.name,
+                    style = MaterialTheme.typography.titleMediumEmphasized
+                )
+                header.description?.let { description ->
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                val meta = listOfNotNull(
+                    header.categories.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                    header.stackSize?.let {
+                        "${stringResource(SharedRes.strings.stack_size)}: $it"
+                    },
+                    header.shortName,
+                )
+                if (meta.isNotEmpty()) {
+                    Text(
+                        text = meta.joinToString("  ·  "),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Item stats, previously reachable only through the Table Recipe tab. */
+@Composable
+private fun AttributesContent(details: ImmutableList<DetailUi>) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = appDetailsContentPadding(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    ) {
+        item(key = "attributes", contentType = "attributes") {
+            TableRecipeAttributesItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium),
+                details = details
+            )
+        }
+    }
+}
+
+@Composable
+private fun TableRecipeAttributesItem(
+    modifier: Modifier = Modifier,
+    details: ImmutableList<DetailUi>,
+) {
+    Surface(
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier,
+    ) {
+        AppMetricGrid(
+            details = details,
+            modifier = Modifier.padding(spacing.xmedium),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TableRecipeItemList(
+    modifier: Modifier = Modifier,
+    title: String,
+    ingredients: ImmutableList<TableRecipeIngredient>,
+    outputImage: String?,
+    outputName: String?,
+    outputAmount: Int?,
+    tableImage: String?,
+    tableName: String?
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
+            DetailsCardHeader(title = title)
+
+            TableRecipeRow(
+                modifier = Modifier
+                    .padding(vertical = spacing.medium)
+                    .fillMaxWidth(),
+                ingredients = ingredients,
+                outputImage = outputImage,
+                outputName = outputName,
+                outputAmount = outputAmount,
+                tableImage = tableImage,
+                tableName = tableName
+            )
+        }
+    }
+}
+
+@Composable
+private fun TableRecipeRow(
+    modifier: Modifier = Modifier,
+    ingredients: ImmutableList<TableRecipeIngredient>,
+    outputImage: String?,
+    outputName: String?,
+    outputAmount: Int?,
+    tableImage: String?,
+    tableName: String?
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.medium, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        tableImage?.let {
+            ItemTooltipImage(
+                imageUrl = it,
+                tooltipText = tableName
+            )
+            if (ingredients.isNotEmpty()) {
+                Icon(
+                    modifier = Modifier.size(24.dp),
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null
+                )
+            }
+        }
+        ingredients.forEachIndexed { index, ingredient ->
+            ingredient.image?.let {
+                ItemTooltipImage(
+                    imageUrl = it,
+                    text = "x${ingredient.amount}",
+                    tooltipText = ingredient.name
+                )
+            }
+            if (index != ingredients.lastIndex) {
+                Icon(
+                    modifier = Modifier.size(24.dp),
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null
+                )
+            }
+        }
+
+        Icon(
+            modifier = Modifier.size(24.dp),
+            imageVector = Icons.AutoMirrored.Filled.ArrowRight,
+            contentDescription = null
+        )
+
+        outputImage?.let {
+            ItemTooltipImage(
+                imageUrl = it,
+                text = "x${outputAmount}",
+                tooltipText = outputName
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecyclingContent(
+    recyclers: ImmutableList<RecyclerUi>,
+    quantity: Int,
+    onAction: (ItemDetailsAction) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = appDetailsContentPadding(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    ) {
+        item(key = "recycling_quantity", contentType = "quantity") {
+            RecyclingQuantityCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium),
+                quantity = quantity,
+                onQuantityChange = {
+                    onAction(ItemDetailsAction.OnRecyclingQuantityChange(it))
+                },
+            )
+        }
+        recyclers.forEach { recycler ->
+            item(key = recycler.id, contentType = "recycler") {
+                RecyclerItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .padding(horizontal = spacing.xmedium),
+                    recycler = recycler,
+                    quantity = quantity,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * "How many do you have?" for the recycler output.
+ *
+ * Only the guaranteed output scales with this. Extra-chance output is a
+ * per-item probability rather than a count, so multiplying it would produce
+ * nonsense like a 250% chance - the note below the stepper says as much.
+ */
+@Composable
+private fun RecyclingQuantityCard(
+    modifier: Modifier = Modifier,
+    quantity: Int,
+    onQuantityChange: (Int) -> Unit,
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.xmedium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.small)
+        ) {
+            Text(
+                text = stringResource(SharedRes.strings.recycling_quantity_label),
+                style = MaterialTheme.typography.titleMediumEmphasized
+            )
+            QuantityStepper(
+                quantity = quantity,
+                onQuantityChange = onQuantityChange
+            )
+            Text(
+                text = stringResource(SharedRes.strings.recycling_chance_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecyclerItem(
+    modifier: Modifier = Modifier,
+    recycler: RecyclerUi,
+    quantity: Int,
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            DetailsCardHeader(
+                title = recycler.title,
+                leadingImageUrl = recycler.image
+            )
+
+            if (recycler.guaranteedOutput.isNotEmpty()) {
+                RecyclerOutputRow(
+                    modifier = Modifier
+                        .padding(vertical = spacing.medium)
+                        .fillMaxWidth(),
+                    outputs = recycler.guaranteedOutput,
+                    quantity = quantity,
+                    label = stringResource(SharedRes.strings.guaranteed_output)
+                )
+            }
+
+            if (recycler.extraChanceOutput.isNotEmpty()) {
+                RecyclerOutputRow(
+                    modifier = Modifier
+                        .padding(vertical = spacing.medium)
+                        .fillMaxWidth(),
+                    outputs = recycler.extraChanceOutput,
+                    label = stringResource(SharedRes.strings.extra_chance_output),
+                    extraChance = true
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RecyclerOutputRow(
+    modifier: Modifier = Modifier,
+    outputs: ImmutableList<RecyclerOutput>,
+    label: String,
+    quantity: Int = 1,
+    extraChance: Boolean = false
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+        Text(
+            modifier = Modifier.fillMaxWidth(),
+            text = label,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            textAlign = TextAlign.Center
+        )
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(
+                spacing.medium,
+                Alignment.CenterHorizontally
+            ),
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
+            outputs.forEach { output ->
+                output.image?.let { image ->
+                    val outputString = if (extraChance) {
+                        stringResource(
+                            SharedRes.strings.percentage_format,
+                            output.amount?.times(100)?.roundToInt() ?: 0
+                        )
+                    } else {
+                        stringResource(
+                            SharedRes.strings.multiplier_format,
+                            // roundToInt, not toInt: amounts are Doubles and can be
+                            // fractional, where truncation makes the total jump
+                            // non-linearly (0.5 -> 0, 1, 1, 2 across quantities).
+                            (output.amount ?: 0.0).times(quantity).roundToInt()
+                        )
+                    }
+
+                    ItemTooltipImage(
+                        imageUrl = image,
+                        text = outputString,
+                        tooltipText = output.name
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RaidingContent(
+    data: ItemDetailsPageUi.Raiding,
+    onAction: (ItemDetailsAction) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = appDetailsContentPadding(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+    ) {
+        // Controls at the top
+        item(key = "raid-target-controls", contentType = "raid_target_controls") {
+            RaidTargetControls(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.xmedium),
+                iconUrl = data.iconUrl,
+                maxHealth = data.maxHealth,
+                hp = data.hp,
+                targetQuantity = data.targetQuantity,
+                showHpSlider = data.showHpSlider,
+                onTargetQuantityChange = {
+                    onAction(ItemDetailsAction.OnRaidTargetQuantityChange(it))
+                },
+                onHpChange = {
+                    onAction(ItemDetailsAction.OnRaidHpChange(it))
+                }
+            )
+        }
+
+        // Most efficient section
+        if (data.raidCalculator.isNotEmpty()) {
+            item(key = "most-efficient-title", contentType = "section_title") {
+                SectionTitle(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium),
+                    title = stringResource(SharedRes.strings.most_efficient)
+                )
+            }
+
+            itemsIndexed(
+                data.raidCalculator,
+                key = { _, entry -> entry.id },
+                contentType = { _, _ -> "raid_calculator" }
+            ) { _, item ->
+                RaidCalculatorCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .padding(horizontal = spacing.xmedium),
+                    entry = item,
+                    onExpandedChange = {
+                        onAction(
+                            ItemDetailsAction.OnRaidCalculatorExpandedChange(item.id, it)
+                        )
+                    }
+                )
+            }
+        }
+
+        // Filter chips
+        if (data.hasRaidCosts) {
+            item(key = "raid-cost-filters", contentType = "raid_cost_filters") {
+                RaidCostFilterChips(
+                    selected = data.selectedFilter,
+                    onSelectedChange = {
+                        onAction(ItemDetailsAction.OnRaidCostFilterChange(it))
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xmedium)
+                )
+            }
+        }
+
+        // Raid costs list
+        itemsIndexed(
+            data.raidCosts,
+            key = { _, entry -> entry.id },
+            contentType = { _, _ -> "raid_cost" }
+        ) { _, item ->
+            RaidCostCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .padding(horizontal = spacing.xmedium),
+                icon = item.icon,
+                title = item.title,
+                subtitle = item.subtitle,
+                subtitleResId = item.subtitleResource,
+                amountText = item.amountText,
+                timeToRaidText = item.timeToRaidText,
+                raidCost = item.raidCost,
+                rawMaterialCost = item.rawMaterialCost,
+                expanded = item.expanded,
+                onExpandedChange = {
+                    onAction(ItemDetailsAction.OnRaidCostExpandedChange(item.id, it))
+                }
+            )
+        }
+    }
+}
+
+@OptIn(
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalMaterial3Api::class
+)
+@Composable
+private fun RaidTargetControls(
+    iconUrl: String?,
+    maxHealth: Int,
+    hp: Int,
+    targetQuantity: Int,
+    showHpSlider: Boolean,
+    onTargetQuantityChange: (Int) -> Unit,
+    onHpChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.xmedium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.small)
+        ) {
+            iconUrl?.let { ItemTooltipImage(imageUrl = it, size = 96) }
+            Text(
+                text = stringResource(SharedRes.strings.target_amount),
+                style = MaterialTheme.typography.titleMediumEmphasized
+            )
+            QuantityStepper(
+                quantity = targetQuantity,
+                onQuantityChange = onTargetQuantityChange
+            )
+            AppExpandableContent(expanded = showHpSlider) {
+                RaidHpSlider(
+                    hp = hp,
+                    maxHealth = maxHealth,
+                    onHpChange = onHpChange,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+@Composable
+private fun RaidHpSlider(
+    hp: Int,
+    maxHealth: Int,
+    onHpChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val sliderMax = maxHealth.coerceAtLeast(1)
+    val coercedHp = hp.coerceIn(0, maxHealth)
+    val currentOnHpChange by rememberUpdatedState(onHpChange)
+    var localHp by remember(sliderMax) { mutableIntStateOf(coercedHp) }
+    val sliderState = rememberSliderState(
+        value = coercedHp.toFloat(),
+        valueRange = 0f..sliderMax.toFloat(),
+        steps = 0
+    )
+
+    sliderState.onValueChangeFinished = {
+        val value = sliderState.value.roundToInt().coerceIn(0, maxHealth)
+        localHp = value
+        currentOnHpChange(value)
+    }
+
+    LaunchedEffect(coercedHp, sliderMax) {
+        val target = coercedHp.toFloat()
+        if (sliderState.value != target) {
+            sliderState.value = target
+        }
+        if (localHp != coercedHp) {
+            localHp = coercedHp
+        }
+    }
+
+    LaunchedEffect(sliderState, maxHealth) {
+        snapshotFlow { sliderState.value.roundToInt().coerceIn(0, maxHealth) }
+            .distinctUntilChanged()
+            .onEach { localHp = it }
+            .debounce(RAID_HP_SLIDER_DEBOUNCE_MS)
+            .collect { currentOnHpChange(it) }
+    }
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.small)
+    ) {
+        Slider(state = sliderState)
+        Text(
+            text = "$localHp / $maxHealth " + stringResource(SharedRes.strings.hp),
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SectionTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        modifier = modifier.semantics { heading() },
+        text = title,
+        style = MaterialTheme.typography.titleLargeEmphasized
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RaidCostFilterChips(
+    selected: RaidCostFilterUi,
+    onSelectedChange: (RaidCostFilterUi) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalArrangement = Arrangement.spacedBy(spacing.small)
+    ) {
+        RaidCostFilterUi.entries.forEach { filter ->
+            key(filter) {
+                val titleResId = filter.title
+                FilterChip(
+                    selected = selected == filter,
+                    onClick = { onSelectedChange(filter) },
+                    label = { Text(stringResource(titleResId)) }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RaidCalculatorCard(
+    entry: RaidCalculatorEntryUi,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    RaidExpandableCard(
+        modifier = modifier,
+        expanded = entry.expanded,
+        onExpandedChange = onExpandedChange,
+        icon = entry.icon,
+        title = entry.title,
+        subtitle = entry.timeToRaidText?.let {
+            stringResource(SharedRes.strings.time_to_raid, it)
+        },
+        trailing = entry.amountText
+    ) {
+        entry.amount.takeIf { it.isNotEmpty() }?.let { amount ->
+            RaidResourceRow(
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(SharedRes.strings.amount),
+                resources = amount
+            )
+        }
+        entry.rawMaterialCost.takeIf { it.isNotEmpty() }?.let { cost ->
+            RaidResourceRow(
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(SharedRes.strings.raw_material_cost),
+                resources = cost
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RaidCostCard(
+    icon: String?,
+    title: String,
+    subtitle: String?,
+    subtitleResId: StringResource?,
+    amountText: String?,
+    timeToRaidText: String?,
+    raidCost: ImmutableList<RaidResourceUi>,
+    rawMaterialCost: ImmutableList<RaidResourceUi>,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val resolvedSubtitle = subtitle ?: subtitleResId?.let { stringResource(it) }
+
+    RaidExpandableCard(
+        modifier = modifier,
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        icon = icon,
+        title = title,
+        subtitle = resolvedSubtitle,
+        trailing = amountText
+    ) {
+        amountText?.let {
+            RaidInfoRow(
+                label = stringResource(SharedRes.strings.amount),
+                value = it
+            )
+        }
+        timeToRaidText?.let {
+            RaidInfoRow(
+                label = stringResource(SharedRes.strings.time_to_raid_label),
+                value = it
+            )
+        }
+        raidCost.takeIf { it.isNotEmpty() }?.let { cost ->
+            RaidResourceRow(
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(SharedRes.strings.raid_cost),
+                resources = cost
+            )
+        }
+        rawMaterialCost.takeIf { it.isNotEmpty() }?.let { cost ->
+            RaidResourceRow(
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(SharedRes.strings.raw_material_cost),
+                resources = cost
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RaidExpandableCard(
+    icon: String?,
+    title: String,
+    subtitle: String?,
+    trailing: String?,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    ElevatedCard(
+        elevation = appElevatedCardElevation(),
+        colors = appElevatedCardColors(),
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onExpandedChange(!expanded) }
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        shape = MaterialTheme.shapes.extraSmall
+                    )
+                    .padding(spacing.xmedium),
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                icon?.let {
+                    ItemTooltipImage(
+                        imageUrl = it,
+                        tooltipText = title,
+                        size = 44
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    subtitle?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                trailing?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                AppExpandCollapseChevron(
+                    expanded = expanded,
+                    contentDescription = if (expanded) {
+                        stringResource(SharedRes.strings.expanded)
+                    } else {
+                        stringResource(SharedRes.strings.collapsed)
+                    },
+                )
+            }
+            AppExpandableContent(expanded = expanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(spacing.xmedium),
+                    verticalArrangement = Arrangement.spacedBy(spacing.medium)
+                ) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RaidInfoRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label.trim().removeSuffix(":"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMediumEmphasized
+        )
+    }
+}
+
+@Composable
+private fun RaidResourceRow(
+    modifier: Modifier = Modifier,
+    label: String,
+    resources: ImmutableList<RaidResourceUi>,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+        RaidRowLabel(label)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(
+                spacing.medium,
+                Alignment.CenterHorizontally
+            ),
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
+            resources.forEach { res ->
+                res.icon?.let { image ->
+                    ItemTooltipImage(
+                        imageUrl = image,
+                        text = res.amountText,
+                        tooltipText = res.tooltipText
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RaidRowLabel(label: String) {
+    Text(
+        modifier = Modifier.fillMaxWidth(),
+        text = label,
+        style = MaterialTheme.typography.titleMediumEmphasized,
+        textAlign = TextAlign.Center
+    )
+}
+
+@Composable
+private fun ItemDetailsScreenPreview() {
+    RustHubTheme {
+        val state = remember {
+            mutableStateOf(
+                ItemDetailsState(
+                    isLoading = false,
+                    item = RustItem(name = "Assault Rifle"),
+                    header = ItemHeaderUi(
+                        name = "Assault Rifle",
+                        description = "High damage automatic rifle.",
+                        categories = persistentListOf("Weapon"),
+                        stackSize = 1,
+                        shortName = "rifle.ak"
+                    ),
+                    pages = persistentListOf(
+                        ItemDetailsPageUi.Looting(
+                            looting = persistentListOf(
+                                LootingModel(
+                                    from = "Elite Tier Crate",
+                                    image = "",
+                                    chance = 0.04,
+                                    amount = LootAmount(1, 1)
+                                ),
+                                LootingModel(
+                                    from = "Locked Crate",
+                                    image = "",
+                                    chance = 0.02,
+                                    amount = LootAmount(1, 1)
+                                )
+                            )
+                        ),
+                        ItemDetailsPageUi.Attributes(
+                            details = persistentListOf(
+                                DetailUi("Damage", "50"),
+                                DetailUi("Rate of fire", "450 RPM")
+                            )
+                        )
+                    )
+                )
+            )
+        }
+        ItemDetailsScreen(
+            state = state,
+            onNavigateUp = {},
+            onAction = {}
+        )
+    }
+}
+
+@Composable
+private fun CraftingContentPreview() {
+    RustHubTheme {
+        CraftingContent(
+            crafting = CraftingModel(
+                craftingRecipe = CraftingRecipe(
+                    ingredients = listOf(
+                        CraftingIngredient(image = "", name = "Metal Fragments", amount = 125),
+                        CraftingIngredient(image = "", name = "Wood", amount = 100)
+                    ),
+                    outputAmount = 1,
+                    outputImage = "",
+                    outputName = "Sheet Metal Door"
+                ),
+                researchTableCost = ResearchTableCost(
+                    itemImage = "",
+                    itemName = "Sheet Metal Door",
+                    itemAmount = 1,
+                    scrapImage = "",
+                    scrapName = "Scrap",
+                    scrapAmount = 75,
+                    outputImage = "",
+                    outputName = "Sheet Metal Door Blueprint"
+                ),
+                techTreeCost = TechTreeCost(
+                    workbenchImage = "",
+                    workbenchName = "Workbench Level 1",
+                    scrapImage = "",
+                    scrapName = "Scrap",
+                    scrapAmount = 80
+                )
+            )
+        )
+    }
+}
+
+@Composable
+private fun TableRecipeContentPreview() {
+    RustHubTheme {
+        TableRecipeContent(
+            tableRecipe = TableRecipeModel(
+                tableImage = "",
+                tableName = "Mixing Table",
+                ingredients = listOf(
+                    TableRecipeIngredient(image = "", name = "Gun Powder", amount = 30),
+                    TableRecipeIngredient(image = "", name = "Metal Pipe", amount = 2)
+                ),
+                outputImage = "",
+                outputName = "Rocket",
+                outputAmount = 1,
+                totalCost = listOf(
+                    TableRecipeIngredient(image = "", name = "Sulfur", amount = 1400),
+                    TableRecipeIngredient(image = "", name = "Charcoal", amount = 1950)
+                )
+            )
+        )
+    }
+}
+
+@Composable
+private fun RecyclingContentPreview() {
+    RustHubTheme {
+        RecyclingContent(
+            recyclers = persistentListOf(
+                RecyclerUi(
+                    id = "safezone_recycler",
+                    title = "Safezone Recycler",
+                    image = "",
+                    guaranteedOutput = persistentListOf(
+                        RecyclerOutput(image = "", name = "Metal Fragments", amount = 100.0),
+                        RecyclerOutput(image = "", name = "High Quality Metal", amount = 2.0)
+                    ),
+                    extraChanceOutput = persistentListOf(
+                        RecyclerOutput(image = "", name = "Scrap", amount = 0.5)
+                    ),
+                ),
+                RecyclerUi(
+                    id = "radtown_recycler",
+                    title = "Radtown Recycler",
+                    image = "",
+                    guaranteedOutput = persistentListOf(
+                        RecyclerOutput(image = "", name = "Metal Fragments", amount = 120.0),
+                    ),
+                    extraChanceOutput = persistentListOf(),
+                ),
+            ),
+            quantity = 3,
+            onAction = {}
+        )
+    }
+}
+
+@Composable
+private fun AttributesContentPreview() {
+    RustHubTheme {
+        AttributesContent(
+            details = persistentListOf(
+                DetailUi("Damage", "50"),
+                DetailUi("Rate of fire", "450 RPM"),
+                DetailUi("Reload", "3.8s"),
+                DetailUi("Draw", "1.0s")
+            )
+        )
+    }
+}
+
+@Composable
+private fun RaidingContentPreview() {
+    RustHubTheme {
+        RaidingContent(
+            data = ItemDetailsPageUi.Raiding(
+                iconUrl = "",
+                maxHealth = 250,
+                hp = 250,
+                targetQuantity = 1,
+                showHpSlider = true,
+                selectedFilter = RaidCostFilterUi.ALL,
+                hasRaidCosts = true,
+                raidCalculator = persistentListOf(
+                    RaidCalculatorEntryUi(
+                        id = "c4",
+                        icon = "",
+                        title = "Timed Explosive Charge",
+                        timeToRaidText = "10s",
+                        amountText = "x2",
+                        amount = persistentListOf(
+                            RaidResourceUi(
+                                icon = "",
+                                name = "Timed Explosive Charge",
+                                amountText = "x2",
+                                tooltipText = "Timed Explosive Charge"
+                            )
+                        ),
+                        rawMaterialCost = persistentListOf(
+                            RaidResourceUi(
+                                icon = "",
+                                name = "Sulfur",
+                                amountText = "x4400",
+                                tooltipText = "Sulfur"
+                            )
+                        ),
+                        expanded = true
+                    )
+                ),
+                raidCosts = persistentListOf(
+                    RaidCostEntryUi(
+                        id = "rocket",
+                        icon = "",
+                        title = "Rocket",
+                        subtitle = null,
+                        subtitleResource = null,
+                        amountText = "x4",
+                        timeToRaidText = "18s",
+                        raidCost = persistentListOf(
+                            RaidResourceUi(
+                                icon = "",
+                                name = "Rocket",
+                                amountText = "x4",
+                                tooltipText = "Rocket"
+                            )
+                        ),
+                        rawMaterialCost = persistentListOf(
+                            RaidResourceUi(
+                                icon = "",
+                                name = "Sulfur",
+                                amountText = "x5600",
+                                tooltipText = "Sulfur"
+                            )
+                        ),
+                        expanded = false
+                    )
+                )
+            ),
+            onAction = {}
+        )
+    }
+}

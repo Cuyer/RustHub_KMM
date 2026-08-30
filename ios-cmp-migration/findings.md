@@ -951,3 +951,34 @@ embedAndSign Gradle invocation resolved it as `io.insert-koin:koin-compose:`
 Next: move feature screens + NavigationRoot/NavigationEntries to commonMain,
 expect/actual the ad slots + platform utils they touch, delete interim iosMain
 screens, wire iOS root to the real NavigationRoot.
+
+## ALL 37 FEATURE SCREENS IN COMMONMAIN (2026-08-30)
+
+Every androidApp screen (about/auth/farming/item/monument/onboarding/raid/
+server/settings/subscription) now lives in `pl.cuyer.rusthub.ui.feature.*` in
+commonMain. `:shared` compiles both targets, `:androidApp` compiles, iOS app
+builds and runs. androidApp retains only: MainActivity, Application,
+NavigationRoot/Entries, RustHubBackground, ads/, widgets, di.
+
+New seams this pass: PlatformWebView (WebView / WKWebView via UIKitView),
+platformUses24HourClock, rememberScreenHeightDp, platformPackageName,
+platformVersionCode, rememberOssLicensesOpener + ossLicensesAvailable (gated
+row on iOS), openAdInspector + adInspectorAvailable, ReportFirstDrawWhen,
+BackHandler → org.jetbrains.compose.ui:ui-backhandler:1.10.3.
+
+### Portability gotchas (session-hardened)
+- **BSD sed has no `\b`** — patterns with it match nothing, silently. Use perl.
+- CMP m3 1.12.0-alpha03 = Jetpack alpha22 exactly; two alpha23+ APIs shimmed.
+- `String.format` JVM-only → `format1()` helper / padStart.
+- moko accessors `.resourceId`/`.drawableResId` are androidMain-only — moko
+  compose functions take the resource objects directly.
+- oss-licenses class needed as dep of :shared androidMain once AboutScreen moved.
+- NSDateFormatter.dateFormatFromTemplate accepts null locale = current.
+
+### Still androidApp-only (next)
+NavigationRoot + NavigationEntries + BottomNavItem + NavigationState +
+ObserveAsEvents + RustHubBackground + ads composables. Move next with:
+explicit NavDisplay enter/exit transitions (human: current default switch looks
+wrong) + iOS swipe-back wrapper, AdBannerSlot expect/actual, RatingPromptHost
+expect/actual. Then iOS root uses the real NavigationRoot and interim iosMain
+screens (OnboardingScreen etc. in ui/) get deleted.

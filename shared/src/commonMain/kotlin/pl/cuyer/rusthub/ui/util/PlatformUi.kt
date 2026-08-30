@@ -41,3 +41,36 @@ internal fun String.toLanguage(): Language = when (this) {
     "uk" -> Language.UKRAINIAN
     else -> Language.ENGLISH
 }
+
+/** Android 12+ wallpaper palette availability; false elsewhere. */
+expect val supportsDynamicColor: Boolean
+
+/** 24-hour clock preference. */
+@Composable
+expect fun platformUses24HourClock(): Boolean
+
+/** Current window height in dp (Configuration on Android, container size on iOS). */
+@Composable
+expect fun rememberScreenHeightDp(): androidx.compose.ui.unit.Dp
+
+/** Store package/bundle identifier for store deep links. */
+expect fun platformPackageName(): String
+
+/** Google Ad Inspector (debug tooling); Android-only. */
+expect val adInspectorAvailable: Boolean
+expect fun openAdInspector()
+
+/** androidx.activity ReportDrawnWhen on Android; no-op elsewhere. */
+@Composable
+expect fun ReportFirstDrawWhen(predicate: () -> Boolean)
+
+/** Store build number (versionCode / CFBundleVersion). */
+@Composable
+expect fun platformVersionCode(): Long
+
+/** Google OSS licenses activity — Android-only feature. */
+expect val ossLicensesAvailable: Boolean
+
+/** Returns an opener bound to the current context; invoke with the screen title. */
+@Composable
+expect fun rememberOssLicensesOpener(): (String) -> Boolean

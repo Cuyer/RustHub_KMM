@@ -46,6 +46,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.theme.spacing
+import dev.icerock.moko.resources.ImageResource
 
 @Composable
 fun MapDialog(
@@ -62,7 +63,7 @@ fun MapDialog(
 
 @Composable
 fun DrawableMapDialog(
-    imageResId: Int,
+    imageResId: ImageResource,
     contentDescription: String,
     onDismiss: () -> Unit
 ) {
@@ -79,7 +80,7 @@ private sealed interface ZoomableImageModel {
     data class Url(val value: String) : ZoomableImageModel
 
     @Immutable
-    data class DrawableResource(val resId: Int) : ZoomableImageModel
+    data class DrawableResource(val resId: ImageResource) : ZoomableImageModel
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
