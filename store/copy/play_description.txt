@@ -1,0 +1,47 @@
+RustHub is a companion app for the survival game Rust on PC: a server browser with wipe tracking, item and monument databases, a raid calculator, a farming gene planner and a raid scheduler, together on your phone.
+
+One thing it is not: RustHub is a companion and server-tracking utility for people who play Rust on a computer. It is not a playable mobile version of the game.
+
+Not An Official App
+
+RustHub is an independent companion app and is not affiliated with, endorsed by, or supported by Facepunch Studios. Rust is a trademark of Facepunch Studios. Server, item and monument information is assembled from public sources and the game itself, and can lag behind a game update.
+
+Find A Server Worth Your Next Wipe
+
+Search Rust servers and filter by region, country, map type, difficulty (vanilla, softcore, hardcore, primitive), wipe schedule, group limit, official or community, modded or not — then sort by last wipe or next wipe to land on a fresh map. Server pages show the current map, wipe times, player count and connection details, and you can copy or share the address with your team in one tap.
+
+Wipe Alerts For Servers You Actually Play
+
+Favourite a server and choose the notifications you want: map wipes, full wipes, and a reminder ahead of the monthly force wipe. The wipe schedule on the server page shows what is coming, including blueprint wipes.
+
+The Item Database
+
+Look up an item mid-run: stats and attributes, crafting costs, research and tech tree costs, recycling yields, loot sources, where to find it, and mixing table recipes. The database is cached on your phone, so the answer is there even when your connection is not.
+
+Raid Calculator
+
+Open a wall, a door or any building block and see what it takes to get through: C4, rockets, explosive ammo, satchels and the rest, so the boom you farmed all wipe is not spent on the wrong wall.
+
+Monuments, Puzzles And CCTV Codes
+
+Monument pages cover the loot found there, keycard puzzle routes, NPC and enemy spawns, recyclers, mining and vending information, CCTV camera codes and a layout map, where the monument has them — read the run before you commit to it.
+
+The Farming Gene Planner
+
+Type in the gene strings from your planters (G, Y, H, W, X) and RustHub works out which clones to cross-breed toward your target — growth, yield or a balanced mix — with the odds shown before you spend seeds on a bad cycle.
+
+Plan The Raid, Not Just The Fight
+
+Schedule a raid and an alarm fires on your phone at the time you set. Add targets by their SteamID and check when they were last online. One scheduled raid is free; RustHub Pro removes the cap and adds raid start reminders plus alerts when a tracked target comes online or goes offline.
+
+RustHub Pro
+
+Free gets the server browser, wipe alerts, the item and monument databases, the raid calculator, the gene planner and one scheduled raid, supported by ads — and you can switch ads off for three days at a time by watching a rewarded ad.
+
+Pro is ad-free, with unlimited favourites, unlimited wipe notifications and the unlimited raid planner with presence alerts. Monthly, yearly, or a one-time lifetime purchase.
+
+Eight Languages
+
+English, German, Spanish, French, Polish, Portuguese, Russian and Ukrainian.
+
+No sign-up is needed to browse. A free account syncs favourites, notifications and raids across devices, and you can delete it from inside the app at any time.

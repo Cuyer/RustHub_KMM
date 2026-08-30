@@ -1,0 +1,47 @@
+RustHub to aplikacja-kompan do survivalowego Rusta na PC: przeglądarka serwerów ze śledzeniem wipe'ów, bazy przedmiotów i monumentów, kalkulator raidów, planer genów i planer raidów — wszystko razem, na Twoim telefonie.
+
+Czym RustHub nie jest: to kompan i tracker serwerów dla osób grających w Rusta na komputerze. To nie jest mobilna wersja gry i nie da się w niego grać.
+
+Nieoficjalna aplikacja
+
+RustHub jest niezależną aplikacją pomocniczą i nie jest w żaden sposób powiązany z Facepunch Studios ani przez nie wspierany czy sponsorowany. Rust jest znakiem towarowym Facepunch Studios. Informacje o serwerach, przedmiotach i monumentach są zbierane z publicznych źródeł oraz samej gry i mogą nie nadążać za aktualizacją gry.
+
+Znajdź serwer wart Twojego wipe'a
+
+Szukaj serwerów Rust z filtrami regionu, kraju, typu mapy, poziomu trudności (vanilla, softcore, hardcore, primitive), harmonogramu wipe'ów, limitu grupy, official lub community, z modami lub bez — i sortuj po ostatnim albo następnym wipie, żeby wejść na świeżą mapę. Strona serwera pokazuje aktualną mapę, czasy wipe'ów, liczbę graczy i dane połączenia; IP skopiujesz lub podeślesz ekipie jednym tapnięciem.
+
+Powiadomienia o wipe'ach Twoich serwerów
+
+Dodaj serwer do ulubionych i wybierz powiadomienia: wipe mapy, pełny wipe oraz przypomnienie przed comiesięcznym force wipe. Harmonogram na stronie serwera pokazuje, co nadchodzi, łącznie z wipe'ami blueprintów (BP).
+
+Baza przedmiotów
+
+Sprawdź przedmiot w trakcie gry: statystyki, koszty craftingu, cenę badań i gałąź tech tree, zwrot z recyklingu, źródła lootu, gdzie go znaleźć oraz recepty mixing table. Baza jest cache'owana na telefonie — odpowiedź będzie nawet tam, gdzie nie ma zasięgu.
+
+Kalkulator raidów
+
+Otwórz ścianę, drzwi albo dowolny element budowli i zobacz, czym go przebić: C4, rakiety, amunicja wybuchowa, satchele i inne — żeby materiały, które farmiłeś cały wipe, nie poszły w złą ścianę.
+
+Monumenty, zagadki i kody kamer
+
+Strony monumentów: loot, trasy zagadek z kartami dostępu, spawny NPC i przeciwników, recyklery, wydobycie i automaty, kody kamer CCTV oraz mapa monumentu — tam, gdzie monument je ma. Przeczytaj run, zanim się w niego wpakujesz.
+
+Planer genów
+
+Wpisz ciągi genów ze swoich donic (G, Y, H, W, X), a RustHub wyliczy, które klony krzyżować pod Twój cel: wzrost, plon albo wariant zbalansowany — z szansami podanymi zanim zmarnujesz nasiona na nieudany cykl.
+
+Zaplanuj raid, nie tylko walkę
+
+Zaplanuj raid, a alarm zadzwoni na Twoim telefonie o ustawionej godzinie. Dodawaj cele po SteamID i sprawdzaj, kiedy były online. Jeden zaplanowany raid jest darmowy; RustHub Pro zdejmuje limit i dodaje przypomnienia o starcie raidu oraz powiadomienia, gdy śledzony cel wchodzi do gry lub z niej wychodzi.
+
+RustHub Pro
+
+Za darmo: przeglądarka serwerów, powiadomienia o wipe'ach, bazy przedmiotów i monumentów, kalkulator raidów, planer genów i jeden zaplanowany raid — z reklamami, które możesz wyłączać na trzy dni, oglądając krótką reklamę z nagrodą.
+
+Pro jest bez reklam, z nielimitowanymi ulubionymi, nielimitowanymi powiadomieniami o wipe'ach i nielimitowanym planerem raidów z powiadomieniami o obecności celów. Miesięcznie, rocznie albo jednorazowy zakup na zawsze.
+
+Osiem języków
+
+Angielski, niemiecki, hiszpański, francuski, polski, portugalski, rosyjski i ukraiński.
+
+Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubione, powiadomienia i raidy między urządzeniami, a usuniesz je w każdej chwili z poziomu aplikacji.
