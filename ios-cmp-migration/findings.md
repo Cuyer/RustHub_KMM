@@ -1151,3 +1151,11 @@ RustHub adaptation (thedome, Kotlin):
 - Real iOS ad units received; wired behind BuildType release gate (debug keeps Google test units). FilterBottomSheet, ServerDetails push, logout→onboarding all exercised live via idb.
 - APNs: user ticked Push capability on the App ID (certificates 0 = fine, .p8 auth).
 
+## 2026-08-30 night — RC pipeline PROVEN IN PRODUCTION (Android)
+- Sandbox purchase initially went through the LEGACY path (Play build had no RC key) and succeeded — key-gate behaved as designed.
+- RC keys added to ~/.gradle/gradle.properties → every local/Studio build keyed from now on.
+- Paywall bug found on device: RC storeProduct ids (rusthub_pro:pro-monthly, pro_monthly_rusthub) never matched SubscriptionPlan keys → subs missing. Fixed by resolving RC PACKAGE ids to store-agnostic plan keys ($rc_monthly→pro-monthly, $rc_annual→pro-yearly, $rc_lifetime→pro_lifetime).
+- getOwnedPurchases → awaitSyncPurchases: reconcile pushes store-owned tokens into RC; legacy confirm loop stays empty. This is the migration bridge for existing subscribers.
+- v309 uploaded to internal testing by human; on first launch: RC synced the existing sandbox sub → webhook INITIAL_PURCHASE → thedome "Applied … subscribed=true" → 200 (21:08:23Z). Deprecated-billing suspicion resolved: first purchase = legacy (expected), migration bridge then carried it into RC.
+- Debug-signed sideload cannot Google-sign-in (SHA-1 not an OAuth client) — release signing passwords live only in CI; internal-testing upload is the loop for on-phone tests.
+
