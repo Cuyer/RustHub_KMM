@@ -18,6 +18,7 @@ import com.revenuecat.purchases.kmp.ktx.awaitLogIn
 import com.revenuecat.purchases.kmp.ktx.awaitLogOut
 import com.revenuecat.purchases.kmp.ktx.awaitPurchase
 import com.revenuecat.purchases.kmp.ktx.awaitSyncPurchases
+import com.revenuecat.purchases.kmp.models.Package
 
 /**
  * RevenueCat-backed [BillingRepository] (W3) — one entitlement source of truth
@@ -43,10 +44,11 @@ class RevenueCatBillingRepository : BillingRepository {
         val packages = offerings?.current?.availablePackages.orEmpty()
         emit(
             packages
-                .filter { ids.isEmpty() || it.storeProduct.id in ids }
-                .map { pkg ->
+                .mapNotNull { pkg ->
+                    val key = pkg.planKey() ?: return@mapNotNull null
+                    if (ids.isNotEmpty() && key !in ids) return@mapNotNull null
                     BillingProduct(
-                        id = pkg.storeProduct.id,
+                        id = key,
                         title = pkg.storeProduct.title,
                         description = pkg.storeProduct.localizedDescription ?: "",
                         price = pkg.storeProduct.price.formatted,
@@ -66,7 +68,7 @@ class RevenueCatBillingRepository : BillingRepository {
             ?.let { offerings ->
                 offerings.current?.availablePackages.orEmpty()
                     .plus(offerings.all.values.flatMap { it.availablePackages })
-                    .firstOrNull { it.storeProduct.id == productId }
+                    .firstOrNull { it.planKey() == productId || it.storeProduct.id == productId }
             }
         if (pkg == null) {
             Napier.e { "RC: product $productId not in offerings" }
@@ -142,3 +144,17 @@ private fun PurchasesException.toBillingError(): BillingErrorCode = when (code) 
     else -> BillingErrorCode.ERROR
 }
 
+/**
+ * Store-agnostic plan key matching what the paywall queries and maps by:
+ * the Play base-plan id for subscriptions and the one-time product id for
+ * lifetime (see SubscriptionPlan). Resolved through the RevenueCat package
+ * identifier so App Store product ids (pro_monthly_rusthub, …) land on the
+ * same keys as Play's (rusthub_pro:pro-monthly, …).
+ */
+private fun Package.planKey(): String? = when (identifier) {
+    "\$rc_monthly" -> "pro-monthly"
+    "\$rc_annual" -> "pro-yearly"
+    "\$rc_lifetime", "lifetime" -> "pro_lifetime"
+    else -> storeProduct.id.substringAfter(':', storeProduct.id)
+        .takeIf { it.isNotBlank() }
+}
