@@ -75,6 +75,8 @@ kotlin {
             implementation(libs.google.play.app.update.ktx)
             implementation(libs.play.billing)
             implementation(libs.androidx.appcompat)
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.moko.permissions.compose)
             implementation(libs.ads.mobile.sdk.nextgen)
             implementation(libs.user.messaging.platform)
             implementation(libs.play.integrity)
