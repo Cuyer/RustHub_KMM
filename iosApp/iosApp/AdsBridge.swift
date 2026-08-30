@@ -16,7 +16,17 @@ enum AdsBridge {
 
     static func register() {
         IosAdsBridge.shared.gatherConsent = { callback in
+          DispatchQueue.main.async {
+            NSLog("AdsBridge: consent info update starting")
             let parameters = RequestParameters()
+            #if targetEnvironment(simulator)
+            // Simulator-only: pretend to be outside every regulated region so
+            // automated runs get past the GDPR form (no tap injection on this
+            // host). Real devices — debug or release — keep the real flow.
+            let debugSettings = DebugSettings()
+            debugSettings.geography = .other
+            parameters.debugSettings = debugSettings
+            #endif
             ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { updateError in
                 if let updateError {
                     callback(KotlinBoolean(bool: false), KotlinBoolean(bool: false), updateError.localizedDescription)
@@ -24,6 +34,7 @@ enum AdsBridge {
                 }
                 let finish: (Error?) -> Void = { formError in
                     let canRequest = ConsentInformation.shared.canRequestAds
+                    NSLog("AdsBridge: finish canRequestAds=\(canRequest)")
                     let privacyRequired =
                         ConsentInformation.shared.privacyOptionsRequirementStatus == .required
                     if canRequest, !IosAdsBridge.shared.isSdkStarted {
@@ -35,6 +46,7 @@ enum AdsBridge {
                     }
                     callback(KotlinBoolean(bool: canRequest), KotlinBoolean(bool: privacyRequired), formError?.localizedDescription)
                 }
+                NSLog("AdsBridge: consent info updated, error=none; presenting form if required")
                 if let root = rootViewController() {
                     ConsentForm.loadAndPresentIfRequired(from: root) { formError in
                         finish(formError)
@@ -43,6 +55,7 @@ enum AdsBridge {
                     finish(nil)
                 }
             }
+          }
         }
 
         IosAdsBridge.shared.consentStatus = {

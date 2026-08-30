@@ -10,6 +10,8 @@ final class AppModuleImpl: AppModule {}
 
 @main
 struct iOSApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     init() {
         // App Check provider factory MUST be installed before
         // `FirebaseApp.configure()` — otherwise Firebase falls back to its
@@ -31,6 +33,10 @@ struct iOSApp: App {
         // Banner ads: give the shared Compose slot a factory for classic GMA
         // banners. Must precede doInitKoin like the other bridges.
         AdsBridge.register()
+
+        // Push: installation-id fetch + FCM topics for the shared messaging
+        // stack; APNs token plumbing lives in AppDelegate.
+        MessagingBridge.register()
 
         CrashReporter.shared.configure(
             log: { message in
