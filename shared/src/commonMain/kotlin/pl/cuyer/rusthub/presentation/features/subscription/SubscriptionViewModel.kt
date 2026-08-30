@@ -259,14 +259,23 @@ class SubscriptionViewModel(
                             SharedRes.strings.purchase_pending
 
                         // Re-sync either way: the backend may have moved on its
-                        // own (RTDN) since the screen last loaded.
+                        // own (RTDN, or the RevenueCat webhook a restore just
+                        // triggered — that grant lands a moment after the sync
+                        // returns, so poll briefly before declaring nothing).
                         PurchaseReconcileResult.CONFIRMED,
-                        PurchaseReconcileResult.NOTHING -> when {
-                            reloadSubscription() == null ->
-                                SharedRes.strings.no_purchases_to_restore
-
-                            hadPlan -> SharedRes.strings.subscription_already_active
-                            else -> SharedRes.strings.purchases_restored
+                        PurchaseReconcileResult.NOTHING -> {
+                            var plan = reloadSubscription()
+                            repeat(6) {
+                                if (plan != null) return@repeat
+                                delay(700)
+                                runCatching { refreshUser() }
+                                plan = reloadSubscription()
+                            }
+                            when {
+                                plan == null -> SharedRes.strings.no_purchases_to_restore
+                                hadPlan -> SharedRes.strings.subscription_already_active
+                                else -> SharedRes.strings.purchases_restored
+                            }
                         }
                     }
                     snackbarController.sendEvent(
