@@ -21,7 +21,7 @@ data class SettingsState(
     val isLoggingOut: Boolean = false,
     val isPrivacyOptionsRequired: Boolean = false,
     val theme: Theme = Theme.SYSTEM,
-    val dynamicColors: Boolean = true,
+    val dynamicColors: Boolean = false,
     val useSystemColors: Boolean = true,
     val forceWipeReminders: Boolean = false,
     val currentSubscription: ActiveSubscription? = null,

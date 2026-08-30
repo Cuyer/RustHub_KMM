@@ -35,7 +35,7 @@ data class UserPreferencesProto(
     val themeConfig: ThemeProto = ThemeProto.THEME_SYSTEM,
     @ProtoNumber(2)
     @SerialName("use_dynamic_color")
-    val useDynamicColor: Boolean = true,
+    val useDynamicColor: Boolean = false,
     @ProtoNumber(3)
     @SerialName("use_system_colors")
     val useSystemColors: Boolean = true,

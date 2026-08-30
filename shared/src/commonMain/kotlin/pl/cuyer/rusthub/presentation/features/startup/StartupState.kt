@@ -11,5 +11,5 @@ data class StartupState(
     val startDestination: NavKey = Onboarding,
     val isLoading: Boolean = true,
     val theme: Theme = Theme.SYSTEM,
-    val dynamicColors: Boolean = true,
+    val dynamicColors: Boolean = false,
 )

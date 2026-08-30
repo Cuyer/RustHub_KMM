@@ -142,7 +142,7 @@ internal expect fun platformDynamicColorScheme(darkTheme: Boolean): ColorScheme?
 @Composable
 fun RustHubTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = (if (dynamicColor) platformDynamicColorScheme(darkTheme) else null)
