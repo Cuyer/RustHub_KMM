@@ -11,7 +11,7 @@ fun appElevatedCardElevation() = CardDefaults.elevatedCardElevation()
 
 @Composable
 fun appElevatedCardColors(
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     contentColor: Color = contentColorFor(containerColor),
 ) = CardDefaults.elevatedCardColors(
     containerColor = containerColor,

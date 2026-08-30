@@ -32,7 +32,7 @@ object AppListItemDefaults {
 
     @Composable
     fun colors(
-        containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ): ListItemColors = ListItemDefaults.colors(
         containerColor = containerColor,
         draggedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
