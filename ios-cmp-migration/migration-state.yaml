@@ -110,11 +110,12 @@ workstreams:
       - "Private relay email breaks existingByEmail account linking -> duplicate accounts"
   - id: W3
     name: "RevenueCat — client"
-    status: in_progress — key-free mechanics DONE (deps, RevenueCatBillingRepository
-      skeleton in commonMain, configure-on-nonblank-key in initKoin, framework links
-      clean; NO SPM needed — RC static archives ship inside the klib).
-      BLOCKED on human for RC project + apiKeys (RUSTHUB_RC_GOOGLE_KEY/RUSTHUB_RC_APPLE_KEY),
-      then swap Koin binding + full purchase mapping.
+    status: in_progress — mechanics DONE: real awaitPurchase launchBillingFlow +
+      error mapping + logIn/logOut; keys received (goog_ prod, test-store as iOS
+      stand-in; in ~/.rusthub-secrets.env). Remaining: swap Koin binding to
+      RevenueCatBillingRepository behind key-presence, wire identity sync
+      (logIn on auth change), verify purchase against RC Test Store, then real
+      appl_ key from human.
     scope: "purchases-kmp-core; reimplement BillingRepository in commonMain; retire BillingRepositoryImpl.android/.ios"
   - id: W4
     name: "RevenueCat — backend"
@@ -122,7 +123,13 @@ workstreams:
     scope: "RevenueCat webhooks replace RTDN/PubSub; migrate BillingService; keep entitlement contract stable for the client"
   - id: W5
     name: "iOS ads"
-    status: not_started
+    status: banner+consent pipeline DONE and device-verified up to console config.
+      Verified on sim: UMP requestConsentInfoUpdate runs, coordinator state machine
+      updates, gate logs canShowAds correctly. BLOCKED on human console task:
+      AdMob > Privacy & messaging > attach GDPR/US message to iOS app
+      ca-app-pub-4286204280518303~4275073926 (error was "no form(s) configured"),
+      plus create iOS banner ad unit (slot currently uses Google TEST unit).
+      No rewarded/interstitial yet (RemoveAdsOffer absent on iOS).
     path_independent: true
     scope: "AdsSessionCoordinator.ios + UMP consent + banner/rewarded/interstitial via GADBannerView"
   - id: W6

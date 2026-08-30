@@ -1121,3 +1121,15 @@ wiring → swap Koin binding (both platforms) → THEN backend W4 webhooks.
 - **Android E2E now verified on emulator (Pixel 9 Pro, prod flavor + bypass)**: splash → onboarding → guest auth → live server list (paging + ads test banner) → settings → theme sheet dark switch → dynamic-color opt-in round-trip.
 - Emulator input works via adb (`input tap/swipe`, `uiautomator dump` for bounds; wm override 1080x1920 so screenshot coords == input coords). iOS sim input still blocked (no CLT for idb).
 
+## W4 RevenueCat webhook — design (2026-08-30, from scrubline recon)
+Scrubline reference: ~/dev/Space/backend/entitlement/src/scrubline_entitlement/{server,claim,rc,subjects}.py.
+Their shape: POST endpoint, Authorization = literal configured secret checked with hmac.compare_digest; handle_event → decide_all(event) → idempotent claim writes (equal timestamps re-apply identically, so 500→redelivery is safe); TRANSFER touches several accounts, worst outcome wins; separate PULL path (GET /v1/subscribers/{id}) because their installs are anonymous ($RCAnonymousID) and need a subject→uid mapping recorded by /refresh.
+RustHub adaptation (thedome, Kotlin):
+- Client calls Purchases.logIn(rusthubUserId) after auth (and logOut on sign-out) → webhook app_user_id IS our user id. Scrubline's whole subjects.py resolution layer becomes unnecessary.
+- Endpoint /billing/revenuecat/webhook; Authorization literal secret via constant-time compare; 200 = applied/skip, 500 = retryable (RC redelivers).
+- Events: INITIAL_PURCHASE, RENEWAL, UNCANCELLATION → grant; CANCELLATION (auto_renew off, keep until expiry), EXPIRATION, BILLING_ISSUE grace handling; PRODUCT_CHANGE tier swap; TRANSFER = revoke old app_user_id, grant new.
+- Idempotency: store last event id+timestamp per user; equal/older timestamps re-apply (never refuse) so redelivery converges.
+- Keep pull-reconcile: existing client reconcilePurchases → backend GET /v1/subscribers/{app_user_id} as backstop (scrubline: webhook alone cannot cover restores).
+- Keep client-facing entitlement contract (subscription status endpoint) unchanged.
+- RC keys received (2026-08-30): goog_ prod + test-store key (in ~/.rusthub-secrets.env as RUSTHUB_RC_GOOGLE_KEY / RUSTHUB_RC_APPLE_KEY placeholder); appl_ key still pending human.
+
