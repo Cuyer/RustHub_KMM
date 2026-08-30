@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.collections.immutable.toImmutableSet
 import org.koin.mp.KoinPlatform
+import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.ui.navigation.NavigationRoot
@@ -31,7 +33,16 @@ fun RustHubRoot() {
     val startupViewModel = remember { KoinPlatform.getKoin().get<StartupViewModel>() }
     val state by startupViewModel.state.collectAsStateWithLifecycle()
 
-    RustHubTheme {
+    // Same theme resolution as MainActivity: the in-app selection wins over the
+    // system trait unless the user picked SYSTEM.
+    val systemDark = isSystemInDarkTheme()
+    val darkTheme = when (state.theme) {
+        Theme.SYSTEM -> systemDark
+        Theme.LIGHT -> false
+        Theme.DARK -> true
+    }
+
+    RustHubTheme(darkTheme = darkTheme) {
         if (state.isLoading) {
             Surface(modifier = Modifier.fillMaxSize()) {
                 Box(
