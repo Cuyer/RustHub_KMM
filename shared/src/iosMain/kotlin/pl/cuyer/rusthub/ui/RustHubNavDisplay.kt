@@ -5,7 +5,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,8 +42,7 @@ import pl.cuyer.rusthub.presentation.navigation.UiEvent
  * separate step.
  */
 @Composable
-fun RustHubNavDisplay(startDestination: NavKey = Onboarding) {
-    val backStack = remember { mutableStateListOf(startDestination) }
+fun RustHubNavDisplay(backStack: MutableList<NavKey>) {
 
     Surface(modifier = Modifier.fillMaxSize()) {
         NavDisplay(

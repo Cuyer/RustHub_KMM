@@ -12,12 +12,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.mp.KoinPlatform
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
+import androidx.navigation3.runtime.NavKey
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
@@ -42,10 +44,33 @@ fun RustHubRoot() {
         }
     }
 
+    // One back stack for the whole app; the bottom bar swaps its root.
+    val backStack = remember { mutableStateListOf<NavKey>(Onboarding) }
+    // Re-seed once startup resolves (and again if sign-out flips it back).
+    LaunchedEffect(startupState.isLoading, startupState.startDestination) {
+        if (!startupState.isLoading) {
+            backStack.clear()
+            backStack.add(startupState.startDestination)
+        }
+    }
+
+    val currentTab = backStack.lastOrNull().toIosTab()
+    val showBar = !startupState.isLoading && currentTab != null
+
     RustHubTheme {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             snackbarHost = { SnackbarHost(snackbarHostState) },
+            bottomBar = {
+                if (showBar) {
+                    RustHubBottomBar(current = currentTab) { tab ->
+                        // Android keeps one stack per tab; single-stack swap is
+                        // the interim behaviour (per-tab state not preserved).
+                        backStack.clear()
+                        backStack.add(tab.root)
+                    }
+                }
+            },
         ) { padding ->
             Surface(modifier = Modifier.fillMaxSize().padding(padding)) {
                 if (startupState.isLoading) {
@@ -56,7 +81,7 @@ fun RustHubRoot() {
                         LoadingIndicator()
                     }
                 } else {
-                    RustHubNavDisplay(startDestination = startupState.startDestination)
+                    RustHubNavDisplay(backStack = backStack)
                 }
             }
         }

@@ -129,6 +129,7 @@ kotlin {
             implementation(compose.ui)
             // Not `compose.material3` — the stable line has no Expressive APIs.
             implementation(libs.compose.multiplatform.material3)
+            implementation(compose.materialIconsExtended)
             implementation(libs.lifecycle.runtime)
             implementation(libs.moko.resources.compose)
             implementation(libs.androidx.navigation)

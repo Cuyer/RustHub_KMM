@@ -896,3 +896,18 @@ Still missing vs Android root: bottom tab bar, ad banner slot, rating prompt,
 back-gesture polish. Next: bottom tabs in Compose + port remaining detail
 screens (ServerDetails first — tap navigation already wired via
 ServerAction.OnServerClick → UiEvent).
+
+## SwiftUI deleted; Compose tabs live (2026-08-30)
+
+36 SwiftUI files (all Features/*, ContentView, Navigation, Shared wrappers)
+removed from disk and the Xcode target. Swift host is now 5 files: iOSApp.swift,
+ComposeRootView.swift, CrashReporter.swift, AnalyticsBridge.swift,
+AppleSignInBridge.swift — bridges only, zero screens.
+
+Bottom bar (M3 NavigationBar, Compose) verified on simulator: Servers pill
+selected, Items/Monuments/Settings alongside, live list behind it. Back stack
+hoisted to RustHubRoot; tab switch swaps the single stack (Android keeps one
+stack per tab — interim gap, per-tab state not preserved). Raids/Farming tabs
+absent until those screens port; Settings holds a slot until a top bar exists.
+
+Icons: `compose.materialIconsExtended` works on iOS via CMP plugin.
