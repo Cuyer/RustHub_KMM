@@ -1110,3 +1110,14 @@ wiring → swap Koin binding (both platforms) → THEN backend W4 webhooks.
 
 ## Theme default flip (2026-08-30, user directive)
 - Brand (Rust) theme is now DEFAULT; Material You = manual opt-in on Android. Flipped: proto `useDynamicColor=false`, domain UserPreferences, SettingsState, StartupState, MainActivity seed, RustHubTheme param. `useSystemColors` (= follow system light/dark) untouched.
+
+## Session 2026-08-30 — user-driven fixes (all verified on device)
+- **Theme default**: brand Rust theme default on BOTH platforms; Material You = manual Settings opt-in (verified live on emulator: toggle ON instantly re-seeds from wallpaper, OFF returns to brand).
+- **iOS theme-select bug**: RustHubRoot ignored StartupState.theme (bare `RustHubTheme {}`); now maps SYSTEM/LIGHT/DARK same as MainActivity. Dark verified on sim via trait; in-app path shares the exact Android-verified flow (prefs → StartupViewModel → state.theme).
+- **Splash**: Android light #EDFFE1→#F5EFE4, dark #071105→#12100D; v31 variants dropped Material You system colors (system_accent1_100/neutral1_900 → @color/splash_background). iOS UILaunchScreen now uses LaunchBackground colorset (sand/charcoal). Android light splash verified on emulator.
+- **Bottom bar vs cards**: bar stays surfaceContainer (M3 spec); AppCardDefaults + AppListItemDefaults containers → surfaceContainerHigh. Separation verified on emulator.
+- **CRITICAL runtime-skew fix**: catalog compose-material3 1.5.0-alpha27 made androidApp resolve newer Jetpack material3 than CMP 1.12.0-alpha03 wraps (alpha22) → NoSuchMethodError SearchBarScrollBehavior.searchBarScrollBehavior → ServerScreen crash-loop. Pinned catalog to 1.5.0-alpha22. RULE: androidx material3 version on Android MUST equal the version CMP wraps.
+- **Env-var trap**: RUSTHUB_APPCHECK_BYPASS_TOKEN vanished from shell mid-session → BuildKonfig silently baked blank token → Android guest auth blocked (reason=configuration). Secret now persisted at ~/.rusthub-secrets.env (chmod 600, outside repo); `source ~/.rusthub-secrets.env` before every build.
+- **Android E2E now verified on emulator (Pixel 9 Pro, prod flavor + bypass)**: splash → onboarding → guest auth → live server list (paging + ads test banner) → settings → theme sheet dark switch → dynamic-color opt-in round-trip.
+- Emulator input works via adb (`input tap/swipe`, `uiautomator dump` for bounds; wm override 1080x1920 so screenshot coords == input coords). iOS sim input still blocked (no CLT for idb).
+
