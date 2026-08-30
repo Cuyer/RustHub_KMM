@@ -83,7 +83,7 @@ import pl.cuyer.rusthub.android.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.ServerPlayerCandidate
 import pl.cuyer.rusthub.domain.model.ServerPlayerRosterAvailability
 import pl.cuyer.rusthub.domain.model.SteamUser

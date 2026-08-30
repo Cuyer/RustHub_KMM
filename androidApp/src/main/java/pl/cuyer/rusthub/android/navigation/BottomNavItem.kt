@@ -14,7 +14,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.presentation.navigation.FarmingCalculator
 import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.presentation.navigation.MonumentList

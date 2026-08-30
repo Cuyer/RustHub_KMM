@@ -110,9 +110,9 @@ import pl.cuyer.rusthub.android.designsystem.AppPill
 import pl.cuyer.rusthub.android.designsystem.AppTextButton
 import pl.cuyer.rusthub.android.designsystem.AppTextField
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.theme.LabelAccent
-import pl.cuyer.rusthub.android.theme.appTopAppBarColors
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.LabelAccent
+import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidDateTimeError
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction

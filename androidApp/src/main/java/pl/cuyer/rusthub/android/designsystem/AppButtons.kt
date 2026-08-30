@@ -29,7 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

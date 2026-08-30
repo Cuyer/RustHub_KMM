@@ -36,7 +36,7 @@ import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 import pl.cuyer.rusthub.android.navigation.rememberNavigationState
 import pl.cuyer.rusthub.android.navigation.topLevelNavKeys
-import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.android.util.composeUtil.isSystemInDarkTheme
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.Theme

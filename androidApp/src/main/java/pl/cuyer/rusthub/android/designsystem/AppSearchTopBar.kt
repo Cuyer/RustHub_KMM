@@ -78,9 +78,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.SettingsIconButton
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.theme.SettingsIconButton
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 
 
@@ -187,7 +187,7 @@ fun RustSearchBarTopAppBar(
                             shapes = IconButtonDefaults.shapes(),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .testTag(pl.cuyer.rusthub.android.testing.TestTags.SERVER_FILTER_FAB)
+                                .testTag(pl.cuyer.rusthub.ui.testing.TestTags.SERVER_FILTER_FAB)
                         ) {
                             BadgedBox(
                                 badge = {

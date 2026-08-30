@@ -80,7 +80,20 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(project.dependencies.platform(libs.koin.bom))
-            implementation(libs.compose.runtime)
+            // Full Compose Multiplatform UI stack: the entire app UI lives in
+            // commonMain — Android and iOS render the same screens.
+            api(compose.runtime)
+            api(compose.foundation)
+            api(compose.ui)
+            // Not `compose.material3` — the stable line has no Expressive APIs.
+            api(libs.compose.multiplatform.material3)
+            api(compose.materialIconsExtended)
+            api(libs.moko.resources.compose)
+            api(libs.androidx.navigation)
+            api(libs.navigation3.multiplatform.ui)
+            api(libs.paging.compose)
+            api(libs.coil.compose)
+            api(libs.coil.network.ktor3)
             implementation(libs.koin.core)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.serialization)
@@ -119,23 +132,6 @@ kotlin {
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.ktor.client.darwin)
 
-            // Compose Multiplatform UI lives here rather than commonMain for now:
-            // this keeps androidApp on its own androidx Compose stack until the
-            // port is ready to switch it, while :shared stays the single
-            // framework — which it must be, because moko-resources packages
-            // RustHub:shared.bundle inside it. See ios-cmp-migration/findings.md.
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.ui)
-            // Not `compose.material3` — the stable line has no Expressive APIs.
-            implementation(libs.compose.multiplatform.material3)
-            implementation(compose.materialIconsExtended)
-            implementation(libs.lifecycle.runtime)
-            implementation(libs.moko.resources.compose)
-            implementation(libs.androidx.navigation)
-            implementation(libs.navigation3.multiplatform.ui)
-            implementation(libs.paging.compose)
-            implementation(libs.coil.compose)
         }
     }
 }

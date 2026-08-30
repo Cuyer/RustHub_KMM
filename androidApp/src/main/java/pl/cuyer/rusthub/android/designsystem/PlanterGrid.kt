@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.farming.BreedingStep
 import pl.cuyer.rusthub.domain.model.farming.DonorPlacement
 import pl.cuyer.rusthub.domain.model.farming.Gene

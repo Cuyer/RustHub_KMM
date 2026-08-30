@@ -17,7 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.paging.LoadState
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.spacing
 
 /** What the footer under a paged list should show. */
 enum class ListAppendState {

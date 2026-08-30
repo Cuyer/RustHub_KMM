@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.spacing
 
 internal val AuthCompactMaxWidth = 600.dp
 internal val AuthExpandedMaxWidth = 1100.dp

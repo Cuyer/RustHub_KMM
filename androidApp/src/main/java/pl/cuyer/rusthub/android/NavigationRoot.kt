@@ -69,7 +69,7 @@ import pl.cuyer.rusthub.android.navigation.Navigator
 import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.android.navigation.bottomNavItems
 import pl.cuyer.rusthub.android.navigation.toEntries
-import pl.cuyer.rusthub.android.theme.LocalOpenSettings
+import pl.cuyer.rusthub.ui.theme.LocalOpenSettings
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink

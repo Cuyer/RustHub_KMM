@@ -74,8 +74,8 @@ import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.theme.appTopAppBarColors
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailState

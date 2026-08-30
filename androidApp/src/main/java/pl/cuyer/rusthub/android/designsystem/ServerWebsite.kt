@@ -20,7 +20,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
-import pl.cuyer.rusthub.android.theme.Spacing
+import pl.cuyer.rusthub.ui.theme.Spacing
 import pl.cuyer.rusthub.SharedRes
 import androidx.compose.ui.res.stringResource
 

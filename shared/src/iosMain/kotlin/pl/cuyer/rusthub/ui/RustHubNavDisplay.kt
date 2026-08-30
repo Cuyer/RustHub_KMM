@@ -17,11 +17,13 @@ import org.koin.mp.KoinPlatform
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
 import pl.cuyer.rusthub.presentation.features.monument.MonumentViewModel
+import pl.cuyer.rusthub.presentation.features.server.ServerDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.server.ServerViewModel
 import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.presentation.navigation.ItemList
 import pl.cuyer.rusthub.presentation.navigation.MonumentList
+import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.Settings
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -71,6 +73,19 @@ fun RustHubNavDisplay(backStack: MutableList<NavKey>) {
                             servers = servers,
                             onAction = viewModel::onAction,
                         )
+                    }
+
+                    entry<ServerDetails> { key ->
+                        val viewModel = remember(key) {
+                            KoinPlatform.getKoin().get<ServerDetailsViewModel> {
+                                org.koin.core.parameter.parametersOf(key.id, key.name)
+                            }
+                        }
+                        val state by viewModel.state.collectAsStateWithLifecycle()
+
+                        NavigateOnUiEvent(viewModel.uiEvent, backStack)
+
+                        ServerDetailsScreen(state = state, onAction = viewModel::onAction)
                     }
 
                     entry<ItemList> {

@@ -1,4 +1,4 @@
-package pl.cuyer.rusthub.android.theme
+package pl.cuyer.rusthub.ui.theme
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets

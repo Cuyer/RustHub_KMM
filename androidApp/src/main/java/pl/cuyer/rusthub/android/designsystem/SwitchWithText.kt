@@ -9,8 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.theme.spacing
 
 @Composable
 fun SwitchWithTextHorizontal(

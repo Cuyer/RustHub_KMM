@@ -15,8 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.presentation.model.DetailUi
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

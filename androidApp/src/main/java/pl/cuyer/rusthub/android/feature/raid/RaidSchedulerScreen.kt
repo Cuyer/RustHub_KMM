@@ -106,10 +106,10 @@ import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.android.designsystem.shimmer
-import pl.cuyer.rusthub.android.testing.TestTags
-import pl.cuyer.rusthub.android.theme.SettingsIconButton
-import pl.cuyer.rusthub.android.theme.appTopAppBarColors
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.testing.TestTags
+import pl.cuyer.rusthub.ui.theme.SettingsIconButton
+import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidSchedulerAction

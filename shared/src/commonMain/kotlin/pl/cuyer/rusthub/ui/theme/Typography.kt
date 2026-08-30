@@ -8,11 +8,8 @@ import dev.icerock.moko.resources.compose.asFont
 import pl.cuyer.rusthub.SharedRes
 
 /**
- * Kanit, matching Android. moko exposes fonts to Compose through `asFont()`,
- * which is a composable returning null until the font is loaded — so this is a
- * @Composable function rather than the top-level `val` the Android side uses.
- * Android reaches the same fonts through `fontResourceId`, which is an Android
- * resource id and has no iOS equivalent.
+ * Kanit for both platforms via moko `asFont()` — a composable returning null
+ * until loaded, hence a @Composable function rather than a top-level val.
  */
 @Composable
 private fun kanitFontFamily(): FontFamily {

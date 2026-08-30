@@ -37,8 +37,8 @@ import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.testing.TestTags
-import pl.cuyer.rusthub.android.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.testing.TestTags
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.util.BannerAdPreloadManager
 

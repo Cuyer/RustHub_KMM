@@ -75,8 +75,8 @@ import pl.cuyer.rusthub.android.designsystem.rememberDisplayedListContentState
 import pl.cuyer.rusthub.android.designsystem.rememberPagerSwapGhostRows
 import pl.cuyer.rusthub.android.designsystem.resolveListAppendState
 import pl.cuyer.rusthub.android.designsystem.resolveListContentState
-import pl.cuyer.rusthub.android.testing.TestTags
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.testing.TestTags
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.ObserveAppLanguage
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState

@@ -4,6 +4,7 @@ package pl.cuyer.rusthub.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -11,18 +12,12 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
 
 /**
- * iOS counterpart of `androidApp/.../theme/Theme.kt`.
- *
- * Two deliberate differences from Android:
- *  - no dynamic colour, which is an Android 12+ feature with no iOS equivalent;
- *  - no `LocalSpacing`, until a ported screen actually needs it.
- *
- * Everything else — palette, shapes, motion scheme — matches, so the two
- * collapse into one commonMain theme once androidApp moves to Compose
- * Multiplatform.
+ * RustHub deliberately keeps its containers close to square. Expressiveness
+ * comes from motion and state changes rather than permanently soft corners.
  */
 private val RustHubShapes = Shapes(
     extraSmall = RoundedCornerShape(2.dp),
@@ -35,7 +30,7 @@ private val RustHubShapes = Shapes(
     extraExtraLarge = RoundedCornerShape(16.dp),
 )
 
-private val RustHubLightColors = lightColorScheme(
+private val lightScheme = lightColorScheme(
     primary = PrimaryLight,
     onPrimary = OnPrimaryLight,
     primaryContainer = PrimaryContainerLight,
@@ -86,7 +81,7 @@ private val RustHubLightColors = lightColorScheme(
     onTertiaryFixedVariant = OnTertiaryFixedVariant,
 )
 
-private val RustHubDarkColors = darkColorScheme(
+private val darkScheme = darkColorScheme(
     primary = PrimaryDark,
     onPrimary = OnPrimaryDark,
     primaryContainer = PrimaryContainerDark,
@@ -137,17 +132,31 @@ private val RustHubDarkColors = darkColorScheme(
     onTertiaryFixedVariant = OnTertiaryFixedVariant,
 )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Dynamic (wallpaper-derived) colours where the platform has them:
+ * Android 12+ returns a scheme, everywhere else null.
+ */
+@Composable
+internal expect fun platformDynamicColorScheme(darkTheme: Boolean): ColorScheme?
+
 @Composable
 fun RustHubTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    MaterialExpressiveTheme(
-        colorScheme = if (darkTheme) RustHubDarkColors else RustHubLightColors,
-        motionScheme = MotionScheme.expressive(),
-        shapes = RustHubShapes,
-        typography = rustHubTypography(),
-        content = content,
-    )
+    val colorScheme = (if (dynamicColor) platformDynamicColorScheme(darkTheme) else null)
+        ?: if (darkTheme) darkScheme else lightScheme
+
+    CompositionLocalProvider(
+        LocalSpacing provides Spacing()
+    ) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            motionScheme = MotionScheme.expressive(),
+            shapes = RustHubShapes,
+            typography = rustHubTypography(),
+            content = content,
+        )
+    }
 }

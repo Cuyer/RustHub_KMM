@@ -1,4 +1,4 @@
-package pl.cuyer.rusthub.android.theme
+package pl.cuyer.rusthub.ui.theme
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
@@ -17,9 +17,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.testing.TestTags
+import pl.cuyer.rusthub.ui.testing.TestTags
 
 /**
  * App bar colors that let [pl.cuyer.rusthub.android.RustHubBackground]'s
@@ -61,7 +61,7 @@ fun SettingsIconButton(
     ) {
         Icon(
             imageVector = Icons.Filled.Settings,
-            contentDescription = stringResource(SharedRes.strings.open_settings.resourceId),
+            contentDescription = stringResource(SharedRes.strings.open_settings),
             tint = tint,
         )
     }

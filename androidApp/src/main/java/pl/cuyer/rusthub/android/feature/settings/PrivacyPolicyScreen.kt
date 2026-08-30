@@ -31,8 +31,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.theme.appTopAppBarColors
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.theme.spacing
 
 private val PrivacyContentMaxWidth = 1_000.dp
 

@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.theme.VkBrand
+import pl.cuyer.rusthub.ui.theme.VkBrand
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 

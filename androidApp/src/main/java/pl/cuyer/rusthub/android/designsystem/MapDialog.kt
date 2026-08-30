@@ -45,7 +45,7 @@ import coil3.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.spacing
 
 @Composable
 fun MapDialog(

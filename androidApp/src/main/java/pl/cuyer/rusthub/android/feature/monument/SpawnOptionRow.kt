@@ -18,8 +18,8 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.android.designsystem.AppListItem
 import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
-import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.presentation.features.monument.SpawnOptionUi
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

@@ -1,6 +1,5 @@
-package pl.cuyer.rusthub.android.testing
+package pl.cuyer.rusthub.ui.testing
 
-import pl.cuyer.rusthub.android.testing.TestTags.SETTINGS_GEAR
 
 
 /**

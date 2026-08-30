@@ -1,4 +1,4 @@
-package pl.cuyer.rusthub.android.theme
+package pl.cuyer.rusthub.ui.theme
 
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme

@@ -42,9 +42,9 @@ import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.android.designsystem.AppListItem
 import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
-import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.appDetailsContentPadding
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.PuzzleRequirement
 import pl.cuyer.rusthub.presentation.features.monument.MonumentPuzzleUi
 import pl.cuyer.rusthub.presentation.features.monument.SpawnGroupUi

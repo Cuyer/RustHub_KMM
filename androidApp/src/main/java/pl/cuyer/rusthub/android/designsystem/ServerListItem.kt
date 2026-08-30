@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.theme.RustHubTheme
-import pl.cuyer.rusthub.android.theme.spacing
+import pl.cuyer.rusthub.ui.theme.RustHubTheme
+import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.toDrawable
 import pl.cuyer.rusthub.presentation.model.DetailUi
@@ -107,9 +107,9 @@ fun ServerListItem(
             Text(
                 text = statusText,
                 color = if (isOnline) {
-                    pl.cuyer.rusthub.android.theme.StatusOnline
+                    pl.cuyer.rusthub.ui.theme.StatusOnline
                 } else {
-                    pl.cuyer.rusthub.android.theme.StatusOffline
+                    pl.cuyer.rusthub.ui.theme.StatusOffline
                 },
             )
         },
