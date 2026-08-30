@@ -1141,3 +1141,13 @@ RustHub adaptation (thedome, Kotlin):
 - cmpspike module deleted.
 - MCP simulator input tool crashed permanently ("re-open the simulator panel") — taps remain impossible headless; DebugGeography.other is the sanctioned workaround for consent, everything else verified via logs/screenshots.
 
+## Session 2026-08-30 evening — consoles wired, idb unlocked, E2E sweep
+- **idb WORKS** after human CLT reinstall (brew idb-companion 1.5.1 + pip fb-idb; client at ~/Library/Python/3.12/bin/idb). `idb ui tap/swipe --udid …` drives the sim. Edge swipe-back does NOT trigger the predictive-pop recognizer via synthetic touches (known limitation) — verify on a real thumb; back arrow pops fine.
+- **RC project rebuilt correctly by human** (separate RustHub project; keys goog_UUsIl…/appl_hXMJi… in ~/.rusthub-secrets.env; scrubline project untouched again). REST verify: default offering → 3 packages on BOTH stores (Play: rusthub_pro base plans + pro_lifetime; App Store: pro_monthly_rusthub/pro_yearly_rusthub/pro_lifetime_rusthub). Android SDK boot: offerings error GONE. iOS boots "RevenueCat configured (key appl_…)".
+- **Rewarded remove-ads E2E VERIFIED on iOS sim**: chrome pill → dialog → GMA test rewarded fullscreen → "Reward granted" → banner gone (3-day suppression).
+- **In-app theme selector VERIFIED on iOS**: Settings → Theme → Dark flips instantly (bg sampled #0E0C09); Dynamic-colors row correctly absent on iOS.
+- **Google sign-in wiring VERIFIED to the system consent dialog** (ASWebAuthenticationSession "Wants to Use google.com") — valid GIDClientID + URL scheme; full login needs real credentials (user-only). GoogleService-Info.plist refreshed (iOS client a3fc…); CFBundleName → RustHub so the dialog names the app right.
+- **Heroku**: GOOGLE_CLIENT_IDS was iOS-only (would break Android on deploy of the branch); set to web(2ujk…)+iOS(a3fc…) on app thedome (v518). Running build ignores it until branch deploys.
+- Real iOS ad units received; wired behind BuildType release gate (debug keeps Google test units). FilterBottomSheet, ServerDetails push, logout→onboarding all exercised live via idb.
+- APNs: user ticked Push capability on the App ID (certificates 0 = fine, .p8 auth).
+
