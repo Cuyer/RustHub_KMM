@@ -18,8 +18,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
-import pl.cuyer.rusthub.ui.theme.StatusOffline
-import pl.cuyer.rusthub.ui.theme.StatusOnline
+import pl.cuyer.rusthub.ui.theme.statusOfflineColor
+import pl.cuyer.rusthub.ui.theme.statusOnlineColor
 import pl.cuyer.rusthub.ui.theme.spacing
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -38,7 +38,7 @@ fun PulsatingCircle(
     )
 
     val coreColor by animateColorAsState(
-        targetValue = if (isOnline) StatusOnline else StatusOffline,
+        targetValue = if (isOnline) statusOnlineColor() else statusOfflineColor(),
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "presence-color",
     )

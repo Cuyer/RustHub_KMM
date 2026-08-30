@@ -105,9 +105,9 @@ fun ServerListItem(
             Text(
                 text = statusText,
                 color = if (isOnline) {
-                    pl.cuyer.rusthub.ui.theme.StatusOnline
+                    pl.cuyer.rusthub.ui.theme.statusOnlineColor()
                 } else {
-                    pl.cuyer.rusthub.ui.theme.StatusOffline
+                    pl.cuyer.rusthub.ui.theme.statusOfflineColor()
                 },
             )
         },

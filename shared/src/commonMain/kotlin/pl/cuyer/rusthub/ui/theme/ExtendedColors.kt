@@ -1,12 +1,30 @@
 package pl.cuyer.rusthub.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 // Semantic colors with no Material color-scheme role. Single source of truth —
 // never inline these hex values in screens.
 
+// Legacy single-theme values (both measured ~3.9:1 on the card surfaces of
+// BOTH schemes). Kept for any non-composable callers; composables use the
+// theme-aware accessors below.
 val StatusOnline = Color(0xFF008939)
 val StatusOffline = Color(0xFFEA1B0C)
+
+private val StatusOnlineLight = Color(0xFF3E6B21)   // 4.5:1 on sand cards
+private val StatusOnlineDark = Color(0xFF8FC255)    // 8.4:1 on charcoal cards
+private val StatusOfflineLight = Color(0xFFB3170B)  // 5.0:1 on sand cards
+private val StatusOfflineDark = Color(0xFFFF7B66)   // 6.9:1 on charcoal cards
+
+@Composable
+fun statusOnlineColor(): Color =
+    if (isSystemInDarkTheme()) StatusOnlineDark else StatusOnlineLight
+
+@Composable
+fun statusOfflineColor(): Color =
+    if (isSystemInDarkTheme()) StatusOfflineDark else StatusOfflineLight
 
 // Steam persona states (PresenceTimelineBar / raid feature).
 val PersonaOnline = Color(0xFF4CAF50)

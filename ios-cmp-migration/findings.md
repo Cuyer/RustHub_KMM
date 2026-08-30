@@ -1048,3 +1048,25 @@ transform for both platforms because NavDisplay defaults differ per platform.
 
 Verified iOS simulator: live list, crisp text, bolder chips. Android: compiles;
 visual re-check pending (same commonMain code renders both).
+
+## Rust-game rebrand, both themes verified (2026-08-30)
+
+Owner directive: theme the app like Rust the game. Full palette replacement
+(token names untouched, values only):
+- **Dark = the in-game night**: warm charcoal ladder (#12100D bg → #2A2519
+  highest card), bone text #E8E0D0, rust glow primary #FFB4A0 / container
+  #7A2917, weathered olive secondary, torchlight amber tertiary #F2C14B.
+- **Light = sun-bleached wasteland** (game has no light mode, so: same world at
+  noon): sand #F5EFE4, canvas cards, charcoal text, deep rust primary #8F2D1A.
+- Seed/PaletteKey = Rust logo red #CE422B. Status colors re-tuned per theme
+  (composable statusOnline/OfflineColor(); legacy consts kept for
+  non-composable callers). All key pairs measured ≥4.5:1.
+- Dynamic-color question answered: **iOS has no Material You equivalent** (no
+  wallpaper/accent API; iOS 18 tinted icons are icon-only). iOS always gets the
+  brand scheme; the Settings dynamic toggle is already hidden there via
+  `supportsDynamicColor`. Note: Android dynamic color, when ON, replaces this
+  whole identity with wallpaper colours — worth flipping its default to off so
+  the Rust look is what users see (left for owner call).
+
+Verified on simulator, dark AND light, live data. Android compiles (same
+commonMain tokens).

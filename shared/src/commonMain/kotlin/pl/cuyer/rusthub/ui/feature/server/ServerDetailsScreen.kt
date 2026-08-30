@@ -95,9 +95,9 @@ import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RichTextHighlight
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
-import pl.cuyer.rusthub.ui.theme.StatusOffline
-import pl.cuyer.rusthub.ui.theme.StatusOnline
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.theme.statusOfflineColor
+import pl.cuyer.rusthub.ui.theme.statusOnlineColor
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toImageResource
@@ -696,8 +696,8 @@ private fun ServerDetailCell(
 private fun ServerDetailValueTone.toColor(): Color {
     return when (this) {
         ServerDetailValueTone.DEFAULT -> MaterialTheme.colorScheme.onSurface
-        ServerDetailValueTone.SUCCESS -> StatusOnline
-        ServerDetailValueTone.ERROR -> StatusOffline
+        ServerDetailValueTone.SUCCESS -> statusOnlineColor()
+        ServerDetailValueTone.ERROR -> statusOfflineColor()
     }
 }
 
