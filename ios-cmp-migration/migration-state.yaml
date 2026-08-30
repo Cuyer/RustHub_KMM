@@ -110,7 +110,11 @@ workstreams:
       - "Private relay email breaks existingByEmail account linking -> duplicate accounts"
   - id: W3
     name: "RevenueCat — client"
-    status: not_started
+    status: in_progress — key-free mechanics DONE (deps, RevenueCatBillingRepository
+      skeleton in commonMain, configure-on-nonblank-key in initKoin, framework links
+      clean; NO SPM needed — RC static archives ship inside the klib).
+      BLOCKED on human for RC project + apiKeys (RUSTHUB_RC_GOOGLE_KEY/RUSTHUB_RC_APPLE_KEY),
+      then swap Koin binding + full purchase mapping.
     scope: "purchases-kmp-core; reimplement BillingRepository in commonMain; retire BillingRepositoryImpl.android/.ios"
   - id: W4
     name: "RevenueCat — backend"

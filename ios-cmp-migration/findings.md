@@ -1099,3 +1099,14 @@ wiring → swap Koin binding (both platforms) → THEN backend W4 webhooks.
    (idb) refuses to install on outdated Command Line Tools; until then taps on
    the headless sim are unverifiable (no Simulator.app exists on this machine;
    panel MCP input is broken).
+
+## W3 RevenueCat — key facts (2026-08-30)
+- purchases-kmp 3.6.0 pins purchases-ios **5.86.0** via git submodule; cinterop modules = `RevenueCat` + `AdditionalSwift`.
+- **No SPM package needed**: kn-core klib bundles purchases-ios as prebuilt static archives (`libcom.revenuecat...RevenueCat-cache.a`); symbols resolve at shared.framework link.
+- Klib bakes `-L/Applications/Xcode-16.4.app/...` (builder's machine) → Undefined `__swift_FORCE_LOAD_$_swiftCompatibility56`/`Concurrency`/`GlobalActorBackDeploy`. Fix: framework `linkerOpts("-L<local Xcode>/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/<iphoneos|iphonesimulator>/")` in shared/build.gradle.kts.
+- Android context: purchases-kmp auto-grabs Application via androidx.startup `PurchasesApplicationProvider` — common `Purchases.configure` OK on both.
+- Wiring: BuildKonfig `REVENUECAT_API_KEY` (default = RUSTHUB_RC_GOOGLE_KEY env, ios targets = RUSTHUB_RC_APPLE_KEY); `initKoin` → `configureRevenueCat()` no-op on blank key; `RevenueCatBillingRepository` (commonMain) skeleton maps offerings→BillingProduct, DEVELOPER_ERROR on launch until RC project exists. Koin still binds Play/stub impls — swap after keys.
+- Dynamic framework worked fine (no isStatic needed).
+
+## Theme default flip (2026-08-30, user directive)
+- Brand (Rust) theme is now DEFAULT; Material You = manual opt-in on Android. Flipped: proto `useDynamicColor=false`, domain UserPreferences, SettingsState, StartupState, MainActivity seed, RustHubTheme param. `useSystemColors` (= follow system light/dark) untouched.
