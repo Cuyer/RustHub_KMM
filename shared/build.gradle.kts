@@ -64,10 +64,25 @@ kotlin {
             baseName = "shared"
             isStatic = false
             export(libs.moko.resources)
+            // purchases-kmp bundles purchases-ios as Swift static archives whose
+            // autolink hints pull the Swift back-compat shims. The klib bakes in
+            // a search path for the Xcode it was built with, so point the linker
+            // at the local toolchain's copy instead.
+            val swiftLibDir = if (iosTarget.name == "iosArm64") "iphoneos" else "iphonesimulator"
+            linkerOpts(
+                "-L/Applications/Xcode.app/Contents/Developer/Toolchains/" +
+                    "XcodeDefault.xctoolchain/usr/lib/swift/$swiftLibDir/"
+            )
         }
     }
 
     sourceSets {
+        all {
+            // purchases-kmp exposes cinterop bindings on iOS; the opt-in must be
+            // consistent across the ios source-set tree, so it goes on all.
+            languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
+        }
+
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.datastore.preferences)
@@ -126,6 +141,7 @@ kotlin {
             api(libs.paging.compose)
             api(libs.coil.compose)
             api(libs.coil.network.ktor3)
+            implementation(libs.purchases.core)
             implementation(libs.koin.core)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.serialization)
@@ -197,6 +213,16 @@ val appCheckBypassToken = providers.gradleProperty("RUSTHUB_APPCHECK_BYPASS_TOKE
     .orElse(providers.environmentVariable("RUSTHUB_APPCHECK_BYPASS_TOKEN"))
     .orNull ?: ""
 
+// RevenueCat public SDK keys, one per store. Blank (the default) leaves the
+// SDK unconfigured and the RevenueCat billing path inert — see
+// RevenueCatBillingRepository. Supply via env/property once the RC project exists.
+val revenueCatGoogleKey = providers.gradleProperty("RUSTHUB_RC_GOOGLE_KEY")
+    .orElse(providers.environmentVariable("RUSTHUB_RC_GOOGLE_KEY"))
+    .orNull ?: ""
+val revenueCatAppleKey = providers.gradleProperty("RUSTHUB_RC_APPLE_KEY")
+    .orElse(providers.environmentVariable("RUSTHUB_RC_APPLE_KEY"))
+    .orNull ?: ""
+
 buildkonfig {
     packageName = "pl.cuyer.rusthub"
     exposeObjectWithName = "SharedBuildConfig"
@@ -204,6 +230,15 @@ buildkonfig {
         buildConfigField(STRING, "VERSION_NAME", project.property("VERSION_NAME") as String)
         buildConfigField(STRING, "APP_CHECK_BYPASS_TOKEN", appCheckBypassToken)
         buildConfigField(STRING, "BASE_URL", baseUrl)
+        buildConfigField(STRING, "REVENUECAT_API_KEY", revenueCatGoogleKey)
+    }
+    targetConfigs {
+        create("iosArm64") {
+            buildConfigField(STRING, "REVENUECAT_API_KEY", revenueCatAppleKey)
+        }
+        create("iosSimulatorArm64") {
+            buildConfigField(STRING, "REVENUECAT_API_KEY", revenueCatAppleKey)
+        }
     }
 }
 

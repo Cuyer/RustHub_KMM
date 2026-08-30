@@ -2,6 +2,10 @@ package pl.cuyer.rusthub.presentation.di
 
 import io.github.aakira.napier.DebugAntilog
 import io.github.aakira.napier.Napier
+import pl.cuyer.rusthub.SharedBuildConfig
+import com.revenuecat.purchases.kmp.Purchases
+import com.revenuecat.purchases.kmp.PurchasesConfiguration
+import org.koin.core.KoinApplication
 import kotlinx.serialization.json.Json
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -309,10 +313,26 @@ val appModule = module {
 expect fun platformModule(passphrase: String): Module
 expect val userPreferencesModule: Module
 
-fun initKoin(passphrase: String = "", appDeclaration: KoinAppDeclaration = {}) = startKoin {
+fun initKoin(passphrase: String = "", appDeclaration: KoinAppDeclaration = {}): KoinApplication {
     if (BuildType.isDebug) {
         Napier.base(DebugAntilog())
     }
-    appDeclaration()
-    modules(appModule, userPreferencesModule, platformModule(passphrase))
+    configureRevenueCat()
+    return startKoin {
+        appDeclaration()
+        modules(appModule, userPreferencesModule, platformModule(passphrase))
+    }
+}
+
+/**
+ * Configures the RevenueCat SDK when a store key was baked in at build time.
+ * With no key (local builds, or until the RC project exists) this is a no-op
+ * and the RevenueCat billing path stays inert.
+ */
+private fun configureRevenueCat() {
+    val apiKey = SharedBuildConfig.REVENUECAT_API_KEY
+    if (apiKey.isBlank()) return
+    runCatching {
+        Purchases.configure(PurchasesConfiguration(apiKey = apiKey))
+    }.onFailure { Napier.e(it) { "RevenueCat configure failed" } }
 }
