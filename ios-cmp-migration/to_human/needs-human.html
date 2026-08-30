@@ -42,7 +42,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:40px;max-width:62ch;}
 </style>
 <main>
 <h1>RustHub Launch Keys</h1>
-<p class="sub">Console setup is done — three field tests remain. Each task says where to click, what to paste, and how you (or I) can verify it landed. Nothing here touches the database.</p>
+<p class="sub">Backend is deployed — two on-device field tests remain. Each task says where to click, what to paste, and how you (or I) can verify it landed. Nothing here touches the database.</p>
 
 <h2>Already working — no action</h2>
 <div class="done">
@@ -63,23 +63,14 @@ footer{color:var(--muted);font-size:.85rem;margin-top:40px;max-width:62ch;}
 <span>Heroku GOOGLE_CLIENT_IDS + webhook secret</span>
 <span>Push capability + APNs key</span>
 <span>Simulator taps via idb</span>
+<span>Backend deployed (webhook 200, auth intact)</span>
+<span>Both repos merged to main</span>
 </div>
 
 <h2>Do these to go live</h2>
 
 <div class="task">
-<header><span class="num">1</span><h3>Deploy thedome when you're ready</h3></header>
-<p class="where">Heroku app thedome, branch ios-parity-apple-auth</p>
-<p class="why">Everything server-side is staged: multi-audience Google auth, Apple auth, the RevenueCat webhook, and the env vars (GOOGLE_CLIENT_IDS, REVENUECAT_WEBHOOK_SECRET) are already on the app.</p>
-<ol>
-<li>Merge or push the branch and deploy as usual.</li>
-<li>In RevenueCat → Project settings → Webhooks, press <b>Send test event</b> — expect 200.</li>
-</ol>
-<p class="verify"><b>Verify:</b> tell me — I probe the webhook route and re-run the auth flows against production.</p>
-</div>
-
-<div class="task">
-<header><span class="num">2</span><h3>Real-device purchase test</h3></header>
+<header><span class="num">1</span><h3>Real-device purchase test</h3></header>
 <p class="where">Your phone (Play) and an iPhone (App Store sandbox)</p>
 <p class="why">Emulator/simulator can list plans but not complete purchases (no store billing). One sandbox purchase per store proves the full chain incl. webhook grant.</p>
 <ol>
@@ -91,7 +82,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:40px;max-width:62ch;}
 </div>
 
 <div class="task">
-<header><span class="num">3</span><h3>Push delivery test on a real iPhone</h3></header>
+<header><span class="num">2</span><h3>Push delivery test on a real iPhone</h3></header>
 <p class="where">Xcode run on your device, then Firebase console</p>
 <p class="why">Registration already returns 201 from the simulator; actual delivery needs real APNs, which simulators fake.</p>
 <ol>
