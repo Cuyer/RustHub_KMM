@@ -1,4 +1,4 @@
-package pl.cuyer.rusthub.android.navigation
+package pl.cuyer.rusthub.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

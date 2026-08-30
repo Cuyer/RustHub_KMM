@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
@@ -116,3 +118,15 @@ actual fun rememberOssLicensesOpener(): (String) -> Boolean {
         }
     }
 }
+
+@Composable
+actual fun isAutomatedRun(): Boolean =
+    pl.cuyer.rusthub.util.AutomationFlags.isAutomatedRun(LocalContext.current)
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+actual fun androidx.compose.ui.Modifier.exposeTestTagsAsResourceIds(): androidx.compose.ui.Modifier =
+    this.then(
+        androidx.compose.ui.Modifier.semantics {
+            testTagsAsResourceId = true
+        }
+    )

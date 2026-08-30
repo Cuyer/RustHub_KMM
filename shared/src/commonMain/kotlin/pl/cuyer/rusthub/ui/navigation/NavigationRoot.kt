@@ -1,4 +1,4 @@
-package pl.cuyer.rusthub.android
+package pl.cuyer.rusthub.ui.navigation
 
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.Box
@@ -42,10 +42,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import dev.icerock.moko.resources.compose.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,28 +55,22 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
-import pl.cuyer.rusthub.android.ads.BannerAdCard
-import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.ui.designsystem.LocalSharedTransitionScope
 import pl.cuyer.rusthub.ui.designsystem.RatingPromptDialog
-import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
-import pl.cuyer.rusthub.android.navigation.BottomNavKey
-import pl.cuyer.rusthub.android.navigation.NavigationState
-import pl.cuyer.rusthub.android.navigation.Navigator
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
-import pl.cuyer.rusthub.android.navigation.bottomNavItems
-import pl.cuyer.rusthub.android.navigation.toEntries
+import pl.cuyer.rusthub.ui.navigation.BottomNavKey
+import pl.cuyer.rusthub.ui.navigation.NavigationState
+import pl.cuyer.rusthub.ui.navigation.Navigator
+import pl.cuyer.rusthub.ui.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.ui.navigation.bottomNavItems
+import pl.cuyer.rusthub.ui.navigation.toEntries
+import pl.cuyer.rusthub.ui.designsystem.GlobalBottomBannerAdSlot
+import pl.cuyer.rusthub.ui.util.isAutomatedRun
 import pl.cuyer.rusthub.ui.theme.LocalOpenSettings
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
-import pl.cuyer.rusthub.presentation.features.ads.AdAction
-import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.presentation.navigation.About
 import pl.cuyer.rusthub.presentation.navigation.ChangePassword
 import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
@@ -105,7 +98,6 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AuthLogoutLogger
-import pl.cuyer.rusthub.util.AutomationFlags
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
 
@@ -338,7 +330,6 @@ private fun AppScaffold(
                     )
             ) {
                 SharedTransitionLayout {
-                    val fadeTransition = defaultFadeTransition()
                     CompositionLocalProvider(
                         LocalSharedTransitionScope provides this@SharedTransitionLayout
                     ) {
@@ -347,8 +338,9 @@ private fun AppScaffold(
                             sharedTransitionScope = this@SharedTransitionLayout,
                             modifier = Modifier.fillMaxSize(),
                             sceneStrategies = listOf(listDetailStrategy),
-                            transitionSpec = { fadeTransition },
-                            popTransitionSpec = { fadeTransition },
+                            transitionSpec = { pushTransition },
+                            popTransitionSpec = { popTransition },
+                            predictivePopTransitionSpec = { popTransition },
                             onBack = { navigator.goBack() },
                         )
                     }
@@ -371,7 +363,7 @@ private fun AppScaffold(
                     }
                 )
             }
-            if (hasBottomNav) GlobalBottomBannerAd()
+            if (hasBottomNav) GlobalBottomBannerAdSlot()
         }
     }
 }
@@ -386,7 +378,6 @@ private fun AppScaffold(
 private fun RatingPromptHost() {
     val coordinator: ReviewPromptCoordinator = koinInject()
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     var pendingTrigger by remember { mutableStateOf<ReviewTrigger?>(null) }
 
     ObserveAsEvents(flow = ReviewPromptController.events) { event ->
@@ -401,7 +392,7 @@ private fun RatingPromptHost() {
         // dialog gets its own window, UIAutomator stopped being able to see the
         // screen behind it. Answer it as LATER instead of showing it, which
         // clears the coordinator's pending state rather than latching it.
-        if (AutomationFlags.isAutomatedRun(context)) {
+        if (isAutomatedRun()) {
             LaunchedEffect(trigger) {
                 pendingTrigger = null
                 coordinator.onPromptAnswered(trigger, ReviewPromptChoice.LATER)
@@ -417,30 +408,6 @@ private fun RatingPromptHost() {
     }
 }
 
-/**
- * The single banner anchored above the bottom navigation bar. Rendered as the
- * last row of [AppScaffold]'s Column so the nav content is stacked above it and
- * list content is never covered. Emits nothing until ads are eligible.
- */
-@Composable
-private fun GlobalBottomBannerAd() {
-    val adViewModel = koinViewModel<AdPlacementViewModel>(key = AdPlacement.BANNER.name) {
-        parametersOf(AdPlacement.BANNER)
-    }
-    val adState by adViewModel.state.collectAsStateWithLifecycle()
-    if (adState.showRemoveAdsOffer) {
-        RemoveAdsOfferDialog(
-            onAction = adViewModel::onAction,
-        )
-    }
-    if (adState.showAds) {
-        BannerAdCard(
-            placement = AdPlacement.BANNER,
-            modifier = Modifier.fillMaxWidth(),
-            onDismissClick = { adViewModel.onAction(AdAction.RequestRemoveAds) },
-        )
-    }
-}
 
 @Composable
 private fun BottomBarItems(

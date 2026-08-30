@@ -66,7 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.ImageResource
-import dev.icerock.moko.resources.compose.painterResource
+import pl.cuyer.rusthub.ui.util.painterResource
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading

@@ -71,7 +71,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import dev.icerock.moko.resources.compose.painterResource
+import pl.cuyer.rusthub.ui.util.painterResource
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading

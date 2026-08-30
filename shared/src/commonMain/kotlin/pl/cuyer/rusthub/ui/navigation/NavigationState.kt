@@ -1,4 +1,4 @@
-package pl.cuyer.rusthub.android.navigation
+package pl.cuyer.rusthub.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -26,8 +26,9 @@ fun rememberNavigationState(
     startKey: NavKey,
     topLevelKeys: ImmutableSet<NavKey>,
 ): NavigationState {
-    val topLevelStack = rememberNavBackStack(startKey)
-    val subStacks = topLevelKeys.associateWith { key -> rememberNavBackStack(key) }
+    // runtime 1.2.0-beta01: first parameter is the SavedStateConfiguration.
+    val topLevelStack = rememberNavBackStack(appDestinationSavedStateConfiguration, startKey)
+    val subStacks = topLevelKeys.associateWith { key -> rememberNavBackStack(appDestinationSavedStateConfiguration, key) }
 
     return remember(startKey, topLevelKeys) {
         NavigationState(

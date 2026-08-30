@@ -74,3 +74,14 @@ expect val ossLicensesAvailable: Boolean
 /** Returns an opener bound to the current context; invoke with the screen title. */
 @Composable
 expect fun rememberOssLicensesOpener(): (String) -> Boolean
+
+/** UIAutomator / baseline-profile run detection; always false on iOS. */
+@Composable
+expect fun isAutomatedRun(): Boolean
+
+/**
+ * Android: `testTagsAsResourceId = true`, exposing Compose testTags to
+ * UIAutomator via `By.res(...)`. iOS: identity — XCUITest reads testTag
+ * through accessibility identifiers already.
+ */
+expect fun androidx.compose.ui.Modifier.exposeTestTagsAsResourceIds(): androidx.compose.ui.Modifier

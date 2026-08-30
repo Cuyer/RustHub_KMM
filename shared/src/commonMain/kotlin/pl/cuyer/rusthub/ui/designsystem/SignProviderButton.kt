@@ -21,7 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import dev.icerock.moko.resources.compose.painterResource
+import pl.cuyer.rusthub.ui.util.painterResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import pl.cuyer.rusthub.ui.theme.RustHubTheme

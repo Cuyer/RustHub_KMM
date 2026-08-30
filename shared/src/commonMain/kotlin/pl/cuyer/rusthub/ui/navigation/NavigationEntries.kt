@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3AdaptiveApi::class)
 
-package pl.cuyer.rusthub.android
+package pl.cuyer.rusthub.ui.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -9,14 +9,14 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
-import androidx.activity.compose.LocalActivity
+import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
+import dev.icerock.moko.resources.compose.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -48,8 +48,8 @@ import pl.cuyer.rusthub.ui.feature.settings.DeleteAccountScreen
 import pl.cuyer.rusthub.ui.feature.settings.PrivacyPolicyScreen
 import pl.cuyer.rusthub.ui.feature.settings.SettingsScreen
 import pl.cuyer.rusthub.ui.feature.subscription.SubscriptionScreen
-import pl.cuyer.rusthub.android.navigation.Navigator
-import pl.cuyer.rusthub.android.navigation.ObserveAsEvents
+import pl.cuyer.rusthub.ui.navigation.Navigator
+import pl.cuyer.rusthub.ui.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.common.Urls
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
@@ -187,9 +187,9 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
             detailPlaceholder = {
                 AppDetailPanePlaceholder(
                     icon = Icons.AutoMirrored.Filled.List,
-                    title = stringResource(SharedRes.strings.servers.resourceId),
+                    title = stringResource(SharedRes.strings.servers),
                     message = stringResource(
-                        SharedRes.strings.select_entry_for_details.resourceId
+                        SharedRes.strings.select_entry_for_details
                     ),
                 )
             }
@@ -234,9 +234,9 @@ internal fun EntryProviderScope<NavKey>.registerItemEntries(
             detailPlaceholder = {
                 AppDetailPanePlaceholder(
                     icon = Icons.Filled.Inventory,
-                    title = stringResource(SharedRes.strings.items.resourceId),
+                    title = stringResource(SharedRes.strings.items),
                     message = stringResource(
-                        SharedRes.strings.select_entry_for_details.resourceId
+                        SharedRes.strings.select_entry_for_details
                     ),
                 )
             }
@@ -278,9 +278,9 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
             detailPlaceholder = {
                 AppDetailPanePlaceholder(
                     icon = Icons.Filled.AccountBalance,
-                    title = stringResource(SharedRes.strings.monuments.resourceId),
+                    title = stringResource(SharedRes.strings.monuments),
                     message = stringResource(
-                        SharedRes.strings.select_entry_for_details.resourceId
+                        SharedRes.strings.select_entry_for_details
                     ),
                 )
             }
@@ -321,9 +321,9 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
             detailPlaceholder = {
                 AppDetailPanePlaceholder(
                     icon = Icons.Filled.Event,
-                    title = stringResource(SharedRes.strings.raids.resourceId),
+                    title = stringResource(SharedRes.strings.raids),
                     message = stringResource(
-                        SharedRes.strings.select_entry_for_details.resourceId
+                        SharedRes.strings.select_entry_for_details
                     ),
                 )
             }
@@ -393,7 +393,7 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
         ) { parametersOf(AdPlacement.FARMING_RESULT) }
         val adState = adViewModel.state.collectAsStateWithLifecycle()
         val interstitialController: FarmingInterstitialController = koinInject()
-        val activity = LocalActivity.current
+        val activity = rememberPlatformActivity()
 
         LaunchedEffect(adState.value.showAds) {
             if (adState.value.showAds) interstitialController.startPreloading()
@@ -407,7 +407,7 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
         var advertisedPlanId by rememberSaveable { mutableStateOf<String?>(null) }
         val planId = state.value.plan?.id
         LaunchedEffect(planId) {
-            if (planId != null && planId != advertisedPlanId && activity != null) {
+            if (planId != null && planId != advertisedPlanId) {
                 advertisedPlanId = planId
                 // The plan is already rendered underneath; the interstitial
                 // covers it and hands it back on dismiss, so nothing gates on
@@ -476,7 +476,7 @@ internal fun EntryProviderScope<NavKey>.registerLegalEntries(
     entry<Terms> {
         PrivacyPolicyScreen(
             url = Urls.TERMS_URL,
-            title = stringResource(SharedRes.strings.terms_conditions.resourceId),
+            title = stringResource(SharedRes.strings.terms_conditions),
             onNavigateUp = { navigator.goBack() }
         )
     }

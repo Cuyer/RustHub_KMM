@@ -1,6 +1,6 @@
-package pl.cuyer.rusthub.android.navigation
+package pl.cuyer.rusthub.ui.navigation
 
-import androidx.annotation.StringRes
+import dev.icerock.moko.resources.StringResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountBalance
@@ -23,11 +23,10 @@ import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.Settings as SettingsNav
 
 @Immutable
-internal sealed interface BottomNavKey {
+sealed interface BottomNavKey {
     val root: NavKey
     val icon: ImageVector
-    @get:StringRes
-    val labelResId: Int
+    val labelResId: StringResource
 
     /**
      * Stable identifier used by UIAutomator (baseline-profile generators,
@@ -40,7 +39,7 @@ internal sealed interface BottomNavKey {
     data object Servers : BottomNavKey {
         override val root = ServerList
         override val icon = Icons.AutoMirrored.Filled.List
-        override val labelResId = SharedRes.strings.servers.resourceId
+        override val labelResId = SharedRes.strings.servers
         override val testTag = TestTags.NAV_SERVERS
     }
 
@@ -48,7 +47,7 @@ internal sealed interface BottomNavKey {
     data object Items : BottomNavKey {
         override val root = ItemList
         override val icon = Icons.Filled.Inventory
-        override val labelResId = SharedRes.strings.items.resourceId
+        override val labelResId = SharedRes.strings.items
         override val testTag = TestTags.NAV_ITEMS
     }
 
@@ -56,7 +55,7 @@ internal sealed interface BottomNavKey {
     data object Monuments : BottomNavKey {
         override val root = MonumentList
         override val icon = Icons.Filled.AccountBalance
-        override val labelResId = SharedRes.strings.monuments.resourceId
+        override val labelResId = SharedRes.strings.monuments
         override val testTag = TestTags.NAV_MONUMENTS
     }
 
@@ -64,7 +63,7 @@ internal sealed interface BottomNavKey {
     data object Raids : BottomNavKey {
         override val root = RaidScheduler
         override val icon = Icons.Filled.Event
-        override val labelResId = SharedRes.strings.raids.resourceId
+        override val labelResId = SharedRes.strings.raids
         override val testTag = TestTags.NAV_RAIDS
     }
 
@@ -72,7 +71,7 @@ internal sealed interface BottomNavKey {
     data object Farming : BottomNavKey {
         override val root = FarmingCalculator
         override val icon = Icons.Filled.Grass
-        override val labelResId = SharedRes.strings.farming.resourceId
+        override val labelResId = SharedRes.strings.farming
         override val testTag = TestTags.NAV_FARMING
     }
 
@@ -86,12 +85,12 @@ internal sealed interface BottomNavKey {
     data object Settings : BottomNavKey {
         override val root = SettingsNav
         override val icon = Icons.Filled.Settings
-        override val labelResId = SharedRes.strings.settings.resourceId
+        override val labelResId = SharedRes.strings.settings
         override val testTag = TestTags.NAV_SETTINGS
     }
 }
 
-internal val bottomNavItems: ImmutableList<BottomNavKey> = listOf(
+val bottomNavItems: ImmutableList<BottomNavKey> = listOf(
     BottomNavKey.Servers,
     BottomNavKey.Items,
     BottomNavKey.Monuments,
@@ -104,5 +103,5 @@ internal val bottomNavItems: ImmutableList<BottomNavKey> = listOf(
  * no bar item any more but still needs its own stack, otherwise opening it
  * from the gear would push it onto whichever tab the user was on.
  */
-internal val topLevelNavKeys: ImmutableList<NavKey> =
+val topLevelNavKeys: ImmutableList<NavKey> =
     (bottomNavItems.map { it.root } + BottomNavKey.Settings.root).toImmutableList()

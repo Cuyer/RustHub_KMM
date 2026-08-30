@@ -1,4 +1,4 @@
-package pl.cuyer.rusthub.android
+package pl.cuyer.rusthub.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -17,8 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
+import pl.cuyer.rusthub.ui.util.exposeTestTagsAsResourceIds
 import androidx.compose.ui.unit.dp
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -41,7 +40,7 @@ fun RustHubBackground(
         // place where the property is set so every screen below inherits it.
         modifier = modifier
             .fillMaxSize()
-            .semantics { testTagsAsResourceId = true }
+            .exposeTestTagsAsResourceIds()
     ) {
         Surface(
             color = Color.Transparent,

@@ -982,3 +982,45 @@ explicit NavDisplay enter/exit transitions (human: current default switch looks
 wrong) + iOS swipe-back wrapper, AdBannerSlot expect/actual, RatingPromptHost
 expect/actual. Then iOS root uses the real NavigationRoot and interim iosMain
 screens (OnboardingScreen etc. in ui/) get deleted.
+
+## MILESTONE: real NavigationRoot runs on iOS (2026-08-30)
+
+iOS now boots RustHubTheme → startup gate → RustHubBackground → the SAME
+NavigationRoot/NavigationEntries/NavigationState as Android. All interim iOS
+screens deleted. Observed on simulator: full ServerScreen (search bar + gear,
+force-wipe countdown card, filter chips, flag icons, status/cycle/players/
+ranking rows, scroll-to-top FAB) and Android's five-tab bar
+(Servers/Items/Monuments/Raids/Farming).
+
+What it took, in order — each one found by crash, all now permanent:
+1. **`expect interface NavKey` was the entry<K> blocker** — opaque in
+   commonMain. Replaced with a plain typealias to androidx NavKey (runtime is
+   multiplatform); actuals deleted.
+2. **BaseViewModel iOS actual never extended ViewModel** → every
+   koinViewModel<T> bound failed. Collapsed expect/actual into one commonMain
+   `abstract class BaseViewModel : ViewModel()` (also fixes the iOS scope
+   leak — MainScope with no clear()).
+3. Lifecycle family unified (substitution org.jetbrains.androidx.lifecycle →
+   androidx.lifecycle 2.10.0); vm-navigation3 switched to the jetbrains
+   artifact; runtime resolves 1.2.0-beta01 → rememberNavBackStack now takes
+   SavedStateConfiguration first.
+4. **NavKey polymorphism at runtime**: rememberNavBackStack throws on iOS
+   without a SavedStateConfiguration whose serializersModule registers every
+   destination — appDestinationSavedStateConfiguration registers all 22.
+5. **moko-resources-compose painterResource crashes on iOS under CMP 1.10**
+   (`skiko.SystemTheme → compose.ui.SystemTheme` cast; 0.26.4 is latest).
+   Own expect/actual painterResource: Android delegates to moko, iOS decodes
+   via UIImagePNGRepresentation → skia Image → BitmapPainter. All commonMain
+   imports swapped.
+6. Ads composables moved androidApp → shared androidMain; navigation move
+   also carried BottomNavItem/NavigationState/ObserveAsEvents/
+   RustHubBackground/Entries; GlobalBottomBannerAdSlot + isAutomatedRun +
+   exposeTestTagsAsResourceIds seams.
+7. Explicit push/pop slide transitions (NavTransitions.kt) wired into
+   NavDisplay incl. predictivePopTransitionSpec — replaces the default
+   cross-fade the human flagged; pop spec doubles as the iOS swipe-back
+   animation.
+
+Not yet verified: taps (input tool still dead), Raids/Farming tabs on iOS
+(RaidScheduler VM registered; Farming VM iOS Koin registration UNCHECKED),
+swipe-back gesture behaviour.

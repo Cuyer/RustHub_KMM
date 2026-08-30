@@ -12,6 +12,26 @@ plugins {
     alias(libs.plugins.buildKonfig)
 }
 
+
+// Two lifecycle coordinate families otherwise coexist — androidx.lifecycle
+// (pulled by the JetBrains nav3-ui) and org.jetbrains.androidx.lifecycle
+// (catalog + Koin) — giving two distinct ViewModel klib classes and breaking
+// every koinViewModel<T : ViewModel> bound. Collapse to the androidx family,
+// which is the KMP-published one nav3 builds against.
+configurations.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        listOf(
+            "lifecycle-common", "lifecycle-runtime", "lifecycle-runtime-compose",
+            "lifecycle-viewmodel", "lifecycle-viewmodel-compose",
+            "lifecycle-viewmodel-savedstate",
+        ).forEach { artifact ->
+            substitute(module("org.jetbrains.androidx.lifecycle:${'$'}artifact"))
+                .using(module("androidx.lifecycle:${'$'}artifact:2.10.0"))
+                .because("single lifecycle family for KMP")
+        }
+    }
+}
+
 kotlin {
     jvmToolchain(17)
 
@@ -92,12 +112,17 @@ kotlin {
             // Not `compose.material3` — the stable line has no Expressive APIs.
             api(libs.compose.multiplatform.material3)
             api(libs.compose.multiplatform.wsc)
+            api(libs.compose.multiplatform.adaptive)
+            api(libs.compose.multiplatform.adaptive.nav3)
+            api(libs.compose.multiplatform.nav.suite)
+            api(libs.koin.compose.viewmodel)
             api(compose.materialIconsExtended)
             api("org.jetbrains.compose.ui:ui-backhandler:1.10.3")
             api(libs.koin.compose)
             api(libs.moko.resources.compose)
             api(libs.androidx.navigation)
             api(libs.navigation3.multiplatform.ui)
+            api(libs.androidx.navigation.viewmodel)
             api(libs.paging.compose)
             api(libs.coil.compose)
             api(libs.coil.network.ktor3)
@@ -118,6 +143,7 @@ kotlin {
             implementation(libs.kotlin.datetime)
             implementation(libs.napier)
             implementation(libs.lifecycle.viewmodel)
+            api(libs.lifecycle.viewmodel.core)
             implementation(libs.lifecycle.runtime)
             implementation(libs.paging)
             implementation(libs.immutable.list)

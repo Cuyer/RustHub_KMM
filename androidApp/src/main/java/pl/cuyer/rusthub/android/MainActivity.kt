@@ -34,8 +34,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.getViewModel
-import pl.cuyer.rusthub.android.navigation.rememberNavigationState
-import pl.cuyer.rusthub.android.navigation.topLevelNavKeys
+import pl.cuyer.rusthub.ui.RustHubBackground
+import pl.cuyer.rusthub.ui.navigation.NavigationRoot
+import pl.cuyer.rusthub.ui.navigation.rememberNavigationState
+import pl.cuyer.rusthub.ui.navigation.topLevelNavKeys
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.android.util.composeUtil.isSystemInDarkTheme
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink

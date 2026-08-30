@@ -67,3 +67,8 @@ actual val ossLicensesAvailable: Boolean = false
 
 @Composable
 actual fun rememberOssLicensesOpener(): (String) -> Boolean = { false }
+
+@Composable
+actual fun isAutomatedRun(): Boolean = false
+
+actual fun androidx.compose.ui.Modifier.exposeTestTagsAsResourceIds(): androidx.compose.ui.Modifier = this
