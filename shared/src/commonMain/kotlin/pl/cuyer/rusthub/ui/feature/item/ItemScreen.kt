@@ -58,6 +58,8 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -180,6 +182,24 @@ fun ItemScreen(
     }
     LaunchedEffect(refreshError) {
         refreshError?.let { currentOnAction(ItemAction.OnError(it)) }
+    }
+
+    // Pull-to-refresh: the view model bumps the tick, the paging pipeline does
+    // the network work, and the spinner clears when refresh() settles.
+    val refreshTick by remember(state) { derivedStateOf { state.value.refreshTick } }
+    LaunchedEffect(refreshTick) {
+        if (refreshTick > 0) pagedList.refresh()
+    }
+    LaunchedEffect(isRefreshing) {
+        if (!isRefreshing) return@LaunchedEffect
+        snapshotFlow { pagedList.loadState.refresh }
+            .dropWhile { it !is LoadState.Loading }
+            .first { it !is LoadState.Loading }
+            .let { settled ->
+                currentOnAction(
+                    ItemAction.OnRefreshSettled((settled as? LoadState.Error)?.error)
+                )
+            }
     }
 
     LaunchedEffect(scrollToIndex) {

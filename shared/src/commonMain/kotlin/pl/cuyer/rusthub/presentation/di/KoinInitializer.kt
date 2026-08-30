@@ -47,7 +47,6 @@ import pl.cuyer.rusthub.data.network.steam.SteamPresenceRepositoryImpl
 import pl.cuyer.rusthub.data.network.steam.SteamRepositoryImpl
 import pl.cuyer.rusthub.data.network.subscription.SubscriptionClientImpl
 import pl.cuyer.rusthub.data.network.user.UserRepositoryImpl
-import pl.cuyer.rusthub.data.sync.item.ItemCatalogSyncCoordinatorImpl
 import pl.cuyer.rusthub.data.sync.server.ServerQuerySyncCoordinatorImpl
 import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
@@ -59,7 +58,6 @@ import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
 import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsDataSource
 import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsRepository
-import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
 import pl.cuyer.rusthub.domain.repository.item.ItemRepository
 import pl.cuyer.rusthub.domain.repository.item.local.ItemDataSource
 import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
@@ -201,7 +199,6 @@ val appModule = module {
     singleOf(::FavouriteClientImpl) bind FavouriteRepository::class
     singleOf(::SubscriptionClientImpl) bind SubscriptionRepository::class
     singleOf(::ServerQuerySyncCoordinatorImpl) bind ServerQuerySyncCoordinator::class
-    singleOf(::ItemCatalogSyncCoordinatorImpl) bind ItemCatalogSyncCoordinator::class
     singleOf(::ServerDataSourceImpl) bind ServerDataSource::class
     singleOf(::ServerQueryCacheDataSourceImpl) bind ServerQueryCacheDataSource::class
     singleOf(::ItemDataSourceImpl) bind ItemDataSource::class

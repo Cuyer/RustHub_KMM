@@ -5,11 +5,9 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemsResponse
 import pl.cuyer.rusthub.domain.model.Language
-import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.RustItem
 
 interface ItemRepository {
-    suspend fun getItems(language: Language): Result<List<ItemSummary>>
     fun getItems(
         page: Int,
         size: Int,

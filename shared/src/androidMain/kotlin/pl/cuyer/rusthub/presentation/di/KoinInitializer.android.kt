@@ -259,7 +259,6 @@ actual fun platformModule(passphrase: String): Module {
         viewModel {
             ItemViewModel(
                 getPagedItemsUseCase = get(),
-                itemCatalogSyncCoordinator = get(),
                 snackbarController = get(),
                 stringProvider = get(),
                 saveSearchQueryUseCase = get(),

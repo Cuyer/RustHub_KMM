@@ -30,7 +30,6 @@ import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
-import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
 import pl.cuyer.rusthub.domain.usecase.DeleteItemSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedItemsUseCase
@@ -56,7 +55,6 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalTime::class)
 class ItemViewModel(
     private val getPagedItemsUseCase: GetPagedItemsUseCase,
-    private val itemCatalogSyncCoordinator: ItemCatalogSyncCoordinator,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val analytics: AppAnalytics,
@@ -114,6 +112,7 @@ class ItemViewModel(
             is ItemAction.OnCategoryChange -> changeCategory(action.category)
             is ItemAction.OnLanguageChange -> changeLanguage(action.language)
             ItemAction.OnRefresh -> refreshItems()
+            is ItemAction.OnRefreshSettled -> onRefreshSettled(action.error)
             ItemAction.OnClearSearchQuery -> clearSearchQuery()
             ItemAction.DeleteSearchQueries -> deleteSearchQueries(null)
             is ItemAction.DeleteSearchQueryByQuery -> deleteSearchQueries(action.query)
@@ -127,20 +126,20 @@ class ItemViewModel(
     }
 
     private fun refreshItems() {
-        coroutineScope.launch {
-            if (_state.value.isRefreshing) return@launch
-            _state.update { it.copy(isRefreshing = true) }
-            runCatching {
-                itemCatalogSyncCoordinator.refresh(_state.value.language, force = true)
-            }.onFailure { throwable ->
-                throwable.rethrowIfCancellation()
-                sendSnackbarEvent(
-                    throwable.toUserMessage(stringProvider)
-                        ?: stringProvider.get(SharedRes.strings.error_unknown)
-                )
-            }.also {
-                _state.update { it.copy(isRefreshing = false) }
-            }
+        if (_state.value.isRefreshing) return
+        // The paging pipeline owns the actual network work: bumping the tick
+        // makes the screen call refresh() on its LazyPagingItems, which drives
+        // the RemoteMediator to re-fetch page 1 for the active query.
+        _state.update { it.copy(isRefreshing = true, refreshTick = it.refreshTick + 1) }
+    }
+
+    private fun onRefreshSettled(error: Throwable?) {
+        _state.update { it.copy(isRefreshing = false) }
+        error?.let {
+            sendSnackbarEvent(
+                it.toUserMessage(stringProvider)
+                    ?: stringProvider.get(SharedRes.strings.error_unknown)
+            )
         }
     }
 

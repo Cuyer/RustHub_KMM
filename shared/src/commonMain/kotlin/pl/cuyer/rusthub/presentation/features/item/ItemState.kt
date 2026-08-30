@@ -13,6 +13,8 @@ data class ItemState(
     val selectedCategory: ItemCategory? = null,
     val language: Language = Language.ENGLISH,
     val isRefreshing: Boolean = false,
+    /** Bumped to ask the screen to call refresh() on its LazyPagingItems. */
+    val refreshTick: Int = 0,
     val isConnected: Boolean = true,
     val query: String = "",
     val scrollToIndex: Int? = null,

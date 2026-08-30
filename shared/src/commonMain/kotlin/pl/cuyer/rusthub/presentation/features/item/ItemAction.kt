@@ -16,6 +16,9 @@ sealed interface ItemAction {
     data class OnLanguageChange(val language: Language) : ItemAction
     @Immutable
     data object OnRefresh : ItemAction
+
+    /** Paging refresh finished; error is non-null when it failed. */
+    data class OnRefreshSettled(val error: Throwable?) : ItemAction
     @Immutable
     data class OnError(val exception: Throwable) : ItemAction
     @Immutable

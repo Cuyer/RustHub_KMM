@@ -10,6 +10,7 @@ import database.FiltersEntity
 import database.FiltersOptionsEntity
 import database.ItemEntity
 import database.ItemSearchQueryEntity
+import database.ItemRemoteKeyEntity
 import database.ItemSyncEntity
 import database.MonumentEntity
 import database.MonumentSearchQueryEntity
@@ -331,6 +332,15 @@ interface ItemDao {
 
     @Query("DELETE FROM itemSyncEntity")
     suspend fun clearSync()
+
+    @Upsert
+    suspend fun upsertRemoteKey(entity: ItemRemoteKeyEntity)
+
+    @Query("SELECT * FROM itemRemoteKeyEntity WHERE query_key = :queryKey")
+    suspend fun getRemoteKey(queryKey: String): ItemRemoteKeyEntity?
+
+    @Query("DELETE FROM itemRemoteKeyEntity")
+    suspend fun clearRemoteKeys()
 
     @Query(
         """

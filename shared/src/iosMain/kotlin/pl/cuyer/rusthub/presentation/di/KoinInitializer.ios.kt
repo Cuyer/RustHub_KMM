@@ -174,7 +174,6 @@ actual fun platformModule(passphrase: String): Module = module {
     factory {
         ItemViewModel(
             getPagedItemsUseCase = get(),
-            itemCatalogSyncCoordinator = get(),
             snackbarController = get(),
             stringProvider = get(),
             saveSearchQueryUseCase = get(),

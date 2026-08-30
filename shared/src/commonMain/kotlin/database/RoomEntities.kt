@@ -158,6 +158,15 @@ data class ItemEntity(
     val description: String?,
 )
 
+@Entity(tableName = "itemRemoteKeyEntity")
+data class ItemRemoteKeyEntity(
+    /** Normalized "language|category|query" this pagination belongs to. */
+    @PrimaryKey val query_key: String,
+    val next_page: Int?,
+    val end_reached: Boolean,
+    val updated_at: String,
+)
+
 @Entity(tableName = "itemSyncEntity")
 data class ItemSyncEntity(
     @PrimaryKey val language: LanguageEntity,

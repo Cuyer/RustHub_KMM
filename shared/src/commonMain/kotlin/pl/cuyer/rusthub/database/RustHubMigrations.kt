@@ -242,3 +242,27 @@ object LegacyDatabase24ToRoom25Migration : Migration(24, 26) {
         connection.execSQL("DELETE FROM itemSyncEntity")
     }
 }
+
+/**
+ * Items move from a fetch-everything catalog sync to network-backed paging
+ * (RemoteMediator). This table remembers, per normalized query
+ * (language|category|search), the next page to append and whether the server
+ * reported the end — so scrolling resumes correctly across process death and
+ * works offline against whatever slice is cached.
+ */
+object Room31To32Migration : Migration(31, 32) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `itemRemoteKeyEntity` (
+                `query_key` TEXT NOT NULL,
+                `next_page` INTEGER,
+                `end_reached` INTEGER NOT NULL,
+                `updated_at` TEXT NOT NULL,
+                PRIMARY KEY(`query_key`)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
