@@ -40,11 +40,11 @@ import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppListItem
-import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
-import pl.cuyer.rusthub.android.designsystem.MapDialog
-import pl.cuyer.rusthub.android.designsystem.rememberImageRequest
-import pl.cuyer.rusthub.android.designsystem.shimmer
+import pl.cuyer.rusthub.ui.designsystem.AppListItem
+import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.MapDialog
+import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
+import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.common.getImageByFileName

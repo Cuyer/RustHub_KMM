@@ -47,11 +47,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppFilledButton
-import pl.cuyer.rusthub.android.designsystem.AppSecureTextField
+import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
+import pl.cuyer.rusthub.ui.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
-import pl.cuyer.rusthub.android.util.composeUtil.keyboardAsState
+import pl.cuyer.rusthub.ui.util.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordAction
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordState

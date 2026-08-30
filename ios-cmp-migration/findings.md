@@ -911,3 +911,43 @@ stack per tab — interim gap, per-tab state not preserved). Raids/Farming tabs
 absent until those screens port; Settings holds a slot until a top bar exists.
 
 Icons: `compose.materialIconsExtended` works on iOS via CMP plugin.
+
+## PIVOT EXECUTED: androidApp Compose UI is moving to commonMain (2026-08-30)
+
+Human directive: no new iOS-side UI — the Android Compose app IS the app; make
+it multiplatform. Interim iosMain screens die as common ones replace them.
+
+Done so far:
+- Whole Compose stack commonMain as `api` (runtime/foundation/ui, CMP material3
+  **1.12.0-alpha03** per human pointer, wsc, icons, moko-compose, koin-compose,
+  Nav3, paging, coil+ktor3).
+- Theme (8 files) + TestTags + **all 52 designsystem files** now commonMain
+  (`pl.cuyer.rusthub.ui.*`). androidApp imports rewritten; compiles.
+- iOS app builds & runs on the shared designsystem.
+
+### Version truth (checked, not remembered — memory here goes stale fast)
+- CMP material3 `1.12.0-alpha03` wraps **Jetpack 1.5.0-alpha22** (pom). Android
+  app was alpha26 → residual gaps hit and patched:
+  - `SearchBarScrollBehavior.scrollState` (alpha23+): alpha22 keeps direct
+    `scrollOffset/contentOffset` members. Helpers use direct members.
+  - non-interactive expressive `ListItem` overload (alpha23+): wrapper calls the
+    interactive one with inert onClick for now.
+- klib `strings` dump beats release notes for "does this API exist here".
+
+### expect/actual seams added
+- `platformDynamicColorScheme` (Android 12+ dynamic vs static)
+- `rememberWindowSizeClass` (CMP wsc android target is an androidx passthrough
+  that still demands an Activity; iOS has the 0-arg)
+- Sheet reflection (`dispatchRawDeltaCompat` etc.) android actual = JVM
+  reflection; iOS actual = no-op degrade
+- `keyboardAsState` rewritten multiplatform via `WindowInsets.ime` bottom
+- `rememberImageRequest` via coil `LocalPlatformContext`
+- `Flag.toImageResource()` common; android-only `toDrawable()` stays for legacy
+
+Gotcha: koin-compose had no version in the catalog (BOM-supplied) — the
+embedAndSign Gradle invocation resolved it as `io.insert-koin:koin-compose:`
+(empty) and failed; pinning version.ref fixed it.
+
+Next: move feature screens + NavigationRoot/NavigationEntries to commonMain,
+expect/actual the ad slots + platform utils they touch, delete interim iosMain
+screens, wire iOS root to the real NavigationRoot.

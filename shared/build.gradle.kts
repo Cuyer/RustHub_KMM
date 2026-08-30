@@ -49,6 +49,7 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.androidx.datastore)
             implementation(libs.androidx.security.crypto)
@@ -87,7 +88,9 @@ kotlin {
             api(compose.ui)
             // Not `compose.material3` — the stable line has no Expressive APIs.
             api(libs.compose.multiplatform.material3)
+            api(libs.compose.multiplatform.wsc)
             api(compose.materialIconsExtended)
+            api(libs.koin.compose)
             api(libs.moko.resources.compose)
             api(libs.androidx.navigation)
             api(libs.navigation3.multiplatform.ui)

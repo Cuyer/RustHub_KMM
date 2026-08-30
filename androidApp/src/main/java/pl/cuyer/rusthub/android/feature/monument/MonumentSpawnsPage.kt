@@ -31,9 +31,9 @@ import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
-import pl.cuyer.rusthub.android.designsystem.AppListItem
-import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.ui.designsystem.AppListItem
+import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.spacing

@@ -58,23 +58,23 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppFilledButton
-import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
-import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
-import pl.cuyer.rusthub.android.designsystem.ListAppendFooter
-import pl.cuyer.rusthub.android.designsystem.ListAppendState
-import pl.cuyer.rusthub.android.designsystem.ListContentState
-import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
-import pl.cuyer.rusthub.android.designsystem.MonumentListItem
-import pl.cuyer.rusthub.android.designsystem.MonumentListItemShimmer
-import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
-import pl.cuyer.rusthub.android.designsystem.animateReveal
-import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
-import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
-import pl.cuyer.rusthub.android.designsystem.rememberDisplayedListContentState
-import pl.cuyer.rusthub.android.designsystem.rememberPagerSwapGhostRows
-import pl.cuyer.rusthub.android.designsystem.resolveListAppendState
-import pl.cuyer.rusthub.android.designsystem.resolveListContentState
+import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
+import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
+import pl.cuyer.rusthub.ui.designsystem.ListAppendFooter
+import pl.cuyer.rusthub.ui.designsystem.ListAppendState
+import pl.cuyer.rusthub.ui.designsystem.ListContentState
+import pl.cuyer.rusthub.ui.designsystem.ListScreenScrollToTopFab
+import pl.cuyer.rusthub.ui.designsystem.MonumentListItem
+import pl.cuyer.rusthub.ui.designsystem.MonumentListItemShimmer
+import pl.cuyer.rusthub.ui.designsystem.RustSearchBarTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.animateReveal
+import pl.cuyer.rusthub.ui.designsystem.animateScrollToTopWithSearchBar
+import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.ui.designsystem.rememberDisplayedListContentState
+import pl.cuyer.rusthub.ui.designsystem.rememberPagerSwapGhostRows
+import pl.cuyer.rusthub.ui.designsystem.resolveListAppendState
+import pl.cuyer.rusthub.ui.designsystem.resolveListContentState
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.android.util.composeUtil.ObserveAppLanguage
@@ -281,7 +281,7 @@ private fun MonumentScreenTopBar(
             searchQueryUi = searchQueryUi,
             onDelete = onDeleteSearchQuery,
             onClearSearchQuery = onClearSearchQuery,
-            resourceId = SharedRes.strings.search_monuments.resourceId,
+            resourceId = SharedRes.strings.search_monuments,
             showFiltersIcon = false,
         )
         MonumentTypeChips(

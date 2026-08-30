@@ -67,25 +67,25 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppFilledButton
-import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
-import pl.cuyer.rusthub.android.designsystem.AppPullToRefreshBox
-import pl.cuyer.rusthub.android.designsystem.ItemListItem
-import pl.cuyer.rusthub.android.designsystem.ItemListItemShimmer
-import pl.cuyer.rusthub.android.designsystem.ListAppendFooter
-import pl.cuyer.rusthub.android.designsystem.ListAppendState
-import pl.cuyer.rusthub.android.designsystem.ListContentState
-import pl.cuyer.rusthub.android.designsystem.ListScreenScrollToTopFab
-import pl.cuyer.rusthub.android.designsystem.OfflineCachedBanner
-import pl.cuyer.rusthub.android.designsystem.RustSearchBarTopAppBar
-import pl.cuyer.rusthub.android.designsystem.animateReveal
-import pl.cuyer.rusthub.android.designsystem.animateScrollToTopWithSearchBar
-import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
-import pl.cuyer.rusthub.android.designsystem.navSharedBounds
-import pl.cuyer.rusthub.android.designsystem.rememberDisplayedListContentState
-import pl.cuyer.rusthub.android.designsystem.rememberPagerSwapGhostRows
-import pl.cuyer.rusthub.android.designsystem.resolveListAppendState
-import pl.cuyer.rusthub.android.designsystem.resolveListContentState
+import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
+import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
+import pl.cuyer.rusthub.ui.designsystem.ItemListItem
+import pl.cuyer.rusthub.ui.designsystem.ItemListItemShimmer
+import pl.cuyer.rusthub.ui.designsystem.ListAppendFooter
+import pl.cuyer.rusthub.ui.designsystem.ListAppendState
+import pl.cuyer.rusthub.ui.designsystem.ListContentState
+import pl.cuyer.rusthub.ui.designsystem.ListScreenScrollToTopFab
+import pl.cuyer.rusthub.ui.designsystem.OfflineCachedBanner
+import pl.cuyer.rusthub.ui.designsystem.RustSearchBarTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.animateReveal
+import pl.cuyer.rusthub.ui.designsystem.animateScrollToTopWithSearchBar
+import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
+import pl.cuyer.rusthub.ui.designsystem.rememberDisplayedListContentState
+import pl.cuyer.rusthub.ui.designsystem.rememberPagerSwapGhostRows
+import pl.cuyer.rusthub.ui.designsystem.resolveListAppendState
+import pl.cuyer.rusthub.ui.designsystem.resolveListContentState
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -283,7 +283,7 @@ private fun ItemScreenTopBar(
             onDelete = onDeleteSearchQuery,
             onClearSearchQuery = onClearSearchQuery,
             showFiltersIcon = false,
-            resourceId = SharedRes.strings.search_items.resourceId
+            resourceId = SharedRes.strings.search_items
         )
         ItemCategoryChips(
             selected = selectedCategory,

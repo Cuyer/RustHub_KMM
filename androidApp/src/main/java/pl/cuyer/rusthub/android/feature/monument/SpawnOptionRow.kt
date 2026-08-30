@@ -15,9 +15,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
-import pl.cuyer.rusthub.android.designsystem.AppListItem
-import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.ui.designsystem.AppListItem
+import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.presentation.features.monument.SpawnOptionUi

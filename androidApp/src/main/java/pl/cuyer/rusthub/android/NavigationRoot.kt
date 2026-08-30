@@ -60,9 +60,9 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.android.ads.BannerAdCard
 import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
-import pl.cuyer.rusthub.android.designsystem.LocalSharedTransitionScope
-import pl.cuyer.rusthub.android.designsystem.RatingPromptDialog
-import pl.cuyer.rusthub.android.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.ui.designsystem.LocalSharedTransitionScope
+import pl.cuyer.rusthub.ui.designsystem.RatingPromptDialog
+import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.android.navigation.BottomNavKey
 import pl.cuyer.rusthub.android.navigation.NavigationState
 import pl.cuyer.rusthub.android.navigation.Navigator

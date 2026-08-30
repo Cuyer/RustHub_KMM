@@ -57,7 +57,7 @@ composeBom = "2026.08.00"
 # Android app keeps its androidx Compose stack untouched.
 composeMultiplatform = "1.12.0"
 # CMP material3 alpha: the stable line has no Expressive APIs.
-composeMultiplatformMaterial3 = "1.10.0-alpha05"
+composeMultiplatformMaterial3 = "1.12.0-alpha03"
 # Navigation 3: only navigation3-ui has a separate JetBrains multiplatform
 # build. The runtime comes from androidx and is already multiplatform.
 navigation3Multiplatform = "1.2.0-alpha02"
@@ -82,6 +82,7 @@ unityAdsSdk = "4.20.0"
 #COMPOSE
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-multiplatform-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMultiplatformMaterial3" }
+compose-multiplatform-wsc = { module = "org.jetbrains.compose.material3:material3-window-size-class", version = "1.12.0-alpha03" }
 moko-resources-compose = { module = "dev.icerock.moko:resources-compose", version.ref = "moko-resources" }
 navigation3-multiplatform-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3Multiplatform" }
 compose-ui = { module = "androidx.compose.ui:ui" }
@@ -97,7 +98,7 @@ kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotl
 #KOIN
 koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
 koin-core = { module = "io.insert-koin:koin-core" }
-koin-compose = { module = "io.insert-koin:koin-compose" }
+koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel" }
 koin-compose-viewmodel-navigation = { module = "io.insert-koin:koin-compose-viewmodel-navigation" }
 

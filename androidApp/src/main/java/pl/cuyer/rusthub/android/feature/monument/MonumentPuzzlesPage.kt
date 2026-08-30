@@ -37,11 +37,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppAsyncImage
-import pl.cuyer.rusthub.android.designsystem.AppExpandCollapseChevron
-import pl.cuyer.rusthub.android.designsystem.AppExpandableContent
-import pl.cuyer.rusthub.android.designsystem.AppListItem
-import pl.cuyer.rusthub.android.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.ui.designsystem.AppExpandCollapseChevron
+import pl.cuyer.rusthub.ui.designsystem.AppExpandableContent
+import pl.cuyer.rusthub.ui.designsystem.AppListItem
+import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.spacing

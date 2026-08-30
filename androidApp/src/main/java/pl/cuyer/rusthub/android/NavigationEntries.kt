@@ -26,7 +26,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.android.designsystem.AppDetailPanePlaceholder
+import pl.cuyer.rusthub.ui.designsystem.AppDetailPanePlaceholder
 import pl.cuyer.rusthub.android.feature.about.AboutScreen
 import pl.cuyer.rusthub.android.feature.auth.ConfirmEmailScreen
 import pl.cuyer.rusthub.android.feature.auth.CredentialsScreen
