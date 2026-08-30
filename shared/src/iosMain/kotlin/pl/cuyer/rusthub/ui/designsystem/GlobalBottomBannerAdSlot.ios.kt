@@ -15,7 +15,7 @@ import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
-import pl.cuyer.rusthub.ui.ads.IOS_TEST_BANNER_AD_UNIT_ID
+import pl.cuyer.rusthub.ui.ads.iosBannerAdUnitId
 import pl.cuyer.rusthub.ui.ads.IosAdsBridge
 import pl.cuyer.rusthub.ui.ads.RemoveAdsChromeBar
 import pl.cuyer.rusthub.ui.ads.RemoveAdsOfferDialog
@@ -48,7 +48,7 @@ actual fun GlobalBottomBannerAdSlot() {
                 onDismissClick = { adViewModel.onAction(AdAction.RequestRemoveAds) },
             )
             UIKitView(
-                factory = { factory(IOS_TEST_BANNER_AD_UNIT_ID, widthPt) },
+                factory = { factory(iosBannerAdUnitId, widthPt) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(heightPt.dp),

@@ -38,6 +38,10 @@ struct iOSApp: App {
         // stack; APNs token plumbing lives in AppDelegate.
         MessagingBridge.register()
 
+        // Google sign-in: GIDClientID comes from Info.plist; the shared
+        // GoogleAuthClient drives the flow through this bridge.
+        GoogleSignInBridge.register()
+
         CrashReporter.shared.configure(
             log: { message in
                 CrashReporterBridge.log(message)

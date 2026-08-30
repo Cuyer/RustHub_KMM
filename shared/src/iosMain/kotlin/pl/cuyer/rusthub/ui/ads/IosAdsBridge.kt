@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.ads
 
 import platform.UIKit.UIView
+import pl.cuyer.rusthub.util.BuildType
 
 /**
  * Seam between the Compose ad slot and the classic Google Mobile Ads SDK,
@@ -55,11 +56,17 @@ object IosAdsBridge {
 }
 
 /**
- * Google's official iOS test banner unit. Serving it is always policy-safe;
- * swap in the real unit id from the AdMob console (app
- * ca-app-pub-4286204280518303~4275073926) once one exists for iOS.
+ * Real iOS ad units (AdMob app ca-app-pub-4286204280518303~4275073926).
+ * Debug builds serve Google's official test units instead — loading real
+ * units during development risks invalid-traffic flags on the account.
  */
-const val IOS_TEST_BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/2934735716"
+private const val IOS_BANNER_AD_UNIT_ID = "ca-app-pub-4286204280518303/4790287042"
+private const val IOS_REWARDED_AD_UNIT_ID = "ca-app-pub-4286204280518303/2364750905"
+private const val GOOGLE_TEST_BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/2934735716"
+private const val GOOGLE_TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/1712485313"
 
-/** Google's official iOS test rewarded unit — swap alongside the banner id. */
-const val IOS_TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/1712485313"
+val iosBannerAdUnitId: String
+    get() = if (BuildType.isDebug) GOOGLE_TEST_BANNER_AD_UNIT_ID else IOS_BANNER_AD_UNIT_ID
+
+val iosRewardedAdUnitId: String
+    get() = if (BuildType.isDebug) GOOGLE_TEST_REWARDED_AD_UNIT_ID else IOS_REWARDED_AD_UNIT_ID

@@ -4,7 +4,7 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import pl.cuyer.rusthub.ui.ads.IOS_TEST_REWARDED_AD_UNIT_ID
+import pl.cuyer.rusthub.ui.ads.iosRewardedAdUnitId
 import pl.cuyer.rusthub.ui.ads.IosAdsBridge
 
 /**
@@ -20,7 +20,7 @@ actual class RewardedAdManager {
     actual fun startPreloading() {
         if (_isReady.value) return
         val load = IosAdsBridge.loadRewarded ?: return
-        load(IOS_TEST_REWARDED_AD_UNIT_ID) { ok, error ->
+        load(iosRewardedAdUnitId) { ok, error ->
             if (!ok) Napier.w { "Rewarded load failed: $error" }
             _isReady.value = ok
         }

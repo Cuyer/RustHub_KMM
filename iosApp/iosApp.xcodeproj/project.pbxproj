@@ -11,10 +11,11 @@
 		058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */; };
 		2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2152FB032600AC8F00CF470E /* iOSApp.swift */; };
 		439983D733C55C9AD49F72D4 /* AppleSignInBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1AEDD88DDDE71DA3646ACC /* AppleSignInBridge.swift */; };
+		AD5BR1D6EGGLBF0000000005 /* GoogleSignInBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EGGLFR0000000006 /* GoogleSignInBridge.swift */; };
 		7C49359F81BBC03A0D6AB775 /* AnalyticsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */; };
+		80D5091744B45D047209FEE4 /* ComposeRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CAF7D437AD72405499758C2 /* ComposeRootView.swift */; };
 		AD5BR1D6EADSBF0000000001 /* AdsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EADSFR0000000002 /* AdsBridge.swift */; };
 		AD5BR1D6EMSGBF0000000003 /* MessagingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EMSGFR0000000004 /* MessagingBridge.swift */; };
-		80D5091744B45D047209FEE4 /* ComposeRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CAF7D437AD72405499758C2 /* ComposeRootView.swift */; };
 		BC2887F32FB0824E005B1F24 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887F02FB0824E005B1F24 /* CrashReporter.swift */; };
 		BCFCF3AF2FB0E07F00A9E84A /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */; };
 		C346E37EDB2B64F9C9D28613 /* Pods_iosApp.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E07DB1CC7E2FA193B45F45A /* Pods_iosApp.framework */; };
@@ -30,6 +31,7 @@
 		7555FF7B242A565900829871 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7B1AEDD88DDDE71DA3646ACC /* AppleSignInBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleSignInBridge.swift; sourceTree = "<group>"; };
+		AD5BR1D6EGGLFR0000000006 /* GoogleSignInBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GoogleSignInBridge.swift; sourceTree = "<group>"; };
 		A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AnalyticsBridge.swift; sourceTree = "<group>"; };
 		AD5BR1D6EADSFR0000000002 /* AdsBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdsBridge.swift; sourceTree = "<group>"; };
 		AD5BR1D6EMSGFR0000000004 /* MessagingBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessagingBridge.swift; sourceTree = "<group>"; };
@@ -118,6 +120,7 @@
 			isa = PBXGroup;
 			children = (
 				7B1AEDD88DDDE71DA3646ACC /* AppleSignInBridge.swift */,
+				AD5BR1D6EGGLFR0000000006 /* GoogleSignInBridge.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -323,6 +326,7 @@
 				AD5BR1D6EADSBF0000000001 /* AdsBridge.swift in Sources */,
 				AD5BR1D6EMSGBF0000000003 /* MessagingBridge.swift in Sources */,
 				439983D733C55C9AD49F72D4 /* AppleSignInBridge.swift in Sources */,
+				AD5BR1D6EGGLBF0000000005 /* GoogleSignInBridge.swift in Sources */,
 				80D5091744B45D047209FEE4 /* ComposeRootView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
