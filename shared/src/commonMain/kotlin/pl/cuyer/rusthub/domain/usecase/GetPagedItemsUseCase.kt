@@ -2,8 +2,8 @@ package pl.cuyer.rusthub.domain.usecase
 
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
-import androidx.paging.map
 import androidx.paging.PagingData
+import androidx.paging.map
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -13,9 +13,9 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.data.local.mapper.toItemSummary
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
+import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.repository.item.ItemCatalogSyncCoordinator
 import pl.cuyer.rusthub.domain.repository.item.local.ItemDataSource
-import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 /**
@@ -72,7 +72,7 @@ class GetPagedItemsUseCase(
             }
             val pager = Pager(
                 config = PagingConfig(
-                    pageSize = 15,
+                    pageSize = 100,
                     enablePlaceholders = true
                 ),
                 pagingSourceFactory = {

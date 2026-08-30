@@ -14,7 +14,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.model.ErrorResponse
-import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.recordIfWorthReporting
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 abstract class BaseApiResponse(
@@ -33,7 +33,11 @@ abstract class BaseApiResponse(
             }
         }.catch { e ->
             e.rethrowIfCancellation()
-            CrashReporter.recordException(e)
+            // The original throwable, not the mapped one: the mapped domain
+            // exception is constructed here, so its stack points at the mapper
+            // rather than at the call that failed. What gets filtered is
+            // decided in isWorthReporting, which knows both shapes.
+            e.recordIfWorthReporting()
             emit(error(exceptionFromThrowable(e)))
         }
 

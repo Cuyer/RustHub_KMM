@@ -11,6 +11,6 @@ fun Throwable.rethrowIfCancellation() {
 fun <T> Flow<T>.catchAndLog(action: suspend (Throwable) -> Unit = {}): Flow<T> =
     catch { e ->
         e.rethrowIfCancellation()
-        CrashReporter.recordException(e)
+        e.recordIfWorthReporting()
         action(e)
     }

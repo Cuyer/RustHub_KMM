@@ -8,7 +8,7 @@ import database.ServerEntity
 import kotlinx.coroutines.CancellationException
 import pl.cuyer.rusthub.domain.model.isFresh
 import pl.cuyer.rusthub.domain.model.ServerQuery
-import pl.cuyer.rusthub.util.CrashReporter
+import pl.cuyer.rusthub.util.recordIfWorthReporting
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
@@ -58,7 +58,7 @@ class ServerRemoteMediator(
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            CrashReporter.recordException(e)
+            e.recordIfWorthReporting()
             MediatorResult.Error(e)
         }
     }
