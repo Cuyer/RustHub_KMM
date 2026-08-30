@@ -14,7 +14,6 @@ class ActiveSubscriptionTest {
         listOf(
             SubscriptionState.ACTIVE,
             SubscriptionState.IN_GRACE_PERIOD,
-            SubscriptionState.PAUSED,
             SubscriptionState.CANCELED,
         ).forEach { state ->
             assertTrue(subscription(state).grantsAdFreeAccess(), "$state should grant ad-free access")
@@ -25,6 +24,9 @@ class ActiveSubscriptionTest {
     fun nonEntitledStatesDoNotGrantAccess() {
         listOf(
             SubscriptionState.EXPIRED,
+            // Play suspends benefits during a pause and the backend revokes
+            // access, so the client must agree — see grantsAdFreeAccess.
+            SubscriptionState.PAUSED,
             SubscriptionState.ON_HOLD,
             SubscriptionState.PENDING,
             SubscriptionState.UNSPECIFIED,

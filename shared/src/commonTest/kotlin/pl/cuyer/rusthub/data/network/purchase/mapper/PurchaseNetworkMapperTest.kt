@@ -22,11 +22,11 @@ class PurchaseNetworkMapperTest {
         val subscription = listOf(
             subscriptionPurchase(
                 state = SubscriptionStateDto.EXPIRED,
-                expiryTime = "2026-01-01T00:00:00Z",
+                expiryTime = "2036-01-01T00:00:00Z",
             ),
             subscriptionPurchase(
                 state = SubscriptionStateDto.CANCELED,
-                expiryTime = "2026-06-01T00:00:00Z",
+                expiryTime = "2036-06-01T00:00:00Z",
             ),
         ).toBestActiveSubscription()
 
@@ -40,18 +40,18 @@ class PurchaseNetworkMapperTest {
         val subscription = listOf(
             subscriptionPurchase(
                 state = SubscriptionStateDto.CANCELED,
-                expiryTime = "2026-06-01T00:00:00Z",
+                expiryTime = "2036-06-01T00:00:00Z",
             ),
             subscriptionPurchase(
                 state = SubscriptionStateDto.ACTIVE,
-                expiryTime = "2026-12-01T00:00:00Z",
+                expiryTime = "2036-12-01T00:00:00Z",
             ),
         ).toBestActiveSubscription()
 
         val selected = assertNotNull(subscription)
         assertEquals(SubscriptionState.ACTIVE, selected.state)
         assertEquals(
-            "2026-12-01T00:00:00Z",
+            "2036-12-01T00:00:00Z",
             selected.expiration.toString(),
         )
     }

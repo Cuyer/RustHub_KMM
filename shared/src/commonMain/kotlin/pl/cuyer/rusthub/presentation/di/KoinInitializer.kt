@@ -303,7 +303,7 @@ val appModule = module {
     single { ConfirmPurchaseUseCase(get(), get(), get()) }
     single { ReconcilePurchasesUseCase(get(), get(), get()) }
     single { ShowSubscriptionMessagesUseCase(get(), get()) }
-    single { GetActiveSubscriptionUseCase(get(), get()) }
+    single { GetActiveSubscriptionUseCase(get()) }
     single { RefreshUserUseCase(get(), get(), get()) }
 }
 

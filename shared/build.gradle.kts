@@ -108,7 +108,6 @@ kotlin {
             implementation(libs.kotlin.coroutines.play.services)
             implementation(libs.google.play.app.update)
             implementation(libs.google.play.app.update.ktx)
-            implementation(libs.play.billing)
             implementation(libs.androidx.appcompat)
             implementation(libs.androidx.activity.compose)
             implementation(libs.moko.permissions.compose)

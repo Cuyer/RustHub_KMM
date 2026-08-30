@@ -44,7 +44,6 @@ ads-mobile-sdk-nextgen = "1.4.0"
 yandex-admob-adapter = "8.3.0.0"
 meta-admob-adapter = "6.22.0.0"
 vungle-admob-adapter = "7.7.7.0"
-play-billing = "9.1.0"
 protobufPlugin = "0.10.0"
 protobuf = "4.36.0"
 userMessagingPlatform = "4.0.0"
@@ -201,7 +200,6 @@ vungle-admob-adapter = { module = "com.google.ads.mediation:vungle", version.ref
 unity-admob-adapter = { module = "com.google.ads.mediation:unity", version.ref = "unityAdsAdapter" }
 unity-ads-sdk = { group = "com.unity3d.ads", name = "unity-ads", version.ref = "unityAdsSdk" }
 play-services-oss-licenses = { module = "com.google.android.gms:play-services-oss-licenses", version.ref = "oss-licenses" }
-play-billing = { module = "com.android.billingclient:billing-ktx", version.ref = "play-billing" }
 protobuf-kotlin-lite = { group = "com.google.protobuf", name = "protobuf-kotlin-lite", version.ref = "protobuf" }
 protobuf-protoc = { group = "com.google.protobuf", name = "protoc", version.ref = "protobuf" }
 

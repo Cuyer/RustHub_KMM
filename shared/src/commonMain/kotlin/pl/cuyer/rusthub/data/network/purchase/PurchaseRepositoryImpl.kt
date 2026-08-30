@@ -37,22 +37,4 @@ class PurchaseRepositoryImpl(
         }
     }
 
-    override fun getActiveSubscription(obfuscatedId: String): Flow<Result<ActiveSubscription?>> {
-        return safeApiCall<List<PurchaseInfoDto>> {
-            httpClient.get("billing/purchase") {
-                parameter("account", obfuscatedId)
-            }
-        }.map { result ->
-            when (result) {
-                is Result.Success -> {
-                    val sub = result.data.toBestActiveSubscription()
-                    Result.Success(sub)
-                }
-                is Result.Error -> {
-                    CrashReporter.recordException(result.exception)
-                    result
-                }
-            }
-        }
-    }
 }

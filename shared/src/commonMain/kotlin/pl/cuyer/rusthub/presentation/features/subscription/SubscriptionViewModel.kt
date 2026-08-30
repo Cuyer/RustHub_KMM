@@ -423,11 +423,13 @@ class SubscriptionViewModel(
             } else {
                 _state.update { it.copy(hasError = false) }
             }
+            // The RevenueCat entitlement stream never completes; clear the
+            // loading flag on the first emission instead of after collection.
             getActiveSubscriptionUseCase()
-                .collectLatest { result -> applySubscriptionResult(result) }
-            if (showLoading) {
-                _state.update { it.copy(isLoading = false) }
-            }
+                .collectLatest { result ->
+                    applySubscriptionResult(result)
+                    _state.update { it.copy(isLoading = false) }
+                }
         }
     }
 
