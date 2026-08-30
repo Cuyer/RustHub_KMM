@@ -79,6 +79,27 @@ enum AdsBridge {
             return KotlinDouble(double: Double(h))
         }
 
+        IosAdsBridge.shared.loadRewarded = { adUnitId, onResult in
+            RewardedAd.load(with: adUnitId, request: Request()) { ad, error in
+                RewardedHolder.shared.ad = ad
+                onResult(KotlinBoolean(bool: ad != nil), error?.localizedDescription)
+            }
+        }
+
+        IosAdsBridge.shared.showRewarded = { onRewarded, onDismissed, onFailed in
+            DispatchQueue.main.async {
+                guard let ad = RewardedHolder.shared.ad, let root = rootViewController() else {
+                    onFailed("No rewarded ad loaded")
+                    return
+                }
+                RewardedHolder.shared.onDismissed = { onDismissed() }
+                ad.fullScreenContentDelegate = RewardedHolder.shared
+                ad.present(from: root) {
+                    onRewarded()
+                }
+            }
+        }
+
         IosAdsBridge.shared.bannerViewFactory = { adUnitId, widthPt in
             let size = currentOrientationAnchoredAdaptiveBanner(
                 width: CGFloat(truncating: widthPt)
@@ -91,5 +112,28 @@ enum AdsBridge {
             banner.load(Request())
             return banner
         }
+    }
+}
+
+/// Retains the loaded rewarded ad and its delegate between load and present —
+/// GMA holds both weakly.
+final class RewardedHolder: NSObject, FullScreenContentDelegate {
+    static let shared = RewardedHolder()
+    var ad: RewardedAd?
+    var onDismissed: (() -> Void)?
+
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        self.ad = nil
+        onDismissed?()
+        onDismissed = nil
+    }
+
+    func ad(
+        _ ad: FullScreenPresentingAd,
+        didFailToPresentFullScreenContentWithError error: Error
+    ) {
+        self.ad = nil
+        onDismissed?()
+        onDismissed = nil
     }
 }

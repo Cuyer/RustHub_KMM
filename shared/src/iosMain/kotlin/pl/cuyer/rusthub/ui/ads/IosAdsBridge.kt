@@ -35,6 +35,23 @@ object IosAdsBridge {
 
     /** Set by Swift once MobileAds.start's completion handler fires. */
     var isSdkStarted: Boolean = false
+
+    /**
+     * Loads a rewarded ad for the given unit; reports success or an error.
+     * The host retains the loaded ad until [showRewarded] presents it.
+     */
+    var loadRewarded: ((adUnitId: String, onResult: (Boolean, String?) -> Unit) -> Unit)? = null
+
+    /**
+     * Presents the retained rewarded ad. onRewarded fires when the user earns
+     * the reward (before dismissal); onDismissed when the ad closes;
+     * onFailed when nothing is loaded or presentation fails.
+     */
+    var showRewarded: ((
+        onRewarded: () -> Unit,
+        onDismissed: () -> Unit,
+        onFailed: (String) -> Unit,
+    ) -> Unit)? = null
 }
 
 /**
@@ -43,3 +60,6 @@ object IosAdsBridge {
  * ca-app-pub-4286204280518303~4275073926) once one exists for iOS.
  */
 const val IOS_TEST_BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/2934735716"
+
+/** Google's official iOS test rewarded unit — swap alongside the banner id. */
+const val IOS_TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/1712485313"

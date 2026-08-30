@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.ui.designsystem
 import dev.icerock.moko.resources.ImageResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -38,12 +39,14 @@ fun SignProviderButton(
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     tint: Color? = null,
+    border: BorderStroke? = null,
     isLoading: Boolean = false,
     onClick: () -> Unit
 ) {
     AppButton(
         isLoading = isLoading,
         onClick = onClick,
+        border = border,
         modifier = modifier
             .fillMaxWidth(),
         colors = ButtonDefaults.elevatedButtonColors(

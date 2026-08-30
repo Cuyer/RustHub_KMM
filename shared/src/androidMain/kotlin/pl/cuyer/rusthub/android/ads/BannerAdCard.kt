@@ -36,6 +36,7 @@ import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.ui.ads.RemoveAdsChromeBar
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
@@ -149,54 +150,3 @@ fun BannerAdCard(
     }
 }
 
-/**
- * Slim chrome bar shown above the banner creative: an "Ad" attribution label on
- * the left and a compact "Remove ads" pill on the right. Kept off the creative
- * (per AdMob banner policy) while filling the row so no vertical space is wasted.
- */
-@Composable
-private fun RemoveAdsChromeBar(
-    onDismissClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            shape = MaterialTheme.shapes.extraSmall,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ) {
-            Text(
-                text = stringResource(SharedRes.strings.ad_label.resourceId),
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
-        Surface(
-            onClick = onDismissClick,
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ) {
-            Text(
-                text = stringResource(SharedRes.strings.remove_ads_button.resourceId),
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun RemoveAdsChromeBarPreview() {
-    RustHubTheme {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-            RemoveAdsChromeBar(onDismissClick = {})
-        }
-    }
-}

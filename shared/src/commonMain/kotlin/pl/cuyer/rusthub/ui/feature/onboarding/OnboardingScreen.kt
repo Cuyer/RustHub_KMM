@@ -642,7 +642,9 @@ private fun SocialAuthButtons(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.xxmedium)
     ) {
-        providers.forEach { provider ->
+        // Apple's HIG asks Sign in with Apple to be at least as prominent as
+        // the alternatives — pin it to the top whenever it is offered.
+        providers.sortedByDescending { it == AuthProvider.APPLE }.forEach { provider ->
             AuthProviderButton(
                 provider = provider,
                 text = provider.continueText(),
@@ -659,9 +661,7 @@ private fun AuthProvider.continueText(): String {
     return when (this) {
         AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google)
         AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk)
-        // Apple sign-in is iOS-only; RemoteConfig keeps APPLE off the Android UI,
-        // so it shares the inert branch rather than needing Android assets.
-        AuthProvider.APPLE,
+        AuthProvider.APPLE -> stringResource(SharedRes.strings.continue_with_apple)
         AuthProvider.LOCAL,
         AuthProvider.ANONYMOUS -> ""
     }

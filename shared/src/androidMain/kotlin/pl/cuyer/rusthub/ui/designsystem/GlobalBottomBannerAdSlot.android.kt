@@ -8,7 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.android.ads.BannerAdCard
-import pl.cuyer.rusthub.android.ads.RemoveAdsOfferDialog
+import pl.cuyer.rusthub.ui.ads.RemoveAdsOfferDialog
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel

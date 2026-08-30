@@ -450,9 +450,7 @@ private fun AuthProvider.continueText(): String {
     return when (this) {
         AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google)
         AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk)
-        // Apple sign-in is iOS-only; RemoteConfig keeps APPLE off the Android UI,
-        // so it shares the inert branch rather than needing Android assets.
-        AuthProvider.APPLE,
+        AuthProvider.APPLE -> stringResource(SharedRes.strings.continue_with_apple)
         AuthProvider.LOCAL,
         AuthProvider.ANONYMOUS -> ""
     }

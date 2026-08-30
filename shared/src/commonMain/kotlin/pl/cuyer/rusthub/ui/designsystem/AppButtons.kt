@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.designsystem
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ fun AppButton(
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground
     ),
+    border: BorderStroke? = null,
     isLoading: Boolean = false,
     loadingIndicator: @Composable () -> Unit = {
         AppButtonLoadingIndicator()
@@ -48,6 +50,7 @@ fun AppButton(
 ) {
     ElevatedButton(
         onClick = onClick,
+        border = border,
         shapes = appButtonShapes(),
         modifier = modifier
             .heightIn(min = 48.dp),
