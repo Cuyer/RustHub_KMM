@@ -1070,3 +1070,32 @@ Owner directive: theme the app like Rust the game. Full palette replacement
 
 Verified on simulator, dark AND light, live data. Android compiles (same
 commonMain tokens).
+
+## W3 RevenueCat — recon done, plan locked (2026-08-30)
+
+Live facts (checked, not remembered):
+- `purchases-kmp-core` latest **3.6.0** (kotlin-stdlib 2.3.20 — fine under 2.4.20-RC).
+- iOS artifact ships **cinterop klibs only** — the native RevenueCat SDK is NOT
+  bundled; the iOS app must link `purchases-ios` itself (SPM package
+  RevenueCat, added to iosApp.xcodeproj — xcodeproj gem can add
+  XCRemoteSwiftPackageReference).
+- Docs require `optIn("kotlinx.cinterop.ExperimentalForeignApi")` in ios source
+  sets and say `isStatic = true` "may be required". **Conflict**: our framework
+  is dynamic BECAUSE moko packages its resource bundle inside it. Order of
+  attack: try dynamic first (link errors will say), only then flip to static +
+  solve moko copy (moko has a copy-resources-to-app path for static; needs the
+  direct-integration variant since CocoaPods plugin is gone).
+- `Purchases.configure(apiKey) { appUserId = ... }` in common startup; skip
+  when key blank (BuildKonfig) so builds work before keys exist.
+
+Execution order: deps+optin → RevenueCatBillingRepository (commonMain, maps to
+existing BillingRepository iface) → SPM package into iosApp → link → configure
+wiring → swap Koin binding (both platforms) → THEN backend W4 webhooks.
+
+### NEEDS HUMAN
+1. **RevenueCat account artifacts**: Apple API key + Google API key, project
+   with products/entitlements mirroring current Play SKUs.
+2. **CLT update for idb** (`xcode-select --install`): simulator tap automation
+   (idb) refuses to install on outdated Command Line Tools; until then taps on
+   the headless sim are unverifiable (no Simulator.app exists on this machine;
+   panel MCP input is broken).

@@ -148,6 +148,9 @@ next_step_on_resume: >
   Result.Success, so the failure is after the call — most likely Room on iOS,
   whose driver file had never compiled before this migration.
 
+w3_plan: recon done 2026-08-30 — see findings "W3 RevenueCat". Blocked on human:
+  RC API keys + products. idb taps blocked on CLT update.
+
 current_focus: >
   W8: Onboarding renders in Compose on iOS, driven by the shared VM, with moko
   resources working. Next: confirm a tap reaches the VM (simulator input tool
