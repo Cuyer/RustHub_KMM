@@ -1,11 +1,13 @@
-@file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+@file:OptIn(ExperimentalForeignApi::class)
 
 package pl.cuyer.rusthub.data.local.secure
 
-import kotlinx.cinterop.BetaInteropApi
-import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArrayOf
+import kotlinx.cinterop.convert
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
@@ -13,17 +15,23 @@ import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.value
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import platform.CoreFoundation.CFDictionaryCreate
 import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFIndex
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFTypeRef
 import platform.CoreFoundation.CFTypeRefVar
-import platform.Foundation.NSCopyingProtocol
+import platform.CoreFoundation.kCFAllocatorDefault
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import platform.Foundation.CFBridgingRelease
+import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
-import platform.Foundation.NSMutableDictionary
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
-import platform.Foundation.dictionaryWithCapacity
-import platform.Foundation.setObject
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
@@ -40,20 +48,17 @@ import platform.Security.kSecMatchLimit
 import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
-import platform.darwin.OSStatus
 
 /**
- * Implementacja [SecureTokenStorage] na iOS oparta o Keychain Services.
+ * Keychain-backed [SecureTokenStorage].
  *
- * Trzymamy jeden rekord generic password z payloadem JSON [SecureTokens]
- * w polu `kSecValueData`. Dostępność `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`
- * — token zostaje na urządzeniu, nie wędruje przez iCloud, ale jest dostępny
- * w tle (workery refresh tokenu) po pierwszym odblokowaniu po reboot'cie.
- *
- * NSMutableDictionary jest toll-free bridged do CFDictionaryRef, więc
- * przekazujemy go bezpośrednio do Sec*Item.
+ * Dictionaries are built with CoreFoundation directly (`CFDictionaryCreate` +
+ * `CFBridgingRetain` for values), mirroring multiplatform-settings'
+ * KeychainSettings. The previous implementation cast `NSMutableDictionary`
+ * to `CFDictionaryRef` with a plain Kotlin `as`, which Kotlin/Native rejects at
+ * runtime (`NSDictionaryAsKMap cannot be cast to CPointer`) — so every save
+ * threw, the session never persisted, and sign-in appeared to do nothing.
  */
-@Suppress("UNCHECKED_CAST")
 class IosSecureTokenStorage(
     private val service: String = DEFAULT_SERVICE,
     private val account: String = DEFAULT_ACCOUNT,
@@ -63,53 +68,69 @@ class IosSecureTokenStorage(
     override suspend fun save(tokens: SecureTokens) {
         val payload = json.encodeToString(tokens)
         val data = payload.toUtf8NSData() ?: return
+        val dataRef = CFBridgingRetain(data)
 
-        // 1. Pierwsza próba: update istniejącego wpisu (najczęstszy przypadek
-        //    przy refreshu tokenu).
-        val matchQuery = baseQuery()
-        val updateAttrs = NSMutableDictionary.dictionaryWithCapacity(1u).apply {
-            setSecurityValue(data, kSecValueData)
-        }
-        val updateStatus = SecItemUpdate(matchQuery.asCFDictionary(), updateAttrs.asCFDictionary())
-
-        if (updateStatus == errSecItemNotFound) {
-            // 2. Brak wpisu — dodaj świeży, z atrybutem dostępności.
-            val addQuery = baseQuery().apply {
-                setSecurityValue(data, kSecValueData)
-                setSecurityValue(kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, kSecAttrAccessible)
+        try {
+            // Update first: the common case once a record exists.
+            val updateStatus = cfDictionaryOf(
+                kSecClass to kSecClassGenericPassword,
+                kSecAttrService to serviceRef,
+                kSecAttrAccount to accountRef,
+            ) { query ->
+                cfDictionaryOf(kSecValueData to dataRef) { attrs ->
+                    SecItemUpdate(query, attrs)
+                }
             }
-            SecItemAdd(addQuery.asCFDictionary(), null)
+
+            if (updateStatus == errSecItemNotFound) {
+                cfDictionaryOf(
+                    kSecClass to kSecClassGenericPassword,
+                    kSecAttrService to serviceRef,
+                    kSecAttrAccount to accountRef,
+                    kSecValueData to dataRef,
+                    kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+                ) { addQuery ->
+                    SecItemAdd(addQuery, null)
+                }
+            }
+        } finally {
+            if (dataRef != null) CFRelease(dataRef)
         }
     }
 
     override suspend fun load(): SecureTokens? = memScoped {
-        val query = baseQuery().apply {
-            setSecurityValue(true, kSecReturnData)
-            setSecurityValue(kSecMatchLimitOne, kSecMatchLimit)
+        val resultVar = alloc<CFTypeRefVar>()
+        val status = cfDictionaryOf(
+            kSecClass to kSecClassGenericPassword,
+            kSecAttrService to serviceRef,
+            kSecAttrAccount to accountRef,
+            kSecReturnData to kCFBooleanTrue,
+            kSecMatchLimit to kSecMatchLimitOne,
+        ) { query ->
+            SecItemCopyMatching(query, resultVar.ptr)
         }
-
-        val resultRef = alloc<CFTypeRefVar>()
-        val status: OSStatus = SecItemCopyMatching(query.asCFDictionary(), resultRef.ptr)
-        if (status == errSecItemNotFound) return@memScoped null
         if (status != errSecSuccess) return@memScoped null
 
-        val data = resultRef.value as? NSData ?: return@memScoped null
+        // CFBridgingRelease transfers ownership of the +1 result to ARC.
+        val data = CFBridgingRelease(resultVar.value) as? NSData ?: return@memScoped null
         val raw = data.toByteArray()
         if (raw.isEmpty()) return@memScoped null
         runCatching { json.decodeFromString<SecureTokens>(raw.decodeToString()) }.getOrNull()
     }
 
     override suspend fun clear() {
-        SecItemDelete(baseQuery().asCFDictionary())
-    }
-
-    private fun baseQuery(): NSMutableDictionary {
-        return NSMutableDictionary.dictionaryWithCapacity(4u).apply {
-            setSecurityValue(kSecClassGenericPassword, kSecClass)
-            setSecurityValue(service.toNSString(), kSecAttrService)
-            setSecurityValue(account.toNSString(), kSecAttrAccount)
+        cfDictionaryOf(
+            kSecClass to kSecClassGenericPassword,
+            kSecAttrService to serviceRef,
+            kSecAttrAccount to accountRef,
+        ) { query ->
+            SecItemDelete(query)
         }
     }
+
+    // Retained once for the storage's lifetime; the strings never change.
+    private val serviceRef: CFTypeRef? = CFBridgingRetain(service.toNSString())
+    private val accountRef: CFTypeRef? = CFBridgingRetain(account.toNSString())
 
     private companion object {
         private const val DEFAULT_SERVICE = "pl.cuyer.rusthub.secure_tokens"
@@ -118,32 +139,39 @@ class IosSecureTokenStorage(
     }
 }
 
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun NSMutableDictionary.asCFDictionary(): CFDictionaryRef? {
-    @Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST")
-    return this as CFDictionaryRef?
+/** Builds a CF dictionary, runs [block], releases the dictionary. */
+private inline fun <T> cfDictionaryOf(
+    vararg entries: Pair<CFTypeRef?, CFTypeRef?>,
+    block: (CFDictionaryRef?) -> T,
+): T = memScoped {
+    val size = entries.size
+    val keys = allocArrayOf(*Array(size) { entries[it].first })
+    val values = allocArrayOf(*Array(size) { entries[it].second })
+    val dict = CFDictionaryCreate(
+        kCFAllocatorDefault,
+        keys.reinterpret(),
+        values.reinterpret(),
+        size.convert<CFIndex>(),
+        kCFTypeDictionaryKeyCallBacks.ptr,
+        kCFTypeDictionaryValueCallBacks.ptr,
+    )
+    try {
+        block(dict)
+    } finally {
+        if (dict != null) CFRelease(dict)
+    }
 }
 
-private fun NSMutableDictionary.setSecurityValue(value: Any?, key: Any?) {
-    setObject(value as Any, forKey = key as NSCopyingProtocol)
-}
+private fun String.toNSString(): NSString = NSString.create(string = this)
 
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun String.toNSString(): NSString = NSString.create(string = this) as NSString
-
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private fun String.toUtf8NSData(): NSData? =
-    this.toNSString().dataUsingEncoding(NSUTF8StringEncoding)
+    toNSString().dataUsingEncoding(NSUTF8StringEncoding)
 
-@OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray {
     val length = this.length.toInt()
     if (length == 0) return ByteArray(0)
     val out = ByteArray(length)
-    val source = this.bytes ?: return ByteArray(0)
-    val byteSource = source.reinterpret<ByteVar>()
-    for (i in 0 until length) {
-        out[i] = byteSource[i]
-    }
+    val source = bytes?.reinterpret<kotlinx.cinterop.ByteVar>() ?: return ByteArray(0)
+    for (i in 0 until length) out[i] = source[i]
     return out
 }

@@ -856,3 +856,23 @@ successfully, and the legacy SQLDelight destructive-migration path has never run
 Verified state at stop: `:shared` compiles for iOS, `:androidApp` compiles, the
 temporary sign-in harness and diagnostic logging are removed, and the snackbar
 host is kept.
+
+## ROOT CAUSE FIXED: Keychain bridging, not Room (2026-08-30)
+
+The silent guest sign-in failure was `IosSecureTokenStorage`, not Room. It cast
+`NSMutableDictionary as CFDictionaryRef` — Kotlin/Native rejects that at runtime
+(`NSDictionaryAsKMap cannot be cast to CPointer`; toll-free bridging is not a
+Kotlin cast). Every `save()` threw → `SessionPersistenceException` → generic
+"auth error" snackbar. Session never persisted since the file was written.
+
+Rewrote storage pure-CF (`CFDictionaryCreate` + `CFBridgingRetain`,
+multiplatform-settings pattern). Also left a permanent `Napier.e` at the
+persistence catch — the cause was invisible before because it only went to
+Crashlytics.
+
+**VERIFIED END TO END on simulator (2026-08-30):** guest sign-in → Keychain save
+→ Room upsert → `Navigate(ServerList)` → Compose NavDisplay swap → ServerViewModel
+paging → 4× `GET /servers 200` → real server rows rendered in themed Compose
+LazyColumn (Kanit, RustHub green). **Room on iOS works** — paging reads it.
+
+Merged main into both branches (clean; backend compiles, tests untouched).

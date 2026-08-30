@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.data.local.auth
 
 import database.UserEntity
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -86,6 +87,7 @@ class AuthDataSourceImpl(
                 authDao.clearLegacyTokens()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
+                Napier.e(e) { "Failed to persist authenticated session" }
                 CrashReporter.recordException(e)
                 runCatching { secureTokenStorage.clear() }
                     .onFailure { clearError ->
