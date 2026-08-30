@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -361,6 +362,14 @@ class SubscriptionViewModel(
     }
 
     private fun confirmPurchase(productId: String, token: String) {
+        // RevenueCat purchases carry no server-confirmable token — the store
+        // transaction only exposes an order id, and entitlement arrives via
+        // the RevenueCat webhook instead of /billing/confirm. Wait for that
+        // grant to land on the account rather than replaying the legacy call.
+        if (token.isBlank()) {
+            awaitWebhookGrant(productId)
+            return
+        }
         coroutineScope.launch {
             billingRepository.clearPurchaseCache()
             // Subscription purchases report the shared product id, never the
@@ -410,6 +419,51 @@ class SubscriptionViewModel(
             if (showLoading) {
                 _state.update { it.copy(isLoading = false) }
             }
+        }
+    }
+
+    /**
+     * RevenueCat path: the webhook usually grants within a second or two of
+     * the purchase; poll the profile until `subscribed` flips, then run the
+     * same success side-effects as a confirmed legacy purchase.
+     */
+    private fun awaitWebhookGrant(productId: String) {
+        coroutineScope.launch {
+            _state.update { it.copy(isProcessing = true) }
+            val plan = lastLaunchedPlan?.takeIf { it.productId == productId }
+                ?: SubscriptionPlan.entries.firstOrNull {
+                    it.basePlanId == productId || it.productId == productId
+                }
+            var subscribed = false
+            repeat(10) {
+                runCatching { refreshUser() }
+                subscribed = getUserUseCase().first()?.subscribed == true
+                if (subscribed) return@repeat
+                delay(700)
+            }
+            if (subscribed) {
+                adsEntitlementCoordinator.markResolved(isSubscribed = true)
+                plan?.let {
+                    analytics.log(
+                        AnalyticsEvent.SubscriptionPurchaseCompleted(
+                            it,
+                            source?.toAnalyticsScreenName() ?: "unknown",
+                        )
+                    )
+                }
+                reviewPromptCoordinator.onPositiveInteraction(
+                    ReviewTrigger.SUBSCRIPTION_PURCHASE_COMPLETED
+                )
+                refreshSubscription(showLoading = false)
+            } else {
+                // The store completed the purchase; the grant is merely late.
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(SharedRes.strings.purchase_pending)
+                    )
+                )
+            }
+            _state.update { it.copy(isProcessing = false) }
         }
     }
 

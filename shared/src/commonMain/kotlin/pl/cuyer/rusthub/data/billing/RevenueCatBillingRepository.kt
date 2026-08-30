@@ -1,8 +1,16 @@
 package pl.cuyer.rusthub.data.billing
 
 import com.revenuecat.purchases.kmp.Purchases
+import com.revenuecat.purchases.kmp.PurchasesErrorCode
+import com.revenuecat.purchases.kmp.PurchasesException
+import com.revenuecat.purchases.kmp.PurchasesTransactionException
 import com.revenuecat.purchases.kmp.ktx.awaitCustomerInfo
+import com.revenuecat.purchases.kmp.ktx.awaitLogIn
+import com.revenuecat.purchases.kmp.ktx.awaitLogOut
 import com.revenuecat.purchases.kmp.ktx.awaitOfferings
+import com.revenuecat.purchases.kmp.ktx.awaitPurchase
+import com.revenuecat.purchases.kmp.ktx.awaitSyncPurchases
+import com.revenuecat.purchases.kmp.models.Package
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -11,14 +19,6 @@ import pl.cuyer.rusthub.domain.model.BillingErrorCode
 import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.domain.model.PurchaseInfo
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
-import com.revenuecat.purchases.kmp.PurchasesException
-import com.revenuecat.purchases.kmp.PurchasesTransactionException
-import com.revenuecat.purchases.kmp.PurchasesErrorCode
-import com.revenuecat.purchases.kmp.ktx.awaitLogIn
-import com.revenuecat.purchases.kmp.ktx.awaitLogOut
-import com.revenuecat.purchases.kmp.ktx.awaitPurchase
-import com.revenuecat.purchases.kmp.ktx.awaitSyncPurchases
-import com.revenuecat.purchases.kmp.models.Package
 
 /**
  * RevenueCat-backed [BillingRepository] (W3) — one entitlement source of truth
@@ -76,14 +76,15 @@ class RevenueCatBillingRepository : BillingRepository {
             return
         }
         try {
-            val result = Purchases.sharedInstance.awaitPurchase(packageToPurchase = pkg)
-            val transactionId = result.storeTransaction.transactionId ?: ""
+            Purchases.sharedInstance.awaitPurchase(packageToPurchase = pkg)
             purchases.tryEmit(
                 PurchaseInfo(
                     productId = productId,
-                    purchaseToken = transactionId,
-                    // RevenueCat acknowledges and finishes transactions itself;
-                    // entitlement truth arrives via customer info / webhook.
+                    // Deliberately blank: the store transaction only exposes an
+                    // order id, which the legacy /billing/confirm cannot verify.
+                    // A blank token tells the paywall to await the webhook grant
+                    // instead (RevenueCat acknowledges the transaction itself).
+                    purchaseToken = "",
                     acknowledged = true,
                 ),
             )
