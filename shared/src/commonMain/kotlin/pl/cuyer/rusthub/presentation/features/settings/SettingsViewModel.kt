@@ -499,6 +499,10 @@ class SettingsViewModel(
             }
             val shouldShowLoading = state.value.currentSubscription == null
             if (shouldShowLoading) updateLoading(true)
+            // The RevenueCat entitlement stream never completes, so the
+            // loading flag clears on the first emission — code after this
+            // collect would never run (that exact bug froze Settings in its
+            // skeleton for every non-guest account).
             getActiveSubscriptionUseCase()
                 .collectLatest { result ->
                     when (result) {
@@ -514,8 +518,8 @@ class SettingsViewModel(
                             updateUser(user, null)
                         }
                     }
+                    if (shouldShowLoading) updateLoading(false)
                 }
-            if (shouldShowLoading) updateLoading(false)
         }
     }
 
