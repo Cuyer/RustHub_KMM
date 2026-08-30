@@ -119,7 +119,11 @@ workstreams:
     scope: "purchases-kmp-core; reimplement BillingRepository in commonMain; retire BillingRepositoryImpl.android/.ios"
   - id: W4
     name: "RevenueCat — backend"
-    status: not_started
+    status: webhook DONE on thedome (commit 8e6fb83): /billing/revenuecat/webhook,
+      literal-secret auth, obfuscatedId mapping, timestamp idempotence, unit+route
+      tests green. Remaining: human sets REVENUECAT_WEBHOOK_SECRET in deploy env +
+      configures webhook URL in RC dashboard; later retire RTDN path once RC is
+      sole authority.
     scope: "RevenueCat webhooks replace RTDN/PubSub; migrate BillingService; keep entitlement contract stable for the client"
   - id: W5
     name: "iOS ads"
