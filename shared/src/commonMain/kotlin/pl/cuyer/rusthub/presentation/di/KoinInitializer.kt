@@ -334,5 +334,6 @@ private fun configureRevenueCat() {
     if (apiKey.isBlank()) return
     runCatching {
         Purchases.configure(PurchasesConfiguration(apiKey = apiKey))
+        Napier.i { "RevenueCat configured (key ${apiKey.take(5)}…)" }
     }.onFailure { Napier.e(it) { "RevenueCat configure failed" } }
 }
