@@ -42,7 +42,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:40px;max-width:62ch;}
 </style>
 <main>
 <h1>RustHub Launch Keys</h1>
-<p class="sub">Everything the migration still needs from you, in order. Each task says where to click, what to paste, and how you (or I) can verify it landed. Nothing here touches the database.</p>
+<p class="sub">Console setup is done — three field tests remain. Each task says where to click, what to paste, and how you (or I) can verify it landed. Nothing here touches the database.</p>
 
 <h2>Already working — no action</h2>
 <div class="done">
@@ -55,91 +55,51 @@ footer{color:var(--muted);font-size:.85rem;margin-top:40px;max-width:62ch;}
 <span>Push registration → backend 201</span>
 <span>RevenueCat SDK on both apps</span>
 <span>RC webhook on backend + tests</span>
+<span>RC project + keys + offerings (both stores)</span>
+<span>Paywall fetch verified on device</span>
+<span>Rewarded remove-ads E2E on iOS</span>
+<span>Real iOS ad units (release-gated)</span>
+<span>Google sign-in wired to consent dialog</span>
+<span>Heroku GOOGLE_CLIENT_IDS + webhook secret</span>
+<span>Push capability + APNs key</span>
+<span>Simulator taps via idb</span>
 </div>
 
 <h2>Do these to go live</h2>
 
 <div class="task">
-<header><span class="num">1</span><h3>Create the subscription products in RevenueCat</h3></header>
-<p class="where">app.revenuecat.com → your RustHub project</p>
-<p class="why">Both apps already configure the SDK with your keys, but the Android SDK reports: “no Play Store products registered … for your offerings”. Until products + an entitlement exist, the paywall lists nothing.</p>
+<header><span class="num">1</span><h3>Deploy thedome when you're ready</h3></header>
+<p class="where">Heroku app thedome, branch ios-parity-apple-auth</p>
+<p class="why">Everything server-side is staged: multi-audience Google auth, Apple auth, the RevenueCat webhook, and the env vars (GOOGLE_CLIENT_IDS, REVENUECAT_WEBHOOK_SECRET) are already on the app.</p>
 <ol>
-<li>Open <b>Product catalog → Products → + New</b>. Connect your Play app and import the existing subscription products (RevenueCat pulls them from Google once the Play credentials are linked in <b>Project settings → Integrations → Google Play</b>).</li>
-<li>Open <b>Entitlements → + New</b>, name it (e.g. <code>pro</code>), and attach every subscription product to it.</li>
-<li>Open <b>Offerings → default</b> and add the products as packages (monthly/yearly).</li>
-<li>Repeat product setup for the App Store app once it exists (task 3).</li>
+<li>Merge or push the branch and deploy as usual.</li>
+<li>In RevenueCat → Project settings → Webhooks, press <b>Send test event</b> — expect 200.</li>
 </ol>
-<p class="verify"><b>Verify:</b> relaunch the Android app → Settings → Subscription. Plans should list. Or tell me — I’ll re-run and read the logs.</p>
+<p class="verify"><b>Verify:</b> tell me — I probe the webhook route and re-run the auth flows against production.</p>
 </div>
 
 <div class="task">
-<header><span class="num">2</span><h3>Point the RevenueCat webhook at the backend</h3></header>
-<p class="where">app.revenuecat.com → Project settings → Integrations → Webhooks</p>
-<p class="why">The backend endpoint is deployed-ready (<code>/billing/revenuecat/webhook</code>) and idempotent; it just needs the URL + a shared secret on both sides.</p>
+<header><span class="num">2</span><h3>Real-device purchase test</h3></header>
+<p class="where">Your phone (Play) and an iPhone (App Store sandbox)</p>
+<p class="why">Emulator/simulator can list plans but not complete purchases (no store billing). One sandbox purchase per store proves the full chain incl. webhook grant.</p>
 <ol>
-<li>Invent a long random secret (e.g. run <code>openssl rand -base64 32</code>).</li>
-<li>In RevenueCat: <b>+ New webhook</b> → URL <code>https://api.rusthub.me/billing/revenuecat/webhook</code> → Authorization header value = your secret.</li>
-<li>On the server deployment, set env <code>REVENUECAT_WEBHOOK_SECRET</code> to the same value and redeploy thedome (branch <code>ios-parity-apple-auth</code>).</li>
+<li>Play: add your Google account as a licence tester (Play Console → Settings → Licence testing), install an internal-testing build, buy monthly — money is not charged for testers.</li>
+<li>App Store: create a Sandbox tester (App Store Connect → Users → Sandbox), sign into it on the iPhone under Settings → App Store → Sandbox Account, run a TestFlight/Xcode build, buy monthly.</li>
+<li>Watch the account flip to Pro; I can watch the webhook + Mongo side if the server is deployed.</li>
 </ol>
-<p class="verify"><b>Verify:</b> RevenueCat’s webhook page has a “Send test event” button — the row should show 200.</p>
+<p class="verify"><b>Verify:</b> subscribed=true lands on the user and survives app restart.</p>
 </div>
 
 <div class="task">
-<header><span class="num">3</span><h3>Create the App Store app + real Apple RevenueCat key</h3></header>
-<p class="where">appstoreconnect.apple.com, then app.revenuecat.com</p>
-<p class="why">iOS currently runs on your <code>test_…</code> Test Store key — fine for the simulator, but real purchases need an App Store app and an <code>appl_…</code> key.</p>
+<header><span class="num">3</span><h3>Push delivery test on a real iPhone</h3></header>
+<p class="where">Xcode run on your device, then Firebase console</p>
+<p class="why">Registration already returns 201 from the simulator; actual delivery needs real APNs, which simulators fake.</p>
 <ol>
-<li>In App Store Connect: <b>Apps → +</b> → bundle id <code>pl.cuyer.rusthub.ios</code>. Create the subscription products there (same ids/tiers as Play, in a Subscription Group).</li>
-<li>In RevenueCat: <b>Project settings → Apps → + New → App Store</b>, connect it (App Store Connect API key), copy the <code>appl_…</code> public SDK key.</li>
-<li>On this Mac, edit <code>~/.rusthub-secrets.env</code> and replace the value of <code>RUSTHUB_RC_APPLE_KEY</code> with the <code>appl_…</code> key. Also add both RC keys to CI/fastlane env for release builds.</li>
+<li>Run the app on your iPhone from Xcode (automatic signing now carries the push entitlement).</li>
+<li>Toggle force-wipe reminders in Settings, accept the notification permission.</li>
+<li>Firebase console → Messaging → New campaign → send a test to the device token, or just wait for the next wipe broadcast.</li>
 </ol>
-<p class="verify"><b>Verify:</b> tell me — I rebuild iOS and the boot log should say <code>RevenueCat configured (key appl_…)</code>.</p>
-</div>
-
-<div class="task">
-<header><span class="num">4</span><h3>Create iOS ad units in AdMob</h3></header>
-<p class="where">admob.google.com → Apps → RustHub (iOS) → Ad units</p>
-<p class="why">The consent form you attached already works and a Google <em>test</em> banner shows. Real revenue needs real unit ids (banner + rewarded).</p>
-<ol>
-<li><b>Ad units → Add ad unit → Banner</b> — name it e.g. <code>ios_bottom_banner</code>. Copy the id (<code>ca-app-pub-…/…</code>).</li>
-<li>Same for <b>Rewarded</b> — e.g. <code>ios_remove_ads_rewarded</code>. Keep default reward settings.</li>
-<li>Send me both ids — they replace two constants (<code>IOS_TEST_BANNER_AD_UNIT_ID</code>, <code>IOS_TEST_REWARDED_AD_UNIT_ID</code> in <code>shared/src/iosMain/…/ui/ads/IosAdsBridge.kt</code>); ideally they should also come from RemoteConfig like Android’s — I can wire that when you send them.</li>
-</ol>
-<p class="verify"><b>Verify:</b> after I swap them, banner still loads on the simulator (Google serves live-format test fill for new units at first).</p>
-</div>
-
-<div class="task">
-<header><span class="num">5</span><h3>Create the Google OAuth client for iOS</h3></header>
-<p class="where">console.cloud.google.com → project rust-hub-a705d → APIs &amp; Services → Credentials</p>
-<p class="why">“Continue with Google” on iOS needs an iOS OAuth client; your GoogleService-Info.plist still only carries the Android client id.</p>
-<ol>
-<li><b>+ Create credentials → OAuth client ID → iOS</b>. Bundle id <code>pl.cuyer.rusthub.ios</code>.</li>
-<li>In Firebase console → Project settings → your iOS app → download the refreshed <code>GoogleService-Info.plist</code> (it should now contain <code>CLIENT_ID</code> + <code>REVERSED_CLIENT_ID</code>) and drop it into <code>iosApp/iosApp/</code> replacing the old one.</li>
-<li>Add the new iOS client id to the backend env <code>GOOGLE_CLIENT_IDS</code> (comma-separated with the Android one) and redeploy.</li>
-</ol>
-<p class="verify"><b>Verify:</b> tell me — I wire GIDClientID + the URL scheme and test the Google button on the simulator.</p>
-</div>
-
-<div class="task">
-<header><span class="num">6</span><h3>Upload the APNs key so pushes actually deliver</h3></header>
-<p class="where">developer.apple.com → Keys, then Firebase console</p>
-<p class="why">The app registers with FCM and the backend already accepts iOS installations (201). Delivery to real devices needs Apple’s push key in Firebase.</p>
-<ol>
-<li>Apple Developer → <b>Certificates, IDs &amp; Profiles → Keys → +</b> → enable <b>Apple Push Notifications service (APNs)</b> → download the <code>.p8</code> once, note Key ID + Team ID.</li>
-<li>Firebase console → Project settings → <b>Cloud Messaging</b> → your iOS app → upload the .p8 with Key ID + Team ID.</li>
-<li>Also enable the <b>Push Notifications</b> capability for the App ID <code>pl.cuyer.rusthub.ios</code> in the developer portal (the entitlement is already in the project).</li>
-</ol>
-<p class="verify"><b>Verify:</b> on a real iPhone build, Settings → force-wipe reminders toggle, then send a test from Firebase → Messaging.</p>
-</div>
-
-<div class="task">
-<header><span class="num">7</span><h3><span class="opt">Optional·dev machine</span> Install Command Line Tools for simulator taps</h3></header>
-<p class="where">Terminal on this Mac</p>
-<p class="why">I can build, install and screenshot the simulator, but not tap it — idb refuses because the CLT are outdated. With this I can drive full UI flows for you.</p>
-<ol>
-<li>Run <code>xcode-select --install</code> and accept the dialog (needs your password).</li>
-</ol>
-<p class="verify"><b>Verify:</b> tell me — I retry idb and start tap-driving the sim.</p>
+<p class="verify"><b>Verify:</b> the notification lands with the app in background.</p>
 </div>
 
 <footer>Everything above is also recorded in <code>ios-cmp-migration/migration-state.yaml</code> and <code>findings.md</code> on branch <code>ios-parity-migration</code>. Backend work sits on thedome branch <code>ios-parity-apple-auth</code>. When any item is done, just say which number — I’ll pick it up from there.</footer>
