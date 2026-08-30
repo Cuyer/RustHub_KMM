@@ -17,6 +17,7 @@ import com.revenuecat.purchases.kmp.PurchasesErrorCode
 import com.revenuecat.purchases.kmp.ktx.awaitLogIn
 import com.revenuecat.purchases.kmp.ktx.awaitLogOut
 import com.revenuecat.purchases.kmp.ktx.awaitPurchase
+import com.revenuecat.purchases.kmp.ktx.awaitSyncPurchases
 
 /**
  * RevenueCat-backed [BillingRepository] (W3) — one entitlement source of truth
@@ -104,11 +105,21 @@ class RevenueCatBillingRepository : BillingRepository {
             .onFailure { Napier.e(it) { "RC logOut failed" } }
     }
 
+    /**
+     * Under RevenueCat, "reconcile" means pushing the store's owned purchases
+     * into RC ([awaitSyncPurchases]) — the webhook then grants server-side, so
+     * there is nothing for the legacy confirm loop to replay and this always
+     * answers empty. This is also the migration bridge: a subscription bought
+     * through the old Play path gets ingested by RC here on first keyed launch.
+     */
     override suspend fun getOwnedPurchases(): List<PurchaseInfo> {
-        val info = runCatching { Purchases.sharedInstance.awaitCustomerInfo() }
-            .onFailure { Napier.e(it) { "RevenueCat customerInfo failed" } }
-            .getOrNull() ?: return emptyList()
-        Napier.d { "RC entitlements: ${info.entitlements.active.keys}" }
+        val info = runCatching { Purchases.sharedInstance.awaitSyncPurchases() }
+            .onFailure { Napier.w(it) { "RevenueCat syncPurchases failed" } }
+            .getOrNull() ?: runCatching { Purchases.sharedInstance.awaitCustomerInfo() }
+            .getOrNull()
+        if (info != null) {
+            Napier.i { "RC entitlements after sync: ${info.entitlements.active.keys}" }
+        }
         return emptyList()
     }
 
