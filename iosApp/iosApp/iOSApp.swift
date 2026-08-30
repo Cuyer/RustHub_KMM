@@ -28,6 +28,10 @@ struct iOSApp: App {
             }
         }
 
+        // Banner ads: give the shared Compose slot a factory for classic GMA
+        // banners. Must precede doInitKoin like the other bridges.
+        AdsBridge.register()
+
         CrashReporter.shared.configure(
             log: { message in
                 CrashReporterBridge.log(message)

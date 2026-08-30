@@ -7,6 +7,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -16,6 +17,7 @@ import kotlinx.collections.immutable.toImmutableSet
 import org.koin.mp.KoinPlatform
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
+import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.ui.navigation.NavigationRoot
 import pl.cuyer.rusthub.ui.navigation.rememberNavigationState
@@ -32,6 +34,13 @@ import pl.cuyer.rusthub.ui.theme.RustHubTheme
 fun RustHubRoot() {
     val startupViewModel = remember { KoinPlatform.getKoin().get<StartupViewModel>() }
     val state by startupViewModel.state.collectAsStateWithLifecycle()
+
+    // Same startup hook as MainActivity: run the UMP consent flow once, which
+    // flips AdsSessionCoordinator eligibility and lets banner slots load.
+    LaunchedEffect(Unit) {
+        KoinPlatform.getKoin().get<AdsSessionCoordinator>()
+            .gatherConsent(activity = Unit, source = "ios_root")
+    }
 
     // Same theme resolution as MainActivity: the in-app selection wins over the
     // system trait unless the user picked SYSTEM.

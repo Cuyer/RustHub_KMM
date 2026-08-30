@@ -12,6 +12,7 @@
 		2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2152FB032600AC8F00CF470E /* iOSApp.swift */; };
 		439983D733C55C9AD49F72D4 /* AppleSignInBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1AEDD88DDDE71DA3646ACC /* AppleSignInBridge.swift */; };
 		7C49359F81BBC03A0D6AB775 /* AnalyticsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */; };
+		AD5BR1D6EADSBF0000000001 /* AdsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EADSFR0000000002 /* AdsBridge.swift */; };
 		80D5091744B45D047209FEE4 /* ComposeRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CAF7D437AD72405499758C2 /* ComposeRootView.swift */; };
 		BC2887F32FB0824E005B1F24 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887F02FB0824E005B1F24 /* CrashReporter.swift */; };
 		BCFCF3AF2FB0E07F00A9E84A /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */; };
@@ -29,6 +30,7 @@
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7B1AEDD88DDDE71DA3646ACC /* AppleSignInBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleSignInBridge.swift; sourceTree = "<group>"; };
 		A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AnalyticsBridge.swift; sourceTree = "<group>"; };
+		AD5BR1D6EADSFR0000000002 /* AdsBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdsBridge.swift; sourceTree = "<group>"; };
 		AD74A61A322E355DC068F624 /* Pods-iosApp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-iosApp.debug.xcconfig"; path = "Target Support Files/Pods-iosApp/Pods-iosApp.debug.xcconfig"; sourceTree = "<group>"; };
 		BC2887F02FB0824E005B1F24 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
@@ -102,6 +104,7 @@
 				058557D7273AAEEB004C7B11 /* Preview Content */,
 				BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */,
 				A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */,
+				AD5BR1D6EADSFR0000000002 /* AdsBridge.swift */,
 				F510C0D4011B432AF4DE80E2 /* iosApp.entitlements */,
 				1CAF7D437AD72405499758C2 /* ComposeRootView.swift */,
 			);
@@ -314,6 +317,7 @@
 				2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */,
 				BC2887F32FB0824E005B1F24 /* CrashReporter.swift in Sources */,
 				7C49359F81BBC03A0D6AB775 /* AnalyticsBridge.swift in Sources */,
+				AD5BR1D6EADSBF0000000001 /* AdsBridge.swift in Sources */,
 				439983D733C55C9AD49F72D4 /* AppleSignInBridge.swift in Sources */,
 				80D5091744B45D047209FEE4 /* ComposeRootView.swift in Sources */,
 			);

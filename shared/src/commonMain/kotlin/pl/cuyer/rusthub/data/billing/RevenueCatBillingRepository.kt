@@ -11,6 +11,12 @@ import pl.cuyer.rusthub.domain.model.BillingErrorCode
 import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.domain.model.PurchaseInfo
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
+import com.revenuecat.purchases.kmp.PurchasesException
+import com.revenuecat.purchases.kmp.PurchasesTransactionException
+import com.revenuecat.purchases.kmp.PurchasesErrorCode
+import com.revenuecat.purchases.kmp.ktx.awaitLogIn
+import com.revenuecat.purchases.kmp.ktx.awaitLogOut
+import com.revenuecat.purchases.kmp.ktx.awaitPurchase
 
 /**
  * RevenueCat-backed [BillingRepository] (W3) — one entitlement source of truth
@@ -54,8 +60,48 @@ class RevenueCatBillingRepository : BillingRepository {
         obfuscatedId: String?,
         replaceExisting: Boolean,
     ) {
-        Napier.e { "RevenueCatBillingRepository.launchBillingFlow: not yet wired (no RC project)" }
-        errors.tryEmit(BillingErrorCode.DEVELOPER_ERROR)
+        val pkg = runCatching { Purchases.sharedInstance.awaitOfferings() }
+            .getOrNull()
+            ?.let { offerings ->
+                offerings.current?.availablePackages.orEmpty()
+                    .plus(offerings.all.values.flatMap { it.availablePackages })
+                    .firstOrNull { it.storeProduct.id == productId }
+            }
+        if (pkg == null) {
+            Napier.e { "RC: product $productId not in offerings" }
+            errors.tryEmit(BillingErrorCode.ITEM_UNAVAILABLE)
+            return
+        }
+        try {
+            val result = Purchases.sharedInstance.awaitPurchase(packageToPurchase = pkg)
+            val transactionId = result.storeTransaction.transactionId ?: ""
+            purchases.tryEmit(
+                PurchaseInfo(
+                    productId = productId,
+                    purchaseToken = transactionId,
+                    // RevenueCat acknowledges and finishes transactions itself;
+                    // entitlement truth arrives via customer info / webhook.
+                    acknowledged = true,
+                ),
+            )
+        } catch (e: PurchasesTransactionException) {
+            errors.tryEmit(
+                if (e.userCancelled) BillingErrorCode.USER_CANCELED else e.toBillingError(),
+            )
+        } catch (e: PurchasesException) {
+            errors.tryEmit(e.toBillingError())
+        }
+    }
+
+    /** Ties the RevenueCat customer to the signed-in RustHub account. */
+    suspend fun logIn(userId: String) {
+        runCatching { Purchases.sharedInstance.awaitLogIn(newAppUserID = userId) }
+            .onFailure { Napier.e(it) { "RC logIn failed" } }
+    }
+
+    suspend fun logOut() {
+        runCatching { Purchases.sharedInstance.awaitLogOut() }
+            .onFailure { Napier.e(it) { "RC logOut failed" } }
     }
 
     override suspend fun getOwnedPurchases(): List<PurchaseInfo> {
@@ -72,3 +118,16 @@ class RevenueCatBillingRepository : BillingRepository {
         runCatching { Purchases.sharedInstance.invalidateCustomerInfoCache() }
     }
 }
+
+private fun PurchasesException.toBillingError(): BillingErrorCode = when (code) {
+    PurchasesErrorCode.PurchaseCancelledError -> BillingErrorCode.USER_CANCELED
+    PurchasesErrorCode.ProductNotAvailableForPurchaseError -> BillingErrorCode.ITEM_UNAVAILABLE
+    PurchasesErrorCode.ProductAlreadyPurchasedError -> BillingErrorCode.ITEM_ALREADY_OWNED
+    PurchasesErrorCode.NetworkError -> BillingErrorCode.NETWORK_ERROR
+    PurchasesErrorCode.StoreProblemError -> BillingErrorCode.SERVICE_UNAVAILABLE
+    PurchasesErrorCode.PaymentPendingError -> BillingErrorCode.ERROR
+    PurchasesErrorCode.ConfigurationError -> BillingErrorCode.DEVELOPER_ERROR
+    PurchasesErrorCode.PurchaseNotAllowedError -> BillingErrorCode.BILLING_UNAVAILABLE
+    else -> BillingErrorCode.ERROR
+}
+
