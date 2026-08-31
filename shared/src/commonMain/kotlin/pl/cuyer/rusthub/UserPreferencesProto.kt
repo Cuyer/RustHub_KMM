@@ -45,9 +45,20 @@ data class UserPreferencesProto(
     @ProtoNumber(5)
     @SerialName("review_last_prompt_epoch_millis")
     val reviewLastPromptEpochMillis: Long = 0L,
+    /**
+     * On by default. The monthly force wipe is the one date the whole player
+     * base plans around, and the reminder is a topic broadcast, so it costs
+     * the server nothing per user.
+     *
+     * Defaulting it on cannot surprise anyone: displaying a notification needs
+     * POST_NOTIFICATIONS on Android 13+ and authorization on iOS, and the app
+     * only asks for those contextually when someone follows a server. A user
+     * who never granted them sees nothing change; a user who did granted them
+     * for wipe alerts, which is exactly what this is.
+     */
     @ProtoNumber(7)
     @SerialName("force_wipe_reminders")
-    val forceWipeReminders: Boolean = false,
+    val forceWipeReminders: Boolean = true,
     // 0 means the limits have not been fetched yet and the client falls back to
     // FreeTierLimits.
     @ProtoNumber(8)

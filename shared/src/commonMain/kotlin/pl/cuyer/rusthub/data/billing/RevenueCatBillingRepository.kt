@@ -11,6 +11,7 @@ import com.revenuecat.purchases.kmp.ktx.awaitOfferings
 import com.revenuecat.purchases.kmp.ktx.awaitPurchase
 import com.revenuecat.purchases.kmp.ktx.awaitSyncPurchases
 import com.revenuecat.purchases.kmp.models.Package
+import com.revenuecat.purchases.kmp.models.freePhase
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -52,6 +53,15 @@ class RevenueCatBillingRepository : BillingRepository {
                         title = pkg.storeProduct.title,
                         description = pkg.storeProduct.localizedDescription ?: "",
                         price = pkg.storeProduct.price.formatted,
+                        // `defaultOption` is the option RevenueCat actually
+                        // buys when `awaitPurchase` is called without naming
+                        // one, and Play resolves it to the best offer this
+                        // customer is eligible for. So a free-trial offer on
+                        // the base plan shows up here as a pricing phase
+                        // costing zero, and the badge tracks real eligibility
+                        // rather than a hardcoded claim: someone who has
+                        // already used the trial is not promised it again.
+                        hasFreeTrial = pkg.storeProduct.defaultOption?.freePhase != null,
                     )
                 },
         )
