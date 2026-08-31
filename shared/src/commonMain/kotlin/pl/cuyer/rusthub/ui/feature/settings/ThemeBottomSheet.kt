@@ -79,11 +79,11 @@ fun ThemeBottomSheet(
                         end = spacing.medium,
                         bottom = spacing.medium,
                     ),
-                verticalArrangement = Arrangement.spacedBy(spacing.xxxsmall),
+                verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
             ) {
                 Column(
                     modifier = Modifier.selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xxxsmall),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
                 ) {
                     ThemeChoice(
                         text = stringResource(SharedRes.strings.system),

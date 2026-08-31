@@ -197,7 +197,7 @@ private fun ItemTooltipImageContent(
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
                         shape = MaterialTheme.shapes.extraSmall
                     )
-                    .padding(horizontal = spacing.xxxsmall)
+                    .padding(horizontal = spacing.xxsmall)
             )
         }
     }

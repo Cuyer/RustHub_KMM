@@ -676,7 +676,7 @@ private fun SubscriptionSummary(
         trailingContent = { AppLabel(text = planLabel) },
         supportingContent = if (planExpiration == null && status == null) null else {
             {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxxsmall)) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
                     planExpiration?.let {
                         Text(
                             text = stringResource(
@@ -902,7 +902,7 @@ private fun SettingsSection(
         }
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(spacing.xxxsmall),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
             content = content,
         )
     }

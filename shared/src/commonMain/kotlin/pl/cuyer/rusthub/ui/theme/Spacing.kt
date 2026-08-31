@@ -7,10 +7,27 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/**
+ * The app's spacing scale.
+ *
+ * - [none]: 0.dp
+ * - [xxsmall]: 2.dp
+ * - [xsmall]: 4.dp
+ * - [small]: 6.dp
+ * - [xxmedium]: 8.dp
+ * - [xmedium]: 12.dp
+ * - [medium]: 16.dp
+ * - [large]: 32.dp
+ * - [extraLarge]: 64.dp
+ *
+ * There used to be an `xxxsmall` as well, documented as 1.dp but actually
+ * declared 2.dp — the same value as [xxsmall]. Two names for one step is an
+ * invitation to drift, so it is gone and its call sites moved to [xxsmall],
+ * which is what they were already rendering.
+ */
 @Immutable
 data class Spacing(
     val none: Dp = 0.dp,
-    val xxxsmall: Dp = 2.dp,
     val xxsmall: Dp = 2.dp,
     val xsmall: Dp = 4.dp,
     val small: Dp = 6.dp,
@@ -22,21 +39,6 @@ data class Spacing(
 )
 
 val LocalSpacing = compositionLocalOf { Spacing() }
-
-/**
- * Represents a set of spacing values.
- *
- * - [none]: No space (0.dp)
- *   [xxxsmall]: Extra extra extra small space (1.dp)
- * - [xxsmall]: Extra extra small space (2.dp)
- * - [xsmall]: Extra small space (4.dp)
- * - [small]: Small space (6.dp)
- * - [xxmedium]: Extra extra medium space (8.dp)
- * - [xmedium]: Extra medium space (12.dp)
- * - [medium]: Medium space (16.dp)
- * - [large]: Large space (32.dp)
- * - [extraLarge]: Extra large space (64.dp)
- */
 
 val spacing: Spacing
     @Composable

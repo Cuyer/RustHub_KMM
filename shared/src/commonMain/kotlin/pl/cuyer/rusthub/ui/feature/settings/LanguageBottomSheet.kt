@@ -68,7 +68,7 @@ fun LanguageBottomSheet(
                         bottom = spacing.medium,
                     )
                     .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(spacing.xxxsmall),
+                verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
             ) {
                 Language.entries.forEach { language ->
                     val isSelected = language == current
