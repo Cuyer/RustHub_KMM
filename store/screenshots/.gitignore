@@ -1,0 +1,5 @@
+raw/
+.step.png
+tools/ocr
+__pycache__/
+validate-report.json
