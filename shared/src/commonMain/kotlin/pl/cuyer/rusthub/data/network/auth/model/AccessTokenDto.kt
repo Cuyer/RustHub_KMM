@@ -8,5 +8,10 @@ data class AccessTokenDto(
     val username: String,
     val provider: String,
     val subscribed: Boolean = false,
-    val obfuscatedId: String? = null
+    val obfuscatedId: String? = null,
+    /**
+     * Anonymous sessions carry a refresh token now. Nullable with a default so
+     * this build still parses a response from a backend that predates it.
+     */
+    val refreshToken: String? = null
 )

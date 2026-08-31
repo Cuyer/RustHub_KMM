@@ -7,7 +7,8 @@ data class TokenPair(
     val accessToken: String,
     val refreshToken: String,
     val username: String,
-    val email: String,
+    /** Null for accounts the backend holds no address for - see [pl.cuyer.rusthub.data.network.auth.model.TokenPairDto.email]. */
+    val email: String?,
     val provider: AuthProvider,
     val subscribed: Boolean,
     val emailConfirmed: Boolean?,

@@ -24,7 +24,6 @@ import pl.cuyer.rusthub.data.network.auth.model.RefreshRequest
 import pl.cuyer.rusthub.data.network.auth.model.TokenPairDto
 import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.AuthLogoutLogger
@@ -59,12 +58,14 @@ internal fun HttpClientConfig<*>.installRustHubClient(
                 // Return null when there is no usable session so the
                 // Auth plugin skips the Authorization header rather
                 // than emitting `Bearer ` with a blank access token.
-                // Anonymous users have no refresh token by design
-                // (see thedome AuthService.registerAnonymous: refresh
-                // is persisted as null); the `refreshTokens` branch
-                // that checks `currentRefresh.isNullOrBlank()` is the
-                // intended path for that case, so we keep the empty
-                // string for refresh and only gate on access.
+                // Only the access token is gated on here. A missing
+                // refresh token is not a reason to withhold the header:
+                // anonymous sessions now carry one (see thedome
+                // AuthService.registerAnonymous), and a session that
+                // genuinely has none - logged out, or a guest minted by
+                // a backend predating guest refresh - is handled by the
+                // `currentRefresh.isNullOrBlank()` branch of
+                // `refreshTokens` once a 401 actually arrives.
                 val user = authDataSource.getUserOnce() ?: return@loadTokens null
                 val access = user.accessToken
                 if (access.isBlank()) return@loadTokens null
@@ -102,10 +103,16 @@ internal fun HttpClientConfig<*>.installRustHubClient(
                     return@refreshTokens BearerTokens(user.accessToken, currentRefresh)
                 }
 
-                if (user?.provider?.isAnonymous == true || currentRefresh.isNullOrBlank()) {
+                // Anonymity is deliberately NOT a veto here. Guests are issued
+                // refresh tokens like everyone else, and vetoing on provider
+                // would log them out - wiping all local data, including any
+                // servers they follow - while holding a perfectly good token.
+                // Whether a refresh can be attempted is decided by one thing:
+                // whether we actually have a token to attempt it with.
+                if (currentRefresh.isNullOrBlank()) {
                     AuthLogoutLogger.warn(
                         event = "http.auth.refresh_logout_trigger",
-                        details = "reason=${if (user?.provider?.isAnonymous == true) "anonymous" else "missing_refresh"}"
+                        details = "reason=missing_refresh"
                     )
                     invalidator.logoutIfCurrent(failedAccessToken, "http.auth.logoutOnce")
                     return@refreshTokens null

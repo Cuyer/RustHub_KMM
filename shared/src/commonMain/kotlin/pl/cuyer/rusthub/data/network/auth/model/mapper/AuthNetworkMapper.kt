@@ -14,7 +14,8 @@ fun AccessTokenDto.toDomain(): AccessToken {
         username = username,
         provider = AuthProvider.valueOf(provider),
         subscribed = subscribed,
-        obfuscatedId = obfuscatedId
+        obfuscatedId = obfuscatedId,
+        refreshToken = refreshToken
     )
 }
 

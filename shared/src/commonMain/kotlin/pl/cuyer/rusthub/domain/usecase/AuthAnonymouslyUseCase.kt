@@ -24,7 +24,11 @@ class AuthAnonymouslyUseCase(
                             email = null,
                             username = username,
                             accessToken = accessToken,
-                            refreshToken = null,
+                            // Persist whatever the backend issued. Still null
+                            // against a backend that predates guest refresh,
+                            // which the Auth plugin handles by logging out -
+                            // the old behaviour, not a regression.
+                            refreshToken = refreshToken,
                             obfuscatedId = obfuscatedId,
                             provider = provider,
                             subscribed = subscribed,
