@@ -107,6 +107,107 @@ platform :android do
     end
 end
 
+# ---------------------------------------------------------------------------
+# iOS
+#
+# NOT YET EXERCISED. Unlike the Android lanes above — which have shipped
+# releases — nothing here has run end to end, because the app has no App Store
+# Connect record yet (`store/APP_STORE_LISTING.md`: "The iOS app is not on the
+# App Store yet"). Treat these as a scaffold that encodes the decisions, not as
+# a proven pipeline: expect to debug signing on the first real run.
+#
+# Three things must exist before any of it works, none of which live in this
+# repo:
+#   1. An app record in App Store Connect for pl.cuyer.rusthub.ios.
+#   2. An App Store Connect API key — ASC_KEY_ID, ASC_ISSUER_ID and
+#      ASC_KEY_CONTENT (the .p8 base64-encoded), mirroring how
+#      SERVICE_ACCOUNT_JSON carries the Play credentials.
+#   3. A distribution certificate and provisioning profile on the machine.
+#
+# Deliberately no `match` setup: it wants its own private git remote, and
+# choosing where a signing identity is stored is not a decision to make on
+# someone's behalf.
+# ---------------------------------------------------------------------------
+
+# Decodes the App Store Connect API key from the environment. Same shape as
+# write_service_account_json: the secret arrives base64 in one variable so it
+# survives CI secret storage, and is written to a temp file the lane deletes.
+def asc_api_key
+    key_id = ENV['ASC_KEY_ID']
+    issuer_id = ENV['ASC_ISSUER_ID']
+    key_content = ENV['ASC_KEY_CONTENT']
+    missing = { 'ASC_KEY_ID' => key_id, 'ASC_ISSUER_ID' => issuer_id, 'ASC_KEY_CONTENT' => key_content }
+              .select { |_, v| v.nil? || v.empty? }.keys
+    UI.user_error!("Missing #{missing.join(', ')} — see the iOS block in Fastfile") unless missing.empty?
+
+    app_store_connect_api_key(
+        key_id: key_id,
+        issuer_id: issuer_id,
+        key_content: Base64.decode64(key_content),
+        is_key_content_base64: false,
+        in_house: false
+    )
+end
+
+platform :ios do
+    desc "Build a signed .ipa for App Store distribution"
+    lane :build do
+        # The workspace, not the project: CocoaPods owns the Pods target, and
+        # the Compose framework is produced by a Gradle build phase inside it.
+        build_app(
+            workspace: File.expand_path('../iosApp/iosApp.xcworkspace', __dir__),
+            scheme: "iosApp",
+            configuration: "Release",
+            export_method: "app-store",
+            output_directory: File.expand_path('../iosApp/build', __dir__),
+            clean: true
+        )
+    end
+
+    desc "Upload the latest build to TestFlight — the iOS sibling of the internal track"
+    lane :beta do |options|
+        api_key = asc_api_key
+        build unless options[:skip_build]
+
+        upload_to_testflight(
+            api_key: api_key,
+            # Compliance is declared in Info.plist; answering it here as well
+            # would be a second source of truth for the same question.
+            skip_waiting_for_build_processing: options[:wait] == false,
+            distribute_external: false
+        )
+    end
+
+    desc "Upload the App Store listing — copy and screenshots, no binary"
+    lane :publish_listing do |options|
+        # fastlane/metadata/ios does not exist yet. The copy lives in
+        # store/APP_STORE_LISTING.md and has never been split into deliver's
+        # per-locale tree, so this lane will fail on a missing metadata path
+        # until someone does that — which is the right failure, rather than
+        # silently uploading nothing.
+        metadata_path = File.expand_path('metadata/ios', __dir__)
+        unless Dir.exist?(metadata_path)
+            UI.user_error!(
+                "No fastlane/metadata/ios yet. The listing copy is in " \
+                "store/APP_STORE_LISTING.md and still needs splitting into " \
+                "deliver's per-locale tree."
+            )
+        end
+
+        upload_to_app_store(
+            api_key: asc_api_key,
+            metadata_path: metadata_path,
+            screenshots_path: File.expand_path('../store/screenshots/upload', __dir__),
+            skip_binary_upload: true,
+            # Nothing here should submit for review on its own; that stays a
+            # deliberate act in App Store Connect.
+            submit_for_review: false,
+            force: options[:force] == true,
+            precheck_include_in_app_purchases: false
+        )
+    end
+end
+
 # Decodes SERVICE_ACCOUNT_JSON (base64) into a temp file the Play API can read.
 def write_service_account_json
     service_account_json = ENV['SERVICE_ACCOUNT_JSON']

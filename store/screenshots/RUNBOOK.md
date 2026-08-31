@@ -19,14 +19,32 @@ these drivers as refusals, and the pass added RustHub-specific ones below.
 ```bash
 cd store/screenshots
 python3 manifest.py                                     # regenerate manifest.json
-python3 capture_android.py --avd Pixel_9_Pro  --slot phone       --out raw --setup
+python3 capture_android.py --avd Pixel_10_Pro --slot phone       --out raw --setup
 python3 capture_android.py --avd Pixel_Tablet --slot tablet-7in  --out raw --setup
 python3 capture_android.py --avd Pixel_Tablet --slot tablet-10in --out raw
-python3 capture_ios.py --device "iPhone 16 Pro Max"     --set ios-phone  --out raw --app <path>.app --setup
-python3 capture_ios.py --device "iPad Pro 13-inch (M4)" --set ios-tablet --out raw --app <path>.app --setup
+python3 capture_ios.py --device "iPhone 17 Pro Max"     --set ios-phone  --out raw --app <path>.app --setup
+python3 capture_ios.py --device "iPad Pro 13-inch (M5)" --set ios-tablet --out raw --app <path>.app --setup
 python3 compose.py                                      # captions + brand frame -> upload/
 python3 validate.py                                     # geometry, captions, OCR contract
 ```
+
+**Device names drift and the drivers fail closed.** The names above are the
+ones installed as of 2026-08-31 evening; the first pass used `Pixel_9_Pro`,
+`iPhone 16 Pro Max` and `iPad Pro 13-inch (M4)`, none of which still exist
+locally. `capture_android.py` resolves the device by `ro.boot.qemu.avd_name`
+and exits with *"no running emulator is X"* rather than shooting the wrong one
+(trap 4), so a stale name costs you an error, not a bad set. Check
+`emulator -list-avds` and `xcrun simctl list devices available` before a run
+and substitute freely — the driver forces `wm size`/`wm density` per slot, so
+the device's own resolution never reaches the frames.
+
+**The app must already be installed; the drivers never install it.** `--setup`
+only drives onboarding → consent → remove-ads. Install the build you want to
+shoot first. A debug build needs App Check working or every list comes up empty
+and the frames are worthless — bake in the backend bypass with
+`-PRUSTHUB_APPCHECK_BYPASS_TOKEN=<thedome's APP_CHECK_BYPASS_TOKEN>`, which
+needs nothing registered in the Firebase Console (see
+`docs/baseline-profiles-runbook.md` §3 for the same trick).
 
 `--only servers,items` re-shoots a subset. `--setup` = fresh install:
 guest onboarding → UMP consent → rewarded remove-ads (so no test banner sits

@@ -55,7 +55,7 @@ Durchsuche Rust-Server mit Filtern für Region, Land, Kartentyp, Schwierigkeit (
 
 Wipe-Alarme für die Server, die du wirklich spielst
 
-Markiere einen Server als Favorit und wähle deine Benachrichtigungen: Map-Wipes, volle Wipes und eine Erinnerung vor dem monatlichen Force Wipe. Der Wipe-Zeitplan auf der Server-Seite zeigt, was kommt — auch Blueprint-Wipes (BP).
+Folge einem Server und RustHub benachrichtigt dich vor seinem nächsten Wipe, dazu eine Erinnerung vor dem monatlichen Force Wipe. Folgen ist ein Tipp aus der Liste und zugleich der Alarm — einen zweiten Schalter gibt es nicht. Der Wipe-Zeitplan auf der Server-Seite zeigt, was kommt — Map- und Blueprint-Wipes (BP) inklusive.
 
 Die Item-Datenbank
 
@@ -75,13 +75,13 @@ Tipp die Gen-Strings aus deinen Pflanzkübeln ein (G, Y, H, W, X) und RustHub re
 
 Plane den Raid, nicht nur den Kampf
 
-Plane einen Raid und ein Alarm klingelt auf deinem Handy zur gesetzten Zeit. Füge Ziele per SteamID hinzu und sieh, wann sie zuletzt online waren. Ein geplanter Raid ist kostenlos; RustHub Pro hebt das Limit auf und ergänzt Raid-Start-Erinnerungen plus Benachrichtigungen, wenn ein verfolgtes Ziel online kommt oder offline geht.
+Plane einen Raid und ein Alarm klingelt auf deinem Handy zur gesetzten Zeit. Füge Ziele per SteamID hinzu und sieh, wann sie zuletzt online waren. Drei geplante Raids sind kostenlos; RustHub Pro hebt das Limit auf und ergänzt Raid-Start-Erinnerungen plus Benachrichtigungen, wenn ein verfolgtes Ziel online kommt oder offline geht.
 
 RustHub Pro
 
-Kostenlos gibt es den Server-Browser, Wipe-Alarme, die Item- und Monument-Datenbanken, den Raid-Rechner, den Gen-Planer und einen geplanten Raid — werbefinanziert, wobei du die Werbung für jeweils drei Tage abschalten kannst, indem du ein kurzes Werbevideo ansiehst.
+Kostenlos gibt es den Server-Browser, Wipe-Alarme, die Item- und Monument-Datenbanken, den Raid-Rechner, den Gen-Planer und drei geplante Raids — werbefinanziert, wobei du die Werbung für jeweils einen Tag abschalten kannst, indem du ein kurzes Werbevideo ansiehst.
 
-Pro ist werbefrei, mit unbegrenzten Favoriten, unbegrenzten Wipe-Benachrichtigungen und dem unbegrenzten Raid-Planer mit Anwesenheits-Benachrichtigungen. Monatlich, jährlich oder einmalig auf Lebenszeit.
+Pro entfernt jede Werbung und schaltet die Raid-Funktionen frei: unbegrenzte geplante Raids, eine Erinnerung zum Raid-Start und Präsenz-Alerts für verfolgte Spieler. Servern folgen, Wipe-Benachrichtigungen und der Force-Wipe-Countdown sind kostenlos und bleiben es. Monatlich, jährlich oder einmalig auf Lebenszeit.
 
 Acht Sprachen
 

@@ -132,7 +132,7 @@ Search Rust servers and filter by region, country, map type, difficulty (vanilla
 
 Wipe Alerts For Servers You Actually Play
 
-Favourite a server and choose the notifications you want: map wipes, full wipes, and a reminder ahead of the monthly force wipe. The wipe schedule on the server page shows what is coming, including blueprint wipes.
+Follow a server and RustHub alerts you before its next wipe, plus a reminder ahead of the monthly force wipe that resets every server. Following is one tap from the list and it is the alert — there is no second switch to find. Follow one whose schedule is not known yet and RustHub keeps watching, then alerts you once a schedule appears. The wipe schedule on the server page shows what is coming, map and blueprint wipes included.
 
 The Item Database
 
@@ -152,13 +152,13 @@ Type in the gene strings from your planters (G, Y, H, W, X) and RustHub works ou
 
 Plan The Raid, Not Just The Fight
 
-Schedule a raid and an alarm fires on your phone at the time you set. Add targets by their SteamID and check when they were last online. One scheduled raid is free; RustHub Pro removes the cap and adds raid start reminders plus alerts when a tracked target comes online or goes offline.
+Schedule a raid and an alarm fires on your phone at the time you set. Add targets by their SteamID and check when they were last online. Three scheduled raids are free; RustHub Pro removes the cap and adds raid start reminders plus alerts when a tracked target comes online or goes offline.
 
 RustHub Pro
 
-Free gets the server browser, wipe alerts, the item and monument databases, the raid calculator, the gene planner and one scheduled raid, supported by ads — and you can switch ads off for three days at a time by watching a rewarded ad.
+Free gets the server browser, wipe alerts, the item and monument databases, the raid calculator, the gene planner and three scheduled raids, supported by ads — and you can switch ads off for a day at a time by watching a rewarded ad.
 
-Pro is ad-free, with unlimited favourites, unlimited wipe notifications and the unlimited raid planner with presence alerts. Monthly, yearly, or a one-time lifetime purchase.
+Pro removes the ads — no banners, no interstitials, no prompts to watch one — and unlocks the raid tools: unlimited scheduled raids, a reminder the moment a raid starts, and alerts when a tracked player comes online or goes offline. Following servers, wipe alerts and the force wipe countdown are free and stay free. Monthly, yearly, or a one-time lifetime purchase.
 
 Eight Languages
 
@@ -201,7 +201,7 @@ No sign-up is needed to browse. A free account syncs favourites, notifications a
 |---|---|
 | Filters: region, country, map, difficulty, wipe schedule, group limit, official, modded; sort by last/next wipe | `domain/model/ServerQuery.kt` — `ranking, modded, playerCount, map, flag, region, groupLimit, difficulty, wipeSchedule, official, orders` (`Order.WIPE` / `Order.NEXT_WIPE`) |
 | Difficulty names: vanilla, softcore, hardcore, primitive | `domain/model/Difficulty.kt` |
-| Wipe alert types: map wipes, full wipes, monthly force-wipe reminder | `domain/model/NotificationType.kt` — `MapWipe, Wipe, ForceWipe` (force wipe is a topic broadcast carrying "how long is left") |
+| One alert before a followed server's next wipe, plus the monthly force-wipe reminder | **Verify on the SERVER, not the client.** thedome `domain/notification/NotificationType.kt` has one per-server wipe value, `Wipe`; `SendNotificationsUseCase.notifySubscribersIfDue` reads `details.rustNextWipe` and sends exactly that. The client enum still carries a dead `MapWipe` the server never emits — citing it is what let this listing claim map and full wipes as separate alerts, which was false. Force wipe stays a topic broadcast carrying "how long is left". |
 | Blueprint wipes shown in the schedule | `domain/model/WipeType.kt` — `MAP, FULL, BP` |
 | Server page: current map, wipe times, connection details, copy/share | `ServerDetailsScreen.kt`, `ServerInfo.mapImage`, `ClipboardHandler`/`ShareHandler` actuals |
 | Item pages: attributes, crafting, research/tech tree, recycling, loot, where to find, mixing table | `ItemDetailsPageUi.{Attributes, Crafting, Looting, Recycling, TableRecipe, WhereToFind, Contents}` + `TechTreeCostDto`, `ResearchTableCostDto` |
@@ -210,9 +210,9 @@ No sign-up is needed to browse. A free account syncs favourites, notifications a
 | Gene planner: G/Y/H/W/X strings, cross-breed plan, odds, target choice | `FarmingCalculator` destination, `GeneComponents.kt`, `PlanterGrid.kt` |
 | Raid alarm fires at the set time | `AlarmScheduler` actual (exact alarms on Android) |
 | Targets by SteamID, last-online | Steam user search + presence timeline (CLAUDE.md §4 block 6, `FetchSteamPresenceUseCase`) |
-| One raid free; Pro = unlimited + start reminders + presence alerts | strings: `schedule_raids_get_notified_and_track_targets_online_status`, `benefit_raid_planner_*`, `benefit_raid_alarms_*` |
-| Pro: ad-free, unlimited favourites, unlimited notifications | strings: `no_ads_desc`, `unlimited_favourites`, `unlimited_notifications`, `faq_include_answer` |
-| Rewarded ad removes ads for 3 days | strings: `remove_ads_for_duration`, `remove_ads_dialog_body` |
+| Three raids free; Pro = unlimited + start reminders + presence alerts | `FreeTierLimits.RAIDS = 3`, matching Heroku `RAIDS_LIMIT=3` on thedome — **the caps are config, not code defaults, so read `heroku config -a thedome` before trusting a constant.** Strings: `benefit_raid_planner_*`, `benefit_raid_alarms_*`, `raids_free_limit_reached` |
+| Pro: no ads, unlimited raids, raid-start reminders, presence alerts | `no_ads_desc`, `benefit_raid_planner_*`, `benefit_raid_alarms_*`, `benefit_presence_alerts_*`. **Pro no longer lifts the favourite or notification caps** — both are 100 for everyone (`FreeTierLimits`, Heroku `FAVOURITES_LIMIT`/`SUBSCRIPTIONS_LIMIT`), so advertising them as Pro benefits was false. `subscription_free_note` is the in-app wording this mirrors. |
+| Rewarded ad removes ads for 24 hours | `RewardedAdManager.AD_FREE_DURATION_MS = 24 * 60 * 60 * 1000L` (was 3 days); strings `remove_ads_for_duration`, `remove_ads_dialog_body` |
 | Plans: monthly, yearly, lifetime one-time | `SubscriptionPlan.kt` — `MONTHLY/YEARLY ("rusthub_pro")`, `LIFETIME ("pro_lifetime", INAPP)` |
 | Eight languages, as listed | `shared/src/commonMain/moko-resources/` locales: base(en), de, es, fr, pl, pt, ru, uk |
 | Works without sign-up; account syncs; deletable in-app | anonymous-account strings (`anonymous_favourite_limit_reached`), `DeleteAccount` destination |

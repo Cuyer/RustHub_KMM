@@ -54,7 +54,7 @@ Szukaj serwerów Rust z filtrami regionu, kraju, typu mapy, poziomu trudności (
 
 Powiadomienia o wipe'ach Twoich serwerów
 
-Dodaj serwer do ulubionych i wybierz powiadomienia: wipe mapy, pełny wipe oraz przypomnienie przed comiesięcznym force wipe. Harmonogram na stronie serwera pokazuje, co nadchodzi, łącznie z wipe'ami blueprintów (BP).
+Zacznij obserwować serwer, a RustHub powiadomi Cię przed jego najbliższym wipe'em, plus przypomnienie przed comiesięcznym force wipe'em, który resetuje wszystkie serwery. Obserwowanie to jedno tapnięcie z listy i samo w sobie jest alertem — nie trzeba szukać drugiego przełącznika. Jeśli harmonogram serwera nie jest jeszcze znany, RustHub i tak go pilnuje i odezwie się, gdy tylko się pojawi. Harmonogram na stronie serwera pokazuje, co nadchodzi, łącznie z wipe'ami mapy i blueprintów (BP).
 
 Baza przedmiotów
 
@@ -74,13 +74,13 @@ Wpisz ciągi genów ze swoich donic (G, Y, H, W, X), a RustHub wyliczy, które k
 
 Zaplanuj raid, nie tylko walkę
 
-Zaplanuj raid, a alarm zadzwoni na Twoim telefonie o ustawionej godzinie. Dodawaj cele po SteamID i sprawdzaj, kiedy były online. Jeden zaplanowany raid jest darmowy; RustHub Pro zdejmuje limit i dodaje przypomnienia o starcie raidu oraz powiadomienia, gdy śledzony cel wchodzi do gry lub z niej wychodzi.
+Zaplanuj raid, a alarm zadzwoni na Twoim telefonie o ustawionej godzinie. Dodawaj cele po SteamID i sprawdzaj, kiedy były online. Trzy zaplanowane raidy są darmowe; RustHub Pro zdejmuje limit i dodaje przypomnienia o starcie raidu oraz powiadomienia, gdy śledzony cel wchodzi do gry lub z niej wychodzi.
 
 RustHub Pro
 
-Za darmo: przeglądarka serwerów, powiadomienia o wipe'ach, bazy przedmiotów i monumentów, kalkulator raidów, planer genów i jeden zaplanowany raid — z reklamami, które możesz wyłączać na trzy dni, oglądając krótką reklamę z nagrodą.
+Za darmo: przeglądarka serwerów, powiadomienia o wipe'ach, bazy przedmiotów i monumentów, kalkulator raidów, planer genów i trzy zaplanowane raidy — z reklamami, które możesz wyłączać na dobę, oglądając krótką reklamę z nagrodą.
 
-Pro jest bez reklam, z nielimitowanymi ulubionymi, nielimitowanymi powiadomieniami o wipe'ach i nielimitowanym planerem raidów z powiadomieniami o obecności celów. Miesięcznie, rocznie albo jednorazowy zakup na zawsze.
+Pro usuwa reklamy — bez banerów i pełnoekranowych reklam — i odblokowuje narzędzia do raidów: nielimitowane zaplanowane raidy, przypomnienie w chwili startu raidu oraz alerty, gdy śledzony gracz wchodzi do gry lub z niej wychodzi. Obserwowanie serwerów, alerty o wipe'ach i odliczanie do force wipe'a są darmowe i takie zostaną. Miesięcznie, rocznie albo jednorazowy zakup na zawsze.
 
 Osiem języków
 

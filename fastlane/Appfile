@@ -1,1 +1,6 @@
 package_name("pl.cuyer.rusthub.android")
+
+for_platform :ios do
+  app_identifier("pl.cuyer.rusthub.ios")
+  team_id("YFVW72UQ8K")
+end

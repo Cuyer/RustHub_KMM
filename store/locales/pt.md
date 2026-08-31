@@ -59,7 +59,7 @@ Pesquise servidores de Rust com filtros por região, país, tipo de mapa, dificu
 
 Alertas de wipe para os servidores que você joga de verdade
 
-Favorite um servidor e escolha suas notificações: wipes de mapa, wipes completos e um lembrete antes do force wipe mensal. O calendário na página do servidor mostra o que vem por aí, incluindo os wipes de blueprints (BP).
+Siga um servidor e o RustHub avisa você antes do próximo wipe dele, mais um lembrete antes do force wipe mensal. Seguir é um toque na lista e já é o alerta — não há um segundo botão para achar. O calendário na página do servidor mostra o que vem por aí, incluindo os wipes de mapa e de blueprints (BP).
 
 O banco de dados de itens
 
@@ -79,13 +79,13 @@ Digite as sequências de genes dos seus vasos (G, Y, H, W, X) e o RustHub calcul
 
 Planeje o raid, não só a briga
 
-Agende um raid e um alarme toca no seu celular na hora marcada. Adicione alvos pelo SteamID e veja quando estiveram online. Um raid agendado é grátis; o RustHub Pro tira o limite e adiciona lembretes de início de raid mais alertas quando um alvo rastreado entra ou sai do jogo.
+Agende um raid e um alarme toca no seu celular na hora marcada. Adicione alvos pelo SteamID e veja quando estiveram online. Três raids agendados são grátis; o RustHub Pro tira o limite e adiciona lembretes de início de raid mais alertas quando um alvo rastreado entra ou sai do jogo.
 
 RustHub Pro
 
-De graça você tem o navegador de servidores, os alertas de wipe, os bancos de itens e monumentos, a calculadora de raid, o planejador de genes e um raid agendado — com anúncios, que você pode desligar por três dias seguidos assistindo a um breve vídeo com recompensa.
+De graça você tem o navegador de servidores, os alertas de wipe, os bancos de itens e monumentos, a calculadora de raid, o planejador de genes e três raids agendados — com anúncios, que você pode desligar por um dia inteiro assistindo a um breve vídeo com recompensa.
 
-O Pro é sem anúncios, com favoritos ilimitados, notificações de wipe ilimitadas e o planejador de raids ilimitado com alertas de presença. Mensal, anual ou uma compra única vitalícia.
+O Pro remove todos os anúncios e libera as ferramentas de raid: raids ilimitados, um lembrete assim que o raid começa e alertas de presença dos jogadores monitorados. Seguir servidores e a contagem regressiva do force wipe continuam gratuitos. Mensal, anual ou uma compra única vitalícia.
 
 Oito idiomas
 
