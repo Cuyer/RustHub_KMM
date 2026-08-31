@@ -226,6 +226,19 @@ class Device:
             self.shell("wm", "density", str(density))
         time.sleep(2)
 
+    def demo_statusbar(self) -> None:
+        """SystemUI demo mode: 12:00, full wifi/battery, no debug icons."""
+        self.shell("settings", "put", "global", "sysui_demo_allowed", "1")
+        for args in (["enter"],
+                     ["clock", "-e", "hhmm", "1200"],
+                     ["network", "-e", "wifi", "show", "-e", "level", "4", "-e", "fully", "true"],
+                     ["network", "-e", "mobile", "show", "-e", "level", "4", "-e", "datatype", "false"],
+                     ["battery", "-e", "level", "100", "-e", "plugged", "false"],
+                     ["notifications", "-e", "visible", "false"]):
+            cmd = ["am", "broadcast", "-a", "com.android.systemui.demo", "-e", "command"] + args
+            self.shell(*cmd)
+        time.sleep(1)
+
     def dark(self, on: bool) -> None:
         self.shell("cmd", "uimode", "night", "yes" if on else "no")
         time.sleep(2.5)
@@ -277,6 +290,13 @@ class Device:
         n = min(placed or exact, key=lambda n: n["y"])
         self.tap(n["x"], n["y"])
         time.sleep(1.4)
+        # tab sub-stacks persist: switching to a tab can land on a detail
+        # screen pushed by an earlier run — pop to the tab's root
+        for _ in range(3):
+            if self.find("Navigate up"):
+                self.back()
+            else:
+                break
         return True
 
     CHROME = {"servers", "items", "monuments", "raids", "farming", "settings",
@@ -356,7 +376,22 @@ def mission(dev: Device, out: Path, only: set[str] | None) -> None:
             print("  WARN no monument row found")
     # ── farming ──
     if want("farming"):
-        dev.go_tab("Farming"); time.sleep(2); shoot("07-farming")
+        dev.go_tab("Farming"); time.sleep(2)
+        # a populated calculator beats "No clones yet": the gene keypad is
+        # tappable, six genes make a clone
+        if dev.find("No clones yet"):
+            for gene in ("G", "G", "Y", "Y", "H", "H"):
+                ns = dev.nodes()
+                w_btn = next((x for x in ns if x["label"] == "W"), None)
+                if not w_btn:
+                    break
+                # the keypad row is where W sits; a filled slot also says "G"
+                n = next((x for x in ns if x["label"] == gene
+                          and abs(x["y1"] - w_btn["y1"]) < 40), None)
+                if n:
+                    dev.tap(n["x"], n["y"])
+            time.sleep(1.5)
+        shoot("07-farming")
     # ── raids ──
     if want("raids"):
         dev.go_tab("Raids"); time.sleep(2); shoot("08-raids")
@@ -392,6 +427,7 @@ def main() -> int:
     if not args.keep_geometry:
         dev.set_slot(args.slot)
     dev.dark(not args.light)
+    dev.demo_statusbar()
     dev.launch()
     if args.setup:
         dev.setup_fresh(out)
