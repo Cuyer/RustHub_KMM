@@ -743,6 +743,16 @@ private fun ForceWipeCard(
     } else {
         MaterialTheme.colorScheme.onSurface
     }
+    // The eyebrow and the date are secondary, but they are still text and still
+    // owe 4.5:1. De-emphasised with a *role* rather than with alpha: the first
+    // cut used onContainer at 70%, which composites to 4.33:1 on the imminent
+    // card's primaryContainer - under the floor - and only 4.55:1 in dark. The
+    // roles below measure 7.61 / 9.67 quiet and 8.71 / 7.55 imminent.
+    val secondaryText = if (imminent) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     val accent = if (imminent) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
@@ -771,7 +781,7 @@ private fun ForceWipeCard(
                         text = stringResource(SharedRes.strings.force_wipe).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         letterSpacing = ForceWipeEyebrowTracking,
-                        color = onContainer.copy(alpha = 0.7f),
+                        color = secondaryText,
                     )
                     Text(
                         text = forceWipe.countdown,
@@ -788,7 +798,7 @@ private fun ForceWipeCard(
                     modifier = Modifier.padding(bottom = spacing.xxsmall),
                     text = forceWipe.dateLabel,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = onContainer.copy(alpha = 0.7f),
+                    color = secondaryText,
                     textAlign = TextAlign.End,
                 )
             }
