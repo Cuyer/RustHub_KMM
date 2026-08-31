@@ -3,6 +3,7 @@
     ExperimentalLayoutApi::class,
     ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class,
+    androidx.compose.ui.ExperimentalComposeUiApi::class,
     kotlin.time.ExperimentalTime::class
 )
 
@@ -22,16 +23,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -71,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -133,6 +130,14 @@ fun RaidSchedulerScreen(
     val raids = state.value.raids
     val selectedIds = state.value.selectedIds
     val selectionMode = selectedIds.isNotEmpty()
+    // Selection mode is a transient mode, so Back should leave the mode, not the
+    // screen. Without this, Back walked out of the raid list with rows still
+    // selected and the delete icon still in the app bar when you came back - and
+    // the predictive-back gesture previewed the whole screen sliding away rather
+    // than the mode ending.
+    BackHandler(enabled = selectionMode) {
+        onAction(RaidSchedulerAction.OnClearSelection)
+    }
     // Sliced so per-row reads below don't subscribe every row to the whole state
     // object; rows then only recompose when the map they read actually changes.
     val raidTimings by remember(state) { derivedStateOf { state.value.raidTimings } }
@@ -273,8 +278,13 @@ fun RaidSchedulerScreen(
                     RaidListContentState.Loading -> {
                         LazyColumn(
                             contentPadding = PaddingValues(
+                                // No window inset: the Scaffold's innerPadding is
+                                // already applied and consumed above, and
+                                // asPaddingValues() reads the raw inset regardless,
+                                // so this added the nav bar a second time and left a
+                                // dead strip under the last row.
                                 top = 0.dp,
-                                bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+                                bottom = spacing.medium,
                                 start = 0.dp,
                                 end = 0.dp
                             ),
@@ -303,9 +313,7 @@ fun RaidSchedulerScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag(TestTags.RAID_LIST),
-                            contentPadding = WindowInsets.safeDrawing
-                                .only(WindowInsetsSides.Bottom)
-                                .asPaddingValues(),
+                            contentPadding = PaddingValues(bottom = spacing.medium),
                         ) {
                             item(key = "error", contentType = "error") {
                                 Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -325,9 +333,7 @@ fun RaidSchedulerScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag(TestTags.RAID_LIST),
-                            contentPadding = WindowInsets.safeDrawing
-                                .only(WindowInsetsSides.Bottom)
-                                .asPaddingValues(),
+                            contentPadding = PaddingValues(bottom = spacing.medium),
                         ) {
                             item(key = "empty", contentType = "empty") {
                                 Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -351,11 +357,7 @@ fun RaidSchedulerScreen(
                         val haptics = LocalHapticFeedback.current
                         LazyColumn(
                             state = listState,
-                            contentPadding = PaddingValues(
-                                bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-                                start = 0.dp,
-                                end = 0.dp
-                            ),
+                            contentPadding = PaddingValues(bottom = spacing.medium),
                             verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
@@ -425,6 +427,10 @@ private fun RaidStateMessage(
         )
     ) {
         Text(
+            // Decorative kaomoji. Without this a screen reader opens the state
+            // with "left parenthesis, multiplication sign, underscore..."
+            // before reaching the message that explains what happened.
+            modifier = Modifier.clearAndSetSemantics {},
             text = icon,
             style = MaterialTheme.typography.displayLargeEmphasized,
             textAlign = TextAlign.Center

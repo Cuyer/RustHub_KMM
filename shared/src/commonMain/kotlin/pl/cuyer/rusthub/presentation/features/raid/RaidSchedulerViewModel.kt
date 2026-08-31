@@ -159,6 +159,7 @@ class RaidSchedulerViewModel(
             is RaidSchedulerAction.OnRaidSwiped -> deleteRaids(listOf(action.id))
             is RaidSchedulerAction.OnMoveRaid -> moveRaid(action.from, action.to)
             RaidSchedulerAction.OnDeleteSelected -> deleteRaids(_state.value.selectedIds.toList())
+            RaidSchedulerAction.OnClearSelection -> clearSelection()
             RaidSchedulerAction.OnEditSelected -> editSelected()
             RaidSchedulerAction.OnRefresh -> refreshData()
             RaidSchedulerAction.OnResume -> refreshData()
@@ -305,6 +306,10 @@ class RaidSchedulerViewModel(
         coroutineScope.launch {
             _uiEvent.send(Navigate(RaidDetail(raid)))
         }
+    }
+
+    private fun clearSelection() {
+        _state.update { it.copy(selectedIds = persistentSetOf()) }
     }
 
     private fun toggleSelection(id: String) {

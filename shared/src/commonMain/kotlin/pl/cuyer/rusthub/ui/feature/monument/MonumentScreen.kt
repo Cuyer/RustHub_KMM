@@ -6,15 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -46,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
@@ -340,7 +336,11 @@ private fun MonumentPendingSyncContent() {
             .testTag(TestTags.MONUMENT_LIST),
         contentPadding = PaddingValues(
             top = spacing.none,
-            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
+            // No window inset: the Scaffold's innerPadding is applied and
+            // consumed above, and asPaddingValues() reads the raw inset either
+            // way, so this added the nav bar twice. safeDrawing also carries the
+            // IME, which this screen's search field then inflated the list by.
+            bottom = spacing.medium,
             start = spacing.none,
             end = spacing.none
         ),
@@ -369,9 +369,7 @@ private fun MonumentErrorContent(onRetry: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .testTag(TestTags.MONUMENT_LIST),
-        contentPadding = WindowInsets.safeDrawing
-            .only(WindowInsetsSides.Bottom)
-            .asPaddingValues(),
+        contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
         item(key = "error", contentType = "error") {
             Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -391,9 +389,7 @@ private fun MonumentEmptyContent(onRetry: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .testTag(TestTags.MONUMENT_LIST),
-        contentPadding = WindowInsets.safeDrawing
-            .only(WindowInsetsSides.Bottom)
-            .asPaddingValues(),
+        contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
         item(key = "empty", contentType = "empty") {
             Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -423,6 +419,10 @@ private fun MonumentStateMessage(
         verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically)
     ) {
         Text(
+            // Decorative kaomoji. Without this a screen reader opens the state
+            // with "left parenthesis, multiplication sign, underscore..."
+            // before reaching the message that explains what happened.
+            modifier = Modifier.clearAndSetSemantics {},
             text = icon,
             style = MaterialTheme.typography.displayLargeEmphasized,
         )
@@ -454,9 +454,7 @@ private fun MonumentPagedListContent(
             .fillMaxSize()
             .testTag(TestTags.MONUMENT_LIST),
         // 2. Defer inset reading to the layout phase to prevent list recomposition
-        contentPadding = WindowInsets.safeDrawing
-            .only(WindowInsetsSides.Bottom)
-            .asPaddingValues(),
+        contentPadding = PaddingValues(bottom = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
