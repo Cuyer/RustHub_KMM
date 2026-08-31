@@ -231,9 +231,14 @@ class Sim:
                 return False
         x, y = cands[tab]
         w, _ = self._wh
-        self.tap(x, y - (40 if x > w * 0.12 else 20))  # icon sits above the label
-        time.sleep(1.0)
-        return True
+        hint = {"Servers": "Search servers", "Items": "Search items",
+                "Monuments": "Search monuments"}.get(tab)
+        for _ in range(3):
+            self.tap(x, y - (40 if x > w * 0.12 else 20))  # icon sits above the label
+            time.sleep(1.2)
+            if hint is None or self.find(hint):
+                return True
+        return hint is None
 
     def first_row(self) -> dict | None:
         """Topmost OCR line in the content band that is not chrome."""
@@ -324,7 +329,9 @@ def mission(sim: Sim, out: Path, only: set[str] | None) -> None:
         r = sim.first_row()
         if r: sim.tap(r["x"], r["y"]); time.sleep(3); shoot("04-item-details"); sim.back()
     if want("monuments"):
-        sim.go_tab("Monuments"); time.sleep(2); sim.scroll_top(); shoot("05-monuments")
+        if not sim.go_tab("Monuments"):
+            print("  WARN Monuments tab unreachable"); return
+        time.sleep(2); sim.scroll_top(); shoot("05-monuments")
     if want("monument-details"):
         sim.go_tab("Monuments"); sim.scroll_top()
         r = sim.first_row()

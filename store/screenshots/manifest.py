@@ -126,6 +126,7 @@ SETS = {
         "frames": frames(
             ("01-servers", "servers"), ("02-server-details", "server-details"),
             ("03-items", "items"), ("04-item-details", "item-details"),
+            ("05-monuments", "monuments"), ("06-monument-details", "monument-details"),
             ("07-farming", "farming"), ("08-raids", "raids"),
             ("00-onboarding", "onboarding"),
         ),
@@ -135,6 +136,7 @@ SETS = {
         "frames": frames(
             ("01-servers", "servers"), ("02-server-details", "server-details"),
             ("03-items", "items"), ("04-item-details", "item-details"),
+            ("05-monuments", "monuments"), ("06-monument-details", "monument-details"),
             ("07-farming", "farming"), ("08-raids", "raids"),
             ("00-onboarding", "onboarding"),
         ),

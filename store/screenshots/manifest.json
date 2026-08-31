@@ -322,6 +322,14 @@
      "feature": "item-details"
     },
     {
+     "file": "05-monuments",
+     "feature": "monuments"
+    },
+    {
+     "file": "06-monument-details",
+     "feature": "monument-details"
+    },
+    {
      "file": "07-farming",
      "feature": "farming"
     },
@@ -361,6 +369,14 @@
     {
      "file": "04-item-details",
      "feature": "item-details"
+    },
+    {
+     "file": "05-monuments",
+     "feature": "monuments"
+    },
+    {
+     "file": "06-monument-details",
+     "feature": "monument-details"
     },
     {
      "file": "07-farming",

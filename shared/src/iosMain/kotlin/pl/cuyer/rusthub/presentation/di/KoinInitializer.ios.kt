@@ -86,7 +86,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single { SyncScheduler() }
     single { SubscriptionSyncScheduler() }
     single { MessagingTokenScheduler() }
-    single { MonumentsScheduler() }
+    single { MonumentsScheduler(get(), get(), get(), get()) }
     single { PurchaseSyncScheduler() }
     single { UserSyncScheduler() }
     single { AlarmScheduler() }
