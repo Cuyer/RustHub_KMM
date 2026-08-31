@@ -22,7 +22,12 @@ Usage:
   ... --only servers,items     re-shoot a subset without the preamble
 """
 from __future__ import annotations
-import argparse, re, subprocess, sys, time
+
+import argparse
+import re
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 PKG = "pl.cuyer.rusthub.android"
@@ -34,7 +39,7 @@ SLOTS = {
 }
 TABS = ["Servers", "Items", "Monuments", "Raids", "Farming"]
 
-def sh(*a: str, timeout: int = 60) -> str:
+def sh(*a: str, timeout: int = 180) -> str:
     return subprocess.run(a, capture_output=True, text=True, timeout=timeout).stdout
 
 class Device:
@@ -53,7 +58,7 @@ class Device:
                 return serial
         raise SystemExit(f"no running emulator is {avd} (trap 4: a serial is a port, not an identity)")
 
-    def shell(self, *a: str, timeout: int = 60) -> str:
+    def shell(self, *a: str, timeout: int = 180) -> str:
         return sh("adb", "-s", self.serial, "shell", *a, timeout=timeout)
 
     def resumed(self) -> str:
@@ -88,8 +93,8 @@ class Device:
         """uiautomator dump with the stale-file and busy-UI traps closed."""
         for attempt in range(4):
             self.shell("rm", "-f", "/sdcard/u.xml")
-            self.shell("uiautomator", "dump", "--compressed", "/sdcard/u.xml", timeout=30)
-            xml = self.shell("cat", "/sdcard/u.xml", timeout=15)
+            self.shell("uiautomator", "dump", "--compressed", "/sdcard/u.xml", timeout=120)
+            xml = self.shell("cat", "/sdcard/u.xml", timeout=60)
             if "<hierarchy" in xml:
                 return xml
             time.sleep(1.0)
@@ -158,13 +163,14 @@ class Device:
             self.shell("input", "keyevent", "4")
             time.sleep(1.2)
 
-    def setup_fresh(self, out: Path | None = None) -> None:
+    def setup_fresh(self, out: Path | None = None, skip_rewarded: bool = False) -> None:
         """Fresh-install preamble: onboarding -> guest, the UMP consent form,
         and the rewarded remove-ads flow so no test banner sits in a frame."""
         # onboarding: continue as guest (cold start renders late; poll)
         n = None
         for _ in range(15):
-            n = self.find("Continue as Guest") or self.find("Skip")
+            n = (self.find("Start browsing") or self.find("Continue as Guest")
+                 or self.find("Skip"))
             if n:
                 break
             time.sleep(2)
@@ -179,6 +185,9 @@ class Device:
                 self.tap(n["x"], n["y"]); time.sleep(3)
             else:
                 break
+        if skip_rewarded:
+            print("  skipping rewarded remove-ads (ads suppressed)")
+            return
         # rewarded remove-ads: the chrome row above the banner
         n = self.find("Remove ads")
         if not n:
@@ -419,6 +428,8 @@ def main() -> int:
     ap.add_argument("--light", action="store_true", help="capture light theme (default dark)")
     ap.add_argument("--keep-geometry", action="store_true")
     ap.add_argument("--setup", action="store_true", help="fresh install: guest + consent + remove-ads")
+    ap.add_argument("--skip-rewarded", action="store_true",
+                    help="ads already suppressed; skip the rewarded remove-ads flow")
     args = ap.parse_args()
 
     dev = Device(args.avd)
@@ -430,7 +441,7 @@ def main() -> int:
     dev.demo_statusbar()
     dev.launch()
     if args.setup:
-        dev.setup_fresh(out)
+        dev.setup_fresh(out, skip_rewarded=args.skip_rewarded)
     only = set(args.only.split(",")) if args.only else None
     mission(dev, out, only)
     print("done")

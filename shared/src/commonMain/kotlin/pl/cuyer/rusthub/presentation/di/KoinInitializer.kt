@@ -2,11 +2,8 @@ package pl.cuyer.rusthub.presentation.di
 
 import io.github.aakira.napier.DebugAntilog
 import io.github.aakira.napier.Napier
-import pl.cuyer.rusthub.SharedBuildConfig
-import com.revenuecat.purchases.kmp.Purchases
-import com.revenuecat.purchases.kmp.PurchasesConfiguration
-import org.koin.core.KoinApplication
 import kotlinx.serialization.json.Json
+import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
@@ -308,7 +305,7 @@ val appModule = module {
     single { ConfirmPurchaseUseCase(get(), get(), get()) }
     single { ReconcilePurchasesUseCase(get(), get(), get()) }
     single { ShowSubscriptionMessagesUseCase(get(), get()) }
-    single { GetActiveSubscriptionUseCase(get()) }
+    single { GetActiveSubscriptionUseCase(get(), get()) }
     single { RefreshUserUseCase(get(), get(), get()) }
 }
 
@@ -319,23 +316,15 @@ fun initKoin(passphrase: String = "", appDeclaration: KoinAppDeclaration = {}): 
     if (BuildType.isDebug) {
         Napier.base(DebugAntilog())
     }
-    configureRevenueCat()
     return startKoin {
         appDeclaration()
         modules(appModule, userPreferencesModule, platformModule(passphrase))
     }
 }
 
-/**
- * Configures the RevenueCat SDK when a store key was baked in at build time.
- * With no key (local builds, or until the RC project exists) this is a no-op
- * and the RevenueCat billing path stays inert.
- */
-private fun configureRevenueCat() {
-    val apiKey = SharedBuildConfig.REVENUECAT_API_KEY
-    if (apiKey.isBlank()) return
-    runCatching {
-        Purchases.configure(PurchasesConfiguration(apiKey = apiKey))
-        Napier.i { "RevenueCat configured (key ${apiKey.take(5)}…)" }
-    }.onFailure { Napier.e(it) { "RevenueCat configure failed" } }
-}
+// RevenueCat is no longer configured here. `Purchases.configure` builds the
+// whole SDK graph and opens the Play Billing connection synchronously, and
+// `initKoin` gates `koinReady` — which the splash screen is held on — so it
+// sat squarely on cold start and dragged ~3.2k RevenueCat/billing rules into
+// the generated startup profile. Bring-up now happens on first real use; see
+// pl.cuyer.rusthub.data.billing.RevenueCatInitializer.

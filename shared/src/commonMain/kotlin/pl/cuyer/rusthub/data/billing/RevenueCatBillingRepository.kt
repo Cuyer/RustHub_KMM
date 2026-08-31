@@ -5,8 +5,6 @@ import com.revenuecat.purchases.kmp.PurchasesErrorCode
 import com.revenuecat.purchases.kmp.PurchasesException
 import com.revenuecat.purchases.kmp.PurchasesTransactionException
 import com.revenuecat.purchases.kmp.ktx.awaitCustomerInfo
-import com.revenuecat.purchases.kmp.ktx.awaitLogIn
-import com.revenuecat.purchases.kmp.ktx.awaitLogOut
 import com.revenuecat.purchases.kmp.ktx.awaitOfferings
 import com.revenuecat.purchases.kmp.ktx.awaitPurchase
 import com.revenuecat.purchases.kmp.ktx.awaitSyncPurchases
@@ -28,7 +26,9 @@ import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
  * mapping surface fills in once the RevenueCat project (API keys, products,
  * entitlements) exists — see findings "W3 RevenueCat / NEEDS HUMAN".
  */
-class RevenueCatBillingRepository : BillingRepository {
+class RevenueCatBillingRepository(
+    private val initializer: RevenueCatInitializer,
+) : BillingRepository {
 
     private val purchases = MutableSharedFlow<PurchaseInfo>(extraBufferCapacity = 8)
     private val pending = MutableSharedFlow<PurchaseInfo>(extraBufferCapacity = 8)
@@ -39,6 +39,10 @@ class RevenueCatBillingRepository : BillingRepository {
     override val errorFlow: Flow<BillingErrorCode> = errors
 
     override fun queryProducts(ids: List<String>): Flow<List<BillingProduct>> = flow {
+        if (!initializer.ensureConfigured()) {
+            emit(emptyList())
+            return@flow
+        }
         val offerings = runCatching { Purchases.sharedInstance.awaitOfferings() }
             .onFailure { Napier.e(it) { "RevenueCat offerings failed" } }
             .getOrNull()
@@ -73,6 +77,10 @@ class RevenueCatBillingRepository : BillingRepository {
         obfuscatedId: String?,
         replaceExisting: Boolean,
     ) {
+        if (!initializer.ensureConfigured()) {
+            errors.tryEmit(BillingErrorCode.BILLING_UNAVAILABLE)
+            return
+        }
         val pkg = runCatching { Purchases.sharedInstance.awaitOfferings() }
             .getOrNull()
             ?.let { offerings ->
@@ -107,17 +115,6 @@ class RevenueCatBillingRepository : BillingRepository {
         }
     }
 
-    /** Ties the RevenueCat customer to the signed-in RustHub account. */
-    suspend fun logIn(userId: String) {
-        runCatching { Purchases.sharedInstance.awaitLogIn(newAppUserID = userId) }
-            .onFailure { Napier.e(it) { "RC logIn failed" } }
-    }
-
-    suspend fun logOut() {
-        runCatching { Purchases.sharedInstance.awaitLogOut() }
-            .onFailure { Napier.e(it) { "RC logOut failed" } }
-    }
-
     /**
      * Under RevenueCat, "reconcile" means pushing the store's owned purchases
      * into RC ([awaitSyncPurchases]) — the webhook then grants server-side, so
@@ -126,6 +123,7 @@ class RevenueCatBillingRepository : BillingRepository {
      * through the old Play path gets ingested by RC here on first keyed launch.
      */
     override suspend fun getOwnedPurchases(): List<PurchaseInfo> {
+        if (!initializer.ensureConfigured()) return emptyList()
         val info = runCatching { Purchases.sharedInstance.awaitSyncPurchases() }
             .onFailure { Napier.w(it) { "RevenueCat syncPurchases failed" } }
             .getOrNull() ?: runCatching { Purchases.sharedInstance.awaitCustomerInfo() }
@@ -139,6 +137,9 @@ class RevenueCatBillingRepository : BillingRepository {
     override suspend fun showSubscriptionStatusMessages(activity: Any): String? = null
 
     override fun clearPurchaseCache() {
+        // Deliberately does not configure: with no SDK there is no cache to
+        // invalidate, and this is called from paths that must stay cheap.
+        if (!Purchases.isConfigured) return
         runCatching { Purchases.sharedInstance.invalidateCustomerInfoCache() }
     }
 }

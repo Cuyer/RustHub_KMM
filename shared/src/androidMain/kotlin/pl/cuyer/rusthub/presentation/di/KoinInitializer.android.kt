@@ -10,10 +10,10 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
-import pl.cuyer.rusthub.SharedBuildConfig
 import pl.cuyer.rusthub.data.billing.RevenueCatBillingRepository
 import pl.cuyer.rusthub.data.billing.RevenueCatEntitlementSync
 import pl.cuyer.rusthub.data.billing.RevenueCatIdentitySync
+import pl.cuyer.rusthub.data.billing.RevenueCatInitializer
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
@@ -59,12 +59,12 @@ import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
+import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.BannerAdPreloadManager
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.FarmingInterstitialController
-import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.InterstitialAdManager
@@ -138,13 +138,14 @@ actual fun platformModule(passphrase: String): Module {
         single { PurchaseSyncScheduler(get()) }
         single { UserSyncScheduler(get()) }
         single { AlarmScheduler(get()) }
-        single<BillingRepository> {
-            RevenueCatBillingRepository().also { rc ->
-                RevenueCatIdentitySync(rc, get()).start()
-                get<RevenueCatEntitlementSync>().start()
-            }
-        }
+        // Plain constructions: no side effects at resolution time. Anything
+        // that resolves BillingRepository incidentally (StartupViewModel,
+        // MainActivity.onResume) must not bring RevenueCat up — only a real
+        // billing call or an entitlement collector does, via the initializer.
+        single<BillingRepository> { RevenueCatBillingRepository(get()) }
         single { RevenueCatEntitlementSync(get()) }
+        single { RevenueCatIdentitySync(get()) }
+        single { RevenueCatInitializer(get(), get()) }
         single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
         single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
         single { InAppUpdateManager(get(), get(), get()) }
@@ -180,7 +181,6 @@ actual fun platformModule(passphrase: String): Module {
                 monumentSyncDataSource = get(),
                 purchaseSyncDataSource = get(),
                 purchaseSyncScheduler = get(),
-                reconcilePurchasesUseCase = get(),
                 getActiveSubscriptionUseCase = get(),
                 adsEntitlementCoordinator = get(),
                 ensureMessagingRegistrationUseCase = get(),

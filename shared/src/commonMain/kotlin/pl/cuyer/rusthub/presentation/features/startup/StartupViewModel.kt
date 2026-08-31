@@ -34,7 +34,6 @@ import pl.cuyer.rusthub.domain.usecase.EnsureMessagingRegistrationUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
-import pl.cuyer.rusthub.domain.usecase.ReconcilePurchasesUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
@@ -64,7 +63,6 @@ class StartupViewModel(
     private val monumentSyncDataSource: MonumentSyncDataSource,
     private val purchaseSyncDataSource: PurchaseSyncDataSource,
     private val purchaseSyncScheduler: PurchaseSyncScheduler,
-    private val reconcilePurchasesUseCase: ReconcilePurchasesUseCase,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val ensureMessagingRegistrationUseCase: EnsureMessagingRegistrationUseCase,
@@ -104,12 +102,17 @@ class StartupViewModel(
             }
             initializationJob.start()
         }
-        // Off the critical path: replays store purchases the backend may have
-        // missed (completed-while-dead pending payments, lost confirm calls).
-        coroutineScope.launch {
-            runCatching { reconcilePurchasesUseCase() }
-                .onFailure { CrashReporter.recordException(it) }
-        }
+        // The startup reconcile is gone. It was written for Play Billing,
+        // where it replayed purchases the backend may have missed; under
+        // RevenueCat `getOwnedPurchases()` answers empty by construction, so
+        // it could never confirm anything. Its one remaining effect —
+        // `syncPurchases`, pushing store-owned purchases into RevenueCat — is
+        // what the SDK already does for itself on configure and on every
+        // foreground (`autoSyncPurchases`, on by default). Keeping the call
+        // here only bought a Play Billing connection plus a network round trip
+        // on the splash-gated path of every cold start, for every user
+        // including guests. The paywall (SubscriptionViewModel.init) and the
+        // explicit "Restore purchases" action still reconcile for real.
     }
 
     private fun observeMonumentsScheduling() {

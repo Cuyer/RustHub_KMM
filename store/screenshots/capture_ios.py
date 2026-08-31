@@ -15,7 +15,13 @@ are device pixels; idb taps take points = pixels / scale.
   python3 capture_ios.py --device "iPad Pro 13-inch (M4)" --set ios-tablet --out raw --setup
 """
 from __future__ import annotations
-import argparse, json, re, subprocess, sys, time
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -33,7 +39,9 @@ class Sim:
         self.name = device
         out = sh("xcrun", "simctl", "list", "devices", "-j").stdout
         self.scale = 3 if "iPhone" in device else 2
-        self._shot = HERE / ".step.png"
+        # Per-device: two sim lanes run concurrently and a single shared
+        # scratch path would have each reading the other's screenshot.
+        self._shot = HERE / f".step-{self.udid[:8]}.png"
 
     @staticmethod
     def _resolve(device: str) -> str:
@@ -265,21 +273,42 @@ class Sim:
         return best
 
 
-def setup_fresh(sim: Sim, out: Path) -> None:
+GUEST_LABELS = ("Start browsing", "Continue as Guest", "Skip")
+
+
+def _guest_label(sim: Sim) -> str | None:
+    """The onboarding CTA, whatever it is called this month.
+
+    The screen moved from `continue_as_guest` to `start_browsing`; the old
+    string still exists in strings.xml, so grepping the resources does not
+    tell you which one is on screen. Try each.
+    """
+    for label in GUEST_LABELS:
+        if sim.find(label):
+            return label
+    return None
+
+
+def setup_fresh(sim: Sim, out: Path, skip_rewarded: bool = False) -> None:
     # onboarding
+    label = None
     for _ in range(12):
-        if sim.find("Continue as Guest"):
+        label = _guest_label(sim)
+        if label:
             break
         time.sleep(2)
-    if sim.find("Continue as Guest"):
+    if label:
         sim.save(out, "00-onboarding")
-        sim.tap_text("Continue as Guest")
+        sim.tap_text(label)
         time.sleep(4)
     # UMP consent form
     for _ in range(3):
         if not sim.tap_text("Consent"):
             break
         time.sleep(3)
+    if skip_rewarded:
+        print("  skipping rewarded remove-ads (ads suppressed)")
+        return
     # rewarded remove-ads
     if not sim.tap_text("Remove ads", retries=4):
         print("  WARN no Remove ads row; frames may carry a test ad")
@@ -349,6 +378,8 @@ def main() -> int:
     ap.add_argument("--out", default="raw")
     ap.add_argument("--app", help=".app bundle to install")
     ap.add_argument("--setup", action="store_true")
+    ap.add_argument("--skip-rewarded", action="store_true",
+                    help="ads already suppressed; skip the rewarded remove-ads flow")
     ap.add_argument("--only")
     args = ap.parse_args()
     sim = Sim(args.device)
@@ -359,7 +390,7 @@ def main() -> int:
         sim.install(args.app)
     sim.launch()
     if args.setup:
-        setup_fresh(sim, out)
+        setup_fresh(sim, out, skip_rewarded=args.skip_rewarded)
     mission(sim, out, set(args.only.split(",")) if args.only else None)
     print("done")
     return 0
