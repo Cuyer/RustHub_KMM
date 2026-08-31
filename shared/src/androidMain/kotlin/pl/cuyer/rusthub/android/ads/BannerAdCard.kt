@@ -30,6 +30,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
 import com.google.android.libraries.ads.mobile.sdk.banner.AdView
 import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
@@ -42,8 +45,26 @@ import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.util.BannerAdPreloadManager
 
-/** How often to re-check the preload buffer until a ready ad appears. */
+/** How often to re-check the preload buffer until the first ad appears. */
 private const val POLL_INTERVAL_MS = 500L
+
+/**
+ * How long each creative stays on screen before the next one is pulled.
+ *
+ * Deliberately just above AdMob's 30-second floor rather than at its 60-second
+ * default: ads are this app's primary revenue - the largest segment of the user
+ * base cannot be billed through Play at all - so the goal is the most impressions
+ * the policy allows. Refreshing faster than 30s is not counted and puts the
+ * account at risk, so the one second of margin is the point. Do not lower it.
+ */
+private const val REFRESH_INTERVAL_MS = 31_000L
+
+/**
+ * Retry cadence once something is already on screen and the buffer runs dry.
+ * Slower than the cold-start poll because there is nothing to fix urgently —
+ * the current creative keeps showing.
+ */
+private const val REFILL_RETRY_MS = 5_000L
 
 /**
  * Adaptive anchored banner ad. Used for the single banner anchored above the
@@ -90,13 +111,34 @@ fun BannerAdCard(
         var ad by remember(preloadId, adUnitId) { mutableStateOf<BannerAd?>(null) }
         val activity = LocalActivity.current
 
-        LaunchedEffect(preloadId, adUnitId, adSize) {
+        val lifecycleOwner = LocalLifecycleOwner.current
+        LaunchedEffect(preloadId, adUnitId, adSize, lifecycleOwner) {
             preloader.ensureStarted(preloadId, adUnitId, adSize)
-            // Poll the preload buffer until an ad is ready; the SDK refills it in
-            // the background. No on-demand load, so the slot never double-requests.
-            while (ad == null) {
-                ad = preloader.pollAd(preloadId)
-                if (ad == null) delay(POLL_INTERVAL_MS)
+            // Only while the app is actually in front. This loop used to run
+            // under a plain LaunchedEffect, which keeps running while the app is
+            // backgrounded - rotating creatives nobody can see inflates
+            // impressions against viewability and is an AdMob policy risk.
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                // Preloaded ads are single-use: registerBannerAd attaches one
+                // creative to the AdView and that is the whole of its life. The
+                // console's refresh rate applies to loadAd(), not to this path,
+                // so nothing here rotates on its own.
+                //
+                // The old loop exited the moment the first ad arrived and never
+                // polled again. This slot is mounted in the persistent shell, so
+                // it survives every tab switch - which meant exactly one banner
+                // impression for an entire session, however long the session ran.
+                while (true) {
+                    val next = preloader.pollAd(preloadId)
+                    if (next != null) {
+                        ad = next
+                        delay(REFRESH_INTERVAL_MS)
+                    } else {
+                        // Keep whatever is on screen rather than blanking the
+                        // slot; the SDK refills the buffer in the background.
+                        delay(if (ad == null) POLL_INTERVAL_MS else REFILL_RETRY_MS)
+                    }
+                }
             }
         }
 
