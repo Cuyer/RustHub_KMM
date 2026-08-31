@@ -97,6 +97,7 @@ import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.statusOfflineColor
 import pl.cuyer.rusthub.ui.theme.statusOnlineColor
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.ui.util.rememberScreenHeightDp
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.toImageResource
 import pl.cuyer.rusthub.presentation.features.server.ServerDescriptionSectionUi
@@ -491,7 +492,7 @@ private fun ServerGeneralInfoSection(
             ServerImage(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp),
+                    .height(previewImageHeight(200.dp)),
                 model = it,
                 contentDescription = stringResource(
                     SharedRes.strings.server_header_image
@@ -561,7 +562,7 @@ private fun ServerMapInfoSection(
             ServerImage(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(previewImageHeight(220.dp))
                     .padding(
                         start = spacing.xmedium,
                         end = spacing.xmedium,
@@ -804,6 +805,22 @@ private fun ServerImage(
 // Hoisted out of [parseHtmlToAnnotatedString]: it was a local, so the pattern
 // was recompiled on every parse.
 private val RichTextTagRegex = Regex("<(/?)([biut])>")
+
+/**
+ * A preview image's height, capped against the window.
+ *
+ * The header and map images were fixed at 200dp and 220dp — tuned for a phone
+ * held upright. In landscape the window is around 400dp tall, so the map alone
+ * took over half of it before any detail was visible. Capping at a fraction of
+ * the window keeps the portrait sizes untouched (the fraction only binds when
+ * the window is short) while stopping either image from swallowing a landscape
+ * viewport.
+ */
+@Composable
+private fun previewImageHeight(preferred: Dp): Dp =
+    minOf(preferred, rememberScreenHeightDp() * MaxPreviewHeightFraction)
+
+private const val MaxPreviewHeightFraction = 0.35f
 
 @Composable
 fun HtmlStyledText(html: String, modifier: Modifier = Modifier) {

@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +64,11 @@ fun ItemListItem(
         },
         trailingContent = {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                // ArrowRight, not ArrowForward: every other "opens a detail" row in
+                // the app (Settings, About, the raid form) uses the caret, and a
+                // line arrow beside them on an adjacent screen reads as a
+                // different affordance.
+                imageVector = Icons.AutoMirrored.Filled.ArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
