@@ -182,3 +182,19 @@ open_for_human:
      cannot work until then. Details in findings.md."
   - "D4 means rewriting the Play Billing integration you just audited+fixed. Confirm."
   - "D1 defers the CMP port. If you want UI-first regardless, say so and I'll flip the order."
+
+# ── snapshot 2026-08-31 morning (supersedes stale fields above; findings.md is memory) ──
+status_2026_08_31:
+  branches: merged to main (RustHub + thedome); backend deployed, webhook live
+  subscriptions: RC pipeline proven in prod (INITIAL_PURCHASE/RENEWAL/CANCELLATION/TRANSFER,
+    restore, delete+recreate); EXPIRATION downgrade unobserved (night password lost, logs rolled)
+  screenshots: store/screenshots pipeline + 5 validated sets committed (upload/)
+  open_bugs:
+    - iOS monuments never sync (BGTask unregistered) — task chip spawned
+    - email login double-POST (CredentialsViewModel debounce)
+    - CMP iOS hardware-key text input (tap focus / Return wipes field)
+    - Android force-wipe countdown + paywall stale blue accents
+  open_for_human:
+    - real-device sandbox purchase (Play + App Store)
+    - push delivery on real iPhone
+    - paywall store frame needs a confirmed non-Pro login on capture device
