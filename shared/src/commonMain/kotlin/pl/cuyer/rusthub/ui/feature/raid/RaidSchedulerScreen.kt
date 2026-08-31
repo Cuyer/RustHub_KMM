@@ -565,6 +565,10 @@ private fun RaidItem(
             AppListItem(
                 onClick = onClick,
                 onLongClick = onLongClick,
+                // Long-press is how selection mode is entered, and without a
+                // label it was an unnamed "long press" to TalkBack and Switch
+                // Access - the only route into multi-select, undiscoverable.
+                onLongClickLabel = stringResource(SharedRes.strings.select_raid),
                 colors = AppListItemDefaults.colors(containerColor = containerColor),
                 // This opaque backing travels with the row and covers the animated pressed
                 // corners. The parent supplies the stable outer clip for both swipe layers.

@@ -588,6 +588,8 @@ private fun ServerPagedListContent(
     onServerClick: (Long, String) -> Unit,
     onToggleFollow: (Long, String, Boolean) -> Unit
 ) {
+    // Resolved once, not once per row: this is the scroll hot path.
+    val copyIpLabel = stringResource(SharedRes.strings.copy_ips)
     LazyColumn(
         state = lazyListState,
         modifier = Modifier
@@ -652,6 +654,11 @@ private fun ServerPagedListContent(
                 onClick = onClickHandler,
                 onToggleFollow = onToggleFollowHandler,
                 onLongClick = onLongClickHandler,
+                // ServerListItem and AppListItem both plumb this through to
+                // ListItem, but no call site ever supplied one - so copying the
+                // IP was an unlabelled "long press" to TalkBack and Switch
+                // Access, i.e. undiscoverable unless you already knew it existed.
+                onLongClickLabel = copyIpLabel,
             )
         }
         item(key = "append", contentType = "append") {

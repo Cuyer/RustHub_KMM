@@ -90,12 +90,20 @@ import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.personaColors
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.ui.util.rememberScreenHeightDp
 import pl.cuyer.rusthub.domain.model.ServerPlayerCandidate
 import pl.cuyer.rusthub.domain.model.ServerPlayerRosterAvailability
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormState
 import pl.cuyer.rusthub.presentation.features.raid.RaidPlayerPickerMode
+
+
+/**
+ * Below this window height the picker stops reserving a slice for the
+ * scrim and takes the full sheet - phone landscape is around 400dp.
+ */
+private val PickerCompactHeight = 480.dp
 
 @Composable
 fun RaidPlayerPickerBottomSheet(
@@ -125,10 +133,22 @@ fun RaidPlayerPickerBottomSheet(
     ) {
         // One fixed height for every mode and result count. The sheet used to resize itself
         // per result bucket, which made it jump on each keystroke and tab switch.
+        //
+        // Keyed on the window, not on content, so that guarantee holds: in
+        // landscape the window is ~400dp tall, and 0.85 of that left the header,
+        // tab row, search field (which carries permanent supporting text) and
+        // footer with almost no list between them - and the search field
+        // auto-focuses, so the keyboard took what was left. Below the threshold
+        // the sheet simply takes the full height it is given.
+        val fraction = if (rememberScreenHeightDp() < PickerCompactHeight) {
+            1f
+        } else {
+            state.playerPickerHeightFraction
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(state.playerPickerHeightFraction),
+                .fillMaxHeight(fraction),
         ) {
             PlayerPickerHeader()
             PlayerPickerModeSelector(

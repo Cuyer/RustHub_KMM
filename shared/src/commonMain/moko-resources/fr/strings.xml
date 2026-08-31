@@ -150,6 +150,7 @@
     <string name="spanish">Espagnol</string>
     <string name="ukrainian">Ukrainien</string>
     <string name="selected">Sélectionné</string>
+    <string name="select_raid">Sélectionner le raid</string>
     <string name="not_selected">Non sélectionné</string>
     <string name="plan_selected">Plan sélectionné</string>
     <string name="plan_not_selected">Plan non sélectionné</string>
