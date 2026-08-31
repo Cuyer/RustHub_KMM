@@ -139,7 +139,11 @@ class CredentialsViewModel(
     }
 
     private fun submit() {
-        submitJob?.cancel()
+        // Ignore re-entry instead of cancel-and-restart: the IME action and
+        // the button can both dispatch OnSubmit, and cancelling a submit whose
+        // request is already on the wire fired a second POST /auth/login
+        // within the same second.
+        if (submitJob?.isActive == true) return
         submitJob = coroutineScope.launch {
             // Trim email + username at submit so validators run on the cleaned
             // value and the field shows what we actually send. Password is

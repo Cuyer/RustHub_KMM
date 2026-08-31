@@ -9,6 +9,13 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.color.ColorProvider
+import pl.cuyer.rusthub.ui.theme.OnSurfaceVariantDark
+import pl.cuyer.rusthub.ui.theme.OnSurfaceVariantLight
+import pl.cuyer.rusthub.ui.theme.PrimaryDark
+import pl.cuyer.rusthub.ui.theme.PrimaryLight
+import pl.cuyer.rusthub.ui.theme.SurfaceDark
+import pl.cuyer.rusthub.ui.theme.SurfaceLight
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -107,7 +114,7 @@ class ForceWipeWidget : GlanceAppWidget() {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(GlanceTheme.colors.widgetBackground)
+                .background(ColorProvider(day = SurfaceLight, night = SurfaceDark))
                 .padding(12.dp)
                 .semantics {
                     contentDescription =
@@ -130,7 +137,7 @@ class ForceWipeWidget : GlanceAppWidget() {
                 Text(
                     text = title,
                     style = TextStyle(
-                        color = GlanceTheme.colors.onSurfaceVariant,
+                        color = ColorProvider(day = OnSurfaceVariantLight, night = OnSurfaceVariantDark),
                         fontSize = 11.sp,
                     ),
                 )
@@ -138,7 +145,7 @@ class ForceWipeWidget : GlanceAppWidget() {
             Text(
                 text = countdown,
                 style = TextStyle(
-                    color = GlanceTheme.colors.primary,
+                    color = ColorProvider(day = PrimaryLight, night = PrimaryDark),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -147,7 +154,7 @@ class ForceWipeWidget : GlanceAppWidget() {
                 Text(
                     text = dateLabel,
                     style = TextStyle(
-                        color = GlanceTheme.colors.onSurfaceVariant,
+                        color = ColorProvider(day = OnSurfaceVariantLight, night = OnSurfaceVariantDark),
                         fontSize = 12.sp,
                     ),
                 )
