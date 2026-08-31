@@ -109,6 +109,11 @@ fun ResetPasswordScreen(
         }
     ) { innerPadding ->
         val currentState = state.value
+        // Hoisted above the compact/expanded branch: rememberSaveable keys on
+        // composition position, so a state created inside each branch is a
+        // different state, and this screen only pushes the field to the
+        // ViewModel on submit. Crossing the breakpoint wiped a half-typed email.
+        val emailState = rememberSyncedTextFieldState(currentState.email)
         Box(
             modifier = Modifier
                 .padding(innerPadding)
@@ -122,23 +127,23 @@ fun ResetPasswordScreen(
         ) {
             if (isTabletMode) {
                 ResetPasswordScreenExpanded(
+                    emailState = emailState,
                     modifier = Modifier
                         .widthIn(max = AuthExpandedMaxWidth)
                         .fillMaxSize()
                         .padding(spacing.medium),
-                    email = currentState.email,
                     emailError = currentState.emailError,
                     isLoading = currentState.isLoading,
                     onAction = onAction,
                 )
             } else {
                 ResetPasswordScreenCompact(
+                    emailState = emailState,
                     modifier = Modifier
                         .widthIn(max = AuthCompactMaxWidth)
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(spacing.medium),
-                    email = currentState.email,
                     emailError = currentState.emailError,
                     isLoading = currentState.isLoading,
                     onAction = onAction,
@@ -150,13 +155,12 @@ fun ResetPasswordScreen(
 
 @Composable
 private fun ResetPasswordScreenCompact(
+    emailState: TextFieldState,
     modifier: Modifier = Modifier,
-    email: String,
     emailError: String?,
     isLoading: Boolean,
     onAction: (ResetPasswordAction) -> Unit,
 ) {
-    val emailState = rememberSyncedTextFieldState(email)
     val focusManager = LocalFocusManager.current
     val latestAction = rememberUpdatedState(onAction)
     val sendAction = remember(focusManager) {
@@ -194,13 +198,12 @@ private fun ResetPasswordScreenCompact(
 
 @Composable
 private fun ResetPasswordScreenExpanded(
+    emailState: TextFieldState,
     modifier: Modifier = Modifier,
-    email: String,
     emailError: String?,
     isLoading: Boolean,
     onAction: (ResetPasswordAction) -> Unit,
 ) {
-    val emailState = rememberSyncedTextFieldState(email)
     val focusManager = LocalFocusManager.current
     val latestAction = rememberUpdatedState(onAction)
     val sendAction = remember(focusManager) {

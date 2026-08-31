@@ -121,6 +121,15 @@ fun UpgradeAccountScreen(
             )
         }
     ) { innerPadding ->
+        // Hoisted above the compact/expanded branch on purpose. rememberSaveable
+        // keys on composition position, so a state created inside each branch is
+        // a *different* state - and this screen only pushes field text to the
+        // ViewModel on submit, so the incoming value is empty until then.
+        // Crossing the breakpoint (unfolding a foldable, rotating a tablet)
+        // therefore wiped a half-typed username and password.
+        val usernameState = rememberSyncedTextFieldState(currentState.username)
+        val emailState = rememberSyncedTextFieldState(currentState.email)
+        val passwordState = rememberSyncedTextFieldState(currentState.password)
         Box(
             modifier = Modifier
                 .padding(innerPadding)
@@ -134,11 +143,11 @@ fun UpgradeAccountScreen(
         ) {
             if (isTabletMode) {
                 UpgradeScreenExpanded(
-                    username = currentState.username,
+                    usernameState = usernameState,
                     usernameError = currentState.usernameError,
-                    email = currentState.email,
+                    emailState = emailState,
                     emailError = currentState.emailError,
-                    password = currentState.password,
+                    passwordState = passwordState,
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
                     loadingAuthProvider = currentState.loadingAuthProvider,
@@ -148,11 +157,11 @@ fun UpgradeAccountScreen(
                 )
             } else {
                 UpgradeScreenCompact(
-                    username = currentState.username,
+                    usernameState = usernameState,
                     usernameError = currentState.usernameError,
-                    email = currentState.email,
+                    emailState = emailState,
                     emailError = currentState.emailError,
-                    password = currentState.password,
+                    passwordState = passwordState,
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
                     loadingAuthProvider = currentState.loadingAuthProvider,
@@ -167,11 +176,11 @@ fun UpgradeAccountScreen(
 
 @Composable
 private fun UpgradeScreenCompact(
-    username: String,
+    usernameState: TextFieldState,
     usernameError: String?,
-    email: String,
+    emailState: TextFieldState,
     emailError: String?,
-    password: String,
+    passwordState: TextFieldState,
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
@@ -180,9 +189,6 @@ private fun UpgradeScreenCompact(
     onAction: (UpgradeAction) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
-    val usernameState = rememberSyncedTextFieldState(username)
-    val emailState = rememberSyncedTextFieldState(email)
-    val passwordState = rememberSyncedTextFieldState(password)
 
     val latestAction = rememberUpdatedState(onAction)
     val submitAction = remember(focusManager) {
@@ -233,11 +239,11 @@ private fun UpgradeScreenCompact(
 
 @Composable
 private fun UpgradeScreenExpanded(
-    username: String,
+    usernameState: TextFieldState,
     usernameError: String?,
-    email: String,
+    emailState: TextFieldState,
     emailError: String?,
-    password: String,
+    passwordState: TextFieldState,
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
@@ -246,9 +252,6 @@ private fun UpgradeScreenExpanded(
     onAction: (UpgradeAction) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
-    val usernameState = rememberSyncedTextFieldState(username)
-    val emailState = rememberSyncedTextFieldState(email)
-    val passwordState = rememberSyncedTextFieldState(password)
 
     val latestAction = rememberUpdatedState(onAction)
     val submitAction = remember(focusManager) {

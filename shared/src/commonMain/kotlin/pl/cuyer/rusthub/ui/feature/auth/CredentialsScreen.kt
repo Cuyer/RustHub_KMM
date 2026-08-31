@@ -232,6 +232,12 @@ private fun CredentialsContent(
     isExpanded: Boolean,
     onAction: (CredentialsAction) -> Unit,
 ) {
+    // Hoisted above the isExpanded branch: rememberSaveable keys on composition
+    // position, so the form composed under each branch got a *different* state,
+    // and this screen only pushes field text to the ViewModel on submit.
+    // Crossing the breakpoint wiped a half-typed username and password.
+    val usernameState = rememberSyncedTextFieldState(username)
+    val passwordState = rememberSyncedTextFieldState(password)
     if (isExpanded) {
         Row(
             modifier = Modifier
@@ -259,8 +265,8 @@ private fun CredentialsContent(
                     .verticalScroll(rememberScrollState()),
                 userExists = userExists,
                 provider = provider,
-                username = username,
-                password = password,
+                usernameState = usernameState,
+                passwordState = passwordState,
                 usernameError = usernameError,
                 passwordError = passwordError,
                 isLoading = isLoading,
@@ -287,8 +293,8 @@ private fun CredentialsContent(
             CredentialsForm(
                 userExists = userExists,
                 provider = provider,
-                username = username,
-                password = password,
+                usernameState = usernameState,
+                passwordState = passwordState,
                 usernameError = usernameError,
                 passwordError = passwordError,
                 isLoading = isLoading,
@@ -307,8 +313,8 @@ private fun CredentialsForm(
     modifier: Modifier = Modifier,
     userExists: Boolean,
     provider: AuthProvider?,
-    username: String,
-    password: String,
+    usernameState: TextFieldState,
+    passwordState: TextFieldState,
     usernameError: String?,
     passwordError: String?,
     isLoading: Boolean,
@@ -317,9 +323,6 @@ private fun CredentialsForm(
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (CredentialsAction) -> Unit,
 ) {
-    val usernameState = rememberSyncedTextFieldState(username)
-    val passwordState = rememberSyncedTextFieldState(password)
-
     val focusManager = LocalFocusManager.current
     val latestAction = rememberUpdatedState(onAction)
     val submitAction = remember(focusManager) {
