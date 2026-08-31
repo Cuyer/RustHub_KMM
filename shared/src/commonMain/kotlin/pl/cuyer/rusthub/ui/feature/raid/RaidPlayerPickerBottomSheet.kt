@@ -336,7 +336,6 @@ private fun ServerSearchContent(
                         labels = server.labels,
                         details = server.details,
                         isFavourite = server.isFavourite,
-                        isSubscribed = server.isSubscribed,
                         onClick = { server.id?.let(onServerSelected) },
                     )
                 }

@@ -730,14 +730,14 @@
     <string name="benefit_raid_alarms_desc">Recebe um lembrete push no momento exato em que cada incursão vai começar</string>
     <string name="benefit_raid_alarms_icon">Ícone de alarmes de incursão</string>
     <string name="upgrade_account_required">Você precisa atualizar sua conta para acessar este recurso.</string>
-    <string name="remove_ads_for_duration">Remover anúncios por 3 dias</string>
+    <string name="remove_ads_for_duration">Remover anúncios por 24 horas</string>
     <string name="remove_ads_for_duration_button">Remover anúncios assistindo a um anúncio recompensado</string>
     <string name="remove_ads_button">Remover anúncios</string>
     <string name="ad_suppression_active">Anúncios ocultos — %1$d h restantes</string>
     <string name="rewarded_ad_not_ready">Anúncio ainda não pronto, tente novamente em breve</string>
     <string name="rewarded_ad_failed">Não foi possível carregar o anúncio, tente novamente mais tarde</string>
-    <string name="remove_ads_dialog_title">Remover anúncios por 3 dias</string>
-    <string name="remove_ads_dialog_body">Assista a um breve anúncio recompensado para ocultar todos os anúncios pelos próximos 3 dias.</string>
+    <string name="remove_ads_dialog_title">Remover anúncios por 24 horas</string>
+    <string name="remove_ads_dialog_body">Assista a um breve anúncio recompensado para ocultar todos os anúncios pelas próximas 24 horas.</string>
     <string name="remove_ads_dialog_confirm">Assistir anúncio</string>
     <string name="remove_ads_dialog_cancel">Não, obrigado</string>
     <string name="rate_app_dialog_title">Está gostando do RustHub?</string>
@@ -805,4 +805,11 @@
     <string name="clones_cleared">Todos os clones foram removidos</string>
     <string name="explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines">Explore monumentos com mapas, spawns de loot, quebra-cabeças, NPCs e máquinas de venda.</string>
     <string name="plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones">Planeje cruzamentos com a calculadora de genes e cultive clones perfeitos.</string>
+    <string name="follow_server">Seguir servidor</string>
+    <string name="unfollow_server">Deixar de seguir</string>
+    <string name="unfollowed_server">Deixou de seguir %s</string>
+    <string name="following_with_alerts">Seguindo. Vamos avisar você antes do wipe deste servidor.</string>
+    <string name="following_watching_for_schedule">Seguindo. Avisaremos assim que detectarmos o cronograma de wipe deste servidor.</string>
+    <string name="no_followed_servers">Você ainda não segue nenhum servidor. Siga um para ser avisado antes do wipe.</string>
+    <string name="browse_all_servers">Ver todos os servidores</string>
 </resources>

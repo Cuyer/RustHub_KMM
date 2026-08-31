@@ -731,14 +731,14 @@
     <string name="benefit_raid_alarms_desc">Получайте push-напоминание ровно в момент начала рейда</string>
     <string name="benefit_raid_alarms_icon">Значок будильников рейдов</string>
     <string name="upgrade_account_required">Вам нужно обновить аккаунт, чтобы получить доступ к этой функции.</string>
-    <string name="remove_ads_for_duration">Убрать рекламу на 3 дня</string>
+    <string name="remove_ads_for_duration">Убрать рекламу на 24 часа</string>
     <string name="remove_ads_for_duration_button">Убрать рекламу, просмотрев рекламу с вознаграждением</string>
     <string name="remove_ads_button">Убрать рекламу</string>
     <string name="ad_suppression_active">Реклама скрыта — осталось %1$d ч.</string>
     <string name="rewarded_ad_not_ready">Реклама ещё не готова, попробуйте снова через минуту</string>
     <string name="rewarded_ad_failed">Не удалось загрузить рекламу, попробуйте позже</string>
-    <string name="remove_ads_dialog_title">Убрать рекламу на 3 дня</string>
-    <string name="remove_ads_dialog_body">Посмотрите короткую рекламу с вознаграждением, чтобы скрыть все рекламные объявления на следующие 3 дня.</string>
+    <string name="remove_ads_dialog_title">Убрать рекламу на 24 часа</string>
+    <string name="remove_ads_dialog_body">Посмотрите короткую рекламу с вознаграждением, чтобы скрыть все рекламные объявления на следующие 24 часа.</string>
     <string name="remove_ads_dialog_confirm">Смотреть рекламу</string>
     <string name="remove_ads_dialog_cancel">Нет, спасибо</string>
     <string name="rate_app_dialog_title">Нравится RustHub?</string>
@@ -806,4 +806,11 @@
     <string name="clones_cleared">Все клоны удалены</string>
     <string name="explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines">Изучайте монументы: карты, точки лута, головоломки, NPC и торговые автоматы.</string>
     <string name="plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones">Планируйте скрещивание с калькулятором генов и выращивайте идеальные клоны.</string>
+    <string name="follow_server">Следить за сервером</string>
+    <string name="unfollow_server">Не следить</string>
+    <string name="unfollowed_server">Вы больше не следите за %s</string>
+    <string name="following_with_alerts">Вы следите за сервером. Мы предупредим вас перед вайпом.</string>
+    <string name="following_watching_for_schedule">Вы следите за сервером. Мы предупредим вас, как только определим расписание вайпов этого сервера.</string>
+    <string name="no_followed_servers">Вы пока не следите ни за одним сервером. Начните следить, чтобы получить предупреждение перед вайпом.</string>
+    <string name="browse_all_servers">Смотреть все серверы</string>
 </resources>

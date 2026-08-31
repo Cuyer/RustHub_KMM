@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +48,6 @@ fun ServerListItem(
     labels: ImmutableList<String>,
     details: ImmutableList<DetailUi>,
     isFavourite: Boolean = false,
-    isSubscribed: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
@@ -61,7 +59,6 @@ fun ServerListItem(
         stringResource(SharedRes.strings.offline)
     }
     val favouriteText = stringResource(SharedRes.strings.favourites)
-    val subscribedText = stringResource(SharedRes.strings.subscribed)
     val semanticsDescription = buildString {
         append(serverName)
         append(", ")
@@ -69,10 +66,6 @@ fun ServerListItem(
         if (isFavourite) {
             append(", ")
             append(favouriteText)
-        }
-        if (isSubscribed) {
-            append(", ")
-            append(subscribedText)
         }
     }
     AppListItem(
@@ -111,30 +104,19 @@ fun ServerListItem(
                 },
             )
         },
-        trailingContent = if (isFavourite || isSubscribed) {
+        // One badge, because there is one concept: the heart means followed,
+        // and following a server is what arms its wipe alert. The bell that
+        // used to sit next to it marked a second opt-in that no longer exists.
+        trailingContent = if (isFavourite) {
             {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clearAndSetSemantics { },
-                ) {
-                    if (isFavourite) {
-                        Icon(
-                            imageVector = Icons.Filled.Favorite,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                    if (isSubscribed) {
-                        Icon(
-                            imageVector = Icons.Filled.Notifications,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Filled.Favorite,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .size(16.dp)
+                        .clearAndSetSemantics { },
+                )
             }
         } else {
             null

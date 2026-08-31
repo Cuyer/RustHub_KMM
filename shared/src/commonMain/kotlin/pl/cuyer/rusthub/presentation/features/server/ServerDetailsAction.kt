@@ -8,6 +8,17 @@ sealed interface ServerDetailsAction {
     data class OnSaveToClipboard(val ipAddress: String) : ServerDetailsAction
     @Immutable
     data object OnToggleFavourite : ServerDetailsAction
+
+    /**
+     * The merged bookmark-and-alert control.
+     *
+     * Favouriting used to notify nobody and the wipe alert was a second,
+     * separate opt-in; of everyone who ever favourited a server only a
+     * fourteenth also armed the alert, and always for the same servers. One
+     * control now means both.
+     */
+    @Immutable
+    data object OnToggleFollow : ServerDetailsAction
     @Immutable
     data object OnSubscribe : ServerDetailsAction
     @Immutable

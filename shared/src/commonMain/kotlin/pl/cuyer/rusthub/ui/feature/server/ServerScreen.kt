@@ -114,6 +114,13 @@ fun ServerScreen(
     val searchQueries by remember(state) { derivedStateOf { state.value.searchQueries } }
     val selectedFilter by remember(state) { derivedStateOf { state.value.selectedFilter } }
     val wipingSoonActive by remember(state) { derivedStateOf { state.value.wipingSoonActive } }
+    // "Wiping soon" outranks the tabs, so an empty result while it is on is not
+    // an empty follow list.
+    val isFollowingFilter by remember(state) {
+        derivedStateOf {
+            !state.value.wipingSoonActive && state.value.selectedFilter == ServerFilter.FAVOURITES
+        }
+    }
     val activeFiltersCount by remember(state) { derivedStateOf { state.value.activeFiltersCount } }
     val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
     val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
@@ -243,6 +250,7 @@ fun ServerScreen(
             pullToRefreshState = pullToRefreshState,
             contentState = displayedContentState,
             isConnected = isConnected,
+            isFollowingFilter = isFollowingFilter,
             isRefreshing = isRefreshing,
             showSheet = showSheet,
             filters = filters,
@@ -341,6 +349,7 @@ private fun ServerScreenContent(
     pullToRefreshState: PullToRefreshState,
     contentState: ListContentState,
     isConnected: Boolean,
+    isFollowingFilter: Boolean,
     isRefreshing: Boolean,
     showSheet: Boolean,
     filters: FilterUi?,
@@ -373,7 +382,9 @@ private fun ServerScreenContent(
                 ListContentState.Error -> ServerErrorContent(onRetry = onRefresh)
                 ListContentState.Empty -> ServerEmptyContent(
                     isConnected = isConnected,
+                    isFollowingFilter = isFollowingFilter,
                     onRetry = onRefresh,
+                    onBrowseAll = { onAction(ServerAction.OnFilterChange(ServerFilter.ALL)) },
                 )
                 ListContentState.Content -> pagedContent()
             }
@@ -423,7 +434,12 @@ private fun ServerLoadingContent() {
 }
 
 @Composable
-private fun ServerEmptyContent(isConnected: Boolean, onRetry: () -> Unit) {
+private fun ServerEmptyContent(
+    isConnected: Boolean,
+    isFollowingFilter: Boolean,
+    onRetry: () -> Unit,
+    onBrowseAll: () -> Unit,
+) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -434,16 +450,28 @@ private fun ServerEmptyContent(isConnected: Boolean, onRetry: () -> Unit) {
     ) {
         item(key = "empty", contentType = "empty") {
             Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                val message = if (!isConnected) {
-                    stringResource(SharedRes.strings.no_servers_available_offline)
+                // An empty followed list is not a failure to load, so "Refresh"
+                // is the wrong offer: say what following buys and point at the
+                // catalogue to go get one.
+                if (isFollowingFilter && isConnected) {
+                    ServerStateMessage(
+                        icon = "(♥‿♥)",
+                        message = stringResource(SharedRes.strings.no_followed_servers),
+                        actionLabel = stringResource(SharedRes.strings.browse_all_servers),
+                        onAction = onBrowseAll,
+                    )
                 } else {
-                    stringResource(SharedRes.strings.no_servers_available)
+                    ServerStateMessage(
+                        icon = "( •_•)?",
+                        message = if (!isConnected) {
+                            stringResource(SharedRes.strings.no_servers_available_offline)
+                        } else {
+                            stringResource(SharedRes.strings.no_servers_available)
+                        },
+                        actionLabel = stringResource(SharedRes.strings.refresh),
+                        onAction = onRetry,
+                    )
                 }
-                ServerStateMessage(
-                    icon = "( •_•)?",
-                    message = message,
-                    onRetry = onRetry,
-                )
             }
         }
     }
@@ -464,7 +492,8 @@ private fun ServerErrorContent(onRetry: () -> Unit) {
                 ServerStateMessage(
                     icon = "(×_×)",
                     message = stringResource(SharedRes.strings.error_oops),
-                    onRetry = onRetry,
+                    actionLabel = stringResource(SharedRes.strings.refresh),
+                    onAction = onRetry,
                 )
             }
         }
@@ -476,7 +505,8 @@ private fun ServerErrorContent(onRetry: () -> Unit) {
 private fun ServerStateMessage(
     icon: String,
     message: String,
-    onRetry: () -> Unit,
+    actionLabel: String,
+    onAction: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -491,8 +521,8 @@ private fun ServerStateMessage(
             style = MaterialTheme.typography.displayLargeEmphasized,
             textAlign = TextAlign.Center
         )
-        AppFilledButton(onClick = onRetry) {
-            Text(stringResource(SharedRes.strings.refresh))
+        AppFilledButton(onClick = onAction) {
+            Text(actionLabel)
         }
         Text(
             text = message,
@@ -568,7 +598,6 @@ private fun ServerPagedListContent(
                 details = item.details,
                 isOnline = item.isOnline,
                 isFavourite = item.isFavourite,
-                isSubscribed = item.isSubscribed,
                 onClick = onClickHandler,
                 onLongClick = onLongClickHandler,
             )
@@ -617,14 +646,10 @@ private fun ServerFilterChips(
                 label = { Text(stringResource(SharedRes.strings.favourites)) }
             )
         }
-        item(key = "server-filter-subscribed", contentType = "filter_chip") {
-            FilterChip(
-                selected = tabSelected(ServerFilter.SUBSCRIBED),
-                onClick = { onSelectedChange(ServerFilter.SUBSCRIBED) },
-                shapes = FilterChipDefaults.shapes(),
-                label = { Text(stringResource(SharedRes.strings.subscribed)) }
-            )
-        }
+        // No "Subscribed" tab: following a server is what arms its wipe alert,
+        // so that tab would list exactly the servers "Favourites" already does.
+        // ServerFilter.SUBSCRIBED itself stays - it is still the query-cache key
+        // the subscription sync writes under.
         item(key = "server-filter-wiping-soon", contentType = "filter_chip") {
             FilterChip(
                 selected = wipingSoonActive,

@@ -41,7 +41,14 @@ expect class RewardedAdManager {
     )
 
     companion object {
-        /** Duration of the ad-free window granted after watching a rewarded ad. */
+        /**
+         * Duration of the ad-free window granted after an ad was actually
+         * served. A watched ad earns roughly one rewarded impression; the
+         * window it buys has to suppress less inventory than that, or the
+         * offer destroys more revenue than it makes. See
+         * [RemoveAdsAdChain.GRACE_DURATION_MS] for the shorter window granted
+         * when no ad could be shown at all.
+         */
         val AD_FREE_DURATION_MS: Long
     }
 }

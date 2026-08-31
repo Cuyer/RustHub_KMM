@@ -20,9 +20,18 @@ private const val REASON_WATCHED = "watched"
  * Resolves a "remove ads" click into a definite outcome. The chain tries ad
  * formats in order of value — rewarded, then rewarded interstitial, then
  * plain interstitial — and if none can be shown because the loader failed
- * (no fill, still loading, SDK show error), it grants the ad-free window
- * anyway: the user asked to watch an ad and the app couldn't deliver one,
- * which is never the user's fault.
+ * (no fill, still loading, SDK show error), it still grants a window: the
+ * user asked to watch an ad and the app couldn't deliver one, which is never
+ * the user's fault.
+ *
+ * That grace window is deliberately much shorter than the earned one
+ * ([GRACE_DURATION_MS] vs [RewardedAdManager.AD_FREE_DURATION_MS]). A grace
+ * grant suppresses inventory while having generated no impression, so its
+ * cost is pure — and because it is triggered by *failure to fill*, granting
+ * the full window would pay out most generously in exactly the low-fill
+ * markets where inventory is scarcest and the ad line matters most. Keeping
+ * the goodwill while sizing the payout to what was actually earned is the
+ * whole point of the split.
  *
  * The single outcome that does NOT grant is the user closing a rewarded
  * format early without earning the reward — that is their own choice and
@@ -115,7 +124,7 @@ class RemoveAdsAdChain(
     ) {
         if (!interstitialAdManager.isReady.value) {
             fallback(FORMAT_INTERSTITIAL, REASON_NOT_READY)
-            grant(SOURCE_GRACE, lastReason, RewardedAdManager.AD_FREE_DURATION_MS, onGranted)
+            grant(SOURCE_GRACE, lastReason, GRACE_DURATION_MS, onGranted)
             return
         }
         interstitialAdManager.showAd(
@@ -133,7 +142,7 @@ class RemoveAdsAdChain(
             onFailed = { reason ->
                 Napier.w(tag = TAG, message = "interstitial show failed: $reason")
                 fallback(FORMAT_INTERSTITIAL, REASON_SHOW_FAILED)
-                grant(SOURCE_GRACE, REASON_SHOW_FAILED, RewardedAdManager.AD_FREE_DURATION_MS, onGranted)
+                grant(SOURCE_GRACE, REASON_SHOW_FAILED, GRACE_DURATION_MS, onGranted)
             },
         )
     }
@@ -158,5 +167,15 @@ class RemoveAdsAdChain(
         Napier.d(tag = TAG, message = "declined: format=$format")
         analytics.log(AnalyticsEvent.RemoveAdsDeclined(format))
         onDeclined()
+    }
+
+    companion object {
+        /**
+         * Ad-free window granted when the chain could not show anything at
+         * all. Long enough to cover the session the user was in — the
+         * goodwill this exists for — and short enough that repeatedly failing
+         * to fill cannot suppress a meaningful amount of inventory.
+         */
+        const val GRACE_DURATION_MS: Long = 2 * 60 * 60 * 1000L // 2 hours
     }
 }

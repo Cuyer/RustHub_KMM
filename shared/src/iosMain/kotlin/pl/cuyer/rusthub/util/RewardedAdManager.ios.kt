@@ -57,6 +57,6 @@ actual class RewardedAdManager {
     }
 
     actual companion object {
-        actual val AD_FREE_DURATION_MS: Long = 3 * 24 * 60 * 60 * 1000L
+        actual val AD_FREE_DURATION_MS: Long = 24 * 60 * 60 * 1000L // 24 hours
     }
 }

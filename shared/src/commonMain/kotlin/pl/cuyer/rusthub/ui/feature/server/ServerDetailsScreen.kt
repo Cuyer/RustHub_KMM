@@ -28,10 +28,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -126,11 +124,10 @@ fun ServerDetailsScreen(
     val serverName by remember(state) { derivedStateOf { state.value.serverName.orEmpty() } }
     val hasDetails by remember(state) { derivedStateOf { state.value.details != null } }
     val mapImage by remember(state) { derivedStateOf { state.value.details?.mapImage } }
-    val isFavorite by remember(state) {
+    // The favourite is the source of truth for the merged follow concept; the
+    // separate subscription flag is an implementation detail of the alert.
+    val isFollowing by remember(state) {
         derivedStateOf { state.value.details?.isFavorite == true }
-    }
-    val isSubscribed by remember(state) {
-        derivedStateOf { state.value.details?.isSubscribed == true }
     }
     val sections by remember(state) { derivedStateOf { state.value.sections } }
     val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
@@ -171,11 +168,9 @@ fun ServerDetailsScreen(
         topBar = {
             ServerDetailsTopBar(
                 serverName = serverName,
-                isFavorite = isFavorite,
-                isSubscribed = isSubscribed,
+                isFollowing = isFollowing,
                 onNavigateUp = onNavigateUp,
-                onToggleFavourite = { onAction(ServerDetailsAction.OnToggleFavourite) },
-                onSubscribe = { onAction(ServerDetailsAction.OnSubscribe) },
+                onToggleFollow = { onAction(ServerDetailsAction.OnToggleFollow) },
                 onShare = { onAction(ServerDetailsAction.OnShare) },
                 scrollBehavior = scrollBehavior
             )
@@ -200,11 +195,9 @@ fun ServerDetailsScreen(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 private fun ServerDetailsTopBar(
     serverName: String,
-    isFavorite: Boolean,
-    isSubscribed: Boolean,
+    isFollowing: Boolean,
     onNavigateUp: () -> Unit,
-    onToggleFavourite: () -> Unit,
-    onSubscribe: () -> Unit,
+    onToggleFollow: () -> Unit,
     onShare: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior
 ) {
@@ -230,10 +223,8 @@ private fun ServerDetailsTopBar(
         },
         actions = {
             ServerDetailsMoreActions(
-                isFavorite = isFavorite,
-                isSubscribed = isSubscribed,
-                onToggleFavourite = onToggleFavourite,
-                onSubscribe = onSubscribe,
+                isFollowing = isFollowing,
+                onToggleFollow = onToggleFollow,
                 onShare = onShare
             )
         },
@@ -244,10 +235,8 @@ private fun ServerDetailsTopBar(
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 private fun ServerDetailsMoreActions(
-    isFavorite: Boolean,
-    isSubscribed: Boolean,
-    onToggleFavourite: () -> Unit,
-    onSubscribe: () -> Unit,
+    isFollowing: Boolean,
+    onToggleFollow: () -> Unit,
     onShare: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -269,56 +258,31 @@ private fun ServerDetailsMoreActions(
         )
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        // One control for bookmark + wipe alert. The label doubles as the
+        // icon's content description so the accessible name matches what is
+        // read on screen.
+        val followLabel = if (isFollowing) {
+            stringResource(SharedRes.strings.unfollow_server)
+        } else {
+            stringResource(SharedRes.strings.follow_server)
+        }
         DropdownMenuItem(
-            text = {
-                Text(
-                    if (isFavorite) {
-                        stringResource(SharedRes.strings.remove_from_favourites)
-                    } else {
-                        stringResource(SharedRes.strings.add_to_favourites)
-                    }
-                )
-            },
+            text = { Text(followLabel) },
             onClick = {
                 expanded = false
-                onToggleFavourite()
+                onToggleFollow()
             },
             leadingIcon = {
-                val icon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
-                val cd = if (isFavorite) {
-                    stringResource(SharedRes.strings.remove_from_favourites)
-                } else {
-                    stringResource(SharedRes.strings.add_to_favourites)
-                }
-                Icon(imageVector = icon, contentDescription = cd)
-            }
-        )
-        DropdownMenuItem(
-            text = {
-                Text(
-                    if (isSubscribed) {
-                        stringResource(SharedRes.strings.turn_off_notifications)
+                // The heart, not a bell: it is the badge the list rows already
+                // show for the same state.
+                Icon(
+                    imageVector = if (isFollowing) {
+                        Icons.Filled.Favorite
                     } else {
-                        stringResource(SharedRes.strings.turn_on_notifications)
-                    }
+                        Icons.Outlined.FavoriteBorder
+                    },
+                    contentDescription = followLabel
                 )
-            },
-            onClick = {
-                expanded = false
-                onSubscribe()
-            },
-            leadingIcon = {
-                val icon = if (isSubscribed) {
-                    Icons.Filled.Notifications
-                } else {
-                    Icons.Outlined.NotificationsNone
-                }
-                val cd = if (isSubscribed) {
-                    stringResource(SharedRes.strings.turn_off_notifications)
-                } else {
-                    stringResource(SharedRes.strings.turn_on_notifications)
-                }
-                Icon(imageVector = icon, contentDescription = cd)
             }
         )
         DropdownMenuItem(

@@ -228,14 +228,14 @@
     <string name="ad_inspector">Ad inspector</string>
     <string name="ad_inspector_button">Ad inspector button</string>
     <string name="ad_inspector_error">Unable to open Ad inspector.</string>
-    <string name="remove_ads_for_duration">Remove ads for 3 days</string>
+    <string name="remove_ads_for_duration">Remove ads for 24 hours</string>
     <string name="remove_ads_for_duration_button">Remove ads by watching a rewarded ad</string>
     <string name="remove_ads_button">Remove ads</string>
     <string name="ad_suppression_active">Ads hidden — %1$d h remaining</string>
     <string name="rewarded_ad_not_ready">Ad not ready yet, please try again shortly</string>
     <string name="rewarded_ad_failed">Could not load the ad, please try again later</string>
-    <string name="remove_ads_dialog_title">Remove ads for 3 days</string>
-    <string name="remove_ads_dialog_body">Watch a short rewarded ad to hide all ads for the next 3 days.</string>
+    <string name="remove_ads_dialog_title">Remove ads for 24 hours</string>
+    <string name="remove_ads_dialog_body">Watch a short rewarded ad to hide all ads for the next 24 hours.</string>
     <string name="remove_ads_dialog_confirm">Watch ad</string>
     <string name="remove_ads_dialog_cancel">No thanks</string>
     <string name="rate_app_dialog_title">Enjoying RustHub?</string>
@@ -815,4 +815,11 @@
     <string name="clones_cleared">All clones removed</string>
     <string name="explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines">Explore monuments with maps, loot spawns, puzzles, NPCs and vending machines.</string>
     <string name="plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones">Plan crossbreeding with the gene calculator and grow perfect clones.</string>
+    <string name="follow_server">Follow server</string>
+    <string name="unfollow_server">Unfollow</string>
+    <string name="unfollowed_server">Unfollowed %s</string>
+    <string name="following_with_alerts">Following. You'll get an alert before this server wipes.</string>
+    <string name="following_watching_for_schedule">Following. We'll alert you as soon as we detect this server's wipe schedule.</string>
+    <string name="no_followed_servers">You're not following any servers yet. Follow one to get an alert before it wipes.</string>
+    <string name="browse_all_servers">Browse all servers</string>
 </resources>

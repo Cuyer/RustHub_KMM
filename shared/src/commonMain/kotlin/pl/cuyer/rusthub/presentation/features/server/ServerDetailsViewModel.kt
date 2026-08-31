@@ -106,6 +106,7 @@ class ServerDetailsViewModel(
         when (action) {
             is ServerDetailsAction.OnSaveToClipboard -> saveIpToClipboard(action.ipAddress)
             ServerDetailsAction.OnToggleFavourite -> toggleFavourite()
+            ServerDetailsAction.OnToggleFollow -> handleFollowAction()
             ServerDetailsAction.OnDismissSubscriptionDialog -> Unit
             ServerDetailsAction.OnDismissNotificationInfo -> showNotificationInfo(false)
             ServerDetailsAction.OnSubscribe -> handleSubscribeAction()
@@ -187,19 +188,38 @@ class ServerDetailsViewModel(
         toggleJob?.cancel()
 
         toggleJob = coroutineScope.launch {
-            toggleFavouriteUseCase(id, add)
-                .catchAndLog {
-                    showErrorSnackbar(
-                        stringProvider.get(
-                            if (add) SharedRes.strings.error_add_favourite
-                                else SharedRes.strings.error_remove_favourite
-                        )
+            runFavouriteToggle(id = id, add = add, announce = true)
+        }
+    }
+
+    /**
+     * Runs the favourite toggle to completion and reports whether it landed.
+     *
+     * The follow control needs both halves of that: it may only arm the alert
+     * once the bookmark is actually stored, and it replaces the per-half
+     * snackbars with a single message - hence [announce].
+     */
+    private suspend fun runFavouriteToggle(
+        id: Long,
+        add: Boolean,
+        announce: Boolean,
+    ): Boolean {
+        var succeeded = false
+        toggleFavouriteUseCase(id, add)
+            .catchAndLog {
+                showErrorSnackbar(
+                    stringProvider.get(
+                        if (add) SharedRes.strings.error_add_favourite
+                            else SharedRes.strings.error_remove_favourite
                     )
-                }
-                .collectLatest { result ->
-                    when (result) {
-                        is ToggleActionResult.Success, is ToggleActionResult.Queued -> {
-                            serverDetailsJob = observeServerDetails(id)
+                )
+            }
+            .collectLatest { result ->
+                when (result) {
+                    is ToggleActionResult.Success, is ToggleActionResult.Queued -> {
+                        succeeded = true
+                        serverDetailsJob = observeServerDetails(id)
+                        if (announce) {
                             snackbarController.sendEvent(
                                 event = SnackbarEvent(
                                     message = if (add) {
@@ -216,36 +236,37 @@ class ServerDetailsViewModel(
                                     duration = Duration.SHORT
                                 )
                             )
-                            if (result is ToggleActionResult.Success && add) {
-                                analytics.log(AnalyticsEvent.FavouriteAdded(id))
-                                reviewPromptCoordinator.onPositiveInteraction(
-                                    ReviewTrigger.SERVER_FAVOURITED
-                                )
-                            }
-                            if (result is ToggleActionResult.Queued) {
-                                snackbarController.sendEvent(
-                                    SnackbarEvent(
-                                        message = stringProvider.get(SharedRes.strings.will_sync_when_online),
-                                        duration = Duration.SHORT
-                                    )
-                                )
-                            }
                         }
-                        is ToggleActionResult.Error -> when (result.exception) {
-                            is FavoriteLimitException -> showLimitSnackbar(
-                                message = favouriteLimitMessage(),
-                                limit = AnalyticsEvent.Limit.FAVOURITE
+                        if (result is ToggleActionResult.Success && add) {
+                            analytics.log(AnalyticsEvent.FavouriteAdded(id))
+                            reviewPromptCoordinator.onPositiveInteraction(
+                                ReviewTrigger.SERVER_FAVOURITED
                             )
-                            else -> showErrorSnackbar(
-                                stringProvider.get(
-                                    if (add) SharedRes.strings.error_add_favourite
-                                    else SharedRes.strings.error_remove_favourite
+                        }
+                        if (result is ToggleActionResult.Queued) {
+                            snackbarController.sendEvent(
+                                SnackbarEvent(
+                                    message = stringProvider.get(SharedRes.strings.will_sync_when_online),
+                                    duration = Duration.SHORT
                                 )
                             )
                         }
                     }
+                    is ToggleActionResult.Error -> when (result.exception) {
+                        is FavoriteLimitException -> showLimitSnackbar(
+                            message = favouriteLimitMessage(),
+                            limit = AnalyticsEvent.Limit.FAVOURITE
+                        )
+                        else -> showErrorSnackbar(
+                            stringProvider.get(
+                                if (add) SharedRes.strings.error_add_favourite
+                                else SharedRes.strings.error_remove_favourite
+                            )
+                        )
+                    }
                 }
-        }
+            }
+        return succeeded
     }
 
     private fun toggleSubscription() {
@@ -256,19 +277,32 @@ class ServerDetailsViewModel(
         subscriptionJob?.cancel()
 
         subscriptionJob = coroutineScope.launch {
-            toggleSubscriptionUseCase(id, subscribed)
-                .catchAndLog {
-                    showErrorSnackbar(
-                        stringProvider.get(
-                            if (subscribed) SharedRes.strings.error_subscribe_notifications
-                            else SharedRes.strings.error_unsubscribe_notifications
-                        )
+            runSubscriptionToggle(id = id, subscribed = subscribed, announce = true)
+        }
+    }
+
+    /** @see runFavouriteToggle - same split, for the alert half of following. */
+    private suspend fun runSubscriptionToggle(
+        id: Long,
+        subscribed: Boolean,
+        announce: Boolean,
+    ): Boolean {
+        var succeeded = false
+        toggleSubscriptionUseCase(id, subscribed)
+            .catchAndLog {
+                showErrorSnackbar(
+                    stringProvider.get(
+                        if (subscribed) SharedRes.strings.error_subscribe_notifications
+                        else SharedRes.strings.error_unsubscribe_notifications
                     )
-                }
-                .collectLatest { result ->
-                    when (result) {
-                        is ToggleActionResult.Success, is ToggleActionResult.Queued -> {
-                            serverDetailsJob = observeServerDetails(id)
+                )
+            }
+            .collectLatest { result ->
+                when (result) {
+                    is ToggleActionResult.Success, is ToggleActionResult.Queued -> {
+                        succeeded = true
+                        serverDetailsJob = observeServerDetails(id)
+                        if (announce) {
                             snackbarController.sendEvent(
                                 SnackbarEvent(
                                     message = if (subscribed) {
@@ -279,36 +313,37 @@ class ServerDetailsViewModel(
                                     duration = Duration.SHORT
                                 )
                             )
-                            if (result is ToggleActionResult.Success && subscribed) {
-                                analytics.log(AnalyticsEvent.NotificationSubscribed(id))
-                                reviewPromptCoordinator.onPositiveInteraction(
-                                    ReviewTrigger.SERVER_NOTIFICATIONS_ENABLED
-                                )
-                            }
-                            if (result is ToggleActionResult.Queued) {
-                                snackbarController.sendEvent(
-                                    SnackbarEvent(
-                                        message = stringProvider.get(SharedRes.strings.will_sync_when_online),
-                                        duration = Duration.SHORT
-                                    )
-                                )
-                            }
                         }
-                        is ToggleActionResult.Error -> when (result.exception) {
-                            is SubscriptionLimitException -> showLimitSnackbar(
-                                message = notificationLimitMessage(),
-                                limit = AnalyticsEvent.Limit.NOTIFICATION
+                        if (result is ToggleActionResult.Success && subscribed) {
+                            analytics.log(AnalyticsEvent.NotificationSubscribed(id))
+                            reviewPromptCoordinator.onPositiveInteraction(
+                                ReviewTrigger.SERVER_NOTIFICATIONS_ENABLED
                             )
-                            else -> showErrorSnackbar(
-                                stringProvider.get(
-                                    if (subscribed) SharedRes.strings.error_subscribe_notifications
-                                    else SharedRes.strings.error_unsubscribe_notifications
+                        }
+                        if (result is ToggleActionResult.Queued) {
+                            snackbarController.sendEvent(
+                                SnackbarEvent(
+                                    message = stringProvider.get(SharedRes.strings.will_sync_when_online),
+                                    duration = Duration.SHORT
                                 )
                             )
                         }
                     }
+                    is ToggleActionResult.Error -> when (result.exception) {
+                        is SubscriptionLimitException -> showLimitSnackbar(
+                            message = notificationLimitMessage(),
+                            limit = AnalyticsEvent.Limit.NOTIFICATION
+                        )
+                        else -> showErrorSnackbar(
+                            stringProvider.get(
+                                if (subscribed) SharedRes.strings.error_subscribe_notifications
+                                else SharedRes.strings.error_unsubscribe_notifications
+                            )
+                        )
+                    }
                 }
-        }
+            }
+        return succeeded
     }
 
     private fun navigateSubscription() {
@@ -355,7 +390,10 @@ class ServerDetailsViewModel(
                 return@launch
             }
             val details = state.value.details
-            if (details?.nextWipe == null && details?.nextMapWipe == null) {
+            // Only nextWipe: the server stopped emitting next_map_wipe, so
+            // nextMapWipe is permanently null and testing it never changed the
+            // outcome.
+            if (details?.nextWipe == null) {
                 snackbarController.sendEvent(
                     SnackbarEvent(stringProvider.get(SharedRes.strings.no_wipe_for_subscription))
                 )
@@ -363,6 +401,94 @@ class ServerDetailsViewModel(
             }
             when (permissionsController.resolveNotificationPermission()) {
                 NotificationPermissionResult.GRANTED -> toggleSubscription()
+                NotificationPermissionResult.DENIED_ALWAYS ->
+                    permissionsController.openAppSettings()
+
+                NotificationPermissionResult.DENIED -> showNotificationInfo(true)
+            }
+        }
+    }
+
+    /**
+     * The merged bookmark-and-alert control.
+     *
+     * Turning following on must never fail: the favourite is the source of
+     * truth for the concept and always lands, and the wipe alert is layered on
+     * top as best effort. A server with no known wipe schedule - most of the
+     * catalogue - is followed just the same rather than refused, and picks up
+     * its alert once a schedule is detected.
+     */
+    private fun handleFollowAction() {
+        val id = state.value.serverId ?: return
+        val details = state.value.details ?: return
+
+        if (requiresEmailConfirmation()) {
+            showUnconfirmedSnackbar()
+            return
+        }
+
+        val following = details.isFavorite == true
+
+        toggleJob?.cancel()
+        toggleJob = coroutineScope.launch {
+            // The follow control owns every message on this path, so both
+            // halves stay silent and the vocabulary stays "follow", never
+            // "favourite".
+            val landed = runFavouriteToggle(
+                id = id,
+                add = !following,
+                announce = false,
+            )
+            if (!landed) return@launch
+
+            if (following) {
+                // Unfollowing drops the alert along with the bookmark.
+                if (details.isSubscribed == true) {
+                    runSubscriptionToggle(id = id, subscribed = false, announce = false)
+                }
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(
+                            SharedRes.strings.unfollowed_server,
+                            state.value.serverName ?: ""
+                        ),
+                        duration = Duration.SHORT
+                    )
+                )
+                return@launch
+            }
+
+            if (details.nextWipe == null) {
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(
+                            SharedRes.strings.following_watching_for_schedule
+                        ),
+                        duration = Duration.SHORT
+                    )
+                )
+                return@launch
+            }
+
+            when (permissionsController.resolveNotificationPermission()) {
+                NotificationPermissionResult.GRANTED -> {
+                    val armed = details.isSubscribed == true ||
+                        runSubscriptionToggle(id = id, subscribed = true, announce = false)
+                    // Only promise the alert once it is actually on: a refused
+                    // subscription (a hit limit, say) has already said why, and
+                    // the follow itself stands either way.
+                    if (armed) {
+                        snackbarController.sendEvent(
+                            SnackbarEvent(
+                                message = stringProvider.get(
+                                    SharedRes.strings.following_with_alerts
+                                ),
+                                duration = Duration.SHORT
+                            )
+                        )
+                    }
+                }
+
                 NotificationPermissionResult.DENIED_ALWAYS ->
                     permissionsController.openAppSettings()
 
