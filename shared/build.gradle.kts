@@ -1,5 +1,18 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 
+/**
+ * Active Xcode developer directory (the `.../Contents/Developer` path), taken
+ * from DEVELOPER_DIR when set and otherwise from `xcode-select -p`, so the
+ * Apple linker options below follow whichever Xcode this machine actually uses.
+ */
+val appleDeveloperDir: String = providers.environmentVariable("DEVELOPER_DIR")
+    .orElse(
+        providers.exec { commandLine("xcode-select", "-p") }
+            .standardOutput.asText.map { it.trim() }
+    )
+    .map { it.removeSuffix("/") }
+    .getOrElse("/Applications/Xcode.app/Contents/Developer")
+
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
@@ -68,11 +81,14 @@ kotlin {
             // autolink hints pull the Swift back-compat shims. The klib bakes in
             // a search path for the Xcode it was built with, so point the linker
             // at the local toolchain's copy instead.
+            //
+            // Resolved from the active developer directory rather than a literal
+            // /Applications/Xcode.app: any other install location (Xcode-beta,
+            // a versioned Xcode-16.4.app, an Xcodes.app-managed path) leaves the
+            // hardcoded path missing, and the only symptom is an undefined
+            // __swift_FORCE_LOAD_$_swiftCompatibility56 at link time.
             val swiftLibDir = if (iosTarget.name == "iosArm64") "iphoneos" else "iphonesimulator"
-            linkerOpts(
-                "-L/Applications/Xcode.app/Contents/Developer/Toolchains/" +
-                    "XcodeDefault.xctoolchain/usr/lib/swift/$swiftLibDir/"
-            )
+            linkerOpts("-L$appleDeveloperDir/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$swiftLibDir/")
         }
     }
 
