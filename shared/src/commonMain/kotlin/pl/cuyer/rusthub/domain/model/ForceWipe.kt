@@ -23,8 +23,16 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTime::class)
 object ForceWipe {
 
-    /** Facepunch ships the monthly update around 19:00 UTC. */
-    private const val RELEASE_HOUR_UTC = 19
+    /**
+     * Facepunch ships the monthly update around 14:00 America/New_York.
+     *
+     * The zone matters: the UTC instant moves with US daylight saving - 18:00
+     * UTC from roughly March to November, 19:00 UTC otherwise. Pinning it to a
+     * fixed 19:00 UTC left the countdown an hour late for most of the year.
+     * Mirrors `ForceWipe` in the backend, which computes the same rule.
+     */
+    private val RELEASE_ZONE = TimeZone.of("America/New_York")
+    private const val RELEASE_HOUR_LOCAL = 14
 
     /**
      * The next force wipe strictly after [now].
@@ -53,7 +61,7 @@ object ForceWipe {
             .map { LocalDate(year, month, it) }
             .first { it.dayOfWeek == DayOfWeek.THURSDAY }
         // atTime avoids the deprecated monthNumber/dayOfMonth constructor.
-        return thursday.atTime(hour = RELEASE_HOUR_UTC, minute = 0).toInstant(TimeZone.UTC)
+        return thursday.atTime(hour = RELEASE_HOUR_LOCAL, minute = 0).toInstant(RELEASE_ZONE)
     }
 
     private const val DECEMBER = 12
