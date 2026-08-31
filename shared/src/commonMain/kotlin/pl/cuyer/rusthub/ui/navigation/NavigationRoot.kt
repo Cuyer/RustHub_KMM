@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -320,6 +321,19 @@ private fun AppScaffold(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    // Cutout avoidance, once, for every destination. Screens set
+                    // their list content padding to start = 0 / end = 0 on
+                    // purpose so rows bleed to the edges, and each one asked
+                    // safeDrawing for the bottom edge only — so the horizontal
+                    // display-cutout inset was dropped app-wide and in landscape
+                    // on a notched device the first column of every list ran
+                    // under the notch. windowInsetsPadding (unlike
+                    // asPaddingValues) both respects and performs consumption,
+                    // so nested screens cannot double-apply it. In portrait the
+                    // inset is zero and this changes nothing.
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                    )
                     // With the banner (and the navigation bar below it) covering the bottom
                     // edge, bottom insets are irrelevant to the content area — consuming them
                     // here replicates the old Scaffold's consumeWindowInsets(contentPadding).
