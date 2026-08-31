@@ -333,7 +333,6 @@
     <string name="subscription">Підписка</string>
     <string name="subscription_button">Кнопка підписки</string>
     <string name="manage_subscription">Керуйте підпискою</string>
-    <string name="you_are_subscribed">Ви підписалися: План %1$s</string>
     <string name="subscription_expiration">Закінчується на %1$s</string>
     <string name="change_plan">План змін</string>
     <string name="lifetime_plan_active">План життя активний</string>

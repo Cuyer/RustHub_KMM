@@ -333,7 +333,6 @@
     <string name="subscription">Подписка</string>
     <string name="subscription_button">Кнопка подписки</string>
     <string name="manage_subscription">Управлять подпиской</string>
-    <string name="you_are_subscribed">Вы подписаны: Plan %1$s</string>
     <string name="subscription_expiration">Истекает %1$s</string>
     <string name="change_plan">Сменить план</string>
     <string name="lifetime_plan_active">Пожизненный план активен</string>

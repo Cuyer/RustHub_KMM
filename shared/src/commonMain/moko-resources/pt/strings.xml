@@ -332,7 +332,6 @@
     <string name="subscription">Subscrição</string>
     <string name="subscription_button">Botão de assinatura</string>
     <string name="manage_subscription">Gerenciar assinatura</string>
-    <string name="you_are_subscribed">Você está inscrito: Plano %1$s</string>
     <string name="subscription_expiration">Expira em %1$s</string>
     <string name="change_plan">Plano de mudança</string>
     <string name="lifetime_plan_active">Plano de vida ativo</string>

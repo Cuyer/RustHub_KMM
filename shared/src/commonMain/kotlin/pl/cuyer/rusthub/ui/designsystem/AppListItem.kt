@@ -39,27 +39,29 @@ object AppListItemDefaults {
     )
 
     /**
-     * [colors] with every disabled slot pinned to its enabled value.
+     * Any [ListItemColors] with every disabled slot pinned to its enabled value.
      *
-     * Lets the static overload pass `enabled = false` — which is what stops
-     * `ListItem` publishing an onClick action and painting a ripple — without
-     * the greyed-out content that normally comes with it. Mirrored from the
-     * resolved enabled colours rather than restated, so it cannot drift.
+     * The static overload passes `enabled = false` — that is what stops
+     * `ListItem` publishing an onClick action and painting a ripple — and
+     * `enabled` selects nothing but which colour slot is read. Without this,
+     * a static row renders in Material's disabled palette: onSurface at 38%,
+     * which on a dark card is a flat grey. That is the difference between a row
+     * that is merely inert and one that looks switched off.
+     *
+     * Applied *inside* the static overload rather than offered as an alternative
+     * default, because several call sites pass `colors = colors(...)` explicitly
+     * for a custom container — and any of those would otherwise have silently
+     * greyed out. Mirrored from the resolved enabled values rather than
+     * restated, so it cannot drift from [colors].
      */
-    @Composable
-    fun staticColors(
-        containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ): ListItemColors {
-        val base = colors(containerColor)
-        return base.copy(
-            disabledContainerColor = base.containerColor,
-            disabledContentColor = base.contentColor,
-            disabledLeadingContentColor = base.leadingContentColor,
-            disabledTrailingContentColor = base.trailingContentColor,
-            disabledOverlineContentColor = base.overlineContentColor,
-            disabledSupportingContentColor = base.supportingContentColor,
-        )
-    }
+    fun ListItemColors.withoutDisabledDimming(): ListItemColors = copy(
+        disabledContainerColor = containerColor,
+        disabledContentColor = contentColor,
+        disabledLeadingContentColor = leadingContentColor,
+        disabledTrailingContentColor = trailingContentColor,
+        disabledOverlineContentColor = overlineContentColor,
+        disabledSupportingContentColor = supportingContentColor,
+    )
 }
 
 /**
@@ -95,6 +97,8 @@ fun AppListItem(
         onLongClick = onLongClick,
         onLongClickLabel = onLongClickLabel,
         shapes = AppListItemDefaults.shapes(),
+        // Not un-dimmed here: this overload's `enabled` is a real state - a
+        // monument row with no slug, say - and a disabled row should look it.
         colors = colors,
         elevation = ListItemDefaults.elevation(),
         contentPadding = contentPadding,
@@ -112,7 +116,7 @@ fun AppListItem(
     overlineContent: @Composable (() -> Unit)? = null,
     supportingContent: @Composable (() -> Unit)? = null,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
-    colors: ListItemColors = AppListItemDefaults.staticColors(),
+    colors: ListItemColors = AppListItemDefaults.colors(),
     contentPadding: PaddingValues = AppListItemDefaults.ContentPadding,
     content: @Composable () -> Unit,
 ) {
@@ -121,7 +125,8 @@ fun AppListItem(
     // passing `enabled = true` alongside it published a real onClick action and
     // painted a ripple, so TalkBack said "double tap to activate" on every
     // static spawn, NPC, CCTV, puzzle, clone and skeleton row - none of which do
-    // anything. `enabled = false` suppresses both; [staticColors] pins the
+    // anything. `enabled = false` suppresses both, and because `enabled` selects
+    // nothing but which colour slot is read, [withoutDisabledDimming] pins the
     // disabled palette to the enabled one so nothing greys out.
     ListItem(
         onClick = {},
@@ -133,7 +138,7 @@ fun AppListItem(
         supportingContent = supportingContent,
         verticalAlignment = verticalAlignment,
         shapes = AppListItemDefaults.shapes(),
-        colors = colors,
+        colors = with(AppListItemDefaults) { colors.withoutDisabledDimming() },
         elevation = ListItemDefaults.elevation(),
         contentPadding = contentPadding,
         content = content,

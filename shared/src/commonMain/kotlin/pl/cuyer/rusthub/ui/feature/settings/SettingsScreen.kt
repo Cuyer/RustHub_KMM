@@ -347,7 +347,6 @@ private fun SettingsScreenCompact(
             provider = provider,
             subscribed = subscribed,
             anonymousExpiration = anonymousExpiration,
-            plan = plan,
         )
         PreferencesSection(
             onAction = onAction,
@@ -421,7 +420,6 @@ private fun SettingsScreenExpanded(
                     provider = provider,
                     subscribed = subscribed,
                     anonymousExpiration = anonymousExpiration,
-                    plan = plan,
                 )
                 PreferencesSection(
                     onAction = onAction,
@@ -511,17 +509,17 @@ private fun AccountSummary(
     provider: AuthProvider?,
     subscribed: Boolean,
     anonymousExpiration: String?,
-    plan: SubscriptionPlan?,
 ) {
     val isTemporary = provider?.isAnonymous == true
+    // Deliberately does not restate the plan. This card identifies the account;
+    // the PRO/FREE pill beside it already gives the tier, and the Subscription
+    // row below carries the plan and its status. Saying it here too was the
+    // third copy of one sentence on a single screen. A temporary account's
+    // expiry does belong here - it is about the account, not the subscription.
     val supportingText = when {
         isTemporary && anonymousExpiration != null -> stringResource(
             SharedRes.strings.temporary_account_expiration,
             anonymousExpiration,
-        )
-        subscribed -> stringResource(
-            SharedRes.strings.you_are_subscribed,
-            stringResource((plan?.label ?: SharedRes.strings.pro)),
         )
         else -> null
     }
@@ -600,21 +598,14 @@ private fun AccountSection(
         if (loading) {
             AccountSectionShimmer()
         } else {
-            if (subscribed) {
-                SubscriptionSummary(
-                    plan = plan,
-                    planExpiration = planExpiration,
-                    status = status,
+            if (subscribed && plan != SubscriptionPlan.LIFETIME) {
+                SettingsButton(
+                    text = stringResource(SharedRes.strings.manage_subscription),
+                    icon = Icons.Default.CreditCard,
+                    onClick = {
+                        storeNavigator.openSubscriptionManagement(SubscriptionPlan.SUBSCRIPTION_ID)
+                    }
                 )
-                if (plan != SubscriptionPlan.LIFETIME) {
-                    SettingsButton(
-                        text = stringResource(SharedRes.strings.manage_subscription),
-                        icon = Icons.Default.CreditCard,
-                        onClick = {
-                            storeNavigator.openSubscriptionManagement(SubscriptionPlan.SUBSCRIPTION_ID)
-                        }
-                    )
-                }
             }
 
             if (provider?.isPasswordBased == true) {
@@ -626,9 +617,31 @@ private fun AccountSection(
             }
 
             if (provider?.isAnonymous != true) {
+                // One row, not two. A subscriber used to get a non-interactive
+                // status row ("You are subscribed: Plan Lifetime" as a headline,
+                // so it wrapped) immediately above an identically-iconed
+                // "Subscription" link - saying the same thing twice, a third
+                // time in the pill beside it, and a fourth in the account card
+                // at the top of the screen. The status belongs on the row that
+                // takes you somewhere to act on it.
                 SettingsButton(
                     text = stringResource(SharedRes.strings.subscription),
                     icon = Icons.Default.CreditCard,
+                    supportingText = if (subscribed) {
+                        listOfNotNull(
+                            status,
+                            planExpiration?.let {
+                                stringResource(SharedRes.strings.subscription_expiration, it)
+                            },
+                        ).joinToString(" · ").takeIf { it.isNotEmpty() }
+                    } else {
+                        null
+                    },
+                    label = if (subscribed) {
+                        stringResource(plan?.label ?: SharedRes.strings.pro)
+                    } else {
+                        null
+                    },
                     onClick = { onAction(SettingsAction.OnSubscriptionClick) }
                 )
             }
@@ -655,49 +668,6 @@ private fun AccountSection(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SubscriptionSummary(
-    plan: SubscriptionPlan?,
-    planExpiration: String?,
-    status: String?,
-) {
-    val planLabel = stringResource((plan?.label ?: SharedRes.strings.pro))
-    AppListItem(
-        modifier = Modifier.fillMaxWidth(),
-        leadingContent = {
-            Icon(
-                imageVector = Icons.Default.CreditCard,
-                contentDescription = null,
-            )
-        },
-        trailingContent = { AppLabel(text = planLabel) },
-        supportingContent = if (planExpiration == null && status == null) null else {
-            {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
-                    planExpiration?.let {
-                        Text(
-                            text = stringResource(
-                                SharedRes.strings.subscription_expiration,
-                                it,
-                            )
-                        )
-                    }
-                    status?.let {
-                        Text(
-                            text = stringResource(SharedRes.strings.status) + ": " + it
-                        )
-                    }
-                }
-            }
-        },
-    ) {
-        Text(
-            text = stringResource(SharedRes.strings.you_are_subscribed, planLabel),
-            style = MaterialTheme.typography.bodyLargeEmphasized,
-        )
     }
 }
 
@@ -783,6 +753,8 @@ private fun SettingsButton(
     icon: ImageVector,
     onClick: () -> Unit,
     supportingText: String? = null,
+    /** Optional pill shown before the chevron, e.g. the active plan. */
+    label: String? = null,
     color: Color? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -799,11 +771,17 @@ private fun SettingsButton(
             )
         },
         trailingContent = {
-            Icon(
-                imageVector = Icons.AutoMirrored.Default.ArrowRight,
-                contentDescription = null,
-                tint = color ?: LocalContentColor.current,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xxmedium),
+            ) {
+                label?.let { AppLabel(text = it) }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Default.ArrowRight,
+                    contentDescription = null,
+                    tint = color ?: LocalContentColor.current,
+                )
+            }
         },
         supportingContent = supportingText?.let { support ->
             {

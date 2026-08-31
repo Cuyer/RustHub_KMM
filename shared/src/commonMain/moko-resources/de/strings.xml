@@ -333,7 +333,6 @@
     <string name="subscription">Abonnement</string>
     <string name="subscription_button">Abo-Button</string>
     <string name="manage_subscription">Abo verwalten</string>
-    <string name="you_are_subscribed">Du hast abonniert: Plan %1$s</string>
     <string name="subscription_expiration">Läuft ab am %1$s</string>
     <string name="change_plan">Plan wechseln</string>
     <string name="lifetime_plan_active">Lifetime-Plan aktiv</string>
