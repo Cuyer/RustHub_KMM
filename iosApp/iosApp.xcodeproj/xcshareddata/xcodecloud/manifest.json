@@ -1,0 +1,9 @@
+{
+  "id" : "b30152fa-ce1e-4a61-9cb0-b997c946cf47",
+  "targets" : [
+    {
+      "id" : "b6b8d9fa-f9b4-4b5d-acb0-26f02ae69dc9",
+      "name" : "iosApp"
+    }
+  ]
+}

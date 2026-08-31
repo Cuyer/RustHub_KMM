@@ -9,16 +9,25 @@
 /* Begin PBXBuildFile section */
 		058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557BA273AAA24004C7B11 /* Assets.xcassets */; };
 		058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */; };
+		18FB19301D0342E0B54434E6 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 12EA37FC5439FC18FC54FB07 /* FirebaseAnalytics */; };
+		1E810E2275E563C326BD524F /* FirebaseInstallations in Frameworks */ = {isa = PBXBuildFile; productRef = 8E6E42CA671414748D7F050A /* FirebaseInstallations */; };
 		2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2152FB032600AC8F00CF470E /* iOSApp.swift */; };
 		439983D733C55C9AD49F72D4 /* AppleSignInBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1AEDD88DDDE71DA3646ACC /* AppleSignInBridge.swift */; };
-		AD5BR1D6EGGLBF0000000005 /* GoogleSignInBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EGGLFR0000000006 /* GoogleSignInBridge.swift */; };
+		67857A7FBBCCDE2DE6B767F6 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 76025BBFF516C479641F33FE /* GoogleUserMessagingPlatform */; };
 		7C49359F81BBC03A0D6AB775 /* AnalyticsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */; };
 		80D5091744B45D047209FEE4 /* ComposeRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CAF7D437AD72405499758C2 /* ComposeRootView.swift */; };
+		9572C699A755963C8F08942F /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 837AF8957D1BD4A25ACD7384 /* GoogleSignIn */; };
 		AD5BR1D6EADSBF0000000001 /* AdsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EADSFR0000000002 /* AdsBridge.swift */; };
+		AD5BR1D6EGGLBF0000000005 /* GoogleSignInBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EGGLFR0000000006 /* GoogleSignInBridge.swift */; };
 		AD5BR1D6EMSGBF0000000003 /* MessagingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EMSGFR0000000004 /* MessagingBridge.swift */; };
 		BC2887F32FB0824E005B1F24 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887F02FB0824E005B1F24 /* CrashReporter.swift */; };
 		BCFCF3AF2FB0E07F00A9E84A /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */; };
-		C346E37EDB2B64F9C9D28613 /* Pods_iosApp.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E07DB1CC7E2FA193B45F45A /* Pods_iosApp.framework */; };
+		BFBBAFEC132F00BB09E7DCEB /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 91179AE5A947172A788A8624 /* FirebaseAppCheck */; };
+		C812C6D52A3C6C07F95E293D /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = DE4C2703E5AA0CDE73A9AEFD /* GoogleMobileAds */; };
+		C86EDFB3D9AF201E5C466C3B /* FirebaseAnalyticsIdentitySupport in Frameworks */ = {isa = PBXBuildFile; productRef = 8877522DF710F94D42364F8B /* FirebaseAnalyticsIdentitySupport */; };
+		E3DBB8008F20AE468B0D109E /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 8286E93CB5C7531CC38368A1 /* FirebaseMessaging */; };
+		F3D4BFAD055FC16265FDE878 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 05412AA01F124313C220FE3B /* FirebaseCrashlytics */; };
+		F48EFE7658027CFC3FF1E26C /* FirebasePerformance in Frameworks */ = {isa = PBXBuildFile; productRef = B9E0D936407A41DC5C7269A7 /* FirebasePerformance */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -26,16 +35,13 @@
 		058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		1CAF7D437AD72405499758C2 /* ComposeRootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ComposeRootView.swift; sourceTree = "<group>"; };
 		2152FB032600AC8F00CF470E /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
-		5DCA62EED3C8F5A21A2C2360 /* Pods-iosApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-iosApp.release.xcconfig"; path = "Target Support Files/Pods-iosApp/Pods-iosApp.release.xcconfig"; sourceTree = "<group>"; };
-		5E07DB1CC7E2FA193B45F45A /* Pods_iosApp.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_iosApp.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		7555FF7B242A565900829871 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7B1AEDD88DDDE71DA3646ACC /* AppleSignInBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleSignInBridge.swift; sourceTree = "<group>"; };
-		AD5BR1D6EGGLFR0000000006 /* GoogleSignInBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GoogleSignInBridge.swift; sourceTree = "<group>"; };
 		A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AnalyticsBridge.swift; sourceTree = "<group>"; };
 		AD5BR1D6EADSFR0000000002 /* AdsBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdsBridge.swift; sourceTree = "<group>"; };
+		AD5BR1D6EGGLFR0000000006 /* GoogleSignInBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GoogleSignInBridge.swift; sourceTree = "<group>"; };
 		AD5BR1D6EMSGFR0000000004 /* MessagingBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessagingBridge.swift; sourceTree = "<group>"; };
-		AD74A61A322E355DC068F624 /* Pods-iosApp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-iosApp.debug.xcconfig"; path = "Target Support Files/Pods-iosApp/Pods-iosApp.debug.xcconfig"; sourceTree = "<group>"; };
 		BC2887F02FB0824E005B1F24 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		F510C0D4011B432AF4DE80E2 /* iosApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = iosApp.entitlements; sourceTree = "<group>"; };
@@ -46,7 +52,16 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C346E37EDB2B64F9C9D28613 /* Pods_iosApp.framework in Frameworks */,
+				18FB19301D0342E0B54434E6 /* FirebaseAnalytics in Frameworks */,
+				BFBBAFEC132F00BB09E7DCEB /* FirebaseAppCheck in Frameworks */,
+				F3D4BFAD055FC16265FDE878 /* FirebaseCrashlytics in Frameworks */,
+				1E810E2275E563C326BD524F /* FirebaseInstallations in Frameworks */,
+				E3DBB8008F20AE468B0D109E /* FirebaseMessaging in Frameworks */,
+				F48EFE7658027CFC3FF1E26C /* FirebasePerformance in Frameworks */,
+				9572C699A755963C8F08942F /* GoogleSignIn in Frameworks */,
+				C812C6D52A3C6C07F95E293D /* GoogleMobileAds in Frameworks */,
+				67857A7FBBCCDE2DE6B767F6 /* GoogleUserMessagingPlatform in Frameworks */,
+				C86EDFB3D9AF201E5C466C3B /* FirebaseAnalyticsIdentitySupport in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -56,7 +71,6 @@
 		04DB35DC03A93BA11010BA59 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				5E07DB1CC7E2FA193B45F45A /* Pods_iosApp.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -69,21 +83,11 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
-		4DCC146F855C9717A63E2BB7 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				AD74A61A322E355DC068F624 /* Pods-iosApp.debug.xcconfig */,
-				5DCA62EED3C8F5A21A2C2360 /* Pods-iosApp.release.xcconfig */,
-			);
-			path = Pods;
-			sourceTree = "<group>";
-		};
 		7555FF72242A565900829871 = {
 			isa = PBXGroup;
 			children = (
 				7555FF7D242A565900829871 /* iosApp */,
 				7555FF7C242A565900829871 /* Products */,
-				4DCC146F855C9717A63E2BB7 /* Pods */,
 				04DB35DC03A93BA11010BA59 /* Frameworks */,
 			);
 			sourceTree = "<group>";
@@ -140,12 +144,9 @@
 			buildConfigurationList = 7555FFA5242A565B00829871 /* Build configuration list for PBXNativeTarget "iosApp" */;
 			buildPhases = (
 				30D0E3BD50ECDCE5232DB156 /* Compile Kotlin Framework */,
-				67960DC9D4709FFE5442DD0A /* [CP] Check Pods Manifest.lock */,
 				7555FF77242A565900829871 /* Sources */,
 				7555FF79242A565900829871 /* Resources */,
 				B7BDD262BECCE4D9790719E8 /* Frameworks */,
-				1B23F3B377E01157C376098F /* [CP] Embed Pods Frameworks */,
-				2CF9FFCDBD6C209CE7E4EC94 /* [CP] Copy Pods Resources */,
 				BCFCF3AB2FB0DBBB00A9E84A /* [firebase] Crashlytics Upload Symbols */,
 			);
 			buildRules = (
@@ -153,6 +154,18 @@
 			dependencies = (
 			);
 			name = iosApp;
+			packageProductDependencies = (
+				12EA37FC5439FC18FC54FB07 /* FirebaseAnalytics */,
+				91179AE5A947172A788A8624 /* FirebaseAppCheck */,
+				05412AA01F124313C220FE3B /* FirebaseCrashlytics */,
+				8E6E42CA671414748D7F050A /* FirebaseInstallations */,
+				8286E93CB5C7531CC38368A1 /* FirebaseMessaging */,
+				B9E0D936407A41DC5C7269A7 /* FirebasePerformance */,
+				837AF8957D1BD4A25ACD7384 /* GoogleSignIn */,
+				DE4C2703E5AA0CDE73A9AEFD /* GoogleMobileAds */,
+				76025BBFF516C479641F33FE /* GoogleUserMessagingPlatform */,
+				8877522DF710F94D42364F8B /* FirebaseAnalyticsIdentitySupport */,
+			);
 			productName = iosApp;
 			productReference = 7555FF7B242A565900829871 /* iosApp.app */;
 			productType = "com.apple.product-type.application";
@@ -182,6 +195,12 @@
 				Base,
 			);
 			mainGroup = 7555FF72242A565900829871;
+			packageReferences = (
+				FDCE80ACF867D7151E2C40F6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				2BA0228CCB51C09BA777E192 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+				D7D8D41D21196C51C83BAE37 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+				BFDE4C893D9088F0EF091DE3 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
+			);
 			productRefGroup = 7555FF7C242A565900829871 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -205,48 +224,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		1B23F3B377E01157C376098F /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			inputPaths = (
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-		2CF9FFCDBD6C209CE7E4EC94 /* [CP] Copy Pods Resources */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-resources-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			inputPaths = (
-			);
-			name = "[CP] Copy Pods Resources";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-resources-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-iosApp/Pods-iosApp-resources.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
 		30D0E3BD50ECDCE5232DB156 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -265,28 +242,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode -i";
-		};
-		67960DC9D4709FFE5442DD0A /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-iosApp-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
 		};
 		BCFCF3AB2FB0DBBB00A9E84A /* [firebase] Crashlytics Upload Symbols */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -310,7 +265,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/FirebaseCrashlytics/run\"\n";
+			shellScript = "\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
@@ -458,7 +413,6 @@
 		};
 		7555FFA6242A565B00829871 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = AD74A61A322E355DC068F624 /* Pods-iosApp.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
@@ -472,6 +426,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = pl.cuyer.rusthub.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -481,7 +439,6 @@
 		};
 		7555FFA7242A565B00829871 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 5DCA62EED3C8F5A21A2C2360 /* Pods-iosApp.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
@@ -494,6 +451,10 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = pl.cuyer.rusthub.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -524,6 +485,94 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		2BA0228CCB51C09BA777E192 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 9.1.0;
+			};
+		};
+		BFDE4C893D9088F0EF091DE3 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.1.0;
+			};
+		};
+		D7D8D41D21196C51C83BAE37 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.3.0;
+			};
+		};
+		FDCE80ACF867D7151E2C40F6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.8.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		05412AA01F124313C220FE3B /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FDCE80ACF867D7151E2C40F6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
+		};
+		12EA37FC5439FC18FC54FB07 /* FirebaseAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FDCE80ACF867D7151E2C40F6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalytics;
+		};
+		76025BBFF516C479641F33FE /* GoogleUserMessagingPlatform */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BFDE4C893D9088F0EF091DE3 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
+			productName = GoogleUserMessagingPlatform;
+		};
+		8286E93CB5C7531CC38368A1 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FDCE80ACF867D7151E2C40F6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+		837AF8957D1BD4A25ACD7384 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2BA0228CCB51C09BA777E192 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+		8877522DF710F94D42364F8B /* FirebaseAnalyticsIdentitySupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FDCE80ACF867D7151E2C40F6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalyticsIdentitySupport;
+		};
+		8E6E42CA671414748D7F050A /* FirebaseInstallations */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FDCE80ACF867D7151E2C40F6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseInstallations;
+		};
+		91179AE5A947172A788A8624 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FDCE80ACF867D7151E2C40F6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
+		};
+		B9E0D936407A41DC5C7269A7 /* FirebasePerformance */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FDCE80ACF867D7151E2C40F6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebasePerformance;
+		};
+		DE4C2703E5AA0CDE73A9AEFD /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D7D8D41D21196C51C83BAE37 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 7555FF73242A565900829871 /* Project object */;
 }
