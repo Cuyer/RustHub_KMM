@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -60,7 +60,7 @@ fun MonumentSpawnsPage(
                         .padding(horizontal = spacing.xmedium),
                     leadingContent = {
                         Icon(
-                            imageVector = Icons.Outlined.Info,
+                            imageVector = Icons.Default.Info,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
@@ -167,7 +167,7 @@ private fun SpawnGroupCard(
                 SpawnOptionListItem(option = option)
                 if (index < group.options.lastIndex) {
                     HorizontalDivider(
-                        modifier = Modifier.padding(start = 76.dp),
+                        modifier = Modifier.padding(start = MonumentRowDividerInset),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
                 }
@@ -191,7 +191,9 @@ private fun SpawnOptionListItem(
         leadingContent = {
             AppAsyncImage(
                 imageUrl = option.image,
-                contentDescription = option.name,
+                // The row headline already announces option.name; labelling the image with
+                // the same string makes the merged row read it twice.
+                contentDescription = null,
                 modifier = Modifier.size(48.dp),
             )
         },

@@ -3,12 +3,14 @@ package pl.cuyer.rusthub.ui.designsystem
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,8 +26,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
+import pl.cuyer.rusthub.ui.util.prefersReducedMotion
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.theme.GeneBeneficialContainer
 import pl.cuyer.rusthub.ui.theme.GeneBeneficialContainerSelected
@@ -47,7 +51,14 @@ import pl.cuyer.rusthub.domain.model.farming.PredictedGenome
 // and stay legible in either theme — which the fixed StatusOnline/StatusOffline tokens, scoped to
 // server presence, would not.
 
-private val GeneChipMinSize = 40.dp
+// The interactive chips are the whole input surface of the farming calculator —
+// six draft slots, five keypad keys and tap-to-cycle on every clone row — so
+// they carry the 48dp minimum target rather than relying on the row they land
+// in being wide enough. Rows that cannot fit six of them scroll (see
+// [GeneStringRow]); shrinking the chip was never actually an option, because
+// Material's minimumInteractiveComponentSize reports 48dp regardless and the
+// row simply overflowed instead.
+private val GeneChipMinSize = 48.dp
 private val GeneChipBorder = 1.dp
 private val GeneChipSelectedBorder = 2.dp
 
@@ -60,6 +71,69 @@ private data class GeneChipColors(
     val content: Color,
     val border: Color,
 )
+
+/** [GeneChipColors] resolved to the values actually handed to the Surface. */
+@Immutable
+private data class GeneChipAppearance(
+    val container: Color,
+    val content: Color,
+    val border: Color,
+    val borderWidth: Dp,
+)
+
+/**
+ * The chip's current appearance, animated only when it can actually change.
+ *
+ * A read-only chip has no state to transition between, and reduced motion asks
+ * for no transition at all, so both take the snapped branch and allocate no
+ * Animatables. That matters at the scale this is used: a twenty-clone plan puts
+ * 120 chips on screen, and animating all four properties unconditionally meant
+ * 480 Animatables running for a screen where only the six draft slots and five
+ * keypad keys can ever change.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun geneChipAppearance(
+    target: GeneChipColors,
+    selected: Boolean,
+    animated: Boolean,
+): GeneChipAppearance {
+    val targetBorderWidth = if (selected) GeneChipSelectedBorder else GeneChipBorder
+    if (!animated) {
+        return GeneChipAppearance(
+            container = target.container,
+            content = target.content,
+            border = target.border,
+            borderWidth = targetBorderWidth,
+        )
+    }
+    val containerColor by animateColorAsState(
+        targetValue = target.container,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "gene_chip_container",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = target.content,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "gene_chip_content",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = target.border,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "gene_chip_border_color",
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = targetBorderWidth,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "gene_chip_border_width",
+    )
+    return GeneChipAppearance(
+        container = containerColor,
+        content = contentColor,
+        border = borderColor,
+        borderWidth = borderWidth,
+    )
+}
 
 @Composable
 private fun geneChipColors(gene: Gene?, selected: Boolean): GeneChipColors {
@@ -103,25 +177,14 @@ fun GeneChip(
     onClick: (() -> Unit)? = null,
 ) {
     val target = geneChipColors(gene, selected)
-    val containerColor by animateColorAsState(
-        targetValue = target.container,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "gene_chip_container",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = target.content,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "gene_chip_content",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = target.border,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "gene_chip_border_color",
-    )
-    val borderWidth by animateDpAsState(
-        targetValue = if (selected) GeneChipSelectedBorder else GeneChipBorder,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "gene_chip_border_width",
+    val appearance = geneChipAppearance(
+        target = target,
+        selected = selected,
+        // Cheap to read per chip: both actuals keep a single process-wide
+        // observer, so this is a plain snapshot read rather than a
+        // registration. Read here so chips built outside GeneStringRow -
+        // the draft row and the keypad - honour the setting too.
+        animated = onClick != null && !prefersReducedMotion(),
     )
     val emptyLabel = stringResource(SharedRes.strings.none)
     val description = gene?.symbol?.toString() ?: emptyLabel
@@ -144,9 +207,9 @@ fun GeneChip(
                 contentDescription = description
             },
             shape = MaterialTheme.shapes.small,
-            color = containerColor,
-            contentColor = contentColor,
-            border = BorderStroke(borderWidth, borderColor),
+            color = appearance.container,
+            contentColor = appearance.content,
+            border = BorderStroke(appearance.borderWidth, appearance.border),
             content = chipContent,
         )
     } else {
@@ -157,15 +220,25 @@ fun GeneChip(
                 this.selected = selected
             },
             shape = MaterialTheme.shapes.small,
-            color = containerColor,
-            contentColor = contentColor,
-            border = BorderStroke(borderWidth, borderColor),
+            color = appearance.container,
+            contentColor = appearance.content,
+            border = BorderStroke(appearance.borderWidth, appearance.border),
             content = chipContent,
         )
     }
 }
 
-/** The six genes of a concrete genome, evenly sharing the available width. */
+/**
+ * The six genes of a concrete genome, each at the full 48dp target.
+ *
+ * The row scrolls rather than dividing its width six ways. `weight(1f)` handed
+ * each chip an exact ~46dp on a 360dp phone, but a clickable Surface carries
+ * `minimumInteractiveComponentSize`, which reports `max(width, 48.dp)` without
+ * coercing back into the incoming constraints — so the chips reported 48dp
+ * anyway and overflowed the row by about 12dp, worse on 320dp or in split
+ * screen. Scrolling keeps the genome on one line (wrapping "GGYYHW" 5+1 reads
+ * as two genomes) and keeps every chip at a real 48dp.
+ */
 @Composable
 fun GeneStringRow(
     genome: Genome,
@@ -181,13 +254,12 @@ fun GeneStringRow(
             modifier.clearAndSetSemantics { contentDescription = description }
         } else {
             modifier
-        },
+        }.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
     ) {
         genome.genes.forEachIndexed { slot, gene ->
             GeneChip(
                 gene = gene,
-                modifier = Modifier.weight(1f),
                 onClick = onGeneClick?.let { click -> { click(slot, gene) } },
             )
         }
@@ -208,11 +280,15 @@ fun PredictedGenomeRow(predicted: PredictedGenome, modifier: Modifier = Modifier
         }
     }
     Row(
-        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+        // Same geometry as [GeneStringRow] — the two are rendered one above the
+        // other, so a genome and its prediction have to line up slot for slot.
+        modifier = modifier
+            .clearAndSetSemantics { contentDescription = description }
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
     ) {
         predicted.slots.forEach { slot ->
-            GeneOutcomeChip(outcome = slot, modifier = Modifier.weight(1f))
+            GeneOutcomeChip(outcome = slot)
         }
     }
 }

@@ -102,6 +102,8 @@
     <string name="disabled">Отключено</string>
     <string name="expanded">Развернуто</string>
     <string name="collapsed">Свернуто</string>
+    <string name="expand">Развернуть</string>
+    <string name="collapse">Свернуть</string>
     <string name="e_mail">E-mail</string>
     <string name="enable_notifications">Включить уведомления</string>
     <string name="enabled">Включено</string>
@@ -148,6 +150,7 @@
     <string name="spanish">Испанский</string>
     <string name="ukrainian">Украинский</string>
     <string name="selected">Выбрано</string>
+    <string name="not_selected">Не выбрано</string>
     <string name="plan_selected">План выбран</string>
     <string name="plan_not_selected">План не выбран</string>
     <string name="last_wipe">Последний вайп</string>
@@ -228,6 +231,7 @@
     <string name="open_source_licenses">Лицензии с открытым исходным кодом</string>
     <string name="open_source_licenses_button">Кнопка лицензий с открытым исходным кодом</string>
     <string name="report_bug">Сообщить об ошибке</string>
+    <string name="no_email_app">На этом устройстве не найдено почтовое приложение.</string>
     <string name="report_bug_button">Кнопка сообщения об ошибке</string>
     <string name="suggest_feature">Предложить функцию</string>
     <string name="suggest_feature_button">Кнопка предложения функции</string>
@@ -254,6 +258,9 @@
     <string name="faq_include_answer">RustHub Pro убирает всю рекламу, добавляет будильники к началу рейда и оповещения о присутствии отслеживаемых игроков, а также снимает лимит на запланированные рейды. Отслеживание серверов, оповещения о вайпах и отсчёт до форс-вайпа бесплатны для всех.</string>
     <string name="rust_map_image">Изображение карты Rust</string>
     <string name="map_gesture_hint">Щипните для масштаба, перетащите для панорамирования</string>
+    <string name="zoom_in">Увеличить</string>
+    <string name="zoom_out">Уменьшить</string>
+    <string name="remove_filter">Убрать фильтр</string>
     <string name="dismiss">Закрыть</string>
     <string name="rustmaps" translatable="false">RustMaps</string>
     <string name="scroll_to_top">Наверх</string>
@@ -549,6 +556,10 @@
     <string name="time_to_raid_label">Время рейда</string>
     <string name="time_to_raid">Время рейда: %1$s</string>
     <string name="hp">HP</string>
+    <string name="raid_hp_slider_label">Прочность цели</string>
+    <string name="raid_hp_slider_value">%1$d из %2$d HP</string>
+    <string name="recipe_plus">плюс</string>
+    <string name="recipe_yields">даёт</string>
     <string name="update_ready">Обновление готово к установке</string>
     <string name="error_image_emote">(×_×)</string>
     <string name="restart">Перезапустить</string>

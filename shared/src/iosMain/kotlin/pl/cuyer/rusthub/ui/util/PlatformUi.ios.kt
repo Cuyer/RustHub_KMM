@@ -1,7 +1,6 @@
 package pl.cuyer.rusthub.ui.util
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,25 +23,39 @@ import pl.cuyer.rusthub.util.getCurrentAppLanguage
  * Observed rather than sampled once: the value used to be cached in a keyless
  * `remember`, so toggling the switch left every shimmer and transition in the
  * running app animating until the next cold start.
+ *
+ * The observer is process-wide, not per call site. This is read from
+ * `Modifier.shimmer()`, which a single loading list applies to dozens of boxes -
+ * adding and removing an NSNotificationCenter observer for each would be a worse
+ * regression than the staleness it fixes.
  */
 @Composable
-actual fun prefersReducedMotion(): Boolean {
-    var reducedMotion by remember { mutableStateOf(UIAccessibilityIsReduceMotionEnabled()) }
-    DisposableEffect(Unit) {
-        val center = NSNotificationCenter.defaultCenter
-        val token = center.addObserverForName(
-            name = UIAccessibilityReduceMotionStatusDidChangeNotification,
-            `object` = null,
-            queue = NSOperationQueue.mainQueue,
-        ) {
-            reducedMotion = UIAccessibilityIsReduceMotionEnabled()
+actual fun prefersReducedMotion(): Boolean = ReducedMotionMonitor.state().value
+
+/**
+ * Single process-wide watcher of the Reduce Motion setting.
+ *
+ * Deliberately never removes the observer: there is exactly one for the life of
+ * the process, so there is nothing to leak and no last-reader bookkeeping.
+ */
+private object ReducedMotionMonitor {
+    private val backing = mutableStateOf(false)
+    private var registered = false
+
+    fun state(): State<Boolean> {
+        if (!registered) {
+            registered = true
+            backing.value = UIAccessibilityIsReduceMotionEnabled()
+            NSNotificationCenter.defaultCenter.addObserverForName(
+                name = UIAccessibilityReduceMotionStatusDidChangeNotification,
+                `object` = null,
+                queue = NSOperationQueue.mainQueue,
+            ) {
+                backing.value = UIAccessibilityIsReduceMotionEnabled()
+            }
         }
-        // The switch can flip between the initial read above and the effect
-        // running; re-reading here closes that window.
-        reducedMotion = UIAccessibilityIsReduceMotionEnabled()
-        onDispose { center.removeObserver(token) }
+        return backing
     }
-    return reducedMotion
 }
 
 @Composable

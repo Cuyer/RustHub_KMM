@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -49,12 +52,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -70,11 +73,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.compose.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,7 +103,8 @@ import pl.cuyer.rusthub.ui.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.ui.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
-import pl.cuyer.rusthub.ui.designsystem.AppMetricGrid
+import pl.cuyer.rusthub.ui.designsystem.AppMetricCell
+import pl.cuyer.rusthub.ui.designsystem.AppMetricGridDefaults
 import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.ui.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.ui.designsystem.ItemTooltipImage
@@ -163,14 +173,42 @@ fun ItemDetailsScreen(
     }
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
-    val pullToRefreshState = rememberPullToRefreshState()
+    // Hoisted out of the pager's page content lambda. A raw `state.value.pages`
+    // read down there subscribes the content scope of the visible page *and* both
+    // prefetched neighbours to every ItemDetailsState emission, so each debounced
+    // HP tick and each quantity step invalidated three pages instead of one.
+    // Read through derivedStateOf, not a bare `state.value`, for the same reason
+    // as the slices above: an equal-but-new state instance is not a change.
+    val pages = remember(state) { derivedStateOf { state.value.pages } }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         onAction(ItemDetailsAction.OnLanguageChange(getCurrentAppLanguage()))
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // One collapsing bar sits over seven independently scrolled pages, so scrolling
+    // Looting down and swiping to Crafting left the title collapsed above a list at
+    // offset 0. Re-expanding on the settled page is the cheap half of the fix - a
+    // behavior per page would mean moving the nestedScroll connection and the bar's
+    // own state inside the pager, out of reach of the Scaffold's topBar slot. Keyed
+    // on the TopAppBarState rather than the behavior: the behavior is rebuilt from
+    // its own remember() keys, the state is what actually gets reset.
+    val topAppBarState = scrollBehavior.state
+    LaunchedEffect(pagerState, topAppBarState) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect {
+                topAppBarState.heightOffset = 0f
+                topAppBarState.contentOffset = 0f
+            }
+    }
     Scaffold(
+        // Without this the Scaffold paints colorScheme.background over
+        // RustHubBackground's surface -> surfaceContainer gradient and the gradient
+        // visibly stops at this screen. The three sibling screens all opt out the
+        // same way.
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
             .testTag(TestTags.ITEM_DETAILS_ROOT)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -256,10 +294,12 @@ fun ItemDetailsScreen(
                     }
 
                     ItemDetailsContentState.Error -> {
+                        // No shared PullToRefreshState: each box keeps the
+                        // per-instance default, or the indicator on a prefetched
+                        // neighbour page tracks the visible page's pull.
                         AppPullToRefreshBox(
                             isRefreshing = false,
                             onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
-                            state = pullToRefreshState
                         ) {
                             Box(
                                 modifier = Modifier
@@ -335,13 +375,20 @@ fun ItemDetailsScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 state = pagerState
                             ) { page ->
+                                // Per page, not per emission: the model rebuilds
+                                // the pages list on every HP tick and quantity
+                                // step but keeps the untouched pages' identity,
+                                // so this stops a Raiding change from invalidating
+                                // Looting and Crafting alongside it.
+                                val pageData = remember(pages, page) {
+                                    derivedStateOf { pages.value.getOrNull(page) }
+                                }
                                 AppPullToRefreshBox(
                                     isRefreshing = false,
                                     onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
-                                    state = pullToRefreshState
                                 ) {
                                     CurrentDetailsContent(
-                                        data = state.value.pages.getOrNull(page),
+                                        data = pageData.value,
                                         onAction = onAction,
                                     )
                                 }
@@ -356,7 +403,6 @@ fun ItemDetailsScreen(
                         AppPullToRefreshBox(
                             isRefreshing = false,
                             onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
-                            state = pullToRefreshState
                         ) {
                             Column(
                                 modifier = Modifier
@@ -596,6 +642,15 @@ private fun QuantityStepper(
             label = "quantity_stepper"
         )
         Text(
+            // Live region so tapping +/- is announced at all; before this the
+            // buttons named themselves and the value they changed was silent.
+            // The announced text comes from the settled [quantity], not the
+            // animated one, or a single tap would queue an announcement per
+            // interpolated frame.
+            modifier = Modifier.semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = "x$quantity"
+            },
             text = "x$animatedQuantity",
             style = MaterialTheme.typography.headlineSmallEmphasized
         )
@@ -713,7 +768,9 @@ private fun CraftingRecipeRow(
                     Icon(
                         modifier = Modifier.size(24.dp),
                         imageVector = Icons.Default.Add,
-                        contentDescription = null
+                        // The operators carry the whole meaning of the row. Left
+                        // silent, a recipe reads as an unrelated list of items.
+                        contentDescription = stringResource(SharedRes.strings.recipe_plus)
                     )
                 }
             }
@@ -722,7 +779,7 @@ private fun CraftingRecipeRow(
         Icon(
             modifier = Modifier.size(24.dp),
             imageVector = Icons.AutoMirrored.Filled.ArrowRight,
-            contentDescription = null
+            contentDescription = stringResource(SharedRes.strings.recipe_yields)
         )
 
         recipe.outputImage?.let {
@@ -786,7 +843,7 @@ private fun ResearchTableCostRow(
         Icon(
             modifier = Modifier.size(24.dp),
             imageVector = Icons.Default.Add,
-            contentDescription = null
+            contentDescription = stringResource(SharedRes.strings.recipe_plus)
         )
 
         cost.scrapImage?.let {
@@ -800,7 +857,7 @@ private fun ResearchTableCostRow(
         Icon(
             modifier = Modifier.size(24.dp),
             imageVector = Icons.AutoMirrored.Filled.ArrowRight,
-            contentDescription = null
+            contentDescription = stringResource(SharedRes.strings.recipe_yields)
         )
 
         cost.outputImage?.let {
@@ -863,7 +920,7 @@ private fun TechTreeCostRow(
         Icon(
             modifier = Modifier.size(24.dp),
             imageVector = Icons.Default.Add,
-            contentDescription = null
+            contentDescription = stringResource(SharedRes.strings.recipe_plus)
         )
 
         cost.scrapImage?.let {
@@ -1001,40 +1058,45 @@ private fun ItemHeader(
     }
 }
 
-/** Item stats, previously reachable only through the Table Recipe tab. */
+/**
+ * Item stats, previously reachable only through the Table Recipe tab.
+ *
+ * This was a LazyColumn holding one item that composed the entire grid, so nothing was
+ * virtualized - every attribute cell was built on the first frame and the LazyColumn was
+ * pure overhead. A LazyVerticalGrid keeps the same 1..3 adaptive column rule (see
+ * [AppMetricGridDefaults]) and composes only the rows on screen. The tonal panel is now the
+ * page rather than a card wrapped around the grid, since a lazy grid cannot be measured
+ * inside a wrap-content parent.
+ */
 @Composable
 private fun AttributesContent(details: ImmutableList<DetailUi>) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = appDetailsContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(spacing.medium)
-    ) {
-        item(key = "attributes", contentType = "attributes") {
-            TableRecipeAttributesItem(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateItem()
-                    .padding(horizontal = spacing.xmedium),
-                details = details
-            )
-        }
-    }
-}
-
-@Composable
-private fun TableRecipeAttributesItem(
-    modifier: Modifier = Modifier,
-    details: ImmutableList<DetailUi>,
-) {
     Surface(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(appDetailsContentPadding())
+            .padding(horizontal = spacing.xmedium),
         shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier,
     ) {
-        AppMetricGrid(
-            details = details,
-            modifier = Modifier.padding(spacing.xmedium),
-        )
+        LazyVerticalGrid(
+            columns = AppMetricGridDefaults.adaptiveCells(),
+            contentPadding = PaddingValues(spacing.xmedium),
+            horizontalArrangement = Arrangement.spacedBy(AppMetricGridDefaults.Gap),
+            verticalArrangement = Arrangement.spacedBy(AppMetricGridDefaults.Gap),
+        ) {
+            // Positional keys on purpose: the cells hold no state and the list
+            // never reorders, while a title-based key would crash the grid if the
+            // API ever returned two attributes that localize to the same name.
+            items(
+                items = details,
+                contentType = { "attribute" },
+            ) { detail ->
+                AppMetricCell(
+                    label = detail.title,
+                    value = detail.value,
+                )
+            }
+        }
     }
 }
 
@@ -1099,7 +1161,7 @@ private fun TableRecipeRow(
                 Icon(
                     modifier = Modifier.size(24.dp),
                     imageVector = Icons.Default.Add,
-                    contentDescription = null
+                    contentDescription = stringResource(SharedRes.strings.recipe_plus)
                 )
             }
         }
@@ -1115,7 +1177,7 @@ private fun TableRecipeRow(
                 Icon(
                     modifier = Modifier.size(24.dp),
                     imageVector = Icons.Default.Add,
-                    contentDescription = null
+                    contentDescription = stringResource(SharedRes.strings.recipe_plus)
                 )
             }
         }
@@ -1123,7 +1185,7 @@ private fun TableRecipeRow(
         Icon(
             modifier = Modifier.size(24.dp),
             imageVector = Icons.AutoMirrored.Filled.ArrowRight,
-            contentDescription = null
+            contentDescription = stringResource(SharedRes.strings.recipe_yields)
         )
 
         outputImage?.let {
@@ -1484,17 +1546,40 @@ private fun RaidHpSlider(
     val sliderMax = maxHealth.coerceAtLeast(1)
     val coercedHp = hp.coerceIn(0, maxHealth)
     val currentOnHpChange by rememberUpdatedState(onHpChange)
-    var localHp by remember(sliderMax) { mutableIntStateOf(coercedHp) }
+    val localHpState = remember(sliderMax) { mutableIntStateOf(coercedHp) }
     val sliderState = rememberSliderState(
         value = coercedHp.toFloat(),
         valueRange = 0f..sliderMax.toFloat(),
         steps = 0
     )
 
-    sliderState.onValueChangeFinished = {
-        val value = sliderState.value.roundToInt().coerceIn(0, maxHealth)
-        localHp = value
-        currentOnHpChange(value)
+    // Releasing the thumb used to emit twice for the same value - once from
+    // onValueChangeFinished and once more when the debounced flow below caught
+    // up - and every emission recalculates the whole raid cost list. Both paths
+    // go through this now, which drops the repeat, and it also swallows the echo
+    // of a value the model just handed back.
+    val reportedHp = remember(sliderMax) { mutableIntStateOf(coercedHp) }
+    val emitHp = remember(sliderMax) {
+        { value: Int ->
+            if (reportedHp.intValue != value) {
+                reportedHp.intValue = value
+                currentOnHpChange(value)
+            }
+        }
+    }
+
+    // Remembered rather than rebuilt in the composable body: assigning the
+    // property inline ran on every recomposition and handed the slider state a
+    // freshly capturing lambda each time.
+    val onValueChangeFinished = remember(sliderState, maxHealth) {
+        {
+            val value = sliderState.value.roundToInt().coerceIn(0, maxHealth)
+            localHpState.intValue = value
+            emitHp(value)
+        }
+    }
+    SideEffect {
+        sliderState.onValueChangeFinished = onValueChangeFinished
     }
 
     LaunchedEffect(coercedHp, sliderMax) {
@@ -1502,25 +1587,41 @@ private fun RaidHpSlider(
         if (sliderState.value != target) {
             sliderState.value = target
         }
-        if (localHp != coercedHp) {
-            localHp = coercedHp
+        if (localHpState.intValue != coercedHp) {
+            localHpState.intValue = coercedHp
         }
+        reportedHp.intValue = coercedHp
     }
 
     LaunchedEffect(sliderState, maxHealth) {
         snapshotFlow { sliderState.value.roundToInt().coerceIn(0, maxHealth) }
             .distinctUntilChanged()
-            .onEach { localHp = it }
+            .onEach { localHpState.intValue = it }
             .debounce(RAID_HP_SLIDER_DEBOUNCE_MS)
-            .collect { currentOnHpChange(it) }
+            .collect { emitHp(it) }
     }
 
+    val localHp = localHpState.intValue
+    val sliderName = stringResource(SharedRes.strings.raid_hp_slider_label)
+    val sliderValue = stringResource(
+        SharedRes.strings.raid_hp_slider_value,
+        localHp,
+        maxHealth
+    )
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
-        Slider(state = sliderState)
+        Slider(
+            state = sliderState,
+            // The "x / y HP" label below is a sibling node, so without these the
+            // control itself announces only a bare percentage.
+            modifier = Modifier.semantics {
+                contentDescription = sliderName
+                stateDescription = sliderValue
+            }
+        )
         Text(
             text = "$localHp / $maxHealth " + stringResource(SharedRes.strings.hp),
             style = MaterialTheme.typography.bodyMedium
@@ -1674,15 +1775,31 @@ private fun RaidExpandableCard(
         shape = MaterialTheme.shapes.extraSmall,
         modifier = modifier
     ) {
+        val expandedState = stringResource(SharedRes.strings.expanded)
+        val collapsedState = stringResource(SharedRes.strings.collapsed)
+        val expandLabel = stringResource(SharedRes.strings.expand)
+        val collapseLabel = stringResource(SharedRes.strings.collapse)
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onExpandedChange(!expanded) }
+                    // background before clickable: with the old order the
+                    // indication node drew underneath the opaque fill and the
+                    // header showed no press feedback at all.
                     .background(
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         shape = MaterialTheme.shapes.extraSmall
                     )
+                    .clickable(
+                        onClickLabel = if (expanded) collapseLabel else expandLabel,
+                        role = Role.Button,
+                    ) { onExpandedChange(!expanded) }
+                    // State belongs in stateDescription, not in the chevron's
+                    // contentDescription: merged into the row's name it read as
+                    // "Rocket, x4, collapsed" and announced nothing on a flip.
+                    .semantics {
+                        stateDescription = if (expanded) expandedState else collapsedState
+                    }
                     .padding(spacing.xmedium),
                 horizontalArrangement = Arrangement.spacedBy(spacing.small),
                 verticalAlignment = Alignment.CenterVertically
@@ -1723,11 +1840,9 @@ private fun RaidExpandableCard(
                 }
                 AppExpandCollapseChevron(
                     expanded = expanded,
-                    contentDescription = if (expanded) {
-                        stringResource(SharedRes.strings.expanded)
-                    } else {
-                        stringResource(SharedRes.strings.collapsed)
-                    },
+                    // Decorative: the row above carries the role, the state and
+                    // the click label.
+                    contentDescription = null,
                 )
             }
             AppExpandableContent(expanded = expanded) {

@@ -11,6 +11,8 @@ package pl.cuyer.rusthub.ui.feature.raid
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -77,9 +79,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,6 +95,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import coil3.compose.SubcomposeAsyncImage
 import dev.icerock.moko.permissions.PermissionsController
 import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
+import pl.cuyer.rusthub.ui.util.prefersReducedMotion
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableMap
@@ -158,6 +166,7 @@ fun RaidSchedulerScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val reduceMotion = prefersReducedMotion()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // Let RustHubBackground's gradient show through instead of the Scaffold's
@@ -193,16 +202,33 @@ fun RaidSchedulerScreen(
                     actions = {
                         AnimatedVisibility(
                             visible = selectionMode,
-                            enter = slideInHorizontally(
-                                initialOffsetX = { it },
-                                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                            ) + scaleIn(
-                                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                            ),
-                            exit = slideOutHorizontally(
-                                targetOffsetX = { it },
-                                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                            )
+                            // The slide-and-scale is decoration on a control that
+                            // appears the moment a row is selected, so it drops to a
+                            // plain cross-fade when the OS asks for less motion.
+                            enter = if (reduceMotion) {
+                                fadeIn(
+                                    animationSpec = MaterialTheme.motionScheme
+                                        .defaultEffectsSpec(),
+                                )
+                            } else {
+                                slideInHorizontally(
+                                    initialOffsetX = { it },
+                                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                ) + scaleIn(
+                                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                )
+                            },
+                            exit = if (reduceMotion) {
+                                fadeOut(
+                                    animationSpec = MaterialTheme.motionScheme
+                                        .defaultEffectsSpec(),
+                                )
+                            } else {
+                                slideOutHorizontally(
+                                    targetOffsetX = { it },
+                                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                )
+                            }
                         ) {
                             Row {
                                 val delete = stringResource(SharedRes.strings.delete)
@@ -490,6 +516,10 @@ private fun RaidItem(
         }
     }
     val deleteLabel = stringResource(SharedRes.strings.delete)
+    val selectionStateDescription = stringResource(
+        if (selected) SharedRes.strings.selected
+        else SharedRes.strings.not_selected
+    )
     val containerColor = if (selected) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
@@ -540,10 +570,26 @@ private fun RaidItem(
                 // corners. The parent supplies the stable outer clip for both swipe layers.
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(containerColor),
+                    .background(containerColor)
+                    // In selection mode the row *is* the checkbox: it carries the
+                    // toggle state so TalkBack says "selected", and the leading
+                    // Checkbox is stripped of semantics so one action is not two
+                    // stops. Outside selection mode the row opens the raid, so it
+                    // stays a plain clickable rather than claiming a checkbox role.
+                    .semantics {
+                        if (selectionMode) {
+                            role = Role.Checkbox
+                            toggleableState = ToggleableState(selected)
+                            stateDescription = selectionStateDescription
+                        }
+                    },
                 leadingContent = if (selectionMode) {
                     {
-                        Checkbox(checked = selected, onCheckedChange = { onLongClick() })
+                        Checkbox(
+                            checked = selected,
+                            onCheckedChange = null,
+                            modifier = Modifier.clearAndSetSemantics { },
+                        )
                     }
                 } else {
                     null

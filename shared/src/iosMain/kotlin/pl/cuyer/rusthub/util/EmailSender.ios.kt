@@ -2,16 +2,17 @@ package pl.cuyer.rusthub.util
 
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
-import platform.darwin.dispatch_async
-import platform.darwin.dispatch_get_main_queue
 
 actual class EmailSender {
-    actual fun sendEmail(recipient: String, subject: String) {
+    /**
+     * Opens the system mail composer. Called straight from the UI thread rather than
+     * dispatched onto the main queue, because `openURL` only reports whether a handler
+     * took the mailto: link through its return value, and an async dispatch would drop it.
+     */
+    actual fun sendEmail(recipient: String, subject: String): Boolean {
         val encodedSubject = subject.percentEncodeQueryComponent()
-        val url = NSURL.URLWithString("mailto:$recipient?subject=$encodedSubject") ?: return
-        dispatch_async(dispatch_get_main_queue()) {
-            UIApplication.sharedApplication.openURL(url)
-        }
+        val url = NSURL.URLWithString("mailto:$recipient?subject=$encodedSubject") ?: return false
+        return UIApplication.sharedApplication.openURL(url)
     }
 }
 

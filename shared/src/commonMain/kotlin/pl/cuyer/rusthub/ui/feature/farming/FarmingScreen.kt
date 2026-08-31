@@ -8,7 +8,6 @@ package pl.cuyer.rusthub.ui.feature.farming
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -19,6 +18,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -73,15 +74,19 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -120,6 +125,7 @@ import pl.cuyer.rusthub.presentation.features.farming.FarmingAction
 import pl.cuyer.rusthub.presentation.features.farming.FarmingState
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.ui.util.format1
+import pl.cuyer.rusthub.ui.util.prefersReducedMotion
 
 private val SectionAccentWidth = 3.dp
 
@@ -166,6 +172,11 @@ fun FarmingScreen(
         modifier = modifier
             .testTag(TestTags.FARMING_ROOT)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        // Transparent like every other top-level screen: the default `background`
+        // colour painted an opaque slab here, so RustHubBackground's gradient
+        // visibly stopped at this tab.
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             MediumFlexibleTopAppBar(
                 scrollBehavior = scrollBehavior,
@@ -358,14 +369,22 @@ private fun GeneEntrySection(
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
+            // Scrolled rather than shared out, exactly like GeneStringRow: six
+            // 48dp chips and their gaps want 308dp and a 360dp phone leaves 296dp
+            // here, and `weight(1f)` could not shrink them to fit — a clickable
+            // Surface carries minimumInteractiveComponentSize, which reports
+            // max(width, 48.dp) without coercing back into the incoming
+            // constraints, so the chips took their 48dp and overflowed the row
+            // instead. A draft is one genome, so it stays on one line.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
             ) {
                 draft.forEachIndexed { slot, gene ->
                     GeneChip(
                         gene = gene,
-                        modifier = Modifier.weight(1f),
                         selected = gene != null,
                         // Clearing a slot, not cycling it: the pad below is how a
                         // gene is chosen, so a tap here only takes one back.
@@ -609,14 +628,23 @@ private fun TargetSection(
         // Connected button group, scrolled rather than squeezed: preset names are full
         // words and truncating them would hide which biome a preset is for.
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            // The group is what makes each preset "2 of 4" rather than a lone radio
+            // button of unknown provenance; `selected` below is what makes it say
+            // "selected" instead of the checkbox "checked" the ToggleButton implies.
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         ) {
             GeneTarget.presets.forEachIndexed { index, preset ->
+                val isSelected = target == preset
                 ToggleButton(
-                    checked = target == preset,
+                    checked = isSelected,
                     onCheckedChange = { onAction(FarmingAction.OnTargetPreset(preset)) },
-                    modifier = Modifier.semantics { role = Role.RadioButton },
+                    modifier = Modifier.semantics {
+                        role = Role.RadioButton
+                        selected = isSelected
+                    },
                     shapes = when (index) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                         GeneTarget.presets.lastIndex ->
@@ -670,7 +698,14 @@ private fun SolvingPanel(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LoadingIndicator()
-                Column(modifier = Modifier.weight(1f)) {
+                // The spinner is the only sign a solve is running, and it is silent.
+                // Polite so the generation counter is spoken between other output
+                // rather than cutting across it every time it ticks.
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                ) {
                     Text(
                         text = stringResource(SharedRes.strings.calculating),
                         style = MaterialTheme.typography.titleMediumEmphasized,
@@ -1060,13 +1095,12 @@ private fun CountStepper(
                 ),
             )
         }
-        val animatedCount by animateIntAsState(
-            targetValue = count,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            label = "count_stepper",
-        )
+        // Not animated. Tweening an integer that only ever steps by one bought a
+        // frame or two of a wrong number, and reading the animation here put this
+        // stepper - one per clone row plus one per beneficial gene - into
+        // recomposition at the display's refresh rate for the length of every tap.
         Text(
-            text = animatedCount.toString(),
+            text = count.toString(),
             style = MaterialTheme.typography.titleMediumEmphasized,
         )
         FilledTonalIconButton(
@@ -1145,9 +1179,13 @@ private fun FarmingSectionHeader(
  * Each improvement the solver finds replaces the previous one, so the new prediction
  * rises into place while the beaten one leaves upwards — the search visibly climbing
  * rather than a value flickering between numbers.
+ *
+ * A long solve can climb dozens of times, which is a lot of travel for anyone who
+ * asked the OS for less of it, so that preference gets the plain cross-fade.
  */
 @Composable
 private fun bestSoFarTransition(): ContentTransform {
+    if (prefersReducedMotion()) return defaultFadeTransition()
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     return (slideInVertically(spatial) { height -> height / 2 } + fadeIn(effects)) togetherWith
@@ -1188,14 +1226,19 @@ private fun GeneKeypad(
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    // Wraps where the draft row above scrolls. Both overflow for the same reason
+    // — six 48dp targets and their gaps want 308dp of the 296dp a 360dp phone
+    // has here — but these are five independent keys plus backspace rather than
+    // one genome, so a second line reads fine, and unlike a genome a key pushed
+    // off the edge is a key nobody finds. Backspace is the one that would go.
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
     ) {
         Gene.entries.forEach { gene ->
             GeneChip(
                 gene = gene,
-                modifier = Modifier.weight(1f),
                 // Tonal rather than filled: a key is never "selected", and the
                 // softer container keeps the pad from reading as a second row of
                 // slots next to the draft above it.

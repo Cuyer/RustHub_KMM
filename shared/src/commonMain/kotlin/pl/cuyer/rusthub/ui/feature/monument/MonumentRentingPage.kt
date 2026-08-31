@@ -26,8 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import dev.icerock.moko.resources.compose.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
@@ -90,6 +94,16 @@ private fun RentingTypeCard(
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    // The chevron used to carry "Expanded"/"Collapsed" as its contentDescription, which merges
+    // into the row's *name* — TalkBack read "Garage, collapsed, double tap to activate" and said
+    // nothing at all when the state flipped. State belongs in stateDescription (re-announced on
+    // change), the affordance in the role, and the verb in the click label.
+    val expandedState = stringResource(
+        if (expanded) SharedRes.strings.expanded else SharedRes.strings.collapsed,
+    )
+    val toggleLabel = stringResource(
+        if (expanded) SharedRes.strings.collapse else SharedRes.strings.expand,
+    )
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -101,7 +115,15 @@ private fun RentingTypeCard(
             AppListItem(
                 onClick = { expanded = !expanded },
                 modifier = Modifier
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .semantics {
+                        role = Role.Button
+                        stateDescription = expandedState
+                        onClick(label = toggleLabel) {
+                            expanded = !expanded
+                            true
+                        }
+                    },
                 supportingContent = type.unitsAvailable?.let { units ->
                     {
                         Text(
@@ -116,11 +138,7 @@ private fun RentingTypeCard(
                 trailingContent = {
                     AppExpandCollapseChevron(
                         expanded = expanded,
-                        contentDescription = if (expanded) {
-                            stringResource(SharedRes.strings.expanded)
-                        } else {
-                            stringResource(SharedRes.strings.collapsed)
-                        },
+                        contentDescription = null,
                     )
                 },
                 colors = AppListItemDefaults.colors(
@@ -176,6 +194,7 @@ private fun RentingTypeCard(
                     type.image?.let { image ->
                         RentingPhoto(
                             image = image,
+                            typeName = type.name?.trim().orEmpty(),
                             onClick = onPhotoClick
                         )
                     }
@@ -263,17 +282,25 @@ private fun RentingCostColumn(
 @Composable
 private fun RentingPhoto(
     image: String,
+    typeName: String,
     onClick: () -> Unit,
 ) {
+    // Same reason as the CCTV stills: "Rentable preview" on its own is identical for every
+    // rentable on the page, so the rentable's own name is what makes the label informative.
+    val previewLabel = stringResource(SharedRes.strings.renting_preview)
     AppAsyncImage(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp)
+            .height(MonumentPreviewImageHeight)
             .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .clickable { onClick() },
         imageUrl = image,
-        contentDescription = stringResource(SharedRes.strings.renting_preview),
+        contentDescription = if (typeName.isNotBlank()) {
+            "$typeName — $previewLabel"
+        } else {
+            previewLabel
+        },
     )
 }
 
@@ -288,7 +315,9 @@ private fun RentingEntityRow(
         leadingContent = {
             AppAsyncImage(
                 imageUrl = entity.image,
-                contentDescription = entity.name,
+                // The row headline already announces entity.name; labelling the image with
+                // the same string makes the merged row read it twice.
+                contentDescription = null,
                 modifier = Modifier.size(40.dp),
             )
         },

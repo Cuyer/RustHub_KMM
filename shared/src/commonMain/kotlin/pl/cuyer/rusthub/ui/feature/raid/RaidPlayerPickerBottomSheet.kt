@@ -59,9 +59,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import dev.icerock.moko.resources.compose.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -309,7 +311,11 @@ private fun ServerSearchContent(
 
         when {
             state.serverSearchLoading -> PickerList {
-                items(ServerShimmerCount) {
+                items(
+                    count = ServerShimmerCount,
+                    key = { index -> "server-shimmer-$index" },
+                    contentType = { "shimmer" },
+                ) {
                     ServerListItemShimmer(modifier = Modifier.fillMaxWidth())
                 }
             }
@@ -409,7 +415,11 @@ private fun ServerPlayerSelectionContent(
 
         when {
             state.serverPlayersLoading -> PickerList {
-                items(RosterShimmerCount) { PlayerRowShimmer() }
+                items(
+                    count = RosterShimmerCount,
+                    key = { index -> "roster-shimmer-$index" },
+                    contentType = { "shimmer" },
+                ) { PlayerRowShimmer() }
             }
 
             state.serverRosterAvailability == ServerPlayerRosterAvailability.PRIVATE -> {
@@ -670,7 +680,11 @@ private fun ManualPlayerPickerContent(
 
         when {
             state.searchLoading -> PickerList {
-                items(ManualShimmerCount) { PlayerRowShimmer() }
+                items(
+                    count = ManualShimmerCount,
+                    key = { index -> "manual-shimmer-$index" },
+                    contentType = { "shimmer" },
+                ) { PlayerRowShimmer() }
             }
 
             state.visibleFoundUsers.isNotEmpty() -> {
@@ -931,6 +945,10 @@ private fun PickerMessage(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
+            // Every status this sheet reports - no players found, service
+            // unavailable, search failed - swaps in here while focus is still in
+            // the search field, so it is spoken rather than only drawn.
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         if (actionLabel != null && onAction != null) {
             AppFilledButton(onClick = onAction) {
@@ -995,6 +1013,7 @@ private fun PlayerPickerFooter(
                         selectedCount,
                     ),
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

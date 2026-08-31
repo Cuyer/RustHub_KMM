@@ -98,6 +98,15 @@ private fun VendingShopCard(
     modifier: Modifier = Modifier,
 ) {
     val photoRequest = rememberImageRequest(shop.photo)
+    // "Vending machine location" alone is identical for every shop on the page, so the shop's
+    // own name is what makes the label tell one photo from the next.
+    val locationLabel = stringResource(SharedRes.strings.vending_machine_location)
+    val shopName = shop.name?.trim().orEmpty()
+    val photoDescription = if (shopName.isNotBlank()) {
+        "$shopName — $locationLabel"
+    } else {
+        locationLabel
+    }
 
     ElevatedCard(
         elevation = appElevatedCardElevation(),
@@ -120,18 +129,16 @@ private fun VendingShopCard(
                 SubcomposeAsyncImage(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(200.dp)
+                        .height(MonumentPreviewImageHeight)
                         .clickable { onPhotoClick() },
                     model = photoRequest,
                     contentScale = ContentScale.Fit,
-                    contentDescription = stringResource(
-                        SharedRes.strings.vending_machine_location
-                    ),
+                    contentDescription = photoDescription,
                     loading = {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(200.dp)
+                                .height(MonumentPreviewImageHeight)
                                 .shimmer()
                         )
                     },
@@ -139,16 +146,16 @@ private fun VendingShopCard(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(200.dp),
+                                .height(MonumentPreviewImageHeight),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
                                 painter = painterResource(
                                     getImageByFileName("ic_fallback")
                                 ),
-                                contentDescription = stringResource(
-                                    SharedRes.strings.vending_machine_location
-                                ),
+                                // The enclosing SubcomposeAsyncImage already carries the
+                                // description; repeating it here announces it twice.
+                                contentDescription = null,
                                 modifier = Modifier.size(96.dp)
                             )
                         }
@@ -162,7 +169,7 @@ private fun VendingShopCard(
                         VendingOfferListItem(offer = offer)
                         if (index < offers.lastIndex) {
                             HorizontalDivider(
-                                modifier = Modifier.padding(start = 76.dp),
+                                modifier = Modifier.padding(start = MonumentRowDividerInset),
                                 color = MaterialTheme.colorScheme.outlineVariant,
                             )
                         }
@@ -281,25 +288,28 @@ private fun VendingItemImage(
             SubcomposeAsyncImage(
                 modifier = Modifier.matchParentSize(),
                 model = imageRequest,
-                contentDescription = item.name,
+                // Both call sites already render item.name as text right next to the image
+                // (row headline for the offer, caption under the cost), so labelling the
+                // image with it too makes the row announce the name twice.
+                contentDescription = null,
                 loading = {
                     Box(modifier = Modifier.matchParentSize().shimmer())
                 },
                 error = {
-                    VendingFallbackImage(item = item)
+                    VendingFallbackImage()
                 },
             )
         } else {
-            VendingFallbackImage(item = item)
+            VendingFallbackImage()
         }
     }
 }
 
 @Composable
-private fun VendingFallbackImage(item: VendingItem) {
+private fun VendingFallbackImage() {
     Image(
         painter = painterResource(getImageByFileName("ic_fallback")),
-        contentDescription = item.name,
+        contentDescription = null,
         modifier = Modifier.fillMaxSize(),
     )
 }

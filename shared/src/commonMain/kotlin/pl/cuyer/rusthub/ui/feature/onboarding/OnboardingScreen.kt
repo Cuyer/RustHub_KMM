@@ -65,15 +65,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import pl.cuyer.rusthub.ui.util.painterResource
 import dev.icerock.moko.resources.compose.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -345,98 +345,107 @@ private fun OnboardingContentExpanded(
     }
 }
 
+/**
+ * Every page has to be the same height or the carousel resizes as it advances.
+ *
+ * That used to be found by subcomposing all seven features to take their max —
+ * eight subcompositions, and because a SubcomposeLayout composes its slots in
+ * the *measure* phase, all of it re-ran on every new Constraints: rotation, the
+ * IME opening against the root's `imePadding`, a font-scale change. On the
+ * screen the baseline profile targets, at cold start.
+ *
+ * One invisible copy of the longest description sets the height instead. It is
+ * composed once, in the composition phase, and only re-measured afterwards —
+ * the same thing any layout does. Longest by character count is a heuristic,
+ * but these are seven sentences of the same shape in the same style, so the
+ * one with the most characters is the one that wraps to the most lines.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FeatureCarousel(pagerState: PagerState) {
-    SubcomposeLayout { constraints ->
-        val itemHeights = features.map { feature ->
-            val placeable = subcompose("featureItem_${feature.hashCode()}") {
+    val descriptions = features.map { stringResource(it.description) }
+    val tallest = remember(descriptions) {
+        features[descriptions.indices.maxBy { descriptions[it].length }]
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Height sizer: never drawn, never announced, never placed in front
+            // of the pager. It exists only so the Box is as tall as the tallest
+            // page.
+            FeatureItem(
+                icon = tallest.icon,
+                titleResId = tallest.title,
+                descriptionResId = tallest.description,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .drawWithContent { }
+                    .clearAndSetSemantics { },
+            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.matchParentSize()
+            ) { page ->
+                val feature = features[page]
                 FeatureItem(
                     icon = feature.icon,
                     titleResId = feature.title,
-                    descriptionResId = feature.description
+                    descriptionResId = feature.description,
+                    modifier = Modifier.fillMaxSize(),
                 )
-            }.map { it.measure(constraints) }
-            placeable.maxOf { it.height }
-        }
-        val maxHeight = itemHeights.maxOrNull() ?: 0
-
-        val content = subcompose("carousel") {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(with(LocalDensity.current) { maxHeight.toDp() })
-                ) { page ->
-                    val feature = features[page]
-                    FeatureItem(
-                        icon = feature.icon,
-                        titleResId = feature.title,
-                        descriptionResId = feature.description,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(with(LocalDensity.current) { maxHeight.toDp() }),
-                    )
-                }
-
-                CarouselAutoPlayHandler(pagerState, features.size)
-
-                Spacer(modifier = Modifier.height(spacing.xmedium))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(features.size) { index ->
-                        val cd = stringResource(
-                            SharedRes.strings.page_indicator,
-                            index + 1,
-                            features.size
-                        )
-                        val selected = pagerState.currentPage == index
-                        val indicatorWidth by animateDpAsState(
-                            targetValue = if (selected) 28.dp else spacing.xxmedium,
-                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                            label = "onboarding-indicator-width",
-                        )
-                        val indicatorColor by animateColorAsState(
-                            targetValue = if (selected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            },
-                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                            label = "onboarding-indicator-color",
-                        )
-                        val indicatorShape = MaterialTheme.shapes.extraSmall
-                        Box(
-                            modifier = Modifier
-                                .height(spacing.xsmall)
-                                // Width is read in the Layout phase and color in the Draw
-                                // phase; the value-form width()/background() overloads
-                                // recomposed this row on every animation frame instead.
-                                .layout { measurable, constraints ->
-                                    val width = indicatorWidth.roundToPx()
-                                    val placeable = measurable.measure(
-                                        constraints.copy(minWidth = width, maxWidth = width)
-                                    )
-                                    layout(placeable.width, placeable.height) {
-                                        placeable.place(0, 0)
-                                    }
-                                }
-                                .clip(indicatorShape)
-                                .drawBehind { drawRect(indicatorColor) }
-                                .semantics { contentDescription = cd }
-                        )
-                    }
-                }
             }
-        }.map { it.measure(constraints) }
+        }
 
-        layout(content.maxOf { it.width }, content.maxOf { it.height }) {
-            content.forEach { it.place(0, 0) }
+        CarouselAutoPlayHandler(pagerState, features.size)
+
+        Spacer(modifier = Modifier.height(spacing.xmedium))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            repeat(features.size) { index ->
+                val cd = stringResource(
+                    SharedRes.strings.page_indicator,
+                    index + 1,
+                    features.size
+                )
+                val selected = pagerState.currentPage == index
+                val indicatorWidth by animateDpAsState(
+                    targetValue = if (selected) 28.dp else spacing.xxmedium,
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                    label = "onboarding-indicator-width",
+                )
+                val indicatorColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant
+                    },
+                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "onboarding-indicator-color",
+                )
+                val indicatorShape = MaterialTheme.shapes.extraSmall
+                Box(
+                    modifier = Modifier
+                        .height(spacing.xsmall)
+                        // Width is read in the Layout phase and color in the Draw
+                        // phase; the value-form width()/background() overloads
+                        // recomposed this row on every animation frame instead.
+                        .layout { measurable, constraints ->
+                            val width = indicatorWidth.roundToPx()
+                            val placeable = measurable.measure(
+                                constraints.copy(minWidth = width, maxWidth = width)
+                            )
+                            layout(placeable.width, placeable.height) {
+                                placeable.place(0, 0)
+                            }
+                        }
+                        .clip(indicatorShape)
+                        .drawBehind { drawRect(indicatorColor) }
+                        .semantics { contentDescription = cd }
+                )
+            }
         }
     }
 }

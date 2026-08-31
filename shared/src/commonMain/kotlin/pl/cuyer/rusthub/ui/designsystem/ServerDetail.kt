@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.spacing
 
@@ -23,7 +24,9 @@ fun ServerDetail(
     valueColor: Color = MaterialTheme.colorScheme.primary
 ) {
     Row(
-        modifier = modifier
+        // Label and value are two Text nodes; merging keeps them a single
+        // TalkBack stop reading "Map: Procedural" instead of two unrelated ones.
+        modifier = modifier.semantics(mergeDescendants = true) {}
     ) {
         Text(
             style = MaterialTheme.typography.bodyLarge,
@@ -50,7 +53,7 @@ fun ServerDetail(
         label = "server_detail_int"
     )
     Row(
-        modifier = modifier
+        modifier = modifier.semantics(mergeDescendants = true) {}
     ) {
         Text(
             style = MaterialTheme.typography.bodyLarge,
@@ -77,7 +80,7 @@ fun ServerDetail(
         label = "server_detail_float"
     )
     Row(
-        modifier = modifier
+        modifier = modifier.semantics(mergeDescendants = true) {}
     ) {
         Text(
             style = MaterialTheme.typography.bodyLarge,

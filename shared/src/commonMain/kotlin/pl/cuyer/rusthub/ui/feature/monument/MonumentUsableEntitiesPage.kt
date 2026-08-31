@@ -64,7 +64,9 @@ private fun UsableEntityListItem(
         leadingContent = {
             AppAsyncImage(
                 imageUrl = entity.image,
-                contentDescription = entity.name,
+                // The row headline already announces entity.name; labelling the image with
+                // the same string makes the merged row read it twice.
+                contentDescription = null,
                 modifier = Modifier.size(48.dp),
             )
         },

@@ -102,6 +102,8 @@
     <string name="disabled">Désactivé</string>
     <string name="expanded">Déployé</string>
     <string name="collapsed">Réduit</string>
+    <string name="expand">Déployer</string>
+    <string name="collapse">Réduire</string>
     <string name="e_mail">E-mail</string>
     <string name="enable_notifications">Activer les notifications</string>
     <string name="enabled">Activé</string>
@@ -148,6 +150,7 @@
     <string name="spanish">Espagnol</string>
     <string name="ukrainian">Ukrainien</string>
     <string name="selected">Sélectionné</string>
+    <string name="not_selected">Non sélectionné</string>
     <string name="plan_selected">Plan sélectionné</string>
     <string name="plan_not_selected">Plan non sélectionné</string>
     <string name="last_wipe">Dernier wipe</string>
@@ -228,6 +231,7 @@
     <string name="open_source_licenses">Licences open source</string>
     <string name="open_source_licenses_button">Bouton des licences open source</string>
     <string name="report_bug">Signaler un bug</string>
+    <string name="no_email_app">Aucune application e-mail trouvée sur cet appareil.</string>
     <string name="report_bug_button">Bouton signaler un bug</string>
     <string name="suggest_feature">Suggérer une fonctionnalité</string>
     <string name="suggest_feature_button">Bouton suggérer une fonctionnalité</string>
@@ -254,6 +258,9 @@
     <string name="faq_include_answer">RustHub Pro supprime toutes les publicités, ajoute les alarmes de début de raid et les alertes de présence des cibles suivies, et lève la limite de raids planifiés. Suivre des serveurs, les alertes de wipe et le compte à rebours du force wipe sont gratuits pour tout le monde.</string>
     <string name="rust_map_image">Image de la carte Rust</string>
     <string name="map_gesture_hint">Pincez pour zoomer, faites glisser pour déplacer</string>
+    <string name="zoom_in">Zoom avant</string>
+    <string name="zoom_out">Zoom arrière</string>
+    <string name="remove_filter">Retirer le filtre</string>
     <string name="dismiss">Fermer</string>
     <string name="rustmaps" translatable="false">RustMaps</string>
     <string name="scroll_to_top">Remonter en haut</string>
@@ -548,6 +555,10 @@
     <string name="time_to_raid_label">Temps de raid</string>
     <string name="time_to_raid">Temps de raid : %1$s</string>
     <string name="hp">HP</string>
+    <string name="raid_hp_slider_label">Points de vie de la cible</string>
+    <string name="raid_hp_slider_value">%1$d sur %2$d HP</string>
+    <string name="recipe_plus">plus</string>
+    <string name="recipe_yields">donne</string>
     <string name="update_ready">Mise à jour prête à être installée</string>
     <string name="error_image_emote">(×_×)</string>
     <string name="restart">Redémarrer</string>

@@ -97,7 +97,9 @@ private fun NpcMissionRow(
             {
                 AppAsyncImage(
                     imageUrl = image,
-                    contentDescription = mission.name,
+                    // The row headline already announces mission.name; labelling the image
+                    // with the same string makes the merged row read it twice.
+                    contentDescription = null,
                     modifier = Modifier.size(40.dp),
                 )
             }
@@ -123,6 +125,15 @@ private fun NpcCard(
     modifier: Modifier = Modifier,
 ) {
     val photoRequest = rememberImageRequest(npc.photo)
+    // Every photo used to be labelled just "NPC location", so a monument with several NPCs
+    // read the identical phrase once per card. The NPC's name is what tells them apart.
+    val locationLabel = stringResource(SharedRes.strings.npc_location)
+    val npcName = npc.name?.trim().orEmpty()
+    val photoDescription = if (npcName.isNotBlank()) {
+        "$npcName — $locationLabel"
+    } else {
+        locationLabel
+    }
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -140,7 +151,9 @@ private fun NpcCard(
                     {
                         AppAsyncImage(
                             imageUrl = image,
-                            contentDescription = npc.name,
+                            // The row headline already announces npc.name; labelling the image
+                            // with the same string makes the merged row read it twice.
+                            contentDescription = null,
                             modifier = Modifier.size(48.dp),
                         )
                     }
@@ -184,15 +197,13 @@ private fun NpcCard(
                     SubcomposeAsyncImage(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(200.dp)
+                            .height(MonumentPreviewImageHeight)
                             .clip(MaterialTheme.shapes.extraSmall)
                             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                             .clickable { onPhotoClick() },
                         model = photoRequest,
                         contentScale = ContentScale.Fit,
-                        contentDescription = stringResource(
-                            SharedRes.strings.npc_location
-                        ),
+                        contentDescription = photoDescription,
                         loading = {
                             Box(modifier = Modifier.matchParentSize().shimmer())
                         },
@@ -205,9 +216,9 @@ private fun NpcCard(
                                     painter = painterResource(
                                         getImageByFileName("ic_fallback")
                                     ),
-                                    contentDescription = stringResource(
-                                        SharedRes.strings.npc_location
-                                    ),
+                                    // The enclosing SubcomposeAsyncImage already carries the
+                                    // description; repeating it here announces it twice.
+                                    contentDescription = null,
                                     modifier = Modifier.size(96.dp),
                                 )
                             }

@@ -42,12 +42,10 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -75,6 +73,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import dev.icerock.moko.permissions.PermissionsController
@@ -252,7 +251,11 @@ private fun ServerDetailsMoreActions(
         modifier = Modifier.minimumInteractiveComponentSize()
     ) {
         Icon(
-            tint = contentColorFor(SearchBarDefaults.colors().containerColor),
+            // No explicit tint: the bar is themed with appTopAppBarColors(), so the
+            // overflow icon inherits the same LocalContentColor as the back arrow
+            // beside it. It used to be tinted from SearchBarDefaults, an unrelated
+            // component's role, which also allocated a whole colors object per
+            // recomposition to read one field.
             imageVector = Icons.Default.MoreVert,
             contentDescription = stringResource(SharedRes.strings.other_options),
             modifier = Modifier.graphicsLayer { rotationZ = rotation }
@@ -421,30 +424,63 @@ private fun ServerDetailsListContent(
     onSaveToClipboard: (String) -> Unit,
     onShowMap: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
-        verticalArrangement = Arrangement.spacedBy(spacing.xxmedium)
-    ) {
-        sections.generalInfo?.let {
-            ServerGeneralInfoSection(
-                section = it,
-                onSaveToClipboard = onSaveToClipboard
-            )
-        }
-        sections.settings?.let { ServerSettingsSection(section = it) }
-        sections.description?.let { ServerDescriptionSection(section = it) }
-        sections.mapInfo?.let {
-            ServerMapInfoSection(section = it, onShowMap = onShowMap)
+    // One subcomposition for the page instead of one per grid. The three detail
+    // grids sit in the same full-width scroll column behind the same insets, so
+    // their available width is identical - measuring it three times meant three
+    // SubcomposeLayouts re-running content composition on every constraint
+    // change, inside a verticalScroll column that is already the whole screen.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val columnCount = serverDetailGridColumnCount(availableWidth = maxWidth)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxmedium)
+        ) {
+            sections.generalInfo?.let {
+                ServerGeneralInfoSection(
+                    section = it,
+                    columnCount = columnCount,
+                    onSaveToClipboard = onSaveToClipboard
+                )
+            }
+            sections.settings?.let {
+                ServerSettingsSection(section = it, columnCount = columnCount)
+            }
+            sections.description?.let { ServerDescriptionSection(section = it) }
+            sections.mapInfo?.let {
+                ServerMapInfoSection(
+                    section = it,
+                    columnCount = columnCount,
+                    onShowMap = onShowMap
+                )
+            }
         }
     }
+}
+
+private val ServerDetailGridMinCellWidth = 176.dp
+
+/**
+ * [availableWidth] is the full pane width. The scroll column insets the sections by
+ * `spacing.xmedium` and every grid insets its cells by another `spacing.xmedium`, both edges
+ * each, so all four come off before the cells are counted - the per-grid `BoxWithConstraints`
+ * this replaces was handed the already-inset width.
+ */
+@Composable
+private fun serverDetailGridColumnCount(availableWidth: Dp): Int {
+    val gap = spacing.xmedium
+    val gridWidth = availableWidth - gap * 4
+    return ((gridWidth + gap) / (ServerDetailGridMinCellWidth + gap))
+        .toInt()
+        .coerceIn(1, 3)
 }
 
 @Composable
 private fun ServerGeneralInfoSection(
     section: ServerGeneralInfoSectionUi,
+    columnCount: Int,
     onSaveToClipboard: (String) -> Unit
 ) {
     ServerSectionCard(
@@ -463,7 +499,7 @@ private fun ServerGeneralInfoSection(
             )
         }
 
-        ServerDetailGrid(items = section.cells)
+        ServerDetailGrid(items = section.cells, columnCount = columnCount)
         section.ipAddress?.let { ip ->
             ServerIpRow(
                 ip = ip,
@@ -481,12 +517,12 @@ private fun ServerGeneralInfoSection(
 }
 
 @Composable
-private fun ServerSettingsSection(section: ServerDetailSectionUi) {
+private fun ServerSettingsSection(section: ServerDetailSectionUi, columnCount: Int) {
     ServerSectionCard(
         title = section.title,
         modifier = Modifier.fillMaxWidth()
     ) {
-        ServerDetailGrid(items = section.cells)
+        ServerDetailGrid(items = section.cells, columnCount = columnCount)
     }
 }
 
@@ -506,13 +542,14 @@ private fun ServerDescriptionSection(section: ServerDescriptionSectionUi) {
 @Composable
 private fun ServerMapInfoSection(
     section: ServerMapInfoSectionUi,
+    columnCount: Int,
     onShowMap: () -> Unit
 ) {
     ServerSectionCard(
         title = section.title,
         modifier = Modifier.fillMaxWidth()
     ) {
-        ServerDetailGrid(items = section.cells)
+        ServerDetailGrid(items = section.cells, columnCount = columnCount)
         section.mapUrl?.let {
             ServerLink(
                 link = it,
@@ -584,36 +621,34 @@ private fun ServerSectionCard(
 @Composable
 private fun ServerDetailGrid(
     items: ImmutableList<ServerDetailCellUi>,
+    columnCount: Int,
     modifier: Modifier = Modifier,
 ) {
     if (items.isEmpty()) return
-    BoxWithConstraints(
+    val gap = spacing.xmedium
+    val rows = remember(items, columnCount) { items.chunked(columnCount) }
+
+    // Plain Column: the column count arrives from the single BoxWithConstraints in
+    // ServerDetailsListContent, so this no longer subcomposes to measure itself.
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(spacing.xmedium)
+            .padding(spacing.xmedium),
+        verticalArrangement = Arrangement.spacedBy(gap)
     ) {
-        val gap = spacing.xmedium
-        val minCellWidth = 176.dp
-        val columnCount = ((maxWidth + gap) / (minCellWidth + gap))
-            .toInt()
-            .coerceIn(1, 3)
-        val rows = remember(items, columnCount) { items.chunked(columnCount) }
-
-        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-            rows.forEach { rowItems ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(gap)
-                ) {
-                    rowItems.forEach { item ->
-                        ServerDetailCell(
-                            item = item,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    repeat(columnCount - rowItems.size) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+        rows.forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(gap)
+            ) {
+                rowItems.forEach { item ->
+                    ServerDetailCell(
+                        item = item,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                repeat(columnCount - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -627,7 +662,12 @@ private fun ServerDetailCell(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth(),
+        // Merged so the label and its value are one stop that reads as a pair.
+        // Unmerged, a grid of six details became twelve TalkBack stops with each
+        // label announced as unrelated to the number under it.
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
         Text(

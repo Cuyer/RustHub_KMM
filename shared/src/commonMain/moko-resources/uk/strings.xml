@@ -99,8 +99,10 @@
     <string name="demo_with_icon">Переключіть на значок</string>
     <string name="description">Опис</string>
     <string name="disabled">Інвалід</string>
-    <string name="expanded">Розширений</string>
-    <string name="collapsed">Розгорнутий</string>
+    <string name="expanded">Розгорнуто</string>
+    <string name="collapsed">Згорнуто</string>
+    <string name="expand">Розгорнути</string>
+    <string name="collapse">Згорнути</string>
     <string name="e_mail">Електронна пошта</string>
     <string name="enable_notifications">Увімкнути сповіщення</string>
     <string name="enabled">Увімкнено</string>
@@ -148,6 +150,7 @@
     <string name="spanish">Іспанська мова</string>
     <string name="ukrainian">Український</string>
     <string name="selected">Обраний</string>
+    <string name="not_selected">Не обраний</string>
     <string name="plan_selected">Вибраний план</string>
     <string name="plan_not_selected">План не вибраний</string>
     <string name="last_wipe">Останній вайп</string>
@@ -228,6 +231,7 @@
     <string name="open_source_licenses">Ліцензії з відкритим кодом</string>
     <string name="open_source_licenses_button">Кнопка ліцензій з відкритим кодом</string>
     <string name="report_bug">Повідомте про помилку</string>
+    <string name="no_email_app">На цьому пристрої не знайдено поштовий застосунок.</string>
     <string name="report_bug_button">Повідомте кнопку помилки</string>
     <string name="suggest_feature">Запропонуйте функцію</string>
     <string name="suggest_feature_button">Запропонуйте кнопку функції</string>
@@ -254,6 +258,9 @@
     <string name="faq_include_answer">RustHub Pro прибирає всю рекламу, додає будильники до початку рейду та сповіщення про присутність відстежуваних гравців, а також знімає ліміт на заплановані рейди. Стеження за серверами, сповіщення про вайпи та відлік до форс-вайпу безкоштовні для всіх.</string>
     <string name="rust_map_image">Зображення карти Rust</string>
     <string name="map_gesture_hint">Зведіть пальці для масштабу, перетягніть для переміщення</string>
+    <string name="zoom_in">Збільшити</string>
+    <string name="zoom_out">Зменшити</string>
+    <string name="remove_filter">Прибрати фільтр</string>
     <string name="dismiss">Закрити</string>
     <string name="rustmaps" translatable="false">RustMaps</string>
     <string name="scroll_to_top">Прокрутити вгору</string>
@@ -550,6 +557,10 @@
     <string name="time_to_raid_label">Час рейду</string>
     <string name="time_to_raid">Час на рейд: %1$s</string>
     <string name="hp">HP</string>
+    <string name="raid_hp_slider_label">Міцність цілі</string>
+    <string name="raid_hp_slider_value">%1$d з %2$d HP</string>
+    <string name="recipe_plus">плюс</string>
+    <string name="recipe_yields">дає</string>
     <string name="update_ready">Оновлення, готове до встановлення</string>
     <string name="error_image_emote">(× _ ×)</string>
     <string name="restart">Перезапустити</string>

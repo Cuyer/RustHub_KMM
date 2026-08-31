@@ -29,6 +29,7 @@ import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +73,7 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
     val urlOpener = koinInject<UrlOpener>()
     val emailSender = koinInject<EmailSender>()
     val scope = rememberCoroutineScope()
+    val noEmailAppMessage = stringResource(SharedRes.strings.no_email_app)
     val versionName = remember { AppInfo.versionName }
     val versionCode = platformVersionCode()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -91,6 +93,9 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateUp,
+                        // The one back button in the app that was not holding a
+                        // 48dp target; every other screen's already does.
+                        modifier = Modifier.minimumInteractiveComponentSize(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
@@ -151,6 +156,7 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                     )
                 }
 
+                val errorOops = stringResource(SharedRes.strings.error_oops)
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
@@ -164,25 +170,38 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                         label = stringResource(SharedRes.strings.report_bug),
                         icon = Icons.Default.BugReport,
                         onClick = {
-                            emailSender.sendEmail(
+                            val sent = emailSender.sendEmail(
                                 "rusthubapp@gmail.com",
                                 "RustHub - bug report",
                             )
+                            if (!sent) {
+                                scope.launch {
+                                    SnackbarController.sendEvent(
+                                        SnackbarEvent(message = errorOops)
+                                    )
+                                }
+                            }
                         },
                     )
                     AboutAction(
                         label = stringResource(SharedRes.strings.suggest_feature),
                         icon = Icons.Default.Lightbulb,
                         onClick = {
-                            emailSender.sendEmail(
+                            val sent = emailSender.sendEmail(
                                 "rusthubapp@gmail.com",
                                 "RustHub - feature suggestion",
                             )
+                            if (!sent) {
+                                scope.launch {
+                                    SnackbarController.sendEvent(
+                                        SnackbarEvent(message = errorOops)
+                                    )
+                                }
+                            }
                         },
                     )
                     if (ossLicensesAvailable) {
                         val licensesTitle = stringResource(SharedRes.strings.licenses)
-                        val errorOops = stringResource(SharedRes.strings.error_oops)
                         val openOss = rememberOssLicensesOpener()
                         AboutAction(
                             label = stringResource(SharedRes.strings.open_source_licenses),

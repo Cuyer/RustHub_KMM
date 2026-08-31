@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
@@ -31,7 +32,10 @@ fun DetailsRow(
     ) {
         details.forEach { detail ->
             key(detail.title) {
-                Row {
+                // Label and value are two Text nodes. Without the merge each
+                // metric is two separate TalkBack stops and the label is read
+                // with no connection to the number that follows it.
+                Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
                     Text(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

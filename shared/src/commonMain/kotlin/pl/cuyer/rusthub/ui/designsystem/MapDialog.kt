@@ -34,10 +34,14 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import dev.icerock.moko.resources.compose.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -74,6 +78,12 @@ fun DrawableMapDialog(
     )
 }
 
+private const val MinZoom = 1f
+private const val MaxZoom = 5f
+
+/** One press of the "Zoom in" accessibility action; five steps span the range. */
+private const val ZoomActionStep = 1.4f
+
 @Immutable
 private sealed interface ZoomableImageModel {
     @Immutable
@@ -97,12 +107,35 @@ private fun ZoomableImageDialog(
         var zoom by remember { mutableFloatStateOf(1f) }
         var offset by remember { mutableStateOf(Offset.Zero) }
         var zoomAnimationJob by remember { mutableStateOf<Job?>(null) }
+        var viewportSize by remember { mutableStateOf(IntSize.Zero) }
         val animationScope = rememberCoroutineScope()
         val doubleTapSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+
+        /**
+         * Zoom about the middle of the viewport, the way the double-tap path
+         * zooms about the tap. Used by the accessibility actions, which have no
+         * pointer position to anchor to.
+         */
+        fun zoomBy(factor: Float) {
+            zoomAnimationJob?.cancel()
+            zoomAnimationJob = null
+            val oldZoom = zoom
+            val newZoom = (oldZoom * factor).coerceIn(MinZoom, MaxZoom)
+            if (newZoom == oldZoom) return
+            offset = if (newZoom == MinZoom) {
+                Offset.Zero
+            } else {
+                val center = Offset(viewportSize.width / 2f, viewportSize.height / 2f)
+                (offset + center / oldZoom) - (center / newZoom)
+            }
+            zoom = newZoom
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black)
+                .onSizeChanged { viewportSize = it }
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onDoubleTap = { tapPosition ->
@@ -136,7 +169,7 @@ private fun ZoomableImageDialog(
                         zoomAnimationJob?.cancel()
                         zoomAnimationJob = null
                         val oldZoom = zoom
-                        val newZoom = (zoom * gestureZoom).coerceIn(1f, 5f)
+                        val newZoom = (zoom * gestureZoom).coerceIn(MinZoom, MaxZoom)
                         offset = (offset + centroid / oldZoom) - (centroid / newZoom + pan / oldZoom)
                         zoom = newZoom
                     }
@@ -144,6 +177,8 @@ private fun ZoomableImageDialog(
         ) {
 
             val sd = stringResource(SharedRes.strings.map_gesture_hint)
+            val zoomInLabel = stringResource(SharedRes.strings.zoom_in)
+            val zoomOutLabel = stringResource(SharedRes.strings.zoom_out)
             SubcomposeAsyncImage(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -154,8 +189,27 @@ private fun ZoomableImageDialog(
                         scaleY = zoom
                         transformOrigin = TransformOrigin(0f, 0f)
                     }
-                    .semantics {
+                    // Merged so the image's own content description, the gesture
+                    // hint and the actions below all land on the single node
+                    // TalkBack focuses — split across two nodes, focus went to
+                    // the inner image and the actions were unreachable.
+                    .semantics(mergeDescendants = true) {
                         stateDescription = sd
+                        // Pinch and double-tap were the only ways to zoom, which
+                        // leaves out anyone driving the app through a screen
+                        // reader or a switch — the hint above told them about a
+                        // gesture they cannot make. These put the same range in
+                        // the actions menu.
+                        customActions = listOf(
+                            CustomAccessibilityAction(zoomInLabel) {
+                                zoomBy(ZoomActionStep)
+                                true
+                            },
+                            CustomAccessibilityAction(zoomOutLabel) {
+                                zoomBy(1f / ZoomActionStep)
+                                true
+                            },
+                        )
                 },
                 model = when (imageModel) {
                     is ZoomableImageModel.DrawableResource -> imageModel.resId

@@ -76,6 +76,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -302,24 +304,30 @@ private fun RaidDetailsSection(
                     showCharacterCounter = true,
                 )
                 val openPickerLabel = stringResource(SharedRes.strings.select_time)
+                val dateTimeLabel = stringResource(SharedRes.strings.raid_date_time)
+                val dateTimeErrorText = when (dateTimeError) {
+                    RaidDateTimeError.IN_PAST ->
+                        stringResource(SharedRes.strings.raid_date_in_past)
+
+                    RaidDateTimeError.UNPARSEABLE ->
+                        stringResource(SharedRes.strings.error_oops)
+
+                    null -> null
+                }
+                // The overlay below is the only node a screen reader sees here, so it
+                // carries the whole control's name rather than leaving the date on one
+                // node and an anonymous "Button" on the next.
+                val dateTimeDescription = "$dateTimeLabel: ${dateTimeState.text}"
                 Box(modifier = Modifier.fillMaxWidth()) {
                     AppTextField(
                         textFieldState = dateTimeState,
-                        labelText = stringResource(SharedRes.strings.raid_date_time),
+                        labelText = dateTimeLabel,
                         placeholderText = "",
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Done,
                         readOnly = true,
                         isError = dateTimeError != null,
-                        errorText = when (dateTimeError) {
-                            RaidDateTimeError.IN_PAST ->
-                                stringResource(SharedRes.strings.raid_date_in_past)
-
-                            RaidDateTimeError.UNPARSEABLE ->
-                                stringResource(SharedRes.strings.error_oops)
-
-                            null -> null
-                        },
+                        errorText = dateTimeErrorText,
                         trailingIcon = {
                             Icon(Icons.Default.CalendarToday, contentDescription = null)
                         },
@@ -327,12 +335,22 @@ private fun RaidDetailsSection(
                             .fillMaxWidth()
                             // The field must never take focus: opening the picker from a focus
                             // event fires on IME "Next" and on keyboard/TalkBack traversal too.
-                            .focusProperties { canFocus = false },
+                            .focusProperties { canFocus = false }
+                            // ...and it must not be a stop of its own either: the label and
+                            // the value are re-announced by the overlay, which is the node
+                            // that can actually be activated.
+                            .clearAndSetSemantics { },
                     )
                     // Declared last so it sits above the field and wins the tap.
                     Box(
                         modifier = Modifier
                             .matchParentSize()
+                            .semantics {
+                                contentDescription = dateTimeDescription
+                                // Cleared off the field above with everything else, so
+                                // the overlay re-states it or nothing does.
+                                dateTimeErrorText?.let { error(it) }
+                            }
                             .clickable(
                                 onClickLabel = openPickerLabel,
                                 role = Role.Button,
@@ -798,8 +816,7 @@ private fun RaidFormSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .semantics { heading() },
+                .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -810,9 +827,12 @@ private fun RaidFormSection(
             )
             Text(
                 text = title,
+                // On the title, not the Row: the Row is unmerged, so heading
+                // navigation landed on a node with no text of its own.
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = spacing.xmedium),
+                    .padding(start = spacing.xmedium)
+                    .semantics { heading() },
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
             if (badgeText != null) {

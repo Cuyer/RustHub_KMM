@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +32,6 @@ import pl.cuyer.rusthub.ui.util.painterResource
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
@@ -86,7 +85,7 @@ fun MonumentMapPage(
                     .padding(horizontal = spacing.xmedium),
                 leadingContent = {
                     Icon(
-                        imageVector = Icons.Outlined.Info,
+                        imageVector = Icons.Default.Info,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
@@ -124,7 +123,7 @@ fun MonumentMapPage(
                     Image(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(200.dp)
+                            .height(MonumentPreviewImageHeight)
                             .clickable { showLegend = true },
                         painter = painterResource(legendRes),
                         contentDescription = stringResource(
@@ -144,12 +143,17 @@ fun MonumentMapPage(
                 style = MaterialTheme.typography.titleLargeEmphasized,
             )
         }
-        items(
+        itemsIndexed(
             items = mapUrls,
-            key = { it },
-            contentType = { "map_image" }
-        ) { mapUrl ->
+            key = { _, mapUrl -> mapUrl },
+            contentType = { _, _ -> "map_image" }
+        ) { index, mapUrl ->
             val imageRequest = rememberImageRequest(mapUrl)
+            // Every map used to carry the identical "Rust map image" label, so a monument with
+            // three of them read the same phrase three times. The position is the only thing
+            // that tells them apart here — the list holds bare URLs.
+            val mapDescription = stringResource(SharedRes.strings.rust_map_image) +
+                " ${index + 1}"
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -161,12 +165,10 @@ fun MonumentMapPage(
                 SubcomposeAsyncImage(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(300.dp)
+                        .height(MonumentPreviewImageHeight)
                         .clickable { showImageUrl = mapUrl },
                     model = imageRequest,
-                    contentDescription = stringResource(
-                        SharedRes.strings.rust_map_image
-                    ),
+                    contentDescription = mapDescription,
                     loading = {
                         Box(modifier = Modifier.matchParentSize().shimmer())
                     },
@@ -210,7 +212,7 @@ fun MonumentMapPage(
                     .padding(horizontal = spacing.xmedium),
                 leadingContent = {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                        imageVector = Icons.AutoMirrored.Default.OpenInNew,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                     )

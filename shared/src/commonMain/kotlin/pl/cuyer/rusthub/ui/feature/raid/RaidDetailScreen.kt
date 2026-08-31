@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -52,10 +53,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import dev.icerock.moko.resources.compose.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -251,7 +255,11 @@ fun RaidDetailScreen(
                             text = stringResource(SharedRes.strings.error_oops),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.fillMaxWidth(),
+                            // Assertive: the timelines below it are now stale, and a
+                            // user who does not hear that reads them as current.
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { liveRegion = LiveRegionMode.Assertive },
                         )
                     }
                 }
@@ -351,16 +359,25 @@ private fun PresenceWindowSelector(
     // FilterBottomSheet's server-type selector. The raw FilterChips it replaces pinned their own
     // shape and so opted out of press morphing.
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        // The group is what makes each button "1 of 3" rather than a lone radio
+        // button of unknown provenance; `selected` below is what makes it say
+        // "selected" instead of the checkbox "checked" the ToggleButton implies.
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         PresenceWindowOptions.forEachIndexed { index, hours ->
+            val isSelected = selectedHours == hours
             ToggleButton(
-                checked = selectedHours == hours,
+                checked = isSelected,
                 onCheckedChange = { onSelectedChange(hours) },
                 modifier = Modifier
                     .weight(1f)
-                    .semantics { role = Role.RadioButton },
+                    .semantics {
+                        role = Role.RadioButton
+                        selected = isSelected
+                    },
                 shapes = when (index) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     PresenceWindowOptions.lastIndex ->

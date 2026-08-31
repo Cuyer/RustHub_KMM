@@ -2,7 +2,7 @@ package pl.cuyer.rusthub.ui.designsystem
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,6 +40,9 @@ import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.toImageResource
+
+/** One menu row at font scale 1; the visible-row budget scales from here. */
+private val MenuRowHeight = 48.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,11 +108,18 @@ fun AppExposedDropdownMenu(
         ) {
             val totalItems = options.size + if (allowEmptySelection) 1 else 0
             val visibleItems = totalItems.coerceAtMost(maxVisibleItems)
-            val dropdownHeight = visibleItems * 48.dp
+            // A row is only 48dp tall at font scale 1. Sizing the menu to a
+            // hard `visibleItems * 48.dp` meant that at 1.3x the rows no longer
+            // fit the box they were counted into and the last one was cut
+            // through the middle of its glyphs. Scaling the budget with the
+            // font scale keeps "about this many rows visible" true, and
+            // heightIn lets a short menu wrap its content instead of padding
+            // itself out to a full eight rows.
+            val menuRowHeight = MenuRowHeight * LocalDensity.current.fontScale
             LazyColumn(
                 modifier = Modifier
                     .width(with(LocalDensity.current) { textFieldWidth.toDp() })
-                    .height(dropdownHeight)
+                    .heightIn(max = visibleItems * menuRowHeight)
             ) {
                 if (allowEmptySelection) {
                     item(key = "empty", contentType = "empty") {

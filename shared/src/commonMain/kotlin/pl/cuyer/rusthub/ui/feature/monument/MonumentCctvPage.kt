@@ -100,6 +100,15 @@ private fun CctvCameraCard(
     val copyLabel = stringResource(SharedRes.strings.copy_code)
     val identifier = camera.identifier.orEmpty()
     val imageRequest = rememberImageRequest(camera.image)
+    // Every still used to be labelled just "CCTV camera", so eight cameras read the identical
+    // phrase eight times. The identifier is what a player actually types into a computer
+    // station, so it is what distinguishes one preview from the next.
+    val cameraLabel = stringResource(SharedRes.strings.cctv_camera)
+    val imageDescription = if (identifier.isNotBlank()) {
+        "$identifier — $cameraLabel"
+    } else {
+        cameraLabel
+    }
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -122,7 +131,7 @@ private fun CctvCameraCard(
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.ContentCopy,
+                            imageVector = Icons.Default.ContentCopy,
                             contentDescription = copyLabel,
                         )
                     }
@@ -146,15 +155,13 @@ private fun CctvCameraCard(
                 SubcomposeAsyncImage(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(240.dp)
+                        .height(MonumentPreviewImageHeight)
                         .clip(MaterialTheme.shapes.extraSmall)
                         .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                         .clickable(enabled = camera.image != null) { onImageClick() },
                     model = imageRequest,
                     contentScale = ContentScale.Fit,
-                    contentDescription = stringResource(
-                        SharedRes.strings.cctv_camera
-                    ),
+                    contentDescription = imageDescription,
                     loading = {
                         Box(modifier = Modifier.matchParentSize().shimmer())
                     },
@@ -167,9 +174,9 @@ private fun CctvCameraCard(
                                 painter = painterResource(
                                     getImageByFileName("ic_fallback")
                                 ),
-                                contentDescription = stringResource(
-                                    SharedRes.strings.cctv_camera
-                                ),
+                                // The enclosing SubcomposeAsyncImage already carries the
+                                // description; repeating it here announces it twice.
+                                contentDescription = null,
                                 modifier = Modifier.size(96.dp),
                             )
                         }

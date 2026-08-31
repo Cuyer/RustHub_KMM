@@ -102,6 +102,8 @@
     <string name="disabled">Disabled</string>
     <string name="expanded">Expanded</string>
     <string name="collapsed">Collapsed</string>
+    <string name="expand">Expand</string>
+    <string name="collapse">Collapse</string>
     <string name="e_mail">Email</string>
     <string name="enable_notifications">Enable notifications</string>
     <string name="enabled">Enabled</string>
@@ -151,6 +153,7 @@
     <string name="spanish">Spanish</string>
     <string name="ukrainian">Ukrainian</string>
     <string name="selected">Selected</string>
+    <string name="not_selected">Not selected</string>
     <string name="plan_selected">Plan selected</string>
     <string name="plan_not_selected">Plan not selected</string>
     <string name="last_wipe">Last wipe</string>
@@ -248,6 +251,7 @@
     <string name="open_source_licenses">Open source licenses</string>
     <string name="open_source_licenses_button">Open source licenses button</string>
     <string name="report_bug">Report a bug</string>
+    <string name="no_email_app">No email app found on this device.</string>
     <string name="report_bug_button">Report bug button</string>
     <string name="suggest_feature">Suggest a feature</string>
     <string name="suggest_feature_button">Suggest feature button</string>
@@ -274,6 +278,9 @@
     <string name="faq_include_answer">RustHub Pro removes every ad, adds raid start alarms and presence alerts for tracked players, and lifts the limit on scheduled raids. Following servers, wipe alerts and the force wipe countdown are free for everyone.</string>
     <string name="rust_map_image">Rust map image</string>
     <string name="map_gesture_hint">Pinch to zoom, drag to pan</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="remove_filter">Remove filter</string>
     <string name="dismiss">Dismiss</string>
     <string name="rustmaps" translatable="false">RustMaps</string>
     <string name="scroll_to_top">Scroll to top</string>
@@ -573,6 +580,10 @@
     <string name="time_to_raid_label">Time to Raid</string>
     <string name="time_to_raid">Time to Raid: %1$s</string>
     <string name="hp">HP</string>
+    <string name="raid_hp_slider_label">Target health</string>
+    <string name="raid_hp_slider_value">%1$d of %2$d HP</string>
+    <string name="recipe_plus">plus</string>
+    <string name="recipe_yields">yields</string>
     <string name="update_ready">Update ready to install</string>
     <string name="error_image_emote">(×_×)</string>
     <string name="restart">Restart</string>

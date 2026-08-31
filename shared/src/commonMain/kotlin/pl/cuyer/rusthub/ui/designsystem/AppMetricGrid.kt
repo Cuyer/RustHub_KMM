@@ -10,13 +10,56 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.presentation.model.DetailUi
+
+/**
+ * Shared sizing for the metric grid so the lazy and non-lazy renderings of the same data cannot
+ * drift apart. [AppMetricGrid] lays cells out itself; screens whose whole page is nothing but
+ * metrics use [adaptiveCells] with a `LazyVerticalGrid` instead, which virtualizes.
+ */
+object AppMetricGridDefaults {
+    val MinCellWidth: Dp = 148.dp
+    val Gap: Dp = 8.dp
+    const val MaxColumns: Int = 3
+
+    /**
+     * `GridCells.Adaptive` with the same 1..[MaxColumns] clamp [AppMetricGrid] applies. The stock
+     * adaptive rule keeps widening on tablets, which would give the lazy grid a different column
+     * count than the inline one for the same data.
+     */
+    fun adaptiveCells(
+        minSize: Dp = MinCellWidth,
+        maxColumns: Int = MaxColumns,
+    ): GridCells = CappedAdaptiveCells(minSize, maxColumns)
+}
+
+@Stable
+private data class CappedAdaptiveCells(
+    private val minSize: Dp,
+    private val maxColumns: Int,
+) : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(
+        availableSize: Int,
+        spacing: Int,
+    ): List<Int> {
+        val count = ((availableSize + spacing) / (minSize.roundToPx() + spacing))
+            .coerceIn(1, maxColumns)
+        val gridSize = availableSize - spacing * (count - 1)
+        val cellSize = gridSize / count
+        val remainder = gridSize % count
+        return List(count) { index -> cellSize + if (index < remainder) 1 else 0 }
+    }
+}
 
 /**
  * Compact, adaptive facts grid used by data-heavy detail screens.
@@ -29,15 +72,15 @@ import pl.cuyer.rusthub.presentation.model.DetailUi
 fun AppMetricGrid(
     details: ImmutableList<DetailUi>,
     modifier: Modifier = Modifier,
-    minCellWidth: Dp = 148.dp,
+    minCellWidth: Dp = AppMetricGridDefaults.MinCellWidth,
 ) {
     if (details.isEmpty()) return
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val gap = 8.dp
+        val gap = AppMetricGridDefaults.Gap
         val columnCount = ((maxWidth + gap) / (minCellWidth + gap))
             .toInt()
-            .coerceIn(1, 3)
+            .coerceIn(1, AppMetricGridDefaults.MaxColumns)
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             details.chunked(columnCount).forEach { rowItems ->
                 Row(
@@ -67,7 +110,9 @@ fun AppMetricCell(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier,
+        // Label and value are two Text nodes, so an unmerged cell is two TalkBack
+        // stops with nothing tying the number to the stat it belongs to.
+        modifier = modifier.semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {

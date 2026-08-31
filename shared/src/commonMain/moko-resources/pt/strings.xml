@@ -101,6 +101,8 @@
     <string name="disabled">Desabilitado</string>
     <string name="expanded">Expandido</string>
     <string name="collapsed">Entrou em colapso</string>
+    <string name="expand">Expandir</string>
+    <string name="collapse">Recolher</string>
     <string name="e_mail">E-mail</string>
     <string name="enable_notifications">Ativar notificações</string>
     <string name="enabled">Habilitado</string>
@@ -147,6 +149,7 @@
     <string name="spanish">Espanhol</string>
     <string name="ukrainian">Ucraniano</string>
     <string name="selected">Selecionado</string>
+    <string name="not_selected">Não selecionado</string>
     <string name="plan_selected">Plano selecionado</string>
     <string name="plan_not_selected">Plano não selecionado</string>
     <string name="last_wipe">Last Wipe</string>
@@ -227,6 +230,7 @@
     <string name="open_source_licenses">Licenças de código aberto</string>
     <string name="open_source_licenses_button">Botão de licenças de código aberto</string>
     <string name="report_bug">Relatar um bug</string>
+    <string name="no_email_app">Nenhuma aplicação de e-mail encontrada neste dispositivo.</string>
     <string name="report_bug_button">Botão de relatório</string>
     <string name="suggest_feature">Sugira um recurso</string>
     <string name="suggest_feature_button">Sugira o botão de recurso</string>
@@ -253,6 +257,9 @@
     <string name="faq_include_answer">O RustHub Pro remove todos os anúncios, adiciona alarmes de início de incursão e alertas de presença dos jogadores monitorados, e tira o limite de incursões agendadas. Seguir servidores, os alertas de wipe e a contagem regressiva do force wipe são gratuitos para todos.</string>
     <string name="rust_map_image">Imagem do mapa de ferrugem</string>
     <string name="map_gesture_hint">Belisque para zoom, arraste para a panela</string>
+    <string name="zoom_in">Ampliar</string>
+    <string name="zoom_out">Reduzir</string>
+    <string name="remove_filter">Remover filtro</string>
     <string name="dismiss">Liberar</string>
     <string name="rustmaps" translatable="false">RustMaps</string>
     <string name="scroll_to_top">Role até o topo</string>
@@ -549,6 +556,10 @@
     <string name="time_to_raid_label">Tempo de raid</string>
     <string name="time_to_raid">Hora de invadir: %1$s</string>
     <string name="hp">HP</string>
+    <string name="raid_hp_slider_label">Vida do alvo</string>
+    <string name="raid_hp_slider_value">%1$d de %2$d HP</string>
+    <string name="recipe_plus">mais</string>
+    <string name="recipe_yields">produz</string>
     <string name="update_ready">Atualizar pronto para instalar</string>
     <string name="error_image_emote">(× _ ×)</string>
     <string name="restart">Reiniciar</string>

@@ -879,8 +879,7 @@ private fun SettingsSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .semantics { heading() },
+                .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -891,7 +890,13 @@ private fun SettingsSection(
             )
             Text(
                 text = title,
-                modifier = Modifier.padding(start = spacing.xmedium),
+                // On the Text, not the Row: the Row is a separate, unlabelled
+                // node, so heading navigation used to land on "Preferences",
+                // "Account" and "Other" and announce nothing. Matches the rest
+                // of the app (AboutScreen, LanguageBottomSheet).
+                modifier = Modifier
+                    .padding(start = spacing.xmedium)
+                    .semantics { heading() },
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
         }

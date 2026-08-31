@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,7 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import dev.icerock.moko.resources.compose.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +59,13 @@ fun MonumentPuzzlesPage(
     puzzles: ImmutableList<MonumentPuzzleUi>,
     modifier: Modifier = Modifier,
 ) {
+    // Each key concatenates every requirement and entity group in the puzzle, so building it
+    // inside the `key` lambda re-ran that join on every recomposition of the list. The puzzles
+    // themselves only change when the state does, so the keys are cached against them.
+    val puzzleKeys = remember(puzzles) {
+        puzzles.mapIndexed { index, puzzle -> puzzle.key(index) }
+    }
+
     // One subcomposition for the whole page: the two-column threshold only depends on the
     // page width, so it is answered here once and passed down as a plain Boolean. Its previous
     // home — a BoxWithConstraints inside every expanded puzzle row — subcomposed during the
@@ -70,7 +81,7 @@ fun MonumentPuzzlesPage(
         ) {
             itemsIndexed(
                 items = puzzles,
-                key = { index, puzzle -> puzzle.key(index) },
+                key = { index, _ -> puzzleKeys[index] },
                 contentType = { _, _ -> "puzzle" },
             ) { index, puzzle ->
                 PuzzleRoute(
@@ -107,7 +118,7 @@ private fun PuzzleRoute(
                 index = index,
                 puzzle = puzzle,
                 expanded = expanded,
-                onClick = { expanded = !expanded },
+                onToggle = { expanded = !expanded },
             )
         }
 
@@ -122,26 +133,41 @@ private fun PuzzleRouteHeader(
     index: Int,
     puzzle: MonumentPuzzleUi,
     expanded: Boolean,
-    onClick: () -> Unit,
+    onToggle: () -> Unit,
 ) {
     val expandedState = stringResource(
         if (expanded) SharedRes.strings.expanded
         else SharedRes.strings.collapsed,
     )
+    val toggleLabel = stringResource(
+        if (expanded) SharedRes.strings.collapse else SharedRes.strings.expand,
+    )
     val bringTitle = stringResource(SharedRes.strings.need_to_bring)
     val activateTitle = stringResource(SharedRes.strings.need_to_activate)
     val entitiesTitle = stringResource(SharedRes.strings.entities)
-    val summary = buildList {
-        puzzle.needToBring.takeIf { it.isNotEmpty() }?.let { add("$bringTitle ${it.size}") }
-        puzzle.needToActivate.takeIf { it.isNotEmpty() }?.let { add("$activateTitle ${it.size}") }
-        puzzle.entityGroups.takeIf { it.isNotEmpty() }?.let { add("$entitiesTitle ${it.size}") }
-    }.joinToString(" · ")
+    // Rebuilt on every recomposition of the row before — including each expand/collapse — even
+    // though it only depends on the puzzle's section sizes and the three section titles.
+    val summary = remember(puzzle, bringTitle, activateTitle, entitiesTitle) {
+        buildList {
+            puzzle.needToBring.takeIf { it.isNotEmpty() }?.let { add("$bringTitle ${it.size}") }
+            puzzle.needToActivate.takeIf { it.isNotEmpty() }
+                ?.let { add("$activateTitle ${it.size}") }
+            puzzle.entityGroups.takeIf { it.isNotEmpty() }?.let { add("$entitiesTitle ${it.size}") }
+        }.joinToString(" · ")
+    }
 
     AppListItem(
-        onClick = onClick,
+        onClick = onToggle,
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { stateDescription = expandedState },
+            .semantics {
+                role = Role.Button
+                stateDescription = expandedState
+                onClick(label = toggleLabel) {
+                    onToggle()
+                    true
+                }
+            },
         leadingContent = {
             Surface(
                 modifier = Modifier.size(48.dp),
@@ -271,7 +297,7 @@ private fun PuzzleRequirementSection(
             }
             if (index < requirements.lastIndex) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = 76.dp),
+                    modifier = Modifier.padding(start = MonumentRowDividerInset),
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
@@ -411,7 +437,7 @@ private fun PuzzleEntityGroup(
                 }
                 if (index < group.options.lastIndex) {
                     HorizontalDivider(
-                        modifier = Modifier.padding(start = 76.dp),
+                        modifier = Modifier.padding(start = MonumentRowDividerInset),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
                 }

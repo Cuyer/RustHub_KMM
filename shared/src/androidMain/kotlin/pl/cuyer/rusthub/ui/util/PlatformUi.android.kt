@@ -9,7 +9,6 @@ import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,31 +31,50 @@ import pl.cuyer.rusthub.domain.model.Language
  *
  * Observed rather than sampled once: the value used to be cached in a keyless
  * `remember`, so turning the setting on left every shimmer and transition in
- * the process running until the next cold start. `Settings.Global` publishes
- * changes through the content resolver, so a [ContentObserver] makes the state
- * live.
+ * the process running until the next cold start.
+ *
+ * The observer is process-wide, not per call site. This is read from
+ * `Modifier.shimmer()`, which a single loading list applies to dozens of boxes -
+ * registering and unregistering a ContentObserver for each of those would be a
+ * far worse regression than the staleness it fixes. One registration serves
+ * every reader, and since the setting is a property of the device rather than
+ * of any screen, it is correct to outlive them all.
  */
 @Composable
 actual fun prefersReducedMotion(): Boolean {
     val resolver = LocalContext.current.contentResolver
-    var reducedMotion by remember(resolver) { mutableStateOf(resolver.animationsDisabled()) }
-    DisposableEffect(resolver) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                reducedMotion = resolver.animationsDisabled()
+    return ReducedMotionMonitor.stateFor(resolver).value
+}
+
+/**
+ * Single process-wide watcher of ANIMATOR_DURATION_SCALE.
+ *
+ * Deliberately never unregisters: there is exactly one observer for the life of
+ * the process, so there is nothing to leak and no last-reader bookkeeping to get
+ * wrong.
+ */
+private object ReducedMotionMonitor {
+    private val state = mutableStateOf(false)
+    private var registered = false
+
+    @Synchronized
+    fun stateFor(resolver: ContentResolver): State<Boolean> {
+        if (!registered) {
+            registered = true
+            state.value = resolver.animationsDisabled()
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    state.value = resolver.animationsDisabled()
+                }
             }
+            resolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                false,
+                observer,
+            )
         }
-        resolver.registerContentObserver(
-            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
-            false,
-            observer,
-        )
-        // The setting can flip between the initial read above and the effect
-        // running; re-reading here closes that window.
-        reducedMotion = resolver.animationsDisabled()
-        onDispose { resolver.unregisterContentObserver(observer) }
+        return state
     }
-    return reducedMotion
 }
 
 private fun ContentResolver.animationsDisabled(): Boolean =

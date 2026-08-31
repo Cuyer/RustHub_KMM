@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -56,6 +57,7 @@ import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -290,7 +292,10 @@ private fun FilterSection(
 }
 
 // A single line the height of one chip, kept even while no filter is active.
-private val ActiveFiltersRowHeight = 48.dp
+// A minimum rather than a fixed height: the guarantee this row exists for is
+// that it never *shrinks*, and at large font scales a hard 48dp clipped the
+// chip labels instead.
+private val ActiveFiltersRowMinHeight = 48.dp
 
 /**
  * The active-filter chips, rendered with constant geometry.
@@ -312,10 +317,11 @@ private fun ActiveFiltersSection(
     onAction: (ServerAction) -> Unit
 ) {
     FilterSection(title = stringResource(SharedRes.strings.active_filters)) {
+        val removeLabel = stringResource(SharedRes.strings.remove_filter)
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(ActiveFiltersRowHeight),
+                .heightIn(min = ActiveFiltersRowMinHeight),
             horizontalArrangement = Arrangement.spacedBy(spacing.small),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -325,7 +331,18 @@ private fun ActiveFiltersSection(
                 contentType = { "active_filter_chip" }
             ) { chip ->
                 InputChip(
-                    modifier = Modifier.animateItem(),
+                    // The chip announces the filter it stands for, but tapping
+                    // it *removes* that filter — and the close icon that says so
+                    // visually is decorative. Without this label the action
+                    // reads as "activate Europe" and does the opposite.
+                    modifier = Modifier
+                        .animateItem()
+                        .semantics {
+                            onClick(label = removeLabel) {
+                                onAction(chip.removeAction)
+                                true
+                            }
+                        },
                     selected = true,
                     onClick = { onAction(chip.removeAction) },
                     label = { Text(chip.label) },
