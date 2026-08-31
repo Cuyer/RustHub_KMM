@@ -1159,3 +1159,19 @@ RustHub adaptation (thedome, Kotlin):
 - v309 uploaded to internal testing by human; on first launch: RC synced the existing sandbox sub → webhook INITIAL_PURCHASE → thedome "Applied … subscribed=true" → 200 (21:08:23Z). Deprecated-billing suspicion resolved: first purchase = legacy (expected), migration bridge then carried it into RC.
 - Debug-signed sideload cannot Google-sign-in (SHA-1 not an OAuth client) — release signing passwords live only in CI; internal-testing upload is the loop for on-phone tests.
 
+## Overnight run 2026-08-31 (00:30–02:10) — subscriptions hardening
+VERIFIED END-TO-END (Android emulator, production backend, licence-tester Play account rusthubapp@gmail.com):
+- Fresh e2e account rusthub_night (in-app email registration → REAL Gmail confirm loop → rusthub.me confirm page).
+- Favourites limit (free=1) → 409 → limit snackbar → Subscription action → paywall lists Monthly 1,29 / Yearly 13,99 / Lifetime 17,99 PLN (RC offerings, planKey fix live).
+- Purchase: Play test sheet ("Test card, always approves") → INITIAL_PURCHASE webhook → subscribed=true in ~1s → ads vanish instantly (entitlement stream) → favourite retry 201 → Settings: PRO chip, "Plan Monthly", expiry from RC customerInfo.
+- SETTINGS-FROZEN BUG (user-reported) REPRODUCED + FIXED: updateLoading(false) sat after a never-completing collect; now clears on first emission (commit 61729ab9). Raid/Delete VMs audited — safe.
+- Android UMP GDPR form (Publisher Test Ads debug) renders; Consent → ads.
+- Email-confirm gate: unconfirmed accounts get client-side block on favourites (snackbar, no network call) — by design.
+- Sandbox lifecycle live: RENEWAL webhooks applied; CANCELLATION → keep-until-expiry branch exercised; Play "Canceled" mail at 01:42; EXPIRATION monitor armed (rusthub_night) for the downgrade proof.
+- Password-reset E2E: forgot → 204 → Resend mail → branded rusthub.me reset page opens (completion skipped — see tooling).
+- Deep-link task-affinity: app opened from Chrome (confirm/reset pages) roots its task in Chrome's; back walks out to Chrome. Expected Android semantics; caused most navigation chaos tonight.
+- CLIENT BUG FILED: email login POSTs twice per submit (two /auth/login within ~1s — debounce missing in CredentialsViewModel submit).
+- TOOLING (not product): adb/HID typing into CMP text fields is unreliable (stray chars, caret-at-start deletes, uiautomator dump appends a phantom trailing space to password nodes; on iOS, taps don't focus CMP TextFields — Tab does — and HID Return wipes the field instead of submitting: investigate CMP hardware-key handling for iPad keyboards). The night's 401s were these artifacts: same credentials succeed via curl.
+- night2 account: API-registered (works, curl login 200); night3: in-app registration captured a mangled email (edit collision) — confirm undeliverable; both parked.
+iOS: overnight build green (billing purge + entitlement stream compile+boot); RC configured (appl_) verified earlier; purchase-UI drive blocked on the text-input tooling above.
+
