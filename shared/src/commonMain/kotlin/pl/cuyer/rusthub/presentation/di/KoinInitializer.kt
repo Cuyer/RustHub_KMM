@@ -154,6 +154,7 @@ import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.SolveBreedingPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.UpsertCloneUseCase
+import pl.cuyer.rusthub.presentation.features.server.FollowServerCoordinator
 import pl.cuyer.rusthub.presentation.review.ReviewPromptController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
@@ -299,6 +300,10 @@ val appModule = module {
     single { UpgradeWithVkUseCase(get(), get(), get(), get()) }
     single { ToggleFavouriteUseCase(get(), get(), get(), get(), get()) }
     single { ToggleSubscriptionUseCase(get(), get(), get(), get(), get()) }
+    // The follow policy, shared by the server list and the server detail screen.
+    // `PermissionsController` comes from platformModule, which is loaded
+    // alongside this one.
+    single { FollowServerCoordinator(get(), get(), get(), get(), get(), get(), get()) }
     singleOf(::PurchaseRepositoryImpl) bind PurchaseRepository::class
     single { ConfirmPurchaseUseCase(get(), get(), get()) }
     single { ReconcilePurchasesUseCase(get(), get(), get()) }

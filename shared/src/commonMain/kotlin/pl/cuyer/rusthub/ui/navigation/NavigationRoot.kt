@@ -148,6 +148,10 @@ fun NavigationRoot(
                     // sent; the scheduler list is the sensible landing spot.
                     getRaidById(link.id)?.let { navigator.navigate(RaidDetail(it)) }
                 }
+
+                // The list is the destination, not a step towards one - the
+                // force-wipe broadcast names no server.
+                NotificationDeepLink.Servers -> navigator.navigate(ServerList)
             }
             deepLinks.value = null
         }

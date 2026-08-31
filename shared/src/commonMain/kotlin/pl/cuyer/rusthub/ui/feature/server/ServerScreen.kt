@@ -184,6 +184,11 @@ fun ServerScreen(
     val onServerClick = remember {
         { id: Long, name: String -> currentOnAction(ServerAction.OnServerClick(id, name)) }
     }
+    val onToggleFollow = remember {
+        { id: Long, name: String, isFollowing: Boolean ->
+            currentOnAction(ServerAction.OnToggleFollow(id, name, isFollowing))
+        }
+    }
     val onContentAction = remember { { action: ServerAction -> currentOnAction(action) } }
 
     ObserveAppLanguage { language ->
@@ -284,7 +289,8 @@ fun ServerScreen(
                     getItem = getServerItem,
                     lazyListState = lazyListState,
                     onServerLongClick = onLongServerClick,
-                    onServerClick = onServerClick
+                    onServerClick = onServerClick,
+                    onToggleFollow = onToggleFollow
                 )
             },
         )
@@ -542,7 +548,8 @@ private fun ServerPagedListContent(
     getItem: (Int) -> ServerListItemUi?,
     lazyListState: LazyListState,
     onServerLongClick: (String?) -> Unit,
-    onServerClick: (Long, String) -> Unit
+    onServerClick: (Long, String) -> Unit,
+    onToggleFollow: (Long, String, Boolean) -> Unit
 ) {
     LazyColumn(
         state = lazyListState,
@@ -584,6 +591,15 @@ private fun ServerPagedListContent(
             val onClickHandler = remember(item.id, item.name, onServerClick) {
                 { onServerClick(item.id ?: Long.MAX_VALUE, item.name) }
             }
+            // Keyed on isFavourite too: the lambda carries the state the toggle
+            // is inverting, so a stale one would follow an already-followed row.
+            val onToggleFollowHandler = remember(
+                item.id, item.name, item.isFavourite, onToggleFollow
+            ) {
+                item.id?.let { id ->
+                    { onToggleFollow(id, item.name, item.isFavourite) }
+                }
+            }
 
             ServerListItem(
                 modifier = Modifier
@@ -599,6 +615,7 @@ private fun ServerPagedListContent(
                 isOnline = item.isOnline,
                 isFavourite = item.isFavourite,
                 onClick = onClickHandler,
+                onToggleFollow = onToggleFollowHandler,
                 onLongClick = onLongClickHandler,
             )
         }

@@ -249,6 +249,7 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 connectivityObserver = get(),
                 getUserUseCase = get(),
+                followServerCoordinator = get(),
                 analytics = get(),
             )
         }
@@ -453,10 +454,8 @@ actual fun platformModule(passphrase: String): Module {
         viewModel { (serverId: Long, serverName: String?) ->
             ServerDetailsViewModel(
                 getServerDetailsUseCase = get(),
-                toggleFavouriteUseCase = get(),
-                toggleSubscriptionUseCase = get(),
+                followServerCoordinator = get(),
                 getUserUseCase = get(),
-                permissionsController = get(),
                 stringProvider = get(),
                 serverName = serverName,
                 serverId = serverId,

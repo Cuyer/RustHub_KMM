@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +53,13 @@ fun ServerListItem(
     isFavourite: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
+    /**
+     * Makes the heart a control rather than a badge.
+     *
+     * Null keeps the read-only badge, for the pickers that show servers without
+     * offering to follow them.
+     */
+    onToggleFollow: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
 ) {
@@ -104,10 +114,12 @@ fun ServerListItem(
                 },
             )
         },
-        // One badge, because there is one concept: the heart means followed,
+        // One control, because there is one concept: the heart means followed,
         // and following a server is what arms its wipe alert. The bell that
         // used to sit next to it marked a second opt-in that no longer exists.
-        trailingContent = if (isFavourite) {
+        trailingContent = if (onToggleFollow != null) {
+            { FollowToggle(isFollowing = isFavourite, onToggleFollow = onToggleFollow) }
+        } else if (isFavourite) {
             {
                 Icon(
                     imageVector = Icons.Filled.Favorite,
@@ -137,6 +149,55 @@ fun ServerListItem(
     }
 }
 
+
+/**
+ * The follow control that lives on a row.
+ *
+ * Sized to the Android 48dp minimum rather than to the 16dp badge it replaces:
+ * it sits inside a row that is itself tappable, so anything smaller both misses
+ * the guidance and steals presses meant for the row.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FollowToggle(
+    isFollowing: Boolean,
+    onToggleFollow: () -> Unit,
+) {
+    // Names the action, which is what the control does when activated. The
+    // badge this replaced cleared its semantics outright and was invisible to
+    // a screen reader.
+    val label = if (isFollowing) {
+        stringResource(SharedRes.strings.unfollow_server)
+    } else {
+        stringResource(SharedRes.strings.follow_server)
+    }
+    IconButton(
+        onClick = onToggleFollow,
+        shapes = IconButtonDefaults.shapes(),
+        modifier = Modifier.size(FollowToggleTouchTargetSize),
+    ) {
+        Icon(
+            imageVector = if (isFollowing) {
+                Icons.Filled.Favorite
+            } else {
+                Icons.Outlined.FavoriteBorder
+            },
+            // Carried by the icon alone: Compose concatenates a parent's
+            // contentDescription with its children's, so repeating it on the
+            // button would have a screen reader say it twice.
+            contentDescription = label,
+            tint = if (isFollowing) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(FollowToggleIconSize),
+        )
+    }
+}
+
+private val FollowToggleTouchTargetSize = 48.dp
+private val FollowToggleIconSize = 20.dp
 
 @Composable
 fun ServerListItemShimmer(modifier: Modifier = Modifier) {

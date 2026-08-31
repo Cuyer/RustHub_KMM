@@ -23,22 +23,37 @@ sealed interface NotificationDeepLink {
         override val path = "$SEGMENT_RAID/$id"
     }
 
+    /**
+     * The server list, with no server picked.
+     *
+     * The one broadcast notification - the monthly force wipe - has no server
+     * to target, and the list is where a player who has just been wiped goes to
+     * choose the next one.
+     */
+    data object Servers : NotificationDeepLink {
+        override val path = SEGMENT_SERVERS
+    }
+
     companion object {
         const val SCHEME = "rusthub"
         const val HOST = "open"
         const val SEGMENT_SERVER = "server"
+        const val SEGMENT_SERVERS = "servers"
         const val SEGMENT_RAID = "raid"
         const val QUERY_NAME = "name"
 
         /**
-         * Parses a `rusthub://open/server/{id}?name=...` or
-         * `rusthub://open/raid/{id}` URI.
+         * Parses a `rusthub://open/server/{id}?name=...`,
+         * `rusthub://open/raid/{id}` or `rusthub://open/servers` URI.
          *
          * @param segments path segments after the host, already decoded.
          * @param name value of the optional `name` query parameter.
          */
         fun fromPathSegments(segments: List<String>, name: String? = null): NotificationDeepLink? {
             val type = segments.getOrNull(0) ?: return null
+            // Checked before the id is demanded: this is the one target that
+            // names no entity, so requiring a second segment would drop it.
+            if (type == SEGMENT_SERVERS) return Servers
             val id = segments.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return null
             return when (type) {
                 SEGMENT_SERVER -> id.toLongOrNull()?.let { Server(it, name) }

@@ -62,12 +62,14 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
             }
             NotificationType.ForceWipe -> {
                 // Topic broadcast, so there is no server or raid to target.
-                // `name` carries the human-readable time remaining. No deep
-                // link needed: the app opens on the server list, which is
-                // where the force-wipe countdown card lives.
+                // `name` carries the human-readable time remaining. The list is
+                // still a destination worth naming: force wipe is the one
+                // moment every player is picking a server, and landing there
+                // puts the follow control in front of them instead of dropping
+                // them on whatever screen they left the app on.
                 val remaining = message.data["name"] ?: return
                 val timestamp = message.data["timestamp"] ?: return
-                presenter.show(remaining, type, timestamp, deepLink = null)
+                presenter.show(remaining, type, timestamp, NotificationDeepLink.Servers)
             }
         }
     }

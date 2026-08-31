@@ -44,8 +44,11 @@ import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
 import pl.cuyer.rusthub.domain.model.ServerQuery
+import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.displayName
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.model.toCacheKey
 import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
@@ -68,8 +71,12 @@ import pl.cuyer.rusthub.presentation.model.toDomain
 import pl.cuyer.rusthub.presentation.model.toUi
 import pl.cuyer.rusthub.presentation.model.wipingSoonActive
 import pl.cuyer.rusthub.presentation.model.withDerivedUi
+import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
+import pl.cuyer.rusthub.presentation.navigation.ServerList
+import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -113,6 +120,7 @@ class ServerViewModel(
     private val ensureDefaultFiltersUseCase: EnsureDefaultFiltersUseCase,
     private val stringProvider: StringProvider,
     private val getUserUseCase: GetUserUseCase,
+    private val followServerCoordinator: FollowServerCoordinator,
     private val connectivityObserver: ConnectivityObserver,
 ) : BaseViewModel() {
 
@@ -148,6 +156,20 @@ class ServerViewModel(
     private var sessionJob: Job? = null
     private var filterSaveJob: Job? = null
     private var resultCountJob: Job? = null
+
+    /**
+     * Servers whose follow toggle is still in flight.
+     *
+     * Per id rather than one job handle: rows are independent, and cancelling
+     * one row's toggle because another was tapped could leave the bookmark
+     * stored without its alert. A second tap on the same row is ignored instead
+     * of cancelling the first, for the same reason.
+     */
+    private val followsInFlight = mutableSetOf<Long>()
+
+    /** Mirrors the signed-in user, for the confirmation gate and limit copy. */
+    private var currentUser: User? = null
+    private var emailConfirmed: Boolean = true
 
     init {
         observeSession()
@@ -271,6 +293,10 @@ class ServerViewModel(
         sessionJob?.cancel()
 
         sessionJob = getUserUseCase()
+            .onEach { user ->
+                currentUser = user
+                emailConfirmed = user?.emailConfirmed == true
+            }
             .map { user -> user?.let { "${it.provider.name}:${it.username}" } }
             .distinctUntilChanged()
             .onEach { sessionKey ->
@@ -404,6 +430,7 @@ class ServerViewModel(
         when (action) {
             is ServerAction.OnServerClick -> navigateToServer(action.id, action.name)
             is ServerAction.OnLongServerClick -> saveIpToClipboard(action.ipAddress)
+            is ServerAction.OnToggleFollow -> toggleFollow(action)
             is ServerAction.OnSearch -> handleSearch(query = action.query)
             ServerAction.OnRefresh -> refreshServers()
             is ServerAction.OnClearFilters -> clearFilters()
@@ -592,6 +619,98 @@ class ServerViewModel(
         coroutineScope.launch {
             _uiEvent.send(UiEvent.Navigate(ServerDetails(id, name)))
         }
+    }
+
+    /**
+     * The follow control on a row.
+     *
+     * The rules are [FollowServerCoordinator]'s, shared with the detail screen.
+     * A row carries no wipe schedule - [ServerListItemUi] has no `nextWipe`, and
+     * fetching one per tap would put a network round trip in front of the very
+     * friction this control exists to remove - so it is passed as unknown, which
+     * the policy reads as "follow now, alert once a schedule shows up".
+     */
+    private fun toggleFollow(action: ServerAction.OnToggleFollow) {
+        if (requiresEmailConfirmation()) {
+            showUnconfirmedSnackbar()
+            return
+        }
+        if (!followsInFlight.add(action.id)) return
+
+        coroutineScope.launch {
+            try {
+                val outcome = followServerCoordinator.toggleFollow(
+                    FollowRequest(
+                        serverId = action.id,
+                        serverName = action.name,
+                        isFollowing = action.isFollowing,
+                        isSubscribed = null,
+                        hasWipeSchedule = null,
+                    )
+                )
+                outcome.limitReached?.let { announceLimit(it) }
+            } finally {
+                followsInFlight.remove(action.id)
+            }
+        }
+    }
+
+    /** Mirrors the detail screen's upsell, aimed back at the list. */
+    private fun announceLimit(limit: AnalyticsEvent.Limit) {
+        val isAnonymous = currentUser?.provider?.isAnonymous == true
+        analytics.log(AnalyticsEvent.LimitHit(limit = limit, isAnonymous = isAnonymous))
+        val message = when (limit) {
+            AnalyticsEvent.Limit.NOTIFICATION -> if (isAnonymous) {
+                stringProvider.get(SharedRes.strings.anonymous_notification_limit_reached)
+            } else {
+                stringProvider.get(SharedRes.strings.notification_limit_reached)
+            }
+
+            else -> if (isAnonymous) {
+                stringProvider.get(SharedRes.strings.anonymous_favourite_limit_reached)
+            } else {
+                stringProvider.get(SharedRes.strings.favourite_limit_reached)
+            }
+        }
+        val actionLabel = if (isAnonymous) {
+            stringProvider.get(SharedRes.strings.create_new_account)
+        } else {
+            stringProvider.get(SharedRes.strings.subscription)
+        }
+        sendSnackbarEvent(
+            message = message,
+            actionText = actionLabel,
+            action = { navigateSubscription() },
+            duration = Duration.LONG,
+        )
+    }
+
+    private fun navigateSubscription() {
+        coroutineScope.launch {
+            val destination = if (currentUser?.provider?.isAnonymous == true) {
+                UpgradeAccount(ServerList)
+            } else {
+                Subscription(source = ServerList)
+            }
+            _uiEvent.send(UiEvent.Navigate(destination))
+        }
+    }
+
+    private fun requiresEmailConfirmation(): Boolean {
+        return currentUser?.provider?.isPasswordBased == true && !emailConfirmed
+    }
+
+    private fun showUnconfirmedSnackbar() {
+        sendSnackbarEvent(
+            message = stringProvider.get(SharedRes.strings.email_not_confirmed),
+            actionText = stringProvider.get(SharedRes.strings.resend),
+            action = {
+                coroutineScope.launch {
+                    _uiEvent.send(UiEvent.Navigate(ConfirmEmail(source = ServerList)))
+                }
+            },
+            duration = Duration.LONG,
+        )
     }
 
     private fun sendSnackbarEvent(

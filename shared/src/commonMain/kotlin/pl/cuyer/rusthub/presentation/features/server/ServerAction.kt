@@ -10,6 +10,20 @@ sealed interface ServerAction {
     data class OnServerClick(val id: Long, val name: String) : ServerAction
     @Immutable
     data class OnLongServerClick(val ipAddress: String?) : ServerAction
+
+    /**
+     * The follow control on a list row.
+     *
+     * Following used to cost a detail-screen visit and a trip through the
+     * overflow menu, which all but nobody made. [isFollowing] is the state the
+     * row is showing, so the ViewModel does not have to re-read it.
+     */
+    @Immutable
+    data class OnToggleFollow(
+        val id: Long,
+        val name: String,
+        val isFollowing: Boolean,
+    ) : ServerAction
     @Immutable
     data class OnSearch(val query: String) : ServerAction
     @Immutable
