@@ -185,11 +185,12 @@ platform :ios do
 
     desc "Upload the App Store listing — copy and screenshots, no binary"
     lane :publish_listing do |options|
-        # fastlane/metadata/ios does not exist yet. The copy lives in
-        # store/APP_STORE_LISTING.md and has never been split into deliver's
-        # per-locale tree, so this lane will fail on a missing metadata path
-        # until someone does that — which is the right failure, rather than
-        # silently uploading nothing.
+        # store/publish_apple.py arranges APP_STORE_LISTING.md / locales/*.md
+        # and the composed iOS frames into the tree deliver reads. --check makes
+        # a missing locale or an over-limit field fail here rather than
+        # mid-upload, the same way the Play lane gates on publish_play.py.
+        sh("python3", "../store/publish_apple.py", "--check")
+
         metadata_path = File.expand_path('metadata/ios', __dir__)
         unless Dir.exist?(metadata_path)
             UI.user_error!(
@@ -202,7 +203,11 @@ platform :ios do
         upload_to_app_store(
             api_key: asc_api_key,
             metadata_path: metadata_path,
-            screenshots_path: File.expand_path('../store/screenshots/upload', __dir__),
+            # deliver wants <path>/<locale>/*.png. store/screenshots/upload is
+            # keyed by *set* (phone, tablet-7in, ios-phone…), so pointing here
+            # would have offered Android frames to the App Store. publish_apple
+            # writes the per-locale tree.
+            screenshots_path: File.expand_path('screenshots', __dir__),
             skip_binary_upload: true,
             # Nothing here should submit for review on its own; that stays a
             # deliberate act in App Store Connect.
@@ -210,6 +215,20 @@ platform :ios do
             force: options[:force] == true,
             precheck_include_in_app_purchases: false
         )
+    end
+
+    # No dry-run twin here, deliberately. deliver's `verify_only` routes into
+    # verify_binary, which wants an .ipa and dies on a metadata-only upload —
+    # Apple has no metadata validate-without-commit the way Play does. What
+    # stands in for it: publish_apple.py --check gates every field locally
+    # before the lane uploads, and the upload targets a version in PREPARE FOR
+    # SUBMISSION with submit_for_review false, so nothing reaches the public
+    # listing without a deliberate act in App Store Connect.
+    desc "Validate the App Store listing locally — no App Store Connect call"
+    lane :validate_listing do
+        sh("python3", "../store/publish_apple.py", "--check")
+        UI.success("Local gates clean. Apple has no metadata-only dry run; " \
+                   "`fastlane ios publish_listing` uploads to the draft version.")
     end
 end
 

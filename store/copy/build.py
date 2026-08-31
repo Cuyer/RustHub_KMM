@@ -81,7 +81,47 @@ name = fence("APP_STORE_LISTING.md", "## Name")
 subtitle = fence("APP_STORE_LISTING.md", "## Subtitle")
 keywords = fence("APP_STORE_LISTING.md", "## Keyword field")
 promo = fence("APP_STORE_LISTING.md", "## Promotional text")
+def apple_trim(body: str, limit: int = 4000) -> str:
+    """Shorten a body for the App Store.
+
+    Apple's description limit is the same 4000 as Play's, but Apple also wants
+    the legal links inside the description (3.1.2), and that block costs ~170
+    characters the translations do not have — every localized body ran 46-147
+    over. Two cuts, applied to the Apple path only so the Play copy is
+    untouched:
+
+      * the "Eight Languages" paragraph — App Store Connect lists an app's
+        localizations natively, so repeating them in prose buys nothing;
+      * the longest em-dash aside — a descriptive flourish, not a claim.
+
+    Deliberately NOT cut: the "not a playable mobile version of the game"
+    paragraph. The title targets "Rust Mobile" searches, so that sentence is
+    what stops a reviewer reading the listing as an unauthorised game client.
+    """
+    blocks = body.split("\n\n")
+    drop = set()
+    for i, b in enumerate(blocks):
+        if b.count(",") >= 6 and len(b) < 130:      # the language list
+            drop.add(i)
+            if i and len(blocks[i - 1]) < 30:        # its heading
+                drop.add(i - 1)
+    body = "\n\n".join(b for i, b in enumerate(blocks) if i not in drop)
+
+    # Drop asides longest-first until the body fits its budget. One is enough
+    # for six locales; French needed a second. Bounded so a runaway pattern
+    # cannot strip the body to nothing.
+    for _ in range(3):
+        if len(body) <= limit:
+            break
+        asides = re.findall(r"\s*—[^—]{10,90}—", body)
+        if not asides:
+            break
+        body = body.replace(max(asides, key=len), "", 1)
+    return body
+
+
 apple_body = fence("APP_STORE_LISTING.md", "## Description")
+apple_body = apple_trim(apple_body)
 apple_wn = fence("APP_STORE_LISTING.md", "## What's New")
 
 # --- lengths -------------------------------------------------------------
@@ -242,7 +282,7 @@ for loc, cfg in LOCALES.items():
         gate(l_apple.count(d_play) == 1,
              f"{loc}: delta {i} Play sentence not found exactly once")
         l_apple = l_apple.replace(d_play, d_apple)
-    l_apple = l_apple + "\n\n" + legal_block
+    l_apple = apple_trim(l_apple, 4000 - len(legal_block) - 2) + "\n\n" + legal_block
 
     for label, value, limit in (
         (f"{loc} Play title", l_title, 30),

@@ -40,10 +40,6 @@ Free gets the server browser, wipe alerts, the item and monument databases, the 
 
 Pro removes the ads and unlocks the raid tools: unlimited scheduled raids, a reminder the moment a raid starts, and alerts when a tracked player comes online or goes offline. Following servers, wipe alerts and the force wipe countdown are free and stay free. Monthly, yearly, or a one-time lifetime purchase, billed by the App Store and restored from it.
 
-Eight Languages
-
-English, German, Spanish, French, Polish, Portuguese, Russian and Ukrainian.
-
 No sign-up is needed to browse. A free account syncs favourites, notifications and raids across devices, and you can delete it from inside the app at any time.
 
 Terms of Use: https://rusthub.me/terms

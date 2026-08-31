@@ -28,7 +28,7 @@ As páginas de monumentos cobrem o loot, as rotas dos puzzles de cartão, os spa
 
 O planejador de genes
 
-Digite as sequências de genes dos seus vasos (G, Y, H, W, X) e o RustHub calcula quais clones cruzar rumo ao seu objetivo — crescimento, colheita ou uma mistura equilibrada — com as chances mostradas antes de você gastar sementes num ciclo ruim.
+Digite as sequências de genes dos seus vasos (G, Y, H, W, X) e o RustHub calcula quais clones cruzar rumo ao seu objetivo com as chances mostradas antes de você gastar sementes num ciclo ruim.
 
 Planeje o raid, não só a briga
 
@@ -39,10 +39,6 @@ RustHub Pro
 De graça você tem o navegador de servidores, os alertas de wipe, os bancos de itens e monumentos, a calculadora de raid, o planejador de genes e três raids agendados — com anúncios, que você pode desligar por um dia inteiro assistindo a um breve vídeo com recompensa.
 
 O Pro remove todos os anúncios e libera as ferramentas de raid: raids ilimitados, um lembrete assim que o raid começa e alertas de presença dos jogadores monitorados. Seguir servidores e a contagem regressiva do force wipe continuam gratuitos. Mensal, anual ou uma compra única vitalícia — cobrada pela App Store e restaurada por ela.
-
-Oito idiomas
-
-Inglês, alemão, espanhol, francês, polonês, português, russo e ucraniano.
 
 Não precisa se cadastrar para navegar. Uma conta gratuita sincroniza favoritos, notificações e raids entre aparelhos, e você pode excluí-la a qualquer momento de dentro do aplicativo.
 

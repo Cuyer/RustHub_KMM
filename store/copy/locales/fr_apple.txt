@@ -1,4 +1,4 @@
-RustHub est une application compagnon pour le jeu de survie Rust sur PC : un navigateur de serveurs avec suivi des wipes, des bases d'objets et de monuments, un calculateur de raid, un planificateur de gènes et un planificateur de raids — le tout sur votre iPhone et votre iPad.
+RustHub est une application compagnon pour le jeu de survie Rust sur PC : un navigateur de serveurs avec suivi des wipes, des bases d'objets et de monuments, un calculateur de raid, un planificateur de gènes et un planificateur de raids — le tout sur iPhone et iPad.
 
 Ce que RustHub n'est pas : une application compagnon et de suivi de serveurs pour qui joue à Rust sur ordinateur. Ce n'est pas une version mobile jouable du jeu.
 
@@ -28,7 +28,7 @@ Les pages de monuments couvrent le loot, les parcours d'énigmes à cartes d'acc
 
 Le planificateur de gènes
 
-Saisissez les chaînes de gènes de vos jardinières (G, Y, H, W, X) et RustHub calcule quels clones croiser vers votre objectif — croissance, rendement ou mélange équilibré — avec les probabilités avant de gaspiller des graines sur un mauvais cycle.
+Saisissez les chaînes de gènes de vos jardinières (G, Y, H, W, X) et RustHub calcule quels clones croiser vers votre objectif avec les probabilités avant de gaspiller des graines sur un mauvais cycle.
 
 Planifiez le raid, pas seulement le combat
 
@@ -39,10 +39,6 @@ RustHub Pro
 La version gratuite comprend le navigateur de serveurs, les alertes wipe, les bases d'objets et de monuments, le calculateur de raid, le planificateur de gènes et trois raids programmés — avec de la publicité, que vous coupez pour 24 h via une courte vidéo récompensée.
 
 Pro supprime toute la publicité et débloque les outils de raid : raids illimités, un rappel au démarrage et des alertes de présence des cibles suivies. Suivre des serveurs et le compte à rebours du force wipe restent gratuits. Mensuel, annuel, ou un achat unique à vie — facturé via l'App Store et restauré depuis celui-ci.
-
-Huit langues
-
-Anglais, allemand, espagnol, français, polonais, portugais, russe et ukrainien.
 
 Aucune inscription n'est nécessaire pour consulter. Un compte gratuit synchronise favoris, notifications et raids entre appareils, et il se supprime à tout moment depuis l'application.
 

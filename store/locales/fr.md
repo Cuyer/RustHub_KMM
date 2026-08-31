@@ -129,7 +129,7 @@ le tout sur votre téléphone.
 ### Delta 1 — Apple
 
 ```
-le tout sur votre iPhone et votre iPad.
+le tout sur iPhone et iPad.
 ```
 
 ### Delta 2 — Play

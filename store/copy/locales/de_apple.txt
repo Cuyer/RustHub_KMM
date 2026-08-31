@@ -28,7 +28,7 @@ Monument-Seiten zeigen den Loot, Keycard-Puzzle-Routen, NPC- und Gegner-Spawns, 
 
 Der Gen-Planer
 
-Tipp die Gen-Strings aus deinen Pflanzkübeln ein (G, Y, H, W, X) und RustHub rechnet aus, welche Klone du auf dein Ziel kreuzt — Wachstum, Ertrag oder die ausgewogene Mischung — mit den Chancen, bevor du Samen an einen schlechten Zyklus verschwendest.
+Tipp die Gen-Strings aus deinen Pflanzkübeln ein (G, Y, H, W, X) und RustHub rechnet aus, welche Klone du auf dein Ziel kreuzt mit den Chancen, bevor du Samen an einen schlechten Zyklus verschwendest.
 
 Plane den Raid, nicht nur den Kampf
 
@@ -39,10 +39,6 @@ RustHub Pro
 Kostenlos gibt es den Server-Browser, Wipe-Alarme, die Item- und Monument-Datenbanken, den Raid-Rechner, den Gen-Planer und drei geplante Raids — werbefinanziert, wobei du die Werbung für jeweils einen Tag abschalten kannst, indem du ein kurzes Werbevideo ansiehst.
 
 Pro entfernt jede Werbung und schaltet die Raid-Funktionen frei: unbegrenzte geplante Raids, eine Erinnerung zum Raid-Start und Präsenz-Alerts für verfolgte Spieler. Servern folgen, Wipe-Benachrichtigungen und der Force-Wipe-Countdown sind kostenlos und bleiben es. Monatlich, jährlich oder einmalig auf Lebenszeit — abgerechnet über den App Store und daraus wiederherstellbar.
-
-Acht Sprachen
-
-Englisch, Deutsch, Spanisch, Französisch, Polnisch, Portugiesisch, Russisch und Ukrainisch.
 
 Zum Stöbern brauchst du keine Registrierung. Ein kostenloses Konto synchronisiert Favoriten, Benachrichtigungen und Raids zwischen Geräten, und du kannst es jederzeit direkt in der App löschen.
 

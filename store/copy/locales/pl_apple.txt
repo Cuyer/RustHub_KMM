@@ -40,10 +40,6 @@ Za darmo: przeglądarka serwerów, powiadomienia o wipe'ach, bazy przedmiotów i
 
 Pro usuwa reklamy — bez banerów i pełnoekranowych reklam — i odblokowuje narzędzia do raidów: nielimitowane zaplanowane raidy, przypomnienie w chwili startu raidu oraz alerty, gdy śledzony gracz wchodzi do gry lub z niej wychodzi. Obserwowanie serwerów, alerty o wipe'ach i odliczanie do force wipe'a są darmowe i takie zostaną. Miesięcznie, rocznie albo jednorazowy zakup na zawsze — płatność przez App Store i przywracanie z niego.
 
-Osiem języków
-
-Angielski, niemiecki, hiszpański, francuski, polski, portugalski, rosyjski i ukraiński.
-
 Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubione, powiadomienia i raidy między urządzeniami, a usuniesz je w każdej chwili z poziomu aplikacji.
 
 Warunki korzystania: https://rusthub.me/terms
