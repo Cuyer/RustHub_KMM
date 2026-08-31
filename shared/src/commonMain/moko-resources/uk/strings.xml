@@ -212,7 +212,7 @@
     <string name="free_trial">Безкоштовний пробний період</string>
     <string name="subscribe_free_trial">Почати безкоштовний пробний період</string>
     <string name="manage_privacy">Керуйте конфіденційністю</string>
-    <string name="manage_privacy_button">Керуйте кнопкою конфіденційності</string>
+    <string name="manage_privacy_button">Кнопка керування конфіденційністю</string>
     <string name="privacy_policy">Політика конфіденційності</string>
     <string name="privacy_policy_button">Кнопка політики конфіденційності</string>
     <string name="onboarding_disclaimer">Створюючи обліковий запис, ви підтверджуєте, що ви прочитали та приймаєте нашу Політику конфіденційності та умови та умови.</string>
@@ -221,9 +221,9 @@
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Скопіюйте IP -адреси сервера та надсилайте своїм друзям.</string>
     <string name="ranking">Рейтинг</string>
     <string name="rate_application">Застосування оцінки</string>
-    <string name="rate_application_button">Оцініть кнопку програми</string>
+    <string name="rate_application_button">Кнопка оцінювання застосунку</string>
     <string name="about">Про</string>
-    <string name="about_button">Про кнопку</string>
+    <string name="about_button">Кнопка «Про застосунок»</string>
     <string name="app_info">Інформація про додаток</string>
     <string name="developer_info">Інформація розробника</string>
     <string name="website">Веб -сайт</string>
@@ -232,15 +232,15 @@
     <string name="open_source_licenses_button">Кнопка ліцензій з відкритим кодом</string>
     <string name="report_bug">Повідомте про помилку</string>
     <string name="no_email_app">На цьому пристрої не знайдено поштовий застосунок.</string>
-    <string name="report_bug_button">Повідомте кнопку помилки</string>
+    <string name="report_bug_button">Кнопка повідомлення про помилку</string>
     <string name="suggest_feature">Запропонуйте функцію</string>
-    <string name="suggest_feature_button">Запропонуйте кнопку функції</string>
+    <string name="suggest_feature_button">Кнопка пропозиції функції</string>
     <string name="app_version_build">Версія програми: %1$s (%2$d)</string>
     <string name="facepunch" translatable="false">Facepunch</string>
     <string name="disclaimer_facepunch">Rusthub не пов'язаний з %1$s@@@@</string>
     <string name="licenses">Ліцензії</string>
     <string name="rates">Тарифи</string>
-    <string name="receive_notifications_about_map_and_full_wipes">Отримайте сповіщення про карту та повні серветки.</string>
+    <string name="receive_notifications_about_map_and_full_wipes">Отримуйте сповіщення про вайпи карти та повні вайпи.</string>
     <string name="recent_searches">Останні пошуки</string>
     <string name="region">Область</string>
     <string name="asia">Азія</string>

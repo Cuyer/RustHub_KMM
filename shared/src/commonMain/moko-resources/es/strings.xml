@@ -3,14 +3,14 @@
     <string name="app_name" translatable="false">RustHub</string>
     <string name="notification_channel_name">Notificaciones</string>
     <string name="notification_channel_description">Notificaciones generales en la aplicación.</string>
-    <string name="map_wipe_notification_channel_name">Notificaciones de limpieza de mapas</string>
-    <string name="map_wipe_notification_channel_description">Notificaciones sobre toallitas de mapas.</string>
-    <string name="wipe_notification_channel_name">Notificaciones de limpieza</string>
-    <string name="wipe_notification_channel_description">Notificaciones sobre toallitas del servidor.</string>
-    <string name="map_wipe_notification_body">%1$s se va a borrar el mapa a %2$s</string>
-    <string name="wipe_notification_body">%1$s se va a limpiar a %2$s!</string>
-    <string name="map_wipe_notification_title">Limpieza del mapa</string>
-    <string name="wipe_notification_title">Toallita completa</string>
+    <string name="map_wipe_notification_channel_name">Notificaciones de wipe de mapa</string>
+    <string name="map_wipe_notification_channel_description">Notificaciones sobre wipes de mapa.</string>
+    <string name="wipe_notification_channel_name">Notificaciones de wipe</string>
+    <string name="wipe_notification_channel_description">Notificaciones sobre wipes de servidor.</string>
+    <string name="map_wipe_notification_body">%1$s va a tener wipe de mapa a las %2$s</string>
+    <string name="wipe_notification_body">¡%1$s va a tener wipe completo a las %2$s!</string>
+    <string name="map_wipe_notification_title">Wipe del mapa</string>
+    <string name="wipe_notification_title">Wipe completo</string>
     <string name="error_unknown">Error desconocido</string>
     <string name="error_oops">¡Ups! Algo salió mal.</string>
     <string name="logout_error">Se produjo un error al intentar cerrar sesión.</string>
@@ -27,7 +27,7 @@
     <string name="error_app_check_timeout">La verificación de la aplicación tardó demasiado. Inténtalo de nuevo.</string>
     <string name="error_app_check_preparing">Todavía se está verificando este dispositivo. Inténtalo de nuevo en un momento.</string>
     <string name="error_app_check_unknown">No se pudo verificar la aplicación en este dispositivo. Inténtalo de nuevo.</string>
-    <string name="wipe">Limpiar</string>
+    <string name="wipe">Wipe</string>
     <string name="wiping_soon">Wipe pronto</string>
     <string name="force_wipe">Force wipe</string>
     <string name="force_wipe_notification_channel_name">Force wipe</string>
@@ -44,7 +44,7 @@
     <string name="minutes_ago">%s minutos</string>
     <string name="hours_ago">%s horas</string>
     <string name="days_ago">%s hace días</string>
-    <string name="weeks_ago">%S hace semanas</string>
+    <string name="weeks_ago">hace %s semanas</string>
     <string name="in_minutes">en %s minutos</string>
     <string name="in_hours">en %s horas</string>
     <string name="in_days">en %s de días</string>
@@ -93,7 +93,7 @@
     <string name="delete">Borrar</string>
     <string name="delete_icon">Eliminar icono</string>
     <string name="delete_account">Eliminar cuenta</string>
-    <string name="delete_account_button">Eliminar botón de cuenta</string>
+    <string name="delete_account_button">Botón Eliminar cuenta</string>
     <string name="delete_account_subscription_warning">Eliminar su cuenta eliminará permanentemente el acceso a su suscripción y productos únicos. RustHub no es responsable de ninguna consecuencia.</string>
     <string name="deleting_your_account_is_irreversible_all_your_data_will_be_removed">Eliminar su cuenta es irreversible. Se eliminarán todos sus datos.</string>
     <string name="demo_with_icon">Cambiar con icono</string>
@@ -153,7 +153,7 @@
     <string name="not_selected">No seleccionado</string>
     <string name="plan_selected">Plan seleccionado</string>
     <string name="plan_not_selected">Plan no seleccionado</string>
-    <string name="last_wipe">Última limpieza</string>
+    <string name="last_wipe">Último wipe</string>
     <string name="later">Más tarde</string>
     <string name="let_s_start_with_your_email">Deje que comience con su correo electrónico</string>
     <string name="lifetime">Vida</string>
@@ -186,8 +186,8 @@
     <string name="need_to_compare">¿Necesitas comparar?</string>
     <string name="new_password">Nueva contraseña</string>
     <string name="next_map_wipe">Siguiente limpieza del mapa</string>
-    <string name="next_wipe">Siguiente limpieza</string>
-    <string name="closest_wipe">Timpe más cercano</string>
+    <string name="next_wipe">Próximo wipe</string>
+    <string name="closest_wipe">Wipe más cercano</string>
     <string name="no">No</string>
     <string name="no_filters_available">No hay filtros disponibles</string>
     <string name="no_kits">No hay kits</string>
@@ -212,7 +212,7 @@
     <string name="free_trial">Prueba gratuita</string>
     <string name="subscribe_free_trial">Iniciar prueba gratuita</string>
     <string name="manage_privacy">Administrar la privacidad</string>
-    <string name="manage_privacy_button">Administrar el botón de privacidad</string>
+    <string name="manage_privacy_button">Botón Gestionar privacidad</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="privacy_policy_button">Botón de la política de privacidad</string>
     <string name="onboarding_disclaimer">Al crear una cuenta, confirma que ha leído y acepta nuestra Política de privacidad, términos y condiciones.</string>
@@ -221,9 +221,9 @@
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Copie las direcciones IP del servidor y envíe a sus amigos.</string>
     <string name="ranking">Categoría</string>
     <string name="rate_application">Aplicación de calificación</string>
-    <string name="rate_application_button">Botón de aplicación de calificación</string>
+    <string name="rate_application_button">Botón Valorar la aplicación</string>
     <string name="about">Acerca de</string>
-    <string name="about_button">Acerca del botón</string>
+    <string name="about_button">Botón Acerca de</string>
     <string name="app_info">Información de la aplicación</string>
     <string name="developer_info">Información del desarrollador</string>
     <string name="website">Sitio web</string>
@@ -232,15 +232,15 @@
     <string name="open_source_licenses_button">Botón de licencias de código abierto</string>
     <string name="report_bug">Informar un error</string>
     <string name="no_email_app">No se encontró ninguna aplicación de correo en este dispositivo.</string>
-    <string name="report_bug_button">Informe del botón de error</string>
+    <string name="report_bug_button">Botón Informar de un error</string>
     <string name="suggest_feature">Sugerir una característica</string>
-    <string name="suggest_feature_button">Sugerir Botón de características</string>
+    <string name="suggest_feature_button">Botón Sugerir una función</string>
     <string name="app_version_build">Versión de la aplicación: %1$s (%2$d)</string>
     <string name="facepunch" translatable="false">Facepit</string>
     <string name="disclaimer_facepunch">RustHub no está afiliado ni respaldado por %1$s</string>
     <string name="licenses">Licencias</string>
     <string name="rates">Tarifa</string>
-    <string name="receive_notifications_about_map_and_full_wipes">Reciba notificaciones sobre mapas y toallitas completas.</string>
+    <string name="receive_notifications_about_map_and_full_wipes">Recibe notificaciones sobre wipes de mapa y completos.</string>
     <string name="recent_searches">Búsquedas recientes</string>
     <string name="region">Región</string>
     <string name="asia">Asia</string>
@@ -256,16 +256,16 @@
     <string name="reset_filters">Restablecer filtros</string>
     <string name="reset_password">Restablecer contraseña</string>
     <string name="faq_include_answer">RustHub Pro quita todos los anuncios, añade alarmas al inicio de la incursión y alertas de presencia de los jugadores seguidos, y elimina el límite de incursiones programadas. Seguir servidores, las alertas de wipe y la cuenta atrás del force wipe son gratis para todos.</string>
-    <string name="rust_map_image">Imagen del mapa de óxido</string>
+    <string name="rust_map_image">Imagen del mapa de Rust</string>
     <string name="map_gesture_hint">Pellizcar para zoom, arrastre a la bandeja</string>
     <string name="zoom_in">Acercar</string>
     <string name="zoom_out">Alejar</string>
     <string name="remove_filter">Quitar filtro</string>
     <string name="dismiss">Despedir</string>
-    <string name="rustmaps" translatable="false">Mapas de óxido</string>
+    <string name="rustmaps" translatable="false">RustMaps</string>
     <string name="scroll_to_top">Desplácese hasta arriba</string>
     <string name="search">Buscar</string>
-    <string name="search_and_explore_rust_servers_by_name_type_last_wipe_or_more">Busque y explore los servidores de óxido por nombre, tipo, última limpieza o más.</string>
+    <string name="search_and_explore_rust_servers_by_name_type_last_wipe_or_more">Busca y explora servidores de Rust por nombre, tipo, último wipe y más.</string>
     <string name="search_servers">Servidores de búsqueda ...</string>
     <string name="search_items">Artículos de búsqueda ...</string>
     <string name="search_monuments">Buscar monumentos ...</string>
@@ -362,7 +362,7 @@
     <string name="unknown_error">Error desconocido</string>
     <string name="upgrade">Mejora</string>
     <string name="upgrade_account">Cuenta de actualización</string>
-    <string name="upgrade_account_button">Botón de cuenta de actualización</string>
+    <string name="upgrade_account_button">Botón Mejorar la cuenta</string>
     <string name="upgrade_with_google">Actualizar con Google</string>
     <string name="upgrade_with_vk">Actualizar con VK ID</string>
     <string name="upgrade_your_account">Actualice su cuenta</string>
@@ -393,7 +393,7 @@
     <string name="hello_username">Hola %1$s!</string>
     <string name="order">Clasificar</string>
     <string name="player_count">Recuento de jugadores</string>
-    <string name="wipe_schedule">Horario de limpieza</string>
+    <string name="wipe_schedule">Calendario de wipes</string>
     <string name="invalid_email_format">Formato de correo electrónico no válido</string>
     <string name="password_requirements">La contraseña debe contener al menos 8 caracteres y un dígito</string>
     <string name="username_too_short">Nombre de usuario demasiado corto</string>
@@ -430,7 +430,7 @@
     <string name="no_ip_available">No hay IP disponible para este servidor.</string>
     <string name="error_saving_filters">Se produjo un error al guardar los filtros.</string>
     <string name="error_clearing_filters">Se produjo un error al borrar los filtros.</string>
-    <string name="added_to_favourites">%S agregado a los favoritos</string>
+    <string name="added_to_favourites">%s añadido a favoritos</string>
     <string name="removed_from_favourites">Eliminado %s de favoritos</string>
     <string name="subscribed_to_notifications">Suscrito a notificaciones</string>
     <string name="unsubscribed_from_notifications">No suscrito de las notificaciones</string>
