@@ -67,6 +67,7 @@
     <string name="faq_switch_plan_question">Можно ли сменить тарифный план?</string>
     <string name="cancel">Отмена</string>
     <string name="subscription_disclaimer">Вы можете отменить подписку в любое время.\n\nПодписка автоматически продлевается, если не отменить её за 24 часа до конца периода. Отменить можно через Google Play.\nRustHub Pro Lifetime — это единоразовая покупка.</string>
+    <string name="subscription_disclaimer_ios">Вы можете отменить подписку в любое время.\n\nПодписка автоматически продлевается, если не отменить её за 24 часа до конца периода. Отменить можно в настройках учётной записи App Store.\nRustHub Pro Lifetime — это единоразовая покупка.</string>
     <string name="change_password">Сменить пароль</string>
     <string name="change_password_button">Сменить пароль</string>
     <string name="clear">Очистить</string>

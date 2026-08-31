@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -74,7 +75,12 @@ fun ResetPasswordScreen(
 
     val activity = rememberPlatformActivity()
     val windowSizeClass = rememberWindowSizeClass()
-    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
+    // Expanded (840dp), not Medium (600dp): a 411x891dp phone in landscape is
+    // ~891dp wide, so `>= Medium` sent every landscape phone down the two-pane
+    // branch, where the static pane has no scroll and clipped the headline with
+    // no way to reach it. Onboarding, Settings and Subscription already gate on
+    // Expanded; these four were the odd ones out.
+    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Expanded
     val focusManager = LocalFocusManager.current
 
     Scaffold(
@@ -212,7 +218,12 @@ private fun ResetPasswordScreenExpanded(
         horizontalArrangement = Arrangement.spacedBy(spacing.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ResetPasswordStaticContent(modifier = Modifier.weight(1f))
+        ResetPasswordStaticContent(
+            // Scrolls like the panel beside it; see CredentialsScreen.
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        )
         AuthPanel(
             modifier = Modifier
                 .weight(1f)
@@ -267,6 +278,7 @@ private fun ResetPasswordField(
         labelText = stringResource(SharedRes.strings.e_mail),
         placeholderText = stringResource(SharedRes.strings.enter_your_e_mail),
         keyboardType = KeyboardType.Email,
+        contentType = ContentType.EmailAddress,
         // Constant: switching Send/Done per keystroke restarts the IME session and the
         // keyboard visibly flaps. Blank input is handled in onSubmit instead.
         imeAction = ImeAction.Send,

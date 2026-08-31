@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -235,6 +236,7 @@ private fun ChangePasswordFields(
             requestFocus = true,
             textFieldState = oldPasswordState,
             labelText = stringResource(SharedRes.strings.old_password),
+            contentType = ContentType.Password,
             placeholderText = stringResource(SharedRes.strings.enter_old_password),
             isError = oldPasswordError != null,
             errorText = oldPasswordError,
@@ -246,6 +248,7 @@ private fun ChangePasswordFields(
         AppSecureTextField(
             textFieldState = newPasswordState,
             labelText = stringResource(SharedRes.strings.new_password),
+            contentType = ContentType.NewPassword,
             placeholderText = stringResource(SharedRes.strings.enter_new_password),
             onSubmit = {
                 focusManager.clearFocus()

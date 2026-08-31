@@ -25,6 +25,12 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -59,6 +65,11 @@ fun AppTextField(
     onSubmit: () -> Unit = { },
     isError: Boolean = false,
     errorText: String? = null,
+    /**
+     * Autofill hint. Without one, Credential Manager, Google Autofill and iCloud
+     * Keychain never offer to fill *or save* — every sign-in was hand-typed.
+     */
+    contentType: ContentType? = null,
     /** Hint under the field. An error message takes its place while one is set. */
     supportingText: String? = null,
     maxLength: Int? = null,
@@ -114,8 +125,17 @@ fun AppTextField(
             }
         }
 
+    // `isError` alone paints the field red and says nothing: a failed submit was
+    // completely silent to a screen reader, and these screens clear focus on
+    // submit so the user is not even parked on the offending field.
+    val semanticsModifier = Modifier.semantics {
+        if (isError && errorText != null) error(errorText)
+        if (contentType != null) this.contentType = contentType
+    }
+
     OutlinedTextField(
-        modifier = if (requestFocus) modifier.focusRequester(focusRequester!!) else modifier,
+        modifier = (if (requestFocus) modifier.focusRequester(focusRequester!!) else modifier)
+            .then(semanticsModifier),
         state = textFieldState,
         lineLimits = lineLimits,
         keyboardOptions = KeyboardOptions(
@@ -131,7 +151,9 @@ fun AppTextField(
             Text(text = placeholderText)
         },
         trailingIcon = trailingIcon ?: {
-            if (!readOnly && textFieldState.text.toString().isNotEmpty()) {
+            // `text` is a CharSequence; the old `.toString().isNotEmpty()`
+            // allocated a full copy of the field's contents on every keystroke.
+            if (!readOnly && textFieldState.text.isNotEmpty()) {
                 IconButton(
                     onClick = { textFieldState.setTextAndPlaceCursorAtEnd("") }
                 ) {
@@ -149,7 +171,14 @@ fun AppTextField(
         isError = isError,
         supportingText = when {
             isError && errorText != null -> {
-                { Text(errorText) }
+                {
+                    // Polite live region so the message is spoken when it
+                    // appears, rather than only if focus happens to return here.
+                    Text(
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        text = errorText,
+                    )
+                }
             }
 
             showCharacterCounter && maxLength != null -> {

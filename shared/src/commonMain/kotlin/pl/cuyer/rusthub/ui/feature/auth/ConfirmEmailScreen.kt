@@ -71,7 +71,12 @@ fun ConfirmEmailScreen(
 ) {
     val activity = rememberPlatformActivity()
     val windowSizeClass = rememberWindowSizeClass()
-    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
+    // Expanded (840dp), not Medium (600dp): a 411x891dp phone in landscape is
+    // ~891dp wide, so `>= Medium` sent every landscape phone down the two-pane
+    // branch, where the static pane has no scroll and clipped the headline with
+    // no way to reach it. Onboarding, Settings and Subscription already gate on
+    // Expanded; these four were the odd ones out.
+    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Expanded
     BackHandler {
         onAction(ConfirmEmailAction.OnBack)
     }
@@ -199,7 +204,13 @@ private fun ConfirmEmailScreenExpanded(
         horizontalArrangement = Arrangement.spacedBy(spacing.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ConfirmEmailStaticContent(email, Modifier.weight(1f))
+        ConfirmEmailStaticContent(
+            email,
+            // Scrolls like the panel beside it; see CredentialsScreen.
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        )
         AuthPanel(
             modifier = Modifier
                 .weight(1f)

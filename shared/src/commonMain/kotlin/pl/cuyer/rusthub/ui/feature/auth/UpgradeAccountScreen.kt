@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -87,7 +88,12 @@ fun UpgradeAccountScreen(
     val focusManager = LocalFocusManager.current
     val activity = rememberPlatformActivity()
     val windowSizeClass = rememberWindowSizeClass()
-    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
+    // Expanded (840dp), not Medium (600dp): a 411x891dp phone in landscape is
+    // ~891dp wide, so `>= Medium` sent every landscape phone down the two-pane
+    // branch, where the static pane has no scroll and clipped the headline with
+    // no way to reach it. Onboarding, Settings and Subscription already gate on
+    // Expanded; these four were the odd ones out.
+    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Expanded
     val currentState = state.value
 
     Scaffold(
@@ -262,7 +268,12 @@ private fun UpgradeScreenExpanded(
         horizontalArrangement = Arrangement.spacedBy(spacing.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UpgradeStaticContent(modifier = Modifier.weight(1f))
+        UpgradeStaticContent(
+            // Scrolls like the panel beside it; see CredentialsScreen.
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        )
         AuthPanel(
             modifier = Modifier
                 .weight(1f)
@@ -391,6 +402,7 @@ private fun UpgradeFields(
             modifier = Modifier.fillMaxWidth(),
             imeAction = ImeAction.Next,
             keyboardType = KeyboardType.Text,
+            contentType = ContentType.NewUsername,
             keyboardState = keyboardState,
         )
         AppTextField(
@@ -402,11 +414,13 @@ private fun UpgradeFields(
             modifier = Modifier.fillMaxWidth(),
             imeAction = ImeAction.Next,
             keyboardType = KeyboardType.Email,
+            contentType = ContentType.EmailAddress,
             keyboardState = keyboardState,
         )
         AppSecureTextField(
             textFieldState = passwordState,
             labelText = stringResource(SharedRes.strings.password),
+            contentType = ContentType.NewPassword,
             placeholderText = stringResource(SharedRes.strings.enter_password),
             onSubmit = {
                 if (usernameState.text.isNotBlank() &&

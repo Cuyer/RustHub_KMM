@@ -71,6 +71,15 @@ expect fun platformVersionCode(): Long
 /** Google OSS licenses activity — Android-only feature. */
 expect val ossLicensesAvailable: Boolean
 
+/**
+ * Whether billing goes through Apple rather than Google Play.
+ *
+ * Drives store-specific copy: App Store Review Guideline 3.1.2 requires an
+ * iOS subscription to document the App Store cancellation path, and the shared
+ * paywall used to tell every user - iOS included - to cancel in Google Play.
+ */
+expect val usesAppleBilling: Boolean
+
 /** Returns an opener bound to the current context; invoke with the screen title. */
 @Composable
 expect fun rememberOssLicensesOpener(): (String) -> Boolean

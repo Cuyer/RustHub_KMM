@@ -20,7 +20,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -43,6 +51,12 @@ fun AppSecureTextField(
     imeAction: ImeAction,
     isError: Boolean = false,
     errorText: String? = null,
+    /**
+     * Autofill hint. Use [ContentType.Password] for sign-in and
+     * [ContentType.NewPassword] where a password is being set, so the password
+     * manager offers to save rather than only to fill.
+     */
+    contentType: ContentType? = null,
     requestFocus: Boolean = false,
     keyboardState: State<Boolean>? = null
 ) {
@@ -89,10 +103,24 @@ fun AppSecureTextField(
             }
         }
 
+    // `isError` alone paints the field red and says nothing.
+    val semanticsModifier = Modifier.semantics {
+        if (isError && errorText != null) error(errorText)
+        if (contentType != null) this.contentType = contentType
+    }
+
     OutlinedSecureTextField(
         textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
-        modifier = if (requestFocus) modifier.focusRequester(focusRequester!!) else modifier,
+        modifier = (if (requestFocus) modifier.focusRequester(focusRequester!!) else modifier)
+            .then(semanticsModifier),
         state = textFieldState,
+        // Was omitted entirely, so the field advertised no imeAction to the IME
+        // and the keyboard showed a plain return key while the handler below
+        // waited for Next/Done/Send.
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
+            imeAction = imeAction,
+        ),
         label = {
             Text(
                 text = labelText
@@ -130,7 +158,12 @@ fun AppSecureTextField(
         isError = isError,
         interactionSource = interactionSource,
         supportingText = if (isError && errorText != null) {
-            { Text(errorText) }
+            {
+                Text(
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    text = errorText,
+                )
+            }
         } else null,
         onKeyboardAction = keyboardActionHandler
     )

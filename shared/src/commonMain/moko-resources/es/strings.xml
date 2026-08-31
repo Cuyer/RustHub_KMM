@@ -67,6 +67,7 @@
     <string name="faq_switch_plan_question">¿Puedo cambiar los planes de suscripción?</string>
     <string name="cancel">Cancelar</string>
     <string name="subscription_disclaimer">Cancele su suscripción en cualquier momento. Puede cancelar en cualquier momento a través de la configuración de Google Play Store. \ NrusThub Pro Lifetime es una compra única en la aplicación</string>
+    <string name="subscription_disclaimer_ios">Cancela tu suscripción en cualquier momento.\n\nLa suscripción se renueva automáticamente a menos que la canceles al menos 24 horas antes de que finalice el periodo actual. Puedes cancelarla cuando quieras en los ajustes de tu cuenta de App Store.\nRustHub Pro Lifetime es una compra única dentro de la aplicación.</string>
     <string name="change_password">Cambiar la contraseña</string>
     <string name="change_password_button">Botón Cambiar contraseña</string>
     <string name="clear">Claro</string>

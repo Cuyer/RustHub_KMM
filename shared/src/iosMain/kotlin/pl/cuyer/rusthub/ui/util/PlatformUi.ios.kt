@@ -95,6 +95,8 @@ actual fun platformVersionCode(): Long = remember {
 
 actual val ossLicensesAvailable: Boolean = false
 
+actual val usesAppleBilling: Boolean = true
+
 @Composable
 actual fun rememberOssLicensesOpener(): (String) -> Boolean = { false }
 

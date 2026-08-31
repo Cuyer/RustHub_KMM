@@ -67,6 +67,7 @@
     <string name="faq_switch_plan_question">Puis-je changer de formule d'abonnement?</string>
     <string name="cancel">Annuler</string>
     <string name="subscription_disclaimer">Vous pouvez annuler votre abonnement à tout moment.\n\nL’abonnement se renouvelle automatiquement sauf annulation au moins 24 heures avant la fin de la période en cours. Vous pouvez annuler à tout moment via les paramètres Google Play.\nRustHub Pro Lifetime est un achat unique.</string>
+    <string name="subscription_disclaimer_ios">Vous pouvez annuler votre abonnement à tout moment.\n\nL’abonnement se renouvelle automatiquement sauf annulation au moins 24 heures avant la fin de la période en cours. Vous pouvez annuler à tout moment dans les réglages de votre compte App Store.\nRustHub Pro Lifetime est un achat unique.</string>
     <string name="change_password">Changer le mot de passe</string>
     <string name="change_password_button">Changer le mot de passe</string>
     <string name="clear">Effacer</string>

@@ -67,6 +67,7 @@
     <string name="faq_switch_plan_question">Kann ich das Abonnement wechseln?</string>
     <string name="cancel">Abbrechen</string>
     <string name="subscription_disclaimer">Du kannst das Abonnement jederzeit kündigen.\n\nDas Abo wird automatisch verlängert, außer du kündigst mindestens 24 Stunden vor Ende der Laufzeit. Kündigungen über die Google Play-Einstellungen.\nRustHub Pro Lifetime ist ein einmaliger In-App-Kauf.</string>
+    <string name="subscription_disclaimer_ios">Du kannst das Abonnement jederzeit kündigen.\n\nDas Abo wird automatisch verlängert, außer du kündigst mindestens 24 Stunden vor Ende der Laufzeit. Kündigungen über die App-Store-Einstellungen deines Apple-Accounts.\nRustHub Pro Lifetime ist ein einmaliger In-App-Kauf.</string>
     <string name="change_password">Passwort ändern</string>
     <string name="change_password_button">Passwort ändern</string>
     <string name="clear">Löschen</string>

@@ -108,6 +108,7 @@ import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionAction
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
+import pl.cuyer.rusthub.ui.util.usesAppleBilling
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
 
 @Immutable
@@ -703,7 +704,16 @@ private fun SubscribeActions(
     }
     Text(
         textAlign = TextAlign.Center,
-        text = stringResource(SharedRes.strings.subscription_disclaimer),
+        // App Store Review Guideline 3.1.2 requires the App Store cancellation
+        // path on iOS; this shared paywall told every user to cancel in Google
+        // Play, which on iOS is both wrong and a review blocker.
+        text = stringResource(
+            if (usesAppleBilling) {
+                SharedRes.strings.subscription_disclaimer_ios
+            } else {
+                SharedRes.strings.subscription_disclaimer
+            }
+        ),
         style = MaterialTheme.typography.bodySmall
     )
     Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {

@@ -67,6 +67,7 @@
     <string name="faq_switch_plan_question">Czy mogę zmienić plan subskrypcji?</string>
     <string name="cancel">Anuluj</string>
     <string name="subscription_disclaimer">Możesz anulować subskrypcję w każdej chwili.\n\nSubskrypcja odnawia się automatycznie, chyba że zrezygnujesz co najmniej 24 godziny przed końcem okresu rozliczeniowego. Możesz anulować kiedy chcesz przez ustawienia Google Play.\nRustHub Pro Lifetime to jednorazowy zakup.</string>
+    <string name="subscription_disclaimer_ios">Możesz anulować subskrypcję w każdej chwili.\n\nSubskrypcja odnawia się automatycznie, chyba że zrezygnujesz co najmniej 24 godziny przed końcem okresu rozliczeniowego. Możesz anulować kiedy chcesz w ustawieniach konta App Store.\nRustHub Pro Lifetime to jednorazowy zakup.</string>
     <string name="change_password">Zmień hasło</string>
     <string name="change_password_button">Przycisk zmiany hasła</string>
     <string name="clear">Wyczyść</string>

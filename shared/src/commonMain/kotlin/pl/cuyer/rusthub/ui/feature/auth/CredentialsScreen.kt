@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -89,7 +90,12 @@ fun CredentialsScreen(
     val focusManager = LocalFocusManager.current
     val activity = rememberPlatformActivity()
     val windowSizeClass = rememberWindowSizeClass()
-    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
+    // Expanded (840dp), not Medium (600dp): a 411x891dp phone in landscape is
+    // ~891dp wide, so `>= Medium` sent every landscape phone down the two-pane
+    // branch, where the static pane has no scroll and clipped the headline with
+    // no way to reach it. Onboarding, Settings and Subscription already gate on
+    // Expanded; these four were the odd ones out.
+    val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Expanded
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -236,7 +242,13 @@ private fun CredentialsContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CredentialsStaticContent(
-                modifier = Modifier.weight(1f),
+                // Scrolls like the form beside it: the static pane held the
+                // headline and explanatory copy with no scroll at all, so on a
+                // short expanded window - or at a large font scale - the copy
+                // was clipped with no way to reach it.
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
                 email = email,
                 userExists = userExists,
                 provider = provider,
@@ -374,6 +386,7 @@ private fun CredentialsForm(
                     errorText = usernameError,
                     modifier = Modifier.fillMaxWidth(),
                     keyboardType = KeyboardType.Text,
+                    contentType = ContentType.Username,
                     imeAction = ImeAction.Next,
                     keyboardState = keyboardState,
                 )
@@ -382,6 +395,7 @@ private fun CredentialsForm(
                 requestFocus = userExists,
                 textFieldState = passwordState,
                 labelText = stringResource(SharedRes.strings.password),
+                contentType = ContentType.Password,
                 placeholderText = stringResource(SharedRes.strings.enter_your_password),
                 onSubmit = submitAction,
                 isError = passwordError != null,

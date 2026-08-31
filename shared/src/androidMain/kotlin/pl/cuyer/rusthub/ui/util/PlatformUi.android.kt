@@ -126,6 +126,8 @@ actual fun platformVersionCode(): Long {
 
 actual val ossLicensesAvailable: Boolean = true
 
+actual val usesAppleBilling: Boolean = false
+
 @Composable
 actual fun rememberOssLicensesOpener(): (String) -> Boolean {
     val ctx = LocalContext.current

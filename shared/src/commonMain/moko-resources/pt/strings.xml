@@ -67,6 +67,7 @@
     <string name="faq_switch_plan_question">Posso mudar de planos de assinatura?</string>
     <string name="cancel">Cancelar</string>
     <string name="subscription_disclaimer">Cancelar sua assinatura a qualquer momento. Você pode cancelar a qualquer momento através das configurações da loja do Google Play.</string>
+    <string name="subscription_disclaimer_ios">Cancele a sua assinatura a qualquer momento.\n\nA assinatura é renovada automaticamente, a menos que seja cancelada até 24 horas antes do fim do período atual. Pode cancelar quando quiser nas definições da sua conta da App Store.\nRustHub Pro Lifetime é uma compra única na aplicação.</string>
     <string name="change_password">Alterar a senha</string>
     <string name="change_password_button">Alterar o botão senha</string>
     <string name="clear">Claro</string>

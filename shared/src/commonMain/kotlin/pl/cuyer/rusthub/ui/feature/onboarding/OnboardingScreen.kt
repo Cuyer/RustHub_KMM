@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -616,6 +617,7 @@ private fun EmailTextField(
         labelText = stringResource(SharedRes.strings.e_mail),
         placeholderText = stringResource(SharedRes.strings.enter_your_e_mail),
         keyboardType = KeyboardType.Email,
+        contentType = ContentType.EmailAddress,
         // Constant on purpose: a per-keystroke Send/Done switch restarts the IME input
         // session, which visibly dismisses and reopens the keyboard on the first typed
         // character. The blank case is handled in onSubmit instead — Send with an empty

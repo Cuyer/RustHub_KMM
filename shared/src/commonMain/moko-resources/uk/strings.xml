@@ -67,6 +67,7 @@
     <string name="faq_switch_plan_question">Чи можу я переключити плани передплати?</string>
     <string name="cancel">Скасувати</string>
     <string name="subscription_disclaimer">Скасуйте підписку в будь-який час. Ви можете скасувати в будь-який час через налаштування магазину Google Play</string>
+    <string name="subscription_disclaimer_ios">Скасуйте підписку в будь-який час.\n\nПідписка автоматично продовжується, якщо не скасувати її за 24 години до кінця періоду. Скасувати можна в налаштуваннях облікового запису App Store.\nRustHub Pro Lifetime — це одноразова покупка.</string>
     <string name="change_password">Змінити пароль</string>
     <string name="change_password_button">Змінити кнопку пароля</string>
     <string name="clear">Чіткий</string>

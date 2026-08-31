@@ -67,6 +67,7 @@
     <string name="faq_switch_plan_question">Can I switch subscription plans?</string>
     <string name="cancel">Cancel</string>
     <string name="subscription_disclaimer">Cancel your subscription at any time.\n\nSubscriptions will automatically renew unless canceled within 24-hours before the end of the current period. You can cancel anytime through your Google Play Store settings.\nRustHub Pro Lifetime is a one time in-app purchase</string>
+    <string name="subscription_disclaimer_ios">Cancel your subscription at any time.\n\nSubscriptions will automatically renew unless canceled within 24-hours before the end of the current period. You can cancel anytime in your App Store account settings.\nRustHub Pro Lifetime is a one time in-app purchase</string>
     <string name="change_password">Change password</string>
     <string name="change_password_button">Change password button</string>
     <string name="clear">Clear</string>
