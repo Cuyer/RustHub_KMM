@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Release twin of iosApp.entitlements. The only difference is
+	     aps-environment: APNs routes to a different environment per value, and
+	     it has to match the provisioning profile. A development entitlement in
+	     an App Store build registers against the sandbox gateway, so the token
+	     is accepted, no error is raised, and pushes simply never arrive. -->
+	<key>aps-environment</key>
+	<string>production</string>
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+</dict>
+</plist>
