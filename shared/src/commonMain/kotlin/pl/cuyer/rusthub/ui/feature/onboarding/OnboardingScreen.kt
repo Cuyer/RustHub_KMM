@@ -196,7 +196,7 @@ private val features = listOf(
     Feature(
         Icons.Default.Notifications,
         SharedRes.strings.notifications,
-        SharedRes.strings.receive_notifications_about_map_and_full_wipes
+        SharedRes.strings.receive_notifications_about_wipes
     ),
     Feature(
         Icons.Default.Inventory,

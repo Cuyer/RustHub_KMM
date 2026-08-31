@@ -432,10 +432,14 @@ class SettingsViewModel(
                 wasAwaitingPermission && granted && !enabled ->
                     setForceWipeRemindersUseCase(true)
 
-                enabled && !granted -> {
-                    setForceWipeRemindersUseCase(false)
-                    showAppSettingsSnackbar()
-                }
+                // Correct the state, but say nothing. The user did not ask for
+                // anything here — they revoked notifications in system settings
+                // and merely opened this screen — so a snackbar arrives
+                // unprompted, explaining a switch they were not looking at. The
+                // switch itself renders from the preference, so it visibly
+                // turns off, which is the honest signal. If they want it back
+                // they flip it, and the opt-in path explains itself then.
+                enabled && !granted -> setForceWipeRemindersUseCase(false)
             }
         }
     }

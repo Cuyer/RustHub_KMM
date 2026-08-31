@@ -54,7 +54,6 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
                     deepLink = message.data.toRaidDeepLink(),
                 )
             }
-            NotificationType.MapWipe,
             NotificationType.Wipe -> {
                 val name = message.data["name"] ?: return
                 val timestamp = message.data["timestamp"] ?: return

@@ -50,6 +50,22 @@ actual class NotificationPresenter(private val context: Context) {
         NotificationType.entries.forEach { type ->
             createNotificationChannel(type, NotificationManager.IMPORTANCE_DEFAULT)
         }
+        deleteRetiredChannels()
+    }
+
+    /**
+     * Drops channels for notification types we no longer send.
+     *
+     * Dropping the enum constant stops us *creating* the channel on new
+     * installs, but Android keeps a channel until the app deletes it or is
+     * uninstalled — so upgrading users would otherwise keep a dead "Map wipe
+     * notifications" toggle in system settings forever. Deleting an id that
+     * isn't there is a no-op, so this is safe to run on every launch.
+     */
+    private fun deleteRetiredChannels() {
+        with(rusthubNotificationManager()) {
+            RETIRED_CHANNEL_IDS.forEach { deleteNotificationChannel(it) }
+        }
     }
 
     fun cancelPresenceMonitoring() {
@@ -133,15 +149,6 @@ actual class NotificationPresenter(private val context: Context) {
 
     private fun createBody(name: String, type: NotificationType, timestamp: String): String {
         return when (type) {
-            NotificationType.MapWipe -> {
-                val localTime = parseAndFormatWipeTime(timestamp)
-                context.getString(
-                    SharedRes.strings.map_wipe_notification_body.resourceId,
-                    name,
-                    localTime
-                )
-            }
-
             NotificationType.Wipe -> {
                 val localTime = parseAndFormatWipeTime(timestamp)
                 context.getString(
@@ -197,7 +204,6 @@ actual class NotificationPresenter(private val context: Context) {
                     )
                 }
             }
-            NotificationType.MapWipe,
             NotificationType.Wipe,
             NotificationType.ForceWipe -> ""
         }
@@ -221,7 +227,6 @@ actual class NotificationPresenter(private val context: Context) {
     }
 
     private fun createTitle(type: NotificationType): String = when (type) {
-        NotificationType.MapWipe -> SharedRes.strings.map_wipe_notification_title.getString(context)
         NotificationType.Wipe -> SharedRes.strings.wipe_notification_title.getString(context)
         NotificationType.RaidPresenceOnline ->
             SharedRes.strings.raid_presence_online_notification_title.getString(context)
@@ -232,7 +237,6 @@ actual class NotificationPresenter(private val context: Context) {
     }
 
     private fun channelDescription(type: NotificationType): String = when (type) {
-        NotificationType.MapWipe -> SharedRes.strings.map_wipe_notification_channel_description.getString(context)
         NotificationType.Wipe -> SharedRes.strings.wipe_notification_channel_description.getString(context)
         NotificationType.RaidPresenceOnline,
         NotificationType.RaidPresenceOffline ->
@@ -242,7 +246,6 @@ actual class NotificationPresenter(private val context: Context) {
     }
 
     private fun channelName(type: NotificationType): String = when (type) {
-        NotificationType.MapWipe -> SharedRes.strings.map_wipe_notification_channel_name.getString(context)
         NotificationType.Wipe -> SharedRes.strings.wipe_notification_channel_name.getString(context)
         NotificationType.RaidPresenceOnline,
         NotificationType.RaidPresenceOffline ->
@@ -252,7 +255,6 @@ actual class NotificationPresenter(private val context: Context) {
     }
 
     private fun channelId(type: NotificationType): String = when (type) {
-        NotificationType.MapWipe -> NotificationType.MapWipe.name
         NotificationType.Wipe -> NotificationType.Wipe.name
         NotificationType.RaidPresenceOnline,
         NotificationType.RaidPresenceOffline -> RAID_PRESENCE_CHANNEL_ID
@@ -319,6 +321,13 @@ actual class NotificationPresenter(private val context: Context) {
         const val DEFAULT_CHANNEL_ID = "notification_channel_name"
         private const val RAID_PRESENCE_CHANNEL_ID = "raid_presence_alerts"
         private const val PRESENCE_MONITORING_NOTIFICATION_ID = 8802
+
+        /**
+         * Channel ids that shipped under a `NotificationType` we have since
+         * retired. Ids came from the enum constant name, so these are string
+         * literals by necessity — the constants they mirrored are gone.
+         */
+        private val RETIRED_CHANNEL_IDS = listOf("MapWipe")
     }
 }
 

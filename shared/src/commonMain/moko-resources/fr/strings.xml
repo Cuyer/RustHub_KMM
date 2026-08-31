@@ -3,14 +3,10 @@
     <string name="app_name" translatable="false">RustHub</string>
     <string name="notification_channel_name">Notifications</string>
     <string name="notification_channel_description">Toutes les notifications de l'application.</string>
-    <string name="map_wipe_notification_channel_name">Notifications de wipe de carte</string>
-    <string name="map_wipe_notification_channel_description">Notifications concernant les wipes de carte.</string>
     <string name="wipe_notification_channel_name">Notifications de wipe</string>
     <string name="wipe_notification_channel_description">Notifications concernant les wipes du serveur.</string>
-    <string name="map_wipe_notification_body">%1$s – wipe de la carte à %2$s</string>
-    <string name="wipe_notification_body">%1$s – wipe complet à %2$s !</string>
-    <string name="map_wipe_notification_title">Wipe de carte</string>
-    <string name="wipe_notification_title">Wipe complet</string>
+    <string name="wipe_notification_body">%1$s – wipe à %2$s</string>
+    <string name="wipe_notification_title">Wipe imminent</string>
     <string name="error_unknown">Erreur inconnue</string>
     <string name="error_oops">Oups ! Une erreur s’est produite..</string>
     <string name="logout_error">Échec de la déconnexion.</string>
@@ -241,7 +237,7 @@
     <string name="disclaimer_facepunch">RustHub n'est ni affilié ni approuvé par %1$s.</string>
     <string name="licenses">Licenses</string>
     <string name="rates">Tarifs</string>
-    <string name="receive_notifications_about_map_and_full_wipes">Recevez des notifications pour les wipes de carte et les wipes complets.</string>
+    <string name="receive_notifications_about_wipes">Soyez prévenu avant le wipe d’un serveur.</string>
     <string name="recent_searches">Recherches récentes</string>
     <string name="region">Région</string>
     <string name="asia">Asie</string>

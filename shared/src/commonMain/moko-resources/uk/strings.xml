@@ -3,14 +3,10 @@
     <string name="app_name" translatable="false">RustHub</string>
     <string name="notification_channel_name">Сповіщення</string>
     <string name="notification_channel_description">Загальні сповіщення в застосуванні.</string>
-    <string name="map_wipe_notification_channel_name">Карта стирає сповіщення</string>
-    <string name="map_wipe_notification_channel_description">Сповіщення про вайпи карти.</string>
     <string name="wipe_notification_channel_name">Сповіщення про вайпи</string>
     <string name="wipe_notification_channel_description">Сповіщення про вайпи серверів.</string>
-    <string name="map_wipe_notification_body">%1$s — вайп карти о %2$s</string>
-    <string name="wipe_notification_body">%1$s — повний вайп о %2$s!</string>
-    <string name="map_wipe_notification_title">Вайп карти</string>
-    <string name="wipe_notification_title">Повний вайп</string>
+    <string name="wipe_notification_body">%1$s — вайп о %2$s</string>
+    <string name="wipe_notification_title">Скоро вайп</string>
     <string name="error_unknown">Невідома помилка</string>
     <string name="error_oops">На жаль! Щось пішло не так.</string>
     <string name="logout_error">Помилка сталася під час спроби вийти.</string>
@@ -241,7 +237,7 @@
     <string name="disclaimer_facepunch">Rusthub не пов'язаний з %1$s@@@@</string>
     <string name="licenses">Ліцензії</string>
     <string name="rates">Тарифи</string>
-    <string name="receive_notifications_about_map_and_full_wipes">Отримуйте сповіщення про вайпи карти та повні вайпи.</string>
+    <string name="receive_notifications_about_wipes">Отримуйте сповіщення до вайпу серверів.</string>
     <string name="recent_searches">Останні пошуки</string>
     <string name="region">Область</string>
     <string name="asia">Азія</string>

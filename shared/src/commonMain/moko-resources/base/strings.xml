@@ -3,14 +3,10 @@
     <string name="app_name" translatable="false">RustHub</string>
     <string name="notification_channel_name">Notifications</string>
     <string name="notification_channel_description">General notifications in the application.</string>
-    <string name="map_wipe_notification_channel_name">Map wipe notifications</string>
-    <string name="map_wipe_notification_channel_description">Notifications about map wipes.</string>
     <string name="wipe_notification_channel_name">Wipe notifications</string>
     <string name="wipe_notification_channel_description">Notifications about server wipes.</string>
-    <string name="map_wipe_notification_body">%1$s is going to be map wiped at %2$s</string>
-    <string name="wipe_notification_body">%1$s is going to be full wiped at %2$s!</string>
-    <string name="map_wipe_notification_title">Map wipe</string>
-    <string name="wipe_notification_title">Full wipe</string>
+    <string name="wipe_notification_body">%1$s wipes at %2$s</string>
+    <string name="wipe_notification_title">Wipe incoming</string>
     <string name="error_unknown">Unknown error</string>
     <string name="error_oops">Oops! Something went wrong.</string>
     <string name="logout_error">An error occurred while trying to log out.</string>
@@ -261,7 +257,7 @@
     <string name="disclaimer_facepunch">RustHub is not affiliated with nor endorsed by %1$s</string>
     <string name="licenses">Licenses</string>
     <string name="rates">Rates</string>
-    <string name="receive_notifications_about_map_and_full_wipes">Receive notifications about map and full wipes.</string>
+    <string name="receive_notifications_about_wipes">Get notified before servers wipe.</string>
     <string name="recent_searches">Recent searches</string>
     <string name="region">Region</string>
     <string name="asia">Asia</string>

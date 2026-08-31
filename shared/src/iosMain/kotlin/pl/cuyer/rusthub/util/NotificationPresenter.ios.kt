@@ -81,12 +81,6 @@ actual class NotificationPresenter {
 
     private fun createBody(name: String, type: NotificationType, timestamp: String): String =
         when (type) {
-            NotificationType.MapWipe -> stringProvider.get(
-                SharedRes.strings.map_wipe_notification_body,
-                name,
-                parseAndFormatWipeTime(timestamp),
-            )
-
             NotificationType.Wipe -> stringProvider.get(
                 SharedRes.strings.wipe_notification_body,
                 name,
@@ -141,7 +135,6 @@ actual class NotificationPresenter {
                 }
             }
 
-            NotificationType.MapWipe,
             NotificationType.Wipe,
             NotificationType.ForceWipe -> ""
         }
@@ -169,8 +162,6 @@ actual class NotificationPresenter {
     }
 
     private fun createTitle(type: NotificationType): String = when (type) {
-        NotificationType.MapWipe ->
-            stringProvider.get(SharedRes.strings.map_wipe_notification_title)
         NotificationType.Wipe -> stringProvider.get(SharedRes.strings.wipe_notification_title)
         NotificationType.RaidPresenceOnline ->
             stringProvider.get(SharedRes.strings.raid_presence_online_notification_title)
