@@ -1188,3 +1188,9 @@ iOS: overnight build green (billing purge + entitlement stream compile+boot); RC
 - NOTE: the "fix iOS monuments" task chip was already started by the user's click before my in-session fix landed on main — that worktree session may produce a duplicate fix; main already has it (commit "Fix: iOS monuments never synced").
 - Store sets final: 42 frames / 5 slots / 943 validator checks green. Phone frames re-shot with SystemUI demo bar (12:00), farming populated with a real clone on all five sets (iPad keypad "Y" invisible to Vision — position interpolated between G and H).
 - rusthub_night login 401 with both candidate passwords — its post-EXPIRATION downgrade stays unverified; heroku log window rolled. RENEWAL/CANCELLATION/TRANSFER remain the proven webhook set.
+
+## 2026-08-31 07:30 — items paging offline/search sweep (owed from paging work) DONE
+- Offline cold start (wifi+data off, force-stop, relaunch): Items renders cached catalog from the top, 4+ screens of cached pages scroll, no error state.
+- Offline search "ak" over cache: rifle.ak + cakefiveyear ("cake" contains ak) — token-contains semantics identical to backend regex.
+- Back online, same query: same head + rows beyond the cached slice (connected.speaker, snakemeat.cooked). RemoteMediator + local filter parity confirmed.
+- Both emulators found dead at 07:24 (host cleanup or resource kill); Pixel_9_Pro relaunched, night3 session intact.
