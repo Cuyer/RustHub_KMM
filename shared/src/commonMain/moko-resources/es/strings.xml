@@ -76,6 +76,10 @@
     <string name="confirmation_sent_message">Hemos enviado un enlace de confirmación a %s. Después de confirmar, presione el botón a continuación.</string>
     <string name="continue_further">Continuar</string>
     <string name="continue_as_guest">Continuar como invitado</string>
+    <string name="onboarding_get_started">Empecemos</string>
+    <string name="start_browsing">Explorar servidores</string>
+    <string name="start_browsing_support">Sigue servidores y recibe avisos de wipe al instante. Crea una cuenta cuando quieras para sincronizar entre dispositivos.</string>
+    <string name="onboarding_account_header">O sincroniza entre dispositivos</string>
     <string name="continue_with_google">Continuar con Google</string>
     <string name="continue_with_vk">Continuar con VK ID</string>
     <string name="continue_with_e_mail">Continuar con el correo electrónico</string>

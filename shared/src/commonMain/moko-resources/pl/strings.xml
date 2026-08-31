@@ -76,6 +76,10 @@
     <string name="confirmation_sent_message">Wysłaliśmy link potwierdzający na %s. Po potwierdzeniu kliknij poniższy przycisk.</string>
     <string name="continue_further">Dalej</string>
     <string name="continue_as_guest">Kontynuuj jako gość</string>
+    <string name="onboarding_get_started">Zaczynajmy</string>
+    <string name="start_browsing">Przegladaj serwery</string>
+    <string name="start_browsing_support">Obserwuj serwery i od razu odbieraj powiadomienia o wipe. Konto mozesz zalozyc kiedykolwiek, aby synchronizowac dane miedzy urzadzeniami.</string>
+    <string name="onboarding_account_header">Albo synchronizuj miedzy urzadzeniami</string>
     <string name="continue_with_google">Kontynuuj z Google</string>
     <string name="continue_with_vk">Kontynuuj z VK ID</string>
     <string name="continue_with_e_mail">Kontynuuj z e-mailem</string>

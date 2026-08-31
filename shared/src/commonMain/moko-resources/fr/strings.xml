@@ -76,6 +76,10 @@
     <string name="confirmation_sent_message">Nous avons envoyé un lien de confirmation à %s. Après confirmation, appuyez sur le bouton ci-dessous.</string>
     <string name="continue_further">Continuer</string>
     <string name="continue_as_guest">Continuer en tant qu'invité</string>
+    <string name="onboarding_get_started">Commencer</string>
+    <string name="start_browsing">Parcourir les serveurs</string>
+    <string name="start_browsing_support">Suivez des serveurs et recevez les alertes de wipe immediatement. Creez un compte quand vous voulez pour synchroniser entre appareils.</string>
+    <string name="onboarding_account_header">Ou synchroniser entre appareils</string>
     <string name="continue_with_google">Continuer avec Google</string>
     <string name="continue_with_vk">Continuer avec VK ID</string>
     <string name="continue_with_e_mail">Continuer avec e-mail</string>

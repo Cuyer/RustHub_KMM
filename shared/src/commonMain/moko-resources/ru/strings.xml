@@ -76,6 +76,10 @@
     <string name="confirmation_sent_message">Мы отправили ссылку для подтверждения на %s. После подтверждения нажмите кнопку ниже.</string>
     <string name="continue_further">Далее</string>
     <string name="continue_as_guest">Продолжить как гость</string>
+    <string name="onboarding_get_started">Начнём</string>
+    <string name="start_browsing">Смотреть серверы</string>
+    <string name="start_browsing_support">Следите за серверами и сразу получайте уведомления о вайпе. Аккаунт можно создать в любой момент, чтобы синхронизировать данные между устройствами.</string>
+    <string name="onboarding_account_header">Или синхронизируйте между устройствами</string>
     <string name="continue_with_google">Продолжить с Google</string>
     <string name="continue_with_vk">Продолжить с VK ID</string>
     <string name="continue_with_e_mail">Продолжить с e-mail</string>

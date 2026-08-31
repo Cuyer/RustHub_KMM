@@ -76,6 +76,10 @@
     <string name="confirmation_sent_message">Ми надіслали посилання на підтвердження на %s. Після підтвердження натисніть кнопку нижче.</string>
     <string name="continue_further">Продовжувати</string>
     <string name="continue_as_guest">Продовжуйте як гість</string>
+    <string name="onboarding_get_started">Почнімо</string>
+    <string name="start_browsing">Переглянути сервери</string>
+    <string name="start_browsing_support">Стежте за серверами й одразу отримуйте сповіщення про вайп. Обліковий запис можна створити будь-коли, щоб синхронізувати дані між пристроями.</string>
+    <string name="onboarding_account_header">Або синхронізуйте між пристроями</string>
     <string name="continue_with_google">Продовжуйте з Google</string>
     <string name="continue_with_vk">Продовжити з VK ID</string>
     <string name="continue_with_e_mail">Продовжити електронною поштою</string>

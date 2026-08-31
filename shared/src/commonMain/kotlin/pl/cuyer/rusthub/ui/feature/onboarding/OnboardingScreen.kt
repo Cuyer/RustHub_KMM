@@ -462,7 +462,21 @@ private fun AuthSection(
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
             val focusManager = LocalFocusManager.current
-            EmailIntroText()
+            AuthSectionTitle()
+
+            // Guest first and filled: an anonymous account already unlocks every
+            // feature except cross-device sync, so the least-committing path is
+            // the one we lead with. The account block below is the sync upgrade,
+            // not the entry fee.
+            StartBrowsingAction(
+                continueAsGuestLoading = continueAsGuestLoading,
+                onClick = {
+                    focusManager.clearFocus()
+                    onAction(OnboardingAction.OnContinueAsGuest)
+                }
+            )
+
+            AccountSectionHeader()
 
             EmailTextField(
                 email = email,
@@ -518,14 +532,6 @@ private fun AuthSection(
                 }
             }
 
-            ContinueAsGuestButton(
-                continueAsGuestLoading = continueAsGuestLoading,
-                onClick = {
-                    focusManager.clearFocus()
-                    onAction(OnboardingAction.OnContinueAsGuest)
-                }
-            )
-
             PoliciesDisclaimer(
                 onPrivacyPolicy = { onAction(OnboardingAction.OnPrivacyPolicy) },
                 onTerms = { onAction(OnboardingAction.OnTerms) },
@@ -536,13 +542,54 @@ private fun AuthSection(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun EmailIntroText() {
+private fun AuthSectionTitle() {
     Text(
         modifier = Modifier
             .fillMaxWidth()
             .semantics { heading() },
-        text = stringResource(SharedRes.strings.let_s_start_with_your_email),
+        text = stringResource(SharedRes.strings.onboarding_get_started),
         style = MaterialTheme.typography.titleLargeEmphasized,
+    )
+}
+
+/**
+ * The primary way in. Browsing servers, following them, wipe alerts and every
+ * reference screen work without an account, so asking for one first was a wall
+ * in front of the whole product rather than a step into it. The supporting line
+ * states the one thing an account does add, so choosing this is informed rather
+ * than a shortcut past something.
+ */
+@Composable
+private fun StartBrowsingAction(
+    onClick: () -> Unit,
+    continueAsGuestLoading: () -> Boolean,
+) {
+    AppFilledButton(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(TestTags.ONBOARDING_CONTINUE_GUEST),
+        onClick = onClick,
+        isLoading = continueAsGuestLoading(),
+    ) {
+        Text(stringResource(SharedRes.strings.start_browsing))
+    }
+    Text(
+        modifier = Modifier.fillMaxWidth(),
+        text = stringResource(SharedRes.strings.start_browsing_support),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Heading for the account block, which is the sync upgrade rather than the gate. */
+@Composable
+private fun AccountSectionHeader() {
+    Text(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { heading() },
+        text = stringResource(SharedRes.strings.onboarding_account_header),
+        style = MaterialTheme.typography.titleMediumEmphasized,
     )
 }
 
@@ -594,7 +641,10 @@ private fun ContinueWithEmailButton(
     onAction: (OnboardingAction) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
-    AppFilledButton(
+    // Outlined, not filled: the primary emphasis on this screen belongs to
+    // Start browsing. Creating an account is the sync upgrade, so it reads as
+    // one option among several rather than the expected next step.
+    AppOutlinedButton(
         onClick = {
             focusManager.clearFocus()
             onAction(OnboardingAction.OnContinueWithEmail)
@@ -610,26 +660,6 @@ private fun ContinueWithEmailButton(
 }
 
 
-/**
- * Guest sign-in. Sits directly in the auth card where the "Other options"
- * expander used to be — that toggle only ever hid this one button, so the
- * extra tap bought nothing.
- */
-@Composable
-private fun ContinueAsGuestButton(
-    onClick: () -> Unit,
-    continueAsGuestLoading: () -> Boolean
-) {
-    AppOutlinedButton(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(TestTags.ONBOARDING_CONTINUE_GUEST),
-        onClick = onClick,
-        isLoading = continueAsGuestLoading()
-    ) {
-        Text(stringResource(SharedRes.strings.continue_as_guest))
-    }
-}
 
 
 @Composable

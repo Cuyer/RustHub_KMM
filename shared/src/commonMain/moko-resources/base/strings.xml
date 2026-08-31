@@ -76,6 +76,10 @@
     <string name="confirmation_sent_message">We have sent a confirmation link to %s. After confirming, press the button below.</string>
     <string name="continue_further">Continue</string>
     <string name="continue_as_guest">Continue as Guest</string>
+    <string name="onboarding_get_started">Get started</string>
+    <string name="start_browsing">Start browsing</string>
+    <string name="start_browsing_support">Follow servers and get wipe alerts straight away. Add an account any time to sync across devices.</string>
+    <string name="onboarding_account_header">Or sync across devices</string>
     <string name="continue_with_google">Continue with Google</string>
     <string name="continue_with_apple">Continue with Apple</string>
     <string name="continue_with_vk">Continue with VK ID</string>

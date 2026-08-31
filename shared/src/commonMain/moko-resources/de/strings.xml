@@ -76,6 +76,10 @@
     <string name="confirmation_sent_message">Wir haben einen Bestätigungslink an %s gesendet. Nach der Bestätigung klicke unten auf den Button.</string>
     <string name="continue_further">Weiter</string>
     <string name="continue_as_guest">Als Gast fortfahren</string>
+    <string name="onboarding_get_started">Los geht es</string>
+    <string name="start_browsing">Server durchsuchen</string>
+    <string name="start_browsing_support">Folge Servern und erhalte sofort Wipe-Benachrichtigungen. Erstelle jederzeit ein Konto, um auf mehreren Geraeten zu synchronisieren.</string>
+    <string name="onboarding_account_header">Oder auf mehreren Geraeten synchronisieren</string>
     <string name="continue_with_google">Mit Google fortfahren</string>
     <string name="continue_with_vk">Mit VK ID fortfahren</string>
     <string name="continue_with_e_mail">Mit E-Mail fortfahren</string>
