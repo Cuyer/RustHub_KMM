@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,6 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
@@ -53,6 +56,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
@@ -720,38 +724,121 @@ private fun ForceWipeCard(
     forceWipe: ForceWipeUi,
     modifier: Modifier = Modifier,
 ) {
+    // The one deliberately loud surface in the app. Everything else here is
+    // built to get out of the way; this is the thing worth looking up for, and
+    // it is on the start destination, so it is what the app opens with.
+    //
+    // Two states rather than one. Most of the month the wipe is context: a quiet
+    // card, accent on the number only. Inside the last day it becomes the
+    // filled, high-contrast element on the screen, because that is the window
+    // where the answer changes what you do next - whether to keep building.
+    val imminent = forceWipe.isImminent
+    val container = if (imminent) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val onContainer = if (imminent) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val accent = if (imminent) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+
     ElevatedCard(
         modifier = modifier.fillMaxWidth(),
         elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
+        colors = appElevatedCardColors(containerColor = container),
         shape = MaterialTheme.shapes.extraSmall,
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(spacing.xmedium),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
         ) {
-            Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
+                    Text(
+                        text = stringResource(SharedRes.strings.force_wipe).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = ForceWipeEyebrowTracking,
+                        color = onContainer.copy(alpha = 0.7f),
+                    )
+                    Text(
+                        text = forceWipe.countdown,
+                        // Tabular figures: the countdown re-renders every minute,
+                        // and proportional digits made the whole string shuffle
+                        // sideways on each tick.
+                        style = MaterialTheme.typography.headlineMediumEmphasized.copy(
+                            fontFeatureSettings = TabularFigures,
+                        ),
+                        color = accent,
+                    )
+                }
                 Text(
-                    text = stringResource(SharedRes.strings.force_wipe).uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = forceWipe.countdown,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary
+                    modifier = Modifier.padding(bottom = spacing.xxsmall),
+                    text = forceWipe.dateLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = onContainer.copy(alpha = 0.7f),
+                    textAlign = TextAlign.End,
                 )
             }
-            Text(
-                text = forceWipe.dateLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            // The rail answers what the countdown cannot: how far into this wipe
+            // we already are. It encodes a real quantity rather than decorating -
+            // a cycle runs 28 to 35 days, so it is measured against the actual
+            // pair of wipes surrounding today, not a nominal month.
+            ForceWipeCycleRail(
+                progress = forceWipe.cycleProgress,
+                trackColor = onContainer.copy(alpha = 0.15f),
+                fillColor = accent,
             )
         }
     }
+}
+
+private val ForceWipeEyebrowTracking = 0.08.em
+private const val TabularFigures = "tnum"
+private val ForceWipeRailHeight = 4.dp
+
+/**
+ * Progress through the current wipe cycle.
+ *
+ * Drawn rather than composed as two Boxes so the fill is a single draw call
+ * with no extra layout node, and reads its fraction in the draw phase.
+ */
+@Composable
+private fun ForceWipeCycleRail(
+    progress: Float,
+    trackColor: Color,
+    fillColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val shape = MaterialTheme.shapes.extraSmall
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(ForceWipeRailHeight)
+            .clip(shape)
+            .drawBehind {
+                drawRect(trackColor)
+                drawRect(
+                    color = fillColor,
+                    size = size.copy(width = size.width * progress.coerceIn(0f, 1f)),
+                )
+            }
+            // The rail restates the countdown visually; the countdown text above
+            // already says it, so announcing it again is noise.
+            .clearAndSetSemantics {},
+    )
 }
 
 @Composable

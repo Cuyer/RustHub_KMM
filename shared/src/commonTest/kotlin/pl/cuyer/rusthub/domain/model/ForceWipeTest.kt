@@ -5,6 +5,8 @@ package pl.cuyer.rusthub.domain.model
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -67,5 +69,62 @@ class ForceWipeTest {
         val now = Instant.parse("2026-07-02T17:00:00Z")
         assertEquals(ForceWipe.nextAfter(now) - now, ForceWipe.timeUntilNext(now))
         assertTrue(ForceWipe.timeUntilNext(now).isPositive())
+    }
+
+    @Test
+    fun previousIsTheReleaseThatStartedTheCurrentCycle() {
+        // Mid-July: the cycle running is the one that began on 2 July.
+        assertEquals(
+            Instant.parse("2026-07-02T18:00:00Z"),
+            ForceWipe.previousAtOrBefore(Instant.parse("2026-07-15T00:00:00Z")),
+        )
+    }
+
+    @Test
+    fun previousRollsBackAcrossTheYearBoundary() {
+        // Early January, before that month's first Thursday: the live cycle is
+        // still December's.
+        assertEquals(
+            Instant.parse("2026-12-03T19:00:00Z"),
+            ForceWipe.previousAtOrBefore(Instant.parse("2027-01-02T00:00:00Z")),
+        )
+    }
+
+    @Test
+    fun previousIsInclusiveOfTheReleaseInstant() {
+        val release = Instant.parse("2026-07-02T18:00:00Z")
+        assertEquals(release, ForceWipe.previousAtOrBefore(release))
+    }
+
+    @Test
+    fun cycleProgressRunsFromZeroAtTheWipeToOneAtTheNext() {
+        val start = Instant.parse("2026-07-02T18:00:00Z")
+        val end = ForceWipe.nextAfter(start)
+
+        assertEquals(0f, ForceWipe.cycleProgress(start))
+        assertTrue(
+            ForceWipe.cycleProgress(end - 1.seconds) > 0.99f,
+            "should be nearly complete a second before the next wipe",
+        )
+
+        // Halfway between the two releases, whatever their actual spacing - the
+        // gap between first-Thursdays is 28 to 35 days, not a fixed month.
+        val midpoint = start + (end - start) / 2
+        val progress = ForceWipe.cycleProgress(midpoint)
+        assertTrue(
+            progress in 0.49f..0.51f,
+            "expected ~0.5 at the cycle midpoint but was $progress",
+        )
+    }
+
+    @Test
+    fun cycleProgressStaysInRangeAcrossAWholeYear() {
+        var at = Instant.parse("2026-01-01T00:00:00Z")
+        val end = Instant.parse("2027-01-01T00:00:00Z")
+        while (at < end) {
+            val progress = ForceWipe.cycleProgress(at)
+            assertTrue(progress in 0f..1f, "progress $progress out of range at $at")
+            at += 6.hours
+        }
     }
 }

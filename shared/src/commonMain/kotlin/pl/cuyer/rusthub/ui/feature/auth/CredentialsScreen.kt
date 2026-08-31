@@ -401,10 +401,14 @@ private fun CredentialsForm(
                 isError = passwordError != null,
                 errorText = passwordError,
                 modifier = Modifier.fillMaxWidth(),
-                imeAction = when (userExists) {
-                    true -> if (passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done
-                    false -> if (usernameState.text.isNotBlank() && passwordState.text.isNotBlank()) ImeAction.Send else ImeAction.Done
-                },
+                // Constant: switching Send/Done per keystroke restarts the IME
+                // session and the keyboard visibly flaps, and reading the field
+                // text here subscribed this whole form to every character typed.
+                // Incomplete input is a no-op in onSubmit. Every other auth
+                // screen already pins this - ChangePasswordScreen:263,
+                // DeleteAccountScreen:292, UpgradeAccountScreen:422,
+                // ResetPasswordScreen:270 - and carries the same note.
+                imeAction = ImeAction.Send,
                 keyboardState = keyboardState,
             )
             if (userExists) {

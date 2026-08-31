@@ -41,4 +41,15 @@ data class ServerState(
 data class ForceWipeUi(
     val countdown: String,
     val dateLabel: String,
+    /**
+     * How far through the current wipe cycle we are, `0f..1f`. Drives the rail
+     * on the force-wipe banner — the "how deep into this wipe are we" question
+     * the countdown alone cannot answer.
+     */
+    val cycleProgress: Float = 0f,
+    /**
+     * Inside the final day before the wipe, when the banner escalates from a
+     * quiet readout to the loudest thing on the screen.
+     */
+    val isImminent: Boolean = false,
 )

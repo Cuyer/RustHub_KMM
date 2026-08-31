@@ -224,6 +224,8 @@ class ServerViewModel(
         return ForceWipeUi(
             countdown = countdown,
             dateLabel = formatLocalDateTime(target),
+            cycleProgress = ForceWipe.cycleProgress(now),
+            isImminent = inWholeHours < IMMINENT_THRESHOLD_HOURS,
         )
     }
 
@@ -975,6 +977,13 @@ class ServerViewModel(
 
     private companion object {
         const val SEARCH_FEATURE = "servers"
+
+        /**
+         * Below this the force-wipe banner escalates. A day out is when the
+         * countdown stops being trivia and starts being a plan - it is the
+         * window in which people decide whether to keep building.
+         */
+        const val IMMINENT_THRESHOLD_HOURS = 24
     }
 }
 

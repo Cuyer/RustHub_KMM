@@ -27,6 +27,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -51,6 +52,7 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -59,6 +61,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -73,6 +77,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -111,6 +116,12 @@ import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import pl.cuyer.rusthub.ui.util.usesAppleBilling
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
+
+/** [SubscriptionPlan] is an enum, which the default Saver cannot store; persist the name. */
+private val SubscriptionPlanSaver = Saver<MutableState<SubscriptionPlan>, String>(
+    save = { it.value.name },
+    restore = { mutableStateOf(SubscriptionPlan.valueOf(it)) },
+)
 
 @Immutable
 private data class SubscriptionBenefit(
@@ -176,7 +187,14 @@ fun SubscriptionScreen(
     state: State<SubscriptionState>,
     onAction: (SubscriptionAction) -> Unit,
 ) {
-    var selectedPlan by remember { mutableStateOf(state.value.currentPlan ?: SubscriptionPlan.MONTHLY) }
+    // rememberSaveable, not remember: this survives configuration change, and it
+    // has to. The LaunchedEffect below only re-syncs from `currentPlan`, which is
+    // null for exactly the population this screen exists for - people who have
+    // not subscribed yet. So on a plain `remember` a user could pick Lifetime,
+    // rotate the phone, and have the next Subscribe tap silently buy Monthly.
+    var selectedPlan by rememberSaveable(saver = SubscriptionPlanSaver) {
+        mutableStateOf(state.value.currentPlan ?: SubscriptionPlan.MONTHLY)
+    }
     LaunchedEffect(state.value.currentPlan) {
         state.value.currentPlan?.let { selectedPlan = it }
     }
@@ -557,7 +575,11 @@ private fun PlanSelector(
     Row(
         modifier = Modifier
             .height(IntrinsicSize.Max)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            // Without selectableGroup the three cards are unrelated radio
+            // buttons, so a screen reader never says "1 of 3" or which set the
+            // selection belongs to.
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(
             spacing.small,
             Alignment.CenterHorizontally
@@ -593,6 +615,10 @@ private fun PlanSelector(
                 modifier = Modifier
                     .semantics {
                         role = Role.RadioButton
+                        // The cards declared a radio-button role and a state
+                        // description but never `selected`, so assistive tech had
+                        // no machine-readable selection - only prose.
+                        selected = isSelected
                         stateDescription = sd
                     }
                     .then(
