@@ -83,6 +83,7 @@ import pl.cuyer.rusthub.ui.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
+import pl.cuyer.rusthub.ui.theme.personaColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.ServerPlayerCandidate
 import pl.cuyer.rusthub.domain.model.ServerPlayerRosterAvailability
@@ -808,6 +809,7 @@ private fun SteamUserListItem(
                         style = MaterialTheme.typography.bodySmall,
                         color = personaStateColor(
                             state = user.personaState,
+                            palette = personaColors(),
                             unknownColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                     )

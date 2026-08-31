@@ -105,7 +105,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppPill
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
 import pl.cuyer.rusthub.ui.designsystem.AppTextField
 import pl.cuyer.rusthub.ui.designsystem.shimmer
-import pl.cuyer.rusthub.ui.theme.LabelAccent
+import pl.cuyer.rusthub.ui.theme.labelAccentColor
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamUser
@@ -806,7 +806,7 @@ private fun RaidFormSection(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(3.dp)
-                    .background(LabelAccent),
+                    .background(labelAccentColor()),
             )
             Text(
                 text = title,

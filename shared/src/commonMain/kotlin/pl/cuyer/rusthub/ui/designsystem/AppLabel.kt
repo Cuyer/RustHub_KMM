@@ -13,7 +13,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.LayoutDirection
-import pl.cuyer.rusthub.ui.theme.LabelAccent
+import pl.cuyer.rusthub.ui.theme.labelAccentColor
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -29,6 +29,9 @@ fun AppLabel(
     // intrinsic measure pass per label — paid by every tag on every server row of the main
     // list. A drawBehind covers the same pixels for one draw call and no extra measuring.
     val stripeWidth = spacing.xsmall
+    // Resolved here, not inside drawBehind: that lambda runs in the draw phase,
+    // which is not a composable context.
+    val stripeColor = labelAccentColor()
     ElevatedCard(
         modifier = modifier,
         colors = CardDefaults.elevatedCardColors(
@@ -48,7 +51,7 @@ fun AppLabel(
                         0f
                     }
                     drawRect(
-                        color = LabelAccent,
+                        color = stripeColor,
                         topLeft = Offset(left, 0f),
                         size = Size(stripe, size.height),
                     )

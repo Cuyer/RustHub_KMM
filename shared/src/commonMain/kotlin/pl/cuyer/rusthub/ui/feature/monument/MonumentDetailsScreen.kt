@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -35,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +60,9 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.util.StringProvider
+
+// Matches the cap the Server, Item and Monument list screens each declare.
+private val SinglePaneListMaxWidth = 720.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -160,9 +166,23 @@ fun MonumentDetailsScreen(
                         .fillMaxSize(),
                     state = pagerState
                 ) { page ->
-                    CurrentMonumentDetailsContent(
-                        data = state.value.pages.getOrNull(page),
-                    )
+                    // The pager itself stays full width so the swipe target does,
+                    // but the page content is capped and centred. Every other
+                    // screen caps at SinglePaneListMaxWidth; these ten detail
+                    // pages were the only ones that did not, so on a tablet's
+                    // detail pane a 300dp ContentScale.Fit map sat marooned in
+                    // whitespace and description lines ran far past a comfortable
+                    // measure. On a phone the cap never binds.
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        Box(Modifier.widthIn(max = SinglePaneListMaxWidth)) {
+                            CurrentMonumentDetailsContent(
+                                data = state.value.pages.getOrNull(page),
+                            )
+                        }
+                    }
                 }
             } else {
                 Column(
@@ -176,6 +196,10 @@ fun MonumentDetailsScreen(
                     ),
                 ) {
                     Text(
+                        // Decorative kaomoji: a screen reader would otherwise
+                        // open this state with "left parenthesis, bullet,
+                        // underscore..." before the message that explains it.
+                        modifier = Modifier.clearAndSetSemantics {},
                         text = "( •_•)?",
                         style = MaterialTheme.typography.displayLargeEmphasized,
                         textAlign = TextAlign.Center,

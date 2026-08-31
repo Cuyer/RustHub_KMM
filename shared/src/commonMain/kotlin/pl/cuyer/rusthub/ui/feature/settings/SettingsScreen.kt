@@ -97,7 +97,7 @@ import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
-import pl.cuyer.rusthub.ui.theme.LabelAccent
+import pl.cuyer.rusthub.ui.theme.labelAccentColor
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -887,7 +887,7 @@ private fun SettingsSection(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(3.dp)
-                    .background(LabelAccent)
+                    .background(labelAccentColor())
             )
             Text(
                 text = title,

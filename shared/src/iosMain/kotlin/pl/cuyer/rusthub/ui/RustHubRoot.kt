@@ -7,8 +7,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,11 +35,24 @@ fun RustHubRoot() {
     val startupViewModel = remember { KoinPlatform.getKoin().get<StartupViewModel>() }
     val state by startupViewModel.state.collectAsStateWithLifecycle()
 
-    // Same startup hook as MainActivity: run the UMP consent flow once, which
-    // flips AdsSessionCoordinator eligibility and lets banner slots load.
-    LaunchedEffect(Unit) {
-        KoinPlatform.getKoin().get<AdsSessionCoordinator>()
-            .gatherConsent(activity = Unit, source = "ios_root")
+    // Runs the UMP consent flow once, on entering the signed-in shell - not at
+    // root composition. Firing it here on launch is what MainActivity
+    // deliberately does not do, and its comment says why: on a first run that
+    // drops the consent form on top of onboarding, before the user has agreed
+    // to anything. iOS had reintroduced exactly that bug.
+    //
+    // The latch mirrors MainActivity's `adsConsentRequested`: NavigationRoot's
+    // hook is keyed on entering the shell, so leaving and re-entering it would
+    // otherwise ask again.
+    val adsSessionCoordinator = remember { KoinPlatform.getKoin().get<AdsSessionCoordinator>() }
+    val consentRequested = remember { mutableStateOf(false) }
+    val requestAdsConsent: () -> Unit = remember(adsSessionCoordinator) {
+        {
+            if (!consentRequested.value) {
+                consentRequested.value = true
+                adsSessionCoordinator.gatherConsent(activity = Unit, source = "ios_root")
+            }
+        }
     }
 
     // Same theme resolution as MainActivity: the in-app selection wins over the
@@ -67,7 +80,10 @@ fun RustHubRoot() {
                 topLevelKeys = (topLevelNavKeys + Onboarding).toImmutableSet(),
             )
             RustHubBackground {
-                NavigationRoot(navigationState = navigationState)
+                NavigationRoot(
+                    navigationState = navigationState,
+                    onEnterAuthenticatedShell = requestAdsConsent,
+                )
             }
         }
     }

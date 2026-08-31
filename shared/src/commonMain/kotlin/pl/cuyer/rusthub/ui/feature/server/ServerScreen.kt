@@ -8,15 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -54,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -171,8 +167,18 @@ fun ServerScreen(
     // crossfaded the list to the shimmer skeleton and back — the flash. The
     // generation key is what the Pager itself is rebuilt from, so a swap
     // re-arms the grace even when the raw state reads Empty on both sides.
-    val listGeneration = state.value.let {
-        Triple(it.selectedFilter, it.wipingSoonActive, it.query)
+    // Read through derivedStateOf, not a raw `state.value`: a bare read here
+    // subscribes this whole scope to every ServerState emission and quietly
+    // undoes the twelve slices above, recomposing the Scaffold, top bar and FAB
+    // on every unrelated tick.
+    val listGeneration by remember(state) {
+        derivedStateOf {
+            Triple(
+                state.value.selectedFilter,
+                state.value.wipingSoonActive,
+                state.value.query,
+            )
+        }
     }
     val displayedContentState = rememberDisplayedListContentState(contentState, listGeneration)
     // TTFD: the server list is the start destination, so "first rows (or a terminal
@@ -375,11 +381,15 @@ private fun ServerScreenContent(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         state = pullToRefreshState,
+        // No SERVER_LIST tag here: the four LazyColumns below each carry it, and
+        // tagging this outer Box too gave UIAutomator two matches for
+        // By.res(SERVER_LIST). Resolving to this one - which does not scroll -
+        // turns the benchmark's scroll into a silent no-op and bakes a useless
+        // baseline profile.
         modifier = Modifier
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
-            .testTag(TestTags.SERVER_LIST)
     ) {
         val fadeTransition = defaultFadeTransition()
         AnimatedContent(
@@ -431,12 +441,15 @@ private fun ServerLoadingContent() {
         modifier = Modifier
             .fillMaxSize()
             .testTag(TestTags.SERVER_LIST),
-        contentPadding = PaddingValues(
-            top = spacing.none,
-            bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding(),
-            start = spacing.none,
-            end = spacing.none
-        ),
+        // No window inset here, in this list or its three siblings. The pull-to-
+        // refresh box above already applies and consumes the Scaffold's
+        // innerPadding, and `asPaddingValues()` reads the *raw* inset - it is
+        // blind to `consumeWindowInsets`, both the local one and NavigationRoot's
+        // - so adding it again put a dead nav-bar-tall strip under the last row.
+        // `safeDrawing` also includes the soft keyboard, and both these screens
+        // host a search field: focusing search inflated the list's bottom padding
+        // by a keyboard height and collapsed it again on dismiss.
+        contentPadding = PaddingValues(bottom = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -467,9 +480,7 @@ private fun ServerEmptyContent(
         modifier = Modifier
             .fillMaxSize()
             .testTag(TestTags.SERVER_LIST),
-        contentPadding = WindowInsets.safeDrawing
-            .only(WindowInsetsSides.Bottom)
-            .asPaddingValues(),
+        contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
         item(key = "empty", contentType = "empty") {
             Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -506,9 +517,7 @@ private fun ServerErrorContent(onRetry: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .testTag(TestTags.SERVER_LIST),
-        contentPadding = WindowInsets.safeDrawing
-            .only(WindowInsetsSides.Bottom)
-            .asPaddingValues(),
+        contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
         item(key = "error", contentType = "error") {
             Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -540,19 +549,26 @@ private fun ServerStateMessage(
         verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically)
     ) {
         Text(
+            // Decorative kaomoji. Without this a screen reader opens every empty
+            // and error state with "left parenthesis, multiplication sign,
+            // underscore..." before reaching the message that actually explains
+            // what happened.
+            modifier = Modifier.clearAndSetSemantics {},
             text = icon,
             style = MaterialTheme.typography.displayLargeEmphasized,
             textAlign = TextAlign.Center
         )
-        AppFilledButton(onClick = onAction) {
-            Text(actionLabel)
-        }
+        // Message before button, in both reading orders: the offer only makes
+        // sense once you have been told why the screen is empty.
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+        AppFilledButton(onClick = onAction) {
+            Text(actionLabel)
+        }
     }
 }
 
@@ -574,9 +590,7 @@ private fun ServerPagedListContent(
             .fillMaxSize()
             .testTag(TestTags.SERVER_LIST),
         // 2. Defer inset reading to the layout phase to prevent list recomposition
-        contentPadding = WindowInsets.safeDrawing
-            .only(WindowInsetsSides.Bottom)
-            .asPaddingValues(),
+        contentPadding = PaddingValues(bottom = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

@@ -103,7 +103,7 @@ import pl.cuyer.rusthub.ui.designsystem.PredictedGenomeRow
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.testing.TestTags
-import pl.cuyer.rusthub.ui.theme.LabelAccent
+import pl.cuyer.rusthub.ui.theme.labelAccentColor
 import pl.cuyer.rusthub.ui.theme.SettingsIconButton
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
@@ -1127,7 +1127,7 @@ private fun FarmingSectionHeader(
             modifier = Modifier
                 .fillMaxHeight()
                 .width(SectionAccentWidth)
-                .background(LabelAccent)
+                .background(labelAccentColor())
         )
         Text(
             text = title,

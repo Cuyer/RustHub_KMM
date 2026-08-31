@@ -4,21 +4,23 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.theme.VkBrand
+import pl.cuyer.rusthub.ui.theme.isAppInDarkTheme
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 
 /**
  * Follows the in-app theme (not the system one) so the buttons stay
- * brand-compliant when the user forces light or dark in Settings.
+ * brand-compliant when the user forces light or dark in Settings. Shared with
+ * the semantic colour accessors in ExtendedColors.kt, which need the same
+ * answer for the same reason.
  */
 @Composable
-private fun appIsDark(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+private fun appIsDark(): Boolean = isAppInDarkTheme()
 
 /**
  * Provider sign-in button styled to each vendor's brand guidelines:
@@ -36,7 +38,12 @@ fun AuthProviderButton(
     onClick: () -> Unit,
 ) {
     val dark = appIsDark()
-    val style = provider.buttonStyle(dark)
+    val scheme = MaterialTheme.colorScheme
+    val style = provider.buttonStyle(
+        dark = dark,
+        unbrandedContainer = scheme.primary,
+        unbrandedContent = scheme.onPrimary,
+    )
     SignProviderButton(
         image = getImageByFileName(provider.iconName()),
         contentDescription = provider.logoDescription(),
@@ -51,7 +58,17 @@ fun AuthProviderButton(
     )
 }
 
-private fun AuthProvider.buttonStyle(dark: Boolean): AuthProviderButtonStyle = when (this) {
+/**
+ * Google, Apple and VK carry literal brand colours because their sign-in
+ * guidelines mandate them. [unbrandedContainer] / [unbrandedContent] cover the
+ * providers that mandate nothing — email and guest — and are handed the theme's
+ * own primary role rather than a hard-coded black slab.
+ */
+private fun AuthProvider.buttonStyle(
+    dark: Boolean,
+    unbrandedContainer: Color,
+    unbrandedContent: Color,
+): AuthProviderButtonStyle = when (this) {
     AuthProvider.GOOGLE ->
         if (dark) {
             AuthProviderButtonStyle(
@@ -87,10 +104,16 @@ private fun AuthProvider.buttonStyle(dark: Boolean): AuthProviderButtonStyle = w
         content = Color.White,
     )
 
+    // Not brand-mandated, unlike the three above. The old hard black measured
+    // 1.11:1 against the dark scheme's #12100D background, so the button had no
+    // visible boundary at all (WCAG 1.4.11 wants 3:1), and read as a foreign
+    // slab among the sand-coloured Material buttons in light. The primary role
+    // is 7.17:1 against the light background and 11.11:1 against the dark one,
+    // and carries onPrimary at 7.81:1 / 7.64:1.
     AuthProvider.LOCAL,
     AuthProvider.ANONYMOUS -> AuthProviderButtonStyle(
-        background = Color.Black,
-        content = Color.White,
+        background = unbrandedContainer,
+        content = unbrandedContent,
     )
 }
 

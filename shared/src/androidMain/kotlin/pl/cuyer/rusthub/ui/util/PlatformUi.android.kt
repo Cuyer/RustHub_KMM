@@ -1,13 +1,21 @@
 package pl.cuyer.rusthub.ui.util
 
 import android.app.Activity
+import android.content.ContentResolver
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -18,18 +26,41 @@ import dev.icerock.moko.permissions.compose.BindEffect
 import java.util.Locale
 import pl.cuyer.rusthub.domain.model.Language
 
+/**
+ * "Remove animations" in Accessibility settings, which is exactly
+ * `ANIMATOR_DURATION_SCALE == 0`.
+ *
+ * Observed rather than sampled once: the value used to be cached in a keyless
+ * `remember`, so turning the setting on left every shimmer and transition in
+ * the process running until the next cold start. `Settings.Global` publishes
+ * changes through the content resolver, so a [ContentObserver] makes the state
+ * live.
+ */
 @Composable
 actual fun prefersReducedMotion(): Boolean {
-    val context = LocalContext.current
-    val animatorScale = remember {
-        Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
+    val resolver = LocalContext.current.contentResolver
+    var reducedMotion by remember(resolver) { mutableStateOf(resolver.animationsDisabled()) }
+    DisposableEffect(resolver) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                reducedMotion = resolver.animationsDisabled()
+            }
+        }
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+            false,
+            observer,
         )
+        // The setting can flip between the initial read above and the effect
+        // running; re-reading here closes that window.
+        reducedMotion = resolver.animationsDisabled()
+        onDispose { resolver.unregisterContentObserver(observer) }
     }
-    return animatorScale == 0f
+    return reducedMotion
 }
+
+private fun ContentResolver.animationsDisabled(): Boolean =
+    Settings.Global.getFloat(this, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 @Composable
 actual fun rememberCurrentLanguage(): State<Language> {

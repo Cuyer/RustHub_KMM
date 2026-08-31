@@ -19,10 +19,12 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import pl.cuyer.rusthub.ui.util.painterResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
@@ -42,6 +44,17 @@ fun ItemTooltipImage(
     overlayText: String? = null,
     size: Int = 48
 ) {
+    // The name of the pictured item only ever existed inside the long-press tooltip, so a
+    // screen reader read a crafting recipe as "x125, x100, x1". Fold the name and the amount
+    // into the image's own description; null only when there is genuinely nothing to say, so
+    // decorative uses stay silent.
+    val imageContentDescription = remember(tooltipText, text) {
+        when {
+            tooltipText != null && text != null -> "$tooltipText, $text"
+            else -> tooltipText ?: text
+        }
+    }
+
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -49,6 +62,7 @@ fun ItemTooltipImage(
     ) {
         ItemTooltipImageBody(
             imageUrl = imageUrl,
+            contentDescription = imageContentDescription,
             tooltipText = tooltipText,
             addBlueprint = addBlueprint,
             overlayText = overlayText,
@@ -57,6 +71,9 @@ fun ItemTooltipImage(
 
         text?.let {
             Text(
+                // The amount is already the tail of the image's description; leaving this node
+                // readable would make the reader say "x125" twice in a row.
+                modifier = Modifier.clearAndSetSemantics {},
                 text = it,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -68,6 +85,7 @@ fun ItemTooltipImage(
 @Composable
 private fun ItemTooltipImageBody(
     imageUrl: String,
+    contentDescription: String?,
     tooltipText: String?,
     addBlueprint: Boolean,
     overlayText: String?,
@@ -75,6 +93,9 @@ private fun ItemTooltipImageBody(
 ) {
     if (tooltipText != null) {
         val tooltipState = rememberTooltipState()
+        // TooltipBox only contributes a "show tooltip" long-click action to the anchor via
+        // parentSemantics — it never publishes the tooltip copy itself, so the name below is
+        // announced once, by the image.
         TooltipBox(
             positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
                 positioning = TooltipAnchorPosition.Above
@@ -93,6 +114,7 @@ private fun ItemTooltipImageBody(
         ) {
             ItemTooltipImageContent(
                 imageUrl = imageUrl,
+                contentDescription = contentDescription,
                 addBlueprint = addBlueprint,
                 overlayText = overlayText,
                 size = size
@@ -101,6 +123,7 @@ private fun ItemTooltipImageBody(
     } else {
         ItemTooltipImageContent(
             imageUrl = imageUrl,
+            contentDescription = contentDescription,
             addBlueprint = addBlueprint,
             overlayText = overlayText,
             size = size
@@ -112,6 +135,7 @@ private fun ItemTooltipImageBody(
 @Composable
 private fun ItemTooltipImageContent(
     imageUrl: String,
+    contentDescription: String?,
     addBlueprint: Boolean,
     overlayText: String?,
     size: Int
@@ -135,7 +159,9 @@ private fun ItemTooltipImageContent(
         SubcomposeAsyncImage(
             modifier = Modifier.matchParentSize(),
             model = imageRequest,
-            contentDescription = null,
+            // Was hard-coded null, which is what left crafting recipes reading as
+            // "x125, x100, x1" with no ingredient names anywhere.
+            contentDescription = contentDescription,
             loading = {
                 Box(
                     modifier = Modifier

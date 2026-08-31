@@ -75,6 +75,7 @@ import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.theme.personaColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
 import pl.cuyer.rusthub.presentation.features.raid.RaidDetailAction
@@ -408,7 +409,7 @@ private fun PresenceLegend() {
                         modifier = Modifier
                             .size(10.dp)
                             .clip(CircleShape)
-                            .background(personaStateColor(state, unknownColor)),
+                            .background(personaStateColor(state, personaColors(), unknownColor)),
                     )
                     Text(
                         text = label,
@@ -538,6 +539,7 @@ private fun PlayerRow(
                     text = stateText,
                     color = personaStateColor(
                         user?.personaState ?: -1,
+                        personaColors(),
                         MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
                     style = MaterialTheme.typography.bodySmall,

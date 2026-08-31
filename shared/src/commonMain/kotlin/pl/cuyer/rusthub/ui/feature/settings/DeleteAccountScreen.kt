@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalUriHandler
 import pl.cuyer.rusthub.ui.util.painterResource
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -62,7 +61,8 @@ import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountAction
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
-import pl.cuyer.rusthub.ui.util.platformPackageName
+import pl.cuyer.rusthub.util.StoreNavigator
+import org.koin.compose.koinInject
 
 private val DeleteAccountFormMaxWidth = 640.dp
 
@@ -91,8 +91,7 @@ fun DeleteAccountScreen(
     }
 
     if (currentState.showSubscriptionDialog) {
-        val uriHandler = LocalUriHandler.current
-        val packageName = platformPackageName()
+        val storeNavigator = koinInject<StoreNavigator>()
         AlertDialog(
             onDismissRequest = { onAction(DeleteAccountAction.OnDismissDialog) },
             title = { Text(text = stringResource(SharedRes.strings.delete_account)) },
@@ -105,20 +104,22 @@ fun DeleteAccountScreen(
                     )
                     if (currentState.hasAutoRenewingPlan) {
                         // Deleting the account does cancel auto-renew server-side,
-                        // but the Play page is where the user can see and manage
-                        // the charge themselves.
+                        // but the store page is where the user can see and manage
+                        // the charge themselves. Routed through StoreNavigator
+                        // rather than a Play URL: this is commonMain, and on iOS a
+                        // hard-coded play.google.com link sent a subscriber to a
+                        // page they cannot act on - they would delete the account
+                        // while Apple kept billing them.
                         AppTextButton(
                             onClick = {
-                                uriHandler.openUri(
-                                    "https://play.google.com/store/account/subscriptions" +
-                                        "?sku=${SubscriptionPlan.SUBSCRIPTION_ID}" +
-                                        "&package=$packageName"
+                                storeNavigator.openSubscriptionManagement(
+                                    SubscriptionPlan.SUBSCRIPTION_ID
                                 )
                             }
                         ) {
                             Text(
                                 stringResource(
-                                    SharedRes.strings.manage_subscription_play
+                                    SharedRes.strings.manage_subscription
                                 )
                             )
                         }

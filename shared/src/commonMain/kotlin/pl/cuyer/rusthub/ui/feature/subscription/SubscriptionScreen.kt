@@ -95,7 +95,7 @@ import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
-import pl.cuyer.rusthub.ui.theme.SubscriptionGold
+import pl.cuyer.rusthub.ui.theme.subscriptionGoldColor
 import pl.cuyer.rusthub.ui.theme.appElevatedCardColors
 import pl.cuyer.rusthub.ui.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
@@ -622,7 +622,7 @@ private fun PlanSelector(
                     Text(
                         stringResource(SharedRes.strings.pro),
                         style = MaterialTheme.typography.titleMediumEmphasized,
-                        color = SubscriptionGold
+                        color = subscriptionGoldColor()
                     )
                     Text(
                         stringResource(plan.label),
@@ -760,7 +760,7 @@ private fun ComparisonSection(limits: AppLimits) {
                     stringResource(SharedRes.strings.pro),
                     modifier = Modifier.weight(0.25f),
                     style = MaterialTheme.typography.titleSmall,
-                    color = SubscriptionGold,
+                    color = subscriptionGoldColor(),
                     textAlign = TextAlign.Center
                 )
             }

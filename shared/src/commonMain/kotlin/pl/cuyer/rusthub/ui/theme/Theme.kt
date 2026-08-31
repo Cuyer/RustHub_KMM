@@ -13,6 +13,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 
 /**
@@ -148,15 +149,31 @@ fun RustHubTheme(
     val colorScheme = (if (dynamicColor) platformDynamicColorScheme(darkTheme) else null)
         ?: if (darkTheme) darkScheme else lightScheme
 
+    // [rustHubTypography] rebuilds 33 TextStyle.copy() calls and returns a brand
+    // new Typography every time this composable runs. Material stores it in
+    // LocalTypography, a *static* composition local whose provider compares the
+    // whole provider map for equality — with a fresh instance every pass that
+    // comparison walks all 33 slots, and any inequality re-provides the local to
+    // the entire app. Pinning the first structurally-equal instance keeps one
+    // identity alive, so the comparison short-circuits on `===` and the value
+    // only ever changes when the Kanit faces finish loading and the font family
+    // genuinely differs.
+    val freshTypography = rustHubTypography()
+    val typography = remember(freshTypography) { freshTypography }
+
     CompositionLocalProvider(
-        LocalSpacing provides Spacing()
+        // Hoisted: `Spacing()` is all-default, so allocating one per recomposition
+        // only bought a structural-equality check against an identical instance.
+        LocalSpacing provides DefaultSpacing
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
             shapes = RustHubShapes,
-            typography = rustHubTypography(),
+            typography = typography,
             content = content,
         )
     }
 }
+
+private val DefaultSpacing = Spacing()

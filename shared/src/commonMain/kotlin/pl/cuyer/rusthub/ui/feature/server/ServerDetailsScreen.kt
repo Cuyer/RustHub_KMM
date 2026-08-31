@@ -91,7 +91,7 @@ import pl.cuyer.rusthub.ui.designsystem.ServerWebsite
 import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.testing.TestTags
-import pl.cuyer.rusthub.ui.theme.RichTextHighlight
+import pl.cuyer.rusthub.ui.theme.richTextHighlightColor
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.statusOfflineColor
@@ -756,22 +756,38 @@ private fun ServerImage(
     )
 }
 
+// Hoisted out of [parseHtmlToAnnotatedString]: it was a local, so the pattern
+// was recompiled on every parse.
+private val RichTextTagRegex = Regex("<(/?)([biut])>")
+
 @Composable
 fun HtmlStyledText(html: String, modifier: Modifier = Modifier) {
+    val highlightColor = richTextHighlightColor()
+    // Server descriptions are multi-kilobyte user HTML and this sits in a
+    // verticalScroll column, so an unremembered call re-parsed the whole string
+    // whenever anything above it invalidated.
+    val text = remember(html, highlightColor) {
+        parseHtmlToAnnotatedString(html, highlightColor)
+    }
     Text(
         style = MaterialTheme.typography.bodyMedium,
-        text = parseHtmlToAnnotatedString(html),
+        text = text,
         modifier = modifier
     )
 }
 
-fun parseHtmlToAnnotatedString(html: String): AnnotatedString {
+/**
+ * [highlightColor] is passed in rather than read from the theme because this is
+ * not a composable - the `<t>` highlight is theme-dependent and callers resolve
+ * it with [richTextHighlightColor].
+ */
+fun parseHtmlToAnnotatedString(html: String, highlightColor: Color): AnnotatedString {
     val builder = AnnotatedString.Builder()
 
     // Replace escaped \t or literal tab marker with actual space or tab
     val normalizedHtml = html.replace("\\t", "    ").replace("\t", "    ")
 
-    val tagRegex = Regex("<(/?)([biut])>")
+    val tagRegex = RichTextTagRegex
     val tagStack = ArrayDeque<String>()
     var currentIndex = 0
 
@@ -806,7 +822,7 @@ fun parseHtmlToAnnotatedString(html: String): AnnotatedString {
                     )
 
                     "t" -> builder.addStyle(
-                        SpanStyle(color = RichTextHighlight),
+                        SpanStyle(color = highlightColor),
                         startIndex,
                         builder.length
                     )
@@ -848,7 +864,7 @@ fun parseHtmlToAnnotatedString(html: String): AnnotatedString {
                 )
 
                 "t" -> builder.addStyle(
-                    SpanStyle(color = RichTextHighlight),
+                    SpanStyle(color = highlightColor),
                     startIndex,
                     builder.length
                 )
