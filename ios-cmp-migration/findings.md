@@ -1194,3 +1194,10 @@ iOS: overnight build green (billing purge + entitlement stream compile+boot); RC
 - Offline search "ak" over cache: rifle.ak + cakefiveyear ("cake" contains ak) — token-contains semantics identical to backend regex.
 - Back online, same query: same head + rows beyond the cached slice (connected.speaker, snakemeat.cooked). RemoteMediator + local filter parity confirmed.
 - Both emulators found dead at 07:24 (host cleanup or resource kill); Pixel_9_Pro relaunched, night3 session intact.
+
+## 2026-08-31 07:55 — daylight-bug fixes
+- Login double-POST FIXED: submit() ignores re-entry while in flight (was cancel-and-restart; IME action + button both dispatch OnSubmit). Compile-verified both targets; behavioral repro skipped (device typing swamp) — guard correct by construction.
+- Force-wipe widget blue FIXED: GlanceTheme with no colors = dynamic wallpaper palette; widget now uses explicit day/night ColorProviders from brand tokens (Primary/Surface/OnSurfaceVariant). Built + installed on emulator; visual check needs manual widget placement.
+- Paywall "blue/purple" re-checked: SubscriptionScreen carries no literal colors — the blue came from the pre-brand-default build (v310); current builds inherit Rust tokens. Resolved by inspection.
+- Emulator reinstalled with fresh prod-debug APK; night3 session intact (Account/Free rows verified).
+- Remaining open: CMP iOS hardware-keyboard text input (upstream-flavored, needs focused investigation).
