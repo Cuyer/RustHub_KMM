@@ -13,11 +13,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import pl.cuyer.rusthub.ui.util.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImage
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.ItemSummary
@@ -40,28 +44,21 @@ fun ItemListItem(
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 shape = MaterialTheme.shapes.extraSmall,
             ) {
-                SubcomposeAsyncImage(
+                // AsyncImage, not SubcomposeAsyncImage: the subcompose variant
+                // composes its loading/error slot during the measure phase, and
+                // this is a row of the app's busiest list.
+                var isLoading by remember(item.image) { mutableStateOf(true) }
+                AsyncImage(
                     modifier = imageModifier
                         .size(56.dp)
-                        .padding(4.dp),
+                        .padding(4.dp)
+                        .then(if (isLoading) Modifier.shimmer() else Modifier),
                     model = rememberImageRequest(item.image),
                     contentDescription = null,
-                    loading = {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .shimmer()
-                        )
-                    },
-                    error = {
-                        Image(
-                            painter = painterResource(
-                                getImageByFileName("ic_fallback")
-                            ),
-                            contentDescription = null,
-                            modifier = Modifier.matchParentSize()
-                        )
-                    }
+                    error = painterResource(getImageByFileName("ic_fallback")),
+                    onLoading = { isLoading = true },
+                    onSuccess = { isLoading = false },
+                    onError = { isLoading = false },
                 )
             }
         },

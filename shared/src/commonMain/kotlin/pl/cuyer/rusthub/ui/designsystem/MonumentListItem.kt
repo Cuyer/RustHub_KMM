@@ -13,12 +13,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import pl.cuyer.rusthub.ui.util.painterResource
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImage
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.common.getImageByFileName
@@ -33,25 +37,29 @@ fun MonumentListItem(
     typeLabel: String? = null,
     onClick: (String) -> Unit,
 ) {
-    val metadata = buildList {
-        monument.attributes?.recyclers?.takeIf { it > 0 }?.let {
-            add("${stringResource(SharedRes.strings.recyclers)}: $it")
-        }
-        monument.attributes?.crates?.takeIf { it > 0 }?.let {
-            add("${stringResource(SharedRes.strings.crates)}: $it")
-        }
-        monument.attributes?.scientists?.takeIf { it > 0 }?.let {
-            add("${stringResource(SharedRes.strings.scientists)}: $it")
-        }
-    }.joinToString(" · ")
-    val overline = listOfNotNull(
-        typeLabel?.takeIf { it.isNotBlank() },
-        stringResource(SharedRes.strings.safe_zone)
-            .takeIf {
-                monument.attributes?.isSafezone == true &&
-                    monument.attributes?.type != MonumentType.SAFE_ZONES
+    // Hoisted and remembered: this is a list row, so building two lists, three
+    // string concatenations and two joins in the composable body was per-row,
+    // per-recomposition garbage on the scroll hot path.
+    val recyclersLabel = stringResource(SharedRes.strings.recyclers)
+    val cratesLabel = stringResource(SharedRes.strings.crates)
+    val scientistsLabel = stringResource(SharedRes.strings.scientists)
+    val safeZoneLabel = stringResource(SharedRes.strings.safe_zone)
+    val attributes = monument.attributes
+    val metadata = remember(attributes, recyclersLabel, cratesLabel, scientistsLabel) {
+        buildList {
+            attributes?.recyclers?.takeIf { it > 0 }?.let { add("$recyclersLabel: $it") }
+            attributes?.crates?.takeIf { it > 0 }?.let { add("$cratesLabel: $it") }
+            attributes?.scientists?.takeIf { it > 0 }?.let { add("$scientistsLabel: $it") }
+        }.joinToString(" · ")
+    }
+    val overline = remember(attributes, typeLabel, safeZoneLabel) {
+        listOfNotNull(
+            typeLabel?.takeIf { it.isNotBlank() },
+            safeZoneLabel.takeIf {
+                attributes?.isSafezone == true && attributes.type != MonumentType.SAFE_ZONES
             },
-    ).joinToString(" · ")
+        ).joinToString(" · ")
+    }
 
     AppListItem(
         onClick = { monument.slug?.let(onClick) },
@@ -62,28 +70,20 @@ fun MonumentListItem(
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 shape = MaterialTheme.shapes.extraSmall,
             ) {
-                SubcomposeAsyncImage(
+                // AsyncImage, not SubcomposeAsyncImage: no measure-phase
+                // subcomposition per row. See ItemListItem.
+                var isLoading by remember(monument.iconUrl) { mutableStateOf(true) }
+                AsyncImage(
                     modifier = Modifier
                         .size(56.dp)
-                        .padding(6.dp),
+                        .padding(6.dp)
+                        .then(if (isLoading) Modifier.shimmer() else Modifier),
                     model = rememberImageRequest(monument.iconUrl),
                     contentDescription = null,
-                    loading = {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .shimmer()
-                        )
-                    },
-                    error = {
-                        Image(
-                            painter = painterResource(
-                                getImageByFileName("ic_fallback")
-                            ),
-                            contentDescription = null,
-                            modifier = Modifier.matchParentSize()
-                        )
-                    }
+                    error = painterResource(getImageByFileName("ic_fallback")),
+                    onLoading = { isLoading = true },
+                    onSuccess = { isLoading = false },
+                    onError = { isLoading = false },
                 )
             }
         },
