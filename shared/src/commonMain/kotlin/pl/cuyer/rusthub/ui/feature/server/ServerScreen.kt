@@ -168,8 +168,13 @@ fun ServerScreen(
         }
     }
     // Filter toggles rebuild the Pager; without the grace period every toggle
-    // crossfaded the list to the shimmer skeleton and back — the flash.
-    val displayedContentState = rememberDisplayedListContentState(contentState)
+    // crossfaded the list to the shimmer skeleton and back — the flash. The
+    // generation key is what the Pager itself is rebuilt from, so a swap
+    // re-arms the grace even when the raw state reads Empty on both sides.
+    val listGeneration = state.value.let {
+        Triple(it.selectedFilter, it.wipingSoonActive, it.query)
+    }
+    val displayedContentState = rememberDisplayedListContentState(contentState, listGeneration)
     // TTFD: the server list is the start destination, so "first rows (or a terminal
     // empty/error state) are on screen" is when the app is actually usable. Combined with
     // MainActivity's startup condition, this is what reportFullyDrawn waits for — and what
@@ -386,12 +391,24 @@ private fun ServerScreenContent(
             when (state) {
                 ListContentState.Loading -> ServerLoadingContent()
                 ListContentState.Error -> ServerErrorContent(onRetry = onRefresh)
-                ListContentState.Empty -> ServerEmptyContent(
-                    isConnected = isConnected,
-                    isFollowingFilter = isFollowingFilter,
-                    onRetry = onRefresh,
-                    onBrowseAll = { onAction(ServerAction.OnFilterChange(ServerFilter.ALL)) },
-                )
+                ListContentState.Empty -> {
+                    // AnimatedContent keeps the outgoing branch composed for the
+                    // length of the crossfade, and this lambda has its own
+                    // composition per target — so reading the live filter here
+                    // let a *departing* empty state relabel itself with the
+                    // incoming tab's copy. Leaving an empty Favourites tab
+                    // therefore flashed "no servers available" over a list that
+                    // was about to fill. Captured once, it fades out still
+                    // saying what it meant when it appeared.
+                    val emptyWasFollowingFilter = remember { isFollowingFilter }
+                    val emptyWasConnected = remember { isConnected }
+                    ServerEmptyContent(
+                        isConnected = emptyWasConnected,
+                        isFollowingFilter = emptyWasFollowingFilter,
+                        onRetry = onRefresh,
+                        onBrowseAll = { onAction(ServerAction.OnFilterChange(ServerFilter.ALL)) },
+                    )
+                }
                 ListContentState.Content -> pagedContent()
             }
         }

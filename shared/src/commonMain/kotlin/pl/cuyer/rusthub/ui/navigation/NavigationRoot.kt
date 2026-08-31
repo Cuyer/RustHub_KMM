@@ -359,11 +359,21 @@ private fun AppScaffold(
                     hostState = snackbarHostState,
                     modifier = snackbarModifier.align(Alignment.BottomCenter),
                     snackbar = { snackbarData ->
+                        // A snackbar has to read as a layer above the page, and
+                        // its action has to read as a control. surfaceContainerLow
+                        // is a page surface: against the sand background it barely
+                        // separated, and the action inherited inversePrimary - a
+                        // colour meant for an inverted surface - which measured
+                        // 1.40:1 on it, far under the 4.5:1 floor and effectively
+                        // invisible. The inverse trio is the pairing Material
+                        // designs for this: 12.61:1 for the label and 8.89:1 for
+                        // the action, and a dark bar that clearly floats.
                         Snackbar(
                             actionOnNewLine = snackbarType == SnackbarType.LongText,
                             snackbarData = snackbarData,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            containerColor = MaterialTheme.colorScheme.inverseSurface,
+                            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                            actionColor = MaterialTheme.colorScheme.inversePrimary,
                         )
                     }
                 )
