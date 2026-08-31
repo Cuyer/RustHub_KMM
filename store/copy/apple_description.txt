@@ -32,13 +32,13 @@ Type in the gene strings from your planters (G, Y, H, W, X) and RustHub works ou
 
 Plan The Raid, Not Just The Fight
 
-Schedule a raid and a reminder is created on this device for the time you set. Add targets by their SteamID and check when they were last online. One scheduled raid is free; RustHub Pro removes the cap and adds raid start reminders plus alerts when a tracked target comes online or goes offline.
+Schedule a raid and a reminder is created on this device for the time you set. Add targets by their SteamID and check when they were last online. Three scheduled raids are free; RustHub Pro removes the cap and adds raid start reminders plus alerts when a tracked target comes online or goes offline.
 
 RustHub Pro
 
-Free gets the server browser, wipe alerts, the item and monument databases, the raid calculator, the gene planner and one scheduled raid, supported by ads — and you can switch ads off for three days at a time by watching a rewarded ad.
+Free gets the server browser, wipe alerts, the item and monument databases, the raid calculator, the gene planner and three scheduled raids, supported by ads — and you can switch ads off for 24 hours at a time by watching a rewarded ad.
 
-Pro is ad-free, with unlimited favourites, unlimited wipe notifications and the unlimited raid planner with presence alerts. Monthly, yearly, or a one-time lifetime purchase, billed by the App Store and restored from it.
+Pro removes the ads and unlocks the raid tools: unlimited scheduled raids, a reminder the moment a raid starts, and alerts when a tracked player comes online or goes offline. Following servers, wipe alerts and the force wipe countdown are free and stay free. Monthly, yearly, or a one-time lifetime purchase, billed by the App Store and restored from it.
 
 Eight Languages
 

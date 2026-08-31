@@ -31,11 +31,12 @@ import time
 from pathlib import Path
 
 PKG = "pl.cuyer.rusthub.android"
+Tag_FILTER_FAB = "server_filter_fab"
 SLOTS = {
     # name: (wm size WxH, density or None for native)
     "phone":       ("1080x1920", 420),
     "tablet-7in":  ("1200x1920", 240),
-    "tablet-10in": ("1600x2560", 320),
+    "tablet-10in": ("1600x2560", 240),
 }
 TABS = ["Servers", "Items", "Monuments", "Raids", "Farming"]
 
@@ -70,9 +71,39 @@ class Device:
         return self.resumed() == PKG
 
     def require_app(self, what: str) -> None:
-        r = self.resumed()
-        if r != PKG:
-            raise SystemExit(f"REFUSED {what}: resumed activity is {r or 'unknown'}, not {PKG} (trap 6)")
+        """Refuse to act unless our package owns the resumed activity.
+
+        An *empty* read is absence of evidence, not evidence of absence:
+        dumpsys briefly reports no topResumedActivity mid-transition (a back
+        press out of a details screen is enough), and aborting there throws
+        away a whole set over a hiccup. A read naming a *different* package is
+        real evidence and still refuses on the spot — the trap keeps its teeth.
+        """
+        for _ in range(6):
+            r = self.resumed()
+            if r == PKG:
+                return
+            if r:
+                break
+            time.sleep(1.0)
+        else:
+            r = ""
+
+        # A stray tap can drop us on the launcher mid-mission. Losing the whole
+        # set to that is worse than recovering: relaunch once and carry on. The
+        # hard gate stays in save(), which still refuses to write a frame shot
+        # outside the app — recovery must never be able to fake a screenshot.
+        if not getattr(self, "_recovering", False):
+            self._recovering = True
+            try:
+                print(f"  (outside the app for {what}: {r or 'unknown'} — relaunching)")
+                self.launch()
+            finally:
+                self._recovering = False
+            if self.resumed() == PKG:
+                return
+        raise SystemExit(
+            f"REFUSED {what}: resumed activity is {r or 'unknown'}, not {PKG} (trap 6)")
 
     def tap(self, x: int, y: int) -> None:
         self.require_app(f"tap {x},{y}")
@@ -236,16 +267,27 @@ class Device:
         time.sleep(2)
 
     def demo_statusbar(self) -> None:
-        """SystemUI demo mode: 12:00, full wifi/battery, no debug icons."""
+        """SystemUI demo mode: 12:00, full wifi/battery, no debug icons.
+
+        The leading `exit` is load-bearing. Demo-mode network state accumulates:
+        each `network -e mobile show` adds another signal icon, so a device that
+        has run this a few times renders a row of 3G glyphs across the status
+        bar and every frame carries them. `exit` resets that state; `enter` then
+        starts from a clean bar.
+        """
         self.shell("settings", "put", "global", "sysui_demo_allowed", "1")
-        for args in (["enter"],
+        for args in (["exit"],
+                     ["enter"],
                      ["clock", "-e", "hhmm", "1200"],
-                     ["network", "-e", "wifi", "show", "-e", "level", "4", "-e", "fully", "true"],
-                     ["network", "-e", "mobile", "show", "-e", "level", "4", "-e", "datatype", "false"],
+                     ["network", "-e", "wifi", "show", "-e", "level", "4",
+                      "-e", "fully", "true"],
+                     ["network", "-e", "mobile", "show", "-e", "sims", "1",
+                      "-e", "level", "4", "-e", "datatype", ""],
                      ["battery", "-e", "level", "100", "-e", "plugged", "false"],
                      ["notifications", "-e", "visible", "false"]):
             cmd = ["am", "broadcast", "-a", "com.android.systemui.demo", "-e", "command"] + args
             self.shell(*cmd)
+            time.sleep(0.4)
         time.sleep(1)
 
     def dark(self, on: bool) -> None:
@@ -256,7 +298,11 @@ class Device:
         self.shell("input", "keyevent", "3")  # HOME first: LAUNCHER intents lose to overlays
         time.sleep(1)
         self.shell("am", "start", "-n", f"{PKG}/.MainActivity")
-        for _ in range(30):
+        # A cold start after `pm clear` on a loaded host measured 13s+, and each
+        # in_app() poll is itself a dumpsys that slows down under the same load.
+        # This bound exists to catch a launch that never happens, not to hold the
+        # app to a latency budget.
+        for _ in range(90):
             if self.in_app():
                 time.sleep(2)
                 return
@@ -280,6 +326,90 @@ class Device:
             raise SystemExit(f"frame shot outside the app: {p}")
         return p
 
+    def detail_signature(self) -> str:
+        """The detail pane's title — an identity for *which entry* is shown.
+
+        Comparing the whole pane does not work: it carries live values ("Cycle:
+        ~0.93 days", "28 minutes ago") that differ between two reads of the same
+        entry, so a same-entry selection looked like a change and the frame
+        shipped showing the same server twice.
+        """
+        w, h = self.wm()
+        # The app bar's own controls ("Other options", "Back") sit top-right and
+        # never change, so an unfiltered top-right pick returns the same string
+        # for every entry and the "did it change?" test always says no.
+        skip = self.CHROME | {"other options", "back", "general info"}
+        cands = [n for n in self.nodes()
+                 if n["x"] > w * 0.5 and n["y"] < h * 0.35
+                 and len(n["label"]) > 6
+                 and n["label"].lower() not in skip]
+        return min(cands, key=lambda n: n["y"])["label"] if cands else ""
+
+    def two_pane(self) -> bool:
+        """True when the shell is showing list+detail side by side.
+
+        Material3 calls this Expanded (>= 840dp). Below it the detail is a
+        separate screen, so a "servers" frame is the list alone; above it the
+        list keeps its place and the detail fills the right pane, which is why
+        those two frames have to be composed differently.
+        """
+        w, _ = self.wm()
+        density = 160
+        m = re.search(r"Override density: (\d+)", self.shell("wm", "density")) \
+            or re.search(r"Physical density: (\d+)", self.shell("wm", "density"))
+        if m:
+            density = int(m.group(1))
+        return (w / (density / 160.0)) >= 840
+
+    def filter_official(self) -> bool:
+        """Restrict the server list to official servers.
+
+        Unfiltered, the feed is whatever BattleMetrics ranked highest that
+        minute — `localhost`, `ServerName`, `My Server Name`, half of it
+        non-English. Official servers are the recognisable ones (Rustafied,
+        Rusty Moose, Rustoria) and they carry header images, which is what
+        makes the detail pane worth showing.
+        """
+        n = None
+        for _ in range(8):
+            n = self.find("Open Filters") or self.find(Tag_FILTER_FAB)
+            if n:
+                break
+            time.sleep(1.5)
+        if not n:
+            print("  WARN could not open filters; list stays unfiltered")
+            return False
+        self.tap(n["x"], n["y"])
+        time.sleep(1.5)
+        # "Official" is not unique on screen: the detail pane has an
+        # Official/True row, and in the expanded shell that pane is visible
+        # behind the sheet. Anchor to the sheet's own "Server type" heading and
+        # take the segmented button just below it.
+        ns = self.nodes()
+        heading = next((x for x in ns if x["label"] == "Server type"), None)
+        opt = None
+        if heading:
+            below = [x for x in ns if x["label"] == "Official"
+                     and 0 < x["y"] - heading["y"] < 200]
+            opt = min(below, key=lambda x: x["y"]) if below else None
+        if not opt:
+            print("  WARN no Official option under 'Server type' in the sheet")
+            self.back()
+            return False
+        self.tap(opt["x"], opt["y"])
+        time.sleep(1.0)
+        # apply button is "Show <n> servers" — the count moves, the prefix does not
+        apply = next((x for x in sorted(self.nodes(), key=lambda k: k["y"])
+                      if x["label"].startswith("Show ")), None)
+        if not apply:
+            print("  WARN no apply button in the filter sheet")
+            self.back()
+            return False
+        print(f"  filtering: {apply['label']}")
+        self.tap(apply["x"], apply["y"])
+        time.sleep(3.5)
+        return True
+
     def scroll_top(self) -> None:
         w, h = self.wm()
         for _ in range(4):
@@ -299,10 +429,13 @@ class Device:
         n = min(placed or exact, key=lambda n: n["y"])
         self.tap(n["x"], n["y"])
         time.sleep(1.4)
-        # tab sub-stacks persist: switching to a tab can land on a detail
-        # screen pushed by an earlier run — pop to the tab's root
-        for _ in range(3):
-            if self.find("Navigate up"):
+        # Tab sub-stacks persist: switching to a tab can land on a detail screen
+        # pushed by an earlier run. The up affordance is labelled "Back" on
+        # detail screens and "Navigate up" elsewhere — matching only the latter
+        # meant this never popped, so every tab opened on a stale detail screen
+        # and the "list" frames were details with no search bar.
+        for _ in range(4):
+            if self.find("Back") or self.find("Navigate up"):
                 self.back()
             else:
                 break
@@ -329,14 +462,46 @@ class Device:
                  if n["y1"] > floor and n["y2"] < h * bottom_frac
                  and n["label"].lower() not in self.CHROME
                  and (n["y2"] - n["y1"]) > 30]
-        return min(cands, key=lambda n: (n["y1"], n["x1"])) if cands else None
+        cands.sort(key=lambda n: (n["y1"], n["x1"]))
+        return cands[0] if cands else None
+
+    def nth_row(self, index: int, top_frac=0.22, bottom_frac=0.78) -> dict | None:
+        """The index-th distinct list row, by vertical position.
+
+        Rows are several text nodes each, so "the next row" is not the next
+        node — group by a y-band before indexing, or picking 1 lands on the
+        subtitle of row 0.
+        """
+        w, h = self.wm()
+        ns = self.nodes()
+        floor = h * top_frac
+        for n in ns:
+            if n["label"] == "All" and n["y1"] < h * 0.55:
+                floor = max(floor, n["y2"] + 10)
+                break
+        # In the expanded shell the detail pane is on screen too, and its
+        # content interleaves with the list rows by y — "Ranking 302" from the
+        # right pane otherwise counts as a list row. Rows live in the list pane.
+        right_edge = w * 0.45 if self.two_pane() else w
+        cands = [n for n in ns
+                 if n["y1"] > floor and n["y2"] < h * bottom_frac
+                 and n["x"] < right_edge
+                 and n["label"].lower() not in self.CHROME
+                 and (n["y2"] - n["y1"]) > 30]
+        cands.sort(key=lambda n: (n["y1"], n["x1"]))
+        bands: list[dict] = []
+        for n in cands:
+            if not bands or n["y1"] - bands[-1]["y1"] > h * 0.06:
+                bands.append(n)
+        return bands[index] if index < len(bands) else None
 
     def go_home(self) -> None:
         """Back out of pushed destinations until the bottom bar is visible."""
-        for _ in range(5):
-            if self.find("Farming"):
+        for _ in range(6):
+            if self.find("Farming") and not (self.find("Back")
+                                             or self.find("Navigate up")):
                 return
-            g = self.find("Continue as Guest")
+            g = self.find("Start browsing") or self.find("Continue as Guest")
             if g:
                 self.tap(g["x"], g["y"]); time.sleep(3); continue
             self.back()
@@ -352,54 +517,136 @@ def mission(dev: Device, out: Path, only: set[str] | None) -> None:
         dev.settle()
         dev.save(out, name)
 
+    def ensure_list_root(tab: str, marker: str) -> bool:
+        """Guarantee the tab is showing its list, not a stale detail screen.
+
+        go_tab pops what it can see, but tab state carries across slots and a
+        detail screen that slips through turns the "list" frame into a second
+        copy of the detail frame — which is exactly how 01-servers and
+        02-server-details ended up 57/59 identical. Check the list's own search
+        bar and press back until it is there.
+        """
+        for _ in range(5):
+            if dev.find(marker):
+                return True
+            dev.back()
+            time.sleep(1.2)
+        if not dev.find(marker):
+            dev.go_tab(tab)
+            time.sleep(2)
+        ok = bool(dev.find(marker))
+        if not ok:
+            print(f"  WARN {tab}: never reached the list root ({marker!r})")
+        return ok
+
+    def list_and_detail(tab: str, list_frame: str, list_key: str,
+                        detail_frame: str, detail_key: str,
+                        marker: str | None = None) -> None:
+        """Shoot a tab's list frame and its detail frame.
+
+        In the expanded (two-pane) shell the list never leaves the screen, so an
+        unselected list frame is mostly an empty "Select an entry from the list
+        to view its details" placeholder — which is what made these frames worth
+        rejecting. Select first, and shoot the detail frame on a *different*
+        entry so the two are not the same picture twice.
+        """
+        dev.go_tab(tab)
+        time.sleep(2)
+        if marker:
+            ensure_list_root(tab, marker)
+        dev.scroll_top()
+        # scroll_top flings the list; a fling that lands as a tap opens a row and
+        # the "list" frame becomes a detail screen. Re-assert after scrolling.
+        if marker:
+            ensure_list_root(tab, marker)
+        if dev.two_pane():
+            first = dev.nth_row(0)
+            if first:
+                dev.tap(first["x"], first["y"])
+                time.sleep(2.5)
+            else:
+                print(f"  WARN no {tab} row to select")
+            if want(list_key):
+                shoot(list_frame)
+            if want(detail_key):
+                # "The next row" by index is unreliable: a row is several text
+                # nodes and a two-line title can split into two bands, so index 1
+                # can be the same entry. Require the detail pane's content to
+                # actually change before accepting the frame.
+                before = dev.detail_signature()
+                for idx in range(1, 5):
+                    other = dev.nth_row(idx)
+                    if not other:
+                        break
+                    dev.tap(other["x"], other["y"])
+                    time.sleep(2.5)
+                    if dev.detail_signature() != before:
+                        break
+                    print(f"  {tab}: row {idx} selected the same entry; trying next")
+                shoot(detail_frame)
+        else:
+            if want(list_key):
+                shoot(list_frame)
+            if want(detail_key):
+                # Tapping "the first row" is a guess: the topmost content node
+                # can be a chip or a label that swallows the tap, and the frame
+                # then duplicates the list. Confirm we actually pushed a detail
+                # screen (an up-affordance appears) and try the next row if not.
+                opened = False
+                for idx in range(3):
+                    row = dev.nth_row(idx)
+                    if not row:
+                        break
+                    dev.tap(row["x"], row["y"])
+                    time.sleep(2.5)
+                    if dev.find("Back") or dev.find("Navigate up"):
+                        opened = True
+                        break
+                    print(f"  {tab}: row {idx} did not open a detail; trying next")
+                if opened:
+                    shoot(detail_frame)
+                    dev.back()
+                else:
+                    print(f"  WARN {tab}: no row opened a detail screen")
+
     dev.go_home()
     # ── servers ──
-    if want("servers"):
-        dev.go_tab("Servers"); dev.scroll_top(); shoot("01-servers")
-    if want("server-details"):
-        dev.go_tab("Servers"); dev.scroll_top()
-        row = dev.first_row()
-        if row:
-            dev.tap(row["x"], row["y"]); time.sleep(2.5); shoot("02-server-details"); dev.back()
-        else:
-            print("  WARN no server row found")
+    if want("servers") or want("server-details"):
+        dev.go_tab("Servers")
+        dev.filter_official()
+        list_and_detail("Servers", "01-servers", "servers",
+                        "02-server-details", "server-details",
+                        marker="Search servers")
     # ── items ──
-    if want("items"):
-        dev.go_tab("Items"); time.sleep(2); dev.scroll_top(); shoot("03-items")
-    if want("item-details"):
-        dev.go_tab("Items"); dev.scroll_top()
-        row = dev.first_row()
-        if row:
-            dev.tap(row["x"], row["y"]); time.sleep(2.5); shoot("04-item-details"); dev.back()
-        else:
-            print("  WARN no item row found")
+    if want("items") or want("item-details"):
+        list_and_detail("Items", "03-items", "items",
+                        "04-item-details", "item-details",
+                        marker="Search items")
     # ── monuments ──
-    if want("monuments"):
-        dev.go_tab("Monuments"); time.sleep(2); dev.scroll_top(); shoot("05-monuments")
-    if want("monument-details"):
-        dev.go_tab("Monuments"); dev.scroll_top()
-        row = dev.first_row()
-        if row:
-            dev.tap(row["x"], row["y"]); time.sleep(2.5); shoot("06-monument-details"); dev.back()
-        else:
-            print("  WARN no monument row found")
+    if want("monuments") or want("monument-details"):
+        list_and_detail("Monuments", "05-monuments", "monuments",
+                        "06-monument-details", "monument-details",
+                        marker="Search monuments")
     # ── farming ──
     if want("farming"):
         dev.go_tab("Farming"); time.sleep(2)
-        # a populated calculator beats "No clones yet": the gene keypad is
-        # tappable, six genes make a clone
         if dev.find("No clones yet"):
             for gene in ("G", "G", "Y", "Y", "H", "H"):
                 ns = dev.nodes()
                 w_btn = next((x for x in ns if x["label"] == "W"), None)
                 if not w_btn:
                     break
-                # the keypad row is where W sits; a filled slot also says "G"
                 n = next((x for x in ns if x["label"] == gene
                           and abs(x["y1"] - w_btn["y1"]) < 40), None)
                 if n:
                     dev.tap(n["x"], n["y"])
             time.sleep(1.5)
+        # Run it: without this the lower half of the frame is dead space, and a
+        # calculator that has not calculated says nothing about the feature.
+        calc = dev.find("Calculate")
+        if calc:
+            dev.tap(calc["x"], calc["y"])
+            time.sleep(2.5)
         shoot("07-farming")
     # ── raids ──
     if want("raids"):

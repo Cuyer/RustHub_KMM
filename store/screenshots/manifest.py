@@ -17,7 +17,8 @@ HERE = Path(__file__).resolve().parent
 
 FRAME_MUST_NOT = [
     # ad furniture and reward flow
-    "Test Ad", "Test mode", "Remove ads", "Reward granted",
+    "Test Ad",
+        "Ad inspector", "Test mode", "Remove ads", "Reward granted",
     # dialogs that float over frames
     "Enjoying RustHub", "No, thanks", "Sign in to Apple Account",
     # error and empty states that read as broken
@@ -108,8 +109,9 @@ SETS = {
         "frames": frames(
             ("01-servers", "servers"), ("02-server-details", "server-details"),
             ("03-items", "items"), ("04-item-details", "item-details"),
-            ("05-monuments", "monuments"), ("07-farming", "farming"),
-            ("08-raids", "raids"), ("09-settings", "settings"),
+            ("05-monuments", "monuments"),
+            ("06-monument-details", "monument-details"),
+            ("07-farming", "farming"), ("09-settings", "settings"),
         ),
     },
     "tablet-10in": {
@@ -117,8 +119,9 @@ SETS = {
         "frames": frames(
             ("01-servers", "servers"), ("02-server-details", "server-details"),
             ("03-items", "items"), ("04-item-details", "item-details"),
-            ("05-monuments", "monuments"), ("07-farming", "farming"),
-            ("08-raids", "raids"), ("09-settings", "settings"),
+            ("05-monuments", "monuments"),
+            ("06-monument-details", "monument-details"),
+            ("07-farming", "farming"), ("09-settings", "settings"),
         ),
     },
     "ios-phone": {
@@ -128,7 +131,6 @@ SETS = {
             ("03-items", "items"), ("04-item-details", "item-details"),
             ("05-monuments", "monuments"), ("06-monument-details", "monument-details"),
             ("07-farming", "farming"), ("08-raids", "raids"),
-            ("00-onboarding", "onboarding"),
         ),
     },
     "ios-tablet": {
@@ -138,7 +140,6 @@ SETS = {
             ("03-items", "items"), ("04-item-details", "item-details"),
             ("05-monuments", "monuments"), ("06-monument-details", "monument-details"),
             ("07-farming", "farming"), ("08-raids", "raids"),
-            ("00-onboarding", "onboarding"),
         ),
     },
 }

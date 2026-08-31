@@ -91,7 +91,12 @@ platform :android do
                 # a release edit the `publish` lane would then collide with.
                 skip_upload_aab: true,
                 skip_upload_apk: true,
-                skip_upload_changelogs: options[:changelogs] == false,
+                # A listing-only edit uploads no binary, so there is no version
+                # code for a changelog to attach to and supply dies with
+                # "Cannot find changelog because no version code given". Release
+                # notes belong to the `publish` lane, which has a version code;
+                # opt in here explicitly (changelogs:true) only alongside one.
+                skip_upload_changelogs: options[:changelogs] != true,
                 skip_upload_images: options[:images] == false,
                 skip_upload_screenshots: options[:screenshots] == false,
                 validate_only: options[:validate_only] == true

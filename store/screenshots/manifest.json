@@ -3,6 +3,7 @@
   "tagline_max_fraction": 0.2,
   "frame_must_not": [
    "Test Ad",
+   "Ad inspector",
    "Test mode",
    "Remove ads",
    "Reward granted",
@@ -236,12 +237,12 @@
      "feature": "monuments"
     },
     {
-     "file": "07-farming",
-     "feature": "farming"
+     "file": "06-monument-details",
+     "feature": "monument-details"
     },
     {
-     "file": "08-raids",
-     "feature": "raids"
+     "file": "07-farming",
+     "feature": "farming"
     },
     {
      "file": "09-settings",
@@ -281,12 +282,12 @@
      "feature": "monuments"
     },
     {
-     "file": "07-farming",
-     "feature": "farming"
+     "file": "06-monument-details",
+     "feature": "monument-details"
     },
     {
-     "file": "08-raids",
-     "feature": "raids"
+     "file": "07-farming",
+     "feature": "farming"
     },
     {
      "file": "09-settings",
@@ -336,10 +337,6 @@
     {
      "file": "08-raids",
      "feature": "raids"
-    },
-    {
-     "file": "00-onboarding",
-     "feature": "onboarding"
     }
    ],
    "pad": 68,
@@ -385,10 +382,6 @@
     {
      "file": "08-raids",
      "feature": "raids"
-    },
-    {
-     "file": "00-onboarding",
-     "feature": "onboarding"
     }
    ],
    "pad": 107,

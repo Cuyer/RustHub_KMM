@@ -12,7 +12,7 @@ Cherchez des serveurs Rust avec des filtres par région, pays, type de carte, di
 
 Des alertes wipe pour les serveurs que vous jouez vraiment
 
-Mettez un serveur en favori et choisissez vos notifications : wipes de carte, wipes complets, et un rappel avant le force wipe mensuel. Le calendrier du serveur montre la suite, wipes de blueprints (BP) compris.
+Suivez un serveur et RustHub vous prévient avant son prochain wipe, ainsi qu'avant le force wipe mensuel. Suivre tient en un geste depuis la liste, et c'est l'alerte : pas de second interrupteur. Le calendrier du serveur montre la suite, wipes de carte et de blueprints compris.
 
 La base d'objets
 
@@ -32,13 +32,13 @@ Saisissez les chaînes de gènes de vos jardinières (G, Y, H, W, X) et RustHub 
 
 Planifiez le raid, pas seulement le combat
 
-Programmez un raid et un rappel est créé sur cet appareil pour l'heure choisie. Ajoutez des cibles par leur SteamID et voyez quand elles étaient en ligne. Un raid programmé est gratuit ; RustHub Pro retire la limite et ajoute des rappels de début de raid plus des alertes quand une cible suivie se connecte ou se déconnecte.
+Programmez un raid et un rappel est créé sur cet appareil pour l'heure choisie. Ajoutez des cibles par leur SteamID et voyez quand elles étaient en ligne. Trois raids programmés sont gratuits ; RustHub Pro retire la limite et ajoute des rappels de début de raid plus des alertes quand une cible suivie se connecte ou se déconnecte.
 
 RustHub Pro
 
-La version gratuite comprend le navigateur de serveurs, les alertes wipe, les bases d'objets et de monuments, le calculateur de raid, le planificateur de gènes et un raid programmé — avec de la publicité, que vous coupez trois jours d'affilée via une courte vidéo récompensée.
+La version gratuite comprend le navigateur de serveurs, les alertes wipe, les bases d'objets et de monuments, le calculateur de raid, le planificateur de gènes et trois raids programmés — avec de la publicité, que vous coupez pour 24 h via une courte vidéo récompensée.
 
-Pro est sans publicité, avec favoris illimités, notifications de wipe illimitées et le planificateur de raids illimité avec alertes de présence. Mensuel, annuel, ou un achat unique à vie — facturé via l'App Store et restauré depuis celui-ci.
+Pro supprime toute la publicité et débloque les outils de raid : raids illimités, un rappel au démarrage et des alertes de présence des cibles suivies. Suivre des serveurs et le compte à rebours du force wipe restent gratuits. Mensuel, annuel, ou un achat unique à vie — facturé via l'App Store et restauré depuis celui-ci.
 
 Huit langues
 

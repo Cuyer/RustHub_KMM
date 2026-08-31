@@ -12,7 +12,7 @@ Busca servidores de Rust con filtros por región, país, tipo de mapa, dificulta
 
 Alertas de wipe para los servidores que de verdad juegas
 
-Marca un servidor como favorito y elige tus notificaciones: wipes de mapa, wipes completos y un recordatorio antes del force wipe mensual. El calendario del servidor muestra lo que viene, incluidos los wipes de blueprints (BP).
+Sigue un servidor y RustHub te avisa antes de su próximo wipe, más un recordatorio antes del force wipe mensual. Seguir es un toque desde la lista y ya es la alerta: no hay un segundo interruptor. El calendario del servidor muestra lo que viene, wipes de mapa y de blueprints incluidos.
 
 La base de objetos
 
@@ -32,13 +32,13 @@ Escribe las cadenas de genes de tus jardineras (G, Y, H, W, X) y RustHub calcula
 
 Planifica el raid, no solo la pelea
 
-Programa un raid y se creará un recordatorio en este dispositivo para la hora que fijes. Añade objetivos por su SteamID y consulta cuándo estuvieron en línea. Un raid programado es gratis; RustHub Pro quita el límite y añade recordatorios de inicio de raid más alertas cuando un objetivo seguido se conecta o se desconecta.
+Programa un raid y se creará un recordatorio en este dispositivo para la hora que fijes. Añade objetivos por su SteamID y consulta cuándo estuvieron en línea. Tres raids programados son gratis; RustHub Pro quita el límite y añade recordatorios de inicio de raid más alertas cuando un objetivo seguido se conecta o se desconecta.
 
 RustHub Pro
 
-Gratis tienes el navegador de servidores, las alertas de wipe, las bases de objetos y monumentos, la calculadora de raid, el planificador de genes y un raid programado — con anuncios, que puedes apagar tres días seguidos viendo un breve vídeo con recompensa.
+Gratis tienes el navegador de servidores, las alertas de wipe, las bases de objetos y monumentos, la calculadora de raid, el planificador de genes y tres raids programados — con anuncios, que puedes apagar un día entero viendo un breve vídeo con recompensa.
 
-Pro es sin anuncios, con favoritos ilimitados, notificaciones de wipe ilimitadas y el planificador de raids ilimitado con alertas de presencia. Mensual, anual o una compra única de por vida — cobrada a través del App Store y restaurable desde él.
+Pro quita todos los anuncios y desbloquea las herramientas de raid: raids ilimitados, un aviso al arrancar el raid y alertas de presencia de los jugadores seguidos. Seguir servidores y la cuenta atrás del force wipe seguirán siendo gratis. Mensual, anual o una compra única de por vida — cobrada a través del App Store y restaurable desde él.
 
 Ocho idiomas
 

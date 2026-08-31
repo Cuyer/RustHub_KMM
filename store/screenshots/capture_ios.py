@@ -52,6 +52,26 @@ class Sim:
                     return d["udid"]
         raise SystemExit(f"no available simulator named {device!r}")
 
+    def require_companion(self) -> None:
+        """Refuse to run without a reachable idb companion.
+
+        `idb` exits 0 when it cannot reach its companion, so every tap becomes a
+        silent no-op: frames still save, the app never leaves onboarding, and the
+        run reads as a UI problem for as long as you care to stare at it. The
+        companion has to listen on the domain socket the CLI defaults to, which
+        is not what a bare `idb_companion --udid` gives you.
+        """
+        r = sh(IDB, "describe", "--udid", self.udid, timeout=60)
+        if "TargetDescription" not in (r.stdout or ""):
+            detail = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()
+            raise SystemExit(
+                f"REFUSED: no idb companion for {self.udid}"
+                + (f"\n  {detail[0]}" if detail else "")
+                + "\n  start one with:\n"
+                f"    mkdir -p /tmp/idb && idb_companion --udid {self.udid} "
+                f"--grpc-domain-sock /tmp/idb/{self.udid}_companion.sock &"
+            )
+
     def boot(self) -> None:
         state = sh("xcrun", "simctl", "list", "devices").stdout
         if not re.search(re.escape(self.name) + r" \(" + self.udid + r"\) \(Booted\)", state):
@@ -248,6 +268,75 @@ class Sim:
                 return True
         return hint is None
 
+    def two_pane(self) -> bool:
+        """iPad-class width shows list+detail side by side (Material3 Expanded).
+
+        Below it the detail is its own screen; above it an unselected list frame
+        is mostly the "Select an entry from the list to view its details"
+        placeholder, which is what made those frames worth rejecting.
+        """
+        w, _ = self._wh if hasattr(self, "_wh") else self.size()
+        return (w / self.scale) >= 840
+
+    def detail_signature(self) -> str:
+        """What the detail pane is currently showing, as an identity."""
+        w, _ = self._wh if hasattr(self, "_wh") else self.size()
+        skip = {"other options", "back", "general info", "settings"}
+        cands = []
+        for l in self.ocr():
+            t = l.get("text", "").strip()
+            bx, by, bw, bh = l["box"]
+            if (bx + bw / 2) <= 0.5 or len(t) <= 6 or t.lower() in skip:
+                continue
+            cands.append(((1 - (by + bh / 2)), t))
+        return min(cands)[1] if cands else ""
+
+    def filter_official(self) -> bool:
+        """Restrict the server list to official servers.
+
+        Unfiltered, the feed is whatever BattleMetrics ranked that minute —
+        `localhost`, `ServerName`, half of it non-English. Official servers are
+        the recognisable ones and they carry the header images that make a
+        detail pane worth showing.
+
+        The filter control is an icon, so OCR cannot name it: step rightwards
+        from the search field and confirm the sheet actually opened.
+        """
+        w, h = self._wh if hasattr(self, "_wh") else self.size()
+        self._wh = (w, h)
+        bar = self.find("Search servers")
+        if not bar:
+            print("  WARN no search bar; list stays unfiltered")
+            return False
+        # The icon's x differs by shell: on iPhone the search bar spans the width
+        # and the icon sits near 0.79w; on iPad the bar is confined to the list
+        # pane and it lands near 0.36w. One offset cannot serve both, so scan
+        # plausible positions at the bar's own y and confirm the sheet opened.
+        opened = False
+        fracs = (0.36, 0.33, 0.40) if self.two_pane() else (0.79, 0.75, 0.83, 0.72)
+        for frac in fracs:
+            self.tap(w * frac, bar["y"])
+            time.sleep(2.0)
+            if self.find("Filter Options") or self.find("Server type"):
+                opened = True
+                break
+        if not opened:
+            print("  WARN could not open the filter sheet; list stays unfiltered")
+            return False
+        if not self.tap_text("Official", retries=2):
+            print("  WARN no Official option in the filter sheet")
+            return False
+        time.sleep(1.0)
+        show = next((l for l in self.ocr() if l["text"].startswith("Show ")), None)
+        if not show:
+            print("  WARN no apply button in the filter sheet")
+            return False
+        print(f"  filtering: {show['text']}")
+        bx, by, bw, bh = show["box"]
+        self.tap((bx + bw / 2) * w, (1 - (by + bh / 2)) * h)
+        time.sleep(3.5)
+        return True
+
     def first_row(self) -> dict | None:
         """Topmost OCR line in the content band that is not chrome."""
         w, h = self._wh if hasattr(self, "_wh") else self.size()
@@ -271,6 +360,45 @@ class Sim:
                 if best is None or cy < best["y"]:
                     best = {"x": (bx + bw / 2) * w, "y": cy, "text": t}
         return best
+
+
+    def nth_row(self, index: int) -> dict | None:
+        """The index-th distinct list row.
+
+        A row is several OCR lines (name, badges, stats), so the index-th *line*
+        is usually still row 0 — group by a vertical band first. In the expanded
+        shell the detail pane's text interleaves by y, so rows are taken from the
+        list pane only.
+        """
+        w, h = self._wh if hasattr(self, "_wh") else self.size()
+        self._wh = (w, h)
+        chrome = {t.lower() for t in TABS} | {"all", "favourites", "subscribed",
+                                              "wiping soon", "force wipe", "9:41",
+                                              "search servers...", "search items...",
+                                              "search monuments..."}
+        lines = self.ocr()
+        floor = h * 0.20
+        allchip = self.find("All", lines)
+        if allchip and allchip["y"] < h * 0.55:
+            floor = max(floor, allchip["y"] + 60)
+        right = 0.45 if self.two_pane() else 1.01
+        cands = []
+        for l in lines:
+            t = l.get("text", "").strip()
+            if not t or t.lower() in chrome:
+                continue
+            bx, by, bw, bh = l["box"]
+            if (bx + bw / 2) > right:
+                continue
+            cy = (1 - (by + bh / 2)) * h
+            if floor < cy < h * 0.80:
+                cands.append({"x": (bx + bw / 2) * w, "y": cy, "text": t})
+        cands.sort(key=lambda n: n["y"])
+        bands = []
+        for n in cands:
+            if not bands or n["y"] - bands[-1]["y"] > h * 0.05:
+                bands.append(n)
+        return bands[index] if index < len(bands) else None
 
 
 GUEST_LABELS = ("Start browsing", "Continue as Guest", "Skip")
@@ -344,27 +472,67 @@ def mission(sim: Sim, out: Path, only: set[str] | None) -> None:
     def want(n): return only is None or n in only
     def shoot(n): time.sleep(1.0); sim.settle(); sim.save(out, n)
 
-    if want("servers"):
-        sim.go_tab("Servers"); sim.scroll_top(); shoot("01-servers")
-    if want("server-details"):
-        sim.go_tab("Servers"); sim.scroll_top()
-        r = sim.first_row()
-        if r: sim.tap(r["x"], r["y"]); time.sleep(3); shoot("02-server-details"); sim.back()
-        else: print("  WARN no server row")
-    if want("items"):
-        sim.go_tab("Items"); time.sleep(2); sim.scroll_top(); shoot("03-items")
-    if want("item-details"):
-        sim.go_tab("Items"); sim.scroll_top()
-        r = sim.first_row()
-        if r: sim.tap(r["x"], r["y"]); time.sleep(3); shoot("04-item-details"); sim.back()
-    if want("monuments"):
-        if not sim.go_tab("Monuments"):
-            print("  WARN Monuments tab unreachable"); return
-        time.sleep(2); sim.scroll_top(); shoot("05-monuments")
-    if want("monument-details"):
-        sim.go_tab("Monuments"); sim.scroll_top()
-        r = sim.first_row()
-        if r: sim.tap(r["x"], r["y"]); time.sleep(3); shoot("06-monument-details"); sim.back()
+    def list_and_detail(tab, list_frame, list_key, detail_frame, detail_key):
+        """List frame and detail frame for one tab.
+
+        On iPad the list never leaves the screen, so an unselected list frame is
+        mostly the "Select an entry from the list to view its details"
+        placeholder. Select first, and make the detail frame a *different* entry
+        so the pair is not the same picture twice.
+        """
+        if not sim.go_tab(tab):
+            print(f"  WARN {tab} tab unreachable")
+            return
+        time.sleep(2)
+        sim.scroll_top()
+        if sim.two_pane():
+            first = sim.nth_row(0)
+            if first:
+                sim.tap(first["x"], first["y"]); time.sleep(3)
+            else:
+                print(f"  WARN no {tab} row to select")
+            if want(list_key):
+                shoot(list_frame)
+            if want(detail_key):
+                before = sim.detail_signature()
+                for idx in range(1, 5):
+                    other = sim.nth_row(idx)
+                    if not other:
+                        break
+                    sim.tap(other["x"], other["y"]); time.sleep(3)
+                    if sim.detail_signature() != before:
+                        break
+                    print(f"  {tab}: row {idx} selected the same entry; trying next")
+                shoot(detail_frame)
+        else:
+            if want(list_key):
+                shoot(list_frame)
+            if want(detail_key):
+                opened = False
+                for idx in range(3):
+                    r = sim.nth_row(idx)
+                    if not r:
+                        break
+                    sim.tap(r["x"], r["y"]); time.sleep(3)
+                    if sim.find("Back") or sim.find("General info") or sim.find("Attributes"):
+                        opened = True
+                        break
+                if opened:
+                    shoot(detail_frame); sim.back()
+                else:
+                    print(f"  WARN {tab}: no row opened a detail screen")
+
+    if want("servers") or want("server-details"):
+        sim.go_tab("Servers")
+        sim.filter_official()
+        list_and_detail("Servers", "01-servers", "servers",
+                        "02-server-details", "server-details")
+    if want("items") or want("item-details"):
+        list_and_detail("Items", "03-items", "items",
+                        "04-item-details", "item-details")
+    if want("monuments") or want("monument-details"):
+        list_and_detail("Monuments", "05-monuments", "monuments",
+                        "06-monument-details", "monument-details")
     if want("farming"):
         sim.go_tab("Farming"); time.sleep(2); shoot("07-farming")
     if want("raids"):
@@ -386,6 +554,7 @@ def main() -> int:
     out = Path(args.out) / args.set_name
     print(f"{args.device} -> {sim.udid}, set {args.set_name}")
     sim.boot(); sim.prepare()
+    sim.require_companion()
     if args.app:
         sim.install(args.app)
     sim.launch()

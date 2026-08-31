@@ -33,7 +33,10 @@ META = REPO / "fastlane" / "metadata" / "android"
 # locale file stem -> Play Console locale. `en` is authored in LISTING.md.
 PLAY_LOCALE = {
     "en": "en-US", "de": "de-DE", "es": "es-ES", "fr": "fr-FR",
-    "pl": "pl-PL", "pt": "pt-PT", "ru": "ru-RU", "uk": "uk-UA",
+    # Ukrainian is plain "uk" on Play, not "uk-UA" — the regional form is
+    # rejected outright ("The requested language is not currently supported"),
+    # which failed the whole listing upload after every other locale had gone up.
+    "pl": "pl-PL", "pt": "pt-PT", "ru": "ru-RU", "uk": "uk",
 }
 
 # screenshots/upload/<dir> -> fastlane images/<dir>
