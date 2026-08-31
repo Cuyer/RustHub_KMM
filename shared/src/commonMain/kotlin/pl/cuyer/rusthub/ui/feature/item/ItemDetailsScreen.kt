@@ -68,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
@@ -275,6 +276,10 @@ fun ItemDetailsScreen(
                                     )
                                 ) {
                                     Text(
+                                        // Decorative kaomoji. Without this a screen reader opens the state
+                                        // with "left parenthesis, multiplication sign, underscore..."
+                                        // before reaching the message that explains what happened.
+                                        modifier = Modifier.clearAndSetSemantics {},
                                         text = "(×_×)",
                                         style = MaterialTheme.typography.displayLargeEmphasized,
                                         textAlign = TextAlign.Center

@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -736,9 +739,12 @@ private fun manualStatusBanner(state: RaidFormState): String? = when {
 @Composable
 private fun PickerList(content: LazyListScope.() -> Unit) {
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding(),
+        // No imePadding here: the footer below sits in the same Column and
+        // already lifts above the keyboard. Nothing between them consumes the
+        // IME inset, so applying it in both places cost the list a full
+        // keyboard height on top of the footer's - with the search field
+        // auto-focused, typing a name left roughly one visible result.
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             horizontal = spacing.medium,
             vertical = spacing.small,
@@ -963,8 +969,10 @@ private fun PlayerPickerFooter(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
+                // union, not both: the IME inset already includes the navigation
+                // bar when the keyboard is up, so chaining the two lifted the
+                // buttons a nav-bar height above the keyboard.
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                 .padding(horizontal = spacing.large, vertical = spacing.small),
             horizontalArrangement = Arrangement.spacedBy(spacing.small),
             verticalAlignment = Alignment.CenterVertically,
