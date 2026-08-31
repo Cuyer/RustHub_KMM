@@ -7,7 +7,6 @@ plugins {
     alias(libs.plugins.performance)
     alias(libs.plugins.ossLicenses)
     alias(libs.plugins.compose.stability.analyzer)
-    alias(libs.plugins.vkidManifestPlaceholders)
     alias(libs.plugins.baselineprofile)
 }
 
@@ -76,6 +75,13 @@ android {
         versionCode = 318
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
+        // What the vkid.manifest.placeholders plugin used to inject. The VK ID
+        // library's own manifest declares these four as ${...} placeholders, so
+        // the merge needs every one of them present or it fails.
+        manifestPlaceholders["VKIDClientID"] = vkIdClientId
+        manifestPlaceholders["VKIDClientSecret"] = vkIdClientSecret
+        manifestPlaceholders["VKIDRedirectHost"] = "vk.ru"
+        manifestPlaceholders["VKIDRedirectScheme"] = "vk$vkIdClientId"
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
         buildConfigField("String", "VKID_CLIENT_ID", "\"$vkIdClientId\"")
         buildConfigField("String", "VKID_CLIENT_SECRET", "\"$vkIdClientSecret\"")

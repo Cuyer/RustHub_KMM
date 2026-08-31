@@ -237,6 +237,5 @@ buildKonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig"
 protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
 ossLicenses = { id = "com.google.android.gms.oss-licenses-plugin", version.ref = "oss-license-plugin" }
 compose-stability-analyzer = { id = "com.github.skydoves.compose.stability.analyzer", version.ref = "compose-stability-analyzer" }
-vkidManifestPlaceholders = { id = "vkid.manifest.placeholders", version = "1.1.0" }
 android-test = { id = "com.android.test", version.ref = "agp" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
