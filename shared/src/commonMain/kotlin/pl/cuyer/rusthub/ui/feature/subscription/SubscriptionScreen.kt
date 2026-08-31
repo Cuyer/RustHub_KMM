@@ -118,30 +118,20 @@ private data class SubscriptionBenefit(
     val iconDesc: StringResource
 )
 
+/**
+ * What Pro actually delivers, in the order it is pitched.
+ *
+ * Following servers, wipe alerts and the force wipe countdown are free, so they
+ * are deliberately absent here - the free-tier note above the carousel says so
+ * instead. Nothing in this list may promise a cap that the free tier no longer
+ * hits.
+ */
 private val benefits = listOf(
     SubscriptionBenefit(
-        getImageByFileName("il_rusthub_pro"),
-        SharedRes.strings.full_access,
-        SharedRes.strings.get_access_to_all_pro_features,
-        SharedRes.strings.full_access_icon
-    ),
-    SubscriptionBenefit(
-        getImageByFileName("il_unlimited_favourites"),
-        SharedRes.strings.unlimited_favourites,
-        SharedRes.strings.save_as_many_servers_as_you_like,
-        SharedRes.strings.unlimited_favourites_icon
-    ),
-    SubscriptionBenefit(
-        getImageByFileName("il_unlimited_notifications"),
-        SharedRes.strings.unlimited_notifications,
-        SharedRes.strings.get_notified_about_all_your_servers,
-        SharedRes.strings.unlimited_notifications_icon
-    ),
-    SubscriptionBenefit(
-        getImageByFileName("il_unlimited_raid_planner"),
-        SharedRes.strings.benefit_raid_planner_title,
-        SharedRes.strings.benefit_raid_planner_desc,
-        SharedRes.strings.benefit_raid_planner_icon
+        getImageByFileName("il_no_ads"),
+        SharedRes.strings.no_ads_title,
+        SharedRes.strings.no_ads_desc,
+        SharedRes.strings.no_ads_icon_desc
     ),
     SubscriptionBenefit(
         getImageByFileName("il_unlimited_alarm"),
@@ -150,10 +140,16 @@ private val benefits = listOf(
         SharedRes.strings.benefit_raid_alarms_icon
     ),
     SubscriptionBenefit(
-        getImageByFileName("il_no_ads"),
-        SharedRes.strings.no_ads_title,
-        SharedRes.strings.no_ads_desc,
-        SharedRes.strings.no_ads_icon_desc
+        getImageByFileName("il_unlimited_notifications"),
+        SharedRes.strings.benefit_presence_alerts_title,
+        SharedRes.strings.benefit_presence_alerts_desc,
+        SharedRes.strings.benefit_presence_alerts_icon
+    ),
+    SubscriptionBenefit(
+        getImageByFileName("il_unlimited_raid_planner"),
+        SharedRes.strings.benefit_raid_planner_title,
+        SharedRes.strings.benefit_raid_planner_desc,
+        SharedRes.strings.benefit_raid_planner_icon
     ),
     SubscriptionBenefit(
         getImageByFileName("il_support_development"),
@@ -320,6 +316,7 @@ private fun SubscriptionScreenCompact(
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        FreeTierNote()
         BenefitCarousel(pagerState = pagerState)
         if (!hasProductsError) {
             val fadeTransition = defaultFadeTransition()
@@ -392,6 +389,7 @@ private fun SubscriptionScreenExpanded(
             verticalArrangement = Arrangement.spacedBy(spacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            FreeTierNote()
             BenefitCarousel(pagerState = pagerState)
             if (!hasProductsError) {
                 val fadeTransition = defaultFadeTransition()
@@ -464,6 +462,23 @@ private fun SubscriptionProductsError(onRetry: () -> Unit) {
             Text(stringResource(SharedRes.strings.refresh))
         }
     }
+}
+
+/**
+ * States up front which features never sit behind the paywall.
+ *
+ * Cross-server wipe discovery is the differentiator we give away, so the screen
+ * says so rather than letting the plan comparison imply it is a Pro perk.
+ */
+@Composable
+private fun FreeTierNote() {
+    Text(
+        modifier = Modifier.fillMaxWidth(),
+        text = stringResource(SharedRes.strings.subscription_free_note),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -750,96 +765,82 @@ private fun ComparisonSection(limits: AppLimits) {
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(SharedRes.strings.add_notifications), modifier = Modifier.weight(0.5f))
-                Text(limits.subscriptions.toString(), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(SharedRes.strings.yes),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(0.25f)
-                )
-            }
+            ComparisonRow(
+                label = stringResource(SharedRes.strings.comparison_wipe_alerts),
+                free = { ComparisonCheck() },
+                pro = { ComparisonCheck() },
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(SharedRes.strings.add_to_favourites), modifier = Modifier.weight(0.5f))
-                Text(limits.favourites.toString(), modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center)
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(SharedRes.strings.yes),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(0.25f)
-                )
-            }
+            ComparisonRow(
+                label = stringResource(SharedRes.strings.comparison_ads),
+                free = { ComparisonValue(stringResource(SharedRes.strings.comparison_ads_free)) },
+                pro = { ComparisonValue(stringResource(SharedRes.strings.comparison_ads_pro)) },
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(SharedRes.strings.no_ads_title), modifier = Modifier.weight(0.5f))
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(SharedRes.strings.no),
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.weight(0.25f)
-                )
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(SharedRes.strings.yes),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(0.25f)
-                )
-            }
+            // The free ceiling is server-owned, so it is read from the fetched
+            // limits rather than spelled out in copy that would go stale.
+            ComparisonRow(
+                label = stringResource(SharedRes.strings.comparison_scheduled_raids),
+                free = { ComparisonValue(limits.raids.toString()) },
+                pro = { ComparisonValue(stringResource(SharedRes.strings.unlimited)) },
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(SharedRes.strings.raids_pro_feature), modifier = Modifier.weight(0.5f))
-                Text(
-                    limits.raids.toString(),
-                    modifier = Modifier.weight(0.25f),
-                    textAlign = TextAlign.Center,
-                )
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(SharedRes.strings.yes),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(0.25f)
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(SharedRes.strings.raid_notifications_label), modifier = Modifier.weight(0.5f))
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(SharedRes.strings.no),
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.weight(0.25f)
-                )
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(SharedRes.strings.yes),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(0.25f)
-                )
-            }
+            ComparisonRow(
+                label = stringResource(SharedRes.strings.comparison_raid_alarms),
+                free = { ComparisonCross() },
+                pro = { ComparisonCheck() },
+            )
         }
     }
+}
+
+@Composable
+private fun ComparisonRow(
+    label: String,
+    free: @Composable () -> Unit,
+    pro: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, modifier = Modifier.weight(0.5f))
+        Box(
+            modifier = Modifier.weight(0.25f),
+            contentAlignment = Alignment.Center
+        ) { free() }
+        Box(
+            modifier = Modifier.weight(0.25f),
+            contentAlignment = Alignment.Center
+        ) { pro() }
+    }
+}
+
+@Composable
+private fun ComparisonCheck() {
+    Icon(
+        imageVector = Icons.Default.Check,
+        contentDescription = stringResource(SharedRes.strings.yes),
+        tint = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+private fun ComparisonCross() {
+    Icon(
+        imageVector = Icons.Default.Close,
+        contentDescription = stringResource(SharedRes.strings.no),
+        tint = MaterialTheme.colorScheme.error,
+    )
+}
+
+@Composable
+private fun ComparisonValue(text: String) {
+    Text(
+        text = text,
+        textAlign = TextAlign.Center,
+    )
 }
 
 

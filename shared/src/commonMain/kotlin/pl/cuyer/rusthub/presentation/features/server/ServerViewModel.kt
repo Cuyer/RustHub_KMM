@@ -672,15 +672,13 @@ class ServerViewModel(
                 stringProvider.get(SharedRes.strings.favourite_limit_reached)
             }
         }
-        val actionLabel = if (isAnonymous) {
-            stringProvider.get(SharedRes.strings.create_new_account)
-        } else {
-            stringProvider.get(SharedRes.strings.subscription)
-        }
+        // No action button. Neither buying Pro nor creating an account raises
+        // the follow ceiling any more - the server applies the same limit to
+        // everyone, and it sits where no real user reaches it. Offering the
+        // paywall here would sell something Pro does not do. The message says
+        // what actually resolves it: remove one to add another.
         sendSnackbarEvent(
             message = message,
-            actionText = actionLabel,
-            action = { navigateSubscription() },
             duration = Duration.LONG,
         )
     }

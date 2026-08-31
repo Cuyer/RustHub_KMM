@@ -13,7 +13,13 @@ package pl.cuyer.rusthub.domain.model
  * run on a bad network shows them.
  */
 object FreeTierLimits {
-    const val RAIDS = 1
-    const val FAVOURITES = 1
-    const val NOTIFICATIONS = 1
+    // In step with the deployment as of 2026-08-31: RAIDS_LIMIT=3,
+    // FAVOURITES_LIMIT=100, SUBSCRIPTIONS_LIMIT=100. Following a server is the
+    // activation event and the wipe alert rides on it, so the follow ceilings
+    // are set where no real user reaches them rather than where they gate. A
+    // stale 1 here is worse than a stale 100: it makes a cold first run both
+    // show and enforce a cap the server does not have.
+    const val RAIDS = 3
+    const val FAVOURITES = 100
+    const val NOTIFICATIONS = 100
 }

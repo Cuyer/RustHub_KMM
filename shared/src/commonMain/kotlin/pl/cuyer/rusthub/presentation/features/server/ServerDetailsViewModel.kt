@@ -313,24 +313,21 @@ class ServerDetailsViewModel(
             )
         )
         coroutineScope.launch {
-            val actionLabel = if (requiresEmailConfirmation()) {
-                stringProvider.get(SharedRes.strings.resend)
-            } else if (currentUser?.provider?.isAnonymous == true) {
-                stringProvider.get(SharedRes.strings.create_new_account)
-            } else {
-                stringProvider.get(SharedRes.strings.subscription)
-            }
+            // An unconfirmed email genuinely blocks the action, so that case
+            // keeps its Resend button. The follow ceiling does not: the server
+            // applies the same limit to everyone, so neither Pro nor an
+            // account raises it, and offering the paywall would sell something
+            // Pro does not do. The message already says what resolves it.
+            val confirmationPending = requiresEmailConfirmation()
             snackbarController.sendEvent(
                 SnackbarEvent(
                     message = message,
-                    action = SnackbarAction(
-                        actionLabel
-                    ) {
-                        if (requiresEmailConfirmation()) {
+                    action = if (confirmationPending) {
+                        SnackbarAction(stringProvider.get(SharedRes.strings.resend)) {
                             navigateConfirmEmail()
-                        } else {
-                            navigateSubscription()
                         }
+                    } else {
+                        null
                     },
                     duration = Duration.LONG
                 )
