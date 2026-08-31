@@ -26,8 +26,12 @@ class UpgradeAccountUseCase(
                 is Result.Success -> {
                     with(result.data) {
                         dataSource.insertUser(
-                            email = email,
-                            username = username,
+                            // Persist the same values we sent. Spelled out
+                            // because inside `with(result.data)` a bare
+                            // `email` is the untrimmed parameter above, not
+                            // TokenPair's echo.
+                            email = trimmedEmail,
+                            username = trimmedUsername,
                             accessToken = accessToken,
                             refreshToken = refreshToken,
                             obfuscatedId = obfuscatedId,

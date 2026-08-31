@@ -39,8 +39,12 @@ class RegisterUserUseCase(
                         dataSource.insertUser(
                             accessToken = accessToken,
                             refreshToken = refreshToken,
-                            username = username,
-                            email = email,
+                            // Persist the same values we sent. Spelled out
+                            // because inside `with(result.data)` a bare
+                            // `email` is the untrimmed parameter above, not
+                            // TokenPair's echo.
+                            username = trimmedUsername,
+                            email = trimmedEmail,
                             obfuscatedId = obfuscatedId,
                             provider = provider,
                             subscribed = subscribed,
