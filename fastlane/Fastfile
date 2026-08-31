@@ -52,12 +52,7 @@ platform :android do
 
     desc "Upload the Android App Bundle to Google Play"
     lane :publish do |options|
-        service_account_json = ENV['SERVICE_ACCOUNT_JSON']
-        UI.user_error!("Missing SERVICE_ACCOUNT_JSON environment variable") unless service_account_json
-
-        json_path = File.expand_path('service-account.json', __dir__)
-        FileUtils.mkdir_p(File.dirname(json_path))
-        File.open(json_path, 'w') { |file| file.write(Base64.decode64(service_account_json)) }
+        json_path = write_service_account_json
 
         aab_glob = File.expand_path('../androidApp/build/outputs/bundle/productionRelease/*.aab', __dir__)
         aab_path = options[:aab] || Dir[aab_glob].first
@@ -79,4 +74,46 @@ platform :android do
 
         File.delete(json_path) if File.exist?(json_path)
     end
+
+    desc "Upload the store listing — copy, feature graphic and screenshots, no binary"
+    lane :publish_listing do |options|
+        # store/publish_play.py arranges LISTING.md / locales/*.md and
+        # screenshots/upload into the tree supply reads. --check makes a missing
+        # locale or an over-limit field fail here rather than mid-upload.
+        sh("python3", "../store/publish_play.py", "--check")
+
+        json_path = write_service_account_json
+        begin
+            upload_to_play_store(
+                json_key: json_path,
+                metadata_path: File.expand_path('metadata/android', __dir__),
+                # Listing only: this runs between releases, so it must not open
+                # a release edit the `publish` lane would then collide with.
+                skip_upload_aab: true,
+                skip_upload_apk: true,
+                skip_upload_changelogs: options[:changelogs] == false,
+                skip_upload_images: options[:images] == false,
+                skip_upload_screenshots: options[:screenshots] == false,
+                validate_only: options[:validate_only] == true
+            )
+        ensure
+            File.delete(json_path) if File.exist?(json_path)
+        end
+    end
+
+    desc "Dry-run the listing upload — Play validates the edit but nothing commits"
+    lane :validate_listing do
+        publish_listing(validate_only: true)
+    end
+end
+
+# Decodes SERVICE_ACCOUNT_JSON (base64) into a temp file the Play API can read.
+def write_service_account_json
+    service_account_json = ENV['SERVICE_ACCOUNT_JSON']
+    UI.user_error!("Missing SERVICE_ACCOUNT_JSON environment variable") unless service_account_json
+
+    json_path = File.expand_path('service-account.json', __dir__)
+    FileUtils.mkdir_p(File.dirname(json_path))
+    File.open(json_path, 'w') { |file| file.write(Base64.decode64(service_account_json)) }
+    json_path
 end

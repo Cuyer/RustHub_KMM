@@ -16,15 +16,23 @@ store/
 │   └── <locale>.md         pt): incumbent live listing, extracted store data,
 │                           Play fields + Apple fields + the sentence deltas
 │                           build.py uses to CONSTRUCT the Apple body
-└── copy/
-    ├── build.py            Parses every fence (EN + locales), builds each
-    │                       locale's Apple body from its Play body + deltas,
-    │                       runs every policy gate, writes the .txt bodies.
-    │                       Non-zero exit = the listing does not ship.
-    ├── fields.py           Drafting calculator for candidate short fields
-    ├── play_description.txt      GENERATED — paste into Play Console (EN)
-    ├── apple_description.txt     GENERATED — paste into App Store Connect (EN)
-    └── locales/<loc>_{play,apple}.txt   GENERATED — paste per locale
+├── copy/
+│   ├── build.py            Parses every fence (EN + locales), builds each
+│   │                       locale's Apple body from its Play body + deltas,
+│   │                       runs every policy gate, writes the .txt bodies.
+│   │                       Non-zero exit = the listing does not ship.
+│   ├── fields.py           Drafting calculator for candidate short fields
+│   ├── play_description.txt      GENERATED — paste into Play Console (EN)
+│   ├── apple_description.txt     GENERATED — paste into App Store Connect (EN)
+│   └── locales/<loc>_{play,apple}.txt   GENERATED — paste per locale
+├── feature_graphic.py      Draws the Play feature graphic per locale from the
+│                           composed phone frames + that locale's own short
+│                           description, so banner and listing cannot drift
+├── feature-graphic/<loc>.png     GENERATED — 1024×500, 24-bit, no alpha
+└── publish_play.py         Arranges the canonical copy + screenshots/upload +
+                            feature-graphic into fastlane/metadata/android so
+                            `fastlane publish_listing` can push the listing
+                            instead of it being pasted. Authors nothing.
 ```
 
 **Locale files carry limits, not counts, in their headings** — `build.py`
@@ -75,14 +83,36 @@ fields.
   stubs on iOS today, and each gate names the sentences to cut if it has not
   landed by submission.
 
+## Shipping the listing
+
+Copy and screenshots are generated separately, then arranged and pushed:
+
+```bash
+python3 store/copy/build.py            # gate the copy, write the .txt bodies
+cd store/screenshots && python3 compose.py && python3 validate.py   # frames
+python3 store/feature_graphic.py       # 1024×500 banner per locale
+python3 store/publish_play.py --check  # -> fastlane/metadata/android
+
+bundle exec fastlane validate_listing  # Play validates, commits nothing
+bundle exec fastlane publish_listing   # push copy + graphics + screenshots
+```
+
+`publish_listing` uploads no binary, so it is safe to run between releases and
+will not collide with the `publish` lane's release edit. `fastlane/metadata/` is
+generated and gitignored — `store/` stays the only source of truth.
+
+**Screenshots are English-only today.** Every locale receives the same frames.
+`publish_play.py` picks up `screenshots/upload/<set>/<locale>/` automatically if
+localized frames ever land there.
+
 ## Not built yet — the asset half
 
-Scrubline's pipeline also generates and validates the graphics; RustHub's
-does not yet. When that work starts, mirror the same shape:
+The screenshot and feature-graphic generators now exist (above); the icon does
+not. What remains, and the shape the rest should keep:
 
-- **Play:** icon 512×512 (32-bit PNG with alpha), feature graphic 1024×500
-  (24-bit, no alpha, centred, legible when downscaled to the ~292 px
-  "similar apps" carousel), phone + 7" + 10" screenshots.
+- **Play:** icon 512×512 (32-bit PNG with alpha) is still hand-made. The feature
+  graphic is generated at 1024×500 (24-bit, no alpha) but has not been checked
+  for legibility downscaled to the ~292 px "similar apps" carousel.
 - **App Store:** 6.9" iPhone (1260×2736) and 13" iPad (2064×2752) sets — both
   required, the binary declares `TARGETED_DEVICE_FAMILY "1,2"`.
 - Captions are indexed on Apple (OCR since 2025) — when the screenshot
