@@ -93,6 +93,7 @@
     <string name="delete_account_button">Delete account button</string>
     <string name="delete_account_subscription_warning">Deleting your account will permanently remove access to your subscription and one time products. RustHub is not responsible for any consequences.</string>
     <string name="deleting_your_account_is_irreversible_all_your_data_will_be_removed">Deleting your account is irreversible. All your data will be removed.</string>
+    <string name="delete_account_anonymous_warning">This is a guest account, so there is no email or password to sign back in with. Once deleted it cannot be recovered.</string>
     <string name="demo_with_icon">Switch with icon</string>
     <string name="description">Description</string>
     <string name="disabled">Disabled</string>
@@ -384,6 +385,7 @@
     <string name="upgrade_with_vk">Upgrade with VK ID</string>
     <string name="upgrade_your_account">Upgrade your account</string>
     <string name="temporary_account_expiration">Your temporary account expires in %s. Upgrade to keep favourites and wipe alerts.</string>
+    <string name="temporary_account_saved">Your account is saved. Upgrade to sign in on another device.</string>
     <string name="confirmation_email_sent">Confirmation email sent</string>
     <string name="wait_before_resending">Please wait before resending</string>
     <string name="upkeep">Upkeep</string>
@@ -665,6 +667,9 @@
     <string name="raid_server_players_info">Select one or more players from this server.</string>
     <string name="raid_server_roster_private">This server’s player list is private.</string>
     <string name="raid_server_roster_unavailable">The player list is unavailable right now.</string>
+    <string name="raid_server_roster_not_queryable">This server does not support live player lists.</string>
+    <string name="raid_server_roster_silent">The server did not respond. It may be restarting.</string>
+    <string name="raid_server_roster_retry">Try again</string>
     <string name="raid_server_roster_partial">Some players have no Steam ID, so they will be matched by name.</string>
     <string name="raid_no_current_players">No current players found on this server.</string>
     <string name="raid_add_selected_players">Add selected (%1$d)</string>

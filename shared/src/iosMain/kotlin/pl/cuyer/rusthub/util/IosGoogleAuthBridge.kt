@@ -5,6 +5,11 @@ package pl.cuyer.rusthub.util
  * host installs handlers at launch, the shared [GoogleAuthClient] invokes
  * them. GIDSignIn needs a presenting view controller, which is easier to
  * supply from Swift.
+ *
+ * The completion is `(idToken, errorMessage)`, and as in [IosAppleAuthBridge]
+ * both being null is the cancellation signal: the user dismissed the sheet, so
+ * there is nothing to report. Swift must never answer with two nulls for a real
+ * failure — see [GoogleAuthClient] for how the pair is mapped.
  */
 object IosGoogleAuthBridge {
     private var signInHandler: (((String?, String?) -> Unit) -> Unit)? = null

@@ -32,7 +32,9 @@ class AuthAnonymouslyUseCase(
                             obfuscatedId = obfuscatedId,
                             provider = provider,
                             subscribed = subscribed,
-                            emailConfirmed = true
+                            emailConfirmed = true,
+                            accountDurability = accountDurability,
+                            anonymousExpiresAt = anonymousExpiresAt
                         )
                         tokenRefresher.clear()
                         registrationManager.currentInstallationId()

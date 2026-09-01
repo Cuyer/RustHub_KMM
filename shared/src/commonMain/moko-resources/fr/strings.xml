@@ -93,6 +93,7 @@
     <string name="delete_account_button">Supprimer le compte</string>
     <string name="delete_account_subscription_warning">La suppression de votre compte entraînera la perte définitive de votre abonnement et de vos achats uniques. RustHub n'est pas responsable des conséquences.</string>
     <string name="deleting_your_account_is_irreversible_all_your_data_will_be_removed">La suppression de votre compte est irréversible. Toutes vos données seront supprimées.</string>
+    <string name="delete_account_anonymous_warning">Ceci est un compte invité : il n'y a ni e-mail ni mot de passe pour vous reconnecter. Une fois supprimé, il est irrécupérable.</string>
     <string name="demo_with_icon">Démo avec icône</string>
     <string name="description">Description</string>
     <string name="disabled">Désactivé</string>
@@ -362,6 +363,7 @@
     <string name="upgrade_with_vk">Améliorer avec VK ID</string>
     <string name="upgrade_your_account">Améliorer votre compte</string>
     <string name="temporary_account_expiration">Votre compte temporaire expire dans %s. Passez à une version supérieure pour conserver vos serveurs favoris et les notifications de wipe.</string>
+    <string name="temporary_account_saved">Votre compte est enregistré. Passez à un compte complet pour vous connecter sur un autre appareil.</string>
     <string name="confirmation_email_sent">E-mail de confirmation envoyé</string>
     <string name="wait_before_resending">Veuillez patienter avant de renvoyer</string>
     <string name="upkeep">Entretien</string>
@@ -709,6 +711,9 @@
     <string name="raid_server_players_info">Sélectionnez un ou plusieurs joueurs de ce serveur.</string>
     <string name="raid_server_roster_private">La liste des joueurs de ce serveur est privée.</string>
     <string name="raid_server_roster_unavailable">La liste des joueurs est actuellement indisponible.</string>
+    <string name="raid_server_roster_not_queryable">Ce serveur ne prend pas en charge les listes de joueurs en direct.</string>
+    <string name="raid_server_roster_silent">Le serveur n'a pas répondu. Il est peut-être en cours de redémarrage.</string>
+    <string name="raid_server_roster_retry">Réessayer</string>
     <string name="raid_server_roster_partial">Certains joueurs n’ont pas d’ID Steam ; ils seront trouvés par leur nom.</string>
     <string name="raid_no_current_players">Aucun joueur n’est actuellement présent sur ce serveur.</string>
     <string name="raid_add_selected_players">Ajouter la sélection (%1$d)</string>

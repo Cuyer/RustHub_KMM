@@ -33,6 +33,8 @@ import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
+import pl.cuyer.rusthub.domain.model.AccountDurability
+import pl.cuyer.rusthub.presentation.model.AnonymousAccountStatus
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
@@ -73,7 +75,6 @@ import pl.cuyer.rusthub.util.RemoveAdsAdChain
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
 import pl.cuyer.rusthub.util.VkAuthClient
-import pl.cuyer.rusthub.util.anonymousAccountExpiresIn
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.formatExpiration
 import pl.cuyer.rusthub.util.formatLocalDateTime
@@ -278,12 +279,26 @@ class SettingsViewModel(
         emailConfirmed = user?.emailConfirmed == true
         val subscribed = subscription.grantsAdFreeAccess()
         _state.update { current ->
-            val anonymousExpiration = user?.let { u ->
-                if (u.provider.isAnonymous) {
-                    anonymousAccountExpiresIn(u.accessToken)?.let { formatExpiration(it, stringProvider) }
-                } else {
-                    null
+            // Read from what the server said about the account, not from the access
+            // token's `exp`. Those coincided only because both were minted from the
+            // same config value, and stopped coinciding the moment a follow made the
+            // account permanent - after which the old code counted down forever
+            // toward a deletion that would never happen.
+            val anonymousAccountStatus = when {
+                user == null || !user.provider.isAnonymous -> AnonymousAccountStatus.Unknown
+                user.accountDurability == AccountDurability.Permanent ->
+                    AnonymousAccountStatus.Permanent
+                user.accountDurability == AccountDurability.Expiring -> {
+                    val remaining = user.anonymousExpiresAt?.minus(Clock.System.now())
+                    if (remaining != null && remaining.isPositive()) {
+                        AnonymousAccountStatus.ExpiresIn(
+                            formatExpiration(remaining, stringProvider)
+                        )
+                    } else {
+                        AnonymousAccountStatus.Unknown
+                    }
                 }
+                else -> AnonymousAccountStatus.Unknown
             }
             val planExpiration = subscription?.expiration?.let {
                 formatLocalDateTime(it.toLocalDateTime(TimeZone.currentSystemDefault()))
@@ -299,16 +314,33 @@ class SettingsViewModel(
                 currentPlan = subscription?.plan,
                 subscriptionExpiration = planExpiration,
                 subscriptionStatus = subscription?.state?.displayName(stringProvider),
-                anonymousExpiration = anonymousExpiration,
+                anonymousAccountStatus = anonymousAccountStatus,
                 isLoading = current.isLoading,
                 currentSubscription = subscription,
-                currentUser = user
+                currentUser = user,
+                // The only writer. A guest has no credential to sign back in with,
+                // so logging out would strand the account rather than end a session.
+                canLogout = user != null && !user.provider.isAnonymous
             )
         }
         coroutineScope.launch { setSubscribedUseCase(subscribed) }
     }
 
     private fun logout() {
+        // Fail closed, and guard here rather than only in the UI: this covers iOS and
+        // any other path that can dispatch OnLogout without going through the button.
+        val provider = state.value.currentUser?.provider ?: run {
+            AuthLogoutLogger.debug("settings.logout.blocked_unknown_provider")
+            return
+        }
+        if (provider.isAnonymous) {
+            // Not a refusal - a redirect to the action the user actually wants. Delete
+            // releases Play purchases and the RevenueCat identity; logout would leave
+            // both orphaned on a row nobody can ever sign into again.
+            AuthLogoutLogger.debug("settings.logout.redirected_to_delete_for_guest")
+            navigateDeleteAccount()
+            return
+        }
         AuthLogoutLogger.debug(
             event = "settings.logout.action",
             details = "hadActiveJob=${logoutJob?.isActive == true} " +

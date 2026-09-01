@@ -125,6 +125,13 @@ data class UserEntity(
     @ColumnInfo(defaultValue = "'LOCAL'") val provider: String = "LOCAL",
     @ColumnInfo(defaultValue = "0") val subscribed: Long = 0L,
     @ColumnInfo(defaultValue = "0") val email_confirmed: Long = 0L,
+    /**
+     * Nullable with no column default, matching the sibling `email` above: null
+     * means "the server has not told us yet", which is a real third state and must
+     * not collapse into "expiring".
+     */
+    val anon_durable: Long? = null,
+    val anon_expires_at: String? = null,
 )
 
 @Entity(tableName = "userTokenMigrationEntity")

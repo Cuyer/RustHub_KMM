@@ -29,6 +29,8 @@ class UpgradeWithGoogleUseCase(
                             provider = provider,
                             subscribed = subscribed,
                             emailConfirmed = emailConfirmed ?: true,
+                            accountDurability = accountDurability,
+                            anonymousExpiresAt = anonymousExpiresAt
                         )
                         tokenRefresher.clear()
                         registrationManager.currentInstallationId()

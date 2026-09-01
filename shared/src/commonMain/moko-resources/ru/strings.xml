@@ -93,6 +93,7 @@
     <string name="delete_account_button">Удалить аккаунт</string>
     <string name="delete_account_subscription_warning">Удалив аккаунт, вы навсегда потеряете доступ к подписке и одноразовым покупкам. RustHub не несет ответственности за последствия.</string>
     <string name="deleting_your_account_is_irreversible_all_your_data_will_be_removed">Удаление аккаунта необратимо. Все ваши данные будут удалены.</string>
+    <string name="delete_account_anonymous_warning">Это гостевой аккаунт: нет ни почты, ни пароля, чтобы войти снова. После удаления восстановить его нельзя.</string>
     <string name="demo_with_icon">Демо с иконкой</string>
     <string name="description">Описание</string>
     <string name="disabled">Отключено</string>
@@ -362,6 +363,7 @@
     <string name="upgrade_with_vk">Улучшить через VK ID</string>
     <string name="upgrade_your_account">Улучшить ваш аккаунт</string>
     <string name="temporary_account_expiration">Ваш временный аккаунт истекает через %s. Обновитесь, чтобы сохранить избранные серверы и уведомления о вайпах.</string>
+    <string name="temporary_account_saved">Ваш аккаунт сохранён. Создайте полноценный аккаунт, чтобы входить с другого устройства.</string>
     <string name="confirmation_email_sent">Письмо с подтверждением отправлено</string>
     <string name="wait_before_resending">Подождите перед повторной отправкой</string>
     <string name="upkeep">Обслуживание</string>
@@ -709,6 +711,9 @@
     <string name="raid_server_players_info">Выберите одного или нескольких игроков с этого сервера.</string>
     <string name="raid_server_roster_private">Список игроков этого сервера закрыт.</string>
     <string name="raid_server_roster_unavailable">Список игроков сейчас недоступен.</string>
+    <string name="raid_server_roster_not_queryable">Этот сервер не поддерживает списки игроков в реальном времени.</string>
+    <string name="raid_server_roster_silent">Сервер не ответил. Возможно, он перезапускается.</string>
+    <string name="raid_server_roster_retry">Повторить</string>
     <string name="raid_server_roster_partial">У некоторых игроков нет Steam ID — они будут найдены по имени.</string>
     <string name="raid_no_current_players">На этом сервере сейчас нет игроков.</string>
     <string name="raid_add_selected_players">Добавить выбранных (%1$d)</string>

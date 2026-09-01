@@ -8,6 +8,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -18,10 +19,11 @@ import org.koin.mp.KoinPlatform
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.util.IosDeepLinkBridge
+import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.ui.navigation.NavigationRoot
 import pl.cuyer.rusthub.ui.navigation.rememberNavigationState
+import pl.cuyer.rusthub.ui.util.rememberCurrentLanguage
 import pl.cuyer.rusthub.ui.navigation.topLevelNavKeys
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 
@@ -80,12 +82,28 @@ fun RustHubRoot() {
                 startKey = state.startDestination,
                 topLevelKeys = (topLevelNavKeys + Onboarding).toImmutableSet(),
             )
+            val language by rememberCurrentLanguage()
             RustHubBackground {
-                NavigationRoot(
-                    navigationState = navigationState,
-                    deepLinks = IosDeepLinkBridge.pending,
-                    onEnterAuthenticatedShell = requestAdsConsent,
-                )
+                // Keyed on the language so a switch actually redraws.
+                //
+                // moko-resources' `stringResource` is a plain read of a global
+                // (`StringDesc.localeType`), not of snapshot state, so changing
+                // the locale invalidates nothing by itself and every string
+                // already on screen would keep its old value until something
+                // else happened to recompose it. Android does not need this:
+                // `setApplicationLocales` recreates the Activity.
+                //
+                // `navigationState` is remembered OUTSIDE the key on purpose -
+                // it is what the back stack lives in, and rebuilding it would
+                // dump the reader back at the start destination, which is worse
+                // than what Android does (it recreates, then restores).
+                key(language) {
+                    NavigationRoot(
+                        navigationState = navigationState,
+                        deepLinks = IosDeepLinkBridge.pending,
+                        onEnterAuthenticatedShell = requestAdsConsent,
+                    )
+                }
             }
         }
     }

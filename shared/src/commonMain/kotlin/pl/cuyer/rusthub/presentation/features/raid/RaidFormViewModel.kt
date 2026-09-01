@@ -40,6 +40,7 @@ import pl.cuyer.rusthub.domain.model.FreeTierLimits
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
 import pl.cuyer.rusthub.domain.model.ServerPlayerRosterAvailability
+import pl.cuyer.rusthub.domain.model.ServerPlayerRosterReason
 import pl.cuyer.rusthub.domain.model.SteamPlayerSearchStatus
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.domain.model.User
@@ -300,6 +301,8 @@ class RaidFormViewModel(
             RaidFormAction.OnSearchServers -> searchServersImmediately()
             is RaidFormAction.OnServerSelected -> selectServer(action.id)
             RaidFormAction.OnChangeServer -> changeServer()
+            RaidFormAction.OnRetryServerRoster ->
+                loadServerRoster(_state.value.selectedServer?.id ?: return)
             is RaidFormAction.OnServerPlayerFilterChange -> onServerPlayerFilterChange(action.value)
             is RaidFormAction.OnToggleServerPlayer -> toggleServerPlayer(action.sourcePlayerId)
             RaidFormAction.OnAddServerPlayers -> addServerPlayers()
@@ -779,14 +782,24 @@ class RaidFormViewModel(
     private fun selectServer(id: Long) {
         val server = _state.value.serverSearchResults.firstOrNull { it.id == id } ?: return
         serverSearchJob?.cancel()
+        updateState { it.copy(selectedServer = server) }
+        loadServerRoster(id)
+    }
+
+    /**
+     * Fetches the roster for an already-selected server. Split out of [selectServer]
+     * so retry has something to call: [selectServer] resolves its server from
+     * `serverSearchResults`, which is cleared once a selection is made.
+     */
+    private fun loadServerRoster(id: Long) {
         serverPlayersJob?.cancel()
         updateState {
             it.copy(
-                selectedServer = server,
                 serverPlayersLoading = true,
                 serverPlayers = persistentListOf(),
                 selectedServerPlayerIds = persistentSetOf(),
                 serverRosterAvailability = null,
+                serverRosterReason = null,
                 serverRosterTruncated = false,
             )
         }
@@ -795,7 +808,7 @@ class RaidFormViewModel(
                 when (val result = getServerPlayersUseCase(id).first()) {
                     is Result.Success -> {
                         if (result.data.serverId != id) {
-                            markRosterUnavailable(id)
+                            markRosterFailed(id, ServerPlayerRosterReason.TEMPORARILY_UNAVAILABLE)
                         } else {
                             updateState { current ->
                                 if (current.selectedServer?.id != id) current else {
@@ -806,22 +819,30 @@ class RaidFormViewModel(
                                             .toImmutableList(),
                                         selectedServerPlayerIds = persistentSetOf(),
                                         serverRosterAvailability = result.data.availability,
+                                        serverRosterReason = result.data.reason,
                                         serverRosterTruncated = result.data.truncated,
                                     )
                                 }
                             }
                         }
                     }
-                    is Result.Error -> markRosterUnavailable(id)
+                    is Result.Error ->
+                        markRosterFailed(id, ServerPlayerRosterReason.TEMPORARILY_UNAVAILABLE)
                 }
             } catch (error: Throwable) {
                 error.rethrowIfCancellation()
-                markRosterUnavailable(id)
+                markRosterFailed(id, ServerPlayerRosterReason.TEMPORARILY_UNAVAILABLE)
             }
         }
     }
 
-    private fun markRosterUnavailable(serverId: Long) {
+    /**
+     * [reason] is always TEMPORARILY_UNAVAILABLE from local call sites: a transport
+     * failure or a mismatched response says nothing about whether the server itself
+     * can be queried, and rendering it as permanent would withdraw the retry.
+     * NOT_QUERYABLE reaches the UI only when the server actually says so.
+     */
+    private fun markRosterFailed(serverId: Long, reason: ServerPlayerRosterReason) {
         updateState { current ->
             if (current.selectedServer?.id != serverId) current else {
                 current.copy(
@@ -829,6 +850,7 @@ class RaidFormViewModel(
                     serverPlayers = persistentListOf(),
                     selectedServerPlayerIds = persistentSetOf(),
                     serverRosterAvailability = ServerPlayerRosterAvailability.UNAVAILABLE,
+                    serverRosterReason = reason,
                     serverRosterTruncated = false,
                 )
             }
@@ -845,6 +867,7 @@ class RaidFormViewModel(
                 serverPlayers = persistentListOf(),
                 selectedServerPlayerIds = persistentSetOf(),
                 serverRosterAvailability = null,
+                serverRosterReason = null,
                 serverRosterTruncated = false,
                 isAddingServerPlayers = false,
             )
@@ -1126,6 +1149,7 @@ class RaidFormViewModel(
         serverPlayerFilter = "",
         selectedServerPlayerIds = persistentSetOf(),
         serverRosterAvailability = null,
+        serverRosterReason = null,
         serverRosterTruncated = false,
         isAddingServerPlayers = false,
     )

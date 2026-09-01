@@ -59,13 +59,21 @@ class ConfirmEmailViewModel(
     }
 
     private companion object {
-        // Local cooldown before the resend button re-enables. Kept shorter
-        // than the backend's RESEND_TIMEOUT (5 minutes — see
-        // thedome AuthService.RESEND_TIMEOUT) so the UX feels responsive; the
-        // server still enforces the hard limit and surfaces an error snackbar
-        // if a user manages to hit the endpoint sooner (e.g. via a fresh VM
-        // after navigating away and back).
-        const val RESEND_COOLDOWN_SECONDS = 60
+        /**
+         * Must match the backend's `AuthService.RESEND_TIMEOUT`, which is the only
+         * thing actually enforcing this.
+         *
+         * It used to be 60s "so the UX feels responsive", on the reasoning that the
+         * server would surface an error for anyone who beat the limit. That made the
+         * failure the normal case rather than an edge case: the button re-enabled
+         * four minutes early, so every tap in that window drew an error snackbar on
+         * a control the app had just presented as ready.
+         *
+         * The server now also sends `Retry-After` on its 429, so this number is a
+         * fallback rather than the only source of truth - but until the error path
+         * reads that header, keep the two in sync.
+         */
+        const val RESEND_COOLDOWN_SECONDS = 300
     }
 
     fun onAction(action: ConfirmEmailAction) {

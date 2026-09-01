@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.domain.model
 
 import androidx.compose.runtime.Immutable
+import kotlin.time.Instant
 
 @Immutable
 data class AccessToken(
@@ -15,4 +16,6 @@ data class AccessToken(
      * pre-existing "expires and cannot be renewed" state rather than breaking.
      */
     val refreshToken: String?,
+    val accountDurability: AccountDurability = AccountDurability.Unknown,
+    val anonymousExpiresAt: Instant? = null,
 )

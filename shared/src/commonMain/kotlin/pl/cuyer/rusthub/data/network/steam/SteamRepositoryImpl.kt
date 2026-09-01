@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.data.network.util.BaseApiResponse
 import pl.cuyer.rusthub.domain.model.ServerPlayerCandidate
 import pl.cuyer.rusthub.domain.model.ServerPlayerRoster
 import pl.cuyer.rusthub.domain.model.ServerPlayerRosterAvailability
+import pl.cuyer.rusthub.domain.model.ServerPlayerRosterReason
 import pl.cuyer.rusthub.domain.model.SteamPlayerQueryResult
 import pl.cuyer.rusthub.domain.model.SteamPlayerSearchResponse
 import pl.cuyer.rusthub.domain.model.SteamPlayerSearchStatus
@@ -67,7 +68,20 @@ private data class ServerPlayerRosterResponseDto(
     val availability: ServerPlayerRosterAvailabilityDto,
     val players: List<ServerPlayerCandidateDto> = emptyList(),
     val truncated: Boolean = false,
+    /**
+     * Absent from any server predating it, and from a rolled-back one. Null is
+     * read as TEMPORARILY_UNAVAILABLE, which is the safe assumption: it offers a
+     * retry rather than telling the user the server can never be queried.
+     */
+    val reason: ServerPlayerRosterReasonDto? = null,
 )
+
+@Serializable
+private enum class ServerPlayerRosterReasonDto {
+    NOT_QUERYABLE,
+    SERVER_SILENT,
+    TEMPORARILY_UNAVAILABLE,
+}
 
 @Serializable
 private enum class ServerPlayerRosterAvailabilityDto {
@@ -222,6 +236,17 @@ class SteamRepositoryImpl(
                 )
             },
             truncated = truncated,
+            // A server that has not shipped `reason` yet, or was rolled back, sends
+            // null. Treating that as temporary keeps the retry affordance rather than
+            // telling the user the server can never be queried.
+            reason = when (reason) {
+                ServerPlayerRosterReasonDto.NOT_QUERYABLE ->
+                    ServerPlayerRosterReason.NOT_QUERYABLE
+                ServerPlayerRosterReasonDto.SERVER_SILENT ->
+                    ServerPlayerRosterReason.SERVER_SILENT
+                ServerPlayerRosterReasonDto.TEMPORARILY_UNAVAILABLE, null ->
+                    ServerPlayerRosterReason.TEMPORARILY_UNAVAILABLE
+            },
         )
 
     private companion object {

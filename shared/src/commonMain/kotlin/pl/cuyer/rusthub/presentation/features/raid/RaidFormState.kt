@@ -10,6 +10,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import pl.cuyer.rusthub.domain.model.FreeTierLimits
 import pl.cuyer.rusthub.domain.model.ServerPlayerCandidate
 import pl.cuyer.rusthub.domain.model.ServerPlayerRosterAvailability
+import pl.cuyer.rusthub.domain.model.ServerPlayerRosterReason
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.model.ServerListItemUi
 
@@ -69,6 +70,11 @@ data class RaidFormState(
     val serverPlayerFilter: String = "",
     val selectedServerPlayerIds: ImmutableSet<String> = persistentSetOf(),
     val serverRosterAvailability: ServerPlayerRosterAvailability? = null,
+    /**
+     * Why the roster is unavailable, when it is. Drives whether the picker offers a
+     * retry: a NOT_QUERYABLE server cannot be helped by trying again.
+     */
+    val serverRosterReason: ServerPlayerRosterReason? = null,
     val serverRosterTruncated: Boolean = false,
     val isAddingServerPlayers: Boolean = false,
     val isSaving: Boolean = false,

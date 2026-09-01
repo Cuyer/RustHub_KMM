@@ -199,13 +199,8 @@ class MainActivity : AppCompatActivity() {
                         Log.d(TAG, "Benchmark flag set, skipping inAppUpdateManager.check")
                     } else {
                         inAppUpdateManager = get()
-                        inAppUpdateManager.setLauncher(
-                            updateLauncher,
-                            this@MainActivity
-                        )
-                        launch {
-                            inAppUpdateManager.check(this@MainActivity)
-                        }
+                        inAppUpdateManager.attach(this@MainActivity, updateLauncher)
+                        inAppUpdateManager.check()
                     }
                 }
             }
@@ -304,7 +299,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (this::inAppUpdateManager.isInitialized) {
-            inAppUpdateManager.onResume(this)
+            inAppUpdateManager.onResume()
         }
         // Gives Google Play a chance to show its transactional messages
         // (grace-period / account-hold payment fixes, opt-in price increases).

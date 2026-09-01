@@ -38,6 +38,7 @@ import pl.cuyer.rusthub.data.local.payload.FiltersPayload
 import pl.cuyer.rusthub.data.local.payload.ServerDetailPayload
 import pl.cuyer.rusthub.data.local.payload.ServerListPayload
 import pl.cuyer.rusthub.data.local.secure.SecureTokens
+import pl.cuyer.rusthub.domain.model.AccountDurability
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.domain.model.Difficulty
@@ -306,6 +307,16 @@ fun UserEntity.toUser(tokens: SecureTokens): User = User(
     provider = AuthProvider.valueOf(provider),
     subscribed = subscribed == 1L,
     emailConfirmed = email_confirmed == 1L,
+    // null is a real third state - the server has not reported durability for this
+    // row yet - and must round-trip as Unknown rather than collapsing into Expiring.
+    accountDurability = when (anon_durable) {
+        null -> AccountDurability.Unknown
+        1L -> AccountDurability.Permanent
+        else -> AccountDurability.Expiring
+    },
+    anonymousExpiresAt = anon_expires_at?.let {
+        runCatching { Instant.parse(it) }.getOrNull()
+    },
 )
 
 
