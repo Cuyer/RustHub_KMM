@@ -53,7 +53,6 @@ import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.GoogleAuthClient
-import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.InterstitialAdManager
 import pl.cuyer.rusthub.util.IosPermissionsController
 import pl.cuyer.rusthub.util.MessagingTokenScheduler
@@ -100,7 +99,6 @@ actual fun platformModule(passphrase: String): Module = module {
     single { RevenueCatInitializer(get(), get()) }
     single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
     single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
-    single { InAppUpdateManager() }
     single { StoreNavigator() }
     single<UrlOpener> { UrlOpener() }
     single<EmailSender> { EmailSender() }
