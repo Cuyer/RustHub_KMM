@@ -33,10 +33,20 @@ object IosDeepLinkBridge {
      * offering it to whatever else handles URLs - today the Google sign-in
      * callback, which shares this entry point.
      *
-     * Ours-but-unrecognised still returns true and queues nothing: the app has
-     * already been brought to the foreground by the time this runs, so a link
-     * that only means "open the app" needs no destination, and claiming it
-     * keeps our scheme away from a handler that has no business seeing it.
+     * Ours-but-unrecognised still returns true and queues nothing, and that is
+     * the branch the WEBSITE actually uses rather than a defensive default.
+     * `rusthub-website` hands over exactly `rusthub://open` - bare host, empty
+     * path, no query - from two "Open RustHub" buttons: `confirm-email.tsx`
+     * after it has POSTed the token to `/auth/confirm` itself, and
+     * `change-password.tsx` after a reset. Both have finished their business
+     * with the backend by then and want nothing from the app but for it to be
+     * on screen, so there is no destination to resolve and none is invented.
+     * Claiming it also keeps our scheme away from `GIDSignIn.handle`.
+     *
+     * Android has served that URL since the deep links were built - the
+     * manifest filter is `scheme="rusthub" host="open"` and
+     * `MainActivity.consumeDeepLink` resolves it to null the same way. iOS
+     * could not, because the scheme was not registered at all.
      */
     fun handle(urlString: String): Boolean {
         val components = NSURLComponents.componentsWithString(urlString) ?: return false
