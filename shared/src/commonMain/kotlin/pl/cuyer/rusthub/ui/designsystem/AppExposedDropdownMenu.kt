@@ -2,7 +2,7 @@ package pl.cuyer.rusthub.ui.designsystem
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -108,18 +108,25 @@ fun AppExposedDropdownMenu(
         ) {
             val totalItems = options.size + if (allowEmptySelection) 1 else 0
             val visibleItems = totalItems.coerceAtMost(maxVisibleItems)
-            // A row is only 48dp tall at font scale 1. Sizing the menu to a
-            // hard `visibleItems * 48.dp` meant that at 1.3x the rows no longer
-            // fit the box they were counted into and the last one was cut
-            // through the middle of its glyphs. Scaling the budget with the
-            // font scale keeps "about this many rows visible" true, and
-            // heightIn lets a short menu wrap its content instead of padding
-            // itself out to a full eight rows.
-            val menuRowHeight = MenuRowHeight * LocalDensity.current.fontScale
+            // The height has to be *fixed*, not a `heightIn` maximum. Material 3
+            // measures dropdown content under `width(IntrinsicSize.Max)`, and a
+            // Column's intrinsic width asks every child for its intrinsic
+            // height — which a lazy list cannot answer ("Asking for intrinsic
+            // measurements of SubcomposeLayout layouts is not supported"). A
+            // fixed size modifier answers both queries itself instead of
+            // forwarding them to the LazyColumn, so `height` is safe here where
+            // `heightIn(max = …)` crashes the moment the menu opens.
+            //
+            // A row is only 48dp tall at font scale 1, so the budget scales with
+            // the font scale — at 1.3x a wrapped two-line row still fits the box
+            // it was counted into instead of being cut through its glyphs — and
+            // never drops below 48dp, which is the row's own minimum height.
+            val menuRowHeight = (MenuRowHeight * LocalDensity.current.fontScale)
+                .coerceAtLeast(MenuRowHeight)
             LazyColumn(
                 modifier = Modifier
                     .width(with(LocalDensity.current) { textFieldWidth.toDp() })
-                    .heightIn(max = visibleItems * menuRowHeight)
+                    .height(visibleItems * menuRowHeight)
             ) {
                 if (allowEmptySelection) {
                     item(key = "empty", contentType = "empty") {
