@@ -57,7 +57,8 @@ import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.keyboardAsState
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
-import pl.cuyer.rusthub.domain.model.isSocial
+import pl.cuyer.rusthub.domain.model.isAnonymous
+import pl.cuyer.rusthub.domain.model.requiresPasswordToDelete
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountAction
 import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
@@ -86,7 +87,8 @@ fun DeleteAccountScreen(
     }
     val buttonEnabled by remember(currentState.provider, passState) {
         derivedStateOf {
-            if (currentState.provider?.isSocial == true) true else passState.text.isNotBlank()
+            if (currentState.provider?.requiresPasswordToDelete != true) true
+            else passState.text.isNotBlank()
         }
     }
 
@@ -194,7 +196,7 @@ fun DeleteAccountScreen(
                     .padding(spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(spacing.medium),
             ) {
-                DeleteAccountIntro()
+                DeleteAccountIntro(provider = currentState.provider)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.extraSmall,
@@ -230,7 +232,7 @@ fun DeleteAccountScreen(
 }
 
 @Composable
-private fun DeleteAccountIntro() {
+private fun DeleteAccountIntro(provider: AuthProvider?) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraSmall,
@@ -255,16 +257,31 @@ private fun DeleteAccountIntro() {
                     )
                 }
             }
-            Text(
-                text = stringResource(
-                    SharedRes.strings
-                        .deleting_your_account_is_irreversible_all_your_data_will_be_removed
-                        
-                ),
+            Column(
                 modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyLarge,
-            )
+                verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
+            ) {
+                Text(
+                    text = stringResource(
+                        SharedRes.strings
+                            .deleting_your_account_is_irreversible_all_your_data_will_be_removed
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                // The generic warning covers "irreversible". What a guest additionally
+                // needs to know is that there is no credential to come back with -
+                // this account cannot be recovered by signing in again.
+                if (provider?.isAnonymous == true) {
+                    Text(
+                        text = stringResource(
+                            SharedRes.strings.delete_account_anonymous_warning
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
     }
 }
@@ -281,7 +298,7 @@ private fun DeleteAccountFields(
         verticalArrangement = Arrangement.spacedBy(spacing.small)
     ) {
         val keyboardState = keyboardAsState()
-        if (provider?.isSocial != true) {
+        if (provider?.requiresPasswordToDelete == true) {
             AppSecureTextField(
                 textFieldState = passwordState,
                 labelText = stringResource(SharedRes.strings.password),

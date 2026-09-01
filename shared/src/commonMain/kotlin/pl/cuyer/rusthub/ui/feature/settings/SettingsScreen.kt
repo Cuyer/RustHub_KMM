@@ -109,6 +109,7 @@ import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.features.settings.SettingsState
+import pl.cuyer.rusthub.presentation.model.AnonymousAccountStatus
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
@@ -201,20 +202,27 @@ fun SettingsScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = { onAction(SettingsAction.OnLogout) },
-                        shapes = IconButtonDefaults.shapes(
-                            shape = MaterialTheme.shapes.extraSmall,
-                            pressedShape = MaterialTheme.shapes.large,
-                        ),
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    ) {
-                        val icon = Icons.AutoMirrored.Default.Logout
-                        Icon(
-                            tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
-                            imageVector = icon,
-                            contentDescription = stringResource(SharedRes.strings.logout_button)
-                        )
+                    // Hidden for guests. This is an unconfirmed one-tap control, and
+                    // for an anonymous account logging out is not "end the session" -
+                    // it discards the only credential that account will ever have.
+                    // canLogout defaults to false, so it stays hidden until the user
+                    // is known to be a registered one.
+                    if (state.value.canLogout) {
+                        IconButton(
+                            onClick = { onAction(SettingsAction.OnLogout) },
+                            shapes = IconButtonDefaults.shapes(
+                                shape = MaterialTheme.shapes.extraSmall,
+                                pressedShape = MaterialTheme.shapes.large,
+                            ),
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            val icon = Icons.AutoMirrored.Default.Logout
+                            Icon(
+                                tint = contentColorFor(TopAppBarDefaults.topAppBarColors().containerColor),
+                                imageVector = icon,
+                                contentDescription = stringResource(SharedRes.strings.logout_button)
+                            )
+                        }
                     }
                 }
             )
@@ -243,7 +251,7 @@ fun SettingsScreen(
                         username = state.value.username,
                         provider = state.value.provider,
                         subscribed = state.value.subscribed,
-                        anonymousExpiration = state.value.anonymousExpiration,
+                        anonymousAccountStatus = state.value.anonymousAccountStatus,
                         plan = state.value.currentPlan,
                         planExpiration = state.value.subscriptionExpiration,
                         status = state.value.subscriptionStatus,
@@ -269,7 +277,7 @@ fun SettingsScreen(
                         username = state.value.username,
                         provider = state.value.provider,
                         subscribed = state.value.subscribed,
-                        anonymousExpiration = state.value.anonymousExpiration,
+                        anonymousAccountStatus = state.value.anonymousAccountStatus,
                         plan = state.value.currentPlan,
                         planExpiration = state.value.subscriptionExpiration,
                         status = state.value.subscriptionStatus,
@@ -322,7 +330,7 @@ private fun SettingsScreenCompact(
     username: String?,
     provider: AuthProvider?,
     subscribed: Boolean,
-    anonymousExpiration: String?,
+    anonymousAccountStatus: AnonymousAccountStatus,
     plan: SubscriptionPlan?,
     planExpiration: String?,
     status: String?,
@@ -346,7 +354,7 @@ private fun SettingsScreenCompact(
             username = username,
             provider = provider,
             subscribed = subscribed,
-            anonymousExpiration = anonymousExpiration,
+            anonymousAccountStatus = anonymousAccountStatus,
         )
         PreferencesSection(
             onAction = onAction,
@@ -359,7 +367,7 @@ private fun SettingsScreenCompact(
         AccountSection(
             provider = provider,
             subscribed = subscribed,
-            anonymousExpiration = anonymousExpiration,
+            anonymousAccountStatus = anonymousAccountStatus,
             plan = plan,
             planExpiration = planExpiration,
             status = status,
@@ -383,7 +391,7 @@ private fun SettingsScreenExpanded(
     username: String?,
     provider: AuthProvider?,
     subscribed: Boolean,
-    anonymousExpiration: String?,
+    anonymousAccountStatus: AnonymousAccountStatus,
     plan: SubscriptionPlan?,
     planExpiration: String?,
     status: String?,
@@ -419,7 +427,7 @@ private fun SettingsScreenExpanded(
                     username = username,
                     provider = provider,
                     subscribed = subscribed,
-                    anonymousExpiration = anonymousExpiration,
+                    anonymousAccountStatus = anonymousAccountStatus,
                 )
                 PreferencesSection(
                     onAction = onAction,
@@ -439,7 +447,7 @@ private fun SettingsScreenExpanded(
                 AccountSection(
                     provider = provider,
                     subscribed = subscribed,
-                    anonymousExpiration = anonymousExpiration,
+                    anonymousAccountStatus = anonymousAccountStatus,
                     plan = plan,
                     planExpiration = planExpiration,
                     status = status,
@@ -508,7 +516,7 @@ private fun AccountSummary(
     username: String?,
     provider: AuthProvider?,
     subscribed: Boolean,
-    anonymousExpiration: String?,
+    anonymousAccountStatus: AnonymousAccountStatus,
 ) {
     val isTemporary = provider?.isAnonymous == true
     // Deliberately does not restate the plan. This card identifies the account;
@@ -517,10 +525,15 @@ private fun AccountSummary(
     // third copy of one sentence on a single screen. A temporary account's
     // expiry does belong here - it is about the account, not the subscription.
     val supportingText = when {
-        isTemporary && anonymousExpiration != null -> stringResource(
+        !isTemporary -> null
+        // Unknown renders nothing rather than guessing - the previous code inferred
+        // an answer from the token and was wrong about it for permanent accounts.
+        anonymousAccountStatus is AnonymousAccountStatus.ExpiresIn -> stringResource(
             SharedRes.strings.temporary_account_expiration,
-            anonymousExpiration,
+            anonymousAccountStatus.formatted,
         )
+        anonymousAccountStatus is AnonymousAccountStatus.Permanent ->
+            stringResource(SharedRes.strings.temporary_account_saved)
         else -> null
     }
 
@@ -586,7 +599,7 @@ private fun AccountSummary(
 private fun AccountSection(
     provider: AuthProvider?,
     subscribed: Boolean,
-    anonymousExpiration: String?,
+    anonymousAccountStatus: AnonymousAccountStatus,
     plan: SubscriptionPlan?,
     planExpiration: String?,
     status: String?,
@@ -649,24 +662,31 @@ private fun AccountSection(
             if (provider?.isAnonymous == true) {
                 SettingsButton(
                     text = stringResource(SharedRes.strings.upgrade_account),
-                    supportingText = anonymousExpiration?.let {
-                        stringResource(
+                    supportingText = when (anonymousAccountStatus) {
+                        is AnonymousAccountStatus.ExpiresIn -> stringResource(
                             SharedRes.strings.temporary_account_expiration,
-                            it,
+                            anonymousAccountStatus.formatted,
                         )
+                        AnonymousAccountStatus.Permanent ->
+                            stringResource(SharedRes.strings.temporary_account_saved)
+                        AnonymousAccountStatus.Unknown -> null
                     },
                     icon = Icons.Default.ArrowUpward,
                     onClick = { onAction(SettingsAction.OnUpgradeAccount) },
                     modifier = Modifier.testTag(TestTags.SETTINGS_UPGRADE),
                 )
-            } else {
-                SettingsButton(
-                    text = stringResource(SharedRes.strings.delete_account),
-                    icon = Icons.Default.Delete,
-                    onClick = { onAction(SettingsAction.OnDeleteAccount) },
-                    color = MaterialTheme.colorScheme.error
-                )
             }
+            // Shown to guests too, and deliberately not in an `else`. A guest used to
+            // get Logout but no Delete - the exact inverse of what is safe. Delete is
+            // the only path that releases Play purchases and the RevenueCat identity
+            // before the account goes away; it is also where the logout control now
+            // redirects them.
+            SettingsButton(
+                text = stringResource(SharedRes.strings.delete_account),
+                icon = Icons.Default.Delete,
+                onClick = { onAction(SettingsAction.OnDeleteAccount) },
+                color = MaterialTheme.colorScheme.error
+            )
         }
     }
 }

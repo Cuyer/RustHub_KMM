@@ -29,7 +29,9 @@ class RefreshUserUseCase(
                             obfuscatedId = user.obfuscatedId ?: current.obfuscatedId,
                             provider = user.provider,
                             subscribed = user.subscribed,
-                            emailConfirmed = user.emailConfirmed
+                            emailConfirmed = user.emailConfirmed,
+                            accountDurability = user.accountDurability,
+                            anonymousExpiresAt = user.anonymousExpiresAt
                         )
                     }
                     send(Result.Success(Unit))

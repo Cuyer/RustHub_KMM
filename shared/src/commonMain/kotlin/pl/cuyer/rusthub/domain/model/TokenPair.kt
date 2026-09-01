@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.domain.model
 
 import androidx.compose.runtime.Immutable
+import kotlin.time.Instant
 
 @Immutable
 data class TokenPair(
@@ -13,4 +14,6 @@ data class TokenPair(
     val subscribed: Boolean,
     val emailConfirmed: Boolean?,
     val obfuscatedId: String?,
+    val accountDurability: AccountDurability = AccountDurability.Unknown,
+    val anonymousExpiresAt: Instant? = null,
 )

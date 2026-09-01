@@ -93,6 +93,7 @@ import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.rememberScreenHeightDp
 import pl.cuyer.rusthub.domain.model.ServerPlayerCandidate
 import pl.cuyer.rusthub.domain.model.ServerPlayerRosterAvailability
+import pl.cuyer.rusthub.domain.model.ServerPlayerRosterReason
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormAction
 import pl.cuyer.rusthub.presentation.features.raid.RaidFormState
@@ -186,6 +187,9 @@ fun RaidPlayerPickerBottomSheet(
                                     RaidPlayerPickerMode.MANUAL
                                 )
                             )
+                        },
+                        onRetryRoster = {
+                            onAction(RaidFormAction.OnRetryServerRoster)
                         },
                     )
 
@@ -281,6 +285,7 @@ private fun ServerPickerContent(
     onPlayerFilterChange: (String) -> Unit,
     onTogglePlayer: (String) -> Unit,
     onManualFallback: () -> Unit,
+    onRetryRoster: () -> Unit,
 ) {
     if (state.selectedServer == null) {
         ServerSearchContent(
@@ -296,6 +301,7 @@ private fun ServerPickerContent(
             onPlayerFilterChange = onPlayerFilterChange,
             onTogglePlayer = onTogglePlayer,
             onManualFallback = onManualFallback,
+            onRetryRoster = onRetryRoster,
         )
     }
 }
@@ -385,6 +391,7 @@ private fun ServerPlayerSelectionContent(
     onPlayerFilterChange: (String) -> Unit,
     onTogglePlayer: (String) -> Unit,
     onManualFallback: () -> Unit,
+    onRetryRoster: () -> Unit,
 ) {
     val server = state.selectedServer ?: return
     val filterState = rememberPickerTextFieldState(state.serverPlayerFilter, onPlayerFilterChange)
@@ -452,12 +459,34 @@ private fun ServerPlayerSelectionContent(
             }
 
             state.serverRosterAvailability == ServerPlayerRosterAvailability.UNAVAILABLE -> {
-                RosterFallback(
-                    message = stringResource(
-                        SharedRes.strings.raid_server_roster_unavailable
-                    ),
-                    onManualFallback = onManualFallback,
-                )
+                // One UNAVAILABLE used to cover everything from "this server has no
+                // query port and never will" to "the request timed out", and told
+                // every one of them "unavailable right now" with no way to retry.
+                when (state.serverRosterReason) {
+                    ServerPlayerRosterReason.NOT_QUERYABLE -> RosterFallback(
+                        message = stringResource(
+                            SharedRes.strings.raid_server_roster_not_queryable
+                        ),
+                        onManualFallback = onManualFallback,
+                        // Permanent: a retry cannot change the answer.
+                        onRetry = null,
+                    )
+                    ServerPlayerRosterReason.SERVER_SILENT -> RosterFallback(
+                        message = stringResource(
+                            SharedRes.strings.raid_server_roster_silent
+                        ),
+                        onManualFallback = onManualFallback,
+                        onRetry = onRetryRoster,
+                    )
+                    // null == a server predating `reason`, or a rolled-back one.
+                    ServerPlayerRosterReason.TEMPORARILY_UNAVAILABLE, null -> RosterFallback(
+                        message = stringResource(
+                            SharedRes.strings.raid_server_roster_unavailable
+                        ),
+                        onManualFallback = onManualFallback,
+                        onRetry = onRetryRoster,
+                    )
+                }
             }
 
             state.serverPlayers.isEmpty() -> {
@@ -525,12 +554,20 @@ private fun ServerPlayerSelectionContent(
 private fun RosterFallback(
     message: String,
     onManualFallback: () -> Unit,
+    /** Null when retrying provably cannot help, so no dead affordance is offered. */
+    onRetry: (() -> Unit)? = null,
 ) {
     PickerMessage(
         message = message,
         // Sends the user to the tab that can still find the player, so the label names it.
+        // Stays the PRIMARY action on every branch: the manual escape always works,
+        // whereas a retry only sometimes does.
         actionLabel = stringResource(SharedRes.strings.raid_picker_manual),
         onAction = onManualFallback,
+        secondaryActionLabel = onRetry?.let {
+            stringResource(SharedRes.strings.raid_server_roster_retry)
+        },
+        onSecondaryAction = onRetry,
     )
 }
 
@@ -952,6 +989,8 @@ private fun PickerMessage(
     message: String,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -973,6 +1012,11 @@ private fun PickerMessage(
         if (actionLabel != null && onAction != null) {
             AppFilledButton(onClick = onAction) {
                 Text(actionLabel)
+            }
+        }
+        if (secondaryActionLabel != null && onSecondaryAction != null) {
+            AppTextButton(onClick = onSecondaryAction) {
+                Text(secondaryActionLabel)
             }
         }
     }

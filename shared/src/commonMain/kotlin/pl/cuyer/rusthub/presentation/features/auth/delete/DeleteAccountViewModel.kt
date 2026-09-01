@@ -15,7 +15,7 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
-import pl.cuyer.rusthub.domain.model.isSocial
+import pl.cuyer.rusthub.domain.model.requiresPasswordToDelete
 import pl.cuyer.rusthub.domain.usecase.DeleteAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -100,7 +100,9 @@ class DeleteAccountViewModel(
     private fun delete() {
         deleteJob?.cancel()
         deleteJob = coroutineScope.launch {
-            val password = if (_state.value.provider?.isSocial == true) {
+            // Anonymous accounts have an empty password hash they never chose, so
+            // they take the same no-password path as social ones.
+            val password = if (_state.value.provider?.requiresPasswordToDelete != true) {
                 ""
             } else {
                 val password = _state.value.password

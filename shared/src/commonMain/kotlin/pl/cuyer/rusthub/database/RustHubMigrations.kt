@@ -266,3 +266,14 @@ object Room31To32Migration : Migration(31, 32) {
     }
 }
 
+/**
+ * Adds the anonymous-durability columns. Additive and nullable, so existing rows read
+ * back as [pl.cuyer.rusthub.domain.model.AccountDurability.Unknown] until the next
+ * auth response fills them in.
+ */
+object Room32To33Migration : Migration(32, 33) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `userEntity` ADD COLUMN `anon_durable` INTEGER")
+        connection.execSQL("ALTER TABLE `userEntity` ADD COLUMN `anon_expires_at` TEXT")
+    }
+}

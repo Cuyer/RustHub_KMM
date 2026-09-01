@@ -93,6 +93,7 @@
     <string name="delete_account_button">Przycisk usuwania konta</string>
     <string name="delete_account_subscription_warning">Usunięcie konta spowoduje trwałą utratę dostępu do subskrypcji i zakupów jednorazowych. RustHub nie ponosi odpowiedzialności za skutki.</string>
     <string name="deleting_your_account_is_irreversible_all_your_data_will_be_removed">Usunięcie konta jest nieodwracalne. Wszystkie Twoje dane zostaną skasowane.</string>
+    <string name="delete_account_anonymous_warning">To konto tymczasowe - nie ma adresu e-mail ani hasła, którymi można się ponownie zalogować. Po usunięciu nie da się go odzyskać.</string>
     <string name="demo_with_icon">Switch z ikoną</string>
     <string name="description">Opis</string>
     <string name="disabled">Wyłączone</string>
@@ -362,6 +363,7 @@
     <string name="upgrade_with_vk">Ulepsz przez VK ID</string>
     <string name="upgrade_your_account">Ulepsz swoje konto</string>
     <string name="temporary_account_expiration">Twoje tymczasowe konto wygasa za %s. Ulepsz, żeby zachować ulubione serwery i powiadomienia o wipe’ach.</string>
+    <string name="temporary_account_saved">Twoje konto jest zapisane. Załóż pełne konto, aby zalogować się na innym urządzeniu.</string>
     <string name="confirmation_email_sent">E-mail potwierdzający wysłany</string>
     <string name="wait_before_resending">Odczekaj chwilę przed ponownym wysłaniem</string>
     <string name="upkeep">Utrzymanie</string>
@@ -641,6 +643,9 @@
     <string name="raid_server_players_info">Wybierz co najmniej jednego gracza z tego serwera.</string>
     <string name="raid_server_roster_private">Lista graczy tego serwera jest prywatna.</string>
     <string name="raid_server_roster_unavailable">Lista graczy jest teraz niedostępna.</string>
+    <string name="raid_server_roster_not_queryable">Ten serwer nie udostępnia listy graczy na żywo.</string>
+    <string name="raid_server_roster_silent">Serwer nie odpowiedział. Może się właśnie restartować.</string>
+    <string name="raid_server_roster_retry">Spróbuj ponownie</string>
     <string name="raid_server_roster_partial">Niektórzy gracze nie mają Steam ID, więc zostaną dopasowani po nazwie.</string>
     <string name="raid_no_current_players">Nie znaleziono graczy znajdujących się obecnie na tym serwerze.</string>
     <string name="raid_add_selected_players">Dodaj zaznaczone (%1$d)</string>

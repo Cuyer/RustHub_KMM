@@ -31,7 +31,9 @@ class LoginUserUseCase(
                             obfuscatedId = obfuscatedId,
                             provider = provider,
                             subscribed = subscribed,
-                            emailConfirmed = emailConfirmed ?: false
+                            emailConfirmed = emailConfirmed ?: false,
+                            accountDurability = accountDurability,
+                            anonymousExpiresAt = anonymousExpiresAt
                         )
                         tokenRefresher.clear()
                         registrationManager.currentInstallationId()

@@ -92,6 +92,7 @@
     <string name="delete_account_button">Кнопка видалення облікового запису</string>
     <string name="delete_account_subscription_warning">Видалення облікового запису назавжди видалить доступ до вашої підписки та одноразового продукту. Рустб не несе відповідальності за будь -які наслідки.</string>
     <string name="deleting_your_account_is_irreversible_all_your_data_will_be_removed">Видалення вашого облікового запису незворотно. Всі ваші дані будуть видалені.</string>
+    <string name="delete_account_anonymous_warning">Це гостьовий обліковий запис: немає ні пошти, ні пароля, щоб увійти знову. Після видалення відновити його неможливо.</string>
     <string name="demo_with_icon">Переключіть на значок</string>
     <string name="description">Опис</string>
     <string name="disabled">Інвалід</string>
@@ -363,6 +364,7 @@
     <string name="upgrade_with_vk">Оновити з VK ID</string>
     <string name="upgrade_your_account">Оновіть свій рахунок</string>
     <string name="temporary_account_expiration">Ваш тимчасовий рахунок закінчується в %s. Оновіть, щоб зберегти улюблені та протирання сповіщення.</string>
+    <string name="temporary_account_saved">Ваш обліковий запис збережено. Створіть повний обліковий запис, щоб входити з іншого пристрою.</string>
     <string name="confirmation_email_sent">Надісланий електронний лист із підтвердженням</string>
     <string name="wait_before_resending">Будь ласка, зачекайте перед тим, як повернутися</string>
     <string name="upkeep">Підтримка</string>
@@ -710,6 +712,9 @@
     <string name="raid_server_players_info">Виберіть одного або кількох гравців із цього сервера.</string>
     <string name="raid_server_roster_private">Список гравців цього сервера закритий.</string>
     <string name="raid_server_roster_unavailable">Список гравців зараз недоступний.</string>
+    <string name="raid_server_roster_not_queryable">Цей сервер не підтримує списки гравців у реальному часі.</string>
+    <string name="raid_server_roster_silent">Сервер не відповів. Можливо, він перезапускається.</string>
+    <string name="raid_server_roster_retry">Повторити</string>
     <string name="raid_server_roster_partial">Деякі гравці не мають Steam ID — їх буде знайдено за іменем.</string>
     <string name="raid_no_current_players">На цьому сервері зараз немає гравців.</string>
     <string name="raid_add_selected_players">Додати вибраних (%1$d)</string>

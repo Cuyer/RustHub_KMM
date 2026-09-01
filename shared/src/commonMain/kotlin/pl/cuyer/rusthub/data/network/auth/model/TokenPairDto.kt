@@ -22,4 +22,7 @@ data class TokenPairDto(
     val subscribed: Boolean = false,
     val emailConfirmed: Boolean? = null,
     val obfuscatedId: String? = null,
+    /** See AccessTokenDto.accountDurability - same contract. */
+    val accountDurability: AccountDurabilityDto = AccountDurabilityDto.UNKNOWN,
+    val anonymousExpiresAt: String? = null,
 )

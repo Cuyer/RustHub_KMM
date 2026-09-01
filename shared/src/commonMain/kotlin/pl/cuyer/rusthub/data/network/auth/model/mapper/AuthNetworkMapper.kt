@@ -3,6 +3,8 @@ package pl.cuyer.rusthub.data.network.auth.model.mapper
 import pl.cuyer.rusthub.data.network.auth.model.AccessTokenDto
 import pl.cuyer.rusthub.data.network.auth.model.TokenPairDto
 import pl.cuyer.rusthub.data.network.auth.model.UserExistsResponseDto
+import pl.cuyer.rusthub.data.network.auth.model.toDomain
+import pl.cuyer.rusthub.data.network.auth.model.toExpiryInstant
 import pl.cuyer.rusthub.domain.model.AccessToken
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.TokenPair
@@ -15,7 +17,9 @@ fun AccessTokenDto.toDomain(): AccessToken {
         provider = AuthProvider.valueOf(provider),
         subscribed = subscribed,
         obfuscatedId = obfuscatedId,
-        refreshToken = refreshToken
+        refreshToken = refreshToken,
+        accountDurability = accountDurability.toDomain(),
+        anonymousExpiresAt = anonymousExpiresAt.toExpiryInstant()
     )
 }
 
@@ -28,7 +32,9 @@ fun TokenPairDto.toDomain(): TokenPair {
         provider = AuthProvider.valueOf(provider),
         subscribed = subscribed,
         emailConfirmed = emailConfirmed,
-        obfuscatedId = obfuscatedId
+        obfuscatedId = obfuscatedId,
+        accountDurability = accountDurability.toDomain(),
+        anonymousExpiresAt = anonymousExpiresAt.toExpiryInstant()
     )
 }
 

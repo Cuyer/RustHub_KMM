@@ -18,6 +18,15 @@ sealed interface RaidFormAction {
     data object OnSearchServers : RaidFormAction
     data class OnServerSelected(val id: Long) : RaidFormAction
     data object OnChangeServer : RaidFormAction
+
+    /**
+     * Re-fetch the roster for the already-selected server.
+     *
+     * Deliberately not a reuse of [OnServerSelected]: that resolves the server from
+     * `serverSearchResults`, which is cleared once a server has been picked, so
+     * replaying it would select nothing.
+     */
+    data object OnRetryServerRoster : RaidFormAction
     data class OnServerPlayerFilterChange(val value: String) : RaidFormAction
     data class OnToggleServerPlayer(val sourcePlayerId: String) : RaidFormAction
     data object OnAddServerPlayers : RaidFormAction

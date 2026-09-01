@@ -22,6 +22,8 @@ import pl.cuyer.rusthub.SharedBuildConfig
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.data.network.auth.model.RefreshRequest
 import pl.cuyer.rusthub.data.network.auth.model.TokenPairDto
+import pl.cuyer.rusthub.data.network.auth.model.toDomain
+import pl.cuyer.rusthub.data.network.auth.model.toExpiryInstant
 import pl.cuyer.rusthub.data.network.util.NetworkConstants
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
@@ -142,7 +144,11 @@ internal fun HttpClientConfig<*>.installRustHubClient(
                         obfuscatedId = newTokens.obfuscatedId,
                         provider = AuthProvider.valueOf(newTokens.provider),
                         subscribed = newTokens.subscribed,
-                        emailConfirmed = confirmed
+                        emailConfirmed = confirmed,
+                        // The refresh response carries durability too, so a guest's
+                        // account card stops being stale between /me calls.
+                        accountDurability = newTokens.accountDurability.toDomain(),
+                        anonymousExpiresAt = newTokens.anonymousExpiresAt.toExpiryInstant()
                     )
                     AuthLogoutLogger.debug(
                         event = "http.auth.refresh_success",
