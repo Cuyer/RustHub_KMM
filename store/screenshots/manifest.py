@@ -130,7 +130,11 @@ SETS = {
             ("01-servers", "servers"), ("02-server-details", "server-details"),
             ("03-items", "items"), ("04-item-details", "item-details"),
             ("05-monuments", "monuments"), ("06-monument-details", "monument-details"),
-            ("07-farming", "farming"), ("08-raids", "raids"),
+            # Raids is dropped: for a guest the list is empty and the screen
+            # carries a "Free plan: 3 raids. Tap to unlock… with Pro" upsell
+            # bar, so the frame sells nothing and shows a paywall. The Android
+            # tablet sets dropped it for the same reason.
+            ("07-farming", "farming"),
         ),
     },
     "ios-tablet": {
@@ -139,7 +143,11 @@ SETS = {
             ("01-servers", "servers"), ("02-server-details", "server-details"),
             ("03-items", "items"), ("04-item-details", "item-details"),
             ("05-monuments", "monuments"), ("06-monument-details", "monument-details"),
-            ("07-farming", "farming"), ("08-raids", "raids"),
+            # Raids is dropped: for a guest the list is empty and the screen
+            # carries a "Free plan: 3 raids. Tap to unlock… with Pro" upsell
+            # bar, so the frame sells nothing and shows a paywall. The Android
+            # tablet sets dropped it for the same reason.
+            ("07-farming", "farming"),
         ),
     },
 }

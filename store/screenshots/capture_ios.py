@@ -28,15 +28,26 @@ HERE = Path(__file__).resolve().parent
 OCR = HERE / "tools" / "ocr"
 IDB = str(Path.home() / "Library/Python/3.12/bin/idb")
 BUNDLE = "pl.cuyer.rusthub.ios"
-TABS = ["Servers", "Items", "Monuments", "Raids", "Farming"]
+TAB_KEYS = ["servers", "items", "monuments", "raids", "farming"]
+
+# The iOS driver is OCR-only: unlike Android it cannot read testTags, so every
+# anchor is a visible word and every one of them is translated. These come from
+# the app's own moko-resources rather than being written here, so a copy change
+# cannot silently desync the driver.
+UI = json.loads((HERE / "ui_strings.json").read_text(encoding="utf-8"))
+ENDONYMS = {"en": "English", "pl": "Polski", "de": "Deutsch", "fr": "Français",
+            "ru": "Русский", "pt": "Português", "es": "Español",
+            "uk": "Українська"}
 
 def sh(*a: str, timeout: int = 120) -> subprocess.CompletedProcess:
     return subprocess.run(a, capture_output=True, text=True, timeout=timeout)
 
 class Sim:
-    def __init__(self, device: str):
+    def __init__(self, device: str, locale: str = "en"):
         self.udid = self._resolve(device)
         self.name = device
+        self.locale = locale
+        self.s = UI.get(locale, UI["en"])
         out = sh("xcrun", "simctl", "list", "devices", "-j").stdout
         self.scale = 3 if "iPhone" in device else 2
         # Per-device: two sim lanes run concurrently and a single shared
@@ -205,6 +216,55 @@ class Sim:
             if c:
                 self.tap(c["x"], c["y"])
 
+    def set_language(self, endonym: str) -> bool:
+        """Switch the app language through Settings.
+
+        The picker lists endonyms ("Polski", "Русский"), which do not change
+        with the current app language — so this is the one navigation step that
+        needs no translation table.
+        """
+        # The gear is an icon, so it is located relative to the search row. The
+        # row has to be found in whatever language the app is in *now*, not the
+        # one we are switching to — looking for the target language's hint is a
+        # chicken-and-egg that always missed on the first switch.
+        w, h = self._wh if hasattr(self, "_wh") else self.size()
+        bar = None
+        for loc in UI.values():
+            hint = loc.get("search_servers")
+            if hint:
+                bar = self.find(hint.rstrip(". "))
+                if bar:
+                    break
+        if not bar:
+            print("  WARN cannot locate the search row; language unchanged")
+            return False
+        self.tap(w * (0.93 if not self.two_pane() else 0.42), bar["y"])
+        time.sleep(2.5)
+        cur = next((e for e in ENDONYMS.values() if self.find(e)), None)
+        if not cur:
+            print("  WARN no language row found")
+            return False
+        n = self.find(cur)
+        self.tap(n["x"], n["y"])
+        time.sleep(2.5)
+        if not self.tap_text(endonym, retries=2):
+            print(f"  WARN {endonym!r} not offered")
+            return False
+        time.sleep(3)
+        self.back()
+        time.sleep(1.5)
+        return True
+
+    def _chrome(self) -> set:
+        """Words that are furniture, not list content — in this app's language."""
+        base = {"9:41", "force wipe"}
+        for key in TAB_KEYS + ["search_servers", "search_items",
+                               "search_monuments", "official"]:
+            v = self.s.get(key)
+            if v:
+                base.add(v.lower())
+        return base
+
     def _tab_candidates(self, lines: list[dict]) -> dict[str, tuple[float, float]]:
         w, h = self._wh if hasattr(self, "_wh") else self.size()
         self._wh = (w, h)
@@ -214,10 +274,11 @@ class Sim:
             bx, by, bw, bh = l.get("box", (0, 0, 0, 0))
             cx = (bx + bw / 2) * w
             cy = (1 - (by + bh / 2)) * h
-            for tab in TABS:
+            for key in TAB_KEYS:
+                label = (self.s.get(key) or key)
                 # bottom bar on iPhone, left navigation rail on iPad
-                if t == tab.lower() and (cy > h * 0.86 or cx < w * 0.12):
-                    out[tab] = (cx, cy)
+                if t == label.lower() and (cy > h * 0.86 or cx < w * 0.12):
+                    out[key] = (cx, cy)
         return out
 
     def ensure_app(self) -> None:
@@ -249,6 +310,8 @@ class Sim:
         raise SystemExit("relaunched but the tab bar never became legible")
 
     def go_tab(self, tab: str) -> bool:
+        tab = {"Servers": "servers", "Items": "items", "Monuments": "monuments",
+               "Raids": "raids", "Farming": "farming"}.get(tab, tab.lower())
         """Tabs sit in the bottom 14% of the screen; only match there, so the
         Servers tab cannot lose to 'Search servers…' (Scrubline trap analog)."""
         cands = self._tab_candidates(self.ocr())
@@ -304,7 +367,7 @@ class Sim:
         """
         w, h = self._wh if hasattr(self, "_wh") else self.size()
         self._wh = (w, h)
-        bar = self.find("Search servers")
+        bar = self.find(self.s.get("search_servers", "Search servers").rstrip(". "))
         if not bar:
             print("  WARN no search bar; list stays unfiltered")
             return False
@@ -317,17 +380,19 @@ class Sim:
         for frac in fracs:
             self.tap(w * frac, bar["y"])
             time.sleep(2.0)
-            if self.find("Filter Options") or self.find("Server type"):
+            if self.find(self.s.get("filter_options", "Filter Options")) or \
+               self.find(self.s.get("server_type", "Server type")):
                 opened = True
                 break
         if not opened:
             print("  WARN could not open the filter sheet; list stays unfiltered")
             return False
-        if not self.tap_text("Official", retries=2):
+        if not self.tap_text(self.s.get("official", "Official"), retries=2):
             print("  WARN no Official option in the filter sheet")
             return False
         time.sleep(1.0)
-        show = next((l for l in self.ocr() if l["text"].startswith("Show ")), None)
+        show_re = re.compile(self.s.get("show_re", r"Show \d+ servers"))
+        show = next((l for l in self.ocr() if show_re.search(l["text"])), None)
         if not show:
             print("  WARN no apply button in the filter sheet")
             return False
@@ -341,9 +406,7 @@ class Sim:
         """Topmost OCR line in the content band that is not chrome."""
         w, h = self._wh if hasattr(self, "_wh") else self.size()
         self._wh = (w, h)
-        chrome = {t.lower() for t in TABS} | {"all", "favourites", "subscribed", "wiping soon",
-                                              "force wipe", "search servers...", "search items...",
-                                              "search monuments...", "9:41"}
+        chrome = self._chrome()
         lines = self.ocr()
         floor = h * 0.20
         allchip = self.find("All", lines)
@@ -372,10 +435,7 @@ class Sim:
         """
         w, h = self._wh if hasattr(self, "_wh") else self.size()
         self._wh = (w, h)
-        chrome = {t.lower() for t in TABS} | {"all", "favourites", "subscribed",
-                                              "wiping soon", "force wipe", "9:41",
-                                              "search servers...", "search items...",
-                                              "search monuments..."}
+        chrome = self._chrome()
         lines = self.ocr()
         floor = h * 0.20
         allchip = self.find("All", lines)
@@ -404,6 +464,11 @@ class Sim:
 GUEST_LABELS = ("Start browsing", "Continue as Guest", "Skip")
 
 
+def guest_labels(sim) -> tuple:
+    """The onboarding CTA in this app's language, then the English fallbacks."""
+    return tuple(x for x in (sim.s.get("start_browsing"), *GUEST_LABELS) if x)
+
+
 def _guest_label(sim: Sim) -> str | None:
     """The onboarding CTA, whatever it is called this month.
 
@@ -411,7 +476,7 @@ def _guest_label(sim: Sim) -> str | None:
     string still exists in strings.xml, so grepping the resources does not
     tell you which one is on screen. Try each.
     """
-    for label in GUEST_LABELS:
+    for label in guest_labels(sim):
         if sim.find(label):
             return label
     return None
@@ -514,7 +579,8 @@ def mission(sim: Sim, out: Path, only: set[str] | None) -> None:
                     if not r:
                         break
                     sim.tap(r["x"], r["y"]); time.sleep(3)
-                    if sim.find("Back") or sim.find("General info") or sim.find("Attributes"):
+                    markers = [sim.s.get("general_info"), sim.s.get("attributes"), "Back"]
+                    if any(m and sim.find(m) for m in markers):
                         opened = True
                         break
                 if opened:
@@ -546,11 +612,13 @@ def main() -> int:
     ap.add_argument("--out", default="raw")
     ap.add_argument("--app", help=".app bundle to install")
     ap.add_argument("--setup", action="store_true")
+    ap.add_argument("--locale", default="en", help="app locale code for string matching")
+    ap.add_argument("--lang", help="endonym to switch the app to before capturing")
     ap.add_argument("--skip-rewarded", action="store_true",
                     help="ads already suppressed; skip the rewarded remove-ads flow")
     ap.add_argument("--only")
     args = ap.parse_args()
-    sim = Sim(args.device)
+    sim = Sim(args.device, args.locale)
     out = Path(args.out) / args.set_name
     print(f"{args.device} -> {sim.udid}, set {args.set_name}")
     sim.boot(); sim.prepare()
@@ -560,6 +628,9 @@ def main() -> int:
     sim.launch()
     if args.setup:
         setup_fresh(sim, out, skip_rewarded=args.skip_rewarded)
+    if args.lang:
+        print(f"  language -> {args.lang}")
+        sim.set_language(args.lang)
     mission(sim, out, set(args.only.split(",")) if args.only else None)
     print("done")
     return 0

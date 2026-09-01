@@ -58,6 +58,8 @@ def main() -> int:
     ap.add_argument("--set", dest="sets", action="append")
     ap.add_argument("--raw", action="store_true", help="raw captures: OCR contract only")
     ap.add_argument("--no-ocr", action="store_true")
+    ap.add_argument("--locale", default="",
+                    help="validate the per-locale frames at <dir>/<set>/<locale>/")
     args = ap.parse_args()
     m = json.loads(Path(args.manifest).read_text())
     root = Path(args.dir)
@@ -102,6 +104,10 @@ def main() -> int:
             t = m["templates"][fr["feature"]]
             file = fr["file"]
             p = root / name / f"{file}.png"
+            if args.locale and args.locale != "en":
+                loc_p = root / name / args.locale / f"{file}.png"
+                if loc_p.exists():
+                    p = loc_p
             checks += 1
             if not p.exists():
                 fail(name, file, "missing", f"{p} does not exist"); continue

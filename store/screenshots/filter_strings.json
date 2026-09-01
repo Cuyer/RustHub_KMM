@@ -1,0 +1,50 @@
+{
+  "en": {
+    "official": "Official",
+    "server_type": "Server type",
+    "filter_options": "Filter Options",
+    "show_re": "Show\\ \\d+\\ servers"
+  },
+  "pl": {
+    "official": "Oficjalny",
+    "server_type": "Typ serwera",
+    "filter_options": "Opcje filtrowania",
+    "show_re": "Pokaż\\ \\d+\\ serwerów"
+  },
+  "de": {
+    "official": "Offiziell",
+    "server_type": "Servertyp",
+    "filter_options": "Filteroptionen",
+    "show_re": "\\d+\\ Server\\ anzeigen"
+  },
+  "fr": {
+    "official": "Officiel",
+    "server_type": "Type de serveur",
+    "filter_options": "Options de filtrage",
+    "show_re": "Afficher\\ \\d+\\ serveurs"
+  },
+  "es": {
+    "official": "Oficial",
+    "server_type": "Tipo de servidor",
+    "filter_options": "Opciones de filtro",
+    "show_re": "Ver\\ \\d+\\ servidores"
+  },
+  "pt": {
+    "official": "Oficial",
+    "server_type": "Tipo de servidor",
+    "filter_options": "Opções de filtro",
+    "show_re": "Ver\\ \\d+\\ servidores"
+  },
+  "ru": {
+    "official": "Официальный",
+    "server_type": "Тип сервера",
+    "filter_options": "Параметры фильтрации",
+    "show_re": "Показать\\ \\d+\\ серверов"
+  },
+  "uk": {
+    "official": "Офіційний",
+    "server_type": "Тип сервера",
+    "filter_options": "Параметри фільтра",
+    "show_re": "Показати\\ \\d+\\ серверів"
+  }
+}

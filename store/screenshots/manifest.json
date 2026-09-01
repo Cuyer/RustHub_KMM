@@ -333,10 +333,6 @@
     {
      "file": "07-farming",
      "feature": "farming"
-    },
-    {
-     "file": "08-raids",
-     "feature": "raids"
     }
    ],
    "pad": 68,
@@ -378,10 +374,6 @@
     {
      "file": "07-farming",
      "feature": "farming"
-    },
-    {
-     "file": "08-raids",
-     "feature": "raids"
     }
    ],
    "pad": 107,

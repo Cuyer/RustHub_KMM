@@ -89,14 +89,21 @@ def listing_for(loc: str) -> dict[str, str]:
     return out
 
 
-def copy_frames(dst: Path) -> int:
-    """Both iOS sets into one directory; Apple sorts them by pixel size."""
+def copy_frames(dst: Path, loc: str) -> int:
+    """Both iOS sets into one directory; Apple sorts them by pixel size.
+
+    Prefers upload/<set>/<locale>/ — the frames captured with the app in that
+    language — and falls back to the English set at upload/<set>/ so a locale
+    that has not been re-captured still ships something rather than nothing.
+    """
     dst.mkdir(parents=True, exist_ok=True)
     for old in dst.glob("*.png"):
         old.unlink()
     n = 0
     for name in SCREENSHOT_SETS:
-        src = STORE / "screenshots" / "upload" / name
+        base = STORE / "screenshots" / "upload" / name
+        localized = base / loc
+        src = localized if localized.is_dir() else base
         if not src.is_dir():
             continue
         for f in sorted(src.glob("*.png")):
@@ -135,7 +142,7 @@ def build(check: bool) -> int:
         for key, url in URLS.items():
             (root / f"{key}.txt").write_text(url + "\n", encoding="utf-8")
 
-        shots = copy_frames(SHOTS / apple)
+        shots = copy_frames(SHOTS / apple, loc)
         if shots == 0:
             problems.append(f"{apple}: no screenshots")
         print(f"{apple}: name={len(copy['name'])} subtitle={len(copy['subtitle'])} "

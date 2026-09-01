@@ -28,6 +28,7 @@ import re
 import subprocess
 import sys
 import time
+import json
 from pathlib import Path
 
 PKG = "pl.cuyer.rusthub.android"
@@ -39,14 +40,28 @@ SLOTS = {
     "tablet-10in": ("1600x2560", 240),
 }
 TABS = ["Servers", "Items", "Monuments", "Raids", "Farming"]
+# Endonyms as the picker shows them — stable across app languages.
+ENDONYMS = ["English", "Polski", "Deutsch", "Français", "Русский",
+            "Português", "Español", "Українська"]
+# endonym -> locale code, so a run knows which translated strings to match
+LOCALE_OF = {"English": "en", "Polski": "pl", "Deutsch": "de", "Français": "fr",
+             "Русский": "ru", "Português": "pt", "Español": "es",
+             "Українська": "uk"}
+# Filter-sheet wording per locale, extracted from the app's own moko-resources
+# by tools rather than translated here — the sheet publishes no testTags, so
+# these labels are the only handle, and guessing them is how the Polish run
+# silently captured an unfiltered list.
+FILTER_STRINGS = json.loads(
+    (Path(__file__).resolve().parent / "filter_strings.json").read_text(encoding="utf-8"))
 
 def sh(*a: str, timeout: int = 180) -> str:
     return subprocess.run(a, capture_output=True, text=True, timeout=timeout).stdout
 
 class Device:
-    def __init__(self, avd: str):
+    def __init__(self, avd: str, locale: str = "en"):
         self.serial = self._resolve(avd)
         self.avd = avd
+        self.locale = locale
 
     @staticmethod
     def _resolve(avd: str) -> str:
@@ -144,13 +159,46 @@ class Device:
             if not b:
                 continue
             x1, y1, x2, y2 = map(int, b.groups())
-            for label in filter(None, {attr("text"), attr("content-desc")}):
+            rid = attr("resource-id").split("/")[-1]
+            # A filter object is always truthy, so `filter(...) or {""}` never
+            # fell through and nodes carrying only a testTag were dropped.
+            labels = {x for x in (attr("text"), attr("content-desc")) if x}
+            for label in (labels or {""}):
                 out.append({
-                    "label": label, "clickable": attr("clickable") == "true",
+                    "label": label, "rid": rid,
+                    "clickable": attr("clickable") == "true",
                     "x": (x1 + x2) // 2, "y": (y1 + y2) // 2,
                     "x1": x1, "y1": y1, "x2": x2, "y2": y2,
                 })
         return out
+
+    DETAIL_ROOTS = ("server_details_root", "item_details_root",
+                    "monument_details_root")
+
+    def detail_open(self) -> bool:
+        """True when a detail screen is on top.
+
+        Replaces looking for the word "Back": that is "Do góry" in Polish and
+        "Назад" in Russian, so every English-anchored check silently reported
+        "no detail opened" the moment the app was captured in another language.
+        """
+        return any(self.find_tag(t) for t in self.DETAIL_ROOTS)
+
+    def find_tag(self, tag: str) -> dict | None:
+        """Topmost node whose testTag matches exactly.
+
+        Every text anchor in this driver is English, which is fine until the app
+        is captured in Polish and `find("Farming")` stops matching — go_home
+        then backs out of the app looking for a word that is not there. The app
+        already publishes stable tags (RustHubBackground sets
+        testTagsAsResourceId), so navigation uses those and reads the same in
+        every locale.
+        """
+        best = None
+        for n in self.nodes():
+            if n.get("rid") == tag and (best is None or n["y"] < best["y"]):
+                best = n
+        return best
 
     def find(self, needle: str, clickable_only=False, min_y=0) -> dict | None:
         needle = needle.lower()
@@ -345,6 +393,47 @@ class Device:
                  and n["label"].lower() not in skip]
         return min(cands, key=lambda n: n["y"])["label"] if cands else ""
 
+    def set_language(self, endonym: str) -> bool:
+        """Switch the app's language via Settings.
+
+        The picker lists each language as its own endonym ("Polski", "Deutsch",
+        "Русский"), which does not change with the current app language — so
+        this works the same whichever locale we are coming from, and the driver
+        never has to know the translated word for "Language".
+        """
+        self.go_home()
+        gear = self.find_tag("settings_gear") or self.find("Settings")
+        if not gear:
+            print("  WARN no settings entry; language unchanged")
+            return False
+        self.tap(gear["x"], gear["y"])
+        time.sleep(2)
+        # The Language row is identified by the endonym of the *current*
+        # language shown as its supporting text, so look for any known endonym
+        # sitting in a row rather than for the word "Language".
+        row = None
+        for known in ENDONYMS:
+            n = self.find(known)
+            if n:
+                row = n
+                break
+        if not row:
+            print("  WARN no language row found")
+            self.go_home()
+            return False
+        self.tap(row["x"], row["y"])
+        time.sleep(2)
+        target = self.find(endonym)
+        if not target:
+            print(f"  WARN {endonym!r} not offered in the language sheet")
+            self.go_home()
+            return False
+        self.tap(target["x"], target["y"])
+        time.sleep(3)
+        self.go_home()
+        time.sleep(1)
+        return True
+
     def two_pane(self) -> bool:
         """True when the shell is showing list+detail side by side.
 
@@ -370,9 +459,10 @@ class Device:
         Rusty Moose, Rustoria) and they carry header images, which is what
         makes the detail pane worth showing.
         """
+        words = FILTER_STRINGS.get(self.locale, FILTER_STRINGS["en"])
         n = None
         for _ in range(8):
-            n = self.find("Open Filters") or self.find(Tag_FILTER_FAB)
+            n = self.find_tag(Tag_FILTER_FAB) or self.find("Open Filters")
             if n:
                 break
             time.sleep(1.5)
@@ -386,10 +476,10 @@ class Device:
         # behind the sheet. Anchor to the sheet's own "Server type" heading and
         # take the segmented button just below it.
         ns = self.nodes()
-        heading = next((x for x in ns if x["label"] == "Server type"), None)
+        heading = next((x for x in ns if x["label"] == words["server_type"]), None)
         opt = None
         if heading:
-            below = [x for x in ns if x["label"] == "Official"
+            below = [x for x in ns if x["label"] == words["official"]
                      and 0 < x["y"] - heading["y"] < 200]
             opt = min(below, key=lambda x: x["y"]) if below else None
         if not opt:
@@ -399,8 +489,9 @@ class Device:
         self.tap(opt["x"], opt["y"])
         time.sleep(1.0)
         # apply button is "Show <n> servers" — the count moves, the prefix does not
+        show_re = re.compile(words["show_re"])
         apply = next((x for x in sorted(self.nodes(), key=lambda k: k["y"])
-                      if x["label"].startswith("Show ")), None)
+                      if show_re.search(x["label"])), None)
         if not apply:
             print("  WARN no apply button in the filter sheet")
             self.back()
@@ -422,11 +513,13 @@ class Device:
         and the run taps the search bar instead. Exact label only, preferring
         nodes that sit where the bar or the rail actually is."""
         w, h = self.wm()
-        exact = [n for n in self.nodes() if n["label"].lower() == tab.lower()]
-        if not exact:
-            return False
-        placed = [n for n in exact if n["y1"] > h * 0.82 or n["x2"] < w * 0.22]
-        n = min(placed or exact, key=lambda n: n["y"])
+        n = self.find_tag(f"nav_{tab.lower()}")
+        if not n:
+            exact = [x for x in self.nodes() if x["label"].lower() == tab.lower()]
+            if not exact:
+                return False
+            placed = [x for x in exact if x["y1"] > h * 0.82 or x["x2"] < w * 0.22]
+            n = min(placed or exact, key=lambda x: x["y"])
         self.tap(n["x"], n["y"])
         time.sleep(1.4)
         # Tab sub-stacks persist: switching to a tab can land on a detail screen
@@ -435,7 +528,7 @@ class Device:
         # meant this never popped, so every tab opened on a stale detail screen
         # and the "list" frames were details with no search bar.
         for _ in range(4):
-            if self.find("Back") or self.find("Navigate up"):
+            if self.detail_open() or self.find("Back") or self.find("Navigate up"):
                 self.back()
             else:
                 break
@@ -464,6 +557,23 @@ class Device:
                  and (n["y2"] - n["y1"]) > 30]
         cands.sort(key=lambda n: (n["y1"], n["x1"]))
         return cands[0] if cands else None
+
+    def tagged_rows(self, item_tag: str) -> list[dict]:
+        """Distinct list rows, located by the app's own item testTag.
+
+        Text heuristics for "the first row" are locale-bound: the floor is set
+        by finding the "All" chip, which is "Wszystkie" in Polish, so the row
+        picker drifted onto the force-wipe header and a tap opened an ad's web
+        page instead of a server.
+        """
+        _, h = self.wm()
+        rows = sorted((n for n in self.nodes() if n.get("rid") == item_tag),
+                      key=lambda n: n["y1"])
+        bands: list[dict] = []
+        for n in rows:
+            if not bands or n["y1"] - bands[-1]["y1"] > h * 0.04:
+                bands.append(n)
+        return bands
 
     def nth_row(self, index: int, top_frac=0.22, bottom_frac=0.78) -> dict | None:
         """The index-th distinct list row, by vertical position.
@@ -498,8 +608,8 @@ class Device:
     def go_home(self) -> None:
         """Back out of pushed destinations until the bottom bar is visible."""
         for _ in range(6):
-            if self.find("Farming") and not (self.find("Back")
-                                             or self.find("Navigate up")):
+            at_shell = self.find_tag("nav_servers") or self.find("Farming")
+            if at_shell and not self.detail_open():
                 return
             g = self.find("Start browsing") or self.find("Continue as Guest")
             if g:
@@ -526,18 +636,36 @@ def mission(dev: Device, out: Path, only: set[str] | None) -> None:
         02-server-details ended up 57/59 identical. Check the list's own search
         bar and press back until it is there.
         """
+        tag = {"Servers": "server_list", "Items": "item_list",
+               "Monuments": "monument_list"}.get(tab)
+
+        def at_root() -> bool:
+            return bool((tag and dev.find_tag(tag)) or dev.find(marker))
+
         for _ in range(5):
-            if dev.find(marker):
+            if at_root():
                 return True
             dev.back()
             time.sleep(1.2)
-        if not dev.find(marker):
+        if not at_root():
             dev.go_tab(tab)
             time.sleep(2)
-        ok = bool(dev.find(marker))
+        ok = at_root()
         if not ok:
             print(f"  WARN {tab}: never reached the list root ({marker!r})")
         return ok
+
+    ITEM_TAG = {"Servers": "server_list_item", "Items": "item_list_item",
+                "Monuments": "monument_list_item"}
+
+    def row(tab: str, index: int) -> dict | None:
+        """Row `index` of the tab's list, by testTag where the app offers one."""
+        tag = ITEM_TAG.get(tab)
+        if tag:
+            rows = dev.tagged_rows(tag)
+            if rows:
+                return rows[index] if index < len(rows) else None
+        return dev.nth_row(index)
 
     def list_and_detail(tab: str, list_frame: str, list_key: str,
                         detail_frame: str, detail_key: str,
@@ -560,7 +688,7 @@ def mission(dev: Device, out: Path, only: set[str] | None) -> None:
         if marker:
             ensure_list_root(tab, marker)
         if dev.two_pane():
-            first = dev.nth_row(0)
+            first = row(tab, 0)
             if first:
                 dev.tap(first["x"], first["y"])
                 time.sleep(2.5)
@@ -575,7 +703,7 @@ def mission(dev: Device, out: Path, only: set[str] | None) -> None:
                 # actually change before accepting the frame.
                 before = dev.detail_signature()
                 for idx in range(1, 5):
-                    other = dev.nth_row(idx)
+                    other = row(tab, idx)
                     if not other:
                         break
                     dev.tap(other["x"], other["y"])
@@ -594,12 +722,12 @@ def mission(dev: Device, out: Path, only: set[str] | None) -> None:
                 # screen (an up-affordance appears) and try the next row if not.
                 opened = False
                 for idx in range(3):
-                    row = dev.nth_row(idx)
-                    if not row:
+                    cand = row(tab, idx)
+                    if not cand:
                         break
-                    dev.tap(row["x"], row["y"])
+                    dev.tap(cand["x"], cand["y"])
                     time.sleep(2.5)
-                    if dev.find("Back") or dev.find("Navigate up"):
+                    if dev.detail_open():
                         opened = True
                         break
                     print(f"  {tab}: row {idx} did not open a detail; trying next")
@@ -675,11 +803,12 @@ def main() -> int:
     ap.add_argument("--light", action="store_true", help="capture light theme (default dark)")
     ap.add_argument("--keep-geometry", action="store_true")
     ap.add_argument("--setup", action="store_true", help="fresh install: guest + consent + remove-ads")
+    ap.add_argument("--lang", help="switch the app to this endonym before capturing")
     ap.add_argument("--skip-rewarded", action="store_true",
                     help="ads already suppressed; skip the rewarded remove-ads flow")
     args = ap.parse_args()
 
-    dev = Device(args.avd)
+    dev = Device(args.avd, LOCALE_OF.get(args.lang or "English", "en"))
     out = Path(args.out) / args.slot
     print(f"{args.avd} -> {dev.serial}, slot {args.slot} -> {out}")
     if not args.keep_geometry:
@@ -689,6 +818,9 @@ def main() -> int:
     dev.launch()
     if args.setup:
         dev.setup_fresh(out, skip_rewarded=args.skip_rewarded)
+    if args.lang:
+        print(f"  language -> {args.lang}")
+        dev.set_language(args.lang)
     only = set(args.only.split(",")) if args.only else None
     mission(dev, out, only)
     print("done")

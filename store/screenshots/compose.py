@@ -24,6 +24,27 @@ CREAM_DIM = (167, 157, 137)    # eyebrow
 ACCENT = (205, 65, 43)         # rust red
 CORNER_FRAC = 0.035
 
+FALLBACK = HERE / "fonts" / "Roboto-Variable.ttf"
+
+
+def caption_font(text: str, size: int, weight: int, kanit: str):
+    """Kanit for the app's own face; Roboto where Kanit has no glyphs.
+
+    Kanit covers Latin (Polish diacritics included) but not Cyrillic, so a
+    Russian or Ukrainian caption composed with it renders as a row of tofu
+    boxes. Nothing downstream catches that: the frame is the right size, and
+    the OCR contract reads the screenshot beneath the band, not the band.
+    """
+    if any("\u0400" <= ch <= "\u04FF" for ch in text) and FALLBACK.exists():
+        f = ImageFont.truetype(str(FALLBACK), size)
+        try:
+            f.set_variation_by_axes([weight, 100, 0])
+        except Exception:                     # not a variable build; regular is fine
+            pass
+        return f
+    return ImageFont.truetype(str(FONTS / kanit), size)
+
+
 def rounded(img: Image.Image, radius: int) -> Image.Image:
     mask = Image.new("L", img.size, 0)
     d = ImageDraw.Draw(mask)
@@ -38,12 +59,12 @@ def compose_frame(raw: Path, slot: dict, tpl: dict) -> Image.Image:
     eb_px, hd_px = slot["eyebrowPx"], slot["headPx"]
     canvas = Image.new("RGB", (W, H), GROUND)
     d = ImageDraw.Draw(canvas)
-    eb_font = ImageFont.truetype(str(FONTS / "kanit_medium.ttf"), eb_px)
+    eb_font = caption_font(tpl["eyebrow"], eb_px, 500, "kanit_medium.ttf")
     # shrink the head until it fits — a clipped caption is a caption the
     # store's OCR cannot read, which defeats its purpose
     size = hd_px
     while size > 20:
-        hd_font = ImageFont.truetype(str(FONTS / "kanit_semibold.ttf"), size)
+        hd_font = caption_font(tpl["head"], size, 600, "kanit_semibold.ttf")
         if d.textlength(tpl["head"], font=hd_font) <= W - 2 * pad:
             break
         size -= 2
@@ -84,8 +105,16 @@ def main() -> int:
     ap.add_argument("--raw", default=str(HERE / "raw"))
     ap.add_argument("--out", default=str(HERE / "upload"))
     ap.add_argument("--set", dest="sets", action="append")
+    ap.add_argument("--locale", default="en",
+                    help="caption language; also selects raw/<locale>/ and "
+                         "writes upload/<set>/<locale>/ (en writes upload/<set>/)")
     args = ap.parse_args()
     m = json.loads(Path(args.manifest).read_text())
+    # Per-locale caption overrides. English stays in the manifest templates so
+    # the default path is unchanged; everything else layers on top.
+    cap_path = HERE / "captions.json"
+    captions = json.loads(cap_path.read_text(encoding="utf-8")) if cap_path.exists() else {}
+    loc_caps = captions.get(args.locale, {})
     made = 0
     for name, s in m["sets"].items():
         if args.sets and name not in args.sets:
@@ -96,8 +125,10 @@ def main() -> int:
                 print(f"MISSING raw {raw}"); continue
             tpl = dict(m["templates"][fr["feature"]])
             tpl.update({k: v for k, v in fr.items() if k in ("eyebrow", "head")})
+            tpl.update(loc_caps.get(fr["feature"], {}))
             img = compose_frame(raw, s, tpl)
-            outp = Path(args.out) / name / f"{fr['file']}.png"
+            outp = (Path(args.out) / name / f"{fr['file']}.png" if args.locale == "en"
+                    else Path(args.out) / name / args.locale / f"{fr['file']}.png")
             outp.parent.mkdir(parents=True, exist_ok=True)
             img.save(outp, "PNG")
             made += 1
