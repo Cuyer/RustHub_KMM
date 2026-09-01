@@ -5,7 +5,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import dev.icerock.moko.permissions.PermissionsController
 import platform.Foundation.NSNotificationCenter
@@ -15,7 +14,7 @@ import platform.UIKit.UIAccessibilityReduceMotionStatusDidChangeNotification
 import platform.UIKit.UIApplication
 import platform.UIKit.UIViewController
 import pl.cuyer.rusthub.domain.model.Language
-import pl.cuyer.rusthub.util.getCurrentAppLanguage
+import pl.cuyer.rusthub.util.IosAppLanguage
 
 /**
  * Settings > Accessibility > Motion > Reduce Motion.
@@ -58,9 +57,17 @@ private object ReducedMotionMonitor {
     }
 }
 
+/**
+ * The holder is the source of truth, not NSUserDefaults.
+ *
+ * This used to be `rememberUpdatedState(getCurrentAppLanguage())`, which re-reads
+ * the defaults on every recomposition but can never trigger one - so a language
+ * switch updated nothing on screen and `ObserveAppLanguage` never fired. Android
+ * gets its trigger from `LocalConfiguration`; iOS has none, so `updateAppLanguage`
+ * publishes into `IosAppLanguage` and this reads it.
+ */
 @Composable
-actual fun rememberCurrentLanguage(): State<Language> =
-    rememberUpdatedState(getCurrentAppLanguage())
+actual fun rememberCurrentLanguage(): State<Language> = IosAppLanguage.state
 
 @Composable
 actual fun PermissionsBindEffect(controller: PermissionsController) {

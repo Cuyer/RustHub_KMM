@@ -16,6 +16,25 @@
 				<string>com.googleusercontent.apps.791569076001-a3fc392emdm5c1toepgei47isim9mvhg</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>pl.cuyer.rusthub.deeplink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>rusthub</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>pl</string>
+		<string>de</string>
+		<string>fr</string>
+		<string>ru</string>
+		<string>pt</string>
+		<string>es</string>
+		<string>uk</string>
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>RustHub</string>

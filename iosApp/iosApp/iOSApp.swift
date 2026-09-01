@@ -3,6 +3,7 @@ import SwiftUI
 import shared
 import FirebaseCore
 import FirebaseAppCheck
+import GoogleSignIn
 
 protocol AppModule {}
 
@@ -106,7 +107,25 @@ struct iOSApp: App {
             // one Compose view controller below.
             ComposeRootView()
                 .ignoresSafeArea(.all)
+                .onOpenURL(perform: open)
         }
+    }
+
+    /// Every URL the system hands this app, including the one that launched it
+    /// — SwiftUI delivers a cold-start URL through `onOpenURL` too, which is the
+    /// case that matters here: tapping the link is what starts the app.
+    ///
+    /// The app had no URL handler of any kind before this, and `Info.plist`
+    /// registered no `rusthub` scheme, so a deep link that Android has routed
+    /// since the notification work could not even be delivered on iOS.
+    ///
+    /// Ours first, then Google's. `GIDSignIn.handle` is offered anything we do
+    /// not claim rather than being unconditional: it is the documented fallback
+    /// for the reversed-client-id scheme in `CFBundleURLTypes` above, and
+    /// adding a handler must not be the thing that breaks sign-in.
+    private func open(url: URL) {
+        if IosDeepLinkBridge.shared.handle(urlString: url.absoluteString) { return }
+        _ = GIDSignIn.sharedInstance.handle(url)
     }
 }
 
