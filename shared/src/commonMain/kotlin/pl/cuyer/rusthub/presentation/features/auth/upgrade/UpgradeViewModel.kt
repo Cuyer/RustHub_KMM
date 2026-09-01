@@ -25,6 +25,7 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
+import pl.cuyer.rusthub.util.GoogleSignInResult
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
@@ -213,11 +214,11 @@ class UpgradeViewModel(
 
         updateLoadingAuthProvider(AuthProvider.GOOGLE)
         try {
-            val token = googleAuthClient.getIdToken()
-            if (token != null) {
-                upgradeWithGoogleToken(token)
-            } else {
-                showErrorSnackbar(
+            when (val result = googleAuthClient.signIn()) {
+                is GoogleSignInResult.Success -> upgradeWithGoogleToken(result.idToken)
+                // The user dismissed the sheet; that is not a failure.
+                GoogleSignInResult.Cancelled -> Unit
+                GoogleSignInResult.Failed -> showErrorSnackbar(
                     stringProvider.get(SharedRes.strings.google_sign_in_failed)
                 )
             }
