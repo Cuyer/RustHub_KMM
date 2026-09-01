@@ -162,6 +162,7 @@ import pl.cuyer.rusthub.util.RemoveAdsAdChain
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewPromptStorage
 import pl.cuyer.rusthub.util.TokenRefresher
+import pl.cuyer.rusthub.util.applyStoredAppLanguage
 import pl.cuyer.rusthub.util.validator.EmailValidator
 import pl.cuyer.rusthub.util.validator.PasswordValidator
 import pl.cuyer.rusthub.util.validator.UsernameValidator
@@ -316,6 +317,11 @@ fun initKoin(passphrase: String = "", appDeclaration: KoinAppDeclaration = {}): 
     if (BuildType.isDebug) {
         Napier.base(DebugAntilog())
     }
+    // Before the graph, because StringProvider and every ViewModel that holds
+    // one are built out of it. On iOS the selected locale is process state that
+    // does not survive a launch, so this is what makes the choice stick; on
+    // Android it is a no-op the framework has already done.
+    applyStoredAppLanguage()
     return startKoin {
         appDeclaration()
         modules(appModule, userPreferencesModule, platformModule(passphrase))

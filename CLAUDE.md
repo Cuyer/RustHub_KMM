@@ -279,8 +279,16 @@ class FooViewModel(
 >
 > Also note `MessagingTokenManager.ios.kt` returns `false`/`null`
 > unconditionally: **push notifications are not implemented on iOS at all**, so
-> anything depending on them (deep links, wipe alerts, force-wipe broadcasts)
-> is Android-only until that is built.
+> anything delivered *by* a push (wipe alerts, force-wipe broadcasts) is
+> Android-only until that is built.
+>
+> Deep links themselves are no longer Android-only. `Info.plist` registers the
+> `rusthub` scheme, `iOSApp.onOpenURL` feeds `IosDeepLinkBridge`, and
+> `RustHubRoot` hands that to `NavigationRoot` as its `deepLinks` flow, so a
+> link reaching the app routes on both platforms. What is still Android-only is
+> the notification TAP as a *source* of one: `NotificationPresenter.ios` writes
+> the target into `UNMutableNotificationContent.userInfo` and nothing registers
+> a `UNUserNotificationCenterDelegate` to read it back.
 
 ---
 

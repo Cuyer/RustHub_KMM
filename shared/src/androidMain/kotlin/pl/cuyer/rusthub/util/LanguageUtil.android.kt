@@ -39,3 +39,12 @@ actual fun getCurrentAppLanguage(): Language {
         else -> Language.ENGLISH
     }
 }
+
+/**
+ * Nothing to restore. `AppCompatDelegate` persists the per-app locale itself
+ * (`AppLocalesMetadataHolderService` / `autoStoreLocales` in the manifest) and
+ * the framework applies it before the first Activity is created, so by the
+ * time any of our code runs the resources are already resolving in the chosen
+ * language.
+ */
+actual fun applyStoredAppLanguage() = Unit
