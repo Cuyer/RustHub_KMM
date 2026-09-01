@@ -19,17 +19,39 @@ object. Ported from the Scrubline validator:
     python3 validate.py --dir raw --raw    # raw captures: OCR only
 """
 from __future__ import annotations
-import argparse, json, re, subprocess, sys
+import argparse, json, os, re, subprocess, sys, unicodedata
 from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
+LOC_CAPS: dict = {}
+UI_STRINGS: dict = {}
+MUST_MAP: dict = {}
+OCR_LANGS = ""
+# Vision needs the language named or it reads nothing at all.
+VISION_LANG = {"en": "en-US", "pl": "pl-PL", "de": "de-DE", "fr": "fr-FR",
+               "es": "es-ES", "pt": "pt-BR", "ru": "ru-RU", "uk": "uk-UA"}
 OCR = HERE / "tools" / "ocr"
 
 def norm(s: str) -> str:
+    """Comparison form for OCR text.
+
+    Two things this has to survive that the English-only version did not:
+    Vision drops diacritics fairly often ("roślin" comes back "roslin"), and
+    the old rule deleted every non-ASCII character, which turned Cyrillic into
+    a row of spaces and made every Russian and Ukrainian comparison vacuous.
+    So fold combining marks rather than delete letters, and keep any script.
+    """
     s = s.upper()
-    s = s.replace("•", "·").replace("—", "-").replace("–", "-").replace("’", "'")
-    s = re.sub(r"[^\x20-\x7E·]", " ", s)
+    s = s.replace("•", "·").replace("—", "-").replace("–", "-")
+    # Apostrophes come in several shapes: the app renders Ukrainian
+    # "Пам\u02bcятники" with U+02BC while the resource file uses U+0027, and
+    # OCR returns a third variant. Fold them all before comparing.
+    for ap in ("\u2019", "\u02bc", "\u2018", "\u00b4", "\u0060"):
+        s = s.replace(ap, "'")
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    s = re.sub(r"[^\w\s·'-]", " ", s, flags=re.UNICODE)
     s = re.sub(r"\s+", " ", s)
     return s.strip()
 
@@ -39,7 +61,11 @@ def ocr_many(paths: list[Path]) -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = {}
     if not paths:
         return out
-    r = subprocess.run([str(OCR), *map(str, paths)], capture_output=True, text=True, errors="replace")
+    env = dict(os.environ)
+    if OCR_LANGS:
+        env["RUSTHUB_OCR_LANGS"] = OCR_LANGS
+    r = subprocess.run([str(OCR), *map(str, paths)], capture_output=True,
+                       text=True, errors="replace", env=env)
     for line in r.stdout.splitlines():
         try:
             d = json.loads(line)
@@ -62,6 +88,16 @@ def main() -> int:
                     help="validate the per-locale frames at <dir>/<set>/<locale>/")
     args = ap.parse_args()
     m = json.loads(Path(args.manifest).read_text())
+    global OCR_LANGS, UI_STRINGS, MUST_MAP
+    loc = args.locale or "en"
+    OCR_LANGS = ",".join(dict.fromkeys([VISION_LANG.get(loc, "en-US"), "en-US"]))
+    for name, target in (("ui_strings.json", "UI_STRINGS"), ("ocr_must_map.json", "MUST_MAP")):
+        f = HERE / name
+        if f.exists():
+            globals()[target] = json.loads(f.read_text(encoding="utf-8"))
+    cap_file = HERE / "captions.json"
+    global LOC_CAPS
+    LOC_CAPS = json.loads(cap_file.read_text(encoding="utf-8")) if cap_file.exists() else {}
     root = Path(args.dir)
     failures: list[dict] = []
     checks = 0
@@ -77,9 +113,24 @@ def main() -> int:
                 if not (root / req).is_dir():
                     fail(req, "-", "required-set-missing", f"{store} requires set {req}")
 
-    ocr_paths = [root / n / f"{fr['file']}.png"
+    def frame_path(set_name: str, file: str) -> Path:
+        """Where this frame lives, localized set first.
+
+        Both the OCR batch and the per-frame checks must resolve identically:
+        when they disagreed, OCR ran on the English frames while the checks
+        looked up the localized ones, so every localized caption came back
+        "not legible" with nothing wrong with the frame.
+        """
+        base = root / set_name / f"{file}.png"
+        if args.locale and args.locale != "en":
+            loc = root / set_name / args.locale / f"{file}.png"
+            if loc.exists():
+                return loc
+        return base
+
+    ocr_paths = [frame_path(n, fr["file"])
                  for n, s in sets.items() for fr in s["frames"]
-                 if (root / n / f"{fr['file']}.png").exists()]
+                 if frame_path(n, fr["file"]).exists()]
     texts = {} if args.no_ocr else ocr_many(ocr_paths)
 
     for name, s in sets.items():
@@ -103,11 +154,7 @@ def main() -> int:
         for fr in s["frames"]:
             t = m["templates"][fr["feature"]]
             file = fr["file"]
-            p = root / name / f"{file}.png"
-            if args.locale and args.locale != "en":
-                loc_p = root / name / args.locale / f"{file}.png"
-                if loc_p.exists():
-                    p = loc_p
+            p = frame_path(name, file)
             checks += 1
             if not p.exists():
                 fail(name, file, "missing", f"{p} does not exist"); continue
@@ -150,9 +197,23 @@ def main() -> int:
             blob = norm(" | ".join(l.get("text", "") for l in lines))
             flat = norm(" ".join(l.get("text", "") for l in lines))
             musts = list(t.get("ocr_must", [])) + list(fr.get("ocr_must", []))
+            if args.locale and args.locale != "en" and not name.startswith("ios-"):
+                # These assert app content ("Search servers", "Looted from"),
+                # which is translated in a localized capture. Swap in the app's
+                # own wording rather than failing every localized frame.
+                strings = UI_STRINGS.get(args.locale, {})
+                musts = [strings.get(MUST_MAP[x], x) if x in MUST_MAP else x
+                         for x in musts]
             if not args.raw:
-                # the caption itself must be legible — that is the point of it
-                musts += [t["head"] if "head" not in fr else fr["head"]]
+                # The caption itself must be legible — that is the point of it.
+                # For a localized set the burned-in caption is the translated
+                # one, so requiring the English head would fail every frame and
+                # say the caption was unreadable when it is merely in Polish.
+                head = fr["head"] if "head" in fr else t["head"]
+                if args.locale and args.locale != "en":
+                    head = LOC_CAPS.get(args.locale, {}).get(
+                        fr["feature"], {}).get("head", head)
+                musts += [head]
             for must in musts:
                 checks += 1
                 if norm(must) not in blob and norm(must) not in flat:

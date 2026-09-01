@@ -15,6 +15,11 @@
     "server_type": "Server type",
     "filter_options": "Filter Options",
     "show_servers": "Show %1$d servers",
+    "add_clone": "Add clone",
+    "looting": "Looted from",
+    "online": "Online",
+    "preferences": "Preferences",
+    "welcome_to_rusthub": "Welcome to RustHub",
     "show_re": "Show\\ \\d+\\ servers"
   },
   "pl": {
@@ -24,7 +29,7 @@
     "raids": "Rajdy",
     "farming": "Uprawa",
     "search_servers": "Szukaj serwerów...",
-    "search_items": "Szukaj przedmiot\\u00f3w...",
+    "search_items": "Szukaj przedmiotów...",
     "search_monuments": "Szukaj monumentów...",
     "general_info": "Informacje ogólne",
     "attributes": "Atrybuty",
@@ -33,6 +38,11 @@
     "server_type": "Typ serwera",
     "filter_options": "Opcje filtrowania",
     "show_servers": "Pokaż %1$d serwerów",
+    "add_clone": "Dodaj klon",
+    "looting": "Pozyskiwane z",
+    "online": "Online",
+    "preferences": "Preferencje",
+    "welcome_to_rusthub": "Witamy w RustHub",
     "show_re": "Pokaż\\ \\d+\\ serwerów"
   },
   "de": {
@@ -42,7 +52,7 @@
     "raids": "Überfälle",
     "farming": "Farming",
     "search_servers": "Server suchen...",
-    "search_items": "Gegenst\\u00e4nde suchen...",
+    "search_items": "Gegenstände suchen...",
     "search_monuments": "Monumente suchen...",
     "general_info": "Allgemeine Infos",
     "attributes": "Attribute",
@@ -51,6 +61,11 @@
     "server_type": "Servertyp",
     "filter_options": "Filteroptionen",
     "show_servers": "%1$d Server anzeigen",
+    "add_clone": "Klon hinzufügen",
+    "looting": "Geplündert aus",
+    "online": "Online",
+    "preferences": "Einstellungen",
+    "welcome_to_rusthub": "Willkommen bei RustHub",
     "show_re": "\\d+\\ Server\\ anzeigen"
   },
   "fr": {
@@ -69,6 +84,11 @@
     "server_type": "Type de serveur",
     "filter_options": "Options de filtrage",
     "show_servers": "Afficher %1$d serveurs",
+    "add_clone": "Ajouter un clone",
+    "looting": "Obtenu sur",
+    "online": "En ligne",
+    "preferences": "Préférences",
+    "welcome_to_rusthub": "Bienvenue sur RustHub",
     "show_re": "Afficher\\ \\d+\\ serveurs"
   },
   "es": {
@@ -87,6 +107,11 @@
     "server_type": "Tipo de servidor",
     "filter_options": "Opciones de filtro",
     "show_servers": "Ver %1$d servidores",
+    "add_clone": "Añadir clon",
+    "looting": "Saqueado de",
+    "online": "En línea",
+    "preferences": "Preferencias",
+    "welcome_to_rusthub": "Bienvenido a RustHub",
     "show_re": "Ver\\ \\d+\\ servidores"
   },
   "pt": {
@@ -105,6 +130,11 @@
     "server_type": "Tipo de servidor",
     "filter_options": "Opções de filtro",
     "show_servers": "Ver %1$d servidores",
+    "add_clone": "Adicionar clone",
+    "looting": "Saqueado de",
+    "online": "On-line",
+    "preferences": "Preferências",
+    "welcome_to_rusthub": "Bem -vindo ao Rusthub",
     "show_re": "Ver\\ \\d+\\ servidores"
   },
   "ru": {
@@ -123,6 +153,11 @@
     "server_type": "Тип сервера",
     "filter_options": "Параметры фильтрации",
     "show_servers": "Показать %1$d серверов",
+    "add_clone": "Добавить клон",
+    "looting": "Добывается из",
+    "online": "Онлайн",
+    "preferences": "Настройки",
+    "welcome_to_rusthub": "Добро пожаловать в RustHub",
     "show_re": "Показать\\ \\d+\\ серверов"
   },
   "uk": {
@@ -141,6 +176,11 @@
     "server_type": "Тип сервера",
     "filter_options": "Параметри фільтра",
     "show_servers": "Показати %1$d серверів",
+    "add_clone": "Додати клон",
+    "looting": "Розграбований",
+    "online": "В Інтернеті",
+    "preferences": "Уподобання",
+    "welcome_to_rusthub": "Ласкаво просимо до Рустбаба",
     "show_re": "Показати\\ \\d+\\ серверів"
   }
 }

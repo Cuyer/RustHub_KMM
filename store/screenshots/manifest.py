@@ -56,7 +56,7 @@ TEMPLATES = {
     "item-details": {
         "eyebrow": "LOOT AND CRAFTING",
         "head": "Where it drops, what it makes",
-        "ocr_must": ["Looted from"],
+        "ocr_must": [],
         "ocr_must_not": [],
     },
     "monuments": {

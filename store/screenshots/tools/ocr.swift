@@ -19,7 +19,16 @@ func recognize(_ path: String) -> [[String: Any]] {
     let req = VNRecognizeTextRequest()
     req.recognitionLevel = .accurate
     req.usesLanguageCorrection = false
-    req.recognitionLanguages = ["en-US"]
+    // Languages come from the caller (RUSTHUB_OCR_LANGS, comma separated).
+    // Hardcoding en-US meant a Polish caption or a Russian app screen read as
+    // nothing at all, and the validator reported the caption "not legible"
+    // when it was merely not English.
+    if let env = ProcessInfo.processInfo.environment["RUSTHUB_OCR_LANGS"],
+       !env.isEmpty {
+        req.recognitionLanguages = env.split(separator: ",").map(String.init)
+    } else {
+        req.recognitionLanguages = ["en-US"]
+    }
     let handler = VNImageRequestHandler(cgImage: cg, options: [:])
     do { try handler.perform([req]) } catch { return [["error": "\(error)"]] }
     var out: [[String: Any]] = []
@@ -32,7 +41,13 @@ func recognize(_ path: String) -> [[String: Any]] {
     return out
 }
 
-let args = Array(CommandLine.arguments.dropFirst())
+var args = Array(CommandLine.arguments.dropFirst())
+if args.first == "--languages" {
+    let supported = (try? VNRecognizeTextRequest.supportedRecognitionLanguages(
+        for: .accurate, revision: VNRecognizeTextRequestRevision3)) ?? []
+    print(supported.joined(separator: " "))
+    exit(0)
+}
 if args.isEmpty {
     FileHandle.standardError.write("usage: ocr <png> [png...]\n".data(using: .utf8)!)
     exit(2)

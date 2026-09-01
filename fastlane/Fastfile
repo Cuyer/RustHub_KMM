@@ -209,6 +209,11 @@ platform :ios do
             # writes the per-locale tree.
             screenshots_path: File.expand_path('screenshots', __dir__),
             skip_binary_upload: true,
+            # deliver APPENDS screenshots by default. Without this the previous
+            # upload's frames stay put — the run that still carried the raids
+            # paywall frame left it live, and Apple's 10-per-device cap simply
+            # truncated the mix rather than replacing it.
+            overwrite_screenshots: true,
             # Nothing here should submit for review on its own; that stays a
             # deliberate act in App Store Connect.
             submit_for_review: false,

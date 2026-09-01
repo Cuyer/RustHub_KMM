@@ -782,7 +782,10 @@ def mission(dev: Device, out: Path, only: set[str] | None) -> None:
     # ── settings + paywall ──
     if want("settings") or want("paywall"):
         w, h = dev.wm()
-        n = dev.find("Settings", min_y=0)
+        # settings_gear, not the word "Settings": the gear's content-desc is
+        # "Otwórz ustawienia" in Polish, so the English anchor silently skipped
+        # the settings frame in every non-English locale.
+        n = dev.find_tag("settings_gear") or dev.find("Settings", min_y=0)
         if n:
             dev.tap(n["x"], n["y"]); time.sleep(2)
             if want("settings"):
