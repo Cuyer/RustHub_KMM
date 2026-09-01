@@ -83,6 +83,12 @@ struct iOSApp: App {
             }
         }
 
+        // Restore the stored UI language before anything reads a string.
+        // moko-resources keeps the active locale in process state, so a cold
+        // start otherwise falls back to the bundle's default and the app draws
+        // in English no matter what the user picked.
+        LanguageUtil_iosKt.applyStoredAppLanguage()
+
         KoinInitializerKt.doInitKoin(passphrase: "") { _ in }
     }
 
@@ -106,6 +112,30 @@ struct iOSApp: App {
             // one Compose view controller below.
             ComposeRootView()
                 .ignoresSafeArea(.all)
+                .onOpenURL { url in
+                    // The confirm-email and reset-password pages on rusthub.me
+                    // end with an "Open app" button pointing at rusthub://open.
+                    // Android has had an intent filter for it since launch; iOS
+                    // registered no scheme at all, so the button did nothing and
+                    // a user who confirmed their address was left in Safari.
+                    //
+                    // Bare rusthub://open carries no path and simply means
+                    // "come back to the app", which the system does by
+                    // launching us. Anything after the host is a real
+                    // destination and goes through the shared parser, so iOS
+                    // and Android agree on what a link means.
+                    guard url.scheme == NotificationDeepLinkCompanion.shared.SCHEME,
+                          url.host == NotificationDeepLinkCompanion.shared.HOST else { return }
+                    let segments = url.pathComponents.filter { $0 != "/" }
+                    let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                        .queryItems?
+                        .first(where: { $0.name == NotificationDeepLinkCompanion.shared.QUERY_NAME })?
+                        .value
+                    if let link = NotificationDeepLinkCompanion.shared.fromPathSegments(
+                        segments: segments, name: name) {
+                        IosDeepLinkBridge.shared.deliver(link: link)
+                    }
+                }
         }
     }
 }

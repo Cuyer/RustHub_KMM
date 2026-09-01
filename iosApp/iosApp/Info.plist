@@ -6,17 +6,6 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<key>GIDClientID</key>
-	<string>791569076001-a3fc392emdm5c1toepgei47isim9mvhg.apps.googleusercontent.com</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.googleusercontent.apps.791569076001-a3fc392emdm5c1toepgei47isim9mvhg</string>
-			</array>
-		</dict>
-	</array>
 	<key>CFBundleDisplayName</key>
 	<string>RustHub</string>
 	<key>CFBundleExecutable</key>
@@ -31,10 +20,31 @@
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
 	<string>0.0.50</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.791569076001-a3fc392emdm5c1toepgei47isim9mvhg</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>me.rusthub.deeplink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>rusthub</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>50</string>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-4286204280518303~4275073926</string>
+	<key>GIDClientID</key>
+	<string>791569076001-a3fc392emdm5c1toepgei47isim9mvhg.apps.googleusercontent.com</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>SKAdNetworkIdentifier</key>
