@@ -25,9 +25,7 @@ enum GoogleSignInBridge {
                     GIDSignIn.sharedInstance.signIn(withPresenting: root) { result, error in
                         if let error {
                             // A dismissed sheet is a choice, not a failure.
-                            let nsError = error as NSError
-                            let cancelled = nsError.domain == kGIDSignInErrorDomain
-                                && nsError.code == GIDSignInErrorCode.canceled.rawValue
+                            let cancelled = (error as? GIDSignInError)?.code == .canceled
                             completion(nil, cancelled ? nil : error.localizedDescription)
                             return
                         }
