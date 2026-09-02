@@ -368,6 +368,7 @@
     <string name="upgrade_account">Ulepsz konto</string>
     <string name="upgrade_account_button">Przycisk ulepszenia konta</string>
     <string name="upgrade_with_google">Ulepsz przez Google</string>
+    <string name="upgrade_with_apple">Ulepsz przez Apple</string>
     <string name="upgrade_with_vk">Ulepsz przez VK ID</string>
     <string name="upgrade_your_account">Ulepsz swoje konto</string>
     <string name="temporary_account_expiration">Twoje tymczasowe konto wygasa za %s. Ulepsz, żeby zachować ulubione serwery i powiadomienia o wipe’ach.</string>

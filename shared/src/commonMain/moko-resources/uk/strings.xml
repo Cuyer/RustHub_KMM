@@ -369,6 +369,7 @@
     <string name="upgrade_account">Оновлення облікового запису</string>
     <string name="upgrade_account_button">Кнопка оновлення облікового запису</string>
     <string name="upgrade_with_google">Оновлення в Google</string>
+    <string name="upgrade_with_apple">Оновлення в Apple</string>
     <string name="upgrade_with_vk">Оновити з VK ID</string>
     <string name="upgrade_your_account">Оновіть свій рахунок</string>
     <string name="temporary_account_expiration">Ваш тимчасовий рахунок закінчується в %s. Оновіть, щоб зберегти улюблені та протирання сповіщення.</string>

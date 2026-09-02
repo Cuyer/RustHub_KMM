@@ -368,6 +368,7 @@
     <string name="upgrade_account">Konto upgraden</string>
     <string name="upgrade_account_button">Upgrade-Button</string>
     <string name="upgrade_with_google">Mit Google upgraden</string>
+    <string name="upgrade_with_apple">Mit Apple upgraden</string>
     <string name="upgrade_with_vk">Mit VK ID upgraden</string>
     <string name="upgrade_your_account">Upgrade dein Konto</string>
     <string name="temporary_account_expiration">Dein temporäres Konto läuft in %s ab. Upgrade, um Favoriten und Wipe-Benachrichtigungen zu behalten.</string>

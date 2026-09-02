@@ -368,6 +368,7 @@
     <string name="upgrade_account">Улучшить аккаунт</string>
     <string name="upgrade_account_button">Кнопка улучшения аккаунта</string>
     <string name="upgrade_with_google">Улучшить через Google</string>
+    <string name="upgrade_with_apple">Улучшить через Apple</string>
     <string name="upgrade_with_vk">Улучшить через VK ID</string>
     <string name="upgrade_your_account">Улучшить ваш аккаунт</string>
     <string name="temporary_account_expiration">Ваш временный аккаунт истекает через %s. Обновитесь, чтобы сохранить избранные серверы и уведомления о вайпах.</string>

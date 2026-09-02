@@ -535,6 +535,39 @@ private fun AuthSection(
 
             AccountSectionHeader()
 
+            // Social before email (2026-09-02): a provider button is the
+            // one-tap way to sync, the email form is the long way, so it comes
+            // last; the divider sits between them only while there is
+            // something above it.
+            val socialState = when {
+                !isSocialAuthConfigResolved() -> SocialAuthSectionState.Loading
+                availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
+                else -> SocialAuthSectionState.Hidden
+            }
+            val fadeTransition = defaultFadeTransition()
+            AnimatedContent(
+                targetState = socialState,
+                transitionSpec = { fadeTransition },
+                label = "onboarding-social-auth-section",
+            ) { sectionState ->
+                when (sectionState) {
+                    SocialAuthSectionState.Loading -> AuthProviderButtonsShimmer()
+
+                    SocialAuthSectionState.Visible -> SocialAuthButtons(
+                        providers = availableSocialAuthProviders(),
+                        loadingAuthProvider = loadingAuthProvider,
+                        onProviderClick = { provider ->
+                            focusManager.clearFocus()
+                            onAction(OnboardingAction.OnSocialLogin(provider))
+                        },
+                    )
+
+                    SocialAuthSectionState.Hidden -> Unit
+                }
+            }
+
+            if (socialState != SocialAuthSectionState.Hidden) OrDivider()
+
             EmailTextField(
                 email = email,
                 emailError = emailError,
@@ -546,48 +579,6 @@ private fun AuthSection(
                 isLoading = isLoading,
                 onAction = onAction
             )
-
-            val fadeTransition = defaultFadeTransition()
-            AnimatedContent(
-                targetState = when {
-                    !isSocialAuthConfigResolved() -> SocialAuthSectionState.Loading
-                    availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
-                    else -> SocialAuthSectionState.Hidden
-                },
-                transitionSpec = { fadeTransition },
-                label = "onboarding-social-auth-section",
-            ) { sectionState ->
-                when (sectionState) {
-                    SocialAuthSectionState.Loading -> {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                        ) {
-                            OrDivider()
-                            AuthProviderButtonsShimmer()
-                        }
-                    }
-
-                    SocialAuthSectionState.Visible -> {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                        ) {
-                            OrDivider()
-                            SocialAuthButtons(
-                                providers = availableSocialAuthProviders(),
-                                loadingAuthProvider = loadingAuthProvider,
-                                onProviderClick = { provider ->
-                                    focusManager.clearFocus()
-                                    onAction(OnboardingAction.OnSocialLogin(provider))
-                                },
-                            )
-                        }
-                    }
-
-                    SocialAuthSectionState.Hidden -> Unit
-                }
-            }
 
             PoliciesDisclaimer(
                 onPrivacyPolicy = { onAction(OnboardingAction.OnPrivacyPolicy) },

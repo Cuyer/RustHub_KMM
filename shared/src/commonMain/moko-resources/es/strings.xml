@@ -369,6 +369,7 @@
     <string name="upgrade_account">Cuenta de actualización</string>
     <string name="upgrade_account_button">Botón Mejorar la cuenta</string>
     <string name="upgrade_with_google">Actualizar con Google</string>
+    <string name="upgrade_with_apple">Actualizar con Apple</string>
     <string name="upgrade_with_vk">Actualizar con VK ID</string>
     <string name="upgrade_your_account">Actualice su cuenta</string>
     <string name="temporary_account_expiration">Su cuenta temporal expira en %s. Actualice para mantener los favoritos y borrar alertas.</string>

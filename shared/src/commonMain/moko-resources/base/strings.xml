@@ -386,6 +386,7 @@
     <string name="upgrade_account">Upgrade account</string>
     <string name="upgrade_account_button">Upgrade account button</string>
     <string name="upgrade_with_google">Upgrade with Google</string>
+    <string name="upgrade_with_apple">Upgrade with Apple</string>
     <string name="upgrade_with_vk">Upgrade with VK ID</string>
     <string name="upgrade_your_account">Upgrade your account</string>
     <string name="temporary_account_expiration">Your temporary account expires in %s. Upgrade to keep favourites and wipe alerts.</string>

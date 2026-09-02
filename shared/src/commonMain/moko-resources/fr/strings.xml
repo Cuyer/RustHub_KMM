@@ -368,6 +368,7 @@
     <string name="upgrade_account">Améliorer le compte</string>
     <string name="upgrade_account_button">Bouton d’amélioration de compte</string>
     <string name="upgrade_with_google">Améliorer avec Google</string>
+    <string name="upgrade_with_apple">Améliorer avec Apple</string>
     <string name="upgrade_with_vk">Améliorer avec VK ID</string>
     <string name="upgrade_your_account">Améliorer votre compte</string>
     <string name="temporary_account_expiration">Votre compte temporaire expire dans %s. Passez à une version supérieure pour conserver vos serveurs favoris et les notifications de wipe.</string>

@@ -236,6 +236,14 @@ private fun UpgradeScreenCompact(
     ) {
         UpgradeStaticContent()
         AuthPanel(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+            // Social first (2026-09-02): a provider tap is the one-tap upgrade,
+            // the email form is the long way and comes last.
+            UpgradeSocialAuthSection(
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+                availableSocialAuthProviders = availableSocialAuthProviders,
+                loadingAuthProvider = loadingAuthProvider,
+                onAction = onAction,
+            )
             UpgradeFields(
                 usernameState = usernameState,
                 usernameError = usernameError,
@@ -252,13 +260,6 @@ private fun UpgradeScreenCompact(
                 isLoading = isLoading,
                 onSubmit = submitAction,
                 onSignInInstead = { onAction(UpgradeAction.OnSignInInstead) },
-            )
-
-            UpgradeSocialAuthSection(
-                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
-                availableSocialAuthProviders = availableSocialAuthProviders,
-                loadingAuthProvider = loadingAuthProvider,
-                onAction = onAction,
             )
         }
     }
@@ -310,6 +311,14 @@ private fun UpgradeScreenExpanded(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.small),
         ) {
+            // Social first (2026-09-02): a provider tap is the one-tap upgrade,
+            // the email form is the long way and comes last.
+            UpgradeSocialAuthSection(
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+                availableSocialAuthProviders = availableSocialAuthProviders,
+                loadingAuthProvider = loadingAuthProvider,
+                onAction = onAction,
+            )
             UpgradeFields(
                 usernameState = usernameState,
                 usernameError = usernameError,
@@ -326,13 +335,6 @@ private fun UpgradeScreenExpanded(
                 isLoading = isLoading,
                 onSubmit = submitAction,
                 onSignInInstead = { onAction(UpgradeAction.OnSignInInstead) },
-            )
-
-            UpgradeSocialAuthSection(
-                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
-                availableSocialAuthProviders = availableSocialAuthProviders,
-                loadingAuthProvider = loadingAuthProvider,
-                onAction = onAction,
             )
         }
     }
@@ -363,8 +365,8 @@ private fun UpgradeSocialAuthSection(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(spacing.small),
                 ) {
-                    OrDivider()
                     AuthProviderButtonsShimmer()
+                    OrDivider()
                 }
             }
 
@@ -373,12 +375,12 @@ private fun UpgradeSocialAuthSection(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(spacing.small),
                 ) {
-                    OrDivider()
                     UpgradeSocialAuthButtons(
                         providers = availableSocialAuthProviders,
                         loadingAuthProvider = loadingAuthProvider,
                         onAction = onAction,
                     )
+                    OrDivider()
                 }
             }
 
@@ -424,7 +426,9 @@ private fun UpgradeFields(
     ) {
         val keyboardState = keyboardAsState()
         AppTextField(
-            requestFocus = true,
+            // Email is the last option on this screen, after the social
+            // buttons; focusing it on entry would raise the keyboard over them.
+            requestFocus = false,
             textFieldState = usernameState,
             labelText = stringResource(SharedRes.strings.username),
             placeholderText = stringResource(SharedRes.strings.enter_username),
@@ -533,9 +537,9 @@ private fun AuthProvider.upgradeText(): String {
     return when (this) {
         AuthProvider.GOOGLE -> stringResource(SharedRes.strings.upgrade_with_google)
         AuthProvider.VK -> stringResource(SharedRes.strings.upgrade_with_vk)
-        // Apple sign-in is iOS-only; RemoteConfig keeps APPLE off the Android UI,
-        // so it shares the inert branch rather than needing Android assets.
-        AuthProvider.APPLE,
+        // Offered on iOS only (RemoteConfig keeps APPLE off the Android UI);
+        // until 2026-09-02 this branch was "", so the button drew a bare logo.
+        AuthProvider.APPLE -> stringResource(SharedRes.strings.upgrade_with_apple)
         AuthProvider.LOCAL,
         AuthProvider.ANONYMOUS -> ""
     }
