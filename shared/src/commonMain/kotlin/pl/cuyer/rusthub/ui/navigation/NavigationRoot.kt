@@ -415,9 +415,10 @@ private fun RatingPromptHost() {
 
     pendingTrigger?.let { trigger ->
         // Three details screens earn a prompt (CONTENT_BROWSED, weight 1, against
-        // MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT = 3), and a profile-generation
-        // iteration opens exactly three: server, item, monument. So the dialog
-        // landed on the monument leg every single run, and because a Compose
+        // MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT = 3, credited as each is LEFT),
+        // and a profile-generation iteration opens exactly three: server, item,
+        // monument. So the dialog landed as the monument leg was left every
+        // single run, and because a Compose
         // dialog gets its own window, UIAutomator stopped being able to see the
         // screen behind it. Answer it as LATER instead of showing it, which
         // clears the coordinator's pending state rather than latching it.

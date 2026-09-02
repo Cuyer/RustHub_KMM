@@ -1,5 +1,10 @@
 package pl.cuyer.rusthub.util
 
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
@@ -9,8 +14,11 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 
 enum class ReviewTrigger(val weight: Int) {
-    // Fired when a details screen (server/item/monument) is opened — the one
-    // thing virtually every user does, so the prompt can actually surface.
+    // Fired when a details screen (server/item/monument) is LEFT after its
+    // content showed — the one thing virtually every user does, so the prompt
+    // can actually surface. Taken on exit rather than on open (2026-09-02) so
+    // the ask lands on the list behind, a natural stopping point in Apple's
+    // HIG terms, never over what the reader came to read.
     CONTENT_BROWSED(weight = 1),
     SERVER_FAVOURITED(weight = 2),
     SERVER_NOTIFICATIONS_ENABLED(weight = 2),
@@ -47,6 +55,25 @@ class ReviewPromptCoordinator(
     // Guarded by [mutex]; true between emitting a prompt and its answer, so a
     // second trigger arriving while the dialog is up cannot stack another one.
     private var promptPending = false
+
+    // App-lifetime scope for [noteInteraction]: the coordinator is a Koin
+    // single, so this outlives every screen. Failures go where BaseViewModel's
+    // do rather than crashing a process that was only rating itself.
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, throwable ->
+            CrashReporter.recordException(throwable)
+        }
+    )
+
+    /**
+     * [onPositiveInteraction] for a caller with no live scope of its own: a
+     * ViewModel's `onCleared`, where `viewModelScope` is already cancelled,
+     * which is exactly where [ReviewTrigger.CONTENT_BROWSED] is reported from.
+     * Fire-and-forget by design; nothing may depend on the ask.
+     */
+    fun noteInteraction(trigger: ReviewTrigger) {
+        scope.launch { onPositiveInteraction(trigger) }
+    }
 
     suspend fun onPositiveInteraction(trigger: ReviewTrigger) {
         val promptNow = mutex.withLock {

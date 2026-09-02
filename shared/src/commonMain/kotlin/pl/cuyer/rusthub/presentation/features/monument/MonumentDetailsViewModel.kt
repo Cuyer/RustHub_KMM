@@ -81,6 +81,18 @@ class MonumentDetailsViewModel(
         observeMonument(slug, getCurrentAppLanguage())
     }
 
+    /**
+     * The rating goodwill for a browse is credited when the screen is LEFT,
+     * not when the monument landed — see ServerDetailsViewModel.onCleared for
+     * the reasoning; same rule, same gate on content having actually showed.
+     */
+    override fun onCleared() {
+        if (browseReported) {
+            reviewPromptCoordinator.noteInteraction(ReviewTrigger.CONTENT_BROWSED)
+        }
+        super.onCleared()
+    }
+
     private fun observeMonument(slug: String, language: Language) {
         monumentJob?.cancel()
 
@@ -94,7 +106,6 @@ class MonumentDetailsViewModel(
                 if (monument != null && !browseReported) {
                     browseReported = true
                     monument.slug?.let { analytics.log(AnalyticsEvent.MonumentViewed(it)) }
-                    reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.CONTENT_BROWSED)
                 }
                 _state.update {
                     val attributeDetails = monument?.attributes

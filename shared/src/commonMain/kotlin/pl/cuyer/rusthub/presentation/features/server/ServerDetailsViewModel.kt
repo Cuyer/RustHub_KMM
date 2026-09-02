@@ -369,6 +369,20 @@ class ServerDetailsViewModel(
     }
 
 
+    /**
+     * The rating goodwill for a browse is credited when the screen is LEFT,
+     * not when its content landed: the ask it may earn then appears over the
+     * list the reader returned to, a natural stopping point, never over the
+     * server they came to read. Only a screen whose details actually showed
+     * counts, and `onCleared` is the pop (the entry-scoped ViewModel store).
+     */
+    override fun onCleared() {
+        if (browseReported) {
+            reviewPromptCoordinator.noteInteraction(ReviewTrigger.CONTENT_BROWSED)
+        }
+        super.onCleared()
+    }
+
     private fun observeServerDetails(serverId: Long): Job {
         serverDetailsJob?.cancel()
         changeIsLoading(true)
@@ -381,7 +395,6 @@ class ServerDetailsViewModel(
                 if (mappedDetails != null && !browseReported) {
                     browseReported = true
                     analytics.log(AnalyticsEvent.ServerViewed(serverId))
-                    reviewPromptCoordinator.onPositiveInteraction(ReviewTrigger.CONTENT_BROWSED)
                 }
             }
             .catchAndLog { e ->
