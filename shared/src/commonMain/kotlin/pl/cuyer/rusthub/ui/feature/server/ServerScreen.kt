@@ -2,6 +2,14 @@ package pl.cuyer.rusthub.ui.feature.server
 
 import pl.cuyer.rusthub.ui.util.ReportFirstDrawWhen
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -56,6 +65,9 @@ import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import pl.cuyer.rusthub.ui.util.prefersReducedMotion
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
@@ -720,11 +732,19 @@ private fun ServerFilterChips(
 }
 
 /**
- * Countdown to the monthly force wipe.
+ * Countdown to the monthly force wipe: the hero.
  *
  * Sits on the server list because that is the app's start destination, so it
- * is seen on every launch - the point of the whole surface.
+ * is seen on every launch - the point of the whole surface. Expressive where
+ * Theme.kt allows it, which is motion and state rather than softer corners:
+ * the card settles into place on the slow spatial spring when the screen
+ * opens, every minute's new figure rolls in on the spatial spring instead of
+ * blinking to the next value, and the cycle rail is a wave whose amplitude is
+ * STATE - flat for most of the month, a full moving wave inside the last day,
+ * the same escalation the colours make. A reader who asked the OS for less
+ * motion gets the settled card, the plain figure and a flat rail.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ForceWipeCard(
     forceWipe: ForceWipeUi,
@@ -764,9 +784,26 @@ private fun ForceWipeCard(
     } else {
         MaterialTheme.colorScheme.primary
     }
+    val motion = MaterialTheme.motionScheme
+    val reduceMotion = prefersReducedMotion()
+
+    // The entrance: from slightly smaller and transparent to settled, once per
+    // arrival on the screen. Read in the draw layer only.
+    val settle = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    val settleSpec = motion.slowSpatialSpec<Float>()
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) settle.snapTo(1f) else settle.animateTo(1f, settleSpec)
+    }
 
     ElevatedCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                val p = settle.value
+                alpha = p
+                scaleX = 0.96f + 0.04f * p
+                scaleY = 0.96f + 0.04f * p
+            },
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(containerColor = container),
         shape = MaterialTheme.shapes.extraSmall,
@@ -789,16 +826,36 @@ private fun ForceWipeCard(
                         letterSpacing = ForceWipeEyebrowTracking,
                         color = secondaryText,
                     )
-                    Text(
-                        text = forceWipe.countdown,
-                        // Tabular figures: the countdown re-renders every minute,
-                        // and proportional digits made the whole string shuffle
-                        // sideways on each tick.
-                        style = MaterialTheme.typography.headlineMediumEmphasized.copy(
-                            fontFeatureSettings = TabularFigures,
-                        ),
-                        color = accent,
-                    )
+                    // Each minute's figure rolls up into place and the old one
+                    // rolls out above it, on the spatial spring; a reader who
+                    // asked for less motion sees a plain swap. Tabular figures
+                    // keep the width fixed so nothing else on the row moves.
+                    AnimatedContent(
+                        targetState = forceWipe.countdown,
+                        transitionSpec = {
+                            if (reduceMotion) {
+                                fadeIn(motion.fastEffectsSpec()) togetherWith
+                                    fadeOut(motion.fastEffectsSpec())
+                            } else {
+                                (slideInVertically(motion.defaultSpatialSpec<IntOffset>()) { it / 2 } +
+                                    fadeIn(motion.fastEffectsSpec())) togetherWith
+                                    (slideOutVertically(motion.defaultSpatialSpec<IntOffset>()) { -it / 2 } +
+                                        fadeOut(motion.fastEffectsSpec()))
+                            } using SizeTransform(clip = false)
+                        },
+                        label = "force-wipe-countdown",
+                    ) { countdown ->
+                        Text(
+                            text = countdown,
+                            // Tabular figures: the countdown re-renders every minute,
+                            // and proportional digits made the whole string shuffle
+                            // sideways on each tick.
+                            style = MaterialTheme.typography.displaySmallEmphasized.copy(
+                                fontFeatureSettings = TabularFigures,
+                            ),
+                            color = accent,
+                        )
+                    }
                 }
                 Text(
                     modifier = Modifier.padding(bottom = spacing.xxsmall),
@@ -816,6 +873,7 @@ private fun ForceWipeCard(
                 progress = forceWipe.cycleProgress,
                 trackColor = onContainer.copy(alpha = 0.15f),
                 fillColor = accent,
+                imminent = imminent,
             )
         }
     }
@@ -823,37 +881,38 @@ private fun ForceWipeCard(
 
 private val ForceWipeEyebrowTracking = 0.08.em
 private const val TabularFigures = "tnum"
-private val ForceWipeRailHeight = 4.dp
 
 /**
- * Progress through the current wipe cycle.
- *
- * Drawn rather than composed as two Boxes so the fill is a single draw call
- * with no extra layout node, and reads its fraction in the draw phase.
+ * Progress through the current wipe cycle, as Material's wavy linear
+ * indicator. The wave's amplitude is the card's second state channel beside
+ * colour: flat while the wipe is context, a full travelling wave inside the
+ * last day, and flat again for a reader who asked the OS for less motion.
+ * The rail restates the countdown visually; the countdown text above already
+ * says it, so announcing it again is noise.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ForceWipeCycleRail(
     progress: Float,
     trackColor: Color,
     fillColor: Color,
+    imminent: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val shape = MaterialTheme.shapes.extraSmall
-    Box(
+    val reduceMotion = prefersReducedMotion()
+    val waveAmplitude by animateFloatAsState(
+        targetValue = if (imminent && !reduceMotion) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+        label = "force-wipe-wave",
+    )
+    LinearWavyProgressIndicator(
+        progress = { progress.coerceIn(0f, 1f) },
         modifier = modifier
             .fillMaxWidth()
-            .height(ForceWipeRailHeight)
-            .clip(shape)
-            .drawBehind {
-                drawRect(trackColor)
-                drawRect(
-                    color = fillColor,
-                    size = size.copy(width = size.width * progress.coerceIn(0f, 1f)),
-                )
-            }
-            // The rail restates the countdown visually; the countdown text above
-            // already says it, so announcing it again is noise.
             .clearAndSetSemantics {},
+        color = fillColor,
+        trackColor = trackColor,
+        amplitude = { waveAmplitude },
     )
 }
 

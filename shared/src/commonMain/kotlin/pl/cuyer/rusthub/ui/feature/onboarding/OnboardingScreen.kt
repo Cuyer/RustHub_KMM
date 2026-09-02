@@ -4,6 +4,7 @@ import dev.icerock.moko.resources.StringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -66,6 +67,7 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -88,6 +90,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
@@ -257,20 +260,58 @@ private fun OnboardingContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.large, Alignment.CenterVertically)
     ) {
-        HeaderSection(expanded = false)
-        FeatureCarousel(pagerState = pagerState)
-        AuthSection(
-            email = email,
-            emailError = emailError,
-            isLoading = isLoading,
-            loadingAuthProvider = loadingAuthProvider,
-            isSocialAuthConfigResolved = isSocialAuthConfigResolved,
-            availableSocialAuthProviders = availableSocialAuthProviders,
-            continueAsGuestLoading = continueAsGuestLoading,
-            onAction = onAction
-        )
+        HeroReveal(order = 0) { HeaderSection(expanded = false, beat = pagerState.currentPage) }
+        HeroReveal(order = 1) { FeatureCarousel(pagerState = pagerState) }
+        HeroReveal(order = 2) {
+            AuthSection(
+                email = email,
+                emailError = emailError,
+                isLoading = isLoading,
+                loadingAuthProvider = loadingAuthProvider,
+                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
+                availableSocialAuthProviders = availableSocialAuthProviders,
+                continueAsGuestLoading = continueAsGuestLoading,
+                onAction = onAction
+            )
+        }
     }
 }
+
+/**
+ * The hero's entrance: header, feature card and the actions arrive one after
+ * another on the slow spatial spring, from slightly below and transparent, so
+ * the first screen SETTLES rather than appears. Read in the draw layer, never
+ * composed against, and skipped outright for a reader who asked the OS for
+ * less motion.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun HeroReveal(order: Int, content: @Composable () -> Unit) {
+    val reduceMotion = prefersReducedMotion()
+    val progress = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    val spatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        delay(order * REVEAL_STAGGER_MILLIS)
+        progress.animateTo(1f, spatial)
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                val p = progress.value
+                alpha = p
+                translationY = (1f - p) * 24.dp.toPx()
+            }
+    ) {
+        content()
+    }
+}
+
+private const val REVEAL_STAGGER_MILLIS = 90L
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -311,7 +352,7 @@ private fun OnboardingContentExpanded(
                 Alignment.CenterVertically
             )
         ) {
-            HeaderSection(expanded = true)
+            HeaderSection(expanded = true, beat = pagerState.currentPage)
             FeatureCarousel(pagerState = pagerState)
         }
 
@@ -393,6 +434,12 @@ private fun FeatureCarousel(pagerState: PagerState) {
                     titleResId = feature.title,
                     descriptionResId = feature.description,
                     modifier = Modifier.fillMaxSize(),
+                    // How far this page sits from the settled position, read
+                    // in the draw phase only: the icon tile leans into a swipe
+                    // and springs back with the pager's own fling.
+                    pageOffset = {
+                        (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                    },
                 )
             }
         }
@@ -710,8 +757,22 @@ private fun AuthProvider.continueText(): String {
 
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * The hero. Expressive where RustHub allows it (Theme.kt: motion and state,
+ * never softer corners): display-scale emphasized type, and a logo tile that
+ * takes a small kick on every carousel [beat] and settles on the spatial
+ * spring, so the header answers the carousel instead of sitting above it.
+ */
 @Composable
-private fun HeaderSection(expanded: Boolean) {
+private fun HeaderSection(expanded: Boolean, beat: Int) {
+    val reduceMotion = prefersReducedMotion()
+    val settle = remember { Animatable(0f) }
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(beat) {
+        if (reduceMotion || beat == 0) return@LaunchedEffect
+        settle.snapTo(1f)
+        settle.animateTo(0f, spatial)
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(spacing.medium),
@@ -722,7 +783,14 @@ private fun HeaderSection(expanded: Boolean) {
             contentDescription = stringResource(
                 SharedRes.strings.application_logo
             ),
-            modifier = Modifier.size(if (expanded) 88.dp else 72.dp),
+            modifier = Modifier
+                .size(if (expanded) 88.dp else 72.dp)
+                .graphicsLayer {
+                    val kick = settle.value
+                    rotationZ = -6f * kick
+                    scaleX = 1f + 0.06f * kick
+                    scaleY = 1f + 0.06f * kick
+                },
         )
 
         Column(
@@ -733,9 +801,9 @@ private fun HeaderSection(expanded: Boolean) {
                 modifier = Modifier.semantics { heading() },
                 text = stringResource(SharedRes.strings.welcome_to_rusthub),
                 style = if (expanded) {
-                    MaterialTheme.typography.headlineLargeEmphasized
+                    MaterialTheme.typography.displaySmallEmphasized
                 } else {
-                    MaterialTheme.typography.headlineMediumEmphasized
+                    MaterialTheme.typography.headlineLargeEmphasized
                 },
             )
 
@@ -795,12 +863,19 @@ private fun PoliciesDisclaimer(
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * One feature of the carousel. [pageOffset] is the page's distance from rest
+ * (0 when settled, ±1 a page away), read only inside the draw layer: the icon
+ * tile leans into the swipe and springs back with the pager's own physics, so
+ * the card moves like a thing with mass rather than a slide.
+ */
 @Composable
 private fun FeatureItem(
     icon: ImageVector,
     titleResId: StringResource,
     descriptionResId: StringResource,
     modifier: Modifier = Modifier,
+    pageOffset: () -> Float = { 0f },
 ) {
     AppListItem(
         modifier = modifier.fillMaxWidth(),
@@ -811,7 +886,15 @@ private fun FeatureItem(
         leadingContent = {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(64.dp)
+                    .graphicsLayer {
+                        val offset = pageOffset().coerceIn(-1f, 1f)
+                        rotationZ = -10f * offset
+                        translationX = -16.dp.toPx() * offset
+                        val shrink = 1f - 0.12f * abs(offset)
+                        scaleX = shrink
+                        scaleY = shrink
+                    }
                     .background(
                         color = MaterialTheme.colorScheme.primaryContainer,
                         shape = MaterialTheme.shapes.extraSmall,
@@ -821,7 +904,7 @@ private fun FeatureItem(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(32.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
@@ -836,7 +919,7 @@ private fun FeatureItem(
     ) {
         Text(
             text = stringResource(titleResId),
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleLargeEmphasized,
         )
     }
 }
