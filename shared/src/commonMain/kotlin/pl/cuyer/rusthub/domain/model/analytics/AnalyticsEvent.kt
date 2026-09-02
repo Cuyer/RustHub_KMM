@@ -185,44 +185,19 @@ sealed class AnalyticsEvent(
     // ---- Review prompt ------------------------------------------------------
 
     /**
-     * The positive-interaction threshold was crossed and the app's own rating
-     * dialog was put on screen. Unlike the store-hosted review sheets this
-     * replaced — which never reported whether they displayed, so the old events
-     * had to guess from flow duration — this fires only when the dialog is
-     * actually shown. [trigger] is the lowercase `ReviewTrigger` name.
-     */
-    data class ReviewPromptShown(val trigger: String) : AnalyticsEvent(
-        name = "review_prompt_shown",
-        params = mapOf(PARAM_TRIGGER to trigger),
-    )
-
-    /**
-     * The platform's own rating prompt was requested (iOS: StoreKit's
-     * `AppStore.requestReview`). Whether a sheet appeared is unobservable by
-     * design, and StoreKit shows it at most three times per 365 days, so this
-     * counts asks, never impressions. [ReviewPromptShown] is the app-owned
-     * dialog actually on screen and [ReviewPromptAnswered] never follows this.
+     * The store's own rating prompt was requested (Play's In-App Review API,
+     * StoreKit's `AppStore.requestReview`). Neither store says whether the
+     * prompt appeared or what was chosen, and both keep a quota, so this
+     * counts asks, never impressions. `review_prompt_shown` and
+     * `review_prompt_answered` belonged to the app-owned dialog retired
+     * 2026-09-02 and are not sent any more. [trigger] is the lowercase
+     * `ReviewTrigger` name.
      */
     data class ReviewPromptRequested(val trigger: String) : AnalyticsEvent(
         name = "review_prompt_requested",
         params = mapOf(PARAM_TRIGGER to trigger),
     )
 
-    /**
-     * How the user answered. [choice] is the lowercase `ReviewPromptChoice`
-     * name: `rate` (sent to the store listing), `later` (dismissed, includes
-     * back press and outside taps) or `never` (opted out for good).
-     *
-     * Only `rate` is observable from here — neither store reports whether a
-     * review was ultimately written, by design.
-     */
-    data class ReviewPromptAnswered(
-        val trigger: String,
-        val choice: String,
-    ) : AnalyticsEvent(
-        name = "review_prompt_answered",
-        params = mapOf(PARAM_TRIGGER to trigger, PARAM_CHOICE to choice),
-    )
 
     // ---- Monetization -------------------------------------------------------
 
@@ -359,7 +334,6 @@ sealed class AnalyticsEvent(
         const val PARAM_FORMAT = "format"
         const val PARAM_FROM_FORMAT = "from_format"
         const val PARAM_TRIGGER = "trigger"
-        const val PARAM_CHOICE = "choice"
         const val PARAM_COUNT = "count"
         const val PARAM_POOL_SIZE = "pool_size"
         const val PARAM_TARGET = "target"

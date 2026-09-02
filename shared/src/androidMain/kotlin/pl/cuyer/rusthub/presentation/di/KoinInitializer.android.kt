@@ -151,7 +151,7 @@ actual fun platformModule(passphrase: String): Module {
         single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
         single { InAppUpdateManager(androidContext(), get(), get()) }
         single { StoreNavigator(get()) }
-        single { StoreReviewRequester() }
+        single { StoreReviewRequester(androidContext(), get()) }
         single { UrlOpener(get()) }
         single { EmailSender(get()) }
         single { SystemDarkThemeObserver(androidContext()) }

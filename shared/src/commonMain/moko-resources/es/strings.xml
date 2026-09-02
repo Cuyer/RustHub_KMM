@@ -765,10 +765,6 @@
     <string name="remove_ads_dialog_body">Mira un breve anuncio con recompensa para ocultar todos los anuncios durante las próximas 24 horas.</string>
     <string name="remove_ads_dialog_confirm">Ver anuncio</string>
     <string name="remove_ads_dialog_cancel">No, gracias</string>
-    <string name="rate_app_dialog_title">¿Te gusta RustHub?</string>
-    <string name="rate_app_dialog_body">Una valoración ayuda a otros jugadores de Rust a encontrar la app. Solo te llevará un momento.</string>
-    <string name="rate_app_dialog_confirm">Valorar la app</string>
-    <string name="rate_app_dialog_dismiss">No, gracias</string>
     <string name="server_type">Tipo de servidor</string>
     <string name="active_filters">Activos</string>
     <string name="limits">Límites</string>

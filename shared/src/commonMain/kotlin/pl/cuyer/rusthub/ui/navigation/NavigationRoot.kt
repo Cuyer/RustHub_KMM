@@ -57,7 +57,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.ui.designsystem.LocalSharedTransitionScope
-import pl.cuyer.rusthub.ui.designsystem.RatingPromptDialog
 import pl.cuyer.rusthub.ui.navigation.BottomNavKey
 import pl.cuyer.rusthub.ui.navigation.NavigationState
 import pl.cuyer.rusthub.ui.navigation.Navigator
@@ -65,7 +64,6 @@ import pl.cuyer.rusthub.ui.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.ui.navigation.bottomNavItems
 import pl.cuyer.rusthub.ui.navigation.toEntries
 import pl.cuyer.rusthub.ui.designsystem.GlobalBottomBannerAdSlot
-import pl.cuyer.rusthub.ui.util.isAutomatedRun
 import pl.cuyer.rusthub.ui.theme.LocalOpenSettings
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
@@ -92,15 +90,11 @@ import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.Terms
 import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.navigation.toAnalyticsScreenName
-import pl.cuyer.rusthub.presentation.review.ReviewPromptChoice
-import pl.cuyer.rusthub.presentation.review.ReviewPromptController
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AuthLogoutLogger
-import pl.cuyer.rusthub.util.ReviewPromptCoordinator
-import pl.cuyer.rusthub.util.ReviewTrigger
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -206,7 +200,6 @@ fun NavigationRoot(
         }
     }
 
-    RatingPromptHost()
 
     val currentTopLevelKey = navigationState.currentTopLevelKey
 
@@ -396,48 +389,6 @@ private fun AppScaffold(
         }
     }
 }
-
-/**
- * Hosts the rating dialog for the whole app. The shared [ReviewPromptCoordinator]
- * owns every "may we ask" decision and only signals through
- * [ReviewPromptController]; this is the single place that turns that signal into
- * UI and reports the answer back.
- */
-@Composable
-private fun RatingPromptHost() {
-    val coordinator: ReviewPromptCoordinator = koinInject()
-    val scope = rememberCoroutineScope()
-    var pendingTrigger by remember { mutableStateOf<ReviewTrigger?>(null) }
-
-    ObserveAsEvents(flow = ReviewPromptController.events) { event ->
-        pendingTrigger = event.trigger
-    }
-
-    pendingTrigger?.let { trigger ->
-        // Three details screens earn a prompt (CONTENT_BROWSED, weight 1, against
-        // MIN_POSITIVE_INTERACTIONS_BEFORE_PROMPT = 3, credited as each is LEFT),
-        // and a profile-generation iteration opens exactly three: server, item,
-        // monument. So the dialog landed as the monument leg was left every
-        // single run, and because a Compose
-        // dialog gets its own window, UIAutomator stopped being able to see the
-        // screen behind it. Answer it as LATER instead of showing it, which
-        // clears the coordinator's pending state rather than latching it.
-        if (isAutomatedRun()) {
-            LaunchedEffect(trigger) {
-                pendingTrigger = null
-                coordinator.onPromptAnswered(trigger, ReviewPromptChoice.LATER)
-            }
-            return@let
-        }
-        RatingPromptDialog(
-            onChoice = { choice ->
-                pendingTrigger = null
-                scope.launch { coordinator.onPromptAnswered(trigger, choice) }
-            }
-        )
-    }
-}
-
 
 @Composable
 private fun BottomBarItems(

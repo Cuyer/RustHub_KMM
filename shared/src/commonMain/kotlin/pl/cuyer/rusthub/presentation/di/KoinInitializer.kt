@@ -153,7 +153,6 @@ import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.SolveBreedingPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.UpsertCloneUseCase
 import pl.cuyer.rusthub.presentation.features.server.FollowServerCoordinator
-import pl.cuyer.rusthub.presentation.review.ReviewPromptController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.BuildType
@@ -177,8 +176,7 @@ val appModule = module {
         )
     }
     single<ReviewPromptStorage> { DataStoreReviewPromptStorage(get()) }
-    single<ReviewPromptController> { ReviewPromptController }
-    single { ReviewPromptCoordinator(get(), get(), get(), get(), get()) }
+    single { ReviewPromptCoordinator(get(), get(), get()) }
     single {
         Json {
             ignoreUnknownKeys = true

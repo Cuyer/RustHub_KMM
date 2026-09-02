@@ -23,7 +23,7 @@ actual class GoogleAuthClient(
         // Manager the rebasing wrapper rather than the activity itself: the
         // sheet outlives a rotation, and a raw activity would be destroyed
         // under it (lint: CredManMutableContext).
-        if (activityProvider.currentActivity() == null) return GoogleSignInResult.Failed
+        if (activityProvider.resumedActivity() == null) return GoogleSignInResult.Failed
         val context = activityProvider.credentialContext
         val signIn = GetSignInWithGoogleOption.Builder(clientId).build()
 

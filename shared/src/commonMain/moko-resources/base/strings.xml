@@ -246,10 +246,6 @@
     <string name="remove_ads_dialog_body">Watch a short rewarded ad to hide all ads for the next 24 hours.</string>
     <string name="remove_ads_dialog_confirm">Watch ad</string>
     <string name="remove_ads_dialog_cancel">No thanks</string>
-    <string name="rate_app_dialog_title">Enjoying RustHub?</string>
-    <string name="rate_app_dialog_body">A rating helps other Rust players find the app. It only takes a moment.</string>
-    <string name="rate_app_dialog_confirm">Rate the app</string>
-    <string name="rate_app_dialog_dismiss">No, thanks</string>
     <string name="app_info">App info</string>
     <string name="developer_info">Developer info</string>
     <string name="website">Website</string>

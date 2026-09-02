@@ -765,10 +765,6 @@
     <string name="remove_ads_dialog_body">Посмотрите короткую рекламу с вознаграждением, чтобы скрыть все рекламные объявления на следующие 24 часа.</string>
     <string name="remove_ads_dialog_confirm">Смотреть рекламу</string>
     <string name="remove_ads_dialog_cancel">Нет, спасибо</string>
-    <string name="rate_app_dialog_title">Нравится RustHub?</string>
-    <string name="rate_app_dialog_body">Оценка помогает другим игрокам Rust найти приложение. Это займёт всего минуту.</string>
-    <string name="rate_app_dialog_confirm">Оценить приложение</string>
-    <string name="rate_app_dialog_dismiss">Нет, спасибо</string>
     <string name="server_type">Тип сервера</string>
     <string name="active_filters">Активные</string>
     <string name="limits">Лимиты</string>
