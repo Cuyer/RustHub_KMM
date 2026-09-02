@@ -1,5 +1,11 @@
 require 'base64'
 require 'fileutils'
+
+# Under the Homebrew shell Ruby's default encoding is US-ASCII, and the first
+# `android beta` run died in String#strip on a UTF-8 byte from
+# ~/.gradle/gradle.properties. Say UTF-8 here, early enough for every read.
+Encoding.default_external = Encoding::UTF_8
+Encoding.default_internal = Encoding::UTF_8
 require 'google/apis/androidpublisher_v3'
 require 'googleauth'
 
@@ -46,7 +52,7 @@ TEST_TRACKS = %w[internal alpha beta].freeze
 def gradle_user_properties
     path = File.expand_path('~/.gradle/gradle.properties')
     return {} unless File.exist?(path)
-    File.readlines(path).each_with_object({}) do |line, acc|
+    File.readlines(path, encoding: 'UTF-8').each_with_object({}) do |line, acc|
         next if line.strip.empty? || line.strip.start_with?('#')
         key, value = line.split('=', 2)
         acc[key.strip] = value.to_s.strip if key && value
@@ -166,7 +172,11 @@ platform :android do
             json_key: json_path,
             track: track,
             release_status: release_status,
-            in_app_update_priority: update_priority
+            in_app_update_priority: update_priority,
+            # When `beta` runs the gradle step first, the lane context carries
+            # the APK path beside the bundle's and supply refuses the pair; the
+            # bundle is the artefact, so the APK is declined by name.
+            skip_upload_apk: true
         )
 
         verify_update_priority(json_path, track, update_priority)
