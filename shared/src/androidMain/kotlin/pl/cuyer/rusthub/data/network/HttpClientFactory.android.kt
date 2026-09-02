@@ -42,7 +42,10 @@ actual class HttpClientFactory actual constructor(
     private val userEventController: UserEventController
 ) {
     actual fun create(): HttpClient {
-        return HttpClient(OkHttp) {
+        // Assigned right after construction; the lambda below only runs at
+        // request time, for the proactive refresh in installRustHubClient.
+        lateinit var client: HttpClient
+        client = HttpClient(OkHttp) {
             engine {
                 config {
                     // A private Dispatcher rather than mutating the one on the
@@ -66,6 +69,7 @@ actual class HttpClientFactory actual constructor(
                 appCheckTokenProvider = appCheckTokenProvider,
                 userEventController = userEventController,
                 languageTag = ::currentLanguageTag,
+                httpClient = { client },
             )
             if (BuildType.isDebug) {
                 install(Logging) {
@@ -79,5 +83,6 @@ actual class HttpClientFactory actual constructor(
                 }
             }
         }
+        return client
     }
 }

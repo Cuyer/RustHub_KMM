@@ -14,5 +14,15 @@ class AuthRequestPolicyTest {
     @Test
     fun publicAuthEndpointsDoNotSendBearerToken() {
         assertFalse(shouldSendBearerToken("/auth/google"))
+        // Sign in with Apple authenticates by body like the others; a guest's
+        // bearer used to ride along and count against the guest's rate bucket.
+        assertFalse(shouldSendBearerToken("/auth/apple"))
+        assertFalse(shouldSendBearerToken("/auth/refresh"))
+    }
+
+    @Test
+    fun authenticatedAuthEndpointsStillSendBearerToken() {
+        assertTrue(shouldSendBearerToken("/auth/upgrade"))
+        assertTrue(shouldSendBearerToken("/auth/logout"))
     }
 }

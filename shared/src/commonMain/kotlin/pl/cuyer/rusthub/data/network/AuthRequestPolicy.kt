@@ -1,10 +1,17 @@
 package pl.cuyer.rusthub.data.network
 
+/**
+ * Endpoints that authenticate by body, not by bearer. No Authorization header
+ * is sent to them, no access token is refreshed on their behalf, and a 401
+ * from them (wrong password, dead refresh token) is a final answer rather than
+ * a reason to rotate credentials and try again.
+ */
 private val PublicAuthPaths = setOf(
     "/auth/register",
     "/auth/login",
     "/auth/anonymous",
     "/auth/google",
+    "/auth/apple",
     "/auth/vk",
     "/auth/email-exists",
     "/auth/forgot-password",
