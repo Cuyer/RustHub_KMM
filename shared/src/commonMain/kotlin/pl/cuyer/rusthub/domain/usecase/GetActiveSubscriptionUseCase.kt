@@ -51,7 +51,12 @@ class GetActiveSubscriptionUseCase(
         return ActiveSubscription(
             plan = plan,
             expiration = expiration,
-            state = if (entitlement.willRenew || expiration == null) {
+            // A granted entitlement never renews and always carries an expiry
+            // (a "lifetime" grant is dated two centuries out), which the
+            // renewal test below would read as a cancelled subscription.
+            state = if (isGranted(entitlement.productIdentifier) ||
+                entitlement.willRenew || expiration == null
+            ) {
                 SubscriptionState.ACTIVE
             } else {
                 // Still entitled, auto-renew off: keep benefits until expiry.
@@ -60,7 +65,27 @@ class GetActiveSubscriptionUseCase(
         )
     }
 
+    /**
+     * Entitlements granted from the RevenueCat dashboard or REST API carry a
+     * synthetic product id, `rc_promo_<entitlement>_<duration>`, that matches
+     * no store product. Without this the App Review demo account, which is
+     * entitled that way, showed as free.
+     */
+    private fun isGranted(productId: String): Boolean = productId.startsWith(RC_PROMO_PREFIX)
+
+    private fun resolveGrantedPlan(productId: String): SubscriptionPlan? {
+        if (!isGranted(productId)) return null
+        return when (productId.substringAfterLast('_')) {
+            "lifetime" -> SubscriptionPlan.LIFETIME
+            "yearly" -> SubscriptionPlan.YEARLY
+            // daily, weekly, monthly, three_month, six_month, ...: the closest
+            // plan the UI can name; the expiry carries the real end date.
+            else -> SubscriptionPlan.MONTHLY
+        }
+    }
+
     private fun resolvePlan(productId: String, planId: String?): SubscriptionPlan? {
+        resolveGrantedPlan(productId)?.let { return it }
         SubscriptionPlan.entries.firstOrNull {
             it.basePlanId != null && it.basePlanId == planId
         }?.let { return it }
@@ -74,3 +99,5 @@ class GetActiveSubscriptionUseCase(
         }
     }
 }
+
+private const val RC_PROMO_PREFIX = "rc_promo_"
