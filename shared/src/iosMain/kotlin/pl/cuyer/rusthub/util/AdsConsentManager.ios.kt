@@ -7,18 +7,24 @@ import platform.AppTrackingTransparency.ATTrackingManagerAuthorizationStatusAuth
 actual class AdsConsentManager {
 
     actual val canRequestAds: Boolean
-        get() = if (
+        get() = when {
+            // A screenshot or UI-automation run shows no ads unless it asked for
+            // them by name (the Android AutomationFlags contract).
+            AutomationFlags.isAutomatedRun() && !AutomationFlags.isAdsEnabledForAutomation() -> false
             ATTrackingManager.trackingAuthorizationStatus() ==
-                ATTrackingManagerAuthorizationStatusAuthorized
-        ) {
-            true
-        } else {
-            ASIdentifierManager.sharedManager().isAdvertisingTrackingEnabled()
+                ATTrackingManagerAuthorizationStatusAuthorized -> true
+            else -> ASIdentifierManager.sharedManager().isAdvertisingTrackingEnabled()
         }
 
     actual val isPrivacyOptionsRequired: Boolean = false
 
     actual fun gatherConsent(activity: Any, onComplete: (String?) -> Unit) {
+        if (AutomationFlags.isAutomatedRun()) {
+            // No ATT sheet over an automated journey; the answer would be
+            // irrelevant, since canRequestAds is already decided above.
+            onComplete(null)
+            return
+        }
         ATTrackingManager.requestTrackingAuthorizationWithCompletionHandler { _: ULong ->
             onComplete(null)
         }

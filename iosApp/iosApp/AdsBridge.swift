@@ -49,9 +49,23 @@ enum AdsBridge {
         }
     }
 
+    /// The shared `AutomationFlags` (iosMain) read the same defaults: a
+    /// screenshot or UI-automation run that has not asked for ads by name
+    /// gets no UMP form, no tracking prompt and no ad SDK start, the way
+    /// Android's `MainActivity.requestAdsConsent` returns early under its flag.
+    private static var adsSuppressedForAutomation: Bool {
+        let defaults = UserDefaults.standard
+        return defaults.bool(forKey: "rusthub_skip_consent") && !defaults.bool(forKey: "rusthub_automation_ads")
+    }
+
     static func register() {
         IosAdsBridge.shared.gatherConsent = { callback in
           DispatchQueue.main.async {
+            if adsSuppressedForAutomation {
+                NSLog("AdsBridge: automation flag set, skipping consent, tracking prompt and SDK start")
+                callback(KotlinBoolean(bool: false), KotlinBoolean(bool: false), nil)
+                return
+            }
             NSLog("AdsBridge: consent info update starting")
             let parameters = RequestParameters()
             #if targetEnvironment(simulator)

@@ -14,4 +14,11 @@ sealed interface RaidSchedulerAction {
     data object OnUpgradeClick : RaidSchedulerAction
     data object OnResume : RaidSchedulerAction
     data object OnRefresh : RaidSchedulerAction
+
+    /**
+     * Sent by the screen once per empty list under an automated run
+     * (`isAutomatedRun()`): the store screenshots need a scheduler with raids
+     * on it, and a fresh guest install has none. Never dispatched otherwise.
+     */
+    data object OnSeedDemoRaids : RaidSchedulerAction
 }

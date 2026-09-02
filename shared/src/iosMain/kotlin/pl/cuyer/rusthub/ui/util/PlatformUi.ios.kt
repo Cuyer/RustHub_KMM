@@ -121,6 +121,6 @@ actual val usesAppleBilling: Boolean = true
 actual fun rememberOssLicensesOpener(): (String) -> Boolean = { false }
 
 @Composable
-actual fun isAutomatedRun(): Boolean = false
+actual fun isAutomatedRun(): Boolean = pl.cuyer.rusthub.util.AutomationFlags.isAutomatedRun()
 
 actual fun androidx.compose.ui.Modifier.exposeTestTagsAsResourceIds(): androidx.compose.ui.Modifier = this

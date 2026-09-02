@@ -342,6 +342,14 @@ class Device:
         self.shell("cmd", "uimode", "night", "yes" if on else "no")
         time.sleep(2.5)
 
+    def automation(self) -> None:
+        """Raise the app's own automation flag (AutomationFlags.kt): no UMP
+        form, no ads (the ads flag is cleared on purpose), no update or review
+        prompts, and the raid scheduler seeds demo raids into an empty list.
+        Read fresh by the app, so it must be set before launch."""
+        self.shell("settings", "put", "system", "rusthub_skip_consent", "1")
+        self.shell("settings", "delete", "system", "rusthub_automation_ads")
+
     def launch(self) -> None:
         self.shell("input", "keyevent", "3")  # HOME first: LAUNCHER intents lose to overlays
         time.sleep(1)
@@ -778,7 +786,14 @@ def mission(dev: Device, out: Path, only: set[str] | None) -> None:
         shoot("07-farming")
     # ── raids ──
     if want("raids"):
-        dev.go_tab("Raids"); time.sleep(2); shoot("08-raids")
+        dev.go_tab("Raids")
+        # the automation seed writes three demo raids through the network
+        # once the empty list has loaded; wait for the first to appear
+        for _ in range(15):
+            if dev.find("Rocket raid"):
+                break
+            time.sleep(2)
+        time.sleep(1.5); shoot("08-raids")
     # ── settings + paywall ──
     if want("settings") or want("paywall"):
         w, h = dev.wm()
@@ -808,7 +823,7 @@ def main() -> int:
     ap.add_argument("--setup", action="store_true", help="fresh install: guest + consent + remove-ads")
     ap.add_argument("--lang", help="switch the app to this endonym before capturing")
     ap.add_argument("--skip-rewarded", action="store_true",
-                    help="ads already suppressed; skip the rewarded remove-ads flow")
+                    help="(kept for old invocations; ads are always suppressed by the automation flag)")
     args = ap.parse_args()
 
     dev = Device(args.avd, LOCALE_OF.get(args.lang or "English", "en"))
@@ -818,9 +833,12 @@ def main() -> int:
         dev.set_slot(args.slot)
     dev.dark(not args.light)
     dev.demo_statusbar()
+    dev.automation()
     dev.launch()
     if args.setup:
-        dev.setup_fresh(out, skip_rewarded=args.skip_rewarded)
+        # ads are suppressed by the automation flag; the rewarded flow has
+        # nothing to remove and its "Remove ads" row is not on screen
+        dev.setup_fresh(out, skip_rewarded=True)
     if args.lang:
         print(f"  language -> {args.lang}")
         dev.set_language(args.lang)

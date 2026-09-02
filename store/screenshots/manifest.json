@@ -15,6 +15,7 @@
    "isn't responding",
    "No monuments available",
    "No servers found",
+   "No raids available",
    "Search or enter website"
   ],
   "caption_banned_regex": [
@@ -150,7 +151,9 @@
   "raids": {
    "eyebrow": "RAID PLANNER",
    "head": "Plan raids with your team",
-   "ocr_must": [],
+   "ocr_must": [
+    "Raids"
+   ],
    "ocr_must_not": []
   },
   "settings": {
@@ -198,8 +201,8 @@
      "feature": "farming"
     },
     {
-     "file": "09-settings",
-     "feature": "settings"
+     "file": "08-raids",
+     "feature": "raids"
     }
    ],
    "pad": 56,
@@ -243,8 +246,8 @@
      "feature": "farming"
     },
     {
-     "file": "09-settings",
-     "feature": "settings"
+     "file": "08-raids",
+     "feature": "raids"
     }
    ],
    "pad": 62,
@@ -288,8 +291,8 @@
      "feature": "farming"
     },
     {
-     "file": "09-settings",
-     "feature": "settings"
+     "file": "08-raids",
+     "feature": "raids"
     }
    ],
    "pad": 82,
@@ -331,6 +334,10 @@
     {
      "file": "07-farming",
      "feature": "farming"
+    },
+    {
+     "file": "08-raids",
+     "feature": "raids"
     }
    ],
    "pad": 68,
@@ -372,6 +379,10 @@
     {
      "file": "07-farming",
      "feature": "farming"
+    },
+    {
+     "file": "08-raids",
+     "feature": "raids"
     }
    ],
    "pad": 107,

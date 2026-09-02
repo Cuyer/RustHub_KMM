@@ -1,7 +1,11 @@
 package pl.cuyer.rusthub.presentation.features.raid
 
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -68,7 +72,10 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.toUserMessage
+import io.github.aakira.napier.Napier
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -165,6 +172,48 @@ class RaidSchedulerViewModel(
             RaidSchedulerAction.OnResume -> refreshData()
             is RaidSchedulerAction.OnNavigateToRaid -> navigateToRaid(raid = action.raid)
             RaidSchedulerAction.OnUpgradeClick -> navigateToEntitlementAction()
+            RaidSchedulerAction.OnSeedDemoRaids -> seedDemoRaids()
+        }
+    }
+
+    private var demoSeedJob: Job? = null
+
+    /**
+     * Screenshot fixture: three raids over the coming week, written through the
+     * ordinary create path so the list, the timings and the limit all see
+     * them as real. Once per view model, whatever the outcome, so a failing
+     * create cannot loop with the screen's effect. Reminders stay off, since a
+     * guest is not PRO and the alarm scheduler must not be asked for them.
+     */
+    private fun seedDemoRaids() {
+        if (demoSeedJob != null || _state.value.raids.isNotEmpty()) return
+        demoSeedJob = coroutineScope.launch {
+            val zone = TimeZone.currentSystemDefault()
+            val now = Clock.System.now()
+            val seeds = listOf(
+                Triple("Rocket raid on the compound", 1.days + 2.hours, "Bring 8 rockets and 40 explosive ammo. Meet at the outpost first."),
+                Triple("Sulfur run before wipe", 3.days + 4.hours, "Quarry, then the bandit camp for the last stacks."),
+                Triple("Counter-raid at Airfield", 5.days + 1.hours, "Their base is open on the east wall since the last fight."),
+            )
+            runCatching {
+                seeds.forEachIndexed { index, (name, offset, description) ->
+                    val at = (now + offset).toLocalDateTime(zone)
+                    val raid = Raid(
+                        id = "demo-${now.toEpochMilliseconds()}-$index",
+                        name = name,
+                        dateTime = LocalDateTime(at.year, at.month, at.day, hour = 20, minute = 0),
+                        steamIds = persistentListOf(),
+                        description = description,
+                    )
+                    createRaidUseCase(raid).collect { result ->
+                        if (result is Result.Error) throw result.exception
+                    }
+                }
+            }.onFailure { e ->
+                e.rethrowIfCancellation()
+                Napier.w(tag = "RaidSchedulerViewModel", message = "demo raid seed failed: $e")
+            }
+            loadRaids(initial = false)
         }
     }
 

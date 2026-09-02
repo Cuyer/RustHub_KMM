@@ -23,7 +23,7 @@ FRAME_MUST_NOT = [
     "Enjoying RustHub", "No, thanks", "Sign in to Apple Account",
     # error and empty states that read as broken
     "Something went wrong", "No internet", "isn't responding",
-    "No monuments available", "No servers found",
+    "No monuments available", "No servers found", "No raids available",
     # not our app at all
     "Search or enter website",
 ]
@@ -80,7 +80,7 @@ TEMPLATES = {
     "raids": {
         "eyebrow": "RAID PLANNER",
         "head": "Plan raids with your team",
-        "ocr_must": [],
+        "ocr_must": ["Raids"],
         "ocr_must_not": [],
     },
     "settings": {
@@ -101,7 +101,7 @@ SETS = {
             ("01-servers", "servers"), ("02-server-details", "server-details"),
             ("03-items", "items"), ("04-item-details", "item-details"),
             ("05-monuments", "monuments"), ("06-monument-details", "monument-details"),
-            ("07-farming", "farming"), ("09-settings", "settings"),
+            ("07-farming", "farming"), ("08-raids", "raids"),
         ),
     },
     "tablet-7in": {
@@ -111,7 +111,7 @@ SETS = {
             ("03-items", "items"), ("04-item-details", "item-details"),
             ("05-monuments", "monuments"),
             ("06-monument-details", "monument-details"),
-            ("07-farming", "farming"), ("09-settings", "settings"),
+            ("07-farming", "farming"), ("08-raids", "raids"),
         ),
     },
     "tablet-10in": {
@@ -121,7 +121,7 @@ SETS = {
             ("03-items", "items"), ("04-item-details", "item-details"),
             ("05-monuments", "monuments"),
             ("06-monument-details", "monument-details"),
-            ("07-farming", "farming"), ("09-settings", "settings"),
+            ("07-farming", "farming"), ("08-raids", "raids"),
         ),
     },
     "ios-phone": {
@@ -134,7 +134,7 @@ SETS = {
             # carries a "Free plan: 3 raids. Tap to unlock… with Pro" upsell
             # bar, so the frame sells nothing and shows a paywall. The Android
             # tablet sets dropped it for the same reason.
-            ("07-farming", "farming"),
+            ("07-farming", "farming"), ("08-raids", "raids"),
         ),
     },
     "ios-tablet": {
@@ -147,7 +147,7 @@ SETS = {
             # carries a "Free plan: 3 raids. Tap to unlock… with Pro" upsell
             # bar, so the frame sells nothing and shows a paywall. The Android
             # tablet sets dropped it for the same reason.
-            ("07-farming", "farming"),
+            ("07-farming", "farming"), ("08-raids", "raids"),
         ),
     },
 }

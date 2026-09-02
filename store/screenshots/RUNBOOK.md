@@ -55,6 +55,18 @@ sees IS on screen) and relaunches the app if the tab bar stops being legible.
 iOS `--app`: any built debug `iosApp.app` — `xcrun simctl get_app_container
 <booted-udid> pl.cuyer.rusthub.ios app` hands you the one already installed.
 
+## What the drivers switch on before launch
+
+Both drivers raise the app's own automation flag before every launch
+(`rusthub_skip_consent`: `settings put system` on Android, `simctl spawn
+defaults write pl.cuyer.rusthub.ios` on iOS, read by `AutomationFlags` on each
+platform) and clear `rusthub_automation_ads`. Under it the app shows no UMP or
+ATT sheet, requests no ads (so no banner, no "Remove ads" row, and the rewarded
+flow is skipped), shows no update or review prompt, and the raid scheduler
+seeds three demo raids into an empty list (`RaidSchedulerAction.OnSeedDemoRaids`).
+Frames are captured in dark mode unless `--light` is passed to the Android
+driver; the iOS driver forces dark through `simctl ui appearance`.
+
 ## RustHub-specific traps (each produced a green run with wrong frames)
 
 1. **The review ask floats over details.** "Enjoying RustHub?" appeared over

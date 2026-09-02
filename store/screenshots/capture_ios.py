@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -56,11 +57,19 @@ class Sim:
 
     @staticmethod
     def _resolve(device: str) -> str:
+        """A udid is taken as is. A name prefers the BOOTED device of that
+        name: the same name can exist under several runtimes, and the first
+        match in the listing was once a shut-down twin with no registered App
+        Check token and no idb companion, so the run booted it and every tap
+        went nowhere."""
         data = json.loads(sh("xcrun", "simctl", "list", "devices", "-j").stdout)
-        for runtime, devs in data["devices"].items():
-            for d in devs:
-                if d["name"] == device and d.get("isAvailable"):
-                    return d["udid"]
+        matches = [d for devs in data["devices"].values() for d in devs
+                   if (d["udid"] == device or d["name"] == device) and d.get("isAvailable")]
+        for d in matches:
+            if d.get("state") == "Booted":
+                return d["udid"]
+        if matches:
+            return matches[0]["udid"]
         raise SystemExit(f"no available simulator named {device!r}")
 
     def require_companion(self) -> None:
@@ -97,11 +106,39 @@ class Sim:
            "--wifiBars", "3", "--cellularBars", "4")
 
     def install(self, app: str) -> None:
+        # `simctl install` over a RUNNING app leaves the old process alive, and
+        # `simctl launch` then just fronts it: a whole run shot the previous
+        # build once. Stop it first so the launch below starts the new binary.
+        self.terminate()
         r = sh("xcrun", "simctl", "install", self.udid, app)
         if r.returncode != 0:
             raise SystemExit(f"install failed: {r.stderr.strip()}")
 
+    def automation(self) -> None:
+        """Raise the app's automation flag (shared/src/iosMain/.../AutomationFlags.kt):
+        no ATT sheet, no ads (the ads key is removed on purpose), no update or
+        review prompts, and demo raids seeded into an empty raid list. Written
+        into the app's defaults domain, so the app must already be installed."""
+        sh("xcrun", "simctl", "spawn", self.udid, "defaults", "write", BUNDLE,
+           "rusthub_skip_consent", "-bool", "YES")
+        sh("xcrun", "simctl", "spawn", self.udid, "defaults", "delete", BUNDLE,
+           "rusthub_automation_ads")
+        # The store frames are English. The app's language override lives in
+        # its defaults domain and SURVIVES an uninstall on the simulator (a
+        # Polish test run left one behind, and every English label the OCR
+        # looks for was then missing), so clear it before every launch.
+        for key in ("AppleLanguages", "RustHubLanguage"):
+            sh("xcrun", "simctl", "spawn", self.udid, "defaults", "delete", BUNDLE, key)
+
     def launch(self) -> None:
+        self.automation()
+        # A fresh install mints a new App Check debug token that nobody has
+        # registered; RUSTHUB_APPCHECK_DEBUG_TOKEN_IOS in the driver's
+        # environment hands the app a registered one (the Firebase SDK reads
+        # FIRAAppCheckDebugToken from the process environment first).
+        token = os.environ.get("RUSTHUB_APPCHECK_DEBUG_TOKEN_IOS")
+        if token:
+            os.environ["SIMCTL_CHILD_FIRAAppCheckDebugToken"] = token
         sh("xcrun", "simctl", "launch", self.udid, BUNDLE)
         time.sleep(6)
 
@@ -208,6 +245,12 @@ class Sim:
         n = self.find("No, thanks", lines)
         if n:
             self.tap(n["x"], n["y"])
+        # App Tracking Transparency (since the 2026-09-02 ATT fix) asks once
+        # per install, right after onboarding, over whatever screen is up;
+        # declining is the frame-neutral answer.
+        att = self.find("Ask App Not to Track", lines)
+        if att:
+            self.tap(att["x"], att["y"]); time.sleep(1.0)
         # the App Store sheet a test ad opens can leave an OS "Sign in to
         # Apple Account" dialog behind; Cancel is ours to press, a password
         # never is
@@ -288,6 +331,12 @@ class Sim:
         if self._tab_candidates(self.ocr()):
             return
         lines = self.ocr()
+        att = self.find("Ask App Not to Track", lines)
+        if att:
+            self.tap(att["x"], att["y"]); time.sleep(1.5)
+            if self._tab_candidates(self.ocr()):
+                return
+            lines = self.ocr()
         if self.find("Sign in to Apple Account", lines):
             c = self.find("Cancel", lines)
             if c:
@@ -301,6 +350,10 @@ class Sim:
             lines = self.ocr()
             if self._tab_candidates(lines):
                 return
+            att = self.find("Ask App Not to Track", lines)
+            if att:
+                self.tap(att["x"], att["y"])
+                continue
             if self.find("Sign in to Apple Account", lines):
                 c = self.find("Cancel", lines)
                 if c:
@@ -602,7 +655,14 @@ def mission(sim: Sim, out: Path, only: set[str] | None) -> None:
     if want("farming"):
         sim.go_tab("Farming"); time.sleep(2); shoot("07-farming")
     if want("raids"):
-        sim.go_tab("Raids"); time.sleep(2); shoot("08-raids")
+        sim.go_tab("Raids")
+        # the automation seed writes three demo raids through the network
+        # once the empty list has loaded; wait for the first to appear
+        for _ in range(15):
+            if sim.find("Rocket raid"):
+                break
+            time.sleep(2)
+        time.sleep(1.5); shoot("08-raids")
 
 
 def main() -> int:
@@ -615,7 +675,7 @@ def main() -> int:
     ap.add_argument("--locale", default="en", help="app locale code for string matching")
     ap.add_argument("--lang", help="endonym to switch the app to before capturing")
     ap.add_argument("--skip-rewarded", action="store_true",
-                    help="ads already suppressed; skip the rewarded remove-ads flow")
+                    help="(kept for old invocations; ads are always suppressed by the automation flag)")
     ap.add_argument("--only")
     args = ap.parse_args()
     sim = Sim(args.device, args.locale)
@@ -627,7 +687,8 @@ def main() -> int:
         sim.install(args.app)
     sim.launch()
     if args.setup:
-        setup_fresh(sim, out, skip_rewarded=args.skip_rewarded)
+        # ads are suppressed by the automation flag; nothing to remove
+        setup_fresh(sim, out, skip_rewarded=True)
     if args.lang:
         print(f"  language -> {args.lang}")
         sim.set_language(args.lang)
