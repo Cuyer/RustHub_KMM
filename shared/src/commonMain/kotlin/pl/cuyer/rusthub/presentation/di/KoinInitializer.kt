@@ -115,7 +115,6 @@ import pl.cuyer.rusthub.domain.usecase.LoginUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithAppleUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
-import pl.cuyer.rusthub.domain.usecase.SignInToExistingAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
@@ -139,6 +138,7 @@ import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ShowSubscriptionMessagesUseCase
+import pl.cuyer.rusthub.domain.usecase.SignInToExistingAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.SyncForceWipeTopicsUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
@@ -178,7 +178,7 @@ val appModule = module {
     }
     single<ReviewPromptStorage> { DataStoreReviewPromptStorage(get()) }
     single<ReviewPromptController> { ReviewPromptController }
-    single { ReviewPromptCoordinator(get(), get(), get(), get()) }
+    single { ReviewPromptCoordinator(get(), get(), get(), get(), get()) }
     single {
         Json {
             ignoreUnknownKeys = true

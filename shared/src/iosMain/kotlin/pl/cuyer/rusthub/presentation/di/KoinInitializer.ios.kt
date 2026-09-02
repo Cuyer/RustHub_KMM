@@ -63,6 +63,7 @@ import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.RewardedInterstitialAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
+import pl.cuyer.rusthub.util.StoreReviewRequester
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
@@ -100,6 +101,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
     single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
     single { StoreNavigator() }
+    single { StoreReviewRequester() }
     single<UrlOpener> { UrlOpener() }
     single<EmailSender> { EmailSender() }
     single { SystemDarkThemeObserver() }

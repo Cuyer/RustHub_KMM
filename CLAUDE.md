@@ -110,6 +110,7 @@ NotificationPresenter      MessagingTokenManager      TopicSubscriber
 SyncScheduler              SubscriptionSyncScheduler  PurchaseSyncScheduler
 UserSyncScheduler          MonumentsScheduler         AlarmScheduler
 AdsConsentManager          AdsSessionCoordinator      AppInfo
+StoreReviewRequester
 ```
 
 ---

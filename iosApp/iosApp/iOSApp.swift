@@ -39,6 +39,10 @@ struct iOSApp: App {
         // stack; APNs token plumbing lives in AppDelegate.
         MessagingBridge.register()
 
+        // Ratings: StoreKit's requestReview for the shared review coordinator.
+        // Guideline 5.6.1 disallows the app-owned rating dialog on iOS.
+        ReviewBridge.register()
+
         // Google sign-in: GIDClientID comes from Info.plist; the shared
         // GoogleAuthClient drives the flow through this bridge.
         GoogleSignInBridge.register()

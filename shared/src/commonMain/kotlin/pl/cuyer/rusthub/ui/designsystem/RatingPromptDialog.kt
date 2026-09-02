@@ -12,7 +12,10 @@ import pl.cuyer.rusthub.presentation.review.ReviewPromptChoice
 
 /**
  * Asks whether the user wants to rate the app, replacing the store-hosted
- * in-app review sheet.
+ * in-app review sheet. Android only in practice: App Store Review Guideline
+ * 5.6.1 disallows custom review prompts, so on iOS the coordinator asks
+ * through StoreKit ([pl.cuyer.rusthub.util.StoreReviewRequester]) and never
+ * emits the event this dialog is shown for.
  *
  * Deliberately two buttons, not three. The dismiss button is a permanent opt
  * out, so anyone who does not want to be asked can end it in one tap; a soft

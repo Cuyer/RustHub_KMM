@@ -76,6 +76,7 @@ import pl.cuyer.rusthub.util.RewardedAdManager
 import pl.cuyer.rusthub.util.RewardedInterstitialAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
+import pl.cuyer.rusthub.util.StoreReviewRequester
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
@@ -150,6 +151,7 @@ actual fun platformModule(passphrase: String): Module {
         single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
         single { InAppUpdateManager(androidContext(), get(), get()) }
         single { StoreNavigator(get()) }
+        single { StoreReviewRequester() }
         single { UrlOpener(get()) }
         single { EmailSender(get()) }
         single { SystemDarkThemeObserver(androidContext()) }

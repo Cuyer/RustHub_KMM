@@ -20,6 +20,7 @@
 		AD5BR1D6EADSBF0000000001 /* AdsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EADSFR0000000002 /* AdsBridge.swift */; };
 		AD5BR1D6EGGLBF0000000005 /* GoogleSignInBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EGGLFR0000000006 /* GoogleSignInBridge.swift */; };
 		AD5BR1D6EMSGBF0000000003 /* MessagingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6EMSGFR0000000004 /* MessagingBridge.swift */; };
+		AD5BR1D6ERVWBF0000000007 /* ReviewBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5BR1D6ERVWFR0000000008 /* ReviewBridge.swift */; };
 		BC2887F32FB0824E005B1F24 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2887F02FB0824E005B1F24 /* CrashReporter.swift */; };
 		BCFCF3AF2FB0E07F00A9E84A /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */; };
 		BFBBAFEC132F00BB09E7DCEB /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 91179AE5A947172A788A8624 /* FirebaseAppCheck */; };
@@ -44,6 +45,7 @@
 		AD5BR1D6EADSFR0000000002 /* AdsBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdsBridge.swift; sourceTree = "<group>"; };
 		AD5BR1D6EGGLFR0000000006 /* GoogleSignInBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GoogleSignInBridge.swift; sourceTree = "<group>"; };
 		AD5BR1D6EMSGFR0000000004 /* MessagingBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessagingBridge.swift; sourceTree = "<group>"; };
+		AD5BR1D6ERVWFR0000000008 /* ReviewBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReviewBridge.swift; sourceTree = "<group>"; };
 		BC2887F02FB0824E005B1F24 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		F510C0D4011B432AF4DE80E2 /* iosApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = iosApp.entitlements; sourceTree = "<group>"; };
@@ -120,6 +122,7 @@
 				A2BA75A98390BB6314BA41A5 /* AnalyticsBridge.swift */,
 				AD5BR1D6EADSFR0000000002 /* AdsBridge.swift */,
 				AD5BR1D6EMSGFR0000000004 /* MessagingBridge.swift */,
+				AD5BR1D6ERVWFR0000000008 /* ReviewBridge.swift */,
 				F510C0D4011B432AF4DE80E2 /* iosApp.entitlements */,
 				1CAF7D437AD72405499758C2 /* ComposeRootView.swift */,
 			);
@@ -295,6 +298,7 @@
 				7C49359F81BBC03A0D6AB775 /* AnalyticsBridge.swift in Sources */,
 				AD5BR1D6EADSBF0000000001 /* AdsBridge.swift in Sources */,
 				AD5BR1D6EMSGBF0000000003 /* MessagingBridge.swift in Sources */,
+				AD5BR1D6ERVWBF0000000007 /* ReviewBridge.swift in Sources */,
 				439983D733C55C9AD49F72D4 /* AppleSignInBridge.swift in Sources */,
 				AD5BR1D6EGGLBF0000000005 /* GoogleSignInBridge.swift in Sources */,
 				80D5091744B45D047209FEE4 /* ComposeRootView.swift in Sources */,

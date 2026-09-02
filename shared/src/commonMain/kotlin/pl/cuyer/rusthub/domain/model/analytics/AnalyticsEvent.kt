@@ -197,6 +197,18 @@ sealed class AnalyticsEvent(
     )
 
     /**
+     * The platform's own rating prompt was requested (iOS: StoreKit's
+     * `AppStore.requestReview`). Whether a sheet appeared is unobservable by
+     * design, and StoreKit shows it at most three times per 365 days, so this
+     * counts asks, never impressions. [ReviewPromptShown] is the app-owned
+     * dialog actually on screen and [ReviewPromptAnswered] never follows this.
+     */
+    data class ReviewPromptRequested(val trigger: String) : AnalyticsEvent(
+        name = "review_prompt_requested",
+        params = mapOf(PARAM_TRIGGER to trigger),
+    )
+
+    /**
      * How the user answered. [choice] is the lowercase `ReviewPromptChoice`
      * name: `rate` (sent to the store listing), `later` (dismissed, includes
      * back press and outside taps) or `never` (opted out for good).
