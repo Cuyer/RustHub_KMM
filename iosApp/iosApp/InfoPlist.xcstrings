@@ -1,0 +1,59 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSUserTrackingUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit deiner Erlaubnis kann RustHub dir relevantere Werbung anzeigen und die App kostenlos halten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowing tracking lets RustHub show you ads that are more relevant to you and keeps the app free."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir el seguimiento ayuda a RustHub a mostrarte anuncios más relevantes y a mantener la app gratuita."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser le suivi permet à RustHub de vous proposer des publicités plus pertinentes et de garder l’application gratuite."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zgoda na śledzenie pozwala RustHub wyświetlać lepiej dopasowane reklamy i utrzymać aplikację bezpłatną."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir o rastreamento ajuda o RustHub a mostrar anúncios mais relevantes para você e a manter o app gratuito."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешение на отслеживание позволяет RustHub показывать более подходящую рекламу и оставаться бесплатным."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозвіл на відстеження дозволяє RustHub показувати доречнішу рекламу та залишатися безкоштовним."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
