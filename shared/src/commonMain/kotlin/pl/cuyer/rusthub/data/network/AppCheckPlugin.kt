@@ -1,8 +1,11 @@
 package pl.cuyer.rusthub.data.network
 
 import io.github.aakira.napier.Napier
+import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.util.AttributeKey
+import io.ktor.utils.io.InternalAPI
 import kotlinx.coroutines.withTimeoutOrNull
 import pl.cuyer.rusthub.domain.exception.AppCheckUnavailableException
 import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
@@ -66,6 +69,9 @@ private const val TOKEN_BUDGET_GRACE_MILLIS = 500L
  */
 const val APP_CHECK_BYPASS_HEADER = "X-AppCheck-Bypass"
 
+/** Marks a request that was already resent once with a fresh App Check token. */
+internal val AppCheckResendKey = AttributeKey<Unit>("RustHubAppCheckResend")
+
 class AppCheckPluginConfig {
     lateinit var provider: AppCheckTokenProvider
 
@@ -78,9 +84,19 @@ class AppCheckPluginConfig {
     var bypassToken: String? = null
 }
 
+@OptIn(InternalAPI::class)
 val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig) {
     val provider = pluginConfig.provider
     val bypassToken = pluginConfig.bypassToken?.takeIf { it.isNotBlank() }
+    val refresher = AppCheckRefreshCoordinator(fetch = { forceRefresh ->
+        // Same budget and backstop as the request-time fetch below: a null
+        // here means the backstop fired, which the provider reports as a
+        // timeout rather than as a token.
+        withTimeoutOrNull(TOKEN_BUDGET_MILLIS + TOKEN_BUDGET_GRACE_MILLIS) {
+            provider.currentToken(TOKEN_BUDGET_MILLIS, forceRefresh)
+        } ?: appCheckFailureFor(null)
+    })
+
     onRequest { request, _ ->
         if (bypassToken != null) {
             request.recordRustHubAppCheckTiming(
@@ -119,14 +135,43 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
         )
         logMissingToken(request, elapsedMillis, failure)
         // Still thrown, even for PREPARING: without the header the backend
-        // answers 403, and ForbiddenResponsePlugin turns a 403 into a logout.
-        // Sending the request bare would cost the user their session. What
-        // changes for PREPARING is everything downstream of the throw — the
-        // copy, the analytics reason, and the absence of a Crashlytics report.
+        // answers 403 before routing, so sending the request bare buys a wasted
+        // round trip and a misleading "forbidden" error where failing here
+        // keeps the diagnosable reason. What changes for PREPARING is
+        // everything downstream of the throw — the copy, the analytics reason,
+        // and the absence of a Crashlytics report.
         throw AppCheckUnavailableException(
             reason = failure.reason,
             message = "App Check token unavailable (${failure.reason.code}): ${failure.detail}",
         )
+    }
+
+    // A 403 from the backend is an attestation (or origin) verdict on the
+    // token this request carried — never on the account, which gets 401 — so
+    // the recommended handling is to mint a fresh token and resend once. The
+    // handler never ran (the check fires before routing), which is what makes
+    // resending safe for POST and PATCH too. A second 403 is returned as is.
+    on(Send) { request ->
+        val call = proceed(request)
+        val sentToken = request.headers[APP_CHECK_HEADER]
+        val resend = shouldResendWithFreshAppCheckToken(
+            statusCode = call.response.status.value,
+            sentToken = sentToken,
+            alreadyResent = request.attributes.contains(AppCheckResendKey),
+        )
+        if (!resend || sentToken == null) return@on call
+
+        val fresh = refresher.replacementFor(sentToken)
+        if (fresh == null) {
+            logResend(request, "resend_unavailable")
+            return@on call
+        }
+        logResend(request, "resend")
+        val retried = HttpRequestBuilder().takeFromWithExecutionContext(request)
+        retried.headers.remove(APP_CHECK_HEADER)
+        retried.headers.append(APP_CHECK_HEADER, fresh)
+        retried.attributes.put(AppCheckResendKey, Unit)
+        proceed(retried)
     }
 }
 
@@ -168,6 +213,13 @@ private fun logMissingToken(
         "path=${request.url.build().encodedPath} appCheckMs=$elapsedMillis " +
         "totalMs=${request.rustHubRequestElapsedMillis() ?: -1} " +
         "reason=${failure.reason.code} detail=${failure.detail}"
+    Napier.w(tag = TAG, message = message)
+    CrashReporter.log(message)
+}
+
+private fun logResend(request: HttpRequestBuilder, outcome: String) {
+    val message = "[app_check_diag] token_rejected outcome=$outcome " +
+        "method=${request.method.value} path=${request.url.build().encodedPath}"
     Napier.w(tag = TAG, message = message)
     CrashReporter.log(message)
 }

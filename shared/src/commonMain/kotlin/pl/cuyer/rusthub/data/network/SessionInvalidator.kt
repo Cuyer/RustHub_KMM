@@ -13,10 +13,16 @@ import pl.cuyer.rusthub.util.CrashReporter
 
 /**
  * Clears the local session (delete user + [UserEvent.LoggedOut]) when the
- * server rejects the credentials the app is currently holding. Shared by the
- * bearer-refresh failure path and [ForbiddenResponsePlugin] so both guard the
- * same mutex: concurrent attempts serialize, and late arrivals see the user
- * already deleted (or the token already rotated) and no-op.
+ * server rejects the credentials the app is currently holding — which means a
+ * 401 from `/auth/refresh`, and nothing else. The mutex serializes concurrent
+ * attempts, and late arrivals see the user already deleted (or the token
+ * already rotated) and no-op.
+ *
+ * A 403 deliberately never reaches this. The backend answers 403 only for a
+ * failed App Check or origin check, never for the account (RFC 9110: the
+ * credentials were understood and re-authenticating would not help), so
+ * treating it as a revocation signed people out — and wiped their local data —
+ * over an attestation hiccup. [AppCheckPlugin] resends with a fresh token instead.
  */
 internal class SessionInvalidator(
     private val authDataSource: AuthDataSource,

@@ -152,10 +152,6 @@ internal fun HttpClientConfig<*>.installRustHubClient(
         bypassToken = SharedBuildConfig.APP_CHECK_BYPASS_TOKEN
     }
 
-    install(ForbiddenResponsePlugin) {
-        sessionInvalidator = invalidator
-    }
-
     installRustHubNetworkResilience()
 
     defaultRequest {

@@ -29,8 +29,13 @@ expect class AppCheckTokenProvider() {
      *
      * Returns [AppCheckTokenResult.InFlight] — not a failure — when [budgetMs]
      * runs out with the mint still running.
+     *
+     * [forceRefresh] discards whatever the SDK has cached and mints anew. Only
+     * for a token the backend has just rejected: a forced mint is the full
+     * attestation chain and Play throttles it per device, so the request-time
+     * fetch never forces and the resend path rate limits it.
      */
-    suspend fun currentToken(budgetMs: Long): AppCheckTokenResult
+    suspend fun currentToken(budgetMs: Long, forceRefresh: Boolean = false): AppCheckTokenResult
 
     /**
      * Start a token mint that nobody waits on.

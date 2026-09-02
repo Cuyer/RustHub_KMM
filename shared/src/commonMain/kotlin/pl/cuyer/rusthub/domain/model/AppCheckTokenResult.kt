@@ -112,9 +112,9 @@ sealed interface AppCheckTokenResult {
      * eventually mints, so an abandoned wait *warms* the token for the next
      * caller instead of wasting it.
      *
-     * The current request still cannot be sent — the backend rejects a request
-     * with no App Check header, and [pl.cuyer.rusthub.data.network.ForbiddenResponsePlugin]
-     * turns that 403 into a logout — but everything downstream of the failure
+     * The current request still cannot be sent — the backend answers a request
+     * with no App Check header with a 403 before routing, so sending it bare
+     * only wastes the round trip — but everything downstream of the failure
      * (copy, Crashlytics, retry policy) must treat this as "not ready yet",
      * never as "this device is broken".
      */

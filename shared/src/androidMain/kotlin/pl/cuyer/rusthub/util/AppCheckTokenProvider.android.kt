@@ -19,7 +19,7 @@ import kotlin.time.TimeSource
 
 actual class AppCheckTokenProvider actual constructor() {
 
-    actual suspend fun currentToken(budgetMs: Long): AppCheckTokenResult {
+    actual suspend fun currentToken(budgetMs: Long, forceRefresh: Boolean): AppCheckTokenResult {
         val totalMark = TimeSource.Monotonic.markNow()
 
         if (isWedged) {
@@ -55,7 +55,7 @@ actual class AppCheckTokenProvider actual constructor() {
                 // `isComplete` says everything, and that difference is what
                 // separates InFlight from a real failure.
                 val started: Task<AppCheckToken> =
-                    FirebaseAppCheck.getInstance().getAppCheckToken(false)
+                    FirebaseAppCheck.getInstance().getAppCheckToken(forceRefresh)
                 val appCheckToken = withTimeoutOrNull(remaining) { started.await() }
                 when {
                     appCheckToken != null -> {

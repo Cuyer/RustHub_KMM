@@ -12,7 +12,7 @@ import kotlin.time.TimeSource
 
 actual class AppCheckTokenProvider actual constructor() {
 
-    actual suspend fun currentToken(budgetMs: Long): AppCheckTokenResult {
+    actual suspend fun currentToken(budgetMs: Long, forceRefresh: Boolean): AppCheckTokenResult {
         if (!IosAppCheckBridge.isConfigured) {
             logAppCheckToken(
                 message = "token_unavailable_bridge_not_configured",
@@ -56,7 +56,7 @@ actual class AppCheckTokenProvider actual constructor() {
                 // means our budget expired with the bridge's completion still
                 // unfired — which is exactly what InFlight describes.
                 val holder = withTimeoutOrNull(remaining) {
-                    TokenHolder(requestToken(forceRefresh = attemptNumber > 1))
+                    TokenHolder(requestToken(forceRefresh = forceRefresh || attemptNumber > 1))
                 }
                 when {
                     holder == null -> AppCheckTokenResult.InFlight
