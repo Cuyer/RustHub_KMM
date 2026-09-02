@@ -89,6 +89,25 @@ kotlin {
             // __swift_FORCE_LOAD_$_swiftCompatibility56 at link time.
             val swiftLibDir = if (iosTarget.name == "iosArm64") "iphoneos" else "iphonesimulator"
             linkerOpts("-L$appleDeveloperDir/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$swiftLibDir/")
+
+            // Ship the framework's privacy manifest inside shared.framework. The
+            // link task is the last step that writes into the framework before
+            // embedAndSignAppleFrameworkForXcode copies and code-signs it as-is,
+            // so the file has to land here rather than in an Xcode phase (which
+            // would run after signing and break the seal). What it declares and
+            // why is documented in src/iosMain/PrivacyInfo.xcprivacy itself.
+            val privacyManifest = layout.projectDirectory.file("src/iosMain/PrivacyInfo.xcprivacy")
+            val frameworkDirName = "$baseName.framework"
+            linkTaskProvider.configure {
+                inputs.file(privacyManifest)
+                doLast {
+                    privacyManifest.asFile.copyTo(
+                        destinationDirectory.get().asFile
+                            .resolve("$frameworkDirName/PrivacyInfo.xcprivacy"),
+                        overwrite = true,
+                    )
+                }
+            }
         }
     }
 

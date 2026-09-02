@@ -28,6 +28,8 @@
 		E3DBB8008F20AE468B0D109E /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 8286E93CB5C7531CC38368A1 /* FirebaseMessaging */; };
 		F3D4BFAD055FC16265FDE878 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 05412AA01F124313C220FE3B /* FirebaseCrashlytics */; };
 		F48EFE7658027CFC3FF1E26C /* FirebasePerformance in Frameworks */ = {isa = PBXBuildFile; productRef = B9E0D936407A41DC5C7269A7 /* FirebasePerformance */; };
+		A11CE5F0DE3D4C0B00000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A11CE5F0DE3D4C0B00000002 /* PrivacyInfo.xcprivacy */; };
+		A11CE5F0DE3D4C0B00000003 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A11CE5F0DE3D4C0B00000004 /* InfoPlist.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +47,8 @@
 		BC2887F02FB0824E005B1F24 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		F510C0D4011B432AF4DE80E2 /* iosApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = iosApp.entitlements; sourceTree = "<group>"; };
+		A11CE5F0DE3D4C0B00000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A11CE5F0DE3D4C0B00000004 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -108,6 +112,8 @@
 				BC14F4792FA8069E00D0B48A /* Shared */,
 				058557BA273AAA24004C7B11 /* Assets.xcassets */,
 				7555FF8C242A565B00829871 /* Info.plist */,
+				A11CE5F0DE3D4C0B00000004 /* InfoPlist.xcstrings */,
+				A11CE5F0DE3D4C0B00000002 /* PrivacyInfo.xcprivacy */,
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
 				BCFCF3AE2FB0E07F00A9E84A /* GoogleService-Info.plist */,
@@ -193,6 +199,13 @@
 			knownRegions = (
 				en,
 				Base,
+				de,
+				es,
+				fr,
+				pl,
+				pt,
+				ru,
+				uk,
 			);
 			mainGroup = 7555FF72242A565900829871;
 			packageReferences = (
@@ -218,6 +231,8 @@
 				058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */,
 				058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */,
 				BCFCF3AF2FB0E07F00A9E84A /* GoogleService-Info.plist in Resources */,
+				A11CE5F0DE3D4C0B00000001 /* PrivacyInfo.xcprivacy in Resources */,
+				A11CE5F0DE3D4C0B00000003 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,3 +1,4 @@
+import AppTrackingTransparency
 import Foundation
 import GoogleMobileAds
 import UserMessagingPlatform
@@ -12,6 +13,40 @@ enum AdsBridge {
         UIApplication.shared.connectedScenes
             .compactMap { ($0 as? UIWindowScene)?.keyWindow }
             .first?.rootViewController
+    }
+
+    /// Shows the system App Tracking Transparency prompt when it has never been
+    /// answered. iOS only presents it while the app is active and only when
+    /// Info.plist carries `NSUserTrackingUsageDescription` (InfoPlist.xcstrings
+    /// localizes it); otherwise the request resolves at once, so this never
+    /// stalls the ads pipeline. Google Mobile Ads reads the resulting status
+    /// itself, which is why it runs before `MobileAds.start`.
+    private static func requestTrackingAuthorizationIfNeeded(then completion: @escaping () -> Void) {
+        guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else {
+            completion()
+            return
+        }
+        let request = {
+            ATTrackingManager.requestTrackingAuthorization { status in
+                NSLog("AdsBridge: tracking authorization status=\(status.rawValue)")
+                DispatchQueue.main.async(execute: completion)
+            }
+        }
+        if UIApplication.shared.applicationState == .active {
+            request()
+            return
+        }
+        // Asked during launch, before the scene is active: the system would
+        // silently answer notDetermined, so wait for activation first.
+        var token: NSObjectProtocol?
+        token = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            if let token { NotificationCenter.default.removeObserver(token) }
+            request()
+        }
     }
 
     static func register() {
@@ -37,14 +72,25 @@ enum AdsBridge {
                     NSLog("AdsBridge: finish canRequestAds=\(canRequest)")
                     let privacyRequired =
                         ConsentInformation.shared.privacyOptionsRequirementStatus == .required
-                    if canRequest, !IosAdsBridge.shared.isSdkStarted {
-                        MobileAds.shared.start { _ in
-                            IosAdsBridge.shared.isSdkStarted = true
-                            callback(KotlinBoolean(bool: true), KotlinBoolean(bool: privacyRequired), formError?.localizedDescription)
+                    let startAndReport = {
+                        if canRequest, !IosAdsBridge.shared.isSdkStarted {
+                            MobileAds.shared.start { _ in
+                                IosAdsBridge.shared.isSdkStarted = true
+                                callback(KotlinBoolean(bool: true), KotlinBoolean(bool: privacyRequired), formError?.localizedDescription)
+                            }
+                            return
                         }
-                        return
+                        callback(KotlinBoolean(bool: canRequest), KotlinBoolean(bool: privacyRequired), formError?.localizedDescription)
                     }
-                    callback(KotlinBoolean(bool: canRequest), KotlinBoolean(bool: privacyRequired), formError?.localizedDescription)
+                    // App Tracking Transparency comes after the UMP form and before
+                    // the SDK starts, the order Google documents, and only when ads
+                    // may load at all: a user who refused consent gets no ads, so
+                    // there is nothing to ask tracking permission for.
+                    if canRequest {
+                        requestTrackingAuthorizationIfNeeded(then: startAndReport)
+                    } else {
+                        startAndReport()
+                    }
                 }
                 NSLog("AdsBridge: consent info updated, error=none; presenting form if required")
                 if let root = rootViewController() {
