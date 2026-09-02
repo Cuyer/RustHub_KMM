@@ -23,6 +23,7 @@
     <string name="error_app_check_timeout">La verificación de la aplicación tardó demasiado. Inténtalo de nuevo.</string>
     <string name="error_app_check_preparing">Todavía se está verificando este dispositivo. Inténtalo de nuevo en un momento.</string>
     <string name="error_app_check_unknown">No se pudo verificar la aplicación en este dispositivo. Inténtalo de nuevo.</string>
+    <string name="error_app_check_rejected">El servidor no aceptó la verificación de esta aplicación. Inténtalo de nuevo en un momento.</string>
     <string name="wipe">Wipe</string>
     <string name="wiping_soon">Wipe pronto</string>
     <string name="force_wipe">Force wipe</string>

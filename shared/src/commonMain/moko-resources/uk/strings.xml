@@ -23,6 +23,7 @@
     <string name="error_app_check_timeout">Перевірка застосунку тривала занадто довго. Повторіть спробу.</string>
     <string name="error_app_check_preparing">Пристрій ще перевіряється. Повторіть спробу за мить.</string>
     <string name="error_app_check_unknown">Не вдалося перевірити застосунок на цьому пристрої. Повторіть спробу.</string>
+    <string name="error_app_check_rejected">Сервер не прийняв перевірку застосунку. Повторіть спробу за мить.</string>
     <string name="wipe">Вайп</string>
     <string name="wiping_soon">Скоро вайп</string>
     <string name="force_wipe">Форс-вайп</string>

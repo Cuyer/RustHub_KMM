@@ -82,6 +82,15 @@ enum class AppCheckFailureReason(
      */
     PREPARING("preparing"),
 
+    /**
+     * The backend refused the token — twice, or once with no fresh one to be
+     * had — so this is its verdict, not a device problem: a token that expired
+     * in transit, a signing key the server has not fetched yet, clock skew.
+     * Produced only by the resend path in `AppCheckPlugin`, never by a
+     * provider, which is why [isTransient] does not list it.
+     */
+    REJECTED("rejected"),
+
     /** Classified as nothing more specific. */
     UNKNOWN("unknown"),
     ;

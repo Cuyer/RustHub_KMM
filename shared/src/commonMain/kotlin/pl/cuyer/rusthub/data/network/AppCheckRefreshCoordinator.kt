@@ -19,20 +19,26 @@ import kotlin.time.Instant
 internal val FORCED_MINT_COOLDOWN: Duration = 30.seconds
 
 /**
- * Whether a response is the backend rejecting the App Check token this request
- * carried, and so worth one resend with a freshly minted token.
+ * Whether a response is the backend refusing the App Check token this request
+ * carried.
  *
  * The backend answers 403 for exactly two things - a failed attestation and a
- * failed origin check - and never for the account, which gets 401. Both fire in
- * the Plugins phase, before routing, so the handler never ran and a resend is
- * side-effect free for any method. A request that carried no token (bypass
- * builds) has nothing to replace, and a resend is never resent.
+ * failed origin check - and never for the account, which gets 401. A request
+ * that carried no token (bypass builds) cannot have had one refused.
+ */
+internal fun isAppCheckRejection(statusCode: Int, sentToken: String?): Boolean =
+    statusCode == 403 && !sentToken.isNullOrBlank()
+
+/**
+ * Whether a refusal is worth one resend with a freshly minted token. Both 403
+ * sources fire in the Plugins phase, before routing, so the handler never ran
+ * and a resend is side-effect free for any method; a resend is never resent.
  */
 internal fun shouldResendWithFreshAppCheckToken(
     statusCode: Int,
     sentToken: String?,
     alreadyResent: Boolean,
-): Boolean = statusCode == 403 && !sentToken.isNullOrBlank() && !alreadyResent
+): Boolean = isAppCheckRejection(statusCode, sentToken) && !alreadyResent
 
 /**
  * Single-flight replacement of a rejected App Check token - what Firebase

@@ -19,6 +19,18 @@ class AppCheckRefreshCoordinatorTest {
     private var clock = Instant.fromEpochSeconds(1_000_000)
 
     @Test
+    fun onlyAForbiddenOnARequestThatCarriedATokenIsARejection() {
+        assertTrue(isAppCheckRejection(403, "t1"))
+        // Bypass builds carry no App Check token: a 403 cannot be about one.
+        assertFalse(isAppCheckRejection(403, null))
+        assertFalse(isAppCheckRejection(403, ""))
+        // 401 belongs to the bearer path; everything else is not an attestation verdict.
+        for (status in listOf(200, 401, 409, 429, 500, 503)) {
+            assertFalse(isAppCheckRejection(status, "t1"), "status $status")
+        }
+    }
+
+    @Test
     fun onlyAForbiddenWithATokenIsResentAndOnlyOnce() {
         assertTrue(shouldResendWithFreshAppCheckToken(403, "t1", alreadyResent = false))
         assertFalse(shouldResendWithFreshAppCheckToken(403, "t1", alreadyResent = true))

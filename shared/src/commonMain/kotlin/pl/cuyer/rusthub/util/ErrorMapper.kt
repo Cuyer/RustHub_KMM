@@ -91,6 +91,11 @@ private fun AppCheckFailureReason.toStringResource(): StringResource {
         // a way it is not for the other reasons.
         AppCheckFailureReason.PREPARING ->
             SharedRes.strings.error_app_check_preparing
+        // The backend's verdict on a token it was handed, not a device problem:
+        // "try again in a moment" is right because the next mint is very likely
+        // to be accepted, and "no permission" would have been simply untrue.
+        AppCheckFailureReason.REJECTED ->
+            SharedRes.strings.error_app_check_rejected
         AppCheckFailureReason.UNKNOWN ->
             SharedRes.strings.error_app_check_unknown
     }
@@ -107,7 +112,7 @@ fun Throwable.toAnalyticsReason(): String {
     return when (this) {
         // Carries the reason so the failure distribution is visible without a
         // Crashlytics dive — which device/region problem is costing logins is
-        // the whole question here. Ten values, so cardinality stays low.
+        // the whole question here. Eleven values, so cardinality stays low.
         is AppCheckUnavailableException -> "AppCheckUnavailableException_${reason.code}"
         is InvalidCredentialsException -> "InvalidCredentialsException"
         is UserAlreadyExistsException -> "UserAlreadyExistsException"

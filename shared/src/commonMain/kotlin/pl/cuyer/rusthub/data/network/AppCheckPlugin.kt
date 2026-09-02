@@ -1,9 +1,11 @@
 package pl.cuyer.rusthub.data.network
 
 import io.github.aakira.napier.Napier
+import io.ktor.client.call.HttpClientCall
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.statement.discardRemaining
 import io.ktor.util.AttributeKey
 import io.ktor.utils.io.InternalAPI
 import kotlinx.coroutines.withTimeoutOrNull
@@ -150,29 +152,57 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
     // token this request carried — never on the account, which gets 401 — so
     // the recommended handling is to mint a fresh token and resend once. The
     // handler never ran (the check fires before routing), which is what makes
-    // resending safe for POST and PATCH too. A second 403 is returned as is.
+    // resending safe for POST and PATCH too. When the fresh token is refused
+    // as well, or none could be minted, the failure is surfaced as what it is
+    // — an App Check verdict — rather than as the generic "no permission" a
+    // bare 403 would map to.
     on(Send) { request ->
         val call = proceed(request)
         val sentToken = request.headers[APP_CHECK_HEADER]
+        if (sentToken == null || !isAppCheckRejection(call.response.status.value, sentToken)) {
+            return@on call
+        }
         val resend = shouldResendWithFreshAppCheckToken(
             statusCode = call.response.status.value,
             sentToken = sentToken,
             alreadyResent = request.attributes.contains(AppCheckResendKey),
         )
-        if (!resend || sentToken == null) return@on call
+        if (!resend) throw rejected(call, request, outcome = "already_resent")
 
         val fresh = refresher.replacementFor(sentToken)
-        if (fresh == null) {
-            logResend(request, "resend_unavailable")
-            return@on call
-        }
+            ?: throw rejected(call, request, outcome = "resend_unavailable")
         logResend(request, "resend")
         val retried = HttpRequestBuilder().takeFromWithExecutionContext(request)
         retried.headers.remove(APP_CHECK_HEADER)
         retried.headers.append(APP_CHECK_HEADER, fresh)
         retried.attributes.put(AppCheckResendKey, Unit)
-        proceed(retried)
+        val second = proceed(retried)
+        if (isAppCheckRejection(second.response.status.value, fresh)) {
+            throw rejected(second, retried, outcome = "resend_rejected")
+        }
+        second
     }
+}
+
+/**
+ * The backend refused the App Check token and nothing more can be tried on
+ * this request. The refused response is released first — nothing will read
+ * it — and the failure travels as [AppCheckUnavailableException], so the
+ * screens keep cached data on show and the copy names the verification
+ * rather than a permission the user never lacked.
+ */
+private suspend fun rejected(
+    call: HttpClientCall,
+    request: HttpRequestBuilder,
+    outcome: String,
+): AppCheckUnavailableException {
+    logResend(request, outcome)
+    runCatching { call.response.discardRemaining() }
+    return AppCheckUnavailableException(
+        reason = AppCheckFailureReason.REJECTED,
+        message = "App Check token rejected by the backend " +
+            "(${AppCheckFailureReason.REJECTED.code}): $outcome",
+    )
 }
 
 /**
