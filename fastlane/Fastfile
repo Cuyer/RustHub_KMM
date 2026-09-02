@@ -105,7 +105,7 @@ def current_android_version
 end
 
 def verify_update_priority(json_key, track, expected_priority)
-    package_name = CredentialsManager::AppfileConfig.new.package_name
+    package_name = CredentialsManager::AppfileConfig.try_fetch_value(:package_name)
     service = Google::Apis::AndroidpublisherV3::AndroidPublisherService.new
     service.authorization = Google::Auth::ServiceAccountCredentials.make_creds(
         json_key_io: File.open(json_key),
@@ -248,7 +248,7 @@ platform :android do
     lane :play_access do
         json_path = write_service_account_json
         begin
-            package_name = CredentialsManager::AppfileConfig.new.package_name
+            package_name = CredentialsManager::AppfileConfig.try_fetch_value(:package_name)
             service = Google::Apis::AndroidpublisherV3::AndroidPublisherService.new
             service.authorization = Google::Auth::ServiceAccountCredentials.make_creds(
                 json_key_io: File.open(json_path),
@@ -317,8 +317,11 @@ end
 # the branch is there in full.
 def ensure_pushed!(branch)
     Dir.chdir(ROOT_DIR) do
+        # Local dirt is a heads-up, not a stop: the cloud builds the REMOTE, and
+        # the check that protects the build is the one below, that HEAD is what
+        # the remote holds.
         dirty = `git status --porcelain --untracked-files=no`.lines.reject { |l| l.include?('.DS_Store') || l.include?('xcuserstate') }
-        UI.user_error!("Working tree has uncommitted changes:\n#{dirty.join}") unless dirty.empty?
+        UI.important("Uncommitted tracked changes (not what the cloud builds):\n#{dirty.join}") unless dirty.empty?
         sh('git', 'fetch', '-q', 'origin', branch)
         local = `git rev-parse HEAD`.strip
         remote = `git rev-parse origin/#{branch}`.strip

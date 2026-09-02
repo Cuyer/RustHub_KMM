@@ -48,12 +48,17 @@ def _token() -> str:
     key_path = os.environ.get("ASC_KEY_PATH")
     key_content = os.environ.get("ASC_KEY_CONTENT")
     missing = [n for n, v in (("ASC_KEY_ID", key_id), ("ASC_ISSUER_ID", issuer)) if not v]
-    if not (key_path or key_content):
-        missing.append("ASC_KEY_PATH or ASC_KEY_CONTENT")
     if missing:
         sys.exit(f"missing {', '.join(missing)} — see fastlane/.env.example")
+    if not (key_path or key_content):
+        # Where App Store Connect's download lands and where the Fastfile's own
+        # asc_api_key looks: the same default, so one .env serves both.
+        key_path = f"~/.appstoreconnect/private_keys/AuthKey_{key_id}.p8"
     if key_path:
-        with open(os.path.expanduser(key_path)) as handle:
+        key_path = os.path.expanduser(key_path)
+        if not os.path.exists(key_path):
+            sys.exit(f"no App Store Connect key at {key_path} (ASC_KEY_PATH)")
+        with open(key_path) as handle:
             private_key = handle.read()
     else:
         private_key = base64.b64decode(key_content).decode()
