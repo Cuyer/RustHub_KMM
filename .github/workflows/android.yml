@@ -6,6 +6,21 @@ name: Android CI
         branches: [main, develop]
     pull_request:
         branches: [main, develop]
+    # A manual run publishes to a TEST track (internal unless chosen) instead of
+    # the production draft the push job makes — the CI twin of
+    # `fastlane android beta`.
+    workflow_dispatch:
+        inputs:
+            track:
+                description: Play track
+                type: choice
+                default: internal
+                options: [internal, alpha, beta]
+            release_status:
+                description: Release status
+                type: choice
+                default: completed
+                options: [completed, draft]
 
 jobs:
     # Fails the build when Compose stability regresses against the committed
@@ -37,6 +52,10 @@ jobs:
             DEV_STORE_PASSWORD: ${{ secrets.DEV_STORE_PASSWORD }}
             DEV_SIGNING_KEY_ALIAS: ${{ secrets.DEV_SIGNING_KEY_ALIAS }}
             DEV_SIGNING_KEY_PASSWORD: ${{ secrets.DEV_SIGNING_KEY_PASSWORD }}
+            VKID_CLIENT_ID: ${{ secrets.VKID_CLIENT_ID }}
+            VKID_CLIENT_SECRET: ${{ secrets.VKID_CLIENT_SECRET }}
+            GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+            RUSTHUB_RC_GOOGLE_KEY: ${{ secrets.RUSTHUB_RC_GOOGLE_KEY }}
         steps:
             - uses: actions/checkout@v5
 
@@ -62,7 +81,7 @@ jobs:
                   path: androidApp/build/outputs/apk/development/release/*.apk
 
     build-prod:
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         name: Build Prod APK
         runs-on: ubuntu-latest
         env:
@@ -72,8 +91,19 @@ jobs:
             PROD_SIGNING_KEY_PASSWORD: ${{ secrets.PROD_SIGNING_KEY_PASSWORD }}
             SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
             UPDATE_PRIORITY: ${{ vars.UPDATE_PRIORITY }}
-            TRACK: ${{ vars.TRACK }}
-            RELEASE_STATUS: ${{ vars.RELEASE_STATUS }}
+            # A manual run targets a test track; a push keeps the repository
+            # variables (production, draft).
+            TRACK: ${{ inputs.track || vars.TRACK }}
+            RELEASE_STATUS: ${{ inputs.release_status || vars.RELEASE_STATUS }}
+            # The build-time properties a release is not a release without. On a
+            # developer machine Gradle reads them from ~/.gradle/gradle.properties;
+            # here they must be repository secrets, or the bundle ships with VK
+            # and Google sign-in and RevenueCat inert (shared/build.gradle.kts and
+            # androidApp/build.gradle.kts fall back to "" without a word).
+            VKID_CLIENT_ID: ${{ secrets.VKID_CLIENT_ID }}
+            VKID_CLIENT_SECRET: ${{ secrets.VKID_CLIENT_SECRET }}
+            GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+            RUSTHUB_RC_GOOGLE_KEY: ${{ secrets.RUSTHUB_RC_GOOGLE_KEY }}
         steps:
             - uses: actions/checkout@v5
 
@@ -99,6 +129,16 @@ jobs:
               run: |
                   gpg --batch --yes --passphrase "$PROD_KEYSTORE_PASSWORD" \
                   --decrypt --output androidApp/keystore-prod.jks keystore-prod.gpg
+
+            - name: Refuse a bundle with the release properties missing
+              run: |
+                  missing=""
+                  for name in VKID_CLIENT_ID VKID_CLIENT_SECRET GOOGLE_CLIENT_ID RUSTHUB_RC_GOOGLE_KEY; do
+                      [ -n "${!name}" ] || missing="$missing $name"
+                  done
+                  if [ -n "$missing" ]; then
+                      echo "::error::repository secrets missing:$missing (see fastlane/.env.example)"; exit 1
+                  fi
 
             - name: Build Production Bundle
               run: ./gradlew :androidApp:bundleProductionRelease

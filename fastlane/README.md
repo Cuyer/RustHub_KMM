@@ -47,18 +47,26 @@ Upload the store listing — copy, feature graphic and screenshots, no binary
 
 Dry-run the listing upload — Play validates the edit but nothing commits
 
+### android beta
+
+```sh
+[bundle exec] fastlane android beta
+```
+
+Bump, build, sign and upload the production bundle to a Play TEST track (internal unless track:alpha|beta); commits the bump, push:true pushes it
+
+### android play_access
+
+```sh
+[bundle exec] fastlane android play_access
+```
+
+What the Play service account can see for this package (every track and its releases); opens and discards an edit
+
 ----
 
 
 ## iOS
-
-### ios build
-
-```sh
-[bundle exec] fastlane ios build
-```
-
-Build a signed .ipa for App Store distribution
 
 ### ios beta
 
@@ -66,7 +74,31 @@ Build a signed .ipa for App Store distribution
 [bundle exec] fastlane ios beta
 ```
 
-Upload the latest build to TestFlight — the iOS sibling of the internal track
+Start the Xcode Cloud 'App Store' workflow on the pushed branch (branch:<name>, default the current one) and wait for it — the TestFlight lane; wait:false returns after the start
+
+### ios cloud_status
+
+```sh
+[bundle exec] fastlane ios cloud_status
+```
+
+The Xcode Cloud workflow's last runs; starts nothing
+
+### ios bump_version
+
+```sh
+[bundle exec] fastlane ios bump_version
+```
+
+Set CFBundleShortVersionString in iosApp/Info.plist (version:1.2.3); CFBundleVersion is Xcode Cloud's to assign
+
+### ios beta_local
+
+```sh
+[bundle exec] fastlane ios beta_local
+```
+
+Archive locally and upload to TestFlight — only for a machine with the signing identity, and NOT for a build meant for App Review (a beta macOS host is refused there)
 
 ### ios publish_listing
 
