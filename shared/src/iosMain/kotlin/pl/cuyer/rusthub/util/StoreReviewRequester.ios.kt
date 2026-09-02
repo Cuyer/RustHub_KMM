@@ -8,6 +8,9 @@ package pl.cuyer.rusthub.util
  */
 actual class StoreReviewRequester {
     actual suspend fun request() {
+        // A screenshot run must never get the StoreKit rating sheet over its
+        // journey; it landed on the monuments list of the 2026-09-02 pass.
+        if (AutomationFlags.isAutomatedRun()) return
         IosStoreReviewBridge.requestReview?.invoke()
     }
 }

@@ -66,6 +66,19 @@ flow is skipped), shows no update or review prompt, and the raid scheduler
 seeds three demo raids into an empty list (`RaidSchedulerAction.OnSeedDemoRaids`).
 Frames are captured in dark mode unless `--light` is passed to the Android
 driver; the iOS driver forces dark through `simctl ui appearance`.
+The store review ask (Play In-App Review, StoreKit) is gated off under the
+same flag; before that gate the StoreKit sheet landed on the monuments list
+after the third details screen and the farming frame was shot through it.
+The iOS driver also taps "Not Now" if it sees the sheet.
+
+Simulator notes (2026-09-02): the iOS 17.5 "iPad Pro 13-inch (M4)" swallows
+every idb tap, so the ios-tablet set runs on the iOS 18.0 twin; the driver
+prefers the BOOTED device of a name. An app language override
+(`AppleLanguages`, `RustHubLanguage` in the app's defaults domain) survives
+`simctl uninstall`; the driver clears both before launch, since the iOS sets
+must be English. A fresh install mints an unregistered App Check debug
+token: export `RUSTHUB_APPCHECK_DEBUG_TOKEN_IOS=<registered token>` and the
+driver hands it to the app as `FIRAAppCheckDebugToken`.
 
 ## RustHub-specific traps (each produced a green run with wrong frames)
 

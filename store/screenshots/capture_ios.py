@@ -337,6 +337,15 @@ class Sim:
             if self._tab_candidates(self.ocr()):
                 return
             lines = self.ocr()
+        # StoreKit's rating sheet (gated off under the automation flag since
+        # 2026-09-02, but an older build shows it after the third details
+        # screen): dismiss rather than relaunch, since it survives a relaunch.
+        not_now = self.find("Not Now", lines)
+        if not_now:
+            self.tap(not_now["x"], not_now["y"]); time.sleep(1.5)
+            if self._tab_candidates(self.ocr()):
+                return
+            lines = self.ocr()
         if self.find("Sign in to Apple Account", lines):
             c = self.find("Cancel", lines)
             if c:

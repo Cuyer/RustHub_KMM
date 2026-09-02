@@ -43,11 +43,18 @@ actual class StoreReviewRequester(
     context: Context,
     private val activityProvider: ActivityProvider,
 ) {
+    private val appContext: Context = context.applicationContext
     private val manager: ReviewManager by lazy {
-        ReviewManagerFactory.create(context.applicationContext)
+        ReviewManagerFactory.create(appContext)
     }
 
     actual suspend fun request() {
+        // A screenshot or profile run must never get the Play review card over
+        // its journey (the same AutomationFlags gate the consent form honours).
+        if (AutomationFlags.isAutomatedRun(appContext)) {
+            Napier.d("in-app review skipped: automated run")
+            return
+        }
         withContext(Dispatchers.Main.immediate) {
             if (liveActivity() == null) {
                 Napier.d("in-app review skipped: no activity of ours in front")
