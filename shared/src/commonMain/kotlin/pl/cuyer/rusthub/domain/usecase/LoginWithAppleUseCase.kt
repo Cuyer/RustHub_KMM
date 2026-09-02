@@ -24,6 +24,7 @@ class LoginWithAppleUseCase(
             when (result) {
                 is Result.Success -> {
                     with(result.data) {
+                        dataSource.clearGuestDataBeforeSwitch()
                         dataSource.insertUser(
                             email = email,
                             username = username,

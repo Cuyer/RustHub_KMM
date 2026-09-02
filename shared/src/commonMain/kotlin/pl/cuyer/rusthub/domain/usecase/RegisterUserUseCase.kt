@@ -36,6 +36,7 @@ class RegisterUserUseCase(
             when (result) {
                 is Result.Success -> {
                     with(result.data) {
+                        dataSource.clearGuestDataBeforeSwitch()
                         dataSource.insertUser(
                             accessToken = accessToken,
                             refreshToken = refreshToken,

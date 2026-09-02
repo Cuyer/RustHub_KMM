@@ -222,6 +222,7 @@
     <string name="existing_account_sign_in">Войти</string>
     <string name="signed_in_existing_account">Выполнен вход в существующий аккаунт.</string>
     <string name="account_already_exists_sign_in">Этот e-mail или способ входа уже используется другим аккаунтом. Войдите в него.</string>
+    <string name="username_taken">Это имя пользователя уже занято. Попробуйте другое.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Копируйте IP-адреса сервера и отправляйте друзьям.</string>
     <string name="ranking">Рейтинг</string>
     <string name="rate_application">Оценить приложение</string>

@@ -16,14 +16,18 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.AccountAlreadyExistsException
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.SocialCredential
+import pl.cuyer.rusthub.domain.usecase.CheckUserExistsUseCase
 import pl.cuyer.rusthub.domain.usecase.SignInToExistingAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithAppleUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithVkUseCase
+import pl.cuyer.rusthub.presentation.navigation.Credentials
 import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.Subscription
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.ConnectivityObserver
@@ -51,6 +55,7 @@ class UpgradeViewModel(
     private val upgradeWithAppleUseCase: UpgradeWithAppleUseCase,
     private val upgradeWithVkUseCase: UpgradeWithVkUseCase,
     private val signInToExistingAccountUseCase: SignInToExistingAccountUseCase,
+    private val checkUserExistsUseCase: CheckUserExistsUseCase,
     private val googleAuthClient: GoogleAuthClient,
     private val appleAuthClient: AppleAuthClient,
     private val vkAuthClient: VkAuthClient,
@@ -176,7 +181,7 @@ class UpgradeViewModel(
             updateLoading(true)
             upgradeAccountUseCase(trimmedUsername, trimmedEmail, _state.value.password)
                 .catchAndLog { e ->
-                    showErrorSnackbar(e.toUserMessage(stringProvider))
+                    onPasswordUpgradeError(e, trimmedEmail)
                 }
                 .collectLatest { result ->
                     when (result) {
@@ -191,9 +196,7 @@ class UpgradeViewModel(
                             )
                             _uiEvent.send(UiEvent.NavigateUp)
                         }
-                        is Result.Error -> showErrorSnackbar(
-                            result.exception.toUserMessage(stringProvider)
-                        )
+                        is Result.Error -> onPasswordUpgradeError(result.exception, trimmedEmail)
                     }
                 }
             updateLoading(false)
@@ -323,6 +326,53 @@ class UpgradeViewModel(
                     is Result.Error -> onUpgradeError(result.exception, SocialCredential.Google(token))
                 }
             }
+    }
+
+    /**
+     * The e-mail already has an account. There is nothing to sign in *with*
+     * here — the password typed was for a new account — so the offer is a
+     * route: the credentials screen, pre-filled and in sign-in mode. A guest
+     * cannot log out to reach it any other way. The login there clears the
+     * guest's local cache on success, like every login does.
+     */
+    private suspend fun onPasswordUpgradeError(exception: Throwable, email: String) {
+        if (exception !is AccountAlreadyExistsException) {
+            showErrorSnackbar(exception.toUserMessage(stringProvider))
+            return
+        }
+        snackbarController.sendEvent(
+            SnackbarEvent(
+                message = stringProvider.get(SharedRes.strings.account_already_exists_sign_in),
+                action = SnackbarAction(
+                    name = stringProvider.get(SharedRes.strings.existing_account_sign_in),
+                    action = { openSignInFor(email) },
+                ),
+                duration = Duration.LONG,
+            )
+        )
+    }
+
+    private fun openSignInFor(email: String) {
+        coroutineScope.launch {
+            // Same handoff onboarding uses, so the screen knows which provider
+            // the existing account uses and shows the matching sign-in.
+            checkUserExistsUseCase(email)
+                .catchAndLog { e ->
+                    showErrorSnackbar(e.toUserMessage(stringProvider))
+                }
+                .collectLatest { result ->
+                    when (result) {
+                        is Result.Success -> _uiEvent.send(
+                            UiEvent.Navigate(
+                                Credentials(email, result.data.exists, result.data.provider)
+                            )
+                        )
+                        is Result.Error -> showErrorSnackbar(
+                            result.exception.toUserMessage(stringProvider)
+                        )
+                    }
+                }
+        }
     }
 
     /**

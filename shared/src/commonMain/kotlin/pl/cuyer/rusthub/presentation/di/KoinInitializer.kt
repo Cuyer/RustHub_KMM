@@ -274,7 +274,7 @@ val appModule = module {
     single { LoginWithGoogleUseCase(get(), get(), get(), get()) }
     single { LoginWithAppleUseCase(get(), get(), get(), get()) }
     single { LoginWithVkUseCase(get(), get(), get(), get()) }
-    single { SignInToExistingAccountUseCase(get(), get(), get(), get()) }
+    single { SignInToExistingAccountUseCase(get(), get(), get()) }
     single { AuthAnonymouslyUseCase(get(), get(), get(), get()) }
     single { EnsureMessagingRegistrationUseCase(get()) }
     single { CheckUserExistsUseCase(get()) }

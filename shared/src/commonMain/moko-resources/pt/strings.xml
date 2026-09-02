@@ -221,6 +221,7 @@
     <string name="existing_account_sign_in">Iniciar sessão</string>
     <string name="signed_in_existing_account">Sessão iniciada na sua conta existente.</string>
     <string name="account_already_exists_sign_in">Já existe uma conta com este e-mail ou início de sessão. Inicie sessão com ela.</string>
+    <string name="username_taken">Esse nome de utilizador já está em uso. Experimente outro.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Copie os endereços IP do servidor e envie para seus amigos.</string>
     <string name="ranking">Ranking</string>
     <string name="rate_application">Aplicação de avaliação</string>

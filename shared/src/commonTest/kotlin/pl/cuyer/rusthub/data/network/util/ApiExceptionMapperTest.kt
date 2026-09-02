@@ -9,6 +9,7 @@ import kotlinx.coroutines.withTimeout
 import pl.cuyer.rusthub.data.network.model.ErrorResponse
 import pl.cuyer.rusthub.domain.exception.AccountAlreadyExistsException
 import pl.cuyer.rusthub.domain.exception.AnonymousUpgradeException
+import pl.cuyer.rusthub.domain.exception.UsernameTakenException
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.RaidLimitException
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
@@ -117,5 +118,14 @@ class ApiExceptionMapperTest {
         )
 
         assertIs<AnonymousUpgradeException>(mapped)
+    }
+
+    @Test
+    fun anonymousUpgradeWithATakenUsernameMapsToItsOwnException() {
+        val mapped = ApiExceptionMapper.fromErrorResponse(
+            ErrorResponse(message = "taken", cause = "AnonymousUpgradeException", reason = "username_taken")
+        )
+
+        assertIs<UsernameTakenException>(mapped)
     }
 }

@@ -29,6 +29,7 @@ import pl.cuyer.rusthub.domain.exception.TimeoutException
 import pl.cuyer.rusthub.domain.exception.TooManyRequestsException
 import pl.cuyer.rusthub.domain.exception.UnauthorizedException
 import pl.cuyer.rusthub.domain.exception.UserAlreadyExistsException
+import pl.cuyer.rusthub.domain.exception.UsernameTakenException
 import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
 
 fun Throwable.toUserMessage(stringProvider: StringProvider): String? {
@@ -44,6 +45,7 @@ fun Throwable.toUserMessage(stringProvider: StringProvider): String? {
         is SessionPersistenceException -> stringProvider.get(SharedRes.strings.auth_error)
         is AnonymousUpgradeException -> stringProvider.get(SharedRes.strings.provide_credentials_or_connect_google_account_to_upgrade)
         is AccountAlreadyExistsException -> stringProvider.get(SharedRes.strings.account_already_exists_sign_in)
+        is UsernameTakenException -> stringProvider.get(SharedRes.strings.username_taken)
         is NetworkUnavailableException -> stringProvider.get(SharedRes.strings.error_network)
         is TimeoutException -> stringProvider.get(SharedRes.strings.error_timeout)
         is ServiceUnavailableException -> stringProvider.get(SharedRes.strings.error_service_unavailable)
@@ -122,6 +124,7 @@ fun Throwable.toAnalyticsReason(): String {
         is SessionPersistenceException -> "SessionPersistenceException"
         is AnonymousUpgradeException -> "AnonymousUpgradeException"
         is AccountAlreadyExistsException -> "AccountAlreadyExistsException"
+        is UsernameTakenException -> "UsernameTakenException"
         is NetworkUnavailableException -> "NetworkUnavailableException"
         is TimeoutException -> "TimeoutException"
         is ServiceUnavailableException -> "ServiceUnavailableException"

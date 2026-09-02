@@ -327,6 +327,7 @@ actual fun platformModule(passphrase: String): Module = module {
             upgradeWithAppleUseCase = get(),
             upgradeWithVkUseCase = get(),
             signInToExistingAccountUseCase = get(),
+            checkUserExistsUseCase = get(),
             googleAuthClient = get(),
             appleAuthClient = get(),
             vkAuthClient = get(),

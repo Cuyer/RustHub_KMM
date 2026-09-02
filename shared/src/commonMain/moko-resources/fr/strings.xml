@@ -222,6 +222,7 @@
     <string name="existing_account_sign_in">Se connecter</string>
     <string name="signed_in_existing_account">Connecté à votre compte existant.</string>
     <string name="account_already_exists_sign_in">Un compte utilise déjà cet e-mail ou cette connexion. Connectez-vous avec celui-ci.</string>
+    <string name="username_taken">Ce nom d\'utilisateur est déjà pris. Essayez-en un autre.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Copiez les adresses IP du serveur et envoyez à vos amis.</string>
     <string name="ranking">Classement</string>
     <string name="rate_application">Noter l'application</string>

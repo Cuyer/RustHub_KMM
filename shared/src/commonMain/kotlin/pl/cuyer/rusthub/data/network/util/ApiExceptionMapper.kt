@@ -24,6 +24,7 @@ import pl.cuyer.rusthub.domain.exception.TimeoutException
 import pl.cuyer.rusthub.domain.exception.TooManyRequestsException
 import pl.cuyer.rusthub.domain.exception.UnauthorizedException
 import pl.cuyer.rusthub.domain.exception.UserAlreadyExistsException
+import pl.cuyer.rusthub.domain.exception.UsernameTakenException
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 object ApiExceptionMapper {
@@ -46,6 +47,7 @@ object ApiExceptionMapper {
      * pinned to the family name so shipped builds still get their copy.
      */
     internal const val REASON_ACCOUNT_ALREADY_EXISTS = "account_already_exists"
+    internal const val REASON_USERNAME_TAKEN = "username_taken"
 
     fun fromErrorResponse(errorResponse: ErrorResponse): Throwable {
         // Normalize cause so API variations (fully-qualified names or British/American
@@ -66,6 +68,9 @@ object ApiExceptionMapper {
             CAUSE_ANONYMOUS_UPGRADE -> when (errorResponse.reason) {
                 REASON_ACCOUNT_ALREADY_EXISTS -> AccountAlreadyExistsException(
                     errorResponse.message ?: "An account already exists for this identity"
+                )
+                REASON_USERNAME_TAKEN -> UsernameTakenException(
+                    errorResponse.message ?: "This username is already taken"
                 )
                 else -> AnonymousUpgradeException(
                     errorResponse.message ?: "Anonymous upgrade required"

@@ -14,6 +14,9 @@ class AnonymousUpgradeException(message: String) : AuthException(message)
  * credentials".
  */
 class AccountAlreadyExistsException(message: String) : AuthException(message)
+
+/** The username chosen for a password upgrade belongs to someone else; the e-mail is free. */
+class UsernameTakenException(message: String) : AuthException(message)
 class SessionPersistenceException(
     message: String,
     cause: Throwable? = null,
