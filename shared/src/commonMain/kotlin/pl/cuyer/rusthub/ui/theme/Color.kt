@@ -30,7 +30,7 @@ val BackgroundLight = Color(0xFFF5EFE4)
 val OnBackgroundLight = Color(0xFF241F19)
 val SurfaceLight = Color(0xFFF5EFE4)
 val OnSurfaceLight = Color(0xFF241F19)
-val SurfaceVariantLight = Color(0xFFE4DCCB)
+val SurfaceVariantLight = Color(0xFFDED4C0)
 val OnSurfaceVariantLight = Color(0xFF4E463B)
 val SurfaceTintLight = Color(0xFF8F2D1A)
 val InverseSurfaceLight = Color(0xFF2A251E)
@@ -40,15 +40,22 @@ val OnErrorLight = Color(0xFFFFFFFF)
 val ErrorContainerLight = Color(0xFFFFDAD4)
 val OnErrorContainerLight = Color(0xFF40100A)
 val OutlineLight = Color(0xFF7A7060)
-val OutlineVariantLight = Color(0xFFB4A992)
+val OutlineVariantLight = Color(0xFFA99D85)
 val ScrimLight = Color(0xFF000000)
+// The light surface ladder was widened 2026-09-02 (owner: "very bad contrast
+// between components"). The tiers used to step ~1.07:1 each, so a card on the
+// sand background read as the same colour; they now step ~1.10 to 1.26:1 and
+// the highest tier sits 1.55:1 off the background. Text roles were re-measured
+// against the darker tiers: onSurface 9.18:1 and onSurfaceVariant 5.22:1 on
+// surfaceContainerHighest, 5.84:1 on High (all above the 4.5:1 floor). The
+// status greens and reds in ExtendedColors moved with it; see their notes.
 val SurfaceBrightLight = Color(0xFFF5EFE4)
-val SurfaceContainerLight = Color(0xFFE9E1D1)
-val SurfaceContainerHighLight = Color(0xFFE3DAC8)
-val SurfaceContainerHighestLight = Color(0xFFDDD3BF)
-val SurfaceContainerLowLight = Color(0xFFEFE8DA)
+val SurfaceContainerLight = Color(0xFFE2D8C4)
+val SurfaceContainerHighLight = Color(0xFFD8CCB4)
+val SurfaceContainerHighestLight = Color(0xFFCEC1A6)
+val SurfaceContainerLowLight = Color(0xFFECE4D4)
 val SurfaceContainerLowestLight = Color(0xFFFFFFFF)
-val SurfaceDimLight = Color(0xFFD8D0C0)
+val SurfaceDimLight = Color(0xFFC8BBA0)
 val ShadowLight = Color(0xFF000000)
 val ControlActivatedLight = Color(0xFFF5C4B5)
 val ControlNormalLight = Color(0xFF4E463B)

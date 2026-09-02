@@ -38,9 +38,9 @@ internal fun isAppInDarkTheme(): Boolean =
 val StatusOnline = Color(0xFF008939)
 val StatusOffline = Color(0xFFEA1B0C)
 
-private val StatusOnlineLight = Color(0xFF3E6B21)   // 4.5:1 on sand cards
+private val StatusOnlineLight = Color(0xFF336019)   // 5.25:1 on surfaceContainer, 4.67:1 on surfaceContainerHigh (light ladder widened 2026-09-02)
 private val StatusOnlineDark = Color(0xFF8FC255)    // 8.4:1 on charcoal cards
-private val StatusOfflineLight = Color(0xFFB3170B)  // 5.0:1 on sand cards
+private val StatusOfflineLight = Color(0xFFA8150A)  // 5.35:1 on surfaceContainer, 4.76:1 on surfaceContainerHigh
 private val StatusOfflineDark = Color(0xFFFF7B66)   // 6.9:1 on charcoal cards
 
 @Composable
@@ -115,7 +115,7 @@ fun subscriptionGoldColor(): Color =
 // 3:1 graphics floor applies rather than 4.5:1 — but the single value read as
 // near-black on the charcoal scheme (2.67:1 and falling), so dark gets a lifted
 // rust that still reads as the same accent.
-private val LabelAccentLight = Color(0xFFAB2915) // 5.63:1 on surfaceContainerLow, 4.94:1 on surfaceContainerHigh
+private val LabelAccentLight = Color(0xFFAB2915) // 5.43:1 on surfaceContainerLow, 4.32:1 on surfaceContainerHigh
 private val LabelAccentDark = Color(0xFFE5644B)  // 5.47:1 on surfaceContainerLow, 4.86:1 on surfaceContainerHigh
 
 @Composable
@@ -125,7 +125,7 @@ fun labelAccentColor(): Color =
 // Server-supplied rich text: the <t> tag highlight in server descriptions. This
 // is body text, so 4.5:1 — the old single teal measured 3.72:1 light / 4.04:1
 // dark on surfaceContainerLow and failed in both.
-private val RichTextHighlightLight = Color(0xFF006052) // 6.16:1 on surfaceContainerLow
+private val RichTextHighlightLight = Color(0xFF006052) // 5.94:1 on surfaceContainerLow
 private val RichTextHighlightDark = Color(0xFF4FD6C4)  // 10.27:1 on surfaceContainerLow
 
 @Composable
