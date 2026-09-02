@@ -217,6 +217,11 @@
     <string name="onboarding_disclaimer">Створюючи обліковий запис, ви підтверджуєте, що ви прочитали та приймаєте нашу Політику конфіденційності та умови та умови.</string>
     <string name="protect_your_account_by_providing_a_strong_password">Захистіть свій обліковий запис, надаючи сильний пароль.</string>
     <string name="provide_credentials_or_connect_google_account_to_upgrade">Введіть свої облікові дані або підключіть соціальний акаунт для оновлення.</string>
+    <string name="existing_account_title">Обліковий запис уже існує</string>
+    <string name="existing_account_message">Цей обліковий запис уже зареєстровано в RustHub. Увійти до нього? Сервери, за якими ви стежите, і підписки на сповіщення про вайп гостьового запису не будуть перенесені.</string>
+    <string name="existing_account_sign_in">Увійти</string>
+    <string name="signed_in_existing_account">Виконано вхід до наявного облікового запису.</string>
+    <string name="account_already_exists_sign_in">Цю електронну адресу або спосіб входу вже використовує інший обліковий запис. Увійдіть до нього.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Скопіюйте IP -адреси сервера та надсилайте своїм друзям.</string>
     <string name="ranking">Рейтинг</string>
     <string name="rate_application">Застосування оцінки</string>

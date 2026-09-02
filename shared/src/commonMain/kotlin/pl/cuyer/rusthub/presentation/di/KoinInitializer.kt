@@ -115,6 +115,7 @@ import pl.cuyer.rusthub.domain.usecase.LoginUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithAppleUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
+import pl.cuyer.rusthub.domain.usecase.SignInToExistingAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.ObserveSteamPresenceUseCase
@@ -273,6 +274,7 @@ val appModule = module {
     single { LoginWithGoogleUseCase(get(), get(), get(), get()) }
     single { LoginWithAppleUseCase(get(), get(), get(), get()) }
     single { LoginWithVkUseCase(get(), get(), get(), get()) }
+    single { SignInToExistingAccountUseCase(get(), get(), get(), get()) }
     single { AuthAnonymouslyUseCase(get(), get(), get(), get()) }
     single { EnsureMessagingRegistrationUseCase(get()) }
     single { CheckUserExistsUseCase(get()) }

@@ -217,6 +217,11 @@
     <string name="onboarding_disclaimer">Al crear una cuenta, confirma que ha leído y acepta nuestra Política de privacidad, términos y condiciones.</string>
     <string name="protect_your_account_by_providing_a_strong_password">Proteja su cuenta proporcionando una contraseña segura.</string>
     <string name="provide_credentials_or_connect_google_account_to_upgrade">Ingrese sus credenciales o conecte una cuenta social para actualizar.</string>
+    <string name="existing_account_title">La cuenta ya existe</string>
+    <string name="existing_account_message">Esta cuenta ya está registrada en RustHub. ¿Iniciar sesión con ella? Los servidores que sigues y las alertas de wipe a las que te suscribiste como invitado no se conservarán.</string>
+    <string name="existing_account_sign_in">Iniciar sesión</string>
+    <string name="signed_in_existing_account">Has iniciado sesión en tu cuenta existente.</string>
+    <string name="account_already_exists_sign_in">Ya existe una cuenta con este correo o inicio de sesión. Inicia sesión con ella.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Copie las direcciones IP del servidor y envíe a sus amigos.</string>
     <string name="ranking">Categoría</string>
     <string name="rate_application">Aplicación de calificación</string>

@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.util
 
 import dev.icerock.moko.resources.StringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.exception.AccountAlreadyExistsException
 import pl.cuyer.rusthub.domain.exception.AnonymousUpgradeException
 import pl.cuyer.rusthub.domain.exception.AppCheckUnavailableException
 import pl.cuyer.rusthub.domain.exception.AuthException
@@ -42,6 +43,7 @@ fun Throwable.toUserMessage(stringProvider: StringProvider): String? {
         is InvalidRefreshTokenException -> stringProvider.get(SharedRes.strings.error_invalid_refresh_token)
         is SessionPersistenceException -> stringProvider.get(SharedRes.strings.auth_error)
         is AnonymousUpgradeException -> stringProvider.get(SharedRes.strings.provide_credentials_or_connect_google_account_to_upgrade)
+        is AccountAlreadyExistsException -> stringProvider.get(SharedRes.strings.account_already_exists_sign_in)
         is NetworkUnavailableException -> stringProvider.get(SharedRes.strings.error_network)
         is TimeoutException -> stringProvider.get(SharedRes.strings.error_timeout)
         is ServiceUnavailableException -> stringProvider.get(SharedRes.strings.error_service_unavailable)
@@ -119,6 +121,7 @@ fun Throwable.toAnalyticsReason(): String {
         is InvalidRefreshTokenException -> "InvalidRefreshTokenException"
         is SessionPersistenceException -> "SessionPersistenceException"
         is AnonymousUpgradeException -> "AnonymousUpgradeException"
+        is AccountAlreadyExistsException -> "AccountAlreadyExistsException"
         is NetworkUnavailableException -> "NetworkUnavailableException"
         is TimeoutException -> "TimeoutException"
         is ServiceUnavailableException -> "ServiceUnavailableException"

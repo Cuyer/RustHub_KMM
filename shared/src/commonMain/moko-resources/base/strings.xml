@@ -220,6 +220,11 @@
     <string name="onboarding_disclaimer">By creating an account you confirm that you have read and accept our privacy policy and terms &amp; conditions.</string>
     <string name="protect_your_account_by_providing_a_strong_password">Protect your account by providing a strong password.</string>
     <string name="provide_credentials_or_connect_google_account_to_upgrade">Enter your credentials or connect a social account to upgrade.</string>
+    <string name="existing_account_title">Account already exists</string>
+    <string name="existing_account_message">This account is already registered with RustHub. Sign in to it instead? Servers you follow and wipe alerts you subscribed to as a guest will not carry over.</string>
+    <string name="existing_account_sign_in">Sign in</string>
+    <string name="signed_in_existing_account">Signed in to your existing account.</string>
+    <string name="account_already_exists_sign_in">An account already uses this e-mail or sign-in. Sign in to it instead.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Copy server IP addresses and send to your friends.</string>
     <string name="ranking">Ranking</string>
     <string name="rate_application">Rate application</string>

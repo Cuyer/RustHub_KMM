@@ -7,6 +7,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import pl.cuyer.rusthub.data.network.model.ErrorResponse
+import pl.cuyer.rusthub.domain.exception.AccountAlreadyExistsException
+import pl.cuyer.rusthub.domain.exception.AnonymousUpgradeException
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.RaidLimitException
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
@@ -91,5 +93,29 @@ class ApiExceptionMapperTest {
         )
 
         assertIs<RaidLimitException>(mapped)
+    }
+
+    @Test
+    fun anonymousUpgradeIntoAnExistingAccountMapsToItsOwnException() {
+        // The backend keeps the cause pinned to the family name for shipped
+        // builds and narrows it with `reason`; this build reads the reason.
+        val mapped = ApiExceptionMapper.fromErrorResponse(
+            ErrorResponse(
+                message = "exists",
+                cause = "AnonymousUpgradeException",
+                reason = "account_already_exists",
+            )
+        )
+
+        assertIs<AccountAlreadyExistsException>(mapped)
+    }
+
+    @Test
+    fun anonymousUpgradeWithoutAReasonStaysGeneric() {
+        val mapped = ApiExceptionMapper.fromErrorResponse(
+            ErrorResponse(message = "nope", cause = "AnonymousUpgradeException")
+        )
+
+        assertIs<AnonymousUpgradeException>(mapped)
     }
 }

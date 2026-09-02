@@ -13,7 +13,10 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.exception.AccountAlreadyExistsException
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.SocialCredential
+import pl.cuyer.rusthub.domain.usecase.SignInToExistingAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithAppleUseCase
@@ -47,6 +50,7 @@ class UpgradeViewModel(
     private val upgradeWithGoogleUseCase: UpgradeWithGoogleUseCase,
     private val upgradeWithAppleUseCase: UpgradeWithAppleUseCase,
     private val upgradeWithVkUseCase: UpgradeWithVkUseCase,
+    private val signInToExistingAccountUseCase: SignInToExistingAccountUseCase,
     private val googleAuthClient: GoogleAuthClient,
     private val appleAuthClient: AppleAuthClient,
     private val vkAuthClient: VkAuthClient,
@@ -75,6 +79,12 @@ class UpgradeViewModel(
     private var connectivityJob: Job? = null
     private var socialAuthConfigJob: Job? = null
     private var isConnected: Boolean = true
+
+    /**
+     * The identity whose upgrade met an existing account, held until the
+     * person decides. A credential, not UI state: it never enters [state].
+     */
+    private var pendingCredential: SocialCredential? = null
 
     init {
         observeConnectivity()
@@ -110,6 +120,8 @@ class UpgradeViewModel(
             is UpgradeAction.OnEmailChange -> updateEmail(action.email)
             is UpgradeAction.OnSocialLogin -> startSocialLogin(action.provider)
             UpgradeAction.OnNavigateUp -> navigateUp()
+            UpgradeAction.OnSignInToExistingAccount -> signInToExistingAccount()
+            UpgradeAction.OnDismissExistingAccount -> dismissExistingAccount()
         }
     }
 
@@ -258,8 +270,9 @@ class UpgradeViewModel(
             .collectLatest { result ->
                 when (result) {
                     is Result.Success -> handleUpgradeSuccess(UPGRADE_METHOD_APPLE)
-                    is Result.Error -> showErrorSnackbar(
-                        result.exception.toUserMessage(stringProvider)
+                    is Result.Error -> onUpgradeError(
+                        result.exception,
+                        SocialCredential.Apple(credential.identityToken, credential.displayName),
                     )
                 }
             }
@@ -284,9 +297,10 @@ class UpgradeViewModel(
                     .collectLatest { result ->
                         when (result) {
                             is Result.Success -> handleUpgradeSuccess(UPGRADE_METHOD_VK)
-                            is Result.Error -> showErrorSnackbar(
-                                result.exception.toUserMessage(stringProvider)
-                                    ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
+                            is Result.Error -> onUpgradeError(
+                                result.exception,
+                                SocialCredential.Vk(authCode),
+                                fallbackMessage = stringProvider.get(SharedRes.strings.error_vk_sign_in),
                             )
                         }
                     }
@@ -306,12 +320,92 @@ class UpgradeViewModel(
             .collectLatest { result ->
                 when (result) {
                     is Result.Success -> handleUpgradeSuccess(UPGRADE_METHOD_GOOGLE)
-                    is Result.Error -> showErrorSnackbar(
-                        result.exception.toUserMessage(stringProvider)
-                    )
+                    is Result.Error -> onUpgradeError(result.exception, SocialCredential.Google(token))
                 }
             }
     }
+
+    /**
+     * The backend signs an empty guest in to an existing account by itself, so
+     * reaching here with [AccountAlreadyExistsException] means this guest has
+     * follows or subscriptions that would not carry over — ask first.
+     */
+    private fun onUpgradeError(
+        exception: Throwable,
+        credential: SocialCredential,
+        fallbackMessage: String? = null,
+    ) {
+        if (exception is AccountAlreadyExistsException) {
+            pendingCredential = credential
+            _state.update { it.copy(existingAccountProvider = credential.provider) }
+        } else {
+            showErrorSnackbar(exception.toUserMessage(stringProvider) ?: fallbackMessage)
+        }
+    }
+
+    private fun dismissExistingAccount() {
+        pendingCredential = null
+        _state.update { it.copy(existingAccountProvider = null) }
+    }
+
+    private fun signInToExistingAccount() {
+        val credential = pendingCredential ?: return
+        _state.update { it.copy(existingAccountProvider = null) }
+        socialAuthJob?.cancel()
+        socialAuthJob = coroutineScope.launch {
+            updateLoadingAuthProvider(credential.provider)
+            try {
+                // The upgrade attempt spent the VK authorization code; the
+                // sign-in needs a fresh one. Google and Apple tokens can be
+                // presented again.
+                val usable = when (credential) {
+                    is SocialCredential.Vk -> vkAuthClient.getAuthCode()?.let { SocialCredential.Vk(it) }
+                    else -> credential
+                }
+                if (usable == null) {
+                    showErrorSnackbar(stringProvider.get(SharedRes.strings.vk_sign_in_failed))
+                    return@launch
+                }
+                signInToExistingAccountUseCase(usable)
+                    .catchAndLog { e ->
+                        showErrorSnackbar(e.toUserMessage(stringProvider))
+                    }
+                    .collectLatest { result ->
+                        when (result) {
+                            is Result.Success -> {
+                                analytics.log(AnalyticsEvent.ExistingAccountSignIn(credential.method))
+                                snackbarController.sendEvent(
+                                    SnackbarEvent(
+                                        stringProvider.get(SharedRes.strings.signed_in_existing_account)
+                                    )
+                                )
+                                navigateUp()
+                            }
+                            is Result.Error -> showErrorSnackbar(
+                                result.exception.toUserMessage(stringProvider)
+                            )
+                        }
+                    }
+            } finally {
+                pendingCredential = null
+                updateLoadingAuthProvider(null)
+            }
+        }
+    }
+
+    private val SocialCredential.provider: AuthProvider
+        get() = when (this) {
+            is SocialCredential.Google -> AuthProvider.GOOGLE
+            is SocialCredential.Apple -> AuthProvider.APPLE
+            is SocialCredential.Vk -> AuthProvider.VK
+        }
+
+    private val SocialCredential.method: String
+        get() = when (this) {
+            is SocialCredential.Google -> UPGRADE_METHOD_GOOGLE
+            is SocialCredential.Apple -> UPGRADE_METHOD_APPLE
+            is SocialCredential.Vk -> UPGRADE_METHOD_VK
+        }
 
     private suspend fun handleUpgradeSuccess(method: String) {
         analytics.log(AnalyticsEvent.AccountUpgraded(method))

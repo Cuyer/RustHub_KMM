@@ -17,4 +17,10 @@ data class UpgradeState(
     val passwordError: String? = null,
     val isLoading: Boolean = false,
     val loadingAuthProvider: AuthProvider? = null,
+    /**
+     * Set when the identity the guest just proved already has an account and
+     * the guest has data that would not carry over; the screen asks before
+     * signing in. Null otherwise.
+     */
+    val existingAccountProvider: AuthProvider? = null,
 )

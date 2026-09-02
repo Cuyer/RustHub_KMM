@@ -122,25 +122,7 @@ class AuthDataSourceImpl(
             deleteStep("delete_user_row") { authDao.deleteUser() }
             deleteStep("clear_legacy_tokens") { authDao.clearLegacyTokens() }
             deleteStep("clear_secure_tokens") { secureTokenStorage.clear() }
-            deleteStep("delete_servers") { serverDataSource.deleteServers() }
-            deleteStep("clear_filters") { filtersDataSource.clearFilters() }
-            deleteStep("clear_filter_options") { filtersOptionsDataSource.clearFiltersOptions() }
-            deleteStep("clear_search_queries") { searchQueryDataSource.clearQueries() }
-            deleteStep("clear_item_search_queries") { itemSearchQueryDataSource.clearQueries() }
-            deleteStep("clear_monument_search_queries") { monumentSearchQueryDataSource.clearQueries() }
-            deleteStep("clear_favourite_sync") { favouriteSyncDataSource.clearOperations() }
-            deleteStep("clear_subscription_sync") { subscriptionSyncDataSource.clearOperations() }
-            // Alarms must be cancelled from the still-populated table: once the rows are gone
-            // there is nothing left to derive the pending alarm ids from, and a scheduled raid
-            // reminder would fire for whoever signs in next.
-            deleteStep("cancel_raid_alarms") {
-                raidDataSource.observeRaids().first().forEach(alarmScheduler::cancel)
-            }
-            deleteStep("clear_raids") { raidDataSource.clear() }
-            // Third-party personal data: personas and hour-by-hour online history of the players
-            // this account was tracking. Wiped with everything else rather than inherited.
-            deleteStep("clear_steam_users") { steamUserDataSource.clear() }
-            deleteStep("clear_steam_presence") { steamPresenceDataSource.clear() }
+            clearUserScopedData(logPrefix = "local.deleteUser")
             deleteStep("clear_token_refresher") { tokenRefresher.clear() }
             CrashReporter.setUserId(null)
             AuthLogoutLogger.debug(
@@ -148,6 +130,40 @@ class AuthDataSourceImpl(
                 details = AuthLogoutLogger.userSnapshot(getUserOnce())
             )
         }
+    }
+
+    override suspend fun clearLocalUserData() {
+        withContext(Dispatchers.IO) {
+            AuthLogoutLogger.debug(
+                event = "local.clearUserData.start",
+                details = AuthLogoutLogger.userSnapshot(getUserOnce())
+            )
+            clearUserScopedData(logPrefix = "local.clearUserData")
+            AuthLogoutLogger.debug("local.clearUserData.done")
+        }
+    }
+
+    /** The account-scoped caches, shared by a full logout and an account switch. */
+    private suspend fun clearUserScopedData(logPrefix: String) {
+        deleteStep("delete_servers", logPrefix) { serverDataSource.deleteServers() }
+        deleteStep("clear_filters", logPrefix) { filtersDataSource.clearFilters() }
+        deleteStep("clear_filter_options", logPrefix) { filtersOptionsDataSource.clearFiltersOptions() }
+        deleteStep("clear_search_queries", logPrefix) { searchQueryDataSource.clearQueries() }
+        deleteStep("clear_item_search_queries", logPrefix) { itemSearchQueryDataSource.clearQueries() }
+        deleteStep("clear_monument_search_queries", logPrefix) { monumentSearchQueryDataSource.clearQueries() }
+        deleteStep("clear_favourite_sync", logPrefix) { favouriteSyncDataSource.clearOperations() }
+        deleteStep("clear_subscription_sync", logPrefix) { subscriptionSyncDataSource.clearOperations() }
+        // Alarms must be cancelled from the still-populated table: once the rows are gone
+        // there is nothing left to derive the pending alarm ids from, and a scheduled raid
+        // reminder would fire for whoever signs in next.
+        deleteStep("cancel_raid_alarms", logPrefix) {
+            raidDataSource.observeRaids().first().forEach(alarmScheduler::cancel)
+        }
+        deleteStep("clear_raids", logPrefix) { raidDataSource.clear() }
+        // Third-party personal data: personas and hour-by-hour online history of the players
+        // this account was tracking. Wiped with everything else rather than inherited.
+        deleteStep("clear_steam_users", logPrefix) { steamUserDataSource.clear() }
+        deleteStep("clear_steam_presence", logPrefix) { steamPresenceDataSource.clear() }
     }
 
     override fun getUser(): Flow<User?> {
@@ -238,16 +254,17 @@ class AuthDataSourceImpl(
 
     private suspend fun deleteStep(
         name: String,
+        logPrefix: String = "local.deleteUser",
         block: suspend () -> Unit,
     ) {
-        AuthLogoutLogger.debug("local.deleteUser.$name.start")
+        AuthLogoutLogger.debug("$logPrefix.$name.start")
         try {
             block()
-            AuthLogoutLogger.debug("local.deleteUser.$name.done")
+            AuthLogoutLogger.debug("$logPrefix.$name.done")
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             AuthLogoutLogger.warn(
-                event = "local.deleteUser.$name.failed",
+                event = "$logPrefix.$name.failed",
                 details = AuthLogoutLogger.throwableSummary(e),
                 throwable = e
             )

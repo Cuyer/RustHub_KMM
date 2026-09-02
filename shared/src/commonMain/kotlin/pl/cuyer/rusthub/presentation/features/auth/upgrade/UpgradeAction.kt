@@ -17,4 +17,8 @@ sealed interface UpgradeAction {
     data object OnNavigateUp : UpgradeAction
     @Immutable
     data class OnSocialLogin(val provider: AuthProvider) : UpgradeAction
+    @Immutable
+    data object OnSignInToExistingAccount : UpgradeAction
+    @Immutable
+    data object OnDismissExistingAccount : UpgradeAction
 }

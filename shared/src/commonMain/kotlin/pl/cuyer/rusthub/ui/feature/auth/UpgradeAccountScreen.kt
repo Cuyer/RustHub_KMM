@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -53,6 +54,7 @@ import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppSecureTextField
+import pl.cuyer.rusthub.ui.designsystem.AppTextButton
 import pl.cuyer.rusthub.ui.designsystem.AppTextField
 import pl.cuyer.rusthub.ui.designsystem.AuthProviderButton
 import pl.cuyer.rusthub.ui.designsystem.AuthProviderButtonsShimmer
@@ -95,6 +97,30 @@ fun UpgradeAccountScreen(
     // Expanded; these four were the odd ones out.
     val isTabletMode = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Expanded
     val currentState = state.value
+
+    // The identity just proved already has an account, and this guest has
+    // follows or subscriptions that would not carry over. The backend signs
+    // empty guests in on its own; only the ones with something to lose get
+    // asked.
+    if (currentState.existingAccountProvider != null) {
+        AlertDialog(
+            onDismissRequest = { onAction(UpgradeAction.OnDismissExistingAccount) },
+            title = { Text(text = stringResource(SharedRes.strings.existing_account_title)) },
+            text = { Text(text = stringResource(SharedRes.strings.existing_account_message)) },
+            confirmButton = {
+                AppFilledButton(
+                    onClick = { onAction(UpgradeAction.OnSignInToExistingAccount) },
+                ) {
+                    Text(stringResource(SharedRes.strings.existing_account_sign_in))
+                }
+            },
+            dismissButton = {
+                AppTextButton(onClick = { onAction(UpgradeAction.OnDismissExistingAccount) }) {
+                    Text(stringResource(SharedRes.strings.cancel))
+                }
+            },
+        )
+    }
 
     Scaffold(
         containerColor = Color.Transparent,

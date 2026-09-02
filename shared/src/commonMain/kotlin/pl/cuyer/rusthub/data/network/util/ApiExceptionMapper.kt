@@ -6,6 +6,7 @@ import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
 import kotlinx.io.IOException
 import pl.cuyer.rusthub.data.network.model.ErrorResponse
+import pl.cuyer.rusthub.domain.exception.AccountAlreadyExistsException
 import pl.cuyer.rusthub.domain.exception.AnonymousUpgradeException
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.FiltersOptionsException
@@ -39,6 +40,13 @@ object ApiExceptionMapper {
     private const val CAUSE_SUBSCRIPTION_LIMIT = "SubscriptionLimitException"
     private const val CAUSE_RAID_LIMIT = "RaidLimitException"
 
+    /**
+     * `ErrorResponse.reason` under [CAUSE_ANONYMOUS_UPGRADE]: the identity the
+     * guest upgraded with already has an account. The backend keeps the cause
+     * pinned to the family name so shipped builds still get their copy.
+     */
+    internal const val REASON_ACCOUNT_ALREADY_EXISTS = "account_already_exists"
+
     fun fromErrorResponse(errorResponse: ErrorResponse): Throwable {
         // Normalize cause so API variations (fully-qualified names or British/American
         // spelling differences like "FavouriteLimitException") are handled.
@@ -55,9 +63,14 @@ object ApiExceptionMapper {
             CAUSE_INVALID_REFRESH_TOKEN -> InvalidRefreshTokenException(
                 errorResponse.message ?: "Invalid refresh token"
             )
-            CAUSE_ANONYMOUS_UPGRADE -> AnonymousUpgradeException(
-                errorResponse.message ?: "Anonymous upgrade required"
-            )
+            CAUSE_ANONYMOUS_UPGRADE -> when (errorResponse.reason) {
+                REASON_ACCOUNT_ALREADY_EXISTS -> AccountAlreadyExistsException(
+                    errorResponse.message ?: "An account already exists for this identity"
+                )
+                else -> AnonymousUpgradeException(
+                    errorResponse.message ?: "Anonymous upgrade required"
+                )
+            }
             CAUSE_SERVERS_QUERY -> ServersQueryException(
                 errorResponse.message ?: "Servers query error"
             )

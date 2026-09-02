@@ -217,6 +217,11 @@
     <string name="onboarding_disclaimer">Создавая аккаунт, вы подтверждаете, что ознакомились и принимаете нашу политику конфиденциальности и условия использования.</string>
     <string name="protect_your_account_by_providing_a_strong_password">Создайте надежный пароль для защиты аккаунта.</string>
     <string name="provide_credentials_or_connect_google_account_to_upgrade">Введите данные или подключите социальный аккаунт для обновления.</string>
+    <string name="existing_account_title">Аккаунт уже существует</string>
+    <string name="existing_account_message">Этот аккаунт уже зарегистрирован в RustHub. Войти в него? Отслеживаемые серверы и подписки на оповещения о вайпе гостевого аккаунта не будут перенесены.</string>
+    <string name="existing_account_sign_in">Войти</string>
+    <string name="signed_in_existing_account">Выполнен вход в существующий аккаунт.</string>
+    <string name="account_already_exists_sign_in">Этот e-mail или способ входа уже используется другим аккаунтом. Войдите в него.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Копируйте IP-адреса сервера и отправляйте друзьям.</string>
     <string name="ranking">Рейтинг</string>
     <string name="rate_application">Оценить приложение</string>

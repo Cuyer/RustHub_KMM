@@ -217,6 +217,11 @@
     <string name="onboarding_disclaimer">Durch das Erstellen eines Kontos bestätigst du, dass du unsere Datenschutzrichtlinie und unsere AGB gelesen hast und akzeptierst.</string>
     <string name="protect_your_account_by_providing_a_strong_password">Verwende ein sicheres Passwort zum Schutz deines Kontos.</string>
     <string name="provide_credentials_or_connect_google_account_to_upgrade">Daten eingeben oder ein Social-Konto verbinden, um zu upgraden.</string>
+    <string name="existing_account_title">Konto existiert bereits</string>
+    <string name="existing_account_message">Dieses Konto ist bereits bei RustHub registriert. Stattdessen anmelden? Als Gast gefolgte Server und abonnierte Wipe-Benachrichtigungen werden nicht übernommen.</string>
+    <string name="existing_account_sign_in">Anmelden</string>
+    <string name="signed_in_existing_account">Bei Ihrem bestehenden Konto angemeldet.</string>
+    <string name="account_already_exists_sign_in">Diese E-Mail-Adresse oder Anmeldung wird bereits von einem Konto verwendet. Melden Sie sich stattdessen an.</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Kopiere Server-IP-Adressen und sende an deine Freunde.</string>
     <string name="ranking">Ranking</string>
     <string name="rate_application">App bewerten</string>

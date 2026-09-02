@@ -50,6 +50,16 @@ sealed class AnalyticsEvent(
         params = mapOf(PARAM_METHOD to toMethod),
     )
 
+    /**
+     * A guest's upgrade met an account the identity already had, and after
+     * being told what would not carry over the guest chose to sign in to it.
+     * Counts how often the merge the backend does not do is being asked for.
+     */
+    data class ExistingAccountSignIn(val method: String) : AnalyticsEvent(
+        name = "existing_account_sign_in",
+        params = mapOf(PARAM_METHOD to method),
+    )
+
     // ---- Engagement ---------------------------------------------------------
 
     /**
