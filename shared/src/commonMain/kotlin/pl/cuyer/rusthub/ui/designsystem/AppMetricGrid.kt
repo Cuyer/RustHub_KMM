@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.designsystem
 
+import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -127,12 +128,13 @@ fun AppMetricCell(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            // The value is the figure of the tile: one scale up, tabular, so
+            // "2/150" reads as a number and a row of tiles lines up.
+            AppFigure(
                 text = value,
-                style = MaterialTheme.typography.titleMediumEmphasized,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

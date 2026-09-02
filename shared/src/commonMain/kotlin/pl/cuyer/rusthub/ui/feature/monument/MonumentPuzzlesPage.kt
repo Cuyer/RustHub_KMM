@@ -2,6 +2,7 @@
 
 package pl.cuyer.rusthub.ui.feature.monument
 
+import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -333,7 +334,7 @@ private fun PuzzleRequirementItem(requirement: PuzzleRequirement) {
     ) {
         Text(
             text = name,
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -424,9 +425,9 @@ private fun PuzzleEntityGroup(
                         SharedRes.strings.multiplier_format,
                         amount,
                     )
-                    Text(
+                    AppFigure(
                         text = if (group.randomized == true) "~ $amountLabel" else amountLabel,
-                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                     )
                 }
             }
@@ -501,7 +502,7 @@ private fun PuzzleEntityOptionRow(
     ) {
         Text(
             text = name,
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

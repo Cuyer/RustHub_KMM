@@ -667,7 +667,7 @@ private fun ServerPlayerListItem(
     ) {
         Text(
             text = player.displayName,
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -896,7 +896,7 @@ private fun SteamUserListItem(
     ) {
         Text(
             text = user.personaName,
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

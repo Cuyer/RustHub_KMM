@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.feature.server
 
+import pl.cuyer.rusthub.domain.model.ServerStatus
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.animateFloatAsState
@@ -127,6 +128,26 @@ fun ServerDetailsScreen(
     val mapImage by remember(state) { derivedStateOf { state.value.details?.mapImage } }
     // The favourite is the source of truth for the merged follow concept; the
     // separate subscription flag is an implementation detail of the alert.
+    // The flexible top bar's second row (item and monument details already
+    // have one): status and players, the two facts a reader checks first.
+    val onlineLabel = stringResource(SharedRes.strings.online)
+    val offlineLabel = stringResource(SharedRes.strings.offline)
+    val playersLabel = stringResource(SharedRes.strings.players)
+    val subtitle by remember(state, onlineLabel, offlineLabel, playersLabel) {
+        derivedStateOf {
+            val details = state.value.details ?: return@derivedStateOf null
+            val status = when (details.serverStatus) {
+                ServerStatus.ONLINE -> onlineLabel
+                ServerStatus.OFFLINE -> offlineLabel
+                null -> null
+            }
+            val players = details.playerCount?.let { count ->
+                val capacity = details.serverCapacity
+                if (capacity != null) "$count/$capacity $playersLabel" else "$count $playersLabel"
+            }
+            listOfNotNull(status, players).joinToString(" \u00b7 ").ifEmpty { null }
+        }
+    }
     val isFollowing by remember(state) {
         derivedStateOf { state.value.details?.isFavorite == true }
     }
@@ -169,6 +190,7 @@ fun ServerDetailsScreen(
         topBar = {
             ServerDetailsTopBar(
                 serverName = serverName,
+                subtitle = subtitle,
                 isFollowing = isFollowing,
                 onNavigateUp = onNavigateUp,
                 onToggleFollow = { onAction(ServerDetailsAction.OnToggleFollow) },
@@ -196,6 +218,7 @@ fun ServerDetailsScreen(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 private fun ServerDetailsTopBar(
     serverName: String,
+    subtitle: String?,
     isFollowing: Boolean,
     onNavigateUp: () -> Unit,
     onToggleFollow: () -> Unit,
@@ -210,6 +233,15 @@ private fun ServerDetailsTopBar(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        },
+        subtitle = subtitle?.let { text ->
+            {
+                Text(
+                    text = text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         },
         navigationIcon = {
             IconButton(

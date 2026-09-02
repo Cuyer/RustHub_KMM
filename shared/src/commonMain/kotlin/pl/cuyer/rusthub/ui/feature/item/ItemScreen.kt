@@ -21,6 +21,10 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.lazy.itemsIndexed
+import pl.cuyer.rusthub.ui.designsystem.SegmentPosition
+import pl.cuyer.rusthub.ui.designsystem.SegmentGap
+import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -560,27 +564,32 @@ private fun ItemCategoryChips(
     val sp = koinInject<StringProvider>()
     LazyRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(spacing.small)
+        horizontalArrangement = Arrangement.spacedBy(SegmentGap)
     ) {
+        // One connected group (Expressive), scrolling: the ends carry the
+        // rounding, the joins stay tight, the selected segment morphs.
         item(key = "item-category-all", contentType = "category_chip") {
-            FilterChip(
-                selected = selected == null,
+            AppSegment(
+                checked = selected == null,
                 onClick = { onSelectedChange(null) },
-                shapes = FilterChipDefaults.shapes(),
-                label = { Text(stringResource(SharedRes.strings.all)) }
-            )
+                position = SegmentPosition.LEADING,
+            ) {
+                Text(stringResource(SharedRes.strings.all))
+            }
         }
-        items(
+        itemsIndexed(
             items = ItemCategory.entries,
-            key = { it.name },
-            contentType = { "category_chip" }
-        ) { category ->
-            FilterChip(
-                selected = selected == category,
+            key = { _, it -> it.name },
+            contentType = { _, _ -> "category_chip" }
+        ) { index, category ->
+            AppSegment(
+                checked = selected == category,
                 onClick = { onSelectedChange(category) },
-                shapes = FilterChipDefaults.shapes(),
-                label = { Text(category.displayName(sp)) }
-            )
+                // The "All" segment leads, so the last entry trails.
+                position = if (index == ItemCategory.entries.lastIndex) SegmentPosition.TRAILING else SegmentPosition.MIDDLE,
+            ) {
+                Text(category.displayName(sp))
+            }
         }
     }
 }

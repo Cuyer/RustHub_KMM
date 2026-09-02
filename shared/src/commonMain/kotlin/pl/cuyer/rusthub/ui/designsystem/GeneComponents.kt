@@ -1,5 +1,13 @@
 package pl.cuyer.rusthub.ui.designsystem
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.remember
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
@@ -193,7 +201,7 @@ fun GeneChip(
             gene?.let {
                 Text(
                     text = it.symbol.toString(),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     modifier = Modifier.clearAndSetSemantics { },
                 )
@@ -213,13 +221,41 @@ fun GeneChip(
             content = chipContent,
         )
     } else {
+        // The keypad key. Expressive where the theme allows it: the corners
+        // morph on the fast spatial spring (a step rounder when selected, the
+        // press shape while held, the way appButtonShapes presses) and the key
+        // squashes under the finger; the silhouette stays square at rest.
+        val interaction = remember { MutableInteractionSource() }
+        val pressed by interaction.collectIsPressedAsState()
+        val reduceMotion = prefersReducedMotion()
+        val haptics = LocalHapticFeedback.current
+        val restingCorner = if (selected) GeneKeySelectedCorner else GeneKeyCorner
+        val corner by animateDpAsState(
+            targetValue = if (pressed && !reduceMotion) GeneKeyPressedCorner else restingCorner,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "gene_key_corner",
+        )
+        val squash by animateFloatAsState(
+            targetValue = if (pressed && !reduceMotion) GeneKeyPressedScale else 1f,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "gene_key_squash",
+        )
         Surface(
-            onClick = onClick,
-            modifier = modifier.semantics {
-                contentDescription = description
-                this.selected = selected
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                onClick()
             },
-            shape = MaterialTheme.shapes.small,
+            modifier = modifier
+                .graphicsLayer {
+                    scaleX = squash
+                    scaleY = squash
+                }
+                .semantics {
+                    contentDescription = description
+                    this.selected = selected
+                },
+            interactionSource = interaction,
+            shape = RoundedCornerShape(corner),
             color = appearance.container,
             contentColor = appearance.content,
             border = BorderStroke(appearance.borderWidth, appearance.border),
@@ -227,6 +263,11 @@ fun GeneChip(
         )
     }
 }
+
+private val GeneKeyCorner = 4.dp
+private val GeneKeySelectedCorner = 6.dp
+private val GeneKeyPressedCorner = 12.dp
+private const val GeneKeyPressedScale = 0.92f
 
 /**
  * The six genes of a concrete genome, each at the full 48dp target.

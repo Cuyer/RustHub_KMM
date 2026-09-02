@@ -59,7 +59,7 @@ fun LootContentListItem(
     ) {
         Text(
             text = content.spawn.orEmpty(),
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

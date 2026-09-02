@@ -9,6 +9,7 @@
 
 package pl.cuyer.rusthub.ui.feature.raid
 
+import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -95,6 +96,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import coil3.compose.SubcomposeAsyncImage
 import dev.icerock.moko.permissions.PermissionsController
 import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
+import pl.cuyer.rusthub.ui.util.isAutomatedRun
 import pl.cuyer.rusthub.ui.util.prefersReducedMotion
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -137,6 +139,13 @@ fun RaidSchedulerScreen(
     val listState = rememberLazyListState()
     val raids = state.value.raids
     val selectedIds = state.value.selectedIds
+    // Store screenshots run under the automation flag and need raids on the
+    // board; the view model seeds them once and ignores repeats.
+    val automatedRun = isAutomatedRun()
+    val loaded = !state.value.isInitialLoading
+    LaunchedEffect(automatedRun, loaded, raids.isEmpty()) {
+        if (automatedRun && loaded && raids.isEmpty()) onAction(RaidSchedulerAction.OnSeedDemoRaids)
+    }
     val selectionMode = selectedIds.isNotEmpty()
     // Selection mode is a transient mode, so Back should leave the mode, not the
     // screen. Without this, Back walked out of the raid list with rows still
@@ -159,6 +168,13 @@ fun RaidSchedulerScreen(
     // directly there recomposes the FAB continuously during a fling. Mirrors
     // the scroll-to-top FAB pattern on the other list screens.
     var fabVisible by remember { mutableStateOf(true) }
+    // Expanded (icon + label) only while the list sits at its top; a scroll
+    // collapses it to the icon and the spring re-extends it on the way back.
+    var fabExpanded by remember { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        snapshotFlow { !listState.canScrollBackward }
+            .collect { fabExpanded = it }
+    }
     LaunchedEffect(listState) {
         snapshotFlow { !listState.lastScrolledForward || !listState.canScrollBackward }
             .distinctUntilChanged()
@@ -176,20 +192,26 @@ fun RaidSchedulerScreen(
         floatingActionButton = {
             // Hide the FAB while scrolling down; bring it back on scroll-up
             // or when the list is back at the top.
-            FloatingActionButton(
+            val newRaid = stringResource(SharedRes.strings.new_raid)
+            MediumExtendedFloatingActionButton(
                 onClick = { onAction(RaidSchedulerAction.OnAddClick) },
+                expanded = fabExpanded,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        // The label carries the name while expanded; collapsed,
+                        // the icon has to.
+                        contentDescription = if (fabExpanded) null else newRaid,
+                    )
+                },
+                text = { Text(newRaid) },
                 modifier = Modifier
                     .testTag(TestTags.RAID_FAB)
                     .animateFloatingActionButton(
                         visible = fabVisible,
                         alignment = Alignment.BottomEnd,
                     ),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = stringResource(SharedRes.strings.new_raid),
-                )
-            }
+            )
         },
         topBar = {
             Column {

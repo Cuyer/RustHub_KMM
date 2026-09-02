@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.feature.monument
 
+import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -148,9 +149,9 @@ private fun SpawnGroupCard(
                             SharedRes.strings.multiplier_format,
                             amount,
                         )
-                        Text(
+                        AppFigure(
                             text = if (group.randomized == true) "~ $amountLabel" else amountLabel,
-                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            style = MaterialTheme.typography.titleLargeEmphasized,
                         )
                     }
                     group.respawn?.let { respawn ->
@@ -203,9 +204,9 @@ private fun SpawnOptionListItem(
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
                 ) {
-                    Text(
+                    AppFigure(
                         text = chance,
-                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                     )
                     Text(
                         text = stringResource(SharedRes.strings.chance),
@@ -221,7 +222,7 @@ private fun SpawnOptionListItem(
     ) {
         Text(
             text = option.name.orEmpty(),
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

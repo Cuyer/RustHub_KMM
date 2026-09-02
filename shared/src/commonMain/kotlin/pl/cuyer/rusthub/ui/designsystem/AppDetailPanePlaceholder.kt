@@ -58,7 +58,7 @@ fun AppDetailPanePlaceholder(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLargeEmphasized,
+                style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
                 textAlign = TextAlign.Center,
             )

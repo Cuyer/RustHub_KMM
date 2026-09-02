@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.feature.monument
 
+import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -148,7 +149,7 @@ private fun RentingTypeCard(
                 Text(
                     modifier = Modifier.semantics { heading() },
                     text = type.name.orEmpty(),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -202,10 +203,7 @@ private fun RentingTypeCard(
                         AppListItem(
                             modifier = Modifier.fillMaxWidth(),
                             trailingContent = {
-                                Text(
-                                    text = "$slots",
-                                    style = MaterialTheme.typography.titleMediumEmphasized,
-                                )
+                                AppFigure(text = "$slots")
                             },
                             colors = AppListItemDefaults.colors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -338,7 +336,7 @@ private fun RentingEntityRow(
     ) {
         Text(
             text = entity.name.orEmpty(),
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

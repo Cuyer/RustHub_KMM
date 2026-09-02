@@ -575,7 +575,7 @@ private fun PlayerRow(
     ) {
         Text(
             text = user?.personaName ?: steamId,
-            style = MaterialTheme.typography.titleSmallEmphasized,
+            style = MaterialTheme.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

@@ -463,7 +463,7 @@ private fun RaidPlayerRow(
     ) {
         Text(
             text = playerName,
-            style = MaterialTheme.typography.titleSmallEmphasized,
+            style = MaterialTheme.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

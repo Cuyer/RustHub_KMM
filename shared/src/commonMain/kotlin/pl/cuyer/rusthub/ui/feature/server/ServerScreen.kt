@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.server
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import pl.cuyer.rusthub.ui.util.ReportFirstDrawWhen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -29,6 +31,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ToggleButtonDefaults
+import pl.cuyer.rusthub.ui.designsystem.SegmentPosition
+import pl.cuyer.rusthub.ui.designsystem.SegmentGap
+import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -693,40 +699,43 @@ private fun ServerFilterChips(
     modifier: Modifier = Modifier
 ) {
     // "Wiping soon" is a sort, not a tab, but the row reads as one group: while
-    // it is on none of the tabs are, and picking a tab turns it off.
+    // it is on none of the tabs are, and picking a tab turns it off. One
+    // connected group (Expressive), three segments; the wipe segment lights in
+    // tertiary, the live accent, because it is about what is about to happen.
     fun tabSelected(filter: ServerFilter) = !wipingSoonActive && selected == filter
 
-    LazyRow(
+    Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(spacing.small)
+        horizontalArrangement = Arrangement.spacedBy(SegmentGap),
     ) {
-        item(key = "server-filter-all", contentType = "filter_chip") {
-            FilterChip(
-                selected = tabSelected(ServerFilter.ALL),
-                onClick = { onSelectedChange(ServerFilter.ALL) },
-                shapes = FilterChipDefaults.shapes(),
-                label = { Text(stringResource(SharedRes.strings.all)) }
-            )
+        AppSegment(
+            checked = tabSelected(ServerFilter.ALL),
+            onClick = { onSelectedChange(ServerFilter.ALL) },
+            position = SegmentPosition.LEADING,
+        ) {
+            Text(stringResource(SharedRes.strings.all))
         }
-        item(key = "server-filter-favourites", contentType = "filter_chip") {
-            FilterChip(
-                selected = tabSelected(ServerFilter.FAVOURITES),
-                onClick = { onSelectedChange(ServerFilter.FAVOURITES) },
-                shapes = FilterChipDefaults.shapes(),
-                label = { Text(stringResource(SharedRes.strings.favourites)) }
-            )
+        AppSegment(
+            checked = tabSelected(ServerFilter.FAVOURITES),
+            onClick = { onSelectedChange(ServerFilter.FAVOURITES) },
+            position = SegmentPosition.MIDDLE,
+        ) {
+            Text(stringResource(SharedRes.strings.favourites))
         }
         // No "Subscribed" tab: following a server is what arms its wipe alert,
         // so that tab would list exactly the servers "Favourites" already does.
         // ServerFilter.SUBSCRIBED itself stays - it is still the query-cache key
         // the subscription sync writes under.
-        item(key = "server-filter-wiping-soon", contentType = "filter_chip") {
-            FilterChip(
-                selected = wipingSoonActive,
-                onClick = onWipingSoonSelected,
-                shapes = FilterChipDefaults.shapes(),
-                label = { Text(stringResource(SharedRes.strings.wiping_soon)) }
-            )
+        AppSegment(
+            checked = wipingSoonActive,
+            onClick = onWipingSoonSelected,
+            position = SegmentPosition.TRAILING,
+            colors = ToggleButtonDefaults.toggleButtonColors(
+                checkedContainerColor = MaterialTheme.colorScheme.tertiary,
+                checkedContentColor = MaterialTheme.colorScheme.onTertiary,
+            ),
+        ) {
+            Text(stringResource(SharedRes.strings.wiping_soon))
         }
     }
 }
@@ -759,33 +768,50 @@ private fun ForceWipeCard(
     // filled, high-contrast element on the screen, because that is the window
     // where the answer changes what you do next - whether to keep building.
     val imminent = forceWipe.isImminent
+    // Tertiary is the LIVE accent (2026-09-02): the wipe amber, kept for the
+    // moments that are about to happen, so the imminent card stops borrowing
+    // primary from every button on the screen. Quiet state stays on surface.
     val container = if (imminent) {
-        MaterialTheme.colorScheme.primaryContainer
+        MaterialTheme.colorScheme.tertiaryContainer
     } else {
         MaterialTheme.colorScheme.surfaceContainerLow
     }
     val onContainer = if (imminent) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.onTertiaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface
     }
     // The eyebrow and the date are secondary, but they are still text and still
     // owe 4.5:1. De-emphasised with a *role* rather than with alpha: the first
     // cut used onContainer at 70%, which composites to 4.33:1 on the imminent
-    // card's primaryContainer - under the floor - and only 4.55:1 in dark. The
-    // roles below measure 7.61 / 9.67 quiet and 8.71 / 7.55 imminent.
+    // card - under the floor. Measured 2026-09-02 for the tertiary pair:
+    // onTertiaryContainer on tertiaryContainer is 6.85:1 light (#574000 on
+    // #F5D488) and 7.25:1 dark (#FFDF9E on #5B4300); the quiet roles measure
+    // 7.61 / 9.67 as before.
     val secondaryText = if (imminent) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.onTertiaryContainer
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val accent = if (imminent) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.onTertiaryContainer
     } else {
         MaterialTheme.colorScheme.primary
     }
     val motion = MaterialTheme.motionScheme
     val reduceMotion = prefersReducedMotion()
+
+    // The state flip is felt: one confirm tick when the card escalates to
+    // imminent WHILE on screen — never on arrival, which would tap the reader
+    // on every visit inside the last day.
+    val haptics = LocalHapticFeedback.current
+    var seenImminent by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(imminent) {
+        if (seenImminent != null && imminent) {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        }
+        seenImminent = imminent
+    }
 
     // The entrance: from slightly smaller and transparent to settled, once per
     // arrival on the screen. Read in the draw layer only.

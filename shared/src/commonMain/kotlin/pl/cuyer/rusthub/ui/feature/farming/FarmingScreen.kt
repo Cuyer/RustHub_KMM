@@ -5,6 +5,7 @@
 
 package pl.cuyer.rusthub.ui.feature.farming
 
+import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
@@ -1099,9 +1100,9 @@ private fun CountStepper(
         // frame or two of a wrong number, and reading the animation here put this
         // stepper - one per clone row plus one per beneficial gene - into
         // recomposition at the display's refresh rate for the length of every tap.
-        Text(
+        AppFigure(
             text = count.toString(),
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleLargeEmphasized,
         )
         FilledTonalIconButton(
             enabled = count < max,
@@ -1141,7 +1142,7 @@ private fun LabelledValue(label: String, value: String, modifier: Modifier = Mod
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(text = value, style = MaterialTheme.typography.titleSmallEmphasized)
+        AppFigure(text = value, style = MaterialTheme.typography.titleMediumEmphasized)
     }
 }
 

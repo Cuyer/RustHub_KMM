@@ -1,5 +1,8 @@
 package pl.cuyer.rusthub.ui.designsystem
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -142,7 +145,7 @@ fun ServerListItem(
     ) {
         Text(
             text = serverName,
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -171,9 +174,20 @@ private fun FollowToggle(
     } else {
         stringResource(SharedRes.strings.follow_server)
     }
-    IconButton(
-        onClick = onToggleFollow,
-        shapes = IconButtonDefaults.shapes(),
+    // A toggle with Expressive's toggleable shapes: the container morphs
+    // between its unchecked and checked shape on the spring and squashes under
+    // a press, so following reads as a state the control took rather than a
+    // colour swap. Vibrant colours give it the container the morph needs.
+    val haptics = LocalHapticFeedback.current
+    IconToggleButton(
+        checked = isFollowing,
+        onCheckedChange = { checked ->
+            haptics.performHapticFeedback(
+                if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+            )
+            onToggleFollow()
+        },
+        shapes = IconButtonDefaults.toggleableShapes(),
         modifier = Modifier.size(FollowToggleTouchTargetSize),
     ) {
         Icon(
@@ -186,11 +200,6 @@ private fun FollowToggle(
             // contentDescription with its children's, so repeating it on the
             // button would have a screen reader say it twice.
             contentDescription = label,
-            tint = if (isFollowing) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
             modifier = Modifier.size(FollowToggleIconSize),
         )
     }

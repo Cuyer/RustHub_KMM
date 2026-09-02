@@ -5,6 +5,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.compose.asFont
 import pl.cuyer.rusthub.SharedRes
 
@@ -39,15 +40,22 @@ internal fun rustHubTypography(): Typography {
     val baseline = Typography()
     // Kanit renders visibly lighter than Roboto/SF at the same weight, which
     // made dense list text look washed out (UX audit 2026-08-30). Body and
-    // label sit at Medium, titles at SemiBold, so data rows stay scannable on
-    // the pale-green surfaces of the light theme.
+    // label sit at Medium, titles at SemiBold, display and headline at Medium,
+    // so data rows stay scannable on the pale-green surfaces of the light theme.
+    //
+    // The *Emphasized slots are a real step ABOVE their regular twin, one Kanit
+    // weight each (audit 2026-09-02: they inherited Material's defaults, so
+    // bodyMediumEmphasized weighed exactly what bodyMedium did and titles were
+    // emphasized everywhere, which is no emphasis). Emphasized is for the
+    // moments that carry a screen: a hero figure, a section header, the one
+    // title in a card. Rows, labels and running text stay regular.
     return baseline.copy(
-        displayLarge = baseline.displayLarge.copy(fontFamily = kanit),
-        displayMedium = baseline.displayMedium.copy(fontFamily = kanit),
-        displaySmall = baseline.displaySmall.copy(fontFamily = kanit),
-        headlineLarge = baseline.headlineLarge.copy(fontFamily = kanit),
-        headlineMedium = baseline.headlineMedium.copy(fontFamily = kanit),
-        headlineSmall = baseline.headlineSmall.copy(fontFamily = kanit),
+        displayLarge = baseline.displayLarge.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
+        displayMedium = baseline.displayMedium.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
+        displaySmall = baseline.displaySmall.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
+        headlineLarge = baseline.headlineLarge.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
+        headlineMedium = baseline.headlineMedium.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
+        headlineSmall = baseline.headlineSmall.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
         titleLarge = baseline.titleLarge.copy(fontFamily = kanit, fontWeight = FontWeight.SemiBold),
         titleMedium = baseline.titleMedium.copy(fontFamily = kanit, fontWeight = FontWeight.SemiBold),
         titleSmall = baseline.titleSmall.copy(fontFamily = kanit, fontWeight = FontWeight.SemiBold),
@@ -57,22 +65,29 @@ internal fun rustHubTypography(): Typography {
         labelLarge = baseline.labelLarge.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
         labelMedium = baseline.labelMedium.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
         labelSmall = baseline.labelSmall.copy(fontFamily = kanit, fontWeight = FontWeight.Medium),
-        // The expressive *Emphasized slots are separate; without these they keep
-        // the platform default font instead of Kanit.
-        displayLargeEmphasized = baseline.displayLargeEmphasized.copy(fontFamily = kanit),
-        displayMediumEmphasized = baseline.displayMediumEmphasized.copy(fontFamily = kanit),
-        displaySmallEmphasized = baseline.displaySmallEmphasized.copy(fontFamily = kanit),
-        headlineLargeEmphasized = baseline.headlineLargeEmphasized.copy(fontFamily = kanit),
-        headlineMediumEmphasized = baseline.headlineMediumEmphasized.copy(fontFamily = kanit),
-        headlineSmallEmphasized = baseline.headlineSmallEmphasized.copy(fontFamily = kanit),
-        titleLargeEmphasized = baseline.titleLargeEmphasized.copy(fontFamily = kanit),
-        titleMediumEmphasized = baseline.titleMediumEmphasized.copy(fontFamily = kanit),
-        titleSmallEmphasized = baseline.titleSmallEmphasized.copy(fontFamily = kanit),
-        bodyLargeEmphasized = baseline.bodyLargeEmphasized.copy(fontFamily = kanit),
-        bodyMediumEmphasized = baseline.bodyMediumEmphasized.copy(fontFamily = kanit),
-        bodySmallEmphasized = baseline.bodySmallEmphasized.copy(fontFamily = kanit),
-        labelLargeEmphasized = baseline.labelLargeEmphasized.copy(fontFamily = kanit),
-        labelMediumEmphasized = baseline.labelMediumEmphasized.copy(fontFamily = kanit),
-        labelSmallEmphasized = baseline.labelSmallEmphasized.copy(fontFamily = kanit),
+        // Display and headline emphasis: Bold, with the tracking pulled in the
+        // way Material's expressive display styles do, so a hero figure reads
+        // as one shape rather than a row of digits.
+        displayLargeEmphasized = baseline.displayLargeEmphasized.copy(
+            fontFamily = kanit, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp,
+        ),
+        displayMediumEmphasized = baseline.displayMediumEmphasized.copy(
+            fontFamily = kanit, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp,
+        ),
+        displaySmallEmphasized = baseline.displaySmallEmphasized.copy(
+            fontFamily = kanit, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp,
+        ),
+        headlineLargeEmphasized = baseline.headlineLargeEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.Bold),
+        headlineMediumEmphasized = baseline.headlineMediumEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.Bold),
+        headlineSmallEmphasized = baseline.headlineSmallEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.Bold),
+        titleLargeEmphasized = baseline.titleLargeEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.Bold),
+        titleMediumEmphasized = baseline.titleMediumEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.Bold),
+        titleSmallEmphasized = baseline.titleSmallEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.Bold),
+        bodyLargeEmphasized = baseline.bodyLargeEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.SemiBold),
+        bodyMediumEmphasized = baseline.bodyMediumEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.SemiBold),
+        bodySmallEmphasized = baseline.bodySmallEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.SemiBold),
+        labelLargeEmphasized = baseline.labelLargeEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.Bold),
+        labelMediumEmphasized = baseline.labelMediumEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.Bold),
+        labelSmallEmphasized = baseline.labelSmallEmphasized.copy(fontFamily = kanit, fontWeight = FontWeight.Bold),
     )
 }
