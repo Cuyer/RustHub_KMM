@@ -127,6 +127,7 @@ class UpgradeViewModel(
             UpgradeAction.OnNavigateUp -> navigateUp()
             UpgradeAction.OnSignInToExistingAccount -> signInToExistingAccount()
             UpgradeAction.OnDismissExistingAccount -> dismissExistingAccount()
+            UpgradeAction.OnSignInInstead -> signInInstead()
         }
     }
 
@@ -350,6 +351,21 @@ class UpgradeViewModel(
                 duration = Duration.LONG,
             )
         )
+    }
+
+    /**
+     * The link under the form. Needs an address to look up, so it validates
+     * the e-mail field the same way submit does and leaves the error on the
+     * field when it is missing — rather than sending the person through
+     * onboarding, whose "continue as guest" would mint a second guest on top
+     * of this one.
+     */
+    private fun signInInstead() {
+        val email = _state.value.email.trim()
+        val emailResult = emailValidator.validate(email)
+        _state.update { it.copy(email = email, emailError = emailResult.errorMessage) }
+        if (!emailResult.isValid) return
+        openSignInFor(email)
     }
 
     private fun openSignInFor(email: String) {

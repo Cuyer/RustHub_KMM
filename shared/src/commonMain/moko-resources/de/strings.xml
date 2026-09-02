@@ -223,6 +223,7 @@
     <string name="signed_in_existing_account">Bei Ihrem bestehenden Konto angemeldet.</string>
     <string name="account_already_exists_sign_in">Diese E-Mail-Adresse oder Anmeldung wird bereits von einem Konto verwendet. Melden Sie sich stattdessen an.</string>
     <string name="username_taken">Dieser Benutzername ist bereits vergeben. Bitte wählen Sie einen anderen.</string>
+    <string name="already_have_account_sign_in">Sie haben bereits ein Konto? Anmelden</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Kopiere Server-IP-Adressen und sende an deine Freunde.</string>
     <string name="ranking">Ranking</string>
     <string name="rate_application">App bewerten</string>

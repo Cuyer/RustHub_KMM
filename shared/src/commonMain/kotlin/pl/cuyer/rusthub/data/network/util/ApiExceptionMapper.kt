@@ -48,6 +48,8 @@ object ApiExceptionMapper {
      */
     internal const val REASON_ACCOUNT_ALREADY_EXISTS = "account_already_exists"
     internal const val REASON_USERNAME_TAKEN = "username_taken"
+    /** Under [CAUSE_USER_ALREADY_EXISTS]: registration met an account with this e-mail. */
+    internal const val REASON_EMAIL_TAKEN = "email_taken"
 
     fun fromErrorResponse(errorResponse: ErrorResponse): Throwable {
         // Normalize cause so API variations (fully-qualified names or British/American
@@ -56,9 +58,17 @@ object ApiExceptionMapper {
         val normalizedCause = simpleCause?.replace("Favourite", "Favorite")
 
         return when (normalizedCause) {
-            CAUSE_USER_ALREADY_EXISTS -> UserAlreadyExistsException(
-                errorResponse.message ?: "User already exists"
-            )
+            CAUSE_USER_ALREADY_EXISTS -> when (errorResponse.reason) {
+                REASON_EMAIL_TAKEN -> AccountAlreadyExistsException(
+                    errorResponse.message ?: "An account already uses this e-mail address"
+                )
+                REASON_USERNAME_TAKEN -> UsernameTakenException(
+                    errorResponse.message ?: "This username is already taken"
+                )
+                else -> UserAlreadyExistsException(
+                    errorResponse.message ?: "User already exists"
+                )
+            }
             CAUSE_INVALID_CREDENTIALS -> InvalidCredentialsException(
                 errorResponse.message ?: "Invalid credentials"
             )

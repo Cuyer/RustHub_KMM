@@ -223,6 +223,7 @@
     <string name="signed_in_existing_account">Zalogowano na istniejące konto.</string>
     <string name="account_already_exists_sign_in">Ten adres e-mail lub sposób logowania jest już używany przez inne konto. Zaloguj się na nie.</string>
     <string name="username_taken">Ta nazwa użytkownika jest już zajęta. Wybierz inną.</string>
+    <string name="already_have_account_sign_in">Masz już konto? Zaloguj się</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Kopiuj IP serwera i wysyłaj znajomym.</string>
     <string name="ranking">Ranking</string>
     <string name="rate_application">Oceń aplikację</string>

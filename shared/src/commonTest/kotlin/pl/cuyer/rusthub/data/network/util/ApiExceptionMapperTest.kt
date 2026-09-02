@@ -10,6 +10,7 @@ import pl.cuyer.rusthub.data.network.model.ErrorResponse
 import pl.cuyer.rusthub.domain.exception.AccountAlreadyExistsException
 import pl.cuyer.rusthub.domain.exception.AnonymousUpgradeException
 import pl.cuyer.rusthub.domain.exception.UsernameTakenException
+import pl.cuyer.rusthub.domain.exception.UserAlreadyExistsException
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.RaidLimitException
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
@@ -127,5 +128,24 @@ class ApiExceptionMapperTest {
         )
 
         assertIs<UsernameTakenException>(mapped)
+    }
+
+    @Test
+    fun registrationCollisionsNarrowByReasonAndStayGenericWithout() {
+        assertIs<AccountAlreadyExistsException>(
+            ApiExceptionMapper.fromErrorResponse(
+                ErrorResponse(message = "e", cause = "UserAlreadyExistsException", reason = "email_taken")
+            )
+        )
+        assertIs<UsernameTakenException>(
+            ApiExceptionMapper.fromErrorResponse(
+                ErrorResponse(message = "u", cause = "UserAlreadyExistsException", reason = "username_taken")
+            )
+        )
+        assertIs<UserAlreadyExistsException>(
+            ApiExceptionMapper.fromErrorResponse(
+                ErrorResponse(message = "old", cause = "UserAlreadyExistsException")
+            )
+        )
     }
 }

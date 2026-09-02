@@ -223,6 +223,7 @@
     <string name="signed_in_existing_account">Has iniciado sesión en tu cuenta existente.</string>
     <string name="account_already_exists_sign_in">Ya existe una cuenta con este correo o inicio de sesión. Inicia sesión con ella.</string>
     <string name="username_taken">Ese nombre de usuario ya está en uso. Prueba con otro.</string>
+    <string name="already_have_account_sign_in">¿Ya tienes una cuenta? Inicia sesión</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Copie las direcciones IP del servidor y envíe a sus amigos.</string>
     <string name="ranking">Categoría</string>
     <string name="rate_application">Aplicación de calificación</string>

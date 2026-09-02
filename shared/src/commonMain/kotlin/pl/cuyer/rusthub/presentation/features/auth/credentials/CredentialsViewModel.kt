@@ -47,6 +47,7 @@ import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
 import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
 import pl.cuyer.rusthub.util.toAnalyticsReason
+import pl.cuyer.rusthub.domain.exception.UsernameTakenException
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.PasswordValidator
 import pl.cuyer.rusthub.util.validator.UsernameValidator
@@ -189,7 +190,7 @@ class CredentialsViewModel(
                     analytics.log(
                         AnalyticsEvent.AuthFailed(AUTH_METHOD_EMAIL, e.toAnalyticsReason())
                     )
-                    showErrorSnackbar(e.toUserMessage(stringProvider))
+                    showEmailAuthError(e)
                 }
                 .collectLatest { result ->
                     when (result) {
@@ -209,11 +210,24 @@ class CredentialsViewModel(
                                     reason = result.exception.toAnalyticsReason(),
                                 )
                             )
-                            showErrorSnackbar(result.exception.toUserMessage(stringProvider))
+                            showEmailAuthError(result.exception)
                         }
                     }
                 }
             updateLoading(false)
+        }
+    }
+
+    /**
+     * A taken username is the one failure the person fixes in a field on this
+     * screen, so it is shown on that field, like the validators' errors; the
+     * e-mail was checked before they got here. Everything else stays a snackbar.
+     */
+    private fun showEmailAuthError(exception: Throwable) {
+        if (exception is UsernameTakenException) {
+            _state.update { it.copy(usernameError = exception.toUserMessage(stringProvider)) }
+        } else {
+            showErrorSnackbar(exception.toUserMessage(stringProvider))
         }
     }
 

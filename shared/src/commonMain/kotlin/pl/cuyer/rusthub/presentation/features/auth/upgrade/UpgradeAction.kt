@@ -21,4 +21,7 @@ sealed interface UpgradeAction {
     data object OnSignInToExistingAccount : UpgradeAction
     @Immutable
     data object OnDismissExistingAccount : UpgradeAction
+    /** "Already have an account? Sign in": hands the typed e-mail to the sign-in flow. */
+    @Immutable
+    data object OnSignInInstead : UpgradeAction
 }

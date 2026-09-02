@@ -223,6 +223,7 @@
     <string name="signed_in_existing_account">Виконано вхід до наявного облікового запису.</string>
     <string name="account_already_exists_sign_in">Цю електронну адресу або спосіб входу вже використовує інший обліковий запис. Увійдіть до нього.</string>
     <string name="username_taken">Це ім’я користувача вже зайняте. Спробуйте інше.</string>
+    <string name="already_have_account_sign_in">Уже маєте обліковий запис? Увійти</string>
     <string name="quickly_copy_server_ip_addresses_to_send_them_to_your_friends">Скопіюйте IP -адреси сервера та надсилайте своїм друзям.</string>
     <string name="ranking">Рейтинг</string>
     <string name="rate_application">Застосування оцінки</string>

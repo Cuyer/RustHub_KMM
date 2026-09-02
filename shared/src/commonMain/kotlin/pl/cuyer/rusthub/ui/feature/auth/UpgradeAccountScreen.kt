@@ -251,6 +251,7 @@ private fun UpgradeScreenCompact(
                 passwordState = passwordState,
                 isLoading = isLoading,
                 onSubmit = submitAction,
+                onSignInInstead = { onAction(UpgradeAction.OnSignInInstead) },
             )
 
             UpgradeSocialAuthSection(
@@ -324,6 +325,7 @@ private fun UpgradeScreenExpanded(
                 passwordState = passwordState,
                 isLoading = isLoading,
                 onSubmit = submitAction,
+                onSignInInstead = { onAction(UpgradeAction.OnSignInInstead) },
             )
 
             UpgradeSocialAuthSection(
@@ -477,6 +479,7 @@ private fun SubmitButton(
     passwordState: TextFieldState,
     isLoading: Boolean,
     onSubmit: () -> Unit,
+    onSignInInstead: () -> Unit,
 ) {
     val buttonEnabled by remember {
         derivedStateOf {
@@ -493,6 +496,14 @@ private fun SubmitButton(
         modifier = Modifier
             .fillMaxWidth(),
     ) { Text(stringResource(SharedRes.strings.upgrade)) }
+    // A guest who already has an account gets here by habit; without this the
+    // only way to the sign-in flow was to hit the e-mail collision first. Uses
+    // the e-mail typed above, validated the same way submit validates it.
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        AppTextButton(onClick = onSignInInstead) {
+            Text(stringResource(SharedRes.strings.already_have_account_sign_in))
+        }
+    }
 }
 
 @Composable
