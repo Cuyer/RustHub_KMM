@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -47,6 +49,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -56,6 +59,7 @@ import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -1002,6 +1006,9 @@ private fun PlanSummary(
     }
 }
 
+/** Height every stepper segment is pinned to, so the group reads as one control. */
+private val StepperSegmentHeight = 48.dp
+
 /**
  * The cost of the whole plan, as a metric tile rather than a row.
  *
@@ -1146,14 +1153,28 @@ private fun CountStepper(
     min: Int = 0,
     max: Int = Gene.SLOTS,
 ) {
+    // One connected control, matching the raid and recycling steppers. Two
+    // loose icon buttons with the number floating between them read as three
+    // unrelated things; the group's shapes say they belong together.
+    val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
+    val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
+    val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FilledTonalIconButton(
+            // Pinned, or minimumInteractiveComponentSize pads a smaller fill out
+            // to 48dp and leaves daylight between "connected" segments.
+            modifier = Modifier.size(StepperSegmentHeight),
             enabled = count > min,
-            shapes = IconButtonDefaults.shapes(),
+            // The group's shapes describe a toggle button; an icon button only
+            // morphs between resting and pressed, so the checked shape drops.
+            shapes = IconButtonDefaults.shapes(
+                shape = leadingShapes.shape,
+                pressedShape = leadingShapes.pressedShape,
+            ),
             onClick = { onCountChange(count - 1) },
         ) {
             Icon(
@@ -1163,17 +1184,36 @@ private fun CountStepper(
                 ),
             )
         }
-        // Not animated. Tweening an integer that only ever steps by one bought a
-        // frame or two of a wrong number, and reading the animation here put this
-        // stepper - one per clone row plus one per beneficial gene - into
-        // recomposition at the display's refresh rate for the length of every tap.
-        AppFigure(
-            text = count.toString(),
-            style = MaterialTheme.typography.titleLargeEmphasized,
-        )
+        Surface(
+            modifier = Modifier.height(StepperSegmentHeight),
+            shape = middleShapes.shape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
+            Box(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = StepperSegmentHeight)
+                    .padding(horizontal = spacing.xmedium),
+                contentAlignment = Alignment.Center,
+            ) {
+                // Not animated. Tweening an integer that only ever steps by one
+                // bought a frame or two of a wrong number, and reading the
+                // animation here put this stepper - one per clone row plus one
+                // per beneficial gene - into recomposition at the display's
+                // refresh rate for the length of every tap.
+                AppFigure(
+                    text = count.toString(),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                )
+            }
+        }
         FilledTonalIconButton(
+            modifier = Modifier.size(StepperSegmentHeight),
             enabled = count < max,
-            shapes = IconButtonDefaults.shapes(),
+            shapes = IconButtonDefaults.shapes(
+                shape = trailingShapes.shape,
+                pressedShape = trailingShapes.pressedShape,
+            ),
             onClick = { onCountChange(count + 1) },
         ) {
             Icon(

@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -37,12 +41,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
@@ -125,7 +131,9 @@ import pl.cuyer.rusthub.ui.designsystem.ItemLabelValueRow
 import pl.cuyer.rusthub.ui.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.ui.designsystem.LootContentListItem
 import pl.cuyer.rusthub.ui.designsystem.LootingListItem
+import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
+import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.shimmer
@@ -505,11 +513,11 @@ private fun DetailsContent(
     when (data) {
         is ItemDetailsPageUi.Looting -> {
             val looting = data.looting
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = appDetailsContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
-            ) {
+            // One card holding the rows, separated by full-bleed rules — the
+            // same treatment the monument spawn and usable-entity pages use.
+            // A run of free-standing rows read as a table; the list stays lazy
+            // inside the card because a loot table can be long.
+            ItemRowCard {
                 itemsIndexed(
                     looting,
                     key = { index, item ->
@@ -517,25 +525,20 @@ private fun DetailsContent(
                             "${item.chance}-${item.amount?.min}-${item.amount?.max}-$index"
                     },
                     contentType = { _, _ -> "looting" }
-                ) { _, item ->
-                    LootingListItem(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem()
-                            .padding(horizontal = spacing.xmedium),
-                        looting = item
-                    )
+                ) { index, item ->
+                    ItemRowCardEntry(showDivider = index < looting.lastIndex) {
+                        LootingListItem(
+                            modifier = Modifier.fillMaxWidth(),
+                            looting = item
+                        )
+                    }
                 }
             }
         }
 
         is ItemDetailsPageUi.WhereToFind -> {
             val places = data.places
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = appDetailsContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap)
-            ) {
+            ItemRowCard {
                 itemsIndexed(
                     places,
                     key = { index, item ->
@@ -543,25 +546,20 @@ private fun DetailsContent(
                             "${item.amount?.min}-${item.amount?.max}-$index"
                     },
                     contentType = { _, _ -> "where_to_find" }
-                ) { _, item ->
-                    WhereToFindListItem(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem()
-                            .padding(horizontal = spacing.xmedium),
-                        item = item
-                    )
+                ) { index, item ->
+                    ItemRowCardEntry(showDivider = index < places.lastIndex) {
+                        WhereToFindListItem(
+                            modifier = Modifier.fillMaxWidth(),
+                            item = item
+                        )
+                    }
                 }
             }
         }
 
         is ItemDetailsPageUi.Contents -> {
             val contents = data.contents
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = appDetailsContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap)
-            ) {
+            ItemRowCard {
                 itemsIndexed(
                     contents,
                     key = { index, item ->
@@ -570,14 +568,13 @@ private fun DetailsContent(
                             "${item.amount?.min}-${item.amount?.max}-$index"
                     },
                     contentType = { _, _ -> "contents" }
-                ) { _, item ->
-                    LootContentListItem(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem()
-                            .padding(horizontal = spacing.xmedium),
-                        content = item
-                    )
+                ) { index, item ->
+                    ItemRowCardEntry(showDivider = index < contents.lastIndex) {
+                        LootContentListItem(
+                            modifier = Modifier.fillMaxWidth(),
+                            content = item
+                        )
+                    }
                 }
             }
         }
@@ -1230,6 +1227,84 @@ private fun ItemHeader(
     }
 }
 
+/** Headline attributes promoted above the grid. Three fits one row on a phone. */
+private const val ItemHeadlineAttributeCount = 3
+
+/**
+ * One promoted attribute: the figure first, its name under it.
+ *
+ * Value-over-label, unlike [AppMetricCell], because at this size the number is
+ * the thing being read and the label only says what it counts.
+ */
+@Composable
+private fun ItemHeadlineAttribute(
+    detail: DetailUi,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = itemSectionCardShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.xmedium),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+        ) {
+            AppFigure(
+                text = detail.value,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
+            )
+            Text(
+                text = detail.title,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * A lazy list of rows presented as one card.
+ *
+ * The looting, where-to-find and contents pages were runs of free-standing
+ * rows, which reads as a table rather than a surface. This gives them the
+ * container the monument pages use while keeping the list lazy, because a loot
+ * table can run to dozens of entries.
+ */
+@Composable
+private fun ItemRowCard(content: LazyListScope.() -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(appDetailsContentPadding())
+            .padding(horizontal = spacing.xmedium),
+        shape = itemSectionCardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        LazyColumn(content = content)
+    }
+}
+
+/** One row inside [ItemRowCard], with the rule that separates it from the next. */
+@Composable
+private fun ItemRowCardEntry(
+    showDivider: Boolean,
+    content: @Composable () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        content()
+        // Full-bleed: the card and its rows share a tone, so the rule is the
+        // only thing separating them, and an inset one reads as a stray mark.
+        if (showDivider) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+}
+
 /**
  * Item stats, previously reachable only through the Table Recipe tab.
  *
@@ -1252,17 +1327,51 @@ private fun AttributesContent(details: ImmutableList<DetailUi>) {
         shape = itemSectionCardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
+        // Headline attributes first, the rest in the grid — the same split the
+        // monument attributes page makes. Items have no fixed attribute set the
+        // way a monument does, so the pick is "the ones that quantify": an item
+        // is told apart by its Health or its damage, not by "Deployable on
+        // Boats: No". Fewer than two and the row is skipped rather than left
+        // with a lone tile floating above a full grid.
+        val headline = remember(details) {
+            details.filter { it.value.trim().firstOrNull()?.isDigit() == true }
+                .take(ItemHeadlineAttributeCount)
+                .takeIf { it.size >= 2 }
+                .orEmpty()
+        }
+        val rest = remember(details, headline) { details.filterNot { it in headline } }
         LazyVerticalGrid(
             columns = AppMetricGridDefaults.adaptiveCells(),
             contentPadding = PaddingValues(spacing.xmedium),
             horizontalArrangement = Arrangement.spacedBy(AppMetricGridDefaults.Gap),
             verticalArrangement = Arrangement.spacedBy(AppMetricGridDefaults.Gap),
         ) {
+            if (headline.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }, contentType = "headline") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(AppMetricGridDefaults.Gap),
+                    ) {
+                        headline.forEach { detail ->
+                            key(detail.title) {
+                                ItemHeadlineAttribute(
+                                    detail = detail,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             // Positional keys on purpose: the cells hold no state and the list
             // never reorders, while a title-based key would crash the grid if the
             // API ever returned two attributes that localize to the same name.
             items(
-                items = details,
+                items = rest,
                 contentType = { "attribute" },
             ) { detail ->
                 AppMetricCell(
@@ -1597,7 +1706,13 @@ private fun RaidingContent(
                 RaidCalculatorCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem()
+                        // Fade only. These cards animate their OWN height when
+                        // they expand, and a placement animation re-targets
+                        // every card below on each frame of that height change,
+                        // so collapsing one and scrolling made the whole list
+                        // flicker. The fade is what the cost filter needs; the
+                        // placement spring is what fought the expansion.
+                        .animateItem(placementSpec = null)
                         .padding(horizontal = spacing.xmedium),
                     entry = item,
                     onExpandedChange = {
@@ -1633,7 +1748,8 @@ private fun RaidingContent(
             RaidCostCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateItem()
+                    // Fade only — see RaidCalculatorCard above.
+                    .animateItem(placementSpec = null)
                     .padding(horizontal = spacing.xmedium),
                 icon = item.icon,
                 title = item.title,
@@ -1876,20 +1992,32 @@ private fun RaidCostFilterChips(
     onSelectedChange: (RaidCostFilterUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        modifier = modifier,
+    // The same connected group the server and item lists use for their own
+    // single-choice filters. Loose chips read as independent toggles, which is
+    // wrong for four mutually exclusive options, and they were the only
+    // single-choice filter in the app not speaking the segmented language.
+    val filters = RaidCostFilterUi.entries
+    Row(
+        modifier = modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(SegmentGap),
-        verticalArrangement = Arrangement.spacedBy(SegmentGap)
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        RaidCostFilterUi.entries.forEach { filter ->
+        filters.forEachIndexed { index, filter ->
             key(filter) {
-                val titleResId = filter.title
-                FilterChip(
-                    selected = selected == filter,
+                AppSegment(
+                    checked = selected == filter,
                     onClick = { onSelectedChange(filter) },
-                    shape = MaterialTheme.shapes.large,
-                    label = { Text(stringResource(titleResId)) }
-                )
+                    position = segmentPosition(index, filters.size),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = stringResource(filter.title),
+                        // Four labels across a phone; the longest translations
+                        // would otherwise wrap the group onto two lines.
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
