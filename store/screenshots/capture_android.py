@@ -617,7 +617,11 @@ class Device:
         """Back out of pushed destinations until the bottom bar is visible."""
         for _ in range(6):
             at_shell = self.find_tag("nav_servers") or self.find("Farming")
-            if at_shell and not self.detail_open():
+            # In the expanded shell the detail pane sits BESIDE the list, so a
+            # detail root on screen is the shell, not a pushed screen; backing
+            # out of it leaves the app (the 10-inch localized runs did, five
+            # times, then gave up with "no bottom bar found").
+            if at_shell and (self.two_pane() or not self.detail_open()):
                 return
             g = self.find("Start browsing") or self.find("Continue as Guest")
             if g:
