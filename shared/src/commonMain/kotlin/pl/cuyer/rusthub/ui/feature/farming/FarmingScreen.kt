@@ -569,7 +569,14 @@ private fun CloneRow(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 supportingContent = {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        // ListItem puts nothing between its headline and its
+                        // supporting slot — the gap you normally see there is
+                        // line spacing, which two 48dp controls do not have. So
+                        // the stepper starts exactly where the gene chips end
+                        // unless the row asks for the gap itself.
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = spacing.xxmedium),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1014,6 +1021,18 @@ private fun PlanSummary(
 private val StepperValueMinWidth = 40.dp
 
 /**
+ * Drawn height of every segment of the stepper — both icon buttons and the
+ * value plate between them.
+ *
+ * 48dp because that is the minimum touch target an icon button reserves for
+ * itself anyway: anything smaller is a height the buttons refuse to shrink to,
+ * so they overflow whatever box is pinned around them. Matches
+ * `StepperSegmentHeight` on the item-details stepper and [GeneChipMinSize] on
+ * the chips this sits under.
+ */
+private val StepperSegmentHeight = 48.dp
+
+/**
  * The cost of the whole plan, as a metric tile rather than a row.
  *
  * [LabelledValue] gave this exactly the weight of "Donors ×4" three cards
@@ -1163,18 +1182,21 @@ private fun CountStepper(
     val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
     val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
     val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
-    // Height comes from the buttons rather than a fixed value: this stepper also
-    // sits in a list item's supporting-text slot on the clone row, and pinning a
-    // height there overflowed the slot and collided with the gene chips above.
-    // IntrinsicSize.Min lets the buttons size themselves and the value plate
-    // match, which keeps the three segments connected at whatever height the
-    // row actually allows.
+    // Every segment is sized to [StepperSegmentHeight] individually rather than
+    // the row being pinned and the plate told to fill it. An icon button
+    // reserves a 48dp touch target whatever height the row offers, so a row
+    // measured any shorter is a row its buttons paint outside of — and a row
+    // measured at IntrinsicSize.Min is 48dp of reserved target while the
+    // buttons still *draw* their 40dp container inside it, leaving the plate
+    // 8dp taller than the buttons it is connected to and 4dp of that spilling
+    // upwards into the gene chips on the clone row.
     Row(
-        modifier = modifier.height(IntrinsicSize.Min),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FilledTonalIconButton(
+            modifier = Modifier.size(StepperSegmentHeight),
             enabled = count > min,
             // The group's shapes describe a toggle button; an icon button only
             // morphs between resting and pressed, so the checked shape drops.
@@ -1192,7 +1214,7 @@ private fun CountStepper(
             )
         }
         Surface(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.height(StepperSegmentHeight),
             shape = middleShapes.shape,
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1215,6 +1237,7 @@ private fun CountStepper(
             }
         }
         FilledTonalIconButton(
+            modifier = Modifier.size(StepperSegmentHeight),
             enabled = count < max,
             shapes = IconButtonDefaults.shapes(
                 shape = trailingShapes.shape,
