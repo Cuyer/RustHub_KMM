@@ -28,13 +28,14 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.ActiveSubscription
 import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.BillingProduct
+import pl.cuyer.rusthub.domain.model.ProStatus
 import pl.cuyer.rusthub.domain.model.PurchaseReconcileResult
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
-import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.toMessage
 import pl.cuyer.rusthub.domain.repository.purchase.BillingRepository
 import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
+import pl.cuyer.rusthub.domain.usecase.GetProStatusUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ReconcilePurchasesUseCase
@@ -62,6 +63,13 @@ data class SubscriptionState(
     val isLoading: Boolean = true,
     val isProcessing: Boolean = false,
     val currentPlan: SubscriptionPlan? = null,
+    /**
+     * The backend's entitlement verdict. [currentPlan] is RevenueCat's plan
+     * *detail* and can still be null for a subscriber — the SDK is configured
+     * lazily and answers `null` until it has had a round trip — so the screen
+     * must not read "no plan" as "not a subscriber".
+     */
+    val isPro: Boolean = false,
     val hasError: Boolean = false,
     val hasProductsError: Boolean = false,
     val isConnected: Boolean = true,
@@ -82,6 +90,7 @@ class SubscriptionViewModel(
     private val refreshUserUseCase: RefreshUserUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
+    private val getProStatusUseCase: GetProStatusUseCase,
     private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
@@ -117,6 +126,7 @@ class SubscriptionViewModel(
             AnalyticsEvent.SubscriptionScreenView(source?.toAnalyticsScreenName() ?: "unknown")
         )
         observeLimits()
+        observeProStatus()
         refreshSubscription(showLoading = false)
         loadProducts()
         observePurchases()
@@ -300,20 +310,40 @@ class SubscriptionViewModel(
         return _state.value.currentPlan
     }
 
+    /**
+     * Applies RevenueCat's answer as plan detail only. Ad suppression and the
+     * PRO verdict come from [observeProStatus]; RevenueCat reporting no plan
+     * is routinely just "the SDK has not answered yet", and treating that as
+     * "not subscribed" is what let a paying user be offered ads on this very
+     * screen.
+     */
     private fun applySubscriptionResult(result: Result<ActiveSubscription?>) {
         when (result) {
-            is Result.Success -> {
-                adsEntitlementCoordinator.markResolved(
-                    isSubscribed = result.data.grantsAdFreeAccess()
-                )
+            is Result.Success ->
                 _state.update { it.copy(currentPlan = result.data?.plan, hasError = false) }
-            }
 
-            is Result.Error -> {
-                adsEntitlementCoordinator.markUnknown()
+            is Result.Error ->
                 _state.update { it.copy(currentPlan = null, hasError = true) }
-            }
         }
+    }
+
+    /**
+     * The backend flag drives both the screen's PRO state and ad suppression.
+     * An unresolved verdict ([ProStatus.UNKNOWN] — no user row) leaves ad
+     * entitlement unknown, which blocks ads rather than guessing.
+     */
+    private fun observeProStatus() {
+        getProStatusUseCase()
+            .onEach { status ->
+                when (status) {
+                    ProStatus.UNKNOWN -> adsEntitlementCoordinator.markUnknown()
+                    else -> adsEntitlementCoordinator.markResolved(
+                        isSubscribed = status == ProStatus.PRO,
+                    )
+                }
+                _state.update { it.copy(isPro = status == ProStatus.PRO) }
+            }
+            .launchIn(coroutineScope)
     }
 
     private fun observeErrors() {

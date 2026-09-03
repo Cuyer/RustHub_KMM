@@ -14,6 +14,7 @@ import pl.cuyer.rusthub.data.billing.RevenueCatBillingRepository
 import pl.cuyer.rusthub.data.billing.RevenueCatEntitlementSync
 import pl.cuyer.rusthub.data.billing.RevenueCatIdentitySync
 import pl.cuyer.rusthub.data.billing.RevenueCatInitializer
+import pl.cuyer.rusthub.data.billing.SubscriptionTransferCoordinator
 import pl.cuyer.rusthub.data.local.DatabaseDriverFactory
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
@@ -147,6 +148,7 @@ actual fun platformModule(passphrase: String): Module {
         single { RevenueCatEntitlementSync(get()) }
         single { RevenueCatIdentitySync(get()) }
         single { RevenueCatInitializer(get(), get()) }
+        single { SubscriptionTransferCoordinator(get(), get(), get(), get()) }
         single { MonumentSyncDataSourceImpl(get()) } bind MonumentSyncDataSource::class
         single { PurchaseSyncDataSourceImpl(get()) } bind PurchaseSyncDataSource::class
         single { InAppUpdateManager(androidContext(), get(), get()) }
@@ -183,7 +185,7 @@ actual fun platformModule(passphrase: String): Module {
                 monumentSyncDataSource = get(),
                 purchaseSyncDataSource = get(),
                 purchaseSyncScheduler = get(),
-                getActiveSubscriptionUseCase = get(),
+                subscriptionTransferCoordinator = get(),
                 adsEntitlementCoordinator = get(),
                 ensureMessagingRegistrationUseCase = get(),
                 syncForceWipeTopicsUseCase = get(),
@@ -320,7 +322,6 @@ actual fun platformModule(passphrase: String): Module {
                 monumentSyncDataSource = get(),
                 userEventController = get(),
                 getActiveSubscriptionUseCase = get(),
-                setSubscribedUseCase = get(),
                 remoteConfig = get(),
                 connectivityObserver = get(),
                 adsSessionCoordinator = get(),
@@ -339,7 +340,7 @@ actual fun platformModule(passphrase: String): Module {
                 searchSteamUserUseCase = get(),
                 alarmScheduler = get(),
                 connectivityObserver = get(),
-                getActiveSubscriptionUseCase = get(),
+                getProStatusUseCase = get(),
                 getUserUseCase = get(),
                 refreshUserUseCase = get(),
                 analytics = get(),
@@ -358,7 +359,7 @@ actual fun platformModule(passphrase: String): Module {
                 permissionsController = get(),
                 snackbarController = get(),
                 stringProvider = get(),
-                getActiveSubscriptionUseCase = get(),
+                getProStatusUseCase = get(),
                 observeRaidsUseCase = get(),
                 getUserUseCase = get(),
                 refreshUserUseCase = get(),
@@ -481,6 +482,7 @@ actual fun platformModule(passphrase: String): Module {
                 snackbarController = get(),
                 stringProvider = get(),
                 getActiveSubscriptionUseCase = get(),
+                getProStatusUseCase = get(),
                 getUserPreferencesUseCase = get(),
                 connectivityObserver = get(),
                 analytics = get(),

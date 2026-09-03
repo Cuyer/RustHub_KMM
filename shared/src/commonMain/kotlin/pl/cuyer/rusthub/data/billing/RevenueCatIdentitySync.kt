@@ -23,6 +23,12 @@ import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
  * configured; the scope deliberately outlives any screen. Talks to
  * `Purchases` directly rather than through [RevenueCatBillingRepository] so
  * the repository can depend on the initializer without a DI cycle.
+ *
+ * This covers the "SDK configured after the sign-in" case — a returning user
+ * whose session was restored at launch and who later opens the paywall. The
+ * sign-in *itself* is handled by [SubscriptionTransferCoordinator], which also
+ * syncs purchases and re-asks the backend; the two overlap only in the `logIn`
+ * call, which is a no-op when the id has not moved.
  */
 class RevenueCatIdentitySync(
     private val getUserUseCase: GetUserUseCase,

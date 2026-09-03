@@ -17,12 +17,15 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 
 /**
- * Streams RevenueCat customer info into the app: the moment a purchase,
- * restore or transfer changes entitlements, the local auth row's `subscribed`
- * flag is updated — so the account chip, feature gates and ad suppression
- * react instantly through the existing user flow instead of waiting for a
- * backend profile refresh. The backend keeps its own webhook-maintained flag
- * as the authority for server-enforced limits; this is the client mirror.
+ * Streams RevenueCat customer info into the app and mirrors an *upgrade* onto
+ * the local auth row's `subscribed` flag, so the account chip, feature gates
+ * and ad suppression react the moment a purchase lands instead of waiting for
+ * the webhook to make its way back through `/me`.
+ *
+ * Strictly one-directional: this may only ever write `true`. The backend is
+ * the source of truth for entitlement and the only thing allowed to take it
+ * away — an empty entitlement set here usually just means RevenueCat has not
+ * answered yet, or is still on its anonymous pre-login customer.
  */
 class RevenueCatEntitlementSync(
     private val authDataSource: AuthDataSource,

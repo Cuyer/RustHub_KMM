@@ -37,6 +37,7 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.RaidLimitException
 import pl.cuyer.rusthub.domain.model.FreeTierLimits
+import pl.cuyer.rusthub.domain.model.ProStatus
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.ServerListLocalizedStrings
 import pl.cuyer.rusthub.domain.model.ServerPlayerRosterAvailability
@@ -45,12 +46,11 @@ import pl.cuyer.rusthub.domain.model.SteamPlayerSearchStatus
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
-import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
-import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
+import pl.cuyer.rusthub.domain.usecase.GetProStatusUseCase
 import pl.cuyer.rusthub.domain.usecase.GetServerPlayersUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -96,7 +96,7 @@ class RaidFormViewModel(
     private val permissionsController: PermissionsController,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
-    private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
+    private val getProStatusUseCase: GetProStatusUseCase,
     private val observeRaidsUseCase: ObserveRaidsUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
@@ -212,45 +212,44 @@ class RaidFormViewModel(
             prefetchKnownUsers(_state.value.steamIds)
         }
         observeUser()
-        refreshSubscription()
+        observeProStatus()
         observeRaidsCount()
     }
 
-    private fun refreshSubscription() {
+    /**
+     * PRO comes from the backend flag on the local user row, never from the
+     * RevenueCat entitlement stream. RevenueCat is only the sync signal that
+     * tells the backend a purchase happened; the server is the side that
+     * grants, revokes, and enforces the same limits on every raid call.
+     *
+     * Fail-open is preserved: an unresolved verdict ([ProStatus.UNKNOWN], i.e.
+     * no user row to read) leaves the PRO toggles enabled, so a transient gap
+     * never locks a paying user out of what they bought.
+     */
+    private fun observeProStatus() {
         subscriptionJob?.cancel()
-        subscriptionJob = coroutineScope.launch {
-            val user = getUserUseCase().first()
-            if (user == null) {
-                updateState { it.copy(isPro = true, subscriptionKnown = false) }
-                return@launch
+        subscriptionJob = getProStatusUseCase()
+            .catch { e ->
+                e.rethrowIfCancellation()
+                applyProStatus(ProStatus.UNKNOWN)
             }
-            getActiveSubscriptionUseCase()
-                .catch { e ->
-                    e.rethrowIfCancellation()
-                    updateState { it.copy(isPro = true, subscriptionKnown = false) }
-                }
-                .collectLatest { result ->
-                    when (result) {
-                        is Result.Success -> {
-                            val isPro = result.data.grantsAdFreeAccess()
-                            updateState { state ->
-                                state.copy(
-                                    isPro = isPro,
-                                    subscriptionKnown = true,
-                                    raidStartReminderEnabled =
-                                        state.raidStartReminderEnabled && isPro,
-                                    presenceOfflineToOnlineEnabled =
-                                        state.presenceOfflineToOnlineEnabled && isPro,
-                                    presenceOnlineToOfflineEnabled =
-                                        state.presenceOnlineToOfflineEnabled && isPro,
-                                )
-                            }
-                        }
-                        is Result.Error -> {
-                            updateState { it.copy(isPro = true, subscriptionKnown = false) }
-                        }
-                    }
-                }
+            .onEach(::applyProStatus)
+            .launchIn(coroutineScope)
+    }
+
+    private fun applyProStatus(status: ProStatus) {
+        val isPro = status.grantsProFeatures
+        updateState { state ->
+            state.copy(
+                isPro = isPro,
+                subscriptionKnown = status.isResolved,
+                raidStartReminderEnabled =
+                    state.raidStartReminderEnabled && isPro,
+                presenceOfflineToOnlineEnabled =
+                    state.presenceOfflineToOnlineEnabled && isPro,
+                presenceOnlineToOfflineEnabled =
+                    state.presenceOnlineToOfflineEnabled && isPro,
+            )
         }
     }
 
@@ -267,10 +266,7 @@ class RaidFormViewModel(
         userJob?.cancel()
         userJob = getUserUseCase()
             .distinctUntilChanged()
-            .onEach { user ->
-                currentUser = user
-                refreshSubscription()
-            }
+            .onEach { user -> currentUser = user }
             .launchIn(coroutineScope)
     }
 
@@ -316,10 +312,9 @@ class RaidFormViewModel(
                 onTogglePresenceOfflineToOnline(action.enabled)
             is RaidFormAction.OnTogglePresenceOnlineToOffline ->
                 onTogglePresenceOnlineToOffline(action.enabled)
-            RaidFormAction.OnResume -> {
-                refreshSubscription()
-                refreshUser()
-            }
+            // Pulls `/me`; the PRO flow is derived from the row it writes,
+            // so it reacts on its own without a second read here.
+            RaidFormAction.OnResume -> refreshUser()
             RaidFormAction.OnUpgradeClick -> navigateToUpgrade()
             RaidFormAction.OnSave -> saveRaid()
         }

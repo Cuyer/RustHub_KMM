@@ -218,6 +218,10 @@ class MainActivity : AppCompatActivity() {
      * and for a new one is the screen right after sign-in / continue-as-guest.
      * The banner placement is already composed by then, so the ad shows as
      * soon as consent resolves and the GMA SDK reports ready.
+     *
+     * The subscriber check is deliberately *not* here: it lives inside
+     * [AdsSessionCoordinator.gatherConsent], which is the one call both hosts
+     * make, so a subscriber is spared the form and the ad SDK on iOS as well.
      */
     private fun requestAdsConsent() {
         if (adsConsentRequested) return

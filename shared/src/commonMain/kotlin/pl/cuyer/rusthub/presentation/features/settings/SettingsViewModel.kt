@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -32,7 +33,6 @@ import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.displayName
-import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.AccountDurability
 import pl.cuyer.rusthub.presentation.model.AnonymousAccountStatus
 import pl.cuyer.rusthub.domain.model.isAnonymous
@@ -43,7 +43,6 @@ import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
-import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetForceWipeRemindersUseCase
 import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
@@ -103,7 +102,6 @@ class SettingsViewModel(
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val monumentSyncDataSource: MonumentSyncDataSource,
     private val userEventController: UserEventController,
-    private val setSubscribedUseCase: SetSubscribedUseCase,
     private val remoteConfig: RemoteConfig,
     private val connectivityObserver: ConnectivityObserver,
     private val adsSessionCoordinator: AdsSessionCoordinator,
@@ -117,6 +115,7 @@ class SettingsViewModel(
     private var logoutJob: Job? = null
     private var emailConfirmed: Boolean = true
     private var subscriptionJob: Job? = null
+    private var adsEntitlementJob: Job? = null
     private var userJob: Job? = null
     private var preferencesJob: Job? = null
     private var connectivityJob: Job? = null
@@ -139,6 +138,7 @@ class SettingsViewModel(
 
     init {
         observeUser()
+        observeAdsEntitlement()
         observePreferences()
         observeConnectivity()
         observeAdsSession()
@@ -275,9 +275,23 @@ class SettingsViewModel(
             .launchIn(coroutineScope)
     }
 
+    /**
+     * Renders the account card. [subscription] is RevenueCat's snapshot and is
+     * used for *plan detail only* — which plan, when it renews, what the store
+     * calls its state. It deliberately does not decide entitlement.
+     *
+     * Entitlement is [User.subscribed], the backend's answer. This used to
+     * read `subscription.grantsAdFreeAccess()` and then persist that verdict
+     * through `SetSubscribedUseCase`, which was actively destructive: the
+     * first emission of `observeUser()` always carries a null subscription,
+     * `grantsAdFreeAccess()` on null is false, so merely *opening Settings*
+     * overwrote the server's answer with `subscribed = false` — and the local
+     * row is what every gate and the ad suppression read. Nothing here writes
+     * the flag any more; only a `/me` payload may.
+     */
     private fun updateUser(user: User?, subscription: ActiveSubscription?) {
         emailConfirmed = user?.emailConfirmed == true
-        val subscribed = subscription.grantsAdFreeAccess()
+        val subscribed = user?.subscribed == true
         _state.update { current ->
             // Read from what the server said about the account, not from the access
             // token's `exp`. Those coincided only because both were minted from the
@@ -323,7 +337,6 @@ class SettingsViewModel(
                 canLogout = user != null && !user.provider.isAnonymous
             )
         }
-        coroutineScope.launch { setSubscribedUseCase(subscribed) }
     }
 
     private fun logout() {
@@ -511,25 +524,22 @@ class SettingsViewModel(
         coroutineScope.launch { setUseSystemColorsPreferenceUseCase(enabled) }
     }
 
+    /**
+     * Loads *plan detail* — which plan, when it renews, what the store calls
+     * its state — from RevenueCat. It no longer decides ad entitlement; see
+     * [observeAdsEntitlement] for why that had to move.
+     */
     private fun refreshSubscription() {
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
             val user = getUserUseCase().first()
-            if (user == null) {
+            // No account, a guest, or no store identity to look a purchase up
+            // with: there is no plan detail to fetch, only the card to render.
+            if (user == null ||
+                user.provider.isAnonymous ||
+                user.obfuscatedId.isNullOrBlank()
+            ) {
                 updateLoading(false)
-                adsEntitlementCoordinator.markUnknown()
-                updateUser(user, null)
-                return@launch
-            }
-            if (user.provider.isAnonymous) {
-                updateLoading(false)
-                adsEntitlementCoordinator.markResolved(isSubscribed = false)
-                updateUser(user, null)
-                return@launch
-            }
-            if (user.obfuscatedId.isNullOrBlank()) {
-                updateLoading(false)
-                adsEntitlementCoordinator.markUnknown()
                 updateUser(user, null)
                 return@launch
             }
@@ -542,21 +552,47 @@ class SettingsViewModel(
             getActiveSubscriptionUseCase()
                 .collectLatest { result ->
                     when (result) {
-                        is Result.Success -> {
-                            adsEntitlementCoordinator.markResolved(
-                                isSubscribed = result.data.grantsAdFreeAccess()
-                            )
-                            updateUser(user, result.data)
-                        }
-
-                        is Result.Error -> {
-                            adsEntitlementCoordinator.markUnknown()
-                            updateUser(user, null)
-                        }
+                        is Result.Success -> updateUser(user, result.data)
+                        is Result.Error -> updateUser(user, null)
                     }
                     if (shouldShowLoading) updateLoading(false)
                 }
         }
+    }
+
+    /**
+     * Resolves ad entitlement from the backend `subscribed` flag on the local
+     * user row, for as long as Settings is open.
+     *
+     * It used to be resolved from the RevenueCat entitlement stream. That
+     * stream is a StateFlow seeded with `null` and the SDK is configured
+     * fire-and-forget, so its first emission reports "no subscription" for
+     * everyone — which told a subscriber opening Settings that they were
+     * eligible for ads and for the rewarded "remove ads" offer they had
+     * already paid to be rid of. The backend flag is in the database before
+     * the screen composes.
+     *
+     * The `obfuscatedId` guard survives, but only for a non-subscriber: with
+     * no store identity a rewarded grant cannot be attributed, so "unknown"
+     * (which blocks ads) is the honest answer rather than "free".
+     */
+    private fun observeAdsEntitlement() {
+        adsEntitlementJob?.cancel()
+        adsEntitlementJob = getUserUseCase()
+            .distinctUntilChanged()
+            .onEach { user ->
+                when {
+                    user == null -> adsEntitlementCoordinator.markUnknown()
+                    user.subscribed ->
+                        adsEntitlementCoordinator.markResolved(isSubscribed = true)
+                    user.provider.isAnonymous ->
+                        adsEntitlementCoordinator.markResolved(isSubscribed = false)
+                    user.obfuscatedId.isNullOrBlank() ->
+                        adsEntitlementCoordinator.markUnknown()
+                    else -> adsEntitlementCoordinator.markResolved(isSubscribed = false)
+                }
+            }
+            .launchIn(coroutineScope)
     }
 
     private fun observeAdSuppression() {

@@ -14,15 +14,24 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
- * The active subscription as RevenueCat reports it — the entitlement stream
- * updates the instant a purchase, restore or transfer lands, so screens react
- * without waiting for a backend round-trip. (The backend keeps its own
- * webhook-maintained flag for server-enforced limits; this is the client's
- * live view.) Emits continuously: collectors see later entitlement changes.
+ * Subscription **plan detail** as RevenueCat reports it: which plan, when it
+ * expires, what the store calls its state.
+ *
+ * It deliberately does not decide entitlement. The backend owns that — it is
+ * what the store webhook reaches, what revokes on expiry, and what enforces
+ * the same limits server-side — and its answer is read through
+ * [GetProStatusUseCase]. RevenueCat is the sync signal that tells the app (and
+ * the backend) something changed, plus the only place the plan *name* and
+ * expiry can be read from.
+ *
+ * The distinction matters because this stream is a StateFlow seeded with
+ * `null` and the SDK is configured fire-and-forget, so `first()` answers "no
+ * subscription" for everybody — which, while it drove feature gates, made
+ * every cold start briefly treat a paying user as free.
  *
  * Collecting this is also what brings RevenueCat up: the SDK is no longer
  * configured during startup, so the paywall and Settings — the screens that
- * actually care about entitlements — trigger bring-up on subscribe. The kick
+ * actually show plan detail — trigger bring-up on subscribe. The kick
  * is deliberately fire-and-forget, so the first emission is still the cached
  * value (`null` until RevenueCat answers) rather than waiting on the SDK.
  * `first()` callers therefore behave exactly as they did before.

@@ -19,11 +19,11 @@ import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.data.billing.SubscriptionTransferCoordinator
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.UserPreferences
-import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
@@ -31,7 +31,6 @@ import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.EnsureMessagingRegistrationUseCase
-import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
@@ -63,7 +62,7 @@ class StartupViewModel(
     private val monumentSyncDataSource: MonumentSyncDataSource,
     private val purchaseSyncDataSource: PurchaseSyncDataSource,
     private val purchaseSyncScheduler: PurchaseSyncScheduler,
-    private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
+    private val subscriptionTransferCoordinator: SubscriptionTransferCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val ensureMessagingRegistrationUseCase: EnsureMessagingRegistrationUseCase,
     private val syncForceWipeTopicsUseCase: SyncForceWipeTopicsUseCase,
@@ -93,6 +92,13 @@ class StartupViewModel(
     init {
         observePreferences()
         observeMonumentsScheduling()
+        observeAdsEntitlement()
+        // The single place the whole app binds a signed-in account to
+        // RevenueCat and pulls the server's verdict back down. Started here
+        // because this view model is the one cold-start coordinator both hosts
+        // create; see SubscriptionTransferCoordinator for why it must not wait
+        // for a screen to ask for entitlements.
+        subscriptionTransferCoordinator.start()
         startupJob?.cancel()
         startupJob = coroutineScope.launch {
             withContext(Dispatchers.Default) {
@@ -154,7 +160,6 @@ class StartupViewModel(
         try {
             val user = getUserUseCase().first()
             startMessagingRegistrationRecovery(user)
-            refreshAdsEntitlement(user)
             if (user != null && user.provider.isPasswordBased) {
                 when (val result = checkEmailConfirmedUseCase().first()) {
                     is Result.Success -> {
@@ -195,30 +200,39 @@ class StartupViewModel(
         }
     }
 
-    private suspend fun refreshAdsEntitlement(user: User?) {
-        when {
-            user == null || user.provider.isAnonymous -> {
-                adsEntitlementCoordinator.markResolved(isSubscribed = false)
-            }
-
-            user.obfuscatedId == null -> {
-                adsEntitlementCoordinator.markUnknown()
-            }
-
-            else -> {
-                when (val result = getActiveSubscriptionUseCase().first()) {
-                    is Result.Success -> {
-                        adsEntitlementCoordinator.markResolved(
-                            isSubscribed = result.data.grantsAdFreeAccess()
-                        )
-                    }
-
-                    is Result.Error -> {
-                        adsEntitlementCoordinator.markUnknown()
-                    }
+    /**
+     * Resolves ad entitlement from the backend `subscribed` flag on the local
+     * user row, and keeps it resolved for the life of the process.
+     *
+     * This used to `first()` the RevenueCat entitlement stream. That stream is
+     * a StateFlow seeded with `null` and the SDK is configured
+     * fire-and-forget, so `first()` returned `null` synchronously on every
+     * cold start — which marked *every* real subscriber "resolved, and not
+     * subscribed" and let a banner through until some later screen happened to
+     * correct it. The backend flag is already in the database when this runs,
+     * so it answers correctly and without a round trip.
+     *
+     * Observed rather than sampled once, so a `/me` refresh or a purchase
+     * mirror lands here too; the subscriber case is tested first so that a
+     * paying user is never "unknown".
+     */
+    private fun observeAdsEntitlement() {
+        getUserUseCase()
+            .distinctUntilChanged()
+            .onEach { user ->
+                when {
+                    user == null -> adsEntitlementCoordinator.markResolved(isSubscribed = false)
+                    user.subscribed -> adsEntitlementCoordinator.markResolved(isSubscribed = true)
+                    user.provider.isAnonymous ->
+                        adsEntitlementCoordinator.markResolved(isSubscribed = false)
+                    // No store identity to attribute a rewarded grant to, so
+                    // "unknown" (which blocks ads) is the honest answer.
+                    user.obfuscatedId == null -> adsEntitlementCoordinator.markUnknown()
+                    else -> adsEntitlementCoordinator.markResolved(isSubscribed = false)
                 }
             }
-        }
+            .catchAndLog { }
+            .launchIn(coroutineScope)
     }
 
     private fun updateLoadingState(loading: Boolean) {

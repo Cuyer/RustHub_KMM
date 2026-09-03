@@ -35,15 +35,15 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.ConnectivityException
 import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.model.FreeTierLimits
+import pl.cuyer.rusthub.domain.model.ProStatus
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
-import pl.cuyer.rusthub.domain.model.grantsAdFreeAccess
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
-import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
+import pl.cuyer.rusthub.domain.usecase.GetProStatusUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -91,7 +91,7 @@ class RaidSchedulerViewModel(
     private val searchSteamUserUseCase: SearchSteamUserUseCase,
     private val alarmScheduler: AlarmScheduler,
     private val connectivityObserver: ConnectivityObserver,
-    private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
+    private val getProStatusUseCase: GetProStatusUseCase,
     private val getUserUseCase: GetUserUseCase,
     private val refreshUserUseCase: RefreshUserUseCase,
     private val analytics: AppAnalytics,
@@ -118,7 +118,6 @@ class RaidSchedulerViewModel(
     private var connectivityJob: Job? = null
     private var subscriptionJob: Job? = null
     private var refreshUserJob: Job? = null
-    private var userJob: Job? = null
     private var timingJob: Job? = null
 
     init {
@@ -130,9 +129,8 @@ class RaidSchedulerViewModel(
                 _state.update { it.copy(raidLimit = limit) }
             }
             .launchIn(coroutineScope)
-        observeUser()
         observeConnectivity()
-        refreshSubscription()
+        observeProStatus()
         observeRaidTimings()
     }
 
@@ -308,28 +306,27 @@ class RaidSchedulerViewModel(
         return user.provider.isPasswordBased && !user.emailConfirmed
     }
 
-    private fun refreshSubscription() {
+    /**
+     * PRO comes from the backend flag on the local user row, never from the
+     * RevenueCat entitlement stream: the server is what the store webhook
+     * reaches, what revokes on expiry, and what enforces the raid ceiling on
+     * every call anyway. RevenueCat only signals that something changed.
+     *
+     * Fail-open is preserved: an unresolved verdict ([ProStatus.UNKNOWN], i.e.
+     * no user row yet) keeps the limit lifted rather than locking a paying
+     * user out over a transient gap.
+     */
+    private fun observeProStatus() {
         subscriptionJob?.cancel()
-        subscriptionJob = coroutineScope.launch {
-            val user = getUserUseCase().first()
-            if (user == null) {
-                applySubscription(isPro = true, subscriptionKnown = false)
-                return@launch
+        subscriptionJob = getProStatusUseCase()
+            .catchAndLog { applySubscription(isPro = true, subscriptionKnown = false) }
+            .onEach { status ->
+                applySubscription(
+                    isPro = status.grantsProFeatures,
+                    subscriptionKnown = status.isResolved,
+                )
             }
-            getActiveSubscriptionUseCase()
-                .catchAndLog {
-                    applySubscription(isPro = true, subscriptionKnown = false)
-                }
-                .collectLatest { result ->
-                    when (result) {
-                        is Result.Success -> applySubscription(
-                            isPro = result.data.grantsAdFreeAccess(),
-                            subscriptionKnown = true,
-                        )
-                        is Result.Error -> applySubscription(isPro = true, subscriptionKnown = false)
-                    }
-                }
-        }
+            .launchIn(coroutineScope)
     }
 
     private fun refreshUser() {
@@ -343,16 +340,9 @@ class RaidSchedulerViewModel(
 
     private fun refreshData() {
         loadRaids(initial = _state.value.raids.isEmpty())
-        refreshSubscription()
+        // Pulls `/me` so the backend's verdict lands on the user row; the PRO
+        // flow above is derived from that row and reacts on its own.
         refreshUser()
-    }
-
-    private fun observeUser() {
-        userJob?.cancel()
-        userJob = getUserUseCase()
-            .distinctUntilChanged()
-            .onEach { refreshSubscription() }
-            .launchIn(coroutineScope)
     }
 
     private fun editSelected() {

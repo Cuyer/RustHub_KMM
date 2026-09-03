@@ -104,6 +104,7 @@ import pl.cuyer.rusthub.domain.usecase.GetMonumentSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedItemsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedMonumentsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedServersUseCase
+import pl.cuyer.rusthub.domain.usecase.GetProStatusUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
@@ -281,6 +282,7 @@ val appModule = module {
     single { SetEmailConfirmedUseCase(get()) }
     single { SetSubscribedUseCase(get()) }
     single { GetUserUseCase(get()) }
+    single { GetProStatusUseCase(get()) }
     single { GetUserPreferencesUseCase(get()) }
     single { SetThemeConfigUseCase(get()) }
     single { SetDynamicColorPreferenceUseCase(get()) }

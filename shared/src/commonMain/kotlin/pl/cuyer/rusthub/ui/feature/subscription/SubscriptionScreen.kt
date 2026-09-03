@@ -285,6 +285,7 @@ fun SubscriptionScreen(
                         isLoading = state.value.isLoading,
                         hasProductsError = state.value.hasProductsError,
                         currentPlan = state.value.currentPlan,
+                        isPro = state.value.isPro,
                         limits = state.value.limits,
                         onAction = onAction
                     )
@@ -304,6 +305,7 @@ fun SubscriptionScreen(
                         isLoading = state.value.isLoading,
                         hasProductsError = state.value.hasProductsError,
                         currentPlan = state.value.currentPlan,
+                        isPro = state.value.isPro,
                         limits = state.value.limits,
                         onAction = onAction
                     )
@@ -329,6 +331,7 @@ private fun SubscriptionScreenCompact(
     isLoading: Boolean,
     hasProductsError: Boolean,
     currentPlan: SubscriptionPlan?,
+    isPro: Boolean,
     limits: AppLimits,
     onAction: (SubscriptionAction) -> Unit
 ) {
@@ -370,7 +373,7 @@ private fun SubscriptionScreenCompact(
             onPrivacyPolicy = onPrivacyPolicy,
             onTerms = onTerms,
             onRestore = { onAction(SubscriptionAction.RestorePurchases) },
-            showRestore = currentPlan == null,
+            showRestore = !isPro && currentPlan == null,
             currentPlan = currentPlan,
             hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
             isLoading = isLoading,
@@ -398,6 +401,7 @@ private fun SubscriptionScreenExpanded(
     isLoading: Boolean,
     hasProductsError: Boolean,
     currentPlan: SubscriptionPlan?,
+    isPro: Boolean,
     limits: AppLimits,
     onAction: (SubscriptionAction) -> Unit
 ) {
@@ -443,7 +447,7 @@ private fun SubscriptionScreenExpanded(
                 onPrivacyPolicy = onPrivacyPolicy,
                 onTerms = onTerms,
                 onRestore = { onAction(SubscriptionAction.RestorePurchases) },
-                showRestore = currentPlan == null,
+                showRestore = !isPro && currentPlan == null,
                 currentPlan = currentPlan,
                 hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
                 isLoading = isLoading,
