@@ -92,6 +92,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
@@ -1006,8 +1007,11 @@ private fun PlanSummary(
     }
 }
 
-/** Height every stepper segment is pinned to, so the group reads as one control. */
-private val StepperSegmentHeight = 48.dp
+/**
+ * Minimum width of the stepper's value plate, so single and double digits do
+ * not change the control's width as the count crosses ten.
+ */
+private val StepperValueMinWidth = 40.dp
 
 /**
  * The cost of the whole plan, as a metric tile rather than a row.
@@ -1159,15 +1163,18 @@ private fun CountStepper(
     val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
     val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
     val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
+    // Height comes from the buttons rather than a fixed value: this stepper also
+    // sits in a list item's supporting-text slot on the clone row, and pinning a
+    // height there overflowed the slot and collided with the gene chips above.
+    // IntrinsicSize.Min lets the buttons size themselves and the value plate
+    // match, which keeps the three segments connected at whatever height the
+    // row actually allows.
     Row(
-        modifier = modifier,
+        modifier = modifier.height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FilledTonalIconButton(
-            // Pinned, or minimumInteractiveComponentSize pads a smaller fill out
-            // to 48dp and leaves daylight between "connected" segments.
-            modifier = Modifier.size(StepperSegmentHeight),
             enabled = count > min,
             // The group's shapes describe a toggle button; an icon button only
             // morphs between resting and pressed, so the checked shape drops.
@@ -1185,15 +1192,15 @@ private fun CountStepper(
             )
         }
         Surface(
-            modifier = Modifier.height(StepperSegmentHeight),
+            modifier = Modifier.fillMaxHeight(),
             shape = middleShapes.shape,
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
             Box(
                 modifier = Modifier
-                    .defaultMinSize(minWidth = StepperSegmentHeight)
-                    .padding(horizontal = spacing.xmedium),
+                    .defaultMinSize(minWidth = StepperValueMinWidth)
+                    .padding(horizontal = spacing.small),
                 contentAlignment = Alignment.Center,
             ) {
                 // Not animated. Tweening an integer that only ever steps by one
@@ -1208,7 +1215,6 @@ private fun CountStepper(
             }
         }
         FilledTonalIconButton(
-            modifier = Modifier.size(StepperSegmentHeight),
             enabled = count < max,
             shapes = IconButtonDefaults.shapes(
                 shape = trailingShapes.shape,
