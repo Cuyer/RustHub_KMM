@@ -259,7 +259,10 @@ private fun UpgradeScreenCompact(
                 passwordState = passwordState,
                 isLoading = isLoading,
                 onSubmit = submitAction,
-                onSignInInstead = { onAction(UpgradeAction.OnSignInInstead) },
+                onSignInInstead = {
+                    latestAction.value(UpgradeAction.OnEmailChange(emailState.text.toString()))
+                    latestAction.value(UpgradeAction.OnSignInInstead)
+                },
             )
         }
     }
@@ -334,7 +337,10 @@ private fun UpgradeScreenExpanded(
                 passwordState = passwordState,
                 isLoading = isLoading,
                 onSubmit = submitAction,
-                onSignInInstead = { onAction(UpgradeAction.OnSignInInstead) },
+                onSignInInstead = {
+                    latestAction.value(UpgradeAction.OnEmailChange(emailState.text.toString()))
+                    latestAction.value(UpgradeAction.OnSignInInstead)
+                },
             )
         }
     }
