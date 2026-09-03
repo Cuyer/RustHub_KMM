@@ -11,6 +11,9 @@
     <string name="error_oops">Упс! Что-то пошло не так.</string>
     <string name="logout_error">Не удалось выйти из аккаунта.</string>
     <string name="logout_button">Выйти</string>
+    <string name="logout_confirm_title">Выйти из аккаунта?</string>
+    <string name="logout_confirm_message">Вы выйдете из аккаунта на этом устройстве. Аккаунт, покупки и сохранённые серверы останутся на месте — войти снова можно в любой момент.</string>
+    <string name="logout_confirm_action">Выйти</string>
     <string name="fetch_user_error">Не удалось получить данные пользователя.</string>
     <string name="play_store_required">Требуется Google Play Store. Пожалуйста, установите или обновите его.</string>
     <string name="play_services_required">Требуются сервисы Google Play. Пожалуйста, установите или обновите их.</string>
@@ -129,6 +132,11 @@
     <string name="max_player_count">Макс. игроков</string>
     <string name="max_ranking">Макс. рейтинг</string>
     <string name="group_limit">Лимит группы</string>
+    <string name="group_solo">Соло</string>
+    <string name="group_duo">Дуо</string>
+    <string name="group_trio">Трио</string>
+    <string name="group_no_limit">Без лимита</string>
+    <string name="rank_top">Топ %1$d</string>
     <string name="help_us_keep_improving_rust_hub">Помогайте нам развивать RustHub.</string>
     <string name="hide_password">Скрыть пароль</string>
     <string name="faq_lifetime_question">Как работает тариф RustHub Pro Lifetime?</string>
@@ -209,6 +217,9 @@
     <string name="preferences">Настройки</string>
     <string name="premium" translatable="false">Premium</string>
     <string name="free_trial">Бесплатный пробный период</string>
+    <string name="plan_best_value">Лучшая цена</string>
+    <string name="plan_current">Текущий план</string>
+    <string name="subscription_purchase_success">Теперь у вас PRO. Спасибо за поддержку!</string>
     <string name="subscribe_free_trial">Начать бесплатный пробный период</string>
     <string name="manage_privacy">Управление конфиденциальностью</string>
     <string name="manage_privacy_button">Кнопка управления конфиденциальностью</string>
@@ -777,7 +788,7 @@
     <string name="no_clones_yet">Клонов пока нет. Добавьте набор генов, чтобы начать.</string>
     <string name="gene_string_hint">Набор генов, например GGYYHX</string>
     <string name="invalid_gene_string">Введите 6 букв, используя только G, Y, H, W и X.</string>
-    <string name="gene_string_multi_hint">Вставьте несколько сразу, разделяя знаком ;</string>
+    <string name="gene_string_multi_hint">Вставьте несколько сразу, разделяя , или ;</string>
     <string name="gene_strings_recognised">Распознано строк генов: %1$d</string>
     <string name="gene_strings_recognised_with_rejects">Распознано %1$d, не распознано %2$d</string>
     <string name="clones_added">Добавлено клонов: %1$d</string>

@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -47,26 +46,28 @@ fun LanguageBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
+        // Stays a list rather than becoming a segmented group: eight languages
+        // will not fit three-across, and a wrapping button group loses the
+        // connected silhouette that makes a segment group readable. The divider
+        // is gone all the same - expressive separates with tonal containers.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(
+                    start = spacing.medium,
+                    end = spacing.medium,
+                    bottom = spacing.medium,
+                ),
+            verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
             Text(
-                modifier = Modifier
-                    .padding(horizontal = spacing.medium)
-                    .semantics { heading() },
+                modifier = Modifier.semantics { heading() },
                 text = stringResource(SharedRes.strings.select_language),
                 style = MaterialTheme.typography.titleLargeEmphasized
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = spacing.medium,
-                        end = spacing.medium,
-                        bottom = spacing.medium,
-                    )
                     .selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
             ) {
@@ -96,7 +97,26 @@ fun LanguageBottomSheet(
                         },
                         verticalAlignment = Alignment.CenterVertically,
                         shapes = AppListItemDefaults.shapes(),
-                        colors = AppListItemDefaults.colors(),
+                        // The check mark was carrying the selection on its own,
+                        // and it sits at the far edge of a full-width row - the
+                        // one place the eye is not when scanning a language name.
+                        // A filled secondaryContainer marks the whole row, and it
+                        // survives the check icon being missed or unseen. Set on
+                        // the `selected*` slots, not `containerColor`: this is the
+                        // selectable ListItem overload, so those are the slots it
+                        // actually reads while `selected` is true.
+                        colors = ListItemDefaults.colors(
+                            containerColor =
+                                MaterialTheme.colorScheme.surfaceContainerHigh,
+                            draggedContainerColor =
+                                MaterialTheme.colorScheme.surfaceContainerHighest,
+                            selectedContainerColor =
+                                MaterialTheme.colorScheme.secondaryContainer,
+                            selectedContentColor =
+                                MaterialTheme.colorScheme.onSecondaryContainer,
+                            selectedTrailingContentColor =
+                                MaterialTheme.colorScheme.onSecondaryContainer,
+                        ),
                         elevation = ListItemDefaults.elevation(),
                         contentPadding = AppListItemDefaults.ContentPadding,
                     ) {

@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +46,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.ui.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -170,11 +170,10 @@ private fun PuzzleRouteHeader(
                 }
             },
         leadingContent = {
-            Surface(
+            MonumentSectionCard(
                 modifier = Modifier.size(48.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                shape = MaterialTheme.shapes.extraSmall,
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -297,10 +296,7 @@ private fun PuzzleRequirementSection(
                 PuzzleRequirementItem(requirement = requirement)
             }
             if (index < requirements.lastIndex) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(start = MonumentRowDividerInset),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
     }
@@ -347,12 +343,7 @@ private fun PuzzleSectionSurface(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = MaterialTheme.shapes.extraSmall,
-    ) {
+    MonumentSectionCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.drawBehind {
                 drawRect(
@@ -401,12 +392,7 @@ private fun PuzzleEntityGroup(
         return
     }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = MaterialTheme.shapes.extraSmall,
-    ) {
+    MonumentSectionCard(modifier = modifier.fillMaxWidth()) {
         Column {
             Row(
                 modifier = Modifier
@@ -437,10 +423,7 @@ private fun PuzzleEntityGroup(
                     PuzzleEntityOptionRow(option = option)
                 }
                 if (index < group.options.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = MonumentRowDividerInset),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         }
@@ -513,10 +496,7 @@ private fun PuzzleEntityOptionRow(
 private fun PuzzleImage(
     imageUrl: String?,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        shape = MaterialTheme.shapes.extraSmall,
-    ) {
+    MonumentSectionCard(color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         AppAsyncImage(
             imageUrl = imageUrl,
             contentDescription = null,

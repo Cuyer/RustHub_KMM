@@ -76,10 +76,17 @@ private fun FilterUi.buildActiveChips(): ImmutableList<ActiveFilterUi> = buildLi
     ranges.forEachIndexed { index, range ->
         val value = range.value
         if (value != null && value != 0) {
+            // The chip the player tapped, by its own name — "Solo" rather than
+            // "Group limit: 1", and "Top 500" rather than "Max ranking: 500".
+            // A value with no bucket can still arrive from a filter saved
+            // before the ladders existed, so the raw reading stays as the
+            // fallback rather than the chip vanishing.
+            val label = range.buckets.firstOrNull { it.value == value }?.label
+                ?: "${range.label}: $value"
             add(
                 ActiveFilterUi(
                     "range-$index",
-                    "${range.label}: $value",
+                    label,
                     ServerAction.OnRangeChange(index, null),
                 )
             )

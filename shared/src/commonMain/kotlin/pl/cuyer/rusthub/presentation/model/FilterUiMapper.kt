@@ -75,21 +75,34 @@ fun ServerQuery?.toUi(
                 isChecked = serverTypeFilters.moddedChecked
             )
         ),
+        // Order is load-bearing: `toDomain` and every `OnRangeChange` read these
+        // by index (0 players, 1 group limit, 2 ranking).
         ranges = persistentListOf(
             FilterRangeOption(
                 label = stringProvider.get(SharedRes.strings.max_player_count),
                 max = playerCount,
-                value = this?.playerCount?.toInt()
+                value = this?.playerCount?.toInt(),
+                buckets = FilterBuckets.playerCount(playerCount),
             ),
             FilterRangeOption(
                 label = stringProvider.get(SharedRes.strings.group_limit),
                 max = groupLimit,
-                value = this?.groupLimit?.toInt()
+                value = this?.groupLimit?.toInt(),
+                buckets = FilterBuckets.groupLimit(
+                    max = groupLimit,
+                    solo = stringProvider.get(SharedRes.strings.group_solo),
+                    duo = stringProvider.get(SharedRes.strings.group_duo),
+                    trio = stringProvider.get(SharedRes.strings.group_trio),
+                    noLimit = stringProvider.get(SharedRes.strings.group_no_limit),
+                ),
             ),
             FilterRangeOption(
                 label = stringProvider.get(SharedRes.strings.max_ranking),
                 max = ranking,
-                value = this?.ranking?.toInt()
+                value = this?.ranking?.toInt(),
+                buckets = FilterBuckets.ranking(ranking) { top ->
+                    stringProvider.get(SharedRes.strings.rank_top, top)
+                },
             )
         ),
         filter = this?.filter ?: ServerFilter.ALL,

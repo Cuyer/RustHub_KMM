@@ -36,8 +36,22 @@ sealed interface MonumentDetailsAction {
     data class OnLanguageChange(val language: Language) : MonumentDetailsAction
 }
 
+/**
+ * One page of the monument details pager.
+ *
+ * @param title the tab label.
+ * @param count how many entries the page holds, or `null` when the page is not a collection and a
+ * number would be meaningless. Attributes is a fixed fact sheet, Mining is a single machine, and
+ * Map is one illustration plus its legend - a "1" against those would say nothing, while a "12"
+ * against Spawns or Vending machines is exactly what a player is deciding between when they pick a
+ * tab. Each variant derives its own count from the data it already carries, so the badge cannot
+ * drift away from the list it describes.
+ */
 @Immutable
-sealed class MonumentDetailsPageUi(val title: StringResource) {
+sealed class MonumentDetailsPageUi(
+    val title: StringResource,
+    val count: Int? = null,
+) {
     @Immutable
     data class Map(val mapUrls: ImmutableList<String>) :
         MonumentDetailsPageUi(SharedRes.strings.map)
@@ -46,29 +60,48 @@ sealed class MonumentDetailsPageUi(val title: StringResource) {
         MonumentDetailsPageUi(SharedRes.strings.attributes)
     @Immutable
     data class Spawns(val spawns: MonumentSpawnsUi) :
-        MonumentDetailsPageUi(SharedRes.strings.spawns)
+        MonumentDetailsPageUi(SharedRes.strings.spawns, spawns.groupCount)
     @Immutable
     data class CctvCameras(val cameras: ImmutableList<CctvCamera>) :
-        MonumentDetailsPageUi(SharedRes.strings.cctv_cameras)
+        MonumentDetailsPageUi(SharedRes.strings.cctv_cameras, cameras.size)
     @Immutable
     data class UsableEntities(val entities: ImmutableList<UsableEntity>) :
-        MonumentDetailsPageUi(SharedRes.strings.usable_entities)
+        MonumentDetailsPageUi(SharedRes.strings.usable_entities, entities.size)
     @Immutable
     data class Npcs(val npcs: ImmutableList<MonumentNpc>) :
-        MonumentDetailsPageUi(SharedRes.strings.npcs)
+        MonumentDetailsPageUi(SharedRes.strings.npcs, npcs.size)
     @Immutable
     data class VendingMachines(val shops: ImmutableList<VendingShop>) :
-        MonumentDetailsPageUi(SharedRes.strings.vending_machines)
+        MonumentDetailsPageUi(SharedRes.strings.vending_machines, shops.size)
     @Immutable
     data class Renting(val types: ImmutableList<RentingType>) :
-        MonumentDetailsPageUi(SharedRes.strings.renting)
+        MonumentDetailsPageUi(SharedRes.strings.renting, types.size)
 
     @Immutable
     data class MiningSection(val mining: MonumentMiningModel) :
         MonumentDetailsPageUi(SharedRes.strings.mining)
     @Immutable
     data class PuzzlesSection(val puzzles: ImmutableList<MonumentPuzzleUi>) :
-        MonumentDetailsPageUi(SharedRes.strings.puzzles)
+        MonumentDetailsPageUi(SharedRes.strings.puzzles, puzzles.size)
+}
+
+/**
+ * A single entry of the details tab row.
+ *
+ * The tab row only ever needs the label and the badge, so it collects those instead of holding
+ * the whole page: a pager page can be several hundred rows of spawn tables, and the row would
+ * otherwise recompose whenever any of that changed.
+ */
+@Immutable
+data class MonumentDetailsTabUi(
+    val title: StringResource,
+    val count: Int?,
+)
+
+internal fun List<MonumentDetailsPageUi>.toMonumentDetailsTabs():
+    ImmutableList<MonumentDetailsTabUi> {
+    return map { page -> MonumentDetailsTabUi(title = page.title, count = page.count) }
+        .toImmutableList()
 }
 
 @Immutable
@@ -86,6 +119,14 @@ data class MonumentSpawnsUi(
     val vehicle: ImmutableList<SpawnGroupUi> = persistentListOf(),
     val other: ImmutableList<SpawnGroupUi> = persistentListOf(),
 ) {
+    /**
+     * Every spawn group across the five buckets. The page renders the buckets one after another
+     * under their own headings, so the number a player sees on the tab has to be the total, not
+     * the size of any one bucket.
+     */
+    val groupCount: Int
+        get() = container.size + collectable.size + scientist.size + vehicle.size + other.size
+
     val hasRandomized: Boolean
         get() = container.any { it.randomized == true } ||
             collectable.any { it.randomized == true } ||

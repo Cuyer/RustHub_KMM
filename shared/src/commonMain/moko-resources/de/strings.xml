@@ -11,6 +11,9 @@
     <string name="error_oops">Ups! Etwas ist schiefgelaufen.</string>
     <string name="logout_error">Abmeldung fehlgeschlagen.</string>
     <string name="logout_button">Abmelden</string>
+    <string name="logout_confirm_title">Abmelden?</string>
+    <string name="logout_confirm_message">Du wirst auf diesem Gerät abgemeldet. Dein Konto, deine Käufe und deine gespeicherten Server bleiben genau so, wie sie sind — du kannst dich jederzeit wieder anmelden.</string>
+    <string name="logout_confirm_action">Abmelden</string>
     <string name="fetch_user_error">Benutzerdaten konnten nicht geladen werden.</string>
     <string name="play_store_required">Google Play Store wird benötigt. Bitte installieren oder aktualisieren Sie ihn.</string>
     <string name="play_services_required">Google Play-Dienste werden benötigt. Bitte installieren oder aktualisieren Sie sie.</string>
@@ -129,6 +132,11 @@
     <string name="max_player_count">Max. Spieleranzahl</string>
     <string name="max_ranking">Max. Ranking</string>
     <string name="group_limit">Gruppenlimit</string>
+    <string name="group_solo">Solo</string>
+    <string name="group_duo">Duo</string>
+    <string name="group_trio">Trio</string>
+    <string name="group_no_limit">Kein Limit</string>
+    <string name="rank_top">Top %1$d</string>
     <string name="help_us_keep_improving_rust_hub">Hilf uns, RustHub weiterzuentwickeln.</string>
     <string name="hide_password">Passwort ausblenden</string>
     <string name="faq_lifetime_question">Wie funktioniert der RustHub Pro Lifetime-Plan?</string>
@@ -209,6 +217,9 @@
     <string name="preferences">Einstellungen</string>
     <string name="premium" translatable="false">Premium</string>
     <string name="free_trial">Kostenloser Testzeitraum</string>
+    <string name="plan_best_value">Bestes Angebot</string>
+    <string name="plan_current">Aktueller Plan</string>
+    <string name="subscription_purchase_success">Du bist jetzt PRO. Danke für die Unterstützung!</string>
     <string name="subscribe_free_trial">Kostenlosen Testzeitraum starten</string>
     <string name="manage_privacy">Datenschutz verwalten</string>
     <string name="manage_privacy_button">Schaltfläche Datenschutz verwalten</string>
@@ -777,7 +788,7 @@
     <string name="no_clones_yet">Noch keine Klone. Füg eine Gen-Folge hinzu, um loszulegen.</string>
     <string name="gene_string_hint">Gen-Folge, z. B. GGYYHX</string>
     <string name="invalid_gene_string">Gib 6 Buchstaben ein und nutze dabei nur G, Y, H, W und X.</string>
-    <string name="gene_string_multi_hint">Mehrere auf einmal einfügen, getrennt durch ;</string>
+    <string name="gene_string_multi_hint">Mehrere auf einmal einfügen, getrennt durch , oder ;</string>
     <string name="gene_strings_recognised">%1$d Gen-Strings erkannt</string>
     <string name="gene_strings_recognised_with_rejects">%1$d erkannt, %2$d nicht</string>
     <string name="clones_added">%1$d Klone hinzugefügt</string>

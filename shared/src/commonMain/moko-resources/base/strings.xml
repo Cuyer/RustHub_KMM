@@ -11,6 +11,9 @@
     <string name="error_oops">Oops! Something went wrong.</string>
     <string name="logout_error">An error occurred while trying to log out.</string>
     <string name="logout_button">Logout button</string>
+    <string name="logout_confirm_title">Log out?</string>
+    <string name="logout_confirm_message">You'll be signed out on this device. Your account, purchases and saved servers stay exactly as they are — sign back in whenever you like.</string>
+    <string name="logout_confirm_action">Log out</string>
     <string name="fetch_user_error">An error occurred while fetching user data.</string>
     <string name="play_store_required">Google Play Store is required. Please install or update it.</string>
     <string name="play_services_required">Google Play services are required. Please install or update them.</string>
@@ -132,6 +135,11 @@
     <string name="max_player_count">Max player count</string>
     <string name="max_ranking">Max ranking</string>
     <string name="group_limit">Group limit</string>
+    <string name="group_solo">Solo</string>
+    <string name="group_duo">Duo</string>
+    <string name="group_trio">Trio</string>
+    <string name="group_no_limit">No limit</string>
+    <string name="rank_top">Top %1$d</string>
     <string name="help_us_keep_improving_rust_hub">Help us keep improving RustHub.</string>
     <string name="hide_password">Hide password</string>
     <string name="faq_lifetime_question">How does RustHub Pro Lifetime plan work?</string>
@@ -212,6 +220,9 @@
     <string name="preferences">Preferences</string>
     <string name="premium" translatable="false" >Premium</string>
     <string name="free_trial">Free trial</string>
+    <string name="plan_best_value">Best value</string>
+    <string name="plan_current">Current plan</string>
+    <string name="subscription_purchase_success">You're PRO. Thanks for the support!</string>
     <string name="subscribe_free_trial">Start free trial</string>
     <string name="manage_privacy">Manage privacy</string>
     <string name="manage_privacy_button">Manage privacy button</string>
@@ -786,7 +797,7 @@
     <!-- Gene letters G, Y, H, W and X are Rust game identifiers, not copy. Keep them identical in every locale. -->
     <string name="gene_string_hint">Gene string, e.g. GGYYHX</string>
     <string name="invalid_gene_string">Enter 6 letters using only G, Y, H, W and X.</string>
-    <string name="gene_string_multi_hint">Paste several at once, separated by ;</string>
+    <string name="gene_string_multi_hint">Paste several at once, separated by , or ;</string>
     <string name="gene_strings_recognised">%1$d gene strings recognised</string>
     <string name="gene_strings_recognised_with_rejects">%1$d recognised, %2$d not</string>
     <string name="clones_added">%1$d clones added</string>

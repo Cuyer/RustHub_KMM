@@ -17,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,6 +33,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -129,12 +129,7 @@ private fun SpawnGroupCard(
     group: SpawnGroupUi,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = MaterialTheme.shapes.extraSmall,
-        modifier = modifier.fillMaxWidth(),
-    ) {
+    MonumentSectionCard(modifier = modifier.fillMaxWidth()) {
         Column {
             if (group.amount != null || group.respawn != null) {
                 Row(
@@ -167,10 +162,7 @@ private fun SpawnGroupCard(
             group.options.forEachIndexed { index, option ->
                 SpawnOptionListItem(option = option)
                 if (index < group.options.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = MonumentRowDividerInset),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         }

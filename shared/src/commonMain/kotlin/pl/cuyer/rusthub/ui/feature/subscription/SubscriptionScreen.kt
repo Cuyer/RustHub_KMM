@@ -595,10 +595,14 @@ private fun PlanSelector(
             }
             val product = products[plan]
 
+            // The plan you already hold is not for sale, but it is also not
+            // "unavailable" — it carries a Current plan pill below so a
+            // subscriber reads it as where they are rather than as a dead card.
+            val isCurrent = plan == currentPlan
             ElevatedCard(
                 onClick = { onPlanSelect(plan) },
-                enabled = !lifetimeOwned && plan != currentPlan,
-                shape = MaterialTheme.shapes.extraSmall,
+                enabled = !lifetimeOwned && !isCurrent,
+                shape = MaterialTheme.shapes.largeIncreased,
                 colors = appElevatedCardColors(
                     containerColor = if (isSelected) {
                         MaterialTheme.colorScheme.primaryContainer
@@ -621,20 +625,37 @@ private fun PlanSelector(
                         selected = isSelected
                         stateDescription = sd
                     }
+                    .weight(1f)
                     .then(
+                        // A hairline on a 2dp radius was the only mark of the
+                        // chosen plan, on cards capped at 90dp wide. Weight
+                        // gives all three the same, larger target, and the
+                        // border is now thick enough to read at a glance.
                         if (isSelected) Modifier
                             .fillMaxHeight()
                             .border(
-                                width = 1.dp,
+                                width = 2.dp,
                                 color = MaterialTheme.colorScheme.primary,
-                                shape = MaterialTheme.shapes.extraSmall,
+                                shape = MaterialTheme.shapes.largeIncreased,
                             ) else Modifier.fillMaxHeight()
                     )
             ) {
-                if (product?.hasFreeTrial == true) {
+                // One pill per card, most useful claim first: where you
+                // already are, then the offer that converts best, then the
+                // steer for someone with no other signal. All three cards
+                // previously said nothing but PRO, so nothing was recommended.
+                val pill = when {
+                    isCurrent -> stringResource(SharedRes.strings.plan_current)
+                    product?.hasFreeTrial == true -> stringResource(SharedRes.strings.free_trial)
+                    plan == SubscriptionPlan.YEARLY -> {
+                        stringResource(SharedRes.strings.plan_best_value)
+                    }
+                    else -> null
+                }
+                if (pill != null) {
                     Box(modifier = Modifier.fillMaxWidth()) {
                         AppPill(
-                            text = stringResource(SharedRes.strings.free_trial),
+                            text = pill,
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .padding(top = spacing.xsmall),
@@ -647,24 +668,27 @@ private fun PlanSelector(
                 Column(
                     modifier = Modifier
                         .padding(spacing.medium)
-                        .widthIn(min = 60.dp, max = 90.dp)
                         .fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    // PRO read largest on all three cards while the price —
+                    // the only thing that differs — was the smallest text on
+                    // the screen. The word stays as the gold accent; the
+                    // number now carries the weight.
                     Text(
                         stringResource(SharedRes.strings.pro),
-                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        style = MaterialTheme.typography.labelSmall,
                         color = subscriptionGoldColor()
                     )
                     Text(
                         stringResource(plan.label),
-                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth(),
                         text = product?.price ?: stringResource(plan.billed),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                     )
                 }
             }
@@ -724,6 +748,10 @@ private fun SubscribeActions(
                     Text(
                         modifier = Modifier.fillMaxWidth(),
                         text = value,
+                        // Five stacked controls sit under this one; emphasis is
+                        // what separates the button that buys from the four
+                        // that do not.
+                        style = MaterialTheme.typography.labelLargeEmphasized,
                         textAlign = TextAlign.Center
                     )
                 }

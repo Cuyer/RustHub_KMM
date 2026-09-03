@@ -45,21 +45,18 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -81,12 +78,10 @@ import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -100,13 +95,18 @@ import pl.cuyer.rusthub.ui.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
 import pl.cuyer.rusthub.ui.designsystem.AppTextField
+import pl.cuyer.rusthub.ui.designsystem.FarmingSectionCard
+import pl.cuyer.rusthub.ui.designsystem.FarmingSectionCardDefaults
 import pl.cuyer.rusthub.ui.designsystem.GeneChip
 import pl.cuyer.rusthub.ui.designsystem.GeneStringRow
 import pl.cuyer.rusthub.ui.designsystem.PlanterGrid
 import pl.cuyer.rusthub.ui.designsystem.PredictedGenomeRow
+import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.labelAccentColor
@@ -356,65 +356,56 @@ private fun GeneEntrySection(
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(
-            modifier = Modifier.padding(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+    FarmingSectionCard(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(SharedRes.strings.add_clone),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
+        // Scrolled rather than shared out, exactly like GeneStringRow: six
+        // 48dp chips and their gaps want 308dp and a 360dp phone leaves 296dp
+        // here, and `weight(1f)` could not shrink them to fit — a clickable
+        // Surface carries minimumInteractiveComponentSize, which reports
+        // max(width, 48.dp) without coercing back into the incoming
+        // constraints, so the chips took their 48dp and overflowed the row
+        // instead. A draft is one genome, so it stays on one line.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
         ) {
-            Text(
-                text = stringResource(SharedRes.strings.add_clone),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-            // Scrolled rather than shared out, exactly like GeneStringRow: six
-            // 48dp chips and their gaps want 308dp and a 360dp phone leaves 296dp
-            // here, and `weight(1f)` could not shrink them to fit — a clickable
-            // Surface carries minimumInteractiveComponentSize, which reports
-            // max(width, 48.dp) without coercing back into the incoming
-            // constraints, so the chips took their 48dp and overflowed the row
-            // instead. A draft is one genome, so it stays on one line.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
-            ) {
-                draft.forEachIndexed { slot, gene ->
-                    GeneChip(
-                        gene = gene,
-                        selected = gene != null,
-                        // Clearing a slot, not cycling it: the pad below is how a
-                        // gene is chosen, so a tap here only takes one back.
-                        onClick = { onAction(FarmingAction.OnDraftSlotChange(slot, null)) },
-                    )
-                }
+            draft.forEachIndexed { slot, gene ->
+                GeneChip(
+                    gene = gene,
+                    selected = gene != null,
+                    // Clearing a slot, not cycling it: the pad below is how a
+                    // gene is chosen, so a tap here only takes one back.
+                    onClick = { onAction(FarmingAction.OnDraftSlotChange(slot, null)) },
+                )
             }
-            GeneKeypad(
-                enabled = canEnterGene,
-                canBackspace = canBackspace,
-                onAction = onAction,
-            )
-            Text(
-                text = stringResource(SharedRes.strings.gene_legend),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            // No Clear and no Add here: the sixth key press adds the clone, and
-            // backspace takes one back. A button pair would only ever repeat what
-            // the pad above it already does.
-            RawGeneInput(
-                rawInput = rawInput,
-                input = input,
-                canAdd = canAddInput,
-                holdsList = inputHoldsList,
-                inputError = inputError,
-                onAction = onAction,
-            )
         }
+        GeneKeypad(
+            enabled = canEnterGene,
+            canBackspace = canBackspace,
+            onAction = onAction,
+        )
+        Text(
+            text = stringResource(SharedRes.strings.gene_legend),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // No Clear and no Add here: the sixth key press adds the clone, and
+        // backspace takes one back. A button pair would only ever repeat what
+        // the pad above it already does.
+        RawGeneInput(
+            rawInput = rawInput,
+            input = input,
+            canAdd = canAddInput,
+            holdsList = inputHoldsList,
+            inputError = inputError,
+            onAction = onAction,
+        )
     }
 }
 
@@ -526,7 +517,7 @@ private fun CloneRow(
     SwipeToDismissBox(
         modifier = modifier
             .farmingContentWidth()
-            .clip(MaterialTheme.shapes.extraSmall)
+            .clip(FarmingSectionCardDefaults.shape)
             .semantics {
                 customActions = listOf(
                     CustomAccessibilityAction(deleteLabel) {
@@ -559,11 +550,18 @@ private fun CloneRow(
         enableDismissFromStartToEnd = false,
         content = {
             AppListItem(
-                // Opaque backing so the swipe layer underneath never shows through the
-                // list item's animated pressed corners.
+                // Opaque backing so the swipe layer underneath never shows through
+                // the list item's own corners.
+                //
+                // Painted in the list item's *own* container tone rather than the
+                // step below it the backing used to use. The row is clipped to the
+                // 10dp section radius while `AppListItemDefaults.shapes()` still
+                // rounds the item itself at 2dp, so the crescent between the two is
+                // now 8dp of backing where it used to be a hairline — wide enough
+                // for a second tone to read as a corner artefact.
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 supportingContent = {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -602,7 +600,13 @@ private fun CloneRowShimmer(modifier: Modifier = Modifier) {
         colors = AppListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        modifier = modifier.fillMaxWidth(),
+        // Clipped and backed exactly as [CloneRow] is, so the skeleton wears the
+        // silhouette of the row that replaces it instead of a squarer stand-in
+        // that visibly changes shape the moment the library loads.
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(FarmingSectionCardDefaults.shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Box(
             modifier = Modifier
@@ -626,53 +630,64 @@ private fun TargetSection(
         verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
     ) {
         FarmingSectionHeader(title = stringResource(SharedRes.strings.target))
-        // Connected button group, scrolled rather than squeezed: preset names are full
-        // words and truncating them would hide which biome a preset is for.
-        Row(
-            // The group is what makes each preset "2 of 4" rather than a lone radio
-            // button of unknown provenance; `selected` below is what makes it say
-            // "selected" instead of the checkbox "checked" the ToggleButton implies.
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            GeneTarget.presets.forEachIndexed { index, preset ->
-                val isSelected = target == preset
-                ToggleButton(
-                    checked = isSelected,
-                    onCheckedChange = { onAction(FarmingAction.OnTargetPreset(preset)) },
-                    modifier = Modifier.semantics {
-                        role = Role.RadioButton
-                        selected = isSelected
-                    },
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        GeneTarget.presets.lastIndex ->
-                            ButtonGroupDefaults.connectedTrailingButtonShapes()
-
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                ) {
-                    Text(text = targetPresetLabel(preset))
+        // The presets and the per-gene counters are one control between them — a
+        // preset writes the counters, and editing a counter is how a preset stops
+        // applying — so they share a container. Left loose on the page this was
+        // the only one of the screen's three input blocks without one, which read
+        // as the target being page furniture rather than something to set.
+        FarmingSectionCard(modifier = Modifier.fillMaxWidth()) {
+            // Connected button group, scrolled rather than squeezed: preset names are
+            // full words and truncating them would hide which biome a preset is for.
+            Row(
+                // The group is what makes each preset "2 of 4" rather than a lone radio
+                // button of unknown provenance; `selected` below is what makes it say
+                // "selected" instead of the checkbox "checked" the ToggleButton implies.
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(SegmentGap),
+            ) {
+                GeneTarget.presets.forEachIndexed { index, preset ->
+                    val isSelected = target == preset
+                    // Through [AppSegment] rather than a hand-rolled ToggleButton.
+                    // These four were the app's last connected group still on
+                    // Material's own `connected*ButtonShapes()`, which fully round
+                    // the outer ends and morph the checked segment to a pill — the
+                    // one thing Theme.kt asks the app not to do, and which made
+                    // these the only pill-shaped control in RustHub. The shared
+                    // helper also carries the SegmentTick haptic the presets had
+                    // no way to get, so the group is now felt as well as seen.
+                    AppSegment(
+                        checked = isSelected,
+                        onClick = { onAction(FarmingAction.OnTargetPreset(preset)) },
+                        position = segmentPosition(index, GeneTarget.presets.size),
+                        // [AppSegment] supplies the radio role; `selected` stays a
+                        // call-site concern because the helper cannot know whether
+                        // a given row is a radio group or a multi-select.
+                        modifier = Modifier.semantics { selected = isSelected },
+                    ) {
+                        Text(text = targetPresetLabel(preset))
+                    }
                 }
             }
-        }
-        Gene.beneficial.forEach { gene ->
-            val count = target.countOf(gene)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GeneChip(gene = gene)
-                Spacer(modifier = Modifier.weight(1f))
-                CountStepper(
-                    count = count,
-                    onCountChange = { onAction(FarmingAction.OnTargetCountChange(gene, it)) },
-                    // The other two counts are what this gene has left to grow into.
-                    max = Gene.SLOTS - (target.total - count),
-                )
+            Gene.beneficial.forEach { gene ->
+                val count = target.countOf(gene)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GeneChip(gene = gene)
+                    Spacer(modifier = Modifier.weight(1f))
+                    CountStepper(
+                        count = count,
+                        onCountChange = {
+                            onAction(FarmingAction.OnTargetCountChange(gene, it))
+                        },
+                        // The other two counts are what this gene has left to grow into.
+                        max = Gene.SLOTS - (target.total - count),
+                    )
+                }
             }
         }
     }
@@ -684,63 +699,92 @@ private fun SolvingPanel(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(
-            modifier = Modifier.padding(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
+    FarmingSectionCard(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
-                verticalAlignment = Alignment.CenterVertically,
+            // The bar below is the only sign a solve is running, and it is silent.
+            // Polite so the generation counter is spoken between other output
+            // rather than cutting across it every time it ticks.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
             ) {
-                LoadingIndicator()
-                // The spinner is the only sign a solve is running, and it is silent.
-                // Polite so the generation counter is spoken between other output
-                // rather than cutting across it every time it ticks.
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                ) {
-                    Text(
-                        text = stringResource(SharedRes.strings.calculating),
-                        style = MaterialTheme.typography.titleMediumEmphasized,
+                Text(
+                    text = stringResource(SharedRes.strings.calculating),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+                progress?.let {
+                    // Tabular. This is the one number on the screen that changes
+                    // while nobody is touching it, and in proportional digits the
+                    // line shifted sideways on every generation.
+                    AppFigure(
+                        text = stringResource(
+                            SharedRes.strings.generation_number,
+                            it.generation,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    progress?.let {
-                        Text(
-                            text = stringResource(
-                                SharedRes.strings.generation_number,
-                                it.generation,
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                AppTextButton(onClick = onCancel) {
-                    Text(stringResource(SharedRes.strings.cancel))
                 }
             }
-            val bestTransition = bestSoFarTransition()
-            AnimatedContent(
-                targetState = progress?.bestSoFar,
-                modifier = Modifier.fillMaxWidth(),
-                transitionSpec = { bestTransition },
-                label = "FarmingBestSoFar",
-            ) { best ->
-                if (best == null) {
-                    Spacer(modifier = Modifier.height(GeneRowHeight))
-                } else {
-                    PredictedGenomeRow(predicted = best, modifier = Modifier.fillMaxWidth())
-                }
+            AppTextButton(onClick = onCancel) {
+                Text(stringResource(SharedRes.strings.cancel))
+            }
+        }
+        SolveProgressBar()
+        val bestTransition = bestSoFarTransition()
+        AnimatedContent(
+            targetState = progress?.bestSoFar,
+            modifier = Modifier.fillMaxWidth(),
+            transitionSpec = { bestTransition },
+            label = "FarmingBestSoFar",
+        ) { best ->
+            if (best == null) {
+                Spacer(modifier = Modifier.height(GeneRowHeight))
+            } else {
+                PredictedGenomeRow(predicted = best, modifier = Modifier.fillMaxWidth())
             }
         }
     }
+}
+
+/**
+ * The bar that says a solve is long.
+ *
+ * Replaces the 24dp `LoadingIndicator` glyph this panel used to show. The app's
+ * loading language (see [pl.cuyer.rusthub.ui.designsystem.AppBlockingLoadingOverlay])
+ * reserves that glyph for "brief waits such as details, append, and button
+ * work", and a hard solve is the opposite of brief: three generations of branch
+ * and bound over tens of millions of nodes. A full-width indicator is what tells
+ * "this will take a moment" apart from "this is about to blink".
+ *
+ * Indeterminate on purpose, even though the search is bounded — the solver caps
+ * at `CrossbreedSolver.DEFAULT_MAX_GENERATIONS`, so `generation / 3` would draw.
+ * But the generations are nothing like equal: generation 1 is one branch and
+ * roughly 4% of a hard solve, generations 2 and 3 are eight searches apiece. A
+ * determinate bar would therefore sit a third full with almost all the work
+ * still ahead, and a progress bar that lies is worse than one that only reports
+ * that something is running.
+ *
+ * The wave flattens for a reader who asked the OS for less motion — the same
+ * amplitude channel `ForceWipeCycleRail` uses on the server screen.
+ */
+@Composable
+private fun SolveProgressBar(modifier: Modifier = Modifier) {
+    val reduceMotion = prefersReducedMotion()
+    LinearWavyProgressIndicator(
+        modifier = modifier
+            .fillMaxWidth()
+            // The live region above already announces "Calculating" and which
+            // generation is running, so a progress node here would only say the
+            // same thing a second time.
+            .clearAndSetSemantics { },
+        amplitude = if (reduceMotion) 0f else 1f,
+    )
 }
 
 @Composable
@@ -797,14 +841,12 @@ private fun MissingGenesNotice(
     missingGenes: ImmutableList<Gene>,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    FarmingSectionCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
         Row(
-            modifier = Modifier.padding(spacing.medium),
             horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -828,14 +870,12 @@ private fun TargetMissedBanner(
     missingGenes: ImmutableList<Gene>,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    FarmingSectionCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
         Row(
-            modifier = Modifier.padding(spacing.medium),
             horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -906,167 +946,194 @@ private fun TargetMissedBanner(
     }
 }
 
+/**
+ * What the plan gets you, and how long it takes — the one thing on the result
+ * that should be read first.
+ *
+ * Kept a deliberate step above the [PlanStepCard]s below it, in tone and in
+ * radius. The two used to share `surfaceContainer`, the same radius and the same
+ * padding, so the answer sat in a box indistinguishable from step three of the
+ * instructions — and because the steps head themselves with an emphasized title
+ * while this card led with a `bodySmall` label, the instructions were actually
+ * the louder half of the result.
+ */
 @Composable
 private fun PlanSummary(
     plan: BreedingPlan,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    FarmingSectionCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shape = FarmingSectionCardDefaults.headlineShape,
     ) {
-        Column(
-            modifier = Modifier.padding(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
-        ) {
-            Text(
-                text = stringResource(SharedRes.strings.result),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Text(
+            text = stringResource(SharedRes.strings.result),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val finalGenome = plan.finalGenome
+        if (finalGenome != null) {
+            GeneStringRow(genome = finalGenome, modifier = Modifier.fillMaxWidth())
+        } else {
+            PredictedGenomeRow(
+                predicted = plan.finalOutcome,
+                modifier = Modifier.fillMaxWidth(),
             )
-            val finalGenome = plan.finalGenome
-            if (finalGenome != null) {
-                GeneStringRow(genome = finalGenome, modifier = Modifier.fillMaxWidth())
-            } else {
-                PredictedGenomeRow(
-                    predicted = plan.finalOutcome,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (plan.expectedRounds.isFinite()) {
-                LabelledValue(
-                    label = stringResource(SharedRes.strings.expected_rounds),
-                    value = (plan.expectedRounds).toDouble().format1(),
-                )
-                Text(
-                    text = stringResource(
-                        SharedRes.strings.about_minutes,
-                        plan.expectedMinutes,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                // "1.4 rounds" is not a thing you can plant. Saying it is an
-                // average over retries is what makes the fraction make sense.
-                PlanNote(stringResource(SharedRes.strings.expected_rounds_note))
-            }
-            if (finalGenome != null) {
-                AppTextButton(
-                    modifier = Modifier.align(Alignment.End),
-                    onClick = onSave,
-                ) {
-                    Text(stringResource(SharedRes.strings.save))
-                }
+        }
+        if (plan.expectedRounds.isFinite()) {
+            PlanCostFigure(
+                rounds = plan.expectedRounds.format1(),
+                minutes = plan.expectedMinutes,
+            )
+            // "1.4 rounds" is not a thing you can plant. Saying it is an
+            // average over retries is what makes the fraction make sense.
+            PlanNote(stringResource(SharedRes.strings.expected_rounds_note))
+        }
+        if (finalGenome != null) {
+            AppTextButton(
+                modifier = Modifier.align(Alignment.End),
+                onClick = onSave,
+            ) {
+                Text(stringResource(SharedRes.strings.save))
             }
         }
     }
 }
 
+/**
+ * The cost of the whole plan, as a metric tile rather than a row.
+ *
+ * [LabelledValue] gave this exactly the weight of "Donors ×4" three cards
+ * further down, so "how long does this take" read as one detail among a dozen
+ * — while being the second half of the question the screen exists to answer.
+ * Label above, figure below is the shape
+ * [pl.cuyer.rusthub.ui.designsystem.AppMetricCell] already uses everywhere else
+ * in the app, including the label-before-value reading order a screen reader
+ * needs; merging the descendants keeps the number and the stat it belongs to as
+ * one TalkBack stop rather than three.
+ *
+ * Both numbers are tabular. They sit one line apart, and a fraction and an
+ * integer in proportional digits read as a misalignment rather than two facts.
+ */
+@Composable
+private fun PlanCostFigure(rounds: String, minutes: Int, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+    ) {
+        Text(
+            text = stringResource(SharedRes.strings.expected_rounds),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        AppFigure(text = rounds)
+        AppFigure(
+            text = stringResource(SharedRes.strings.about_minutes, minutes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun PlanStepCard(step: BreedingStep, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(
-            modifier = Modifier.padding(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
-        ) {
-            Text(
-                text = stringResource(
-                    SharedRes.strings.generation_number,
-                    step.index + 1,
-                ),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMediumEmphasized,
+    // Left on the plain section tone and radius while [PlanSummary] steps above
+    // both: the steps are the detail behind the outcome, and reading as its
+    // equal is what made the result flat.
+    FarmingSectionCard(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(
+                SharedRes.strings.generation_number,
+                step.index + 1,
+            ),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
+        PlanNote(stringResource(SharedRes.strings.planter_hint))
+        // Centred rather than stretched: the grid holds itself to a readable
+        // width, and left-aligning it in a wide card reads as a broken row.
+        PlanterGrid(step = step, modifier = Modifier.align(Alignment.CenterHorizontally))
+        // Two opposite things to say, and saying the wrong one is worse than
+        // saying nothing. Where the middle plant is a choice it keeps every
+        // slot the donors cannot outweigh, so a different one there is a
+        // different result. Where it is not, the donors outweigh anything it
+        // could hold and insisting on a named clone would cost the player
+        // their best one for nothing.
+        PlanNote(
+            stringResource(
+                if (step.centre != null) {
+                    SharedRes.strings.planter_centre_note
+                } else {
+                    SharedRes.strings.planter_centre_any_note
+                }
             )
-            PlanNote(stringResource(SharedRes.strings.planter_hint))
-            // Centred rather than stretched: the grid holds itself to a readable
-            // width, and left-aligning it in a wide card reads as a broken row.
-            PlanterGrid(step = step, modifier = Modifier.align(Alignment.CenterHorizontally))
-            // Two opposite things to say, and saying the wrong one is worse than
-            // saying nothing. Where the middle plant is a choice it keeps every
-            // slot the donors cannot outweigh, so a different one there is a
-            // different result. Where it is not, the donors outweigh anything it
-            // could hold and insisting on a named clone would cost the player
-            // their best one for nothing.
-            PlanNote(
-                stringResource(
-                    if (step.centre != null) {
-                        SharedRes.strings.planter_centre_note
-                    } else {
-                        SharedRes.strings.planter_centre_any_note
-                    }
-                )
+        )
+        // Every plant crossbreeds when *it* reaches the stage, reading its
+        // neighbours' genes as they are at that moment. A donor that got
+        // there first passes on what it turned into, not what was planted —
+        // which is a silently wrong round, so the fix is said up front.
+        PlanNote(stringResource(SharedRes.strings.planter_stagger_note))
+        // Ties are settled by which gene reaches the winning weight first,
+        // not by a roll, so the order is a lever. Shown only when it settles
+        // every tie — a partial order is a different certainty rather than a
+        // better gamble, and can land further from the target than the odds
+        // below. See PlantingOrder.
+        if (step.plantingOrder?.isWorthShowing == true) {
+            PlanNote(stringResource(SharedRes.strings.planting_order_note))
+        }
+        // The layout is load-bearing, not decoration: the plan costs each
+        // step assuming its donors survive to be used again, which only
+        // holds while they sit in the corners and touch nothing but the
+        // middle. Past four donors that is impossible, so say it.
+        PlanNote(
+            stringResource(
+                if (step.crowdedDonors > 0) {
+                    SharedRes.strings.planter_edges_note
+                } else {
+                    SharedRes.strings.planter_corners_note
+                }
             )
-            // Every plant crossbreeds when *it* reaches the stage, reading its
-            // neighbours' genes as they are at that moment. A donor that got
-            // there first passes on what it turned into, not what was planted —
-            // which is a silently wrong round, so the fix is said up front.
-            PlanNote(stringResource(SharedRes.strings.planter_stagger_note))
-            // Ties are settled by which gene reaches the winning weight first,
-            // not by a roll, so the order is a lever. Shown only when it settles
-            // every tie — a partial order is a different certainty rather than a
-            // better gamble, and can land further from the target than the odds
-            // below. See PlantingOrder.
-            if (step.plantingOrder?.isWorthShowing == true) {
-                PlanNote(stringResource(SharedRes.strings.planting_order_note))
-            }
-            // The layout is load-bearing, not decoration: the plan costs each
-            // step assuming its donors survive to be used again, which only
-            // holds while they sit in the corners and touch nothing but the
-            // middle. Past four donors that is impossible, so say it.
-            PlanNote(
-                stringResource(
-                    if (step.crowdedDonors > 0) {
-                        SharedRes.strings.planter_edges_note
-                    } else {
-                        SharedRes.strings.planter_corners_note
-                    }
-                )
+        )
+        LabelledValue(
+            label = stringResource(SharedRes.strings.donors),
+            value = stringResource(
+                SharedRes.strings.multiplier_format,
+                step.donorCount,
+            ),
+        )
+        LabelledValue(
+            label = stringResource(SharedRes.strings.success_chance),
+            value = stringResource(
+                SharedRes.strings.percentage_format,
+                (step.successProbability * 100).roundToInt(),
+            ),
+        )
+        // A bare percentage does not say what happens when it misses, and
+        // "replant the middle one" is the whole answer.
+        // Keyed off the probability rather than `isDeterministic`, which is
+        // false for a step holding an unchanged `?` slot even when nothing
+        // about it is a gamble — that would show 100% and offer a retry.
+        PlanNote(
+            stringResource(
+                if (step.isCertain) {
+                    SharedRes.strings.chance_certain
+                } else {
+                    SharedRes.strings.chance_retry
+                }
             )
-            LabelledValue(
-                label = stringResource(SharedRes.strings.donors),
-                value = stringResource(
-                    SharedRes.strings.multiplier_format,
-                    step.donorCount,
-                ),
-            )
-            LabelledValue(
-                label = stringResource(SharedRes.strings.success_chance),
-                value = stringResource(
-                    SharedRes.strings.percentage_format,
-                    (step.successProbability * 100).roundToInt(),
-                ),
-            )
-            // A bare percentage does not say what happens when it misses, and
-            // "replant the middle one" is the whole answer.
-            // Keyed off the probability rather than `isDeterministic`, which is
-            // false for a step holding an unchanged `?` slot even when nothing
-            // about it is a gamble — that would show 100% and offer a retry.
-            PlanNote(
-                stringResource(
-                    if (step.isCertain) {
-                        SharedRes.strings.chance_certain
-                    } else {
-                        SharedRes.strings.chance_retry
-                    }
-                )
-            )
-            Text(
-                text = stringResource(SharedRes.strings.result),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val result = step.result
-            if (result != null) {
-                GeneStringRow(genome = result, modifier = Modifier.fillMaxWidth())
-            } else {
-                PredictedGenomeRow(predicted = step.outcome, modifier = Modifier.fillMaxWidth())
-            }
+        )
+        Text(
+            text = stringResource(SharedRes.strings.result),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val result = step.result
+        if (result != null) {
+            GeneStringRow(genome = result, modifier = Modifier.fillMaxWidth())
+        } else {
+            PredictedGenomeRow(predicted = step.outcome, modifier = Modifier.fillMaxWidth())
         }
     }
 }

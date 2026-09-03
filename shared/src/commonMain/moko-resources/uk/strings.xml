@@ -11,6 +11,9 @@
     <string name="error_oops">На жаль! Щось пішло не так.</string>
     <string name="logout_error">Помилка сталася під час спроби вийти.</string>
     <string name="logout_button">Кнопка виходу</string>
+    <string name="logout_confirm_title">Вийти з облікового запису?</string>
+    <string name="logout_confirm_message">Ви вийдете з облікового запису на цьому пристрої. Обліковий запис, покупки та збережені сервери залишаться на місці — увійти знову можна будь-коли.</string>
+    <string name="logout_confirm_action">Вийти</string>
     <string name="fetch_user_error">Під час отримання даних користувачів сталася помилка.</string>
     <string name="play_store_required">Потрібен Google Play Store. Будь ласка, встановіть або оновіть його.</string>
     <string name="play_services_required">Потрібні сервіси Google Play. Будь ласка, встановіть або оновіть їх.</string>
@@ -129,6 +132,11 @@
     <string name="max_player_count">Максимум гравців</string>
     <string name="max_ranking">Максимальний рейтинг</string>
     <string name="group_limit">Груповий ліміт</string>
+    <string name="group_solo">Соло</string>
+    <string name="group_duo">Дуо</string>
+    <string name="group_trio">Тріо</string>
+    <string name="group_no_limit">Без ліміту</string>
+    <string name="rank_top">Топ %1$d</string>
     <string name="help_us_keep_improving_rust_hub">Допоможіть нам продовжувати вдосконалювати Рустбуб.</string>
     <string name="hide_password">Сховати пароль</string>
     <string name="faq_lifetime_question">Як працює план життя Rusthub Pro?</string>
@@ -209,6 +217,9 @@
     <string name="preferences">Уподобання</string>
     <string name="premium" translatable="false">Premium</string>
     <string name="free_trial">Безкоштовний пробний період</string>
+    <string name="plan_best_value">Найкраща ціна</string>
+    <string name="plan_current">Поточний план</string>
+    <string name="subscription_purchase_success">Тепер у вас PRO. Дякуємо за підтримку!</string>
     <string name="subscribe_free_trial">Почати безкоштовний пробний період</string>
     <string name="manage_privacy">Керуйте конфіденційністю</string>
     <string name="manage_privacy_button">Кнопка керування конфіденційністю</string>
@@ -777,7 +788,7 @@
     <string name="no_clones_yet">Клонів поки немає. Додайте набір генів, щоб почати.</string>
     <string name="gene_string_hint">Набір генів, наприклад GGYYHX</string>
     <string name="invalid_gene_string">Введіть 6 літер, використовуючи лише G, Y, H, W і X.</string>
-    <string name="gene_string_multi_hint">Вставте кілька одразу, розділяючи знаком ;</string>
+    <string name="gene_string_multi_hint">Вставте кілька одразу, розділяючи , або ;</string>
     <string name="gene_strings_recognised">Розпізнано рядків генів: %1$d</string>
     <string name="gene_strings_recognised_with_rejects">Розпізнано %1$d, не розпізнано %2$d</string>
     <string name="clones_added">Додано клонів: %1$d</string>

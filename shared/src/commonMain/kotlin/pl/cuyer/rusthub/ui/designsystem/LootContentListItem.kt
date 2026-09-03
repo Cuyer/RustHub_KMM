@@ -14,7 +14,6 @@ import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
-import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.LootContent
 
@@ -36,22 +35,25 @@ fun LootContentListItem(
             }
         },
         supportingContent = {
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+            // Same pair spacing as the looting rows: the gap inside "Chance
+            // 4.0%" is a quarter of the gap that separates it from "Amount x1",
+            // so the two facts group by proximity. See [ItemLabelValueDefaults].
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(
+                    ItemLabelValueDefaults.PairGap
+                )
+            ) {
                 content.chance?.let {
                     val percent = if (it <= 1) it * 100 else it
-                    val label = stringResource(SharedRes.strings.chance)
-                    Text(
-                        text = "$label ${(percent * 10).roundToInt() / 10.0}%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ItemLabelValue(
+                        label = stringResource(SharedRes.strings.chance),
+                        value = "${(percent * 10).roundToInt() / 10.0}%",
                     )
                 }
                 lootAmountText(content.amount)?.let { value ->
-                    val label = stringResource(SharedRes.strings.amount)
-                    Text(
-                        text = "$label $value",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ItemLabelValue(
+                        label = stringResource(SharedRes.strings.amount),
+                        value = value,
                     )
                 }
             }

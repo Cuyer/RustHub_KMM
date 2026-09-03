@@ -1,8 +1,5 @@
 package pl.cuyer.rusthub.ui.designsystem
 
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,11 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -121,7 +115,7 @@ fun ServerListItem(
         // and following a server is what arms its wipe alert. The bell that
         // used to sit next to it marked a second opt-in that no longer exists.
         trailingContent = if (onToggleFollow != null) {
-            { FollowToggle(isFollowing = isFavourite, onToggleFollow = onToggleFollow) }
+            { ServerFollowToggle(isFollowing = isFavourite, onToggleFollow = onToggleFollow) }
         } else if (isFavourite) {
             {
                 Icon(
@@ -151,62 +145,6 @@ fun ServerListItem(
         )
     }
 }
-
-
-/**
- * The follow control that lives on a row.
- *
- * Sized to the Android 48dp minimum rather than to the 16dp badge it replaces:
- * it sits inside a row that is itself tappable, so anything smaller both misses
- * the guidance and steals presses meant for the row.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun FollowToggle(
-    isFollowing: Boolean,
-    onToggleFollow: () -> Unit,
-) {
-    // Names the action, which is what the control does when activated. The
-    // badge this replaced cleared its semantics outright and was invisible to
-    // a screen reader.
-    val label = if (isFollowing) {
-        stringResource(SharedRes.strings.unfollow_server)
-    } else {
-        stringResource(SharedRes.strings.follow_server)
-    }
-    // A toggle with Expressive's toggleable shapes: the container morphs
-    // between its unchecked and checked shape on the spring and squashes under
-    // a press, so following reads as a state the control took rather than a
-    // colour swap. Vibrant colours give it the container the morph needs.
-    val haptics = LocalHapticFeedback.current
-    IconToggleButton(
-        checked = isFollowing,
-        onCheckedChange = { checked ->
-            haptics.performHapticFeedback(
-                if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
-            )
-            onToggleFollow()
-        },
-        shapes = IconButtonDefaults.toggleableShapes(),
-        modifier = Modifier.size(FollowToggleTouchTargetSize),
-    ) {
-        Icon(
-            imageVector = if (isFollowing) {
-                Icons.Filled.Favorite
-            } else {
-                Icons.Outlined.FavoriteBorder
-            },
-            // Carried by the icon alone: Compose concatenates a parent's
-            // contentDescription with its children's, so repeating it on the
-            // button would have a screen reader say it twice.
-            contentDescription = label,
-            modifier = Modifier.size(FollowToggleIconSize),
-        )
-    }
-}
-
-private val FollowToggleTouchTargetSize = 48.dp
-private val FollowToggleIconSize = 20.dp
 
 @Composable
 fun ServerListItemShimmer(modifier: Modifier = Modifier) {

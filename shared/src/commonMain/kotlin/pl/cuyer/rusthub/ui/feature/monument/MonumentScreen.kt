@@ -32,6 +32,8 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -71,6 +73,7 @@ import pl.cuyer.rusthub.ui.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.ui.designsystem.animateReveal
 import pl.cuyer.rusthub.ui.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.rememberDisplayedListContentState
 import pl.cuyer.rusthub.ui.designsystem.rememberPagerSwapGhostRows
 import pl.cuyer.rusthub.ui.designsystem.resolveListAppendState
@@ -78,6 +81,7 @@ import pl.cuyer.rusthub.ui.designsystem.resolveListContentState
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.ObserveAppLanguage
+import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
@@ -441,6 +445,7 @@ private fun MonumentStateMessage(
     }
 }
 
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 private fun MonumentPagedListContent(
     itemCount: Int,
@@ -452,6 +457,9 @@ private fun MonumentPagedListContent(
     onMonumentClick: (String) -> Unit
 ) {
     val stringProvider = koinInject<StringProvider>()
+    // Shared elements are disabled in the two-pane list-detail layout where
+    // both ends of the transition are visible at the same time.
+    val isTwoPane = rememberWindowSizeClass().widthSizeClass >= WindowWidthSizeClass.Expanded
     LazyColumn(
         state = lazyListState,
         modifier = Modifier
@@ -492,6 +500,16 @@ private fun MonumentPagedListContent(
                     .animateItem()
                     .padding(horizontal = spacing.xmedium)
                     .testTag(TestTags.MONUMENT_LIST_ITEM),
+                // Keyed on the slug, not on the icon URL the item list keys on: the
+                // MonumentDetails destination carries nothing but the slug, so the slug is the
+                // only identity the receiving screen holds on the transition's first frame.
+                // Gated on it being present as well as on the pane count - a row without a slug
+                // cannot be opened at all, and two of them would otherwise register the same
+                // "monument-image-null" key twice in one scope.
+                imageModifier = Modifier.navSharedBounds(
+                    key = "monument-image-${monument.slug}",
+                    enabled = !isTwoPane && monument.slug != null,
+                ),
                 monument = monument,
                 typeLabel = monument.attributes?.type?.displayName(stringProvider),
                 onClick = onMonumentClick

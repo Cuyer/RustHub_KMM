@@ -33,6 +33,7 @@ import pl.cuyer.rusthub.domain.model.MonumentType
 @Composable
 fun MonumentListItem(
     modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
     monument: Monument,
     typeLabel: String? = null,
     onClick: (String) -> Unit,
@@ -74,7 +75,10 @@ fun MonumentListItem(
                 // subcomposition per row. See ItemListItem.
                 var isLoading by remember(monument.iconUrl) { mutableStateOf(true) }
                 AsyncImage(
-                    modifier = Modifier
+                    // [imageModifier] first, so a shared-element modifier passed by the list
+                    // measures the whole 56.dp slot rather than the padded icon inside it -
+                    // same order, and same reason, as ItemListItem.
+                    modifier = imageModifier
                         .size(56.dp)
                         .padding(6.dp)
                         .then(if (isLoading) Modifier.shimmer() else Modifier),

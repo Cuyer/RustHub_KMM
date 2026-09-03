@@ -406,6 +406,18 @@ class SubscriptionViewModel(
                             reviewPromptCoordinator.onPositiveInteraction(
                                 ReviewTrigger.SUBSCRIPTION_PURCHASE_COMPLETED
                             )
+                            // `refreshUser` pops the paywall, so without this a
+                            // completed purchase just made the screen vanish.
+                            // Restoring and pending purchases both say
+                            // something; the one that took the money said
+                            // nothing at all.
+                            snackbarController.sendEvent(
+                                SnackbarEvent(
+                                    message = stringProvider.get(
+                                        SharedRes.strings.subscription_purchase_success
+                                    )
+                                )
+                            )
                             refreshUser()
                         }
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))

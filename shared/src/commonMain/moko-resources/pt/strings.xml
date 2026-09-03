@@ -11,6 +11,9 @@
     <string name="error_oops">Opa! Algo deu errado.</string>
     <string name="logout_error">Ocorreu um erro ao tentar fazer logon.</string>
     <string name="logout_button">Botão de logout</string>
+    <string name="logout_confirm_title">Sair da conta?</string>
+    <string name="logout_confirm_message">Você sairá da conta neste dispositivo. Sua conta, suas compras e seus servidores salvos continuam como estão — você pode entrar de novo quando quiser.</string>
+    <string name="logout_confirm_action">Sair</string>
     <string name="fetch_user_error">Ocorreu um erro ao buscar dados do usuário.</string>
     <string name="play_store_required">É necessário o Google Play Store. Instale-o ou atualize-o.</string>
     <string name="play_services_required">Os Serviços do Google Play são necessários. Instale-os ou atualize-os.</string>
@@ -128,6 +131,11 @@
     <string name="max_player_count">Contagem máxima de jogadores</string>
     <string name="max_ranking">Ranking máximo</string>
     <string name="group_limit">Limite do grupo</string>
+    <string name="group_solo">Solo</string>
+    <string name="group_duo">Dupla</string>
+    <string name="group_trio">Trio</string>
+    <string name="group_no_limit">Sem limite</string>
+    <string name="rank_top">Top %1$d</string>
     <string name="help_us_keep_improving_rust_hub">Ajude -nos a continuar melhorando o Rusthub.</string>
     <string name="hide_password">Ocultar senha</string>
     <string name="faq_lifetime_question">Como funciona o plano vitalício do Rusthub Pro?</string>
@@ -208,6 +216,9 @@
     <string name="preferences">Preferências</string>
     <string name="premium" translatable="false">Premium</string>
     <string name="free_trial">Teste gratuito</string>
+    <string name="plan_best_value">Melhor valor</string>
+    <string name="plan_current">Plano atual</string>
+    <string name="subscription_purchase_success">Você é PRO. Obrigado pelo apoio!</string>
     <string name="subscribe_free_trial">Iniciar teste gratuito</string>
     <string name="manage_privacy">Gerenciar privacidade</string>
     <string name="manage_privacy_button">Botão Gerenciar privacidade</string>
@@ -776,7 +787,7 @@
     <string name="no_clones_yet">Ainda não tem clones. Adicione uma sequência de genes para começar.</string>
     <string name="gene_string_hint">Sequência de genes, ex.: GGYYHX</string>
     <string name="invalid_gene_string">Digite 6 letras usando apenas G, Y, H, W e X.</string>
-    <string name="gene_string_multi_hint">Cole várias de uma vez, separadas por ;</string>
+    <string name="gene_string_multi_hint">Cole várias de uma vez, separadas por , ou ;</string>
     <string name="gene_strings_recognised">%1$d cadeias de genes reconhecidas</string>
     <string name="gene_strings_recognised_with_rejects">%1$d reconhecidas, %2$d não</string>
     <string name="clones_added">%1$d clones adicionados</string>

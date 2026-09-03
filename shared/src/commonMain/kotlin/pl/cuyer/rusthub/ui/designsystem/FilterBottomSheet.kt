@@ -23,33 +23,28 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,9 +58,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
@@ -77,15 +69,13 @@ import pl.cuyer.rusthub.presentation.features.server.ServerAction
 import pl.cuyer.rusthub.presentation.model.ActiveFilterUi
 import pl.cuyer.rusthub.presentation.model.FilterCheckboxOption
 import pl.cuyer.rusthub.presentation.model.FilterDropdownOption
+import pl.cuyer.rusthub.presentation.model.FilterBucketOption
 import pl.cuyer.rusthub.presentation.model.FilterRangeOption
 import pl.cuyer.rusthub.presentation.model.FilterServerTypeUi
 import pl.cuyer.rusthub.presentation.model.FilterSortOption
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.withDerivedUi
 import pl.cuyer.rusthub.util.StringProvider
-import kotlin.math.roundToInt
-
-private const val RANGE_SLIDER_DEBOUNCE_MS = 1_000L
 
 // Indices into FilterUi.lists (see FilterUiMapper): the sheet arranges them into
 // chip groups and dropdowns instead of one flat stack of dropdowns. Sort is not
@@ -247,14 +237,20 @@ private fun FilterBottomSheetLoaded(
                 }
             }
 
-            if (filters.ranges.isNotEmpty()) {
-                FilterSection(title = stringResource(SharedRes.strings.limits)) {
-                    RangeFilters(
-                        options = filters.ranges,
-                        onOptionsChange = { index, value ->
-                            onAction(ServerAction.OnRangeChange(index, value))
+            // A section each, rather than one "Limits" block: these read as
+            // three separate questions, and each is now a chip row like every
+            // other filter in the sheet.
+            filters.ranges.forEachIndexed { index, range ->
+                if (range.buckets.isNotEmpty()) {
+                    key(range.label) {
+                        FilterSection(title = range.label) {
+                            FilterBucketGroup(
+                                option = range,
+                                index = index,
+                                onAction = onAction,
+                            )
                         }
-                    )
+                    }
                 }
             }
 
@@ -282,7 +278,7 @@ private fun FilterSection(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmallEmphasized,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.semantics { heading() }
         )
@@ -403,60 +399,91 @@ private fun ServerTypeSegmented(
     }
 }
 
+/**
+ * The one chip row every filter group in this sheet is built from.
+ *
+ * Single-select and multi-select differ only in what a tap dispatches, so they
+ * share the geometry, the wrapping and the selected-state treatment rather than
+ * each spelling out its own `FlowRow` — which is how only one of them ended up
+ * with a gap between wrapped lines.
+ *
+ * Selection carries a check as well as the container colour: a dozen chips are
+ * visible at once here, and colour alone is both easy to miss and the one cue a
+ * colour-blind player does not get.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilterChipGroup(
-    option: FilterDropdownOption,
-    index: Int,
-    onAction: (ServerAction) -> Unit
+private fun FilterChipRow(
+    count: Int,
+    labelAt: (Int) -> String,
+    selectedAt: (Int) -> Boolean,
+    onToggle: (Int) -> Unit,
 ) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.small)
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
-        option.options.forEachIndexed { optionIndex, label ->
+        repeat(count) { index ->
+            val label = labelAt(index)
             key(label) {
-                val selected = option.selectedIndex == optionIndex
+                val selected = selectedAt(index)
                 FilterChip(
                     selected = selected,
-                    onClick = {
-                        onAction(
-                            ServerAction.OnDropdownChange(
-                                index,
-                                if (selected) null else optionIndex
+                    onClick = { onToggle(index) },
+                    label = { Text(label) },
+                    leadingIcon = if (selected) {
+                        {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize)
                             )
-                        )
-                    },
-                    label = { Text(label) }
+                        }
+                    } else {
+                        null
+                    }
                 )
             }
         }
     }
 }
 
+@Composable
+private fun FilterChipGroup(
+    option: FilterDropdownOption,
+    index: Int,
+    onAction: (ServerAction) -> Unit
+) {
+    FilterChipRow(
+        count = option.options.size,
+        labelAt = { option.options[it] },
+        selectedAt = { option.selectedIndex == it },
+        onToggle = { optionIndex ->
+            onAction(
+                ServerAction.OnDropdownChange(
+                    index,
+                    if (option.selectedIndex == optionIndex) null else optionIndex
+                )
+            )
+        },
+    )
+}
+
 // Same look as [FilterChipGroup], but multi-select: several sort keys can be
 // active at once (their pick order is the sort priority), so a chip toggles
 // itself instead of replacing the selection.
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SortChipGroup(
     option: FilterSortOption,
     onAction: (ServerAction) -> Unit
 ) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.small)
-    ) {
-        option.options.forEachIndexed { optionIndex, label ->
-            key(label) {
-                FilterChip(
-                    selected = optionIndex in option.selected,
-                    onClick = { onAction(ServerAction.OnSortToggle(optionIndex)) },
-                    label = { Text(label) }
-                )
-            }
-        }
-    }
+    FilterChipRow(
+        count = option.options.size,
+        labelAt = { option.options[it] },
+        selectedAt = { it in option.selected },
+        onToggle = { onAction(ServerAction.OnSortToggle(it)) },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -495,6 +522,9 @@ private fun FilterApplyBar(
                 )
             ) {
                 Text(
+                    // The one control that closes the sheet; emphasis is the
+                    // weight it can carry, as AppButton has no shape slot.
+                    style = MaterialTheme.typography.labelLargeEmphasized,
                     text = resultCount?.let {
                         stringResource(
                             SharedRes.strings.show_servers,
@@ -507,219 +537,40 @@ private fun FilterApplyBar(
     }
 }
 
-private fun getVirtualValueForPlayerCount(realValue: Float?, maxIntValue: Int): Float {
-    if (realValue == null) return 0f
-    val stepSize = 100
-    val steps = maxIntValue / stepSize
-    val value = realValue.toInt()
-    if (value >= maxIntValue) return steps.toFloat()
-    return (value / stepSize).toFloat()
-}
-
-private fun getRealValueForPlayerCount(virtualValue: Float, maxIntValue: Int): Int {
-    val stepSize = 100
-    val steps = maxIntValue / stepSize
-    val idx = virtualValue.roundToInt().coerceIn(0, steps)
-    return if (idx == steps) maxIntValue else (idx * stepSize)
-}
-
-private fun getVirtualValueForRanking(realValue: Float?, maxIntValue: Int): Float {
-    if (realValue == null) return 0f
-    val stepSize = 100
-    val steps = maxIntValue / stepSize
-    val value = realValue.toInt()
-    if (value >= maxIntValue) return steps.toFloat()
-    return (value / stepSize).toFloat()
-}
-
-private fun getRealValueForRanking(virtualValue: Float, maxIntValue: Int): Int {
-    val stepSize = 100
-    val steps = maxIntValue / stepSize
-    val idx = virtualValue.roundToInt().coerceIn(0, steps)
-    return if (idx == steps) maxIntValue else (idx * stepSize)
-}
-
-private fun getVirtualValueForIndex1(realValue: Float?, maxIntValue: Int): Float {
-    return when (realValue?.toInt()) {
-        0 -> 0f
-        1 -> 1f
-        2 -> 2f
-        3 -> 3f
-        4 -> 4f
-        5 -> 5f
-        6 -> 6f
-        maxIntValue -> 7f
-        null -> 0f
-        else -> 7f // Unknown values map to MAX
-    }
-}
-
-private fun getRealValueForIndex1(virtualValue: Float, maxIntValue: Int): Int {
-    return when (virtualValue.roundToInt().coerceIn(0, 7)) {
-        0 -> 0
-        1 -> 1
-        2 -> 2
-        3 -> 3
-        4 -> 4
-        5 -> 5
-        6 -> 6
-        else -> maxIntValue // Position 7 and others map to MAX
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+/**
+ * A bounded filter as a row of chips — the same control as every other filter
+ * group in this sheet.
+ *
+ * These were sliders over ranges the server sets, and the ceilings make that
+ * unusable: ranking runs to nearly 20,000 and group limit to 999,999, so a
+ * pixel of drag moved the filter by hundreds and no player could land on a
+ * round number. The ladder is built in the presentation layer by
+ * [pl.cuyer.rusthub.presentation.model.FilterBuckets]; this only renders it and
+ * maps a tap back to the value the filter already used, so nothing about what
+ * gets sent to the API changed — only how it is picked.
+ *
+ * Tapping the selected chip clears the filter, matching [FilterChipGroup].
+ */
 @Composable
-private fun SingleRangeSlider(
-    label: String,
-    initialValue: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    formatValue: (Float) -> String,
-    valueForChange: (Float) -> Int?,
-    onValueChange: (Int?) -> Unit,
-    modifier: Modifier = Modifier
+private fun FilterBucketGroup(
+    option: FilterRangeOption,
+    index: Int,
+    onAction: (ServerAction) -> Unit
 ) {
-    val coercedInitialValue = initialValue.coerceIn(valueRange.start, valueRange.endInclusive)
-    val sliderState = rememberSliderState(
-        value = coercedInitialValue,
-        valueRange = valueRange,
-        steps = steps
+    FilterChipRow(
+        count = option.buckets.size,
+        labelAt = { option.buckets[it].label },
+        selectedAt = { option.value == option.buckets[it].value },
+        onToggle = { bucketIndex ->
+            val bucket = option.buckets[bucketIndex]
+            onAction(
+                ServerAction.OnRangeChange(
+                    index,
+                    if (option.value == bucket.value) null else bucket.value
+                )
+            )
+        },
     )
-    val currentValueForChange by rememberUpdatedState(valueForChange)
-    val currentOnValueChange by rememberUpdatedState(onValueChange)
-    var lastSyncedValue by remember { mutableStateOf(currentValueForChange(coercedInitialValue)) }
-
-    LaunchedEffect(coercedInitialValue, valueRange, steps) {
-        if (sliderState.value != coercedInitialValue) {
-            sliderState.value = coercedInitialValue
-        }
-        lastSyncedValue = currentValueForChange(coercedInitialValue)
-    }
-
-    LaunchedEffect(sliderState) {
-        snapshotFlow { currentValueForChange(sliderState.value) }
-            .distinctUntilChanged()
-            .debounce(RANGE_SLIDER_DEBOUNCE_MS)
-            .collect { value ->
-                if (value == lastSyncedValue) {
-                    return@collect
-                }
-                lastSyncedValue = value
-                currentOnValueChange(value)
-            }
-    }
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
-    ) {
-        Text(
-            text = "$label: ${formatValue(sliderState.value)}",
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Slider(
-            state = sliderState
-        )
-    }
-}
-
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun RangeFilters(
-    options: ImmutableList<FilterRangeOption>,
-    onOptionsChange: (Int, Int?) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-        options.forEachIndexed { index, option ->
-            key(option.label) {
-                val maxIntValue = option.max
-                when (index) {
-                    0 -> { // Player count slider
-                        val stepSize = 100
-                        val positions = (maxIntValue / stepSize) + 1
-                        val steps = positions - 1
-                        val virtualValueRange = 0f..steps.toFloat() // 0..20
-                        val initialValue = remember(option.value, maxIntValue) {
-                            getVirtualValueForPlayerCount(option.value?.toFloat(), maxIntValue)
-                        }
-                        SingleRangeSlider(
-                            label = option.label,
-                            initialValue = initialValue,
-                            valueRange = virtualValueRange,
-                            steps = steps,
-                            formatValue = { virtualValue ->
-                                getRealValueForPlayerCount(virtualValue, maxIntValue).toString()
-                            },
-                            valueForChange = { virtualValue ->
-                                getRealValueForPlayerCount(virtualValue, maxIntValue)
-                            },
-                            onValueChange = { value -> onOptionsChange(index, value) }
-                        )
-                    }
-                    2 -> { // Ranking slider
-                        val stepSize = 100
-                        val positions = (maxIntValue / stepSize) + 1 // np. 3500/100=35, +1=36 pozycji
-                        val steps = positions - 1 // 35
-                        val virtualValueRange = 0f..steps.toFloat() // 0..35
-                        val initialValue = remember(option.value, maxIntValue) {
-                            getVirtualValueForRanking(option.value?.toFloat(), maxIntValue)
-                        }
-                        SingleRangeSlider(
-                            label = option.label,
-                            initialValue = initialValue,
-                            valueRange = virtualValueRange,
-                            steps = steps,
-                            formatValue = { virtualValue ->
-                                getRealValueForRanking(virtualValue, maxIntValue).toString()
-                            },
-                            valueForChange = { virtualValue ->
-                                getRealValueForRanking(virtualValue, maxIntValue)
-                            },
-                            onValueChange = { value -> onOptionsChange(index, value) }
-                        )
-                    }
-                    1 -> { // Group limit slider
-                        val positions = 8 // 0..6 + max
-                        val steps = positions - 1 // 7
-                        val virtualValueRange = 0f..steps.toFloat() // 0..7
-                        val initialValue = remember(option.value, maxIntValue) {
-                            getVirtualValueForIndex1(option.value?.toFloat(), maxIntValue)
-                        }
-                        SingleRangeSlider(
-                            label = option.label,
-                            initialValue = initialValue,
-                            valueRange = virtualValueRange,
-                            steps = steps,
-                            formatValue = { virtualValue ->
-                                getRealValueForIndex1(virtualValue, maxIntValue).toString()
-                            },
-                            valueForChange = { virtualValue ->
-                                getRealValueForIndex1(virtualValue, maxIntValue)
-                            },
-                            onValueChange = { value -> onOptionsChange(index, value) }
-                        )
-                    }
-                    else -> {
-                        val initialValue = remember(option.value, option.max.toFloat(), index) {
-                            option.value?.toFloat() ?: option.max.toFloat()
-                        }
-                        SingleRangeSlider(
-                            label = option.label,
-                            initialValue = initialValue,
-                            valueRange = 0f..option.max.toFloat(),
-                            steps = 0,
-                            formatValue = { realValue ->
-                                realValue.toInt().toString()
-                            },
-                            valueForChange = { realValue -> realValue.toInt() },
-                            onValueChange = { value -> onOptionsChange(index, value) }
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -782,9 +633,46 @@ private fun sampleFilterUi(): FilterUi = FilterUi(
         FilterCheckboxOption(label = "Modded", isChecked = false),
     ),
     ranges = persistentListOf(
-        FilterRangeOption(label = "Max player count", max = 2000, value = 200),
-        FilterRangeOption(label = "Group limit", max = 8, value = null),
-        FilterRangeOption(label = "Max ranking", max = 3500, value = null),
+        FilterRangeOption(
+            label = "Max player count",
+            max = 620,
+            value = 200,
+            buckets = persistentListOf(
+                FilterBucketOption("100", 100),
+                FilterBucketOption("200", 200),
+                FilterBucketOption("300", 300),
+                FilterBucketOption("400", 400),
+                FilterBucketOption("500", 500),
+                FilterBucketOption("600", 600),
+            ),
+        ),
+        FilterRangeOption(
+            label = "Group limit",
+            max = 999_999,
+            value = null,
+            buckets = persistentListOf(
+                FilterBucketOption("Solo", 1),
+                FilterBucketOption("Duo", 2),
+                FilterBucketOption("Trio", 3),
+                FilterBucketOption("4", 4),
+                FilterBucketOption("5", 5),
+                FilterBucketOption("6", 6),
+                FilterBucketOption("No limit", 999_999),
+            ),
+        ),
+        FilterRangeOption(
+            label = "Max ranking",
+            max = 19_998,
+            value = null,
+            buckets = persistentListOf(
+                FilterBucketOption("Top 100", 100),
+                FilterBucketOption("Top 500", 500),
+                FilterBucketOption("Top 1000", 1_000),
+                FilterBucketOption("Top 2500", 2_500),
+                FilterBucketOption("Top 5000", 5_000),
+                FilterBucketOption("Top 10000", 10_000),
+            ),
+        ),
     ),
     serverType = FilterServerTypeUi(
         options = persistentListOf("All", "Official", "Modded"),

@@ -47,6 +47,15 @@ data class ServerInfoUi(
     val averageFps: Long? = null,
     val lastWipe: String? = null,
     val nextWipe: String? = null,
+    /**
+     * The next wipe as an instant, beside the pre-formatted [nextWipe] string.
+     *
+     * The wipe hero on server details needs the countdown and the date as separate pieces - the
+     * countdown is the figure, the date its caption - and it needs the raw instant to decide
+     * whether the wipe is imminent and how far the cycle has run. Re-parsing "12 Sep 2026, 14:00
+     * (in 3 days)" back out of [nextWipe] would depend on the locale's date format.
+     */
+    val nextWipeAt: Instant? = null,
     val nextMapWipe: String? = null,
     val pve: Boolean? = null,
     val website: String? = null,

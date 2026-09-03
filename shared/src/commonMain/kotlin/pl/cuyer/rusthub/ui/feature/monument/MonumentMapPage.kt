@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +39,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.designsystem.DrawableMapDialog
 import pl.cuyer.rusthub.ui.designsystem.MapDialog
+import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard
 import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
@@ -116,10 +116,7 @@ fun MonumentMapPage(
                     style = MaterialTheme.typography.titleLargeEmphasized,
                 )
                 val legendRes = getImageByFileName("il_legend")
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = MaterialTheme.shapes.extraSmall,
-                ) {
+                MonumentSectionCard {
                     Image(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -154,13 +151,11 @@ fun MonumentMapPage(
             // that tells them apart here — the list holds bare URLs.
             val mapDescription = stringResource(SharedRes.strings.rust_map_image) +
                 " ${index + 1}"
-            Surface(
+            MonumentSectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem()
                     .padding(horizontal = spacing.xmedium),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.extraSmall,
             ) {
                 SubcomposeAsyncImage(
                     modifier = Modifier

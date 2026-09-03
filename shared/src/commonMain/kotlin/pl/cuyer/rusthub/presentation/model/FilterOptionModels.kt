@@ -18,11 +18,35 @@ data class FilterCheckboxOption(
     val isChecked: Boolean
 )
 
+/**
+ * One chip in a range filter's row: what it reads as, and the value it sets.
+ *
+ * The ladder a filter offers is built once by the mapper (see [FilterBuckets]),
+ * because the ceiling it is cut against comes from the server and the labels
+ * need localizing. Hosts render these as-is and never derive their own.
+ */
+@Immutable
+data class FilterBucketOption(
+    val label: String,
+    val value: Int,
+)
+
+/**
+ * A bounded numeric filter, offered as [buckets] rather than a continuous range.
+ *
+ * [max] is the server-reported ceiling and stays the value that means "no
+ * limit"; [value] is the current selection, `null` or `0` when the filter is
+ * off. A slider over these was unusable in practice — ranking runs to nearly
+ * 20,000 and group limit to 999,999, so a drag of one pixel moved the filter by
+ * hundreds — and every value a player actually wants is one of a handful of
+ * round numbers.
+ */
 @Immutable
 data class FilterRangeOption(
     val label: String,
     val max: Int,
-    val value: Int?
+    val value: Int?,
+    val buckets: ImmutableList<FilterBucketOption> = persistentListOf(),
 )
 
 /**

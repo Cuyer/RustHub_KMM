@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.pager.HorizontalPager
@@ -17,14 +20,16 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -42,39 +47,55 @@ import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
+import pl.cuyer.rusthub.ui.designsystem.MonumentDetailsShimmer
+import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard
+import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.ObserveAppLanguage
+import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.UsableEntity
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsAction
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsState
+import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsTabUi
+import pl.cuyer.rusthub.presentation.features.monument.toMonumentDetailsTabs
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.util.StringProvider
 
 // Matches the cap the Server, Item and Monument list screens each declare.
 private val SinglePaneListMaxWidth = 720.dp
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalMaterial3WindowSizeClassApi::class,
+)
 @Composable
 fun MonumentDetailsScreen(
     state: State<MonumentDetailsState>,
+    slug: String?,
     onNavigateUp: () -> Unit,
     onAction: (MonumentDetailsAction) -> Unit,
 ) {
+    // Shared elements are disabled in the two-pane list-detail layout where
+    // both ends of the transition are visible at the same time.
+    val isTwoPane = rememberWindowSizeClass().widthSizeClass >= WindowWidthSizeClass.Expanded
     val title by remember(state) { derivedStateOf { state.value.monument?.name.orEmpty() } }
+    val iconUrl by remember(state) { derivedStateOf { state.value.monument?.iconUrl } }
     val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
-    val pageTitleResIds by remember(state) {
-        derivedStateOf { state.value.pages.map { it.title }.toImmutableList() }
+    val tabs by remember(state) {
+        derivedStateOf { state.value.pages.toMonumentDetailsTabs() }
     }
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
@@ -134,20 +155,27 @@ fun MonumentDetailsScreen(
                 .consumeWindowInsets(inner)
                 .fillMaxSize()
         ) {
+            slug?.let { monumentSlug ->
+                MonumentHeader(
+                    name = title,
+                    iconUrl = iconUrl,
+                    imageModifier = Modifier.navSharedBounds(
+                        key = "monument-image-$monumentSlug",
+                        enabled = !isTwoPane,
+                    ),
+                )
+            }
             if (state.value.isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LoadingIndicator()
-                }
+                // The pane is about to hold a tab strip over a column of cards, so the
+                // placeholder shows that instead of a spinner floating in an empty screen.
+                MonumentDetailsShimmer(modifier = Modifier.fillMaxSize())
             } else if (pageCount > 0) {
                 PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
-                    pageTitleResIds.forEachIndexed { index, pageTitleResId ->
-                        key(pageTitleResId) {
+                    tabs.forEachIndexed { index, tab ->
+                        key(tab.title) {
                             // Tag the "Map" tab so the monument-details journey
                             // can switch to it deterministically across locales.
-                            val isMapTab = pageTitleResId == SharedRes.strings.map
+                            val isMapTab = tab.title == SharedRes.strings.map
                             Tab(
                                 modifier = if (isMapTab) {
                                     Modifier.testTag(TestTags.MONUMENT_TAB_MAP)
@@ -156,7 +184,7 @@ fun MonumentDetailsScreen(
                                 },
                                 selected = pagerState.currentPage == index,
                                 onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                                text = { Text(stringResource(pageTitleResId)) }
+                                text = { MonumentTabLabel(tab = tab) }
                             )
                         }
                     }
@@ -219,6 +247,96 @@ fun MonumentDetailsScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The monument's identity band: its icon beside its name, between the top bar and the tab row.
+ *
+ * It exists to give the list row's icon somewhere to land. `MonumentScreen` shares the row image
+ * into this screen exactly as the item list shares into `ItemDetailsScreen`'s header, and a
+ * shared element needs a receiver that is already composed on the *first* frame of the
+ * transition. The monument itself arrives from Room a frame or two later, so the band is gated on
+ * the navigation slug rather than on loaded data and [AppAsyncImage] shimmers in place of the
+ * icon until the URL lands - which is also what the skeleton below it is doing at that moment.
+ *
+ * Deliberately only the icon and the name. The top bar directly above already carries the name
+ * and the monument type, and the first tab is a fact sheet of the counts, so anything more here
+ * would be a third copy of something already on screen. This is the same band the item header
+ * degrades to for an item with no description and no categories.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MonumentHeader(
+    name: String,
+    iconUrl: String?,
+    modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
+) {
+    MonumentSectionCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xmedium, vertical = spacing.small),
+    ) {
+        Row(
+            modifier = Modifier.padding(spacing.xmedium),
+            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            ) {
+                AppAsyncImage(
+                    imageUrl = iconUrl,
+                    // The name is right beside it and the top bar says it again; describing
+                    // the icon too would be a third reading of the same word.
+                    contentDescription = null,
+                    // [imageModifier] first so the shared bounds cover the whole slot, matching
+                    // the order the list row applies it in.
+                    modifier = imageModifier
+                        .padding(spacing.xsmall)
+                        .size(64.dp),
+                )
+            }
+            Text(
+                modifier = Modifier.weight(1f),
+                text = name,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * A tab label with the number of entries its page holds beside it.
+ *
+ * The row can carry up to ten text-only tabs, most of them off-screen, and every one of them
+ * looked equally full. The count is what tells a player that "Vending machines" is worth the
+ * swipe and "CCTV cameras" holds two stills. It is deliberately a bare figure rather than a
+ * labelled one: nothing here may add a user-visible string, and the tab title it sits against
+ * already names what is being counted.
+ *
+ * `onSurfaceVariant` keeps the number secondary to the title in both the selected and the
+ * unselected state, where [Tab] would otherwise tint it with the full primary colour and let it
+ * compete with the label it annotates.
+ */
+@Composable
+private fun MonumentTabLabel(tab: MonumentDetailsTabUi) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = stringResource(tab.title))
+        tab.count?.let { count ->
+            AppFigure(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -330,6 +448,7 @@ private fun MonumentDetailsScreenPreview() {
         }
         MonumentDetailsScreen(
             state = state,
+            slug = "launch-site",
             onNavigateUp = {},
             onAction = {},
         )

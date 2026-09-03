@@ -306,6 +306,10 @@ internal fun EntryProviderScope<NavKey>.registerMonumentEntries(
         val state = viewModel.state.collectAsStateWithLifecycle()
         MonumentDetailsScreen(
             state = state,
+            // Handed the destination's own slug rather than the one the state publishes once
+            // the monument loads: it keys the shared-element transition from the list row's
+            // icon, which has to match on the transition's very first frame.
+            slug = key.slug,
             onNavigateUp = { navigator.goBack() },
             onAction = viewModel::onAction,
         )

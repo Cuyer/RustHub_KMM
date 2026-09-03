@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,15 +34,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowRight
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -73,8 +77,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -86,6 +96,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -101,15 +112,20 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.ui.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.ui.designsystem.AppExpandableContent
+import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.designsystem.AppMetricCell
 import pl.cuyer.rusthub.ui.designsystem.AppMetricGridDefaults
+import pl.cuyer.rusthub.ui.designsystem.AppPill
 import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.ui.designsystem.ItemDetailsShimmer
+import pl.cuyer.rusthub.ui.designsystem.ItemLabelValue
+import pl.cuyer.rusthub.ui.designsystem.ItemLabelValueRow
 import pl.cuyer.rusthub.ui.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.ui.designsystem.LootContentListItem
 import pl.cuyer.rusthub.ui.designsystem.LootingListItem
+import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.shimmer
@@ -194,6 +210,14 @@ fun ItemDetailsScreen(
     // on the TopAppBarState rather than the behavior: the behavior is rebuilt from
     // its own remember() keys, the state is what actually gets reset.
     val topAppBarState = scrollBehavior.state
+    // The identity block collapses on the same gesture as the bar above it, so
+    // the three stacked bands (bar, header, tab row) become two as soon as the
+    // page is scrolled. Handed down as a lambda, not as a Float: read this way
+    // the fraction is sampled in the layout and draw phases only, so a scroll
+    // frame never recomposes the header - see [collapsingBand].
+    val headerCollapsedFraction = remember(topAppBarState) {
+        { topAppBarState.collapsedFraction }
+    }
     LaunchedEffect(pagerState, topAppBarState) {
         snapshotFlow { pagerState.settledPage }
             .distinctUntilChanged()
@@ -287,6 +311,7 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
+                                    collapsedFraction = headerCollapsedFraction,
                                 )
                             }
                             ItemDetailsShimmer()
@@ -351,6 +376,7 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
+                                    collapsedFraction = headerCollapsedFraction,
                                 )
                             }
                             PrimaryScrollableTabRow(
@@ -416,6 +442,7 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
+                                    collapsedFraction = headerCollapsedFraction,
                                 )
                             }
                                 Text(
@@ -576,6 +603,33 @@ private fun DetailsContent(
     }
 }
 
+/**
+ * The one shape every container on this screen wears.
+ *
+ * Eight [ElevatedCard]s were pinned to `shapes.extraSmall` (2 dp), which on a
+ * page that stacks four or five of them reads as a single undifferentiated
+ * column of panels - the only thing telling one section from the next was its
+ * header text. `largeIncreased` (10 dp) is the roundest step Theme.kt allows
+ * itself, was declared there and used nowhere, and gives each section a visible
+ * edge without turning the app's deliberately square silhouette into pills.
+ */
+private val itemSectionCardShape: Shape
+    @Composable
+    get() = MaterialTheme.shapes.largeIncreased
+
+/**
+ * The band that names a section, shared by every card on this screen.
+ *
+ * Deliberately one helper, not one per section: what tells the cards apart is
+ * the title in this band, so the band itself has to look identical everywhere
+ * or the difference stops being legible as a difference. It earns that job by
+ * being loud - a filled `secondaryContainer` plate rather than the single tonal
+ * step up from the card that `surfaceContainerHighest` gave, which on the
+ * elevated card body was very nearly invisible.
+ *
+ * No shape of its own: the card clips its content, so the band inherits the
+ * card's rounded top corners and a shape here would only fight that clip.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DetailsCardHeader(
@@ -586,32 +640,53 @@ private fun DetailsCardHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                shape = MaterialTheme.shapes.extraSmall
-            )
+            .background(color = MaterialTheme.colorScheme.secondaryContainer)
             .semantics { heading() }
-            .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
-        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+            .padding(horizontal = spacing.xmedium, vertical = spacing.xmedium),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .width(4.dp)
-                .height(24.dp)
+                .height(28.dp)
                 .background(
                     color = MaterialTheme.colorScheme.primary,
-                    shape = MaterialTheme.shapes.extraSmall,
+                    shape = MaterialTheme.shapes.small,
                 )
         )
         leadingImageUrl?.let { ItemTooltipImage(imageUrl = it) }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMediumEmphasized
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
+/**
+ * Height of every segment in [QuantityStepper].
+ *
+ * Pinned rather than left to `IconButtonDefaults`, which sizes the container at
+ * 40 dp and then lets `minimumInteractiveComponentSize` pad it out to a 48 dp
+ * touch target. That padding is invisible, so two "connected" buttons a 2 dp
+ * gap apart would still show 10 dp of daylight between their fills. Sizing the
+ * buttons at the touch target instead makes the visible edges the real edges,
+ * and the group closes up.
+ */
+private val StepperSegmentHeight = 48.dp
+
+/**
+ * Minus / value / plus as one connected button group.
+ *
+ * These were two loose `FilledTonalIconButton`s with the number floating in the
+ * gap, which reads as three unrelated controls. Material's connected-group
+ * shapes round only the outer ends and square the joins, so the three segments
+ * resolve into a single stepper; the value sits on a plate in the group's own
+ * tonal colour rather than on the card behind it.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun QuantityStepper(
@@ -619,14 +694,23 @@ private fun QuantityStepper(
     onQuantityChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
+    val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
+    val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FilledTonalIconButton(
+            modifier = Modifier.size(StepperSegmentHeight),
             enabled = quantity > 1,
-            shapes = IconButtonDefaults.shapes(),
+            // The group's shapes describe a toggle button; an icon button only
+            // morphs between resting and pressed, so the checked shape drops.
+            shapes = IconButtonDefaults.shapes(
+                shape = leadingShapes.shape,
+                pressedShape = leadingShapes.pressedShape,
+            ),
             onClick = { onQuantityChange(quantity - 1) }
         ) {
             Icon(
@@ -641,21 +725,41 @@ private fun QuantityStepper(
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "quantity_stepper"
         )
-        Text(
-            // Live region so tapping +/- is announced at all; before this the
-            // buttons named themselves and the value they changed was silent.
-            // The announced text comes from the settled [quantity], not the
-            // animated one, or a single tap would queue an announcement per
-            // interpolated frame.
-            modifier = Modifier.semantics {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = "x$quantity"
-            },
-            text = "x$animatedQuantity",
-            style = MaterialTheme.typography.headlineSmallEmphasized
-        )
+        Surface(
+            modifier = Modifier.height(StepperSegmentHeight),
+            shape = middleShapes.shape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
+            Box(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = StepperSegmentHeight)
+                    .padding(horizontal = spacing.xmedium),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppFigure(
+                    // Live region so tapping +/- is announced at all; before
+                    // this the buttons named themselves and the value they
+                    // changed was silent. The announced text comes from the
+                    // settled [quantity], not the animated one, or a single tap
+                    // would queue an announcement per interpolated frame.
+                    modifier = Modifier.semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        contentDescription = "x$quantity"
+                    },
+                    // Tabular: without it the plate jumps width every time the
+                    // count crosses a digit boundary mid-animation.
+                    text = "x$animatedQuantity",
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                )
+            }
+        }
         FilledTonalIconButton(
-            shapes = IconButtonDefaults.shapes(),
+            modifier = Modifier.size(StepperSegmentHeight),
+            shapes = IconButtonDefaults.shapes(
+                shape = trailingShapes.shape,
+                pressedShape = trailingShapes.pressedShape,
+            ),
             onClick = { onQuantityChange(quantity + 1) }
         ) {
             Icon(
@@ -723,7 +827,7 @@ fun CraftingRecipeItemList(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = itemSectionCardShape,
         modifier = modifier
     ) {
         Column(
@@ -741,6 +845,40 @@ fun CraftingRecipeItemList(
             )
         }
     }
+}
+
+/** Box both recipe operators are drawn in, so `+` and the arrow sit on one optical grid. */
+private val RecipeOperatorIconSize = 24.dp
+
+/**
+ * One of the two operators a recipe row is written in: `+` between the inputs, an arrow before
+ * the result.
+ *
+ * The arrow used to be `Icons.AutoMirrored.Filled.ArrowRight` — the small solid caret this app
+ * uses as the "opens a detail" affordance on list rows. That glyph inks about a fifth of the
+ * width `Icons.Default.Add` covers inside the same 24.dp box, so beside a `+` it read as a faint
+ * speck and the "produces" half of the notation all but vanished. `ArrowForward` has the same
+ * stroke weight and extent as `Add`, which is what makes the two operators read as one notation.
+ * (The caret rule documented on `ItemListItem` is about tappable rows signalling navigation;
+ * nothing in a recipe row is tappable, so it does not apply here.)
+ *
+ * Both operators go through this one composable so their size and colour cannot drift apart
+ * again. The tint is [LocalContentColor] stated explicitly rather than left to `Icon`'s default:
+ * these rows sit inside cards that set their own content colour, and pinning it here is what
+ * guarantees the two glyphs are always the same colour as each other.
+ */
+@Composable
+private fun RecipeOperatorIcon(
+    imageVector: ImageVector,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    Icon(
+        modifier = modifier.size(RecipeOperatorIconSize),
+        imageVector = imageVector,
+        contentDescription = contentDescription,
+        tint = LocalContentColor.current,
+    )
 }
 
 @Composable
@@ -765,8 +903,7 @@ private fun CraftingRecipeRow(
                 }
 
                 if (index != ingredients.lastIndex) {
-                    Icon(
-                        modifier = Modifier.size(24.dp),
+                    RecipeOperatorIcon(
                         imageVector = Icons.Default.Add,
                         // The operators carry the whole meaning of the row. Left
                         // silent, a recipe reads as an unrelated list of items.
@@ -776,9 +913,8 @@ private fun CraftingRecipeRow(
             }
         }
 
-        Icon(
-            modifier = Modifier.size(24.dp),
-            imageVector = Icons.AutoMirrored.Filled.ArrowRight,
+        RecipeOperatorIcon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = stringResource(SharedRes.strings.recipe_yields)
         )
 
@@ -801,7 +937,7 @@ private fun ResearchTableCostItem(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = itemSectionCardShape,
         modifier = modifier
     ) {
         Column(
@@ -840,8 +976,7 @@ private fun ResearchTableCostRow(
             )
         }
 
-        Icon(
-            modifier = Modifier.size(24.dp),
+        RecipeOperatorIcon(
             imageVector = Icons.Default.Add,
             contentDescription = stringResource(SharedRes.strings.recipe_plus)
         )
@@ -854,9 +989,8 @@ private fun ResearchTableCostRow(
             )
         }
 
-        Icon(
-            modifier = Modifier.size(24.dp),
-            imageVector = Icons.AutoMirrored.Filled.ArrowRight,
+        RecipeOperatorIcon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = stringResource(SharedRes.strings.recipe_yields)
         )
 
@@ -879,7 +1013,7 @@ private fun TechTreeCostItem(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = itemSectionCardShape,
         modifier = modifier
     ) {
         Column(
@@ -917,8 +1051,7 @@ private fun TechTreeCostRow(
             )
         }
 
-        Icon(
-            modifier = Modifier.size(24.dp),
+        RecipeOperatorIcon(
             imageVector = Icons.Default.Add,
             contentDescription = stringResource(SharedRes.strings.recipe_plus)
         )
@@ -981,24 +1114,62 @@ private fun TableRecipeContent(
     }
 }
 
+/**
+ * Slides a band up under whatever sits above it as [collapsedFraction] runs
+ * 0 -> 1, giving back its own height as it goes.
+ *
+ * The details screen stacked three fixed bands - top app bar, identity header,
+ * tab row - before any content, and only the first of them ever moved. Tying
+ * the header to the bar's own collapse fraction lets it scroll away with the
+ * content while the tab row stays pinned directly under the bar, without having
+ * to push the header into all seven page renderers as a list item (which would
+ * also mean seven independent header scroll positions).
+ *
+ * The fraction is read inside the `layout` and `graphicsLayer` lambdas, so a
+ * scroll frame invalidates measurement and drawing of this node alone - never
+ * composition. `clipToBounds` is the outermost link on purpose: it takes its
+ * size from the shrunken node below it, so the part of the header that has been
+ * pushed above the band is cut off instead of drawing over the app bar.
+ */
+private fun Modifier.collapsingBand(collapsedFraction: () -> Float): Modifier = this
+    .clipToBounds()
+    .layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val visibleHeight =
+            (placeable.height * (1f - collapsedFraction().coerceIn(0f, 1f))).roundToInt()
+        layout(placeable.width, visibleHeight) {
+            placeable.place(0, visibleHeight - placeable.height)
+        }
+    }
+    .graphicsLayer { alpha = 1f - collapsedFraction().coerceIn(0f, 1f) }
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 /**
  * Identity block shown above the tab pager on every content state.
  *
  * The screen previously rendered only the pager, so these fields were fetched
  * from the API and never displayed.
+ *
+ * Two things that used to live here are gone. `shortName` is the top app bar's
+ * subtitle, so repeating it in the meta line printed the same token twice on
+ * every one of the seven tabs. And the categories are no longer flattened into
+ * that meta line: joined with the stack size by a middle dot they read as one
+ * run-on sentence of unrelated facts, where a chip row shows at a glance how
+ * many categories an item belongs to.
  */
 @Composable
 private fun ItemHeader(
     modifier: Modifier = Modifier,
     imageModifier: Modifier = Modifier,
     header: ItemHeaderUi,
+    collapsedFraction: () -> Float = { 0f },
 ) {
     Surface(
         modifier = modifier
+            .collapsingBand(collapsedFraction)
             .fillMaxWidth()
             .padding(horizontal = spacing.xmedium, vertical = spacing.small),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = itemSectionCardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
@@ -1008,7 +1179,7 @@ private fun ItemHeader(
         ) {
             header.image?.let { image ->
                 Surface(
-                    shape = MaterialTheme.shapes.extraSmall,
+                    shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ) {
                     AppAsyncImage(
@@ -1022,7 +1193,7 @@ private fun ItemHeader(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
+                verticalArrangement = Arrangement.spacedBy(spacing.small)
             ) {
                 Text(
                     text = header.name,
@@ -1037,21 +1208,22 @@ private fun ItemHeader(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                val meta = listOfNotNull(
-                    header.categories.takeIf { it.isNotEmpty() }?.joinToString(", "),
-                    header.stackSize?.let {
-                        "${stringResource(SharedRes.strings.stack_size)}: $it"
-                    },
-                    header.shortName,
-                )
-                if (meta.isNotEmpty()) {
-                    Text(
-                        text = meta.joinToString("  ·  "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (header.categories.isNotEmpty() || header.stackSize != null) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        header.categories.forEach { category ->
+                            AppPill(text = category)
+                        }
+                        header.stackSize?.let { stackSize ->
+                            ItemLabelValue(
+                                label = stringResource(SharedRes.strings.stack_size),
+                                value = stackSize.toString(),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1075,7 +1247,9 @@ private fun AttributesContent(details: ImmutableList<DetailUi>) {
             .fillMaxSize()
             .padding(appDetailsContentPadding())
             .padding(horizontal = spacing.xmedium),
-        shape = MaterialTheme.shapes.extraSmall,
+        // Same shape as the section cards: this panel plays the card's role on
+        // the one page whose whole content is a single grid.
+        shape = itemSectionCardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         LazyVerticalGrid(
@@ -1115,7 +1289,7 @@ private fun TableRecipeItemList(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = itemSectionCardShape,
         modifier = modifier
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
@@ -1158,8 +1332,7 @@ private fun TableRecipeRow(
                 tooltipText = tableName
             )
             if (ingredients.isNotEmpty()) {
-                Icon(
-                    modifier = Modifier.size(24.dp),
+                RecipeOperatorIcon(
                     imageVector = Icons.Default.Add,
                     contentDescription = stringResource(SharedRes.strings.recipe_plus)
                 )
@@ -1174,17 +1347,15 @@ private fun TableRecipeRow(
                 )
             }
             if (index != ingredients.lastIndex) {
-                Icon(
-                    modifier = Modifier.size(24.dp),
+                RecipeOperatorIcon(
                     imageVector = Icons.Default.Add,
                     contentDescription = stringResource(SharedRes.strings.recipe_plus)
                 )
             }
         }
 
-        Icon(
-            modifier = Modifier.size(24.dp),
-            imageVector = Icons.AutoMirrored.Filled.ArrowRight,
+        RecipeOperatorIcon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = stringResource(SharedRes.strings.recipe_yields)
         )
 
@@ -1253,7 +1424,7 @@ private fun RecyclingQuantityCard(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = itemSectionCardShape,
         modifier = modifier
     ) {
         Column(
@@ -1290,7 +1461,7 @@ private fun RecyclerItem(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = itemSectionCardShape,
         modifier = modifier
     ) {
         Column(
@@ -1337,12 +1508,7 @@ private fun RecyclerOutputRow(
     extraChance: Boolean = false
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-        Text(
-            modifier = Modifier.fillMaxWidth(),
-            text = label,
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            textAlign = TextAlign.Center
-        )
+        DetailsRowLabel(label)
 
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -1504,7 +1670,7 @@ private fun RaidTargetControls(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = itemSectionCardShape,
         modifier = modifier
     ) {
         Column(
@@ -1611,20 +1777,70 @@ private fun RaidHpSlider(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall)
     ) {
+        RaidHpSliderLabel(
+            text = "$localHp / $maxHealth " + stringResource(SharedRes.strings.hp),
+            fraction = { sliderState.value / sliderMax },
+        )
         Slider(
             state = sliderState,
-            // The "x / y HP" label below is a sibling node, so without these the
+            // The "x / y HP" label is a sibling node, so without these the
             // control itself announces only a bare percentage.
             modifier = Modifier.semantics {
                 contentDescription = sliderName
                 stateDescription = sliderValue
             }
         )
-        Text(
-            text = "$localHp / $maxHealth " + stringResource(SharedRes.strings.hp),
-            style = MaterialTheme.typography.bodyMedium
+    }
+}
+
+/**
+ * The slider's own value label: the number rides above the thumb.
+ *
+ * It used to be a fixed line of `bodyMedium` centred under the track, which
+ * meant that while dragging, the value you were setting and the handle you were
+ * setting it with were at opposite ends of the control and never lined up. This
+ * is what Material's slider label does, hand-rolled because the Slider in this
+ * Compose Multiplatform build has no label slot yet.
+ *
+ * [fraction] is read inside `offset`'s lambda, so the label follows the thumb by
+ * re-laying-out one node per frame instead of recomposing on every pixel of the
+ * drag - the same reason the drag itself is debounced before it reaches the
+ * model. Travel is measured between the label's own edges rather than the
+ * thumb's centre so the number can never be pushed off either end of the track.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RaidHpSliderLabel(
+    text: String,
+    fraction: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    var trackWidth by remember { mutableIntStateOf(0) }
+    var labelWidth by remember { mutableIntStateOf(0) }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .onSizeChanged { trackWidth = it.width },
+    ) {
+        AppFigure(
+            // The slider already carries this value in its stateDescription;
+            // left readable, the label would be announced a second time as an
+            // unrelated node.
+            modifier = Modifier
+                .clearAndSetSemantics {}
+                .onSizeChanged { labelWidth = it.width }
+                .offset {
+                    val travel = (trackWidth - labelWidth).coerceAtLeast(0)
+                    IntOffset(
+                        x = (travel * fraction().coerceIn(0f, 1f)).roundToInt(),
+                        y = 0,
+                    )
+                },
+            text = text,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            color = MaterialTheme.colorScheme.primary,
         )
     }
 }
@@ -1642,6 +1858,17 @@ private fun SectionTitle(
     )
 }
 
+/**
+ * Raid-cost filters, still chips but speaking the app's segmented-group dialect.
+ *
+ * The rest of the app expresses a one-of-N choice as a connected [AppSegment]
+ * row, and these chips were the odd row out: loose 6 dp gaps and Material's own
+ * chip radius. They stay chips because the four labels translate to very
+ * different lengths - German "Sprengstoff" next to "Alle" - and a connected row
+ * of equal-weight segments would either truncate them or refuse to wrap. What
+ * they borrow instead is the group's spacing ([SegmentGap]) and its outer corner
+ * radius, so a wrapped block of chips still reads as one control.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RaidCostFilterChips(
@@ -1651,8 +1878,8 @@ private fun RaidCostFilterChips(
 ) {
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(spacing.small),
-        verticalArrangement = Arrangement.spacedBy(spacing.small)
+        horizontalArrangement = Arrangement.spacedBy(SegmentGap),
+        verticalArrangement = Arrangement.spacedBy(SegmentGap)
     ) {
         RaidCostFilterUi.entries.forEach { filter ->
             key(filter) {
@@ -1660,6 +1887,7 @@ private fun RaidCostFilterChips(
                 FilterChip(
                     selected = selected == filter,
                     onClick = { onSelectedChange(filter) },
+                    shape = MaterialTheme.shapes.large,
                     label = { Text(stringResource(titleResId)) }
                 )
             }
@@ -1772,7 +2000,7 @@ private fun RaidExpandableCard(
     ElevatedCard(
         elevation = appElevatedCardElevation(),
         colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = itemSectionCardShape,
         modifier = modifier
     ) {
         val expandedState = stringResource(SharedRes.strings.expanded)
@@ -1785,11 +2013,10 @@ private fun RaidExpandableCard(
                     .fillMaxWidth()
                     // background before clickable: with the old order the
                     // indication node drew underneath the opaque fill and the
-                    // header showed no press feedback at all.
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shape = MaterialTheme.shapes.extraSmall
-                    )
+                    // header showed no press feedback at all. No shape either -
+                    // the card clips this row to its own corners, so a shape
+                    // here would just be a second, tighter radius fighting it.
+                    .background(color = MaterialTheme.colorScheme.surfaceContainerHighest)
                     .clickable(
                         onClickLabel = if (expanded) collapseLabel else expandLabel,
                         role = Role.Button,
@@ -1859,28 +2086,26 @@ private fun RaidExpandableCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * One "Amount / x4" line inside an expanded raid card.
+ *
+ * Label and value used to be told apart by a single font-weight step, on two
+ * proportional-figure styles, so a stack of these rows produced numbers that
+ * neither aligned with each other nor stood out from their labels. Delegating
+ * to [ItemLabelValueRow] puts the value on tabular digits at a heavier scale, so
+ * the numbers form a straight column down the right of the card.
+ */
 @Composable
 private fun RaidInfoRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label.trim().removeSuffix(":"),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMediumEmphasized
-        )
-    }
+    ItemLabelValueRow(
+        modifier = modifier,
+        label = label.trim().removeSuffix(":"),
+        value = value,
+    )
 }
 
 @Composable
@@ -1890,7 +2115,7 @@ private fun RaidResourceRow(
     resources: ImmutableList<RaidResourceUi>,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-        RaidRowLabel(label)
+        DetailsRowLabel(label)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(
@@ -1913,13 +2138,21 @@ private fun RaidResourceRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Caption over a row of resource icons, e.g. "Raw material cost".
+ *
+ * Kept at the same weight and colour as the label half of [RaidInfoRow]: inside
+ * one expanded card these two kinds of row sit directly above one another, and
+ * at `titleMediumEmphasized` this caption outshouted both the card's own header
+ * and the numbers it was introducing.
+ */
 @Composable
-private fun RaidRowLabel(label: String) {
+private fun DetailsRowLabel(label: String, modifier: Modifier = Modifier) {
     Text(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         text = label,
-        style = MaterialTheme.typography.titleMediumEmphasized,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
     )
 }

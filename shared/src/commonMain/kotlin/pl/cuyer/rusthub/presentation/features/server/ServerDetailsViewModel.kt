@@ -25,10 +25,12 @@ import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isPasswordBased
-import pl.cuyer.rusthub.domain.model.toUiModel
 import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.presentation.model.ServerInfoUi
+import pl.cuyer.rusthub.presentation.model.toUi
+import pl.cuyer.rusthub.presentation.model.formatWipeCountdown
+import pl.cuyer.rusthub.presentation.model.formatWipeDate
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.Subscription
@@ -48,7 +50,12 @@ import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
 import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
+@OptIn(ExperimentalTime::class)
 class ServerDetailsViewModel(
     private val clipboardHandler: ClipboardHandler,
     private val snackbarController: SnackbarController,
@@ -387,7 +394,10 @@ class ServerDetailsViewModel(
         serverDetailsJob?.cancel()
         changeIsLoading(true)
         return getServerDetailsUseCase(serverId)
-            .map { it?.toUiModel(stringProvider) }
+            // The presentation-layer mapper, which lives beside ServerInfoUi and is the only one
+            // that carries nextWipeAt. `domain.model.toUiModel` is a byte-identical duplicate of
+            // it that predates the split and builds a presentation model from the domain package.
+            .map { it?.toUi(stringProvider) }
             .flowOn(Dispatchers.Default)
             .onEach { mappedDetails ->
                 updateDetails(mappedDetails)
@@ -437,10 +447,17 @@ class ServerDetailsViewModel(
 
     private fun ServerInfoUi?.toSections(): ServerDetailsSectionsUi {
         this ?: return ServerDetailsSectionsUi()
-        val generalInfo = toGeneralInfoSection()
+        // Built first: whatever the hero promotes is dropped from the grid below it, so the page
+        // never states the same fact twice at the same weight.
+        val wipeHero = toWipeHero().takeIf { it.hasContent() }
+        val generalInfo = toGeneralInfoSection(
+            skipNextWipe = wipeHero?.wipeValue != null,
+            skipStatus = wipeHero?.statusLabel != null,
+        )
         val settings = toSettingsSection()
         val mapInfo = toMapInfoSection()
         return ServerDetailsSectionsUi(
+            wipeHero = wipeHero,
             generalInfo = generalInfo.takeIf { it.hasContent() },
             settings = settings.takeIf { it.cells.isNotEmpty() },
             description = toDescriptionSection(),
@@ -448,7 +465,81 @@ class ServerDetailsViewModel(
         )
     }
 
-    private fun ServerInfoUi.toGeneralInfoSection(): ServerGeneralInfoSectionUi {
+    /**
+     * The wipe hero: next wipe and player count, pre-formatted.
+     *
+     * The countdown and the date are taken apart rather than reusing the combined `nextWipe`
+     * string, because the hero shows the countdown as its figure and the date as its caption.
+     */
+    private fun ServerInfoUi.toWipeHero(): ServerWipeHeroUi {
+        val nextWipeAt = this.nextWipeAt
+        val players = playerCount?.let { count ->
+            serverCapacity?.let { capacity -> "$count/$capacity" } ?: count.toString()
+        }
+        return ServerWipeHeroUi(
+            wipeLabel = stringProvider.get(SharedRes.strings.next_wipe),
+            wipeValue = nextWipeAt?.let { formatWipeCountdown(it, stringProvider) },
+            wipeDate = nextWipeAt?.let { formatWipeDate(it) },
+            isWipeImminent = nextWipeAt?.isWithinLastDay() == true,
+            playersLabel = stringProvider.get(SharedRes.strings.players),
+            playersValue = players,
+            statusLabel = players?.let { serverStatus?.toStatusLabel() },
+            statusTone = serverStatus.toTone(),
+            cycleLabel = stringProvider.get(SharedRes.strings.cycle),
+            cycleProgress = cycleProgress(),
+        )
+    }
+
+    private fun ServerStatus.toStatusLabel(): String = when (this) {
+        ServerStatus.ONLINE -> stringProvider.get(SharedRes.strings.online)
+        ServerStatus.OFFLINE -> stringProvider.get(SharedRes.strings.offline)
+    }
+
+    private fun ServerStatus?.toTone(): ServerDetailValueTone = when (this) {
+        ServerStatus.ONLINE -> ServerDetailValueTone.SUCCESS
+        ServerStatus.OFFLINE -> ServerDetailValueTone.ERROR
+        null -> ServerDetailValueTone.DEFAULT
+    }
+
+    /**
+     * How far the current wipe cycle has run, `0f..1f`.
+     *
+     * Measured against the real pair of wipes surrounding today whenever the API gives both ends,
+     * because a cycle is nominal - a "weekly" server can wipe a day late. `cycle` (a length in
+     * days, the same value the list rows print) is the fallback for servers the API knows a
+     * schedule for but no concrete next wipe.
+     */
+    private fun ServerInfoUi.cycleProgress(): Float? {
+        val lastWipe = wipe ?: return null
+        val cycleLength = nextWipeAt?.let { it - lastWipe }
+            ?: cycle?.takeIf { it > 0.0 }?.days
+            ?: return null
+        if (!cycleLength.isPositive()) return null
+        val elapsed = Clock.System.now() - lastWipe
+        if (elapsed.isNegative()) return 0f
+        return (elapsed / cycleLength).toFloat().coerceIn(0f, 1f)
+    }
+
+    /**
+     * Inside the final day before the wipe. The same window `ForceWipeUi.isImminent` uses, so the
+     * force-wipe banner on the list and this hero escalate together rather than at two thresholds.
+     */
+    private fun Instant.isWithinLastDay(): Boolean {
+        val remaining = this - Clock.System.now()
+        return !remaining.isNegative() && remaining <= 1.days
+    }
+
+    private fun ServerGeneralInfoSectionUi.hasContent(): Boolean {
+        return headerImage != null ||
+            cells.isNotEmpty() ||
+            ipAddress != null ||
+            website != null
+    }
+
+    private fun ServerInfoUi.toGeneralInfoSection(
+        skipNextWipe: Boolean,
+        skipStatus: Boolean,
+    ): ServerGeneralInfoSectionUi {
         val cells = buildList {
             ranking?.let {
                 add(
@@ -458,16 +549,12 @@ class ServerDetailsViewModel(
                     )
                 )
             }
-            serverStatus?.let {
+            serverStatus?.takeIf { !skipStatus }?.let {
                 add(
                     ServerDetailCellUi(
                         label = stringProvider.get(SharedRes.strings.status),
-                        value = it.name,
-                        tone = if (it == ServerStatus.ONLINE) {
-                            ServerDetailValueTone.SUCCESS
-                        } else {
-                            ServerDetailValueTone.ERROR
-                        }
+                        value = it.toStatusLabel(),
+                        tone = it.toTone()
                     )
                 )
             }
@@ -506,7 +593,7 @@ class ServerDetailsViewModel(
                     )
                 )
             }
-            nextWipe?.let {
+            nextWipe?.takeIf { !skipNextWipe }?.let {
                 add(
                     ServerDetailCellUi(
                         label = stringProvider.get(SharedRes.strings.next_wipe),
@@ -705,13 +792,6 @@ class ServerDetailsViewModel(
 
     private fun formatServerPercent(value: Float): String {
         return "${(value * 100f).roundToInt()}%"
-    }
-
-    private fun ServerGeneralInfoSectionUi.hasContent(): Boolean {
-        return headerImage != null ||
-            cells.isNotEmpty() ||
-            ipAddress != null ||
-            website != null
     }
 
     private fun ServerMapInfoSectionUi.hasContent(): Boolean {

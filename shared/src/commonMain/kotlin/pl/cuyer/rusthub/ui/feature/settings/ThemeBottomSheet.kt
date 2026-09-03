@@ -3,41 +3,38 @@
 package pl.cuyer.rusthub.ui.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextOverflow
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
-import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.AppSegment
+import pl.cuyer.rusthub.ui.designsystem.AppSwitch
+import pl.cuyer.rusthub.ui.designsystem.SegmentGap
+import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.Theme
@@ -59,102 +56,93 @@ fun ThemeBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
+        // No dividers. Expressive separates with tonal containers and spacing;
+        // a rule between a heading and the one control it names was drawing a
+        // boundary that is not there.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(
+                    start = spacing.medium,
+                    end = spacing.medium,
+                    bottom = spacing.medium,
+                ),
+            verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
             Text(
-                modifier = Modifier
-                    .padding(horizontal = spacing.medium)
-                    .semantics { heading() },
+                modifier = Modifier.semantics { heading() },
                 text = stringResource(SharedRes.strings.select_theme),
                 style = MaterialTheme.typography.titleLargeEmphasized
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
-            Column(
+            // Three short, mutually exclusive labels: the canonical connected
+            // button group. As check-mark list rows the selection was carried by
+            // a tick plus a 4 dp corner delta - effectively invisible. A segment
+            // group states the whole choice in one glance, morphs its corners on
+            // selection and ticks under the finger.
+            val options = listOf(
+                ThemeOption(
+                    label = stringResource(SharedRes.strings.system),
+                    selected = useSystemColors,
+                    onSelect = { onUseSystemColorsChange(true) },
+                ),
+                ThemeOption(
+                    label = stringResource(SharedRes.strings.light),
+                    selected = !useSystemColors && current == Theme.LIGHT,
+                    onSelect = {
+                        onThemeChange(Theme.LIGHT)
+                        if (useSystemColors) onUseSystemColorsChange(false)
+                    },
+                ),
+                ThemeOption(
+                    label = stringResource(SharedRes.strings.dark),
+                    selected = !useSystemColors && current == Theme.DARK,
+                    onSelect = {
+                        onThemeChange(Theme.DARK)
+                        if (useSystemColors) onUseSystemColorsChange(false)
+                    },
+                ),
+            )
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = spacing.medium,
-                        end = spacing.medium,
-                        bottom = spacing.medium,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(SegmentGap),
             ) {
-                Column(
-                    modifier = Modifier.selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
-                ) {
-                    ThemeChoice(
-                        text = stringResource(SharedRes.strings.system),
-                        selected = useSystemColors,
-                        onClick = { onUseSystemColorsChange(true) },
-                    )
-                    ThemeChoice(
-                        text = stringResource(SharedRes.strings.light),
-                        selected = !useSystemColors && current == Theme.LIGHT,
-                        onClick = {
-                            onThemeChange(Theme.LIGHT)
-                            if (useSystemColors) onUseSystemColorsChange(false)
-                        },
-                    )
-                    ThemeChoice(
-                        text = stringResource(SharedRes.strings.dark),
-                        selected = !useSystemColors && current == Theme.DARK,
-                        onClick = {
-                            onThemeChange(Theme.DARK)
-                            if (useSystemColors) onUseSystemColorsChange(false)
-                        },
-                    )
+                options.forEachIndexed { index, option ->
+                    AppSegment(
+                        checked = option.selected,
+                        onClick = option.onSelect,
+                        position = segmentPosition(index, options.size),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        // Equal weights, so the longest translation decides the
+                        // fit ("Systemowy", "Системная"). Ellipsis rather than a
+                        // second line keeps the three segments the same height.
+                        Text(
+                            text = option.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-                if (supportsDynamicColor) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = spacing.xmedium))
-                    ThemeSwitchRow(
+            }
+            if (supportsDynamicColor) {
+                ThemeSwitchRow(
                     text = stringResource(SharedRes.strings.dynamic_colors),
-                        checked = dynamicColors,
-                        onCheckedChange = onDynamicColorsChange,
-                    )
-                }
+                    checked = dynamicColors,
+                    onCheckedChange = onDynamicColorsChange,
+                )
             }
         }
     }
 }
 
-@Composable
-private fun ThemeChoice(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val isSelected = selected
-    ListItem(
-        selected = isSelected,
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics {
-                role = Role.RadioButton
-                this.selected = isSelected
-            },
-        trailingContent = if (isSelected) {
-            {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                )
-            }
-        } else {
-            null
-        },
-        verticalAlignment = Alignment.CenterVertically,
-        shapes = AppListItemDefaults.shapes(),
-        colors = AppListItemDefaults.colors(),
-        elevation = ListItemDefaults.elevation(),
-        contentPadding = AppListItemDefaults.ContentPadding,
-    ) {
-        Text(text)
-    }
-}
+/** One segment of the theme picker. */
+private data class ThemeOption(
+    val label: String,
+    val selected: Boolean,
+    val onSelect: () -> Unit,
+)
 
 @Composable
 private fun ThemeSwitchRow(
@@ -176,11 +164,16 @@ private fun ThemeSwitchRow(
                 stateDescription = checkedStateDescription
             },
         trailingContent = {
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                modifier = Modifier.clearAndSetSemantics { },
-            )
+            // AppSwitch, not a bare Switch: the wrapper draws the thumb check
+            // mark, the only cue besides colour that the switch is on. Semantics
+            // cleared because the row already publishes the switch role, toggle
+            // state and state description for the whole target.
+            Box(modifier = Modifier.clearAndSetSemantics { }) {
+                AppSwitch(
+                    isChecked = { checked },
+                    onCheckedChange = onCheckedChange,
+                )
+            }
         },
     ) {
         Text(text)

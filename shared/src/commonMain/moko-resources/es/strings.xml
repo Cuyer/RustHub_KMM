@@ -11,6 +11,9 @@
     <string name="error_oops">¡Ups! Algo salió mal.</string>
     <string name="logout_error">Se produjo un error al intentar cerrar sesión.</string>
     <string name="logout_button">Botón de cierre de sesión</string>
+    <string name="logout_confirm_title">¿Cerrar sesión?</string>
+    <string name="logout_confirm_message">Se cerrará la sesión en este dispositivo. Tu cuenta, tus compras y tus servidores guardados se quedan tal cual: puedes volver a entrar cuando quieras.</string>
+    <string name="logout_confirm_action">Cerrar sesión</string>
     <string name="fetch_user_error">Se produjo un error al alcanzar los datos del usuario.</string>
     <string name="play_store_required">Se requiere Google Play Store. Instálalo o actualízalo.</string>
     <string name="play_services_required">Se requieren los servicios de Google Play. Instálalos o actualízalos.</string>
@@ -129,6 +132,11 @@
     <string name="max_player_count">Recuento de jugadores máximos</string>
     <string name="max_ranking">Ranking máximo</string>
     <string name="group_limit">Límite de grupo</string>
+    <string name="group_solo">Solo</string>
+    <string name="group_duo">Dúo</string>
+    <string name="group_trio">Trío</string>
+    <string name="group_no_limit">Sin límite</string>
+    <string name="rank_top">Top %1$d</string>
     <string name="help_us_keep_improving_rust_hub">Ayúdanos a seguir mejorando RustHub.</string>
     <string name="hide_password">Ocultar contraseña</string>
     <string name="faq_lifetime_question">¿Cómo funciona el plan RustHub Pro Lifetime?</string>
@@ -209,6 +217,9 @@
     <string name="preferences">Preferencias</string>
     <string name="premium" translatable="false">De primera calidad</string>
     <string name="free_trial">Prueba gratuita</string>
+    <string name="plan_best_value">Mejor valor</string>
+    <string name="plan_current">Plan actual</string>
+    <string name="subscription_purchase_success">Ya eres PRO. ¡Gracias por tu apoyo!</string>
     <string name="subscribe_free_trial">Iniciar prueba gratuita</string>
     <string name="manage_privacy">Administrar la privacidad</string>
     <string name="manage_privacy_button">Botón Gestionar privacidad</string>
@@ -777,7 +788,7 @@
     <string name="no_clones_yet">Aún no tienes clones. Añade una cadena de genes para empezar.</string>
     <string name="gene_string_hint">Cadena de genes, p. ej. GGYYHX</string>
     <string name="invalid_gene_string">Introduce 6 letras usando solo G, Y, H, W y X.</string>
-    <string name="gene_string_multi_hint">Pegue varias a la vez, separadas por ;</string>
+    <string name="gene_string_multi_hint">Pegue varias a la vez, separadas por , o ;</string>
     <string name="gene_strings_recognised">%1$d cadenas de genes reconocidas</string>
     <string name="gene_strings_recognised_with_rejects">%1$d reconocidas, %2$d no</string>
     <string name="clones_added">%1$d clones añadidos</string>

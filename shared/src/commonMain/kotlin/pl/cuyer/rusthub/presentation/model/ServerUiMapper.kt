@@ -45,6 +45,7 @@ fun ServerInfo.toUi(stringProvider: StringProvider): ServerInfoUi {
         averageFps = averageFps,
         lastWipe = wipe?.let { formatLastWipe(it, stringProvider) },
         nextWipe = nextWipe?.let { formatNextWipe(it, stringProvider) },
+        nextWipeAt = nextWipe,
         nextMapWipe = nextMapWipe?.let { formatNextWipe(it, stringProvider) },
         pve = pve,
         website = website,
@@ -82,12 +83,22 @@ fun formatNextWipe(
     wipeInstant: Instant,
     stringProvider: StringProvider,
 ): String {
-    val now = Clock.System.now()
-    val duration = wipeInstant - now
-    val localDateTime = wipeInstant.toLocalDateTime(TimeZone.currentSystemDefault())
-    val formattedDate = formatLocalDateTime(localDateTime)
+    return "${formatWipeDate(wipeInstant)} (${formatWipeCountdown(wipeInstant, stringProvider)})"
+}
 
-    val inTime = when {
+/**
+ * The "in 3 days" half of [formatNextWipe], on its own.
+ *
+ * Split out for the wipe hero on server details, which shows the countdown as its figure and the
+ * date underneath as the caption. Kept as one implementation so the hero and the row that still
+ * renders the combined string cannot round differently and disagree by a day.
+ */
+fun formatWipeCountdown(
+    wipeInstant: Instant,
+    stringProvider: StringProvider,
+): String {
+    val duration = wipeInstant - Clock.System.now()
+    return when {
         duration.inWholeDays >= 1 ->
             stringProvider.get(SharedRes.strings.in_days, duration.inWholeDays)
         duration.inWholeHours >= 1 ->
@@ -96,6 +107,9 @@ fun formatNextWipe(
             stringProvider.get(SharedRes.strings.in_minutes, duration.inWholeMinutes)
         else -> stringProvider.get(SharedRes.strings.soon)
     }
+}
 
-    return "$formattedDate ($inTime)"
+/** The date half of [formatNextWipe], in the reader's own time zone and locale format. */
+fun formatWipeDate(wipeInstant: Instant): String {
+    return formatLocalDateTime(wipeInstant.toLocalDateTime(TimeZone.currentSystemDefault()))
 }

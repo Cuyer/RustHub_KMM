@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -39,11 +38,10 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.designsystem.MapDialog
+import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard
 import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
-import pl.cuyer.rusthub.ui.theme.appElevatedCardColors
-import pl.cuyer.rusthub.ui.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.VendingItem
@@ -108,11 +106,11 @@ private fun VendingShopCard(
         locationLabel
     }
 
-    ElevatedCard(
-        elevation = appElevatedCardElevation(),
-        colors = appElevatedCardColors(),
-        shape = MaterialTheme.shapes.extraSmall,
-        modifier = modifier.fillMaxWidth()
+    // Was the one ElevatedCard among ten pages of tonal Surfaces; its shadow is what made
+    // this page look like it belonged to a different screen than its nine siblings.
+    MonumentSectionCard(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
             modifier = Modifier
@@ -168,10 +166,7 @@ private fun VendingShopCard(
                     offers.forEachIndexed { index, offer ->
                         VendingOfferListItem(offer = offer)
                         if (index < offers.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = MonumentRowDividerInset),
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
                     }
                 }

@@ -11,6 +11,9 @@
     <string name="error_oops">Oups ! Une erreur s’est produite..</string>
     <string name="logout_error">Échec de la déconnexion.</string>
     <string name="logout_button">Se déconnecter</string>
+    <string name="logout_confirm_title">Se déconnecter ?</string>
+    <string name="logout_confirm_message">Vous serez déconnecté sur cet appareil. Votre compte, vos achats et vos serveurs enregistrés restent tels quels — vous pouvez vous reconnecter quand vous voulez.</string>
+    <string name="logout_confirm_action">Se déconnecter</string>
     <string name="fetch_user_error">Impossible de récupérer les données de l'utilisateur.</string>
     <string name="play_store_required">Google Play Store est requis. Veuillez l'installer ou le mettre à jour.</string>
     <string name="play_services_required">Les services Google Play sont requis. Veuillez les installer ou les mettre à jour.</string>
@@ -129,6 +132,11 @@
     <string name="max_player_count">Nb. max de joueurs</string>
     <string name="max_ranking">Classement max</string>
     <string name="group_limit">Limite de groupe</string>
+    <string name="group_solo">Solo</string>
+    <string name="group_duo">Duo</string>
+    <string name="group_trio">Trio</string>
+    <string name="group_no_limit">Sans limite</string>
+    <string name="rank_top">Top %1$d</string>
     <string name="help_us_keep_improving_rust_hub">Aidez-nous à améliorer RustHub.</string>
     <string name="hide_password">Masquer le mot de passe</string>
     <string name="faq_lifetime_question">Comment fonctionne l’offre RustHub Pro Lifetime?</string>
@@ -209,6 +217,9 @@
     <string name="preferences">Préférences</string>
     <string name="premium" translatable="false">Premium</string>
     <string name="free_trial">Essai gratuit</string>
+    <string name="plan_best_value">Meilleure offre</string>
+    <string name="plan_current">Formule actuelle</string>
+    <string name="subscription_purchase_success">Vous êtes PRO. Merci pour votre soutien !</string>
     <string name="subscribe_free_trial">Commencer l'essai gratuit</string>
     <string name="manage_privacy">Gérer la confidentialité</string>
     <string name="manage_privacy_button">Bouton gérer la confidentialité</string>
@@ -777,7 +788,7 @@
     <string name="no_clones_yet">Aucun clone pour l'instant. Ajoutez une chaîne de gènes pour commencer.</string>
     <string name="gene_string_hint">Chaîne de gènes, par ex. GGYYHX</string>
     <string name="invalid_gene_string">Saisissez 6 lettres en utilisant uniquement G, Y, H, W et X.</string>
-    <string name="gene_string_multi_hint">Collez-en plusieurs à la fois, séparées par ;</string>
+    <string name="gene_string_multi_hint">Collez-en plusieurs à la fois, séparées par , ou ;</string>
     <string name="gene_strings_recognised">%1$d chaînes de gènes reconnues</string>
     <string name="gene_strings_recognised_with_rejects">%1$d reconnues, %2$d non</string>
     <string name="clones_added">%1$d clones ajoutés</string>

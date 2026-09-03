@@ -16,7 +16,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
-import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.Looting
 
@@ -35,29 +34,34 @@ fun LootingListItem(
             )
         },
         supportingContent = {
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+            // Chance and amount are two separate facts, so they are spaced a
+            // pair apart rather than by the same 6 dp that used to sit between
+            // a label and its own number. See [ItemLabelValueDefaults].
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(
+                    ItemLabelValueDefaults.PairGap
+                )
+            ) {
                 looting.chance?.let {
                     val percent = if (it <= 1) it * 100 else it
-                    val label = stringResource(SharedRes.strings.chance)
-                    Text(
-                        text = "$label ${(percent * 10).roundToInt() / 10.0}%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ItemLabelValue(
+                        label = stringResource(SharedRes.strings.chance),
+                        value = "${(percent * 10).roundToInt() / 10.0}%",
                     )
                 }
                 looting.amount?.let { amount ->
                     val amountText = when {
-                        amount.min != null && amount.max != null && amount.min != amount.max -> "x${amount.min}-${amount.max}"
+                        amount.min != null && amount.max != null &&
+                            amount.min != amount.max -> "x${amount.min}-${amount.max}"
+
                         amount.min != null -> "x${amount.min}"
                         amount.max != null -> "x${amount.max}"
                         else -> null
                     }
                     amountText?.let { value ->
-                        val label = stringResource(SharedRes.strings.amount)
-                        Text(
-                            text = "$label $value",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        ItemLabelValue(
+                            label = stringResource(SharedRes.strings.amount),
+                            value = value,
                         )
                     }
                 }
