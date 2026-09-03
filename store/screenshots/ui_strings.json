@@ -20,7 +20,8 @@
     "online": "Online",
     "preferences": "Preferences",
     "welcome_to_rusthub": "Welcome to RustHub",
-    "show_re": "Show\\ \\d+\\ servers"
+    "show_re": "Show\\ \\d+\\ servers",
+    "my_clones": "My clones"
   },
   "pl": {
     "servers": "Serwery",
@@ -43,7 +44,8 @@
     "online": "Online",
     "preferences": "Preferencje",
     "welcome_to_rusthub": "Witamy w RustHub",
-    "show_re": "Pokaż\\ \\d+\\ serwerów"
+    "show_re": "Pokaż\\ \\d+\\ serwerów",
+    "my_clones": "Moje klony"
   },
   "de": {
     "servers": "Server",
@@ -66,7 +68,8 @@
     "online": "Online",
     "preferences": "Einstellungen",
     "welcome_to_rusthub": "Willkommen bei RustHub",
-    "show_re": "\\d+\\ Server\\ anzeigen"
+    "show_re": "\\d+\\ Server\\ anzeigen",
+    "my_clones": "Meine Klone"
   },
   "fr": {
     "servers": "Serveurs",
@@ -89,7 +92,8 @@
     "online": "En ligne",
     "preferences": "Préférences",
     "welcome_to_rusthub": "Bienvenue sur RustHub",
-    "show_re": "Afficher\\ \\d+\\ serveurs"
+    "show_re": "Afficher\\ \\d+\\ serveurs",
+    "my_clones": "Mes clones"
   },
   "es": {
     "servers": "Servidor",
@@ -112,7 +116,8 @@
     "online": "En línea",
     "preferences": "Preferencias",
     "welcome_to_rusthub": "Bienvenido a RustHub",
-    "show_re": "Ver\\ \\d+\\ servidores"
+    "show_re": "Ver\\ \\d+\\ servidores",
+    "my_clones": "Mis clones"
   },
   "pt": {
     "servers": "Servidores",
@@ -135,7 +140,8 @@
     "online": "On-line",
     "preferences": "Preferências",
     "welcome_to_rusthub": "Bem -vindo ao Rusthub",
-    "show_re": "Ver\\ \\d+\\ servidores"
+    "show_re": "Ver\\ \\d+\\ servidores",
+    "my_clones": "Meus clones"
   },
   "ru": {
     "servers": "Серверы",
@@ -158,7 +164,8 @@
     "online": "Онлайн",
     "preferences": "Настройки",
     "welcome_to_rusthub": "Добро пожаловать в RustHub",
-    "show_re": "Показать\\ \\d+\\ серверов"
+    "show_re": "Показать\\ \\d+\\ серверов",
+    "my_clones": "Мои клоны"
   },
   "uk": {
     "servers": "Сервери",
@@ -181,6 +188,7 @@
     "online": "В Інтернеті",
     "preferences": "Уподобання",
     "welcome_to_rusthub": "Ласкаво просимо до Рустбаба",
-    "show_re": "Показати\\ \\d+\\ серверів"
+    "show_re": "Показати\\ \\d+\\ серверів",
+    "my_clones": "Мої клони"
   }
 }

@@ -205,7 +205,7 @@ Privacy Policy: https://rusthub.me/privacy
 ## What's New — first release, 286 / 4,000 characters
 
 ```text
-First release. Find a server worth your next wipe and get alerts when a favourite wipes. Look up items, monuments, puzzles and CCTV codes mid-run. Plan raids with reminders created on this device, and breed the perfect crop with the gene planner. Free to use, with an optional Pro tier.
+Bug fixes and performance improvements.
 ```
 
 ---

@@ -88,7 +88,7 @@ Aucune inscription n'est nécessaire pour consulter. Un compte gratuit synchroni
 ## What's New (limit 500)
 
 ```text
-La fiche a reçu le même passage d'honnêteté que l'application : il n'y a ici que ce qui existe vraiment. Navigateur de serveurs avec suivi des wipes, alertes wipe sur les favoris, bases d'objets et de monuments, calculateur de raid, planificateur de gènes et planificateur de raids. Journal des modifications : rusthub.me/changelog
+Corrections de bugs et améliorations des performances.
 ```
 
 ## Apple name (limit 30)

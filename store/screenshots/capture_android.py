@@ -787,6 +787,15 @@ def mission(dev: Device, out: Path, only: set[str] | None) -> None:
         if calc:
             dev.tap(calc["x"], calc["y"])
             time.sleep(2.5)
+        # A phone fits the "Add clone" card OR the clone list with its quantity
+        # stepper, not both. Shot at the top scroll position the stepper lands
+        # half under the tab bar — visible since the stepper got its own row
+        # rather than sitting on top of the gene chips. Scroll the intro card
+        # off so the clone card is whole. Tablets fit it all; leave them.
+        if not dev.two_pane():
+            w, h = dev.wm()
+            dev.swipe(w // 2, int(h * .72), w // 2, int(h * .34), 400)
+            time.sleep(1.0)
         shoot("07-farming")
     # ── raids ──
     if want("raids"):

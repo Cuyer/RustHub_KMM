@@ -263,7 +263,7 @@ ship; never carry a number the board will outgrow. First-release-of-this-copy
 version:
 
 ```text
-The listing got the same honesty pass as the app: what you read here is what ships. Inside: the server browser with wipe tracking, wipe alerts on favourites, item and monument databases, the raid calculator, the farming gene planner and the raid scheduler. Full changelog: rusthub.me/changelog
+Bug fixes and performance improvements.
 ```
 
 ---

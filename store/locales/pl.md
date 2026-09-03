@@ -92,7 +92,7 @@ Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubi
 ## What's New (limit 500)
 
 ```text
-Opis aplikacji przeszedł ten sam uczciwy przegląd co sama aplikacja: znajdziesz tu tylko to, co naprawdę jest w środku. Przeglądarka serwerów ze śledzeniem wipe'ów, powiadomienia o wipe'ach ulubionych serwerów, bazy przedmiotów i monumentów, kalkulator raidów, planer genów i planer raidów. Pełna lista zmian: rusthub.me/changelog
+Poprawki błędów i ulepszenia wydajności.
 ```
 
 ## Apple name (limit 30)

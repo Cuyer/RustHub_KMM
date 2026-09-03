@@ -92,7 +92,7 @@ No hace falta registrarse para consultar. Una cuenta gratuita sincroniza favorit
 ## What's New (limit 500)
 
 ```text
-La ficha pasó por la misma revisión de honestidad que la aplicación: aquí solo está lo que de verdad hay dentro. Navegador de servidores con seguimiento de wipes, alertas de wipe en favoritos, bases de objetos y monumentos, calculadora de raid, planificador de genes y planificador de raids. Lista completa de cambios: rusthub.me/changelog
+Corrección de errores y mejoras de rendimiento.
 ```
 
 ## Apple name (limit 30)

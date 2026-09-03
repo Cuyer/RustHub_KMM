@@ -93,7 +93,7 @@ Zum Stöbern brauchst du keine Registrierung. Ein kostenloses Konto synchronisie
 ## What's New (limit 500)
 
 ```text
-Die Beschreibung bekam denselben Ehrlichkeits-Pass wie die App selbst: Hier steht nur, was wirklich drin ist. Server-Browser mit Wipe-Tracking, Wipe-Alarme für Favoriten, Item- und Monument-Datenbanken, Raid-Rechner, Gen-Planer und Raid-Planer. Vollständiges Änderungsprotokoll: rusthub.me/changelog
+Fehlerbehebungen und Leistungsverbesserungen.
 ```
 
 ## Apple name (limit 30)

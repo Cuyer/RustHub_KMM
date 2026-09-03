@@ -74,7 +74,11 @@ TEMPLATES = {
     "farming": {
         "eyebrow": "FARMING CALCULATOR",
         "head": "Breed the perfect crop genes",
-        "ocr_must": ["Add clone"],
+        # "Add clone" is the intro card, which only the tablets have room for:
+        # the phone scrolls it off so the clone card and its quantity stepper
+        # land whole in frame. "My clones" heads that card and is on every
+        # farming frame, so it identifies the screen on both.
+        "ocr_must": ["My clones"],
         "ocr_must_not": [],
     },
     "raids": {
