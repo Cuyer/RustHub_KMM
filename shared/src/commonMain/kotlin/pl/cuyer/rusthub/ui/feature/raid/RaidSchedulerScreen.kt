@@ -142,6 +142,9 @@ fun RaidSchedulerScreen(
     // Store screenshots run under the automation flag and need raids on the
     // board; the view model seeds them once and ignores repeats.
     val automatedRun = isAutomatedRun()
+    LaunchedEffect(automatedRun) {
+        if (automatedRun) onAction(RaidSchedulerAction.OnAutomatedRun)
+    }
     val loaded = !state.value.isInitialLoading
     LaunchedEffect(automatedRun, loaded, raids.isEmpty()) {
         if (automatedRun && loaded && raids.isEmpty()) onAction(RaidSchedulerAction.OnSeedDemoRaids)

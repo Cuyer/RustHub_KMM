@@ -173,7 +173,26 @@ class RaidSchedulerViewModel(
             is RaidSchedulerAction.OnNavigateToRaid -> navigateToRaid(raid = action.raid)
             RaidSchedulerAction.OnUpgradeClick -> navigateToEntitlementAction()
             RaidSchedulerAction.OnSeedDemoRaids -> seedDemoRaids()
+            RaidSchedulerAction.OnAutomatedRun -> presentAsPro()
         }
+    }
+
+    /**
+     * Screenshot fixture, the other half of [seedDemoRaids]: the scheduler
+     * presents as PRO for the rest of this view model's life. Every later
+     * subscription answer is ignored, since the store's answer for the
+     * automation guest is "free" and would put the banner back.
+     */
+    private var presentAsPro = false
+
+    private fun presentAsPro() {
+        presentAsPro = true
+        _state.update { it.copy(isPro = true, subscriptionKnown = true) }
+    }
+
+    private fun applySubscription(isPro: Boolean, subscriptionKnown: Boolean) {
+        if (presentAsPro) return
+        _state.update { it.copy(isPro = isPro, subscriptionKnown = subscriptionKnown) }
     }
 
     private var demoSeedJob: Job? = null
@@ -294,26 +313,20 @@ class RaidSchedulerViewModel(
         subscriptionJob = coroutineScope.launch {
             val user = getUserUseCase().first()
             if (user == null) {
-                _state.update { it.copy(isPro = true, subscriptionKnown = false) }
+                applySubscription(isPro = true, subscriptionKnown = false)
                 return@launch
             }
             getActiveSubscriptionUseCase()
                 .catchAndLog {
-                    _state.update { it.copy(isPro = true, subscriptionKnown = false) }
+                    applySubscription(isPro = true, subscriptionKnown = false)
                 }
                 .collectLatest { result ->
                     when (result) {
-                        is Result.Success -> {
-                            _state.update {
-                                it.copy(
-                                    isPro = result.data.grantsAdFreeAccess(),
-                                    subscriptionKnown = true,
-                                )
-                            }
-                        }
-                        is Result.Error -> {
-                            _state.update { it.copy(isPro = true, subscriptionKnown = false) }
-                        }
+                        is Result.Success -> applySubscription(
+                            isPro = result.data.grantsAdFreeAccess(),
+                            subscriptionKnown = true,
+                        )
+                        is Result.Error -> applySubscription(isPro = true, subscriptionKnown = false)
                     }
                 }
         }

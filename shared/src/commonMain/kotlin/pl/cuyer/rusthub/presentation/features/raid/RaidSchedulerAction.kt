@@ -21,4 +21,11 @@ sealed interface RaidSchedulerAction {
      * on it, and a fresh guest install has none. Never dispatched otherwise.
      */
     data object OnSeedDemoRaids : RaidSchedulerAction
+
+    /**
+     * Sent by the screen once per entry under an automated run: the store
+     * screenshots show the PRO scheduler (no free-plan banner, no limit),
+     * whatever the store says about the guest the run signed in as.
+     */
+    data object OnAutomatedRun : RaidSchedulerAction
 }
