@@ -520,6 +520,17 @@ one that does — so the looser reading never reaches a donor.
 `TargetCompositionTest` pins both halves, and checks the counting against a
 roll-by-roll enumeration over 4,096 outcomes.
 
+**A plan is only offered when it ends above the library.** The beam ranks on
+score alone, so on a library the search cannot improve it still finds a "best"
+round — and used to hand it over as long as the genome was new. On
+`GGYYWX` / `GGYYXW` / `WWWWGY` aimed at 3G/3Y that was one certain round to
+`WWWWWX`: six genes short of a target the library was already within two of,
+quoted as 20 minutes of progress. A bred genome now becomes the answer only if
+it lands on target or outscores the best clone held; otherwise the plan is empty
+and names that clone. Candidates under the bar still ride the beam, because a
+genome that is no use on its own can be the donor a later round needs.
+`CrossbreedSolverTest.aPlanNeverEndsBelowTheBestCloneAlreadyHeld` pins it.
+
 Cost estimate: each solver call is 1–20 ms, so depth 3 with beam 12 ≈ 144 calls
 ≈ 0.15–3 s, and the root branches parallelise cleanly across cores.
 

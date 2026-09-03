@@ -403,6 +403,72 @@ class CrossbreedSolverTest {
     }
 
     /**
+     * A plan never ends below the best clone the player already holds.
+     *
+     * `GGYYWX` and `GGYYXW` sit two genes short of a 3G/3Y target, and nothing
+     * here improves on them: the only green for the last two slots is on
+     * `WWWWGY`, a single copy that weighs three and cannot take a slot off a
+     * red. The search found nothing better and then offered the best thing it
+     * *had* bred — `WWWWWX`, from `WWWWGY` beside `GGYYWX` — as a 20-minute
+     * round ending six genes short of a target the library was already within
+     * two of. Alone in the library, `GGYYWX` got the honest "you already have
+     * it"; the rule has to hold against the whole library, not only a duplicate.
+     */
+    @Test
+    fun aPlanNeverEndsBelowTheBestCloneAlreadyHeld() = runBlocking {
+        val target = GeneTarget.Temperate
+        val pool = listOf(clone("GGYYWX"), clone("GGYYXW"), clone("WWWWGY"))
+        val bestHeld = pool.maxOf { solver.score(it.genome, target) }
+
+        val plan = assertNotNull(solver.solve(pool, target))
+
+        val produced = assertNotNull(plan.finalGenome)
+        assertTrue(
+            plan.steps.isEmpty() || solver.score(produced, target) >= bestHeld,
+            "breeds ${produced.symbols}, which scores below a clone already held",
+        )
+        // Nothing here can beat what is held, so there is nothing to breed.
+        assertTrue(
+            plan.steps.isEmpty(),
+            "offered ${plan.steps.size} round(s) to reach ${produced.symbols}",
+        )
+        assertTrue(produced.symbols in setOf("GGYYWX", "GGYYXW"))
+        assertFalse(plan.reachesTarget)
+        assertEquals(0.0, plan.expectedRounds, absoluteTolerance = TOLERANCE)
+    }
+
+    /**
+     * The same rule over libraries the search can and cannot improve on: a
+     * plan with steps ends above every clone it started from, or it has none.
+     * Strictly above — a round that ends level with a clone in hand is twenty
+     * minutes for nothing. Only the end is judged: a round in the middle of a
+     * plan is free to dip, because a genome that is no use on its own can be
+     * the donor the next round needs.
+     */
+    @Test
+    fun aBredGenomeAlwaysOutscoresTheLibraryItCameFrom() = runBlocking {
+        val target = GeneTarget.Temperate
+        val pools = listOf(
+            listOf(clone("GGYYXW"), clone("WWWWGY"), clone("GGYYWX")),
+            listOf(clone("GGYYWX", quantity = 2), clone("WWWWGY", quantity = 2)),
+            listOf(clone("GGGHHH", quantity = 2), clone("HHHYYY", quantity = 2)),
+            listOf(clone("GGGHHH"), clone("HHHYYY"), clone("GHGHWX"), clone("HGWXHY")),
+            listOf(clone("GXXXWY", 3), clone("WGXXYX", 3), clone("YWWWGX", 3)),
+            deepPool(),
+        )
+
+        pools.forEach { pool ->
+            val plan = assertNotNull(solver.solve(pool, target))
+            val bestHeld = pool.maxOf { solver.score(it.genome, target) }
+            val produced = assertNotNull(plan.finalGenome)
+            assertTrue(
+                plan.steps.isEmpty() || solver.score(produced, target) > bestHeld,
+                "${pool.map { it.genome.symbols }} bred ${produced.symbols} below its own library",
+            )
+        }
+    }
+
+    /**
      * Two plants of one genome are one placement of two, not two placements of
      * one. They used to render as two rows once a bred genome duplicated
      * something already in the pool, which reads as needing four plants when

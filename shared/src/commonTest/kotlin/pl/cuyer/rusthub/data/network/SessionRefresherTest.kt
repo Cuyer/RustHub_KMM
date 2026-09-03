@@ -93,7 +93,7 @@ class SessionRefresherTest {
     }
 
     @Test
-    fun proactiveTransientFailureStillSendsTheStaleToken() = runBlocking {
+    fun proactiveTransientFailureStillSendsTheStaleToken() = runBlocking<Unit> {
         // A 503 during a deploy must not turn into a synthetic failure here:
         // the request goes out as it always did and the 401 path gets its turn.
         val store = FakeAuthDataSource(user(expiredAccess, "refresh-1"))
@@ -283,6 +283,9 @@ class SessionRefresherTest {
         override suspend fun deleteUser() {
             current = null
         }
+
+        /** Caches only — the fake holds nothing but the session, which stays. */
+        override suspend fun clearLocalUserData() = Unit
 
         override fun getUser(): Flow<User?> = flowOf(current)
 

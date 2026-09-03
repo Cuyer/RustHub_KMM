@@ -101,6 +101,15 @@ class CrossbreedSolver(
     }
 
     /**
+     * How the solver ranks [genome] against [target].
+     *
+     * The plan-level rule that a round is only worth offering when it ends on
+     * something better than the best clone already held is stated in terms of
+     * this ranking, so a test of that rule has to be able to ask it.
+     */
+    internal fun score(genome: Genome, target: GeneTarget): Double = scoreOf(genome, target)
+
+    /**
      * One slot, with the middle plant holding it unless the donors take it.
      *
      * A slot the donors cannot take is not a `?` — the plant in the middle is
@@ -181,25 +190,15 @@ class CrossbreedSolver(
         // whichever the library happened to list first is how a player holding
         // `HHHHHH`, `YYYYYY` and `GGGGGG` was told six hardiness was the best
         // clone they could reach.
-        distinctPool
-            .filter { target.isSatisfiedBy(it.genome) }
-            .maxWithOrNull(
-                compareBy<CloneEntry> { scoreOf(it.genome, target) }
-                    // Stable among equals, so a library always answers the same
-                    // whatever order its clones were entered in.
-                    .thenByDescending { it.genome.symbols }
-            )
-            ?.let { existing ->
-                return@withContext BreedingPlan(
-                    id = planId(target, emptyList()),
-                    target = target,
-                    steps = emptyList<BreedingStep>().toImmutableList(),
-                    finalGenome = existing.genome,
-                    finalOutcome = certainOutcome(existing.genome),
-                    reachesTarget = true,
-                    score = scoreOf(existing.genome, target),
-                )
-            }
+        bestHeld(distinctPool.filter { target.isSatisfiedBy(it.genome) }, target)
+            ?.let { existing -> return@withContext heldPlan(target, existing.genome) }
+
+        // The bar a bred genome has to clear to be worth a round at all: the
+        // best clone the player already holds. A round is twenty minutes; one
+        // ending level with a plant already in the library buys nothing, and
+        // one ending below it is twenty minutes spent going backwards — see
+        // `worthOffering` below.
+        val heldScore = distinctPool.maxOf { scoreOf(it.genome, target) }
 
         // Cost the plan by what its misses are worth, not by replanting one
         // arrangement and binning everything else — see [AdaptiveRounds]. The
@@ -278,7 +277,22 @@ class CrossbreedSolver(
                         pool = branch.pool + bredEntry(produced, generation, branch.steps.size),
                         steps = branch.steps + step,
                     )
-                    if (best == null || candidate.isBetterThan(best, target)) {
+                    // A round is an answer when it ends on target, or on
+                    // something better than the best clone already held. Being
+                    // merely new used to be enough: on a library the search
+                    // could not improve, the "best" plan it found was one round
+                    // ending six genes short of a target the player was already
+                    // within two of, offered as though it were progress. On
+                    // target is worth offering in its own right because an
+                    // unconstrained target ranks by balance, so a god clone can
+                    // score below a near miss that still carries a red.
+                    //
+                    // Every candidate is carried forward regardless: a genome
+                    // that is no use on its own can be the donor a later round
+                    // needs.
+                    val worthOffering = target.isSatisfiedBy(produced) ||
+                        scoreOf(produced, target) > heldScore
+                    if (worthOffering && (best == null || candidate.isBetterThan(best, target))) {
                         best = candidate
                     }
                     nextBranches += candidate
@@ -309,27 +323,12 @@ class CrossbreedSolver(
                 .take(beamWidth)
         }
 
-        // Nothing reachable beats what the player already holds, so every step
-        // found is a 20-minute round that ends where it started. Report the
-        // genome instead of a plan for breeding a duplicate.
-        val bestBranch = best
-        val owned = distinctPool.map { it.genome.symbols }.toSet()
-        val outcome = bestBranch?.finalGenome()
-        if (bestBranch == null || outcome == null || outcome.symbols in owned) {
-            val bestOwned = distinctPool.maxByOrNull { scoreOf(it.genome, target) }?.genome
-                ?: return@withContext adaptive
-            return@withContext preferred(
-                adaptive,
-                BreedingPlan(
-                    id = planId(target, emptyList()),
-                    target = target,
-                    steps = emptyList<BreedingStep>().toImmutableList(),
-                    finalGenome = bestOwned,
-                    finalOutcome = certainOutcome(bestOwned),
-                    reachesTarget = target.isSatisfiedBy(bestOwned),
-                    score = scoreOf(bestOwned, target),
-                ),
-            )
+        // Nothing bred beats what the player already holds, so every round found
+        // ends level with the library or below it. The honest answer is the
+        // clone they have, not a plan for breeding something worse.
+        val bestBranch = best ?: run {
+            val held = bestHeld(distinctPool, target) ?: return@withContext adaptive
+            return@withContext preferred(adaptive, heldPlan(target, held.genome))
         }
 
         preferred(adaptive, bestBranch.toPlan(target))
@@ -516,6 +515,31 @@ class CrossbreedSolver(
         if (a.score != b.score) return if (a.score > b.score) a else b
         return a
     }
+
+    /**
+     * The clone worth the most against [target], or `null` when there is none.
+     *
+     * Stable among equals, so a library always answers the same whatever order
+     * its clones were entered in. Shared by the "already on target" and "already
+     * the best reachable" answers, which used to pick differently: one by this
+     * comparison and the other by whichever equal clone was entered first.
+     */
+    private fun bestHeld(entries: List<CloneEntry>, target: GeneTarget): CloneEntry? =
+        entries.maxWithOrNull(
+            compareBy<CloneEntry> { scoreOf(it.genome, target) }
+                .thenByDescending { it.genome.symbols }
+        )
+
+    /** The "you already hold it" answer: no rounds, and [genome] as the result. */
+    private fun heldPlan(target: GeneTarget, genome: Genome): BreedingPlan = BreedingPlan(
+        id = planId(target, emptyList()),
+        target = target,
+        steps = emptyList<BreedingStep>().toImmutableList(),
+        finalGenome = genome,
+        finalOutcome = certainOutcome(genome),
+        reachesTarget = target.isSatisfiedBy(genome),
+        score = scoreOf(genome, target),
+    )
 
     private fun dedupe(pool: List<CloneEntry>): List<CloneEntry> =
         pool.groupBy { it.genome.symbols }
