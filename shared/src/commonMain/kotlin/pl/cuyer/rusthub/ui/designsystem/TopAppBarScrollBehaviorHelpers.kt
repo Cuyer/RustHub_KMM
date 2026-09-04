@@ -1,8 +1,5 @@
 package pl.cuyer.rusthub.ui.designsystem
 
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.AnimationState
-import androidx.compose.animation.core.animateTo
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +22,9 @@ import androidx.compose.runtime.Composable
  * expandVertically, [AppSearchTopBar]'s reveal, `ListScreenTransitions`. The
  * largest moving surface on a details screen was the last one still snapping.
  *
- * Use this everywhere instead of calling [TopAppBarDefaults] directly.
+ * Use this everywhere instead of calling [TopAppBarDefaults] directly. Item details
+ * is the one deliberate exception: its bar keeps Material's own settle, which
+ * read more naturally there than the spatial spring did.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -40,29 +39,3 @@ fun appExitUntilCollapsedScrollBehavior(
         snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
     )
 
-/**
- * Runs a collapsed bar back open under animation, for the cases where the SCREEN
- * decides the bar belongs open rather than the reader's finger — item details
- * resets it whenever the pager settles on a different tab.
- *
- * Assigning `heightOffset = 0f` is what this replaces: it moved the bar and the
- * band under it a hundred pixels in a single frame, which reads as the page
- * jumping rather than the bar returning. The sibling of
- * [androidx.compose.material3.SearchBarScrollBehavior]'s `animateReveal`, and it
- * clears `contentOffset` for the same reason that one does — the bar's scrolled
- * container colour is keyed off it.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-suspend fun TopAppBarState.animateExpand(animationSpec: AnimationSpec<Float>) {
-    contentOffset = 0f
-    if (heightOffset == 0f) return
-
-    AnimationState(initialValue = heightOffset).animateTo(
-        targetValue = 0f,
-        animationSpec = animationSpec,
-    ) {
-        heightOffset = value
-    }
-    heightOffset = 0f
-    contentOffset = 0f
-}

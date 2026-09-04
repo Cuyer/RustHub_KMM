@@ -39,9 +39,9 @@ private val SkeletonTabHeight = 36.dp
  *
  * The details screen used to show a bare centred `LoadingIndicator` on an otherwise empty pane
  * while the list screen it was opened from had a full shimmer, so opening a monument read as the
- * screen having nothing rather than as it still filling in. This mirrors
- * [ItemDetailsShimmer] and reproduces the two things the loaded screen is made of - the tab strip
- * and a column of [MonumentSectionCard]s - so the layout does not jump when the state flips.
+ * screen having nothing rather than as it still filling in. This reproduces the two things the
+ * loaded screen is made of - the tab strip and a column of [MonumentSectionCard]s - so the layout
+ * does not jump when the state flips.
  */
 @Composable
 fun MonumentDetailsShimmer(modifier: Modifier = Modifier) {

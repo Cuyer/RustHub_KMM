@@ -24,9 +24,9 @@ import pl.cuyer.rusthub.ui.theme.spacing
  *
  * Replaces a single centred spinner, which said "something is happening" but not *what* - the
  * page arrives as a wipe hero over three stacked fact cards, and a skeleton in that shape lets a
- * reader park their eyes where the number they came for will land. Mirrors [ItemDetailsShimmer]:
- * a `LazyColumn` rather than a plain one, so a short pane composes only the blocks that fit
- * instead of measuring the tail rows at zero height and drawing them across each other.
+ * reader park their eyes where the number they came for will land. A `LazyColumn` rather than
+ * a plain one, so a short pane composes only the blocks that fit instead of measuring the tail
+ * rows at zero height and drawing them across each other.
  */
 @Composable
 fun ServerDetailsShimmer(modifier: Modifier = Modifier) {

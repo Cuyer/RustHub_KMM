@@ -51,6 +51,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -62,6 +63,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -83,7 +85,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -127,9 +128,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppMetricCell
 import pl.cuyer.rusthub.ui.designsystem.AppMetricGrid
 import pl.cuyer.rusthub.ui.designsystem.AppMetricGridDefaults
 import pl.cuyer.rusthub.ui.designsystem.AppPill
-import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
-import pl.cuyer.rusthub.ui.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.ui.designsystem.ItemLabelValue
 import pl.cuyer.rusthub.ui.designsystem.ItemLabelValueDefaults
 import pl.cuyer.rusthub.ui.designsystem.ItemLabelValueRow
@@ -139,12 +138,9 @@ import pl.cuyer.rusthub.ui.designsystem.LootContentListItem
 import pl.cuyer.rusthub.ui.designsystem.LootingListItem
 import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
-import pl.cuyer.rusthub.ui.designsystem.animateExpand
-import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
-import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.designsystem.chancePercentText
 import pl.cuyer.rusthub.ui.designsystem.rangeText
 import pl.cuyer.rusthub.ui.testing.TestTags
@@ -225,24 +221,15 @@ fun ItemDetailsScreen(
         onAction(ItemDetailsAction.OnLanguageChange(getCurrentAppLanguage()))
     }
 
-    val scrollBehavior = appExitUntilCollapsedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     // One collapsing bar sits over seven independently scrolled pages, so scrolling
     // Looting down and swiping to Crafting left the title collapsed above a list at
     // offset 0. Re-expanding on the settled page is the cheap half of the fix - a
-    // behavior per page would mean a TopAppBarState per page, and the bar itself
-    // lives in the Scaffold's topBar slot where only one of them can reach it.
-    // (The connection below IS per page, since the pull box is, but all seven
-    // drive this one shared state.) Keyed on the TopAppBarState rather than the
-    // behavior: the behavior is rebuilt from its own remember() keys, the state
-    // is what actually gets reset.
+    // behavior per page would mean moving the nestedScroll connection and the bar's
+    // own state inside the pager, out of reach of the Scaffold's topBar slot. Keyed
+    // on the TopAppBarState rather than the behavior: the behavior is rebuilt from
+    // its own remember() keys, the state is what actually gets reset.
     val topAppBarState = scrollBehavior.state
-    // The bar's connection rides on the content INSIDE each pull box, never on
-    // the Scaffold — see [AppPullToRefreshBox] for the consumption-order
-    // argument. Remembered so the pull boxes stay skippable, and shared by all
-    // three content states because one bar sits over all of them.
-    val appBarNestedScroll = remember(scrollBehavior) {
-        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-    }
     // The identity block collapses on the same gesture as the bar above it, so
     // the three stacked bands (bar, header, tab row) become two as soon as the
     // page is scrolled. Handed down as a lambda, not as a Float: read this way
@@ -251,18 +238,12 @@ fun ItemDetailsScreen(
     val headerCollapsedFraction = remember(topAppBarState) {
         { topAppBarState.collapsedFraction }
     }
-    // Under animation, not assigned. Setting heightOffset to 0 moved the bar and
-    // the identity band under it their whole travel in one frame, so settling on
-    // a new tab read as the page jumping rather than the bar coming back — and
-    // the band's height is a layout value, so the pager's viewport jumped with
-    // it. Captured here because the spec comes from the theme and the collector
-    // is not a composable.
-    val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    LaunchedEffect(pagerState, topAppBarState, settleSpec) {
+    LaunchedEffect(pagerState, topAppBarState) {
         snapshotFlow { pagerState.settledPage }
             .distinctUntilChanged()
             .collect {
-                topAppBarState.animateExpand(settleSpec)
+                topAppBarState.heightOffset = 0f
+                topAppBarState.contentOffset = 0f
             }
     }
     Scaffold(
@@ -272,22 +253,15 @@ fun ItemDetailsScreen(
         // same way.
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.testTag(TestTags.ITEM_DETAILS_ROOT),
+        modifier = Modifier
+            .testTag(TestTags.ITEM_DETAILS_ROOT)
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             MediumFlexibleTopAppBar(
                 scrollBehavior = scrollBehavior,
                 colors = appTopAppBarColors(),
                 title = {
-                    val currentTitle = title
-                    if (currentTitle == null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.5f)
-                                .height(20.dp)
-                                .clip(MaterialTheme.shapes.extraSmall)
-                                .shimmer()
-                        )
-                    } else {
+                    title?.let { currentTitle ->
                         Text(
                             text = currentTitle,
                             maxLines = 1,
@@ -351,53 +325,54 @@ fun ItemDetailsScreen(
                                     collapsedFraction = headerCollapsedFraction,
                                 )
                             }
-                            ItemDetailsShimmer()
+                            // The header is seeded from the navigation arguments,
+                            // so the identity is already on screen; the pane under
+                            // it gets the brief-wait indicator from the loading
+                            // language in AppLoading.kt rather than a skeleton.
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                LoadingIndicator()
+                            }
                         }
                     }
 
                     ItemDetailsContentState.Error -> {
-                        // No shared PullToRefreshState: each box keeps the
-                        // per-instance default, or the indicator on a prefetched
-                        // neighbour page tracks the visible page's pull.
-                        AppPullToRefreshBox(
-                            isRefreshing = false,
-                            onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
-                            appBarNestedScroll = appBarNestedScroll,
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(rememberScrollState()),
-                                contentAlignment = Alignment.Center
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(
+                                    spacing.small,
+                                    Alignment.CenterVertically
+                                )
                             ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(
-                                        spacing.small,
-                                        Alignment.CenterVertically
-                                    )
+                                Text(
+                                    // Decorative kaomoji. Without this a screen reader opens the
+                                    // state with "left parenthesis, multiplication sign,
+                                    // underscore..." before reaching the message that explains
+                                    // what happened.
+                                    modifier = Modifier.clearAndSetSemantics {},
+                                    text = "(×_×)",
+                                    style = MaterialTheme.typography.displayLargeEmphasized,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(SharedRes.strings.error_oops),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                                AppFilledButton(
+                                    onClick = { onAction(ItemDetailsAction.OnRefresh) },
                                 ) {
-                                    Text(
-                                        // Decorative kaomoji. Without this a screen reader opens the state
-                                        // with "left parenthesis, multiplication sign, underscore..."
-                                        // before reaching the message that explains what happened.
-                                        modifier = Modifier.clearAndSetSemantics {},
-                                        text = "(×_×)",
-                                        style = MaterialTheme.typography.displayLargeEmphasized,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Text(
-                                        text = stringResource(SharedRes.strings.error_oops),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    AppFilledButton(
-                                        onClick = { onAction(ItemDetailsAction.OnRefresh) },
-                                    ) {
-                                        Text(stringResource(SharedRes.strings.refresh))
-                                    }
+                                    Text(stringResource(SharedRes.strings.refresh))
                                 }
                             }
                         }
@@ -447,16 +422,10 @@ fun ItemDetailsScreen(
                                 val pageData = remember(pages, page) {
                                     derivedStateOf { pages.value.getOrNull(page) }
                                 }
-                                AppPullToRefreshBox(
-                                    isRefreshing = false,
-                                    onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
-                                    appBarNestedScroll = appBarNestedScroll,
-                                ) {
-                                    CurrentDetailsContent(
-                                        data = pageData.value,
-                                        onAction = onAction,
-                                    )
-                                }
+                                CurrentDetailsContent(
+                                    data = pageData.value,
+                                    onAction = onAction,
+                                )
                             }
                         }
                     }
@@ -465,17 +434,12 @@ fun ItemDetailsScreen(
                     // data sets. Its name, image and description are still worth
                     // showing — this used to render a sad face over loaded data.
                     ItemDetailsContentState.Empty -> {
-                        AppPullToRefreshBox(
-                            isRefreshing = false,
-                            onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
-                            appBarNestedScroll = appBarNestedScroll,
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(rememberScrollState())
-                            ) {
-                                header?.let {
+                            header?.let {
                                 ItemHeader(
                                     header = it,
                                     imageModifier = Modifier.navSharedBounds(
@@ -485,18 +449,17 @@ fun ItemDetailsScreen(
                                     collapsedFraction = headerCollapsedFraction,
                                 )
                             }
-                                Text(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(spacing.xmedium),
-                                    text = stringResource(
-                                        SharedRes.strings.no_additional_details
-                                    ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
+                            Text(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(spacing.xmedium),
+                                text = stringResource(
+                                    SharedRes.strings.no_additional_details
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
