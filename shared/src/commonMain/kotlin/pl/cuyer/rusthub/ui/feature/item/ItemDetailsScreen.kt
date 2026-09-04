@@ -134,6 +134,7 @@ import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
+import pl.cuyer.rusthub.ui.designsystem.collapsingBand
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.chancePercentText
 import pl.cuyer.rusthub.ui.designsystem.rangeText
@@ -221,11 +222,17 @@ fun ItemDetailsScreen(
     // and zeroing heightOffset/contentOffset outright - re-expanded the bar on
     // every swipe, which read as a snap. Left alone, the bar stays where the
     // last scroll put it and the next page pulls it back down the moment its
-    // list is scrolled up, exactly as the monument tabs do. The identity header
-    // under the bar is a fixed band for the same reason the monument header is:
-    // it used to shrink with the bar's collapse fraction, so every scroll and
-    // every tab change moved the tab row and the page under it as well.
+    // list is scrolled up, exactly as the monument tabs do.
     val scrollBehavior = appExitUntilCollapsedScrollBehavior()
+    // The identity band under the bar collapses on the same gesture, so the
+    // tab row ends up pinned directly under the compact bar - see
+    // [collapsingBand]. Handed down as a lambda, not as a Float: read this
+    // way the fraction is sampled in the layout and draw phases only, so a
+    // scroll frame never recomposes the header.
+    val topAppBarState = scrollBehavior.state
+    val headerCollapsedFraction = remember(topAppBarState) {
+        { topAppBarState.collapsedFraction }
+    }
     Scaffold(
         // Without this the Scaffold paints colorScheme.background over
         // RustHubBackground's surface -> surfaceContainer gradient and the gradient
@@ -302,6 +309,7 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
+                                    collapsedFraction = headerCollapsedFraction,
                                 )
                             }
                             // The header is seeded from the navigation arguments,
@@ -368,6 +376,7 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
+                                    collapsedFraction = headerCollapsedFraction,
                                 )
                             }
                             PrimaryScrollableTabRow(
@@ -429,6 +438,7 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
+                                    collapsedFraction = headerCollapsedFraction,
                                 )
                             }
                             Text(
@@ -1119,9 +1129,11 @@ private fun ItemHeader(
     modifier: Modifier = Modifier,
     imageModifier: Modifier = Modifier,
     header: ItemHeaderUi,
+    collapsedFraction: () -> Float = { 0f },
 ) {
     Surface(
         modifier = modifier
+            .collapsingBand(collapsedFraction)
             .fillMaxWidth()
             .padding(horizontal = spacing.xmedium, vertical = spacing.small),
         shape = itemSectionCardShape,
