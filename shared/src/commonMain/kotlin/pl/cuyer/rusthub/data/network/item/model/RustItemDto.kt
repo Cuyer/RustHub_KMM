@@ -14,6 +14,7 @@ import pl.cuyer.rusthub.data.network.item.model.TableRecipeDto
 import pl.cuyer.rusthub.data.network.item.model.ObtainingDto
 import pl.cuyer.rusthub.data.network.item.model.UsedInCraftingDto
 import pl.cuyer.rusthub.data.network.item.model.DetectingDto
+import pl.cuyer.rusthub.data.network.item.model.DetectedFromDto
 import pl.cuyer.rusthub.data.network.item.model.ItemStorageDto
 import pl.cuyer.rusthub.data.network.item.model.ItemIoDto
 
@@ -45,6 +46,7 @@ data class RustItemDto(
     val obtaining: List<ObtainingDto>? = null,
     @SerialName("used_in_crafting") val usedInCrafting: List<UsedInCraftingDto>? = null,
     val detecting: List<DetectingDto>? = null,
+    @SerialName("detected_from") val detectedFrom: List<DetectedFromDto>? = null,
     val storage: ItemStorageDto? = null,
     val io: ItemIoDto? = null,
     @SerialName("short_name") val shortName: String? = null,

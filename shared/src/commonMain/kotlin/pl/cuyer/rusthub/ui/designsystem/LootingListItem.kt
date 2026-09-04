@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import kotlin.math.roundToInt
 import androidx.compose.ui.Modifier
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,10 +42,9 @@ fun LootingListItem(
                 )
             ) {
                 looting.chance?.let {
-                    val percent = if (it <= 1) it * 100 else it
                     ItemLabelValue(
                         label = stringResource(SharedRes.strings.chance),
-                        value = "${(percent * 10).roundToInt() / 10.0}%",
+                        value = it.chancePercentText(),
                     )
                 }
                 looting.amount?.let { amount ->

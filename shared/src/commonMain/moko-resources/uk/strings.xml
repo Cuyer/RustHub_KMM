@@ -572,6 +572,7 @@
     <string name="used_in_crafting">Використовується у крафті</string>
     <string name="show_all_recipes">Показати всі рецепти (%1$d)</string>
     <string name="detecting">Металошукач</string>
+    <string name="detected_from">Чим виявляється</string>
     <string name="storage">Сховище</string>
     <string name="blockers">Блокатори</string>
     <string name="obtaining_randomized_notice">Кількості, позначені ~, випадкові та приблизні.</string>

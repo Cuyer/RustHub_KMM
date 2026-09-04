@@ -571,6 +571,7 @@
     <string name="used_in_crafting">Используется в крафте</string>
     <string name="show_all_recipes">Показать все рецепты (%1$d)</string>
     <string name="detecting">Металлоискатель</string>
+    <string name="detected_from">Чем обнаруживается</string>
     <string name="storage">Хранилище</string>
     <string name="blockers">Блокаторы</string>
     <string name="obtaining_randomized_notice">Количества, отмеченные ~, случайны и приблизительны.</string>

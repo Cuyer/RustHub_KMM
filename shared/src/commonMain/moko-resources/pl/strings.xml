@@ -571,6 +571,7 @@
     <string name="used_in_crafting">Używane w wytwarzaniu</string>
     <string name="show_all_recipes">Pokaż wszystkie przepisy (%1$d)</string>
     <string name="detecting">Wykrywacz metali</string>
+    <string name="detected_from">Wykrywane przez</string>
     <string name="storage">Przechowywanie</string>
     <string name="blockers">Blokady</string>
     <string name="obtaining_randomized_notice">Ilości oznaczone ~ są losowe i przybliżone.</string>

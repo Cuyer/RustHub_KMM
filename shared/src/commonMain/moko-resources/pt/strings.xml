@@ -571,6 +571,7 @@
     <string name="used_in_crafting">Usado na fabricação</string>
     <string name="show_all_recipes">Mostrar as %1$d receitas</string>
     <string name="detecting">Detector de metais</string>
+    <string name="detected_from">Detectado por</string>
     <string name="storage">Armazenamento</string>
     <string name="blockers">Bloqueios</string>
     <string name="obtaining_randomized_notice">As quantidades marcadas com ~ são aleatórias e aproximadas.</string>

@@ -591,6 +591,7 @@
     <string name="used_in_crafting">Used In Crafting</string>
     <string name="show_all_recipes">Show all %1$d recipes</string>
     <string name="detecting">Detecting</string>
+    <string name="detected_from">Detected From</string>
     <string name="storage">Storage</string>
     <string name="blockers">Blockers</string>
     <string name="obtaining_randomized_notice">Amounts marked ~ are randomized and approximate.</string>

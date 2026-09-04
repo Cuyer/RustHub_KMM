@@ -257,6 +257,28 @@ data class Detecting(
     val items: List<DetectingItem>? = null,
 )
 
+/**
+ * A detector that turns this item up, and where.
+ *
+ * The reciprocal of [Detecting] with the grouping inverted: that one nests
+ * items under a location for the detector's own page, this is one flat row per
+ * (detector, location) pair for the found item's page. [location] is therefore
+ * a field rather than a group header, and the same location recurs once per
+ * detector.
+ *
+ * [chance] is a 0..1 fraction, like [Looting.chance] and unlike the whole-number
+ * percentages elsewhere in the payload.
+ */
+@Serializable
+@Immutable
+data class DetectedFrom(
+    val name: String? = null,
+    val image: String? = null,
+    val location: String? = null,
+    val amount: LootAmount? = null,
+    val chance: Double? = null,
+)
+
 @Serializable
 @Immutable
 data class DetectingItem(

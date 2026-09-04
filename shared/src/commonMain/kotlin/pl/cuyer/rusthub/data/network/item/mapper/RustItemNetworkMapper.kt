@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.network.item.mapper
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.data.network.item.model.CraftingDto
+import pl.cuyer.rusthub.data.network.item.model.DetectedFromDto
 import pl.cuyer.rusthub.data.network.item.model.DetectingDto
 import pl.cuyer.rusthub.data.network.item.model.DetectingItemDto
 import pl.cuyer.rusthub.data.network.item.model.IoConnectionDto
@@ -38,6 +39,7 @@ import pl.cuyer.rusthub.data.network.item.model.TableRecipeIngredientDto
 import pl.cuyer.rusthub.data.network.item.model.TechTreeCostDto
 import pl.cuyer.rusthub.data.network.item.model.WhereToFindDto
 import pl.cuyer.rusthub.domain.model.Crafting
+import pl.cuyer.rusthub.domain.model.DetectedFrom
 import pl.cuyer.rusthub.domain.model.Detecting
 import pl.cuyer.rusthub.domain.model.DetectingItem
 import pl.cuyer.rusthub.domain.model.IoConnection
@@ -99,6 +101,7 @@ fun RustItemDto.toDomain(): RustItem {
         obtaining = obtaining?.map { it.toDomain() },
         usedInCrafting = usedInCrafting?.map { it.toDomain() },
         detecting = detecting?.map { it.toDomain() },
+        detectedFrom = detectedFrom?.map { it.toDomain() },
         storage = storage?.toDomain(),
         io = io?.toDomain(),
         shortName = shortName,
@@ -366,6 +369,14 @@ fun UsedInCraftingDto.toDomain(): UsedInCrafting = UsedInCrafting(
 fun DetectingDto.toDomain(): Detecting = Detecting(
     location = location,
     items = items?.map { it.toDomain() },
+)
+
+fun DetectedFromDto.toDomain(): DetectedFrom = DetectedFrom(
+    name = name,
+    image = image,
+    location = location,
+    amount = amount?.let { LootAmount(it.min, it.max) },
+    chance = chance,
 )
 
 fun DetectingItemDto.toDomain(): DetectingItem = DetectingItem(

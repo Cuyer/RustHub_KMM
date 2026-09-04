@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.DetectedFrom
 import pl.cuyer.rusthub.domain.model.Detecting
 import pl.cuyer.rusthub.domain.model.IoRate
 import pl.cuyer.rusthub.domain.model.ItemIo
@@ -279,6 +280,13 @@ class ItemDetailsViewModel(
                     )
                 )
             }
+        detectedFrom?.takeIf { it.isNotEmpty() }?.let { rows ->
+            add(
+                ItemDetailsPageUi.DetectedFrom(
+                    rows.mapIndexed { index, row -> row.toUi(index) }.toImmutableList()
+                )
+            )
+        }
         state.attributeDetails.takeIf { it.isNotEmpty() }?.let {
             add(ItemDetailsPageUi.Attributes(it))
         }
@@ -317,6 +325,20 @@ class ItemDetailsViewModel(
         id = "detecting-$index-${location.orEmpty()}",
         title = location?.takeIf { it.isNotBlank() }?.humanizeUpstreamKey().orEmpty(),
         items = items.orEmpty().toImmutableList(),
+    )
+
+    /**
+     * Bounded by detectors x locations rather than by the catalogue, so unlike
+     * the reciprocal crafting list this one needs no cap: the largest today is
+     * six rows.
+     */
+    private fun DetectedFrom.toUi(index: Int): DetectedFromRowUi = DetectedFromRowUi(
+        id = "detected-from-$index-${name.orEmpty()}-${location.orEmpty()}",
+        name = name.orEmpty(),
+        image = image,
+        location = location?.takeIf { it.isNotBlank() }?.humanizeUpstreamKey().orEmpty(),
+        amount = amount,
+        chance = chance,
     )
 
     /**

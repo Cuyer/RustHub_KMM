@@ -144,6 +144,7 @@ import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.shimmer
+import pl.cuyer.rusthub.ui.designsystem.chancePercentText
 import pl.cuyer.rusthub.ui.designsystem.rangeText
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
@@ -161,6 +162,7 @@ import pl.cuyer.rusthub.domain.model.ResearchTableCost
 import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
 import pl.cuyer.rusthub.domain.model.TechTreeCost
+import pl.cuyer.rusthub.presentation.features.item.DetectedFromRowUi
 import pl.cuyer.rusthub.presentation.features.item.DetectingGroupUi
 import pl.cuyer.rusthub.presentation.features.item.IoConnectionUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsAction
@@ -607,6 +609,8 @@ private fun DetailsContent(
         is ItemDetailsPageUi.Obtaining -> ObtainingContent(data.sources)
 
         is ItemDetailsPageUi.Detecting -> DetectingContent(data.locations)
+
+        is ItemDetailsPageUi.DetectedFrom -> DetectedFromContent(data.rows)
 
         is ItemDetailsPageUi.UsedInCrafting -> UsedInCraftingContent(data.recipes)
 
@@ -1790,6 +1794,72 @@ private fun DetectingRow(entry: DetectingItem) {
             }
         },
     )
+}
+
+/**
+ * The detectors that turn this item up, and where.
+ *
+ * One flat table rather than the card-per-location shape [DetectingContent]
+ * uses, because the payload is already flat here: a row is a (detector,
+ * location) pair, not a location holding items.
+ *
+ * The location takes the headline and the detector sits above it as an
+ * overline, which is the opposite of every other section on this screen. Rust
+ * ships one metal detector, so the detector name is identical on every row and
+ * the location is the only thing a reader is actually choosing between -
+ * leading with the name would give six rows that look the same.
+ */
+@Composable
+private fun DetectedFromContent(rows: ImmutableList<DetectedFromRowUi>) {
+    ItemRowCard {
+        itemsIndexed(
+            rows,
+            key = { _, row -> row.id },
+            contentType = { _, _ -> "detected_from" }
+        ) { index, row ->
+            ItemRowCardEntry(showDivider = index < rows.lastIndex) {
+                ItemSectionRow(
+                    name = row.location,
+                    image = row.image,
+                    overlineContent = row.name
+                        .takeIf { it.isNotBlank() }
+                        ?.let { detector ->
+                            {
+                                Text(
+                                    text = detector,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        },
+                    supportingContent = {
+                        // Same pairing and spacing the looting rows use: chance
+                        // and amount are two facts, so they sit a pair apart.
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(
+                                ItemLabelValueDefaults.PairGap
+                            )
+                        ) {
+                            row.chance?.let { chance ->
+                                ItemLabelValue(
+                                    label = stringResource(SharedRes.strings.chance),
+                                    value = chance.chancePercentText(),
+                                )
+                            }
+                            row.amount?.rangeText()?.let { amount ->
+                                ItemLabelValue(
+                                    label = stringResource(SharedRes.strings.amount),
+                                    value = amount,
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+        }
+    }
 }
 
 /**

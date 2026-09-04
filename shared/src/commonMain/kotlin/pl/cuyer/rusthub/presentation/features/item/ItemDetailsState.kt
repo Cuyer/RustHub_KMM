@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.DetectingItem
+import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.LootContent
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
@@ -162,6 +163,26 @@ data class DetectingGroupUi(
 )
 
 /**
+ * One detector-and-location pair that turns this item up.
+ *
+ * Flat, unlike [DetectingGroupUi]: the payload emits one row per (detector,
+ * location) and the location is a field on it, so there is nothing to group by
+ * and no model to share with the detector's own page.
+ *
+ * [location] is humanized in the view model for the same reason
+ * [DetectingGroupUi.title] is - the payload ships raw upstream identifiers.
+ */
+@Immutable
+data class DetectedFromRowUi(
+    val id: String,
+    val name: String,
+    val image: String?,
+    val location: String,
+    val amount: LootAmount?,
+    val chance: Double?,
+)
+
+/**
  * One IO port.
  *
  * [directionLabel] is resolved from the payload's direction the same way raid
@@ -224,6 +245,10 @@ sealed class ItemDetailsPageUi(val title: StringResource) {
     @Immutable
     data class Detecting(val locations: ImmutableList<DetectingGroupUi>) :
         ItemDetailsPageUi(SharedRes.strings.detecting)
+
+    @Immutable
+    data class DetectedFrom(val rows: ImmutableList<DetectedFromRowUi>) :
+        ItemDetailsPageUi(SharedRes.strings.detected_from)
 
     @Immutable
     data class UsedInCrafting(val recipes: ImmutableList<ItemUsedInCrafting>) :

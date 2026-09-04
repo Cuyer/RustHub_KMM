@@ -25,6 +25,7 @@ data class RustItem(
     val obtaining: List<Obtaining>? = null,
     val usedInCrafting: List<UsedInCrafting>? = null,
     val detecting: List<Detecting>? = null,
+    val detectedFrom: List<DetectedFrom>? = null,
     val storage: ItemStorage? = null,
     val io: ItemIo? = null,
     val shortName: String? = null,
