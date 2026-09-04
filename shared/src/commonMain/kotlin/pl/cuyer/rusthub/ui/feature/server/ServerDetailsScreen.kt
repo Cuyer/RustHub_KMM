@@ -131,6 +131,12 @@ fun ServerDetailsScreen(
     onAction: (ServerDetailsAction) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // The bar's connection rides on the content INSIDE the pull box, never on
+    // this Scaffold — see [AppPullToRefreshBox] for the consumption-order
+    // argument. Remembered so the pull box stays skippable across recompositions.
+    val appBarNestedScroll = remember(scrollBehavior) {
+        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+    }
     val serverName by remember(state) { derivedStateOf { state.value.serverName.orEmpty() } }
     val hasDetails by remember(state) { derivedStateOf { state.value.details != null } }
     val mapImage by remember(state) { derivedStateOf { state.value.details?.mapImage } }
@@ -192,9 +198,7 @@ fun ServerDetailsScreen(
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
-            .testTag(TestTags.SERVER_DETAILS_ROOT),
+        modifier = Modifier.testTag(TestTags.SERVER_DETAILS_ROOT),
         topBar = {
             ServerDetailsTopBar(
                 serverName = serverName,
@@ -209,6 +213,7 @@ fun ServerDetailsScreen(
     ) { innerPadding ->
         ServerDetailsContent(
             innerPadding = innerPadding,
+            appBarNestedScroll = appBarNestedScroll,
             hasDetails = hasDetails,
             isLoading = isLoading,
             onRefresh = { onAction(ServerDetailsAction.OnRefresh) },
@@ -323,6 +328,7 @@ private fun ServerDetailsMoreActions(
 @Composable
 private fun ServerDetailsContent(
     innerPadding: PaddingValues,
+    appBarNestedScroll: Modifier,
     hasDetails: Boolean,
     isLoading: Boolean,
     onRefresh: () -> Unit,
@@ -345,7 +351,8 @@ private fun ServerDetailsContent(
             hasDetails -> AppPullToRefreshBox(
                 isRefreshing = isLoading,
                 onRefresh = onRefresh,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                appBarNestedScroll = appBarNestedScroll,
             ) {
                 ServerDetailsListContent(
                     sections = sections,
@@ -357,7 +364,10 @@ private fun ServerDetailsContent(
             // Reachable since notification deep links can open a server that
             // was never cached and whose fetch failed. This branch used to
             // render nothing at all, leaving a blank screen.
-            else -> ServerDetailsUnavailable(onRefresh = onRefresh)
+            else -> ServerDetailsUnavailable(
+                onRefresh = onRefresh,
+                appBarNestedScroll = appBarNestedScroll,
+            )
         }
     }
 }
@@ -365,12 +375,16 @@ private fun ServerDetailsContent(
 /** Swipe down to retry, matching the item details error/empty states. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ServerDetailsUnavailable(onRefresh: () -> Unit) {
+private fun ServerDetailsUnavailable(
+    onRefresh: () -> Unit,
+    appBarNestedScroll: Modifier,
+) {
     val pullToRefreshState = rememberPullToRefreshState()
     AppPullToRefreshBox(
         isRefreshing = false,
         onRefresh = onRefresh,
-        state = pullToRefreshState
+        state = pullToRefreshState,
+        appBarNestedScroll = appBarNestedScroll,
     ) {
         Box(
             modifier = Modifier

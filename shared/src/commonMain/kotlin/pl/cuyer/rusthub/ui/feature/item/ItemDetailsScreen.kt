@@ -228,11 +228,20 @@ fun ItemDetailsScreen(
     // One collapsing bar sits over seven independently scrolled pages, so scrolling
     // Looting down and swiping to Crafting left the title collapsed above a list at
     // offset 0. Re-expanding on the settled page is the cheap half of the fix - a
-    // behavior per page would mean moving the nestedScroll connection and the bar's
-    // own state inside the pager, out of reach of the Scaffold's topBar slot. Keyed
-    // on the TopAppBarState rather than the behavior: the behavior is rebuilt from
-    // its own remember() keys, the state is what actually gets reset.
+    // behavior per page would mean a TopAppBarState per page, and the bar itself
+    // lives in the Scaffold's topBar slot where only one of them can reach it.
+    // (The connection below IS per page, since the pull box is, but all seven
+    // drive this one shared state.) Keyed on the TopAppBarState rather than the
+    // behavior: the behavior is rebuilt from its own remember() keys, the state
+    // is what actually gets reset.
     val topAppBarState = scrollBehavior.state
+    // The bar's connection rides on the content INSIDE each pull box, never on
+    // the Scaffold — see [AppPullToRefreshBox] for the consumption-order
+    // argument. Remembered so the pull boxes stay skippable, and shared by all
+    // three content states because one bar sits over all of them.
+    val appBarNestedScroll = remember(scrollBehavior) {
+        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+    }
     // The identity block collapses on the same gesture as the bar above it, so
     // the three stacked bands (bar, header, tab row) become two as soon as the
     // page is scrolled. Handed down as a lambda, not as a Float: read this way
@@ -256,9 +265,7 @@ fun ItemDetailsScreen(
         // same way.
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier
-            .testTag(TestTags.ITEM_DETAILS_ROOT)
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.testTag(TestTags.ITEM_DETAILS_ROOT),
         topBar = {
             MediumFlexibleTopAppBar(
                 scrollBehavior = scrollBehavior,
@@ -348,6 +355,7 @@ fun ItemDetailsScreen(
                         AppPullToRefreshBox(
                             isRefreshing = false,
                             onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
+                            appBarNestedScroll = appBarNestedScroll,
                         ) {
                             Box(
                                 modifier = Modifier
@@ -435,6 +443,7 @@ fun ItemDetailsScreen(
                                 AppPullToRefreshBox(
                                     isRefreshing = false,
                                     onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
+                                    appBarNestedScroll = appBarNestedScroll,
                                 ) {
                                     CurrentDetailsContent(
                                         data = pageData.value,
@@ -452,6 +461,7 @@ fun ItemDetailsScreen(
                         AppPullToRefreshBox(
                             isRefreshing = false,
                             onRefresh = { onAction(ItemDetailsAction.OnRefresh) },
+                            appBarNestedScroll = appBarNestedScroll,
                         ) {
                             Column(
                                 modifier = Modifier

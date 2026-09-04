@@ -80,7 +80,11 @@ fun MonumentRentingPage(
                 type = type,
                 onPhotoClick = { type.image?.let { showImage = it } },
                 modifier = Modifier
-                    .animateItem()
+                    // Fade only — the card expands to its own animated height,
+                    // and a placement spring re-targeting the cards below on
+                    // each frame of that is what makes the list flicker. See
+                    // MonumentPuzzlesPage and the raid cost cards.
+                    .animateItem(placementSpec = null)
                     .padding(horizontal = spacing.xmedium)
             )
         }

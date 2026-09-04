@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -159,8 +160,13 @@ fun RaidDetailScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // The bar's connection rides on the content INSIDE the pull box, never on
+    // this Scaffold — see [AppPullToRefreshBox] for the consumption-order
+    // argument. Remembered so the pull box stays skippable across recompositions.
+    val appBarNestedScroll = remember(scrollBehavior) {
+        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+    }
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // Transparent like every other screen, so RustHubBackground's gradient shows through
         // instead of being covered by an opaque `surface` slab.
         containerColor = Color.Transparent,
@@ -228,6 +234,7 @@ fun RaidDetailScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize(),
+            appBarNestedScroll = appBarNestedScroll,
         ) {
             LazyColumn(
                 modifier = Modifier

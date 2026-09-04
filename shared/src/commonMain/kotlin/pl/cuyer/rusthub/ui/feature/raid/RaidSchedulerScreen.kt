@@ -185,9 +185,14 @@ fun RaidSchedulerScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // The bar's connection rides on the content INSIDE the pull box, never on
+    // this Scaffold — see [AppPullToRefreshBox] for the consumption-order
+    // argument. Remembered so the pull box stays skippable across recompositions.
+    val appBarNestedScroll = remember(scrollBehavior) {
+        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+    }
     val reduceMotion = prefersReducedMotion()
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // Let RustHubBackground's gradient show through instead of the Scaffold's
         // opaque surface, matching every other top-level list screen.
         containerColor = Color.Transparent,
@@ -311,7 +316,8 @@ fun RaidSchedulerScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
-                .testTag(TestTags.RAID_LIST)
+                .testTag(TestTags.RAID_LIST),
+            appBarNestedScroll = appBarNestedScroll,
         ) {
             val contentState = resolveRaidListContentState(
                 isInitialLoading = state.value.isInitialLoading,

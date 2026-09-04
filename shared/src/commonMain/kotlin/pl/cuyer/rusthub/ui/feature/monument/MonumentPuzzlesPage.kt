@@ -92,7 +92,14 @@ fun MonumentPuzzlesPage(
                     isWide = isWide,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem()
+                        // Fade only. A route animates its OWN height when it is
+                        // expanded or collapsed, and a placement animation
+                        // re-targets every route below it on each frame of that
+                        // height change, so toggling puzzle 1 on a monument with
+                        // two or three of them made the list flicker. Same shape
+                        // as the raid cost cards in ItemDetailsScreen, and the
+                        // same half of animateItem() is kept.
+                        .animateItem(placementSpec = null)
                         .padding(horizontal = spacing.xmedium),
                 )
             }
