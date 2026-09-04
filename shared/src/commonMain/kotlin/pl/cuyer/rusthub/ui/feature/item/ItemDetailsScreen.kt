@@ -62,7 +62,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -140,6 +139,8 @@ import pl.cuyer.rusthub.ui.designsystem.LootContentListItem
 import pl.cuyer.rusthub.ui.designsystem.LootingListItem
 import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
+import pl.cuyer.rusthub.ui.designsystem.animateExpand
+import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
@@ -224,7 +225,7 @@ fun ItemDetailsScreen(
         onAction(ItemDetailsAction.OnLanguageChange(getCurrentAppLanguage()))
     }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = appExitUntilCollapsedScrollBehavior()
     // One collapsing bar sits over seven independently scrolled pages, so scrolling
     // Looting down and swiping to Crafting left the title collapsed above a list at
     // offset 0. Re-expanding on the settled page is the cheap half of the fix - a
@@ -250,12 +251,18 @@ fun ItemDetailsScreen(
     val headerCollapsedFraction = remember(topAppBarState) {
         { topAppBarState.collapsedFraction }
     }
-    LaunchedEffect(pagerState, topAppBarState) {
+    // Under animation, not assigned. Setting heightOffset to 0 moved the bar and
+    // the identity band under it their whole travel in one frame, so settling on
+    // a new tab read as the page jumping rather than the bar coming back — and
+    // the band's height is a layout value, so the pager's viewport jumped with
+    // it. Captured here because the spec comes from the theme and the collector
+    // is not a composable.
+    val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(pagerState, topAppBarState, settleSpec) {
         snapshotFlow { pagerState.settledPage }
             .distinctUntilChanged()
             .collect {
-                topAppBarState.heightOffset = 0f
-                topAppBarState.contentOffset = 0f
+                topAppBarState.animateExpand(settleSpec)
             }
     }
     Scaffold(
@@ -1355,8 +1362,15 @@ private fun ItemRowCardEntry(
 @Composable
 private fun AttributesContent(details: ImmutableList<DetailUi>) {
     Surface(
+        // WIDTH ONLY. `fillMaxSize` drew the whole page as one tonal slab
+        // whatever it held, so 12 Gauge Incendiary Shell — which reports a
+        // single attribute — got a full-screen panel with one tile at the top
+        // of it. The panel is a card, and a card is the size of what is on it.
+        // The grid below still gets a BOUNDED height from the page, which is
+        // all a lazy layout needs: it measures to its content and stops, or to
+        // the page and scrolls, whichever comes first.
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .padding(appDetailsContentPadding())
             .padding(horizontal = spacing.xmedium),
         // Same shape as the section cards: this panel plays the card's role on
@@ -1969,8 +1983,10 @@ private const val UsedInCraftingPreviewCount = 25
 @Composable
 private fun StorageContent(details: ImmutableList<DetailUi>) {
     Surface(
+        // Width only, for the reason [AttributesContent] gives — this page is
+        // usually three or four rows and was drawing a full-screen slab too.
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .padding(appDetailsContentPadding())
             .padding(horizontal = spacing.xmedium),
         shape = itemSectionCardShape,

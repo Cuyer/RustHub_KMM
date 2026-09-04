@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -39,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
+import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.util.painterResource
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.heading
@@ -76,7 +76,7 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
     val noEmailAppMessage = stringResource(SharedRes.strings.no_email_app)
     val versionName = remember { AppInfo.versionName }
     val versionCode = platformVersionCode()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = appExitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier
             .testTag(TestTags.ABOUT_ROOT)

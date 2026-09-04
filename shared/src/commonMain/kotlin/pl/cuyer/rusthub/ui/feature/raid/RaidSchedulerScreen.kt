@@ -54,7 +54,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -95,6 +94,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import coil3.compose.SubcomposeAsyncImage
 import dev.icerock.moko.permissions.PermissionsController
+import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
 import pl.cuyer.rusthub.ui.util.isAutomatedRun
 import pl.cuyer.rusthub.ui.util.prefersReducedMotion
@@ -184,7 +184,7 @@ fun RaidSchedulerScreen(
             .collect { fabVisible = it }
     }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = appExitUntilCollapsedScrollBehavior()
     // The bar's connection rides on the content INSIDE the pull box, never on
     // this Scaffold — see [AppPullToRefreshBox] for the consumption-order
     // argument. Remembered so the pull box stays skippable across recompositions.

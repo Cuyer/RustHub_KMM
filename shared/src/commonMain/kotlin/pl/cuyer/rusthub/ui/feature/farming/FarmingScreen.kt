@@ -61,7 +61,6 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -110,6 +109,7 @@ import pl.cuyer.rusthub.ui.designsystem.GeneStringRow
 import pl.cuyer.rusthub.ui.designsystem.PlanterGrid
 import pl.cuyer.rusthub.ui.designsystem.PredictedGenomeRow
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
+import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.designsystem.shimmer
@@ -173,7 +173,7 @@ fun FarmingScreen(
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = appExitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = modifier
             .testTag(TestTags.FARMING_ROOT)

@@ -27,7 +27,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -55,6 +54,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.MonumentDetailsShimmer
 import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard
+import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
@@ -110,7 +110,7 @@ fun MonumentDetailsScreen(
         ?.type
         ?.displayName(stringProvider)
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = appExitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier
             .testTag(TestTags.MONUMENT_DETAILS_ROOT)

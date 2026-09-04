@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.icerock.moko.permissions.PermissionsController
+import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
@@ -183,7 +184,7 @@ fun SettingsScreen(
     }
     val showInitialShimmer = state.value.isLoading && !hasCompletedFirstPaint
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = appExitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier
             .testTag(TestTags.SETTINGS_ROOT)

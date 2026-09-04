@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.ImageResource
+import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.util.painterResource
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.Role
@@ -201,7 +202,7 @@ fun SubscriptionScreen(
     val pagerState = rememberPagerState(pageCount = { benefits.size })
         val useExpandedLayout = rememberWindowSizeClass().widthSizeClass >= WindowWidthSizeClass.Expanded
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = appExitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier
             .testTag(TestTags.SUBSCRIPTION_PLAN_LIST)
