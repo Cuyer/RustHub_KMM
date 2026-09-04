@@ -205,6 +205,7 @@ data class MonumentEntity(
     val spawns: String?,
     val cctv_cameras: String?,
     val usable_entities: String?,
+    val blockers: String?,
     val npcs: String?,
     val vending_machines: String?,
     val renting: String?,

@@ -52,6 +52,7 @@ fun MonumentDto.toDomain(): Monument {
         spawns = spawns?.toDomain(),
         cctvCameras = cctvCameras?.map { it.toDomain() },
         usableEntities = usableEntities?.map { it.toDomain() },
+        blockers = blockers?.map { it.toDomain() },
         npcs = npcs?.map { it.toDomain() },
         vendingMachines = vendingMachines?.map { it.toDomain() },
         renting = renting?.map { it.toDomain() },
@@ -114,7 +115,7 @@ fun SpawnOptionDto.toDomain(): SpawnOption {
 }
 
 fun CctvCameraDto.toDomain(): CctvCamera {
-    return CctvCamera(identifier = identifier, image = image)
+    return CctvCamera(identifier = identifier, image = image, randomized = randomized)
 }
 
 fun UsableEntityDto.toDomain(): UsableEntity {

@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -73,11 +73,16 @@ fun MonumentCctvPage(
         contentPadding = appDetailsContentPadding(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        items(
+        // Indexed keys: a randomized camera ships no image, so the old
+        // identifier+image pair is no longer guaranteed unique and a duplicate
+        // would crash the list rather than merely render oddly.
+        itemsIndexed(
             items = cameras,
-            key = { "${it.identifier.orEmpty()}-${it.image.orEmpty()}" },
-            contentType = { "cctv_camera" }
-        ) { camera ->
+            key = { index, camera ->
+                "$index-${camera.identifier.orEmpty()}-${camera.image.orEmpty()}"
+            },
+            contentType = { _, _ -> "cctv_camera" }
+        ) { _, camera ->
             CctvCameraCard(
                 camera = camera,
                 onImageClick = { camera.image?.let { showImage = it } },
@@ -117,6 +122,22 @@ private fun CctvCameraCard(
         ) {
             AppListItem(
                 modifier = Modifier.fillMaxWidth(),
+                supportingContent = if (camera.randomized == true) {
+                    {
+                        // The identifier reads "AUXPOWER****", which looks like a
+                        // typo unless the row says why. The copy button still
+                        // hands over the prefix, which is the part that is real.
+                        Text(
+                            text = stringResource(
+                                SharedRes.strings.cctv_randomized_code_notice
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    null
+                },
                 trailingContent = {
                     IconButton(
                         modifier = Modifier.size(48.dp),
@@ -141,42 +162,47 @@ private fun CctvCameraCard(
                     style = MaterialTheme.typography.titleMediumEmphasized,
                 )
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.xmedium)
-                    .padding(bottom = spacing.xmedium),
-            ) {
-                SubcomposeAsyncImage(
+            // Gated on the still rather than on `randomized`: the two coincide in
+            // today's payload, but an empty preview panel with a fallback icon
+            // reads as a broken feed for any camera that has no image at all.
+            if (camera.image != null) {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(MonumentPreviewImageHeight)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                        .clickable(enabled = camera.image != null) { onImageClick() },
-                    model = imageRequest,
-                    contentScale = ContentScale.Fit,
-                    contentDescription = imageDescription,
-                    loading = {
-                        Box(modifier = Modifier.matchParentSize().shimmer())
-                    },
-                    error = {
-                        Box(
-                            modifier = Modifier.matchParentSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Image(
-                                painter = painterResource(
-                                    getImageByFileName("ic_fallback")
-                                ),
-                                // The enclosing SubcomposeAsyncImage already carries the
-                                // description; repeating it here announces it twice.
-                                contentDescription = null,
-                                modifier = Modifier.size(96.dp),
-                            )
-                        }
-                    },
-                )
+                        .padding(horizontal = spacing.xmedium)
+                        .padding(bottom = spacing.xmedium),
+                ) {
+                    SubcomposeAsyncImage(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(MonumentPreviewImageHeight)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                            .clickable { onImageClick() },
+                        model = imageRequest,
+                        contentScale = ContentScale.Fit,
+                        contentDescription = imageDescription,
+                        loading = {
+                            Box(modifier = Modifier.matchParentSize().shimmer())
+                        },
+                        error = {
+                            Box(
+                                modifier = Modifier.matchParentSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Image(
+                                    painter = painterResource(
+                                        getImageByFileName("ic_fallback")
+                                    ),
+                                    // The enclosing SubcomposeAsyncImage already carries the
+                                    // description; repeating it here announces it twice.
+                                    contentDescription = null,
+                                    modifier = Modifier.size(96.dp),
+                                )
+                            }
+                        },
+                    )
+                }
             }
         }
     }

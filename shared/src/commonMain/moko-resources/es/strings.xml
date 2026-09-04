@@ -184,6 +184,7 @@
     <string name="monument_offshore">Costa afuera</string>
     <string name="monument_deep_sea">Mar profundo</string>
     <string name="cctv_cameras">Cámaras CCTV</string>
+    <string name="cctv_randomized_code_notice">Los últimos caracteres de este código cambian en cada servidor.</string>
     <string name="cctv_camera">Cámara CCTV</string>
     <string name="copy_code">Copiar código</string>
     <string name="monument_spawns_randomized_notice">Este monumento usa apariciones aleatorias. Las cantidades son aproximadas.</string>
@@ -567,6 +568,26 @@
     <string name="radtown_recycler">Radtown Recycler</string>
     <string name="guaranteed_output">Salida garantizada</string>
     <string name="extra_chance_output">Salida de oportunidad extra</string>
+    <string name="obtaining">Obtención</string>
+    <string name="used_in_crafting">Usado en fabricación</string>
+    <string name="show_all_recipes">Mostrar las %1$d recetas</string>
+    <string name="detecting">Detector de metales</string>
+    <string name="storage">Almacenamiento</string>
+    <string name="blockers">Bloqueos</string>
+    <string name="obtaining_randomized_notice">Las cantidades marcadas con ~ son aleatorias y aproximadas.</string>
+    <string name="lockable">Bloqueable</string>
+    <string name="storage_monitor">Monitor de almacenamiento</string>
+    <string name="storage_adaptor">Adaptador de almacenamiento</string>
+    <string name="adaptor_sockets">Ranuras del adaptador</string>
+    <string name="build_privilege">Privilegio de construcción</string>
+    <string name="loot_dropped">Botín soltado</string>
+    <string name="io_types">Tipos</string>
+    <string name="consumption">Consumo</string>
+    <string name="generation">Generación</string>
+    <string name="connections">Conexiones</string>
+    <string name="io_input">Entrada</string>
+    <string name="io_output">Salida</string>
+    <string name="io" translatable="false">IO</string>
     <string name="multiplier_format">x%1$d</string>
     <string name="percentage_format">%1$d%%</string>
     <string name="time_per_fuel">Tiempo por combustible: %1$d s</string>

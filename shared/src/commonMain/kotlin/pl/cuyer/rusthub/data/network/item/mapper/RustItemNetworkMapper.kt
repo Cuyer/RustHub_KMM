@@ -3,6 +3,14 @@ package pl.cuyer.rusthub.data.network.item.mapper
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.data.network.item.model.CraftingDto
+import pl.cuyer.rusthub.data.network.item.model.DetectingDto
+import pl.cuyer.rusthub.data.network.item.model.DetectingItemDto
+import pl.cuyer.rusthub.data.network.item.model.IoConnectionDto
+import pl.cuyer.rusthub.data.network.item.model.IoRateDto
+import pl.cuyer.rusthub.data.network.item.model.ItemIoDto
+import pl.cuyer.rusthub.data.network.item.model.ItemStorageDto
+import pl.cuyer.rusthub.data.network.item.model.ObtainingDto
+import pl.cuyer.rusthub.data.network.item.model.UsedInCraftingDto
 import pl.cuyer.rusthub.data.network.item.model.CraftingIngredientDto
 import pl.cuyer.rusthub.data.network.item.model.CraftingRecipeDto
 import pl.cuyer.rusthub.data.network.item.model.ItemCategoryDto
@@ -30,6 +38,14 @@ import pl.cuyer.rusthub.data.network.item.model.TableRecipeIngredientDto
 import pl.cuyer.rusthub.data.network.item.model.TechTreeCostDto
 import pl.cuyer.rusthub.data.network.item.model.WhereToFindDto
 import pl.cuyer.rusthub.domain.model.Crafting
+import pl.cuyer.rusthub.domain.model.Detecting
+import pl.cuyer.rusthub.domain.model.DetectingItem
+import pl.cuyer.rusthub.domain.model.IoConnection
+import pl.cuyer.rusthub.domain.model.IoRate
+import pl.cuyer.rusthub.domain.model.ItemIo
+import pl.cuyer.rusthub.domain.model.ItemStorage
+import pl.cuyer.rusthub.domain.model.Obtaining
+import pl.cuyer.rusthub.domain.model.UsedInCrafting
 import pl.cuyer.rusthub.domain.model.CraftingIngredient
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
 import pl.cuyer.rusthub.domain.model.ItemAttribute
@@ -80,6 +96,11 @@ fun RustItemDto.toDomain(): RustItem {
         tableRecipe = tableRecipe?.toDomain(),
         recycling = recycling?.toDomain(),
         raiding = raiding?.toDomain(),
+        obtaining = obtaining?.map { it.toDomain() },
+        usedInCrafting = usedInCrafting?.map { it.toDomain() },
+        detecting = detecting?.map { it.toDomain() },
+        storage = storage?.toDomain(),
+        io = io?.toDomain(),
         shortName = shortName,
         id = id,
         iconUrl = iconUrl,
@@ -326,4 +347,59 @@ fun ItemsResponseDto.toDomain(): ItemsResponse = ItemsResponse(
     totalPages = totalPages,
     totalItems = totalItems,
     items = items.map { it.toDomain() }
+)
+
+fun ObtainingDto.toDomain(): Obtaining = Obtaining(
+    name = name,
+    image = image,
+    amount = amount?.let { LootAmount(it.min, it.max) },
+    randomized = randomized,
+)
+
+fun UsedInCraftingDto.toDomain(): UsedInCrafting = UsedInCrafting(
+    name = name,
+    image = image,
+    amount = amount,
+    outputAmount = outputAmount,
+)
+
+fun DetectingDto.toDomain(): Detecting = Detecting(
+    location = location,
+    items = items?.map { it.toDomain() },
+)
+
+fun DetectingItemDto.toDomain(): DetectingItem = DetectingItem(
+    name = name,
+    image = image,
+    amount = amount?.let { LootAmount(it.min, it.max) },
+)
+
+fun ItemStorageDto.toDomain(): ItemStorage = ItemStorage(
+    slots = slots,
+    lockable = lockable,
+    storageMonitor = storageMonitor,
+    storageAdaptor = storageAdaptor,
+    adaptorSockets = adaptorSockets,
+    buildPrivilege = buildPrivilege,
+    lootDroppedPercent = lootDroppedPercent,
+)
+
+/**
+ * [ItemIo.types] is carried across verbatim. Mapping it onto an enum here is
+ * what would make the next upstream type a hard deserialization failure for the
+ * whole item rather than one unfamiliar chip.
+ */
+fun ItemIoDto.toDomain(): ItemIo = ItemIo(
+    types = types,
+    consumption = consumption?.toDomain(),
+    generation = generation?.toDomain(),
+    connections = connections?.map { it.toDomain() },
+)
+
+fun IoRateDto.toDomain(): IoRate = IoRate(type = type, value = value, unit = unit)
+
+fun IoConnectionDto.toDomain(): IoConnection = IoConnection(
+    type = type,
+    direction = direction,
+    name = name,
 )

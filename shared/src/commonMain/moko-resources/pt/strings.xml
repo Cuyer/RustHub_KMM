@@ -183,6 +183,7 @@
     <string name="monument_offshore">Offshore</string>
     <string name="monument_deep_sea">Mar profundo</string>
     <string name="cctv_cameras">Câmeras CCTV</string>
+    <string name="cctv_randomized_code_notice">Os últimos caracteres deste código mudam em cada servidor.</string>
     <string name="cctv_camera">Câmera CCTV</string>
     <string name="copy_code">Copiar código</string>
     <string name="monument_spawns_randomized_notice">Este monumento usa spawns aleatórios. As quantidades são aproximadas.</string>
@@ -566,6 +567,26 @@
     <string name="radtown_recycler">REDTOWN RECYCLER</string>
     <string name="guaranteed_output">Saída garantida</string>
     <string name="extra_chance_output">Saída extra de chance</string>
+    <string name="obtaining">Obtenção</string>
+    <string name="used_in_crafting">Usado na fabricação</string>
+    <string name="show_all_recipes">Mostrar as %1$d receitas</string>
+    <string name="detecting">Detector de metais</string>
+    <string name="storage">Armazenamento</string>
+    <string name="blockers">Bloqueios</string>
+    <string name="obtaining_randomized_notice">As quantidades marcadas com ~ são aleatórias e aproximadas.</string>
+    <string name="lockable">Trancável</string>
+    <string name="storage_monitor">Monitor de armazenamento</string>
+    <string name="storage_adaptor">Adaptador de armazenamento</string>
+    <string name="adaptor_sockets">Encaixes do adaptador</string>
+    <string name="build_privilege">Privilégio de construção</string>
+    <string name="loot_dropped">Saque solto</string>
+    <string name="io_types">Tipos</string>
+    <string name="consumption">Consumo</string>
+    <string name="generation">Geração</string>
+    <string name="connections">Conexões</string>
+    <string name="io_input">Entrada</string>
+    <string name="io_output">Saída</string>
+    <string name="io" translatable="false">IO</string>
     <string name="multiplier_format">x%1$d</string>
     <string name="percentage_format">%1$d%%</string>
     <string name="time_per_fuel">Tempo por combustível: %1$d s</string>

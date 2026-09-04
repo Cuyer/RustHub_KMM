@@ -67,6 +67,15 @@ sealed class MonumentDetailsPageUi(
     @Immutable
     data class UsableEntities(val entities: ImmutableList<UsableEntity>) :
         MonumentDetailsPageUi(SharedRes.strings.usable_entities, entities.size)
+
+    /**
+     * The no-build volumes the monument projects. Same shape as
+     * [UsableEntities] - name, icon, count - so it renders through the same
+     * page rather than getting a near-identical one of its own.
+     */
+    @Immutable
+    data class Blockers(val blockers: ImmutableList<UsableEntity>) :
+        MonumentDetailsPageUi(SharedRes.strings.blockers, blockers.size)
     @Immutable
     data class Npcs(val npcs: ImmutableList<MonumentNpc>) :
         MonumentDetailsPageUi(SharedRes.strings.npcs, npcs.size)
@@ -170,6 +179,8 @@ internal fun Monument.toMonumentDetailsPages(
             ?.let { add(MonumentDetailsPageUi.CctvCameras(it.toImmutableList())) }
         usableEntities?.takeIf { it.isNotEmpty() }
             ?.let { add(MonumentDetailsPageUi.UsableEntities(it.toImmutableList())) }
+        blockers?.takeIf { it.isNotEmpty() }
+            ?.let { add(MonumentDetailsPageUi.Blockers(it.toImmutableList())) }
         mining?.takeIf { it.hasContent() }?.let { add(MonumentDetailsPageUi.MiningSection(it)) }
         puzzles
             ?.map(MonumentPuzzle::toUi)

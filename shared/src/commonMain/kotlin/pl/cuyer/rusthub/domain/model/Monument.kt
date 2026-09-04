@@ -20,6 +20,8 @@ data class Monument(
     val spawns: MonumentSpawns? = null,
     @SerialName("cctvCameras") val cctvCameras: List<CctvCamera>? = null,
     @SerialName("usableEntities") val usableEntities: List<UsableEntity>? = null,
+    /** The no-build volumes the monument projects. Same shape as [usableEntities]. */
+    val blockers: List<UsableEntity>? = null,
     val npcs: List<MonumentNpc>? = null,
     val vendingMachines: List<VendingShop>? = null,
     val renting: List<RentingType>? = null,
@@ -73,11 +75,17 @@ data class SpawnOption(
     val randomized: Boolean? = null
 )
 
+/**
+ * [randomized] marks a camera whose code ends in `*` placeholders
+ * ("AUXPOWER****"): the trailing characters differ per server, so the row has
+ * no fixed code to copy and no [image] to preview.
+ */
 @Serializable
 @Immutable
 data class CctvCamera(
     val identifier: String? = null,
-    val image: String? = null
+    val image: String? = null,
+    val randomized: Boolean? = null
 )
 
 @Serializable

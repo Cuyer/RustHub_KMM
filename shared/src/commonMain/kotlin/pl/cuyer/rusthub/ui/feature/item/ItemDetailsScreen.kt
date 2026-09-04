@@ -40,6 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -77,6 +78,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -120,14 +122,19 @@ import pl.cuyer.rusthub.ui.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.ui.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
+import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.designsystem.AppMetricCell
+import pl.cuyer.rusthub.ui.designsystem.AppMetricGrid
 import pl.cuyer.rusthub.ui.designsystem.AppMetricGridDefaults
 import pl.cuyer.rusthub.ui.designsystem.AppPill
 import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
+import pl.cuyer.rusthub.ui.designsystem.AppTextButton
 import pl.cuyer.rusthub.ui.designsystem.ItemDetailsShimmer
 import pl.cuyer.rusthub.ui.designsystem.ItemLabelValue
+import pl.cuyer.rusthub.ui.designsystem.ItemLabelValueDefaults
 import pl.cuyer.rusthub.ui.designsystem.ItemLabelValueRow
+import pl.cuyer.rusthub.ui.designsystem.ItemSectionRow
 import pl.cuyer.rusthub.ui.designsystem.ItemTooltipImage
 import pl.cuyer.rusthub.ui.designsystem.LootContentListItem
 import pl.cuyer.rusthub.ui.designsystem.LootingListItem
@@ -137,6 +144,7 @@ import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.shimmer
+import pl.cuyer.rusthub.ui.designsystem.rangeText
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
@@ -145,6 +153,7 @@ import pl.cuyer.rusthub.ui.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.CraftingIngredient
+import pl.cuyer.rusthub.domain.model.DetectingItem
 import pl.cuyer.rusthub.domain.model.CraftingRecipe
 import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
@@ -152,6 +161,8 @@ import pl.cuyer.rusthub.domain.model.ResearchTableCost
 import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.domain.model.TableRecipeIngredient
 import pl.cuyer.rusthub.domain.model.TechTreeCost
+import pl.cuyer.rusthub.presentation.features.item.DetectingGroupUi
+import pl.cuyer.rusthub.presentation.features.item.IoConnectionUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsAction
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsPageUi
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsState
@@ -166,6 +177,8 @@ import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.domain.model.Crafting as CraftingModel
 import pl.cuyer.rusthub.domain.model.Looting as LootingModel
+import pl.cuyer.rusthub.domain.model.Obtaining as ObtainingModel
+import pl.cuyer.rusthub.domain.model.UsedInCrafting as UsedInCraftingModel
 import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
@@ -590,6 +603,16 @@ private fun DetailsContent(
             quantity = data.quantity,
             onAction = onAction,
         )
+
+        is ItemDetailsPageUi.Obtaining -> ObtainingContent(data.sources)
+
+        is ItemDetailsPageUi.Detecting -> DetectingContent(data.locations)
+
+        is ItemDetailsPageUi.UsedInCrafting -> UsedInCraftingContent(data.recipes)
+
+        is ItemDetailsPageUi.Storage -> StorageContent(data.details)
+
+        is ItemDetailsPageUi.Io -> IoContent(data)
 
         is ItemDetailsPageUi.Raiding -> {
             RaidingContent(
@@ -1653,6 +1676,374 @@ private fun RecyclerOutputRow(
                 }
             }
         }
+    }
+}
+
+/**
+ * Where a resource is gathered from: animals, nodes, quarries.
+ *
+ * The same one-card table [ItemDetailsPageUi.Looting] gets, because it answers
+ * the same question with the same shape - icon, name, how many. Randomised
+ * yields are marked with a leading `~` and explained by the banner rather than
+ * by a per-row badge, which is the convention the monument spawn tables already
+ * set for the identical situation.
+ */
+@Composable
+private fun ObtainingContent(sources: ImmutableList<ObtainingModel>) {
+    val hasRandomized = remember(sources) { sources.any { it.randomized == true } }
+    ItemRowCard {
+        if (hasRandomized) {
+            item(key = "obtaining-randomized-notice", contentType = "notice") {
+                ItemRowCardEntry(showDivider = true) {
+                    SectionNotice(
+                        text = stringResource(SharedRes.strings.obtaining_randomized_notice)
+                    )
+                }
+            }
+        }
+        itemsIndexed(
+            sources,
+            key = { index, source ->
+                "obtaining-${source.name.orEmpty()}-${source.image.orEmpty()}-" +
+                    "${source.amount?.min}-${source.amount?.max}-$index"
+            },
+            contentType = { _, _ -> "obtaining" }
+        ) { index, source ->
+            ItemRowCardEntry(showDivider = index < sources.lastIndex) {
+                ItemSectionRow(
+                    name = source.name.orEmpty(),
+                    image = source.image,
+                    supportingContent = source.amount
+                        ?.rangeText()
+                        ?.let { amount ->
+                            {
+                                ItemLabelValue(
+                                    label = stringResource(SharedRes.strings.amount),
+                                    // The tilde is the whole marker; see the
+                                    // banner above the table.
+                                    value = if (source.randomized == true) "~$amount" else amount,
+                                )
+                            }
+                        },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * What a metal detector turns up, one card per location.
+ *
+ * Grouped rather than flattened because the location is the fact a player is
+ * choosing on - the same reason the monument spawns page keeps its five buckets
+ * apart - and the location names arrive as raw upstream identifiers, which is
+ * why the header text is resolved in the view model rather than here.
+ */
+@Composable
+private fun DetectingContent(locations: ImmutableList<DetectingGroupUi>) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = appDetailsContentPadding(),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    ) {
+        locations.forEach { location ->
+            item(key = location.id, contentType = "detecting") {
+                ElevatedCard(
+                    elevation = appElevatedCardElevation(),
+                    colors = appElevatedCardColors(),
+                    shape = itemSectionCardShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .padding(horizontal = spacing.xmedium),
+                ) {
+                    Column {
+                        DetailsCardHeader(title = location.title)
+                        location.items.forEachIndexed { index, entry ->
+                            key(entry.name, entry.image, index) {
+                                DetectingRow(entry = entry)
+                            }
+                            if (index < location.items.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetectingRow(entry: DetectingItem) {
+    ItemSectionRow(
+        name = entry.name.orEmpty(),
+        image = entry.image,
+        supportingContent = entry.amount?.rangeText()?.let { amount ->
+            {
+                ItemLabelValue(
+                    label = stringResource(SharedRes.strings.amount),
+                    value = amount,
+                )
+            }
+        },
+    )
+}
+
+/**
+ * The recipes this item is an ingredient of.
+ *
+ * Two figures per row and they are easy to read backwards, so they are labelled
+ * rather than left as bare numbers: "Amount" is how many of the item in hand a
+ * recipe swallows, "Output" is how many it hands back.
+ *
+ * Capped until asked, because this list is reciprocal: a base resource is an
+ * ingredient of nearly everything, and Metal Fragments alone comes back with
+ * 318 recipes. The `LazyColumn` inside [ItemRowCard] means the rest costs
+ * nothing to hold, so the cap is for the reader, not the frame budget - a flat
+ * 318-row scroll with no order a player can search is worse than a first
+ * screenful they can choose to open.
+ */
+@Composable
+private fun UsedInCraftingContent(recipes: ImmutableList<UsedInCraftingModel>) {
+    var showAll by rememberSaveable(recipes.size) { mutableStateOf(false) }
+    val visible = remember(recipes, showAll) {
+        if (showAll) recipes else recipes.take(UsedInCraftingPreviewCount)
+    }
+    val hiddenCount = recipes.size - visible.size
+    ItemRowCard {
+        itemsIndexed(
+            visible,
+            key = { index, recipe ->
+                "used-in-crafting-${recipe.name.orEmpty()}-${recipe.image.orEmpty()}-" +
+                    "${recipe.amount}-${recipe.outputAmount}-$index"
+            },
+            contentType = { _, _ -> "used_in_crafting" }
+        ) { index, recipe ->
+            ItemRowCardEntry(showDivider = index < visible.lastIndex || hiddenCount > 0) {
+                ItemSectionRow(
+                    name = recipe.name.orEmpty(),
+                    image = recipe.image,
+                    supportingContent = {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(
+                                ItemLabelValueDefaults.PairGap
+                            )
+                        ) {
+                            recipe.amount?.let { amount ->
+                                ItemLabelValue(
+                                    label = stringResource(SharedRes.strings.amount),
+                                    value = stringResource(
+                                        SharedRes.strings.multiplier_format,
+                                        amount
+                                    ),
+                                )
+                            }
+                            recipe.outputAmount?.let { output ->
+                                ItemLabelValue(
+                                    label = stringResource(SharedRes.strings.output),
+                                    value = stringResource(
+                                        SharedRes.strings.multiplier_format,
+                                        output
+                                    ),
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+        }
+        if (hiddenCount > 0) {
+            item(key = "used-in-crafting-show-all", contentType = "show_all") {
+                AppTextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { showAll = true },
+                ) {
+                    Text(
+                        text = stringResource(
+                            SharedRes.strings.show_all_recipes,
+                            recipes.size
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** How many recipes the Used In Crafting table shows before asking. */
+private const val UsedInCraftingPreviewCount = 25
+
+/**
+ * Container capacity and access rules.
+ *
+ * At most seven facts, so it is the plain [AppMetricGrid] in a scrolling column
+ * rather than the lazy grid the attributes page needs - the same call
+ * [MonumentAttributesPage] makes for the same reason. The panel repeats the
+ * section-card shape and tone so this page sits in the same family as the row
+ * tables, even though it holds no rows.
+ */
+@Composable
+private fun StorageContent(details: ImmutableList<DetailUi>) {
+    Surface(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(appDetailsContentPadding())
+            .padding(horizontal = spacing.xmedium),
+        shape = itemSectionCardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(spacing.xmedium),
+        ) {
+            AppMetricGrid(details = details, equalRowHeights = true)
+        }
+    }
+}
+
+/**
+ * Power and fluid in and out.
+ *
+ * Three unlike blocks, so unlike every other new section this one cannot be a
+ * single table: the rates are figures and go in the metric grid, the types are
+ * an open-ended set and go in chips, and the ports are a list. Each block is
+ * dropped entirely when its data is absent, which is the common case - most
+ * items with an `io` block report only one of the three.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun IoContent(data: ItemDetailsPageUi.Io) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(appDetailsContentPadding()),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
+    ) {
+        if (data.rates.isNotEmpty()) {
+            AppMetricGrid(
+                details = data.rates,
+                modifier = Modifier.padding(horizontal = spacing.xmedium),
+                equalRowHeights = true,
+            )
+        }
+        if (data.types.isNotEmpty()) {
+            ElevatedCard(
+                elevation = appElevatedCardElevation(),
+                colors = appElevatedCardColors(),
+                shape = itemSectionCardShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.xmedium),
+            ) {
+                Column {
+                    DetailsCardHeader(title = stringResource(SharedRes.strings.io_types))
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(spacing.xmedium),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xxmedium),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xxmedium),
+                    ) {
+                        // Rendered as they arrive: the set is open-ended
+                        // upstream, so an unrecognised type still gets a chip.
+                        // No `key` - the row is static and the payload does not
+                        // promise the types are distinct.
+                        data.types.forEach { type -> AppPill(text = type) }
+                    }
+                }
+            }
+        }
+        if (data.connections.isNotEmpty()) {
+            ElevatedCard(
+                elevation = appElevatedCardElevation(),
+                colors = appElevatedCardColors(),
+                shape = itemSectionCardShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.xmedium),
+            ) {
+                Column {
+                    DetailsCardHeader(title = stringResource(SharedRes.strings.connections))
+                    data.connections.forEachIndexed { index, connection ->
+                        key(connection.id) { IoConnectionRow(connection = connection) }
+                        if (index < data.connections.lastIndex) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One IO port: its name, with direction and signal type as its caption.
+ *
+ * No leading icon - ports have none in the payload - so this is [AppListItem]
+ * directly rather than [ItemSectionRow], which exists to fix the icon.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun IoConnectionRow(connection: IoConnectionUi) {
+    AppListItem(
+        modifier = Modifier.fillMaxWidth(),
+        supportingContent = listOfNotNull(connection.directionLabel, connection.type)
+            .takeIf { it.isNotEmpty() }
+            ?.let { parts ->
+                {
+                    Text(
+                        text = parts.joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+    ) {
+        Text(
+            text = connection.name,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * A caveat that applies to the whole table below it.
+ *
+ * The tinted `secondaryContainer` row the monument spawns page uses for the
+ * identical "these numbers are approximate" warning, kept as the table's first
+ * row here because the item tables live inside a single card and a banner
+ * floating above that card would read as a stray element.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SectionNotice(text: String) {
+    AppListItem(
+        modifier = Modifier.fillMaxWidth(),
+        leadingContent = {
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        },
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        ),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
     }
 }
 

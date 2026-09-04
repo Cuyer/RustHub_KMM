@@ -349,6 +349,9 @@ fun MonumentEntity.toMonument(json: Json): Monument {
         usableEntities = usable_entities?.let {
             json.decodeFromString(ListSerializer(UsableEntity.serializer()), it)
         },
+        blockers = blockers?.let {
+            json.decodeFromString(ListSerializer(UsableEntity.serializer()), it)
+        },
         npcs = npcs?.let {
             json.decodeFromString(ListSerializer(MonumentNpc.serializer()), it)
         },

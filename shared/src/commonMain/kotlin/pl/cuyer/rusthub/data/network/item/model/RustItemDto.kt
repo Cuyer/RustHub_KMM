@@ -11,6 +11,11 @@ import pl.cuyer.rusthub.data.network.item.model.RaidingDto
 import pl.cuyer.rusthub.data.network.item.model.LootContentDto
 import pl.cuyer.rusthub.data.network.item.model.WhereToFindDto
 import pl.cuyer.rusthub.data.network.item.model.TableRecipeDto
+import pl.cuyer.rusthub.data.network.item.model.ObtainingDto
+import pl.cuyer.rusthub.data.network.item.model.UsedInCraftingDto
+import pl.cuyer.rusthub.data.network.item.model.DetectingDto
+import pl.cuyer.rusthub.data.network.item.model.ItemStorageDto
+import pl.cuyer.rusthub.data.network.item.model.ItemIoDto
 
 @Serializable
 data class RustItemDto(
@@ -37,6 +42,11 @@ data class RustItemDto(
      */
     val recycling: Map<String, RecyclerDto>? = null,
     val raiding: RaidingDto? = null,
+    val obtaining: List<ObtainingDto>? = null,
+    @SerialName("used_in_crafting") val usedInCrafting: List<UsedInCraftingDto>? = null,
+    val detecting: List<DetectingDto>? = null,
+    val storage: ItemStorageDto? = null,
+    val io: ItemIoDto? = null,
     @SerialName("short_name") val shortName: String? = null,
     val id: Long? = null,
     @SerialName("icon_url") val iconUrl: String? = null,

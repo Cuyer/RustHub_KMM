@@ -57,6 +57,9 @@ class MonumentDataSourceImpl(
                                 usable_entities = monument.usableEntities?.let {
                                     json.encodeToString(ListSerializer(UsableEntity.serializer()), it)
                                 },
+                                blockers = monument.blockers?.let {
+                                    json.encodeToString(ListSerializer(UsableEntity.serializer()), it)
+                                },
                                 npcs = monument.npcs?.let {
                                     json.encodeToString(ListSerializer(MonumentNpc.serializer()), it)
                                 },

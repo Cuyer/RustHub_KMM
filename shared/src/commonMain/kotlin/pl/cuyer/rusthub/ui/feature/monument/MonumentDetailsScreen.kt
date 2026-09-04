@@ -367,6 +367,13 @@ private fun CurrentMonumentDetailsContent(
             modifier = Modifier.fillMaxSize()
         )
 
+        // Blockers carry the same name/icon/count shape as usable entities, so
+        // they share the page instead of getting a duplicate of it.
+        is MonumentDetailsPageUi.Blockers -> MonumentUsableEntitiesPage(
+            entities = data.blockers,
+            modifier = Modifier.fillMaxSize()
+        )
+
         is MonumentDetailsPageUi.Npcs -> MonumentNpcsPage(
             npcs = data.npcs,
             modifier = Modifier.fillMaxSize()

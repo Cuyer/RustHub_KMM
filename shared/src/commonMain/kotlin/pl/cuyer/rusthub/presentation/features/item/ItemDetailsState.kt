@@ -7,12 +7,15 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.DetectingItem
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.LootContent
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.domain.model.Crafting as ItemCrafting
+import pl.cuyer.rusthub.domain.model.Obtaining as ItemObtaining
+import pl.cuyer.rusthub.domain.model.UsedInCrafting as ItemUsedInCrafting
 import pl.cuyer.rusthub.domain.model.Looting as ItemLooting
 import pl.cuyer.rusthub.domain.model.TableRecipe as ItemTableRecipe
 import pl.cuyer.rusthub.domain.model.WhereToFind as ItemWhereToFind
@@ -144,6 +147,35 @@ data class RecyclerUi(
     val extraChanceOutput: ImmutableList<RecyclerOutput>,
 )
 
+/**
+ * One metal-detector location and what it turns up there.
+ *
+ * [title] is resolved in the view model because the payload ships raw upstream
+ * identifiers ("BeachsideBeachExceptSnow") that are neither translated nor
+ * readable as they stand.
+ */
+@Immutable
+data class DetectingGroupUi(
+    val id: String,
+    val title: String,
+    val items: ImmutableList<DetectingItem>,
+)
+
+/**
+ * One IO port.
+ *
+ * [directionLabel] is resolved from the payload's direction the same way raid
+ * extra-info keys are: translated when the app knows the value, and the raw
+ * string otherwise, so a new upstream direction still renders.
+ */
+@Immutable
+data class IoConnectionUi(
+    val id: String,
+    val name: String,
+    val directionLabel: String?,
+    val type: String?,
+)
+
 @Immutable
 sealed class ItemDetailsPageUi(val title: StringResource) {
     @Immutable
@@ -184,6 +216,38 @@ sealed class ItemDetailsPageUi(val title: StringResource) {
         val recyclers: ImmutableList<RecyclerUi>,
         val quantity: Int,
     ) : ItemDetailsPageUi(SharedRes.strings.recycling)
+
+    @Immutable
+    data class Obtaining(val sources: ImmutableList<ItemObtaining>) :
+        ItemDetailsPageUi(SharedRes.strings.obtaining)
+
+    @Immutable
+    data class Detecting(val locations: ImmutableList<DetectingGroupUi>) :
+        ItemDetailsPageUi(SharedRes.strings.detecting)
+
+    @Immutable
+    data class UsedInCrafting(val recipes: ImmutableList<ItemUsedInCrafting>) :
+        ItemDetailsPageUi(SharedRes.strings.used_in_crafting)
+
+    /**
+     * A fact sheet rather than a row list, so it carries [DetailUi] and renders
+     * through the same metric grid the Attributes page uses.
+     */
+    @Immutable
+    data class Storage(val details: ImmutableList<DetailUi>) :
+        ItemDetailsPageUi(SharedRes.strings.storage)
+
+    /**
+     * Power and fluid in and out. Three unlike blocks - an open set of type
+     * chips, two optional rates, and a port list - so unlike the other new
+     * sections it cannot be one list.
+     */
+    @Immutable
+    data class Io(
+        val types: ImmutableList<String>,
+        val rates: ImmutableList<DetailUi>,
+        val connections: ImmutableList<IoConnectionUi>,
+    ) : ItemDetailsPageUi(SharedRes.strings.io)
 
     @Immutable
     data class Raiding(

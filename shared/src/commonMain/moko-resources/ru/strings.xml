@@ -184,6 +184,7 @@
     <string name="monument_offshore">Морские</string>
     <string name="monument_deep_sea">Глубокое море</string>
     <string name="cctv_cameras">Камеры CCTV</string>
+    <string name="cctv_randomized_code_notice">Последние символы этого кода различаются на каждом сервере.</string>
     <string name="cctv_camera">Камера CCTV</string>
     <string name="copy_code">Скопировать код</string>
     <string name="monument_spawns_randomized_notice">У этого монумента случайные точки появления. Количества приблизительные.</string>
@@ -566,6 +567,26 @@
     <string name="safezone_recycler">Ресайклер в безопасной зоне</string>
     <string name="guaranteed_output">Гарантированный результат</string>
     <string name="extra_chance_output">Дополнительный шанс на результат</string>
+    <string name="obtaining">Получение</string>
+    <string name="used_in_crafting">Используется в крафте</string>
+    <string name="show_all_recipes">Показать все рецепты (%1$d)</string>
+    <string name="detecting">Металлоискатель</string>
+    <string name="storage">Хранилище</string>
+    <string name="blockers">Блокаторы</string>
+    <string name="obtaining_randomized_notice">Количества, отмеченные ~, случайны и приблизительны.</string>
+    <string name="lockable">Запирается</string>
+    <string name="storage_monitor">Монитор хранилища</string>
+    <string name="storage_adaptor">Адаптер хранилища</string>
+    <string name="adaptor_sockets">Разъёмы адаптера</string>
+    <string name="build_privilege">Право строительства</string>
+    <string name="loot_dropped">Выпадающий лут</string>
+    <string name="io_types">Типы</string>
+    <string name="consumption">Потребление</string>
+    <string name="generation">Выработка</string>
+    <string name="connections">Подключения</string>
+    <string name="io_input">Вход</string>
+    <string name="io_output">Выход</string>
+    <string name="io" translatable="false">IO</string>
     <string name="multiplier_format">x%1$d</string>
     <string name="percentage_format">%1$d%%</string>
     <string name="time_per_fuel">Время на единицу топлива: %1$d с</string>

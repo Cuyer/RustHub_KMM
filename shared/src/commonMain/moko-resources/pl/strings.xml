@@ -184,6 +184,7 @@
     <string name="monument_offshore">Morskie</string>
     <string name="monument_deep_sea">Głębokie morze</string>
     <string name="cctv_cameras">Kamery CCTV</string>
+    <string name="cctv_randomized_code_notice">Ostatnie znaki tego kodu zmieniają się na każdym serwerze.</string>
     <string name="cctv_camera">Kamera CCTV</string>
     <string name="copy_code">Kopiuj kod</string>
     <string name="monument_spawns_randomized_notice">Ten monument ma losowe spawny. Ilości są orientacyjne.</string>
@@ -566,6 +567,26 @@
     <string name="safezone_recycler">Recycler w Safezone</string>
     <string name="guaranteed_output">Gwarantowany rezultat</string>
     <string name="extra_chance_output">Rezultat z dodatkową szansą</string>
+    <string name="obtaining">Pozyskiwanie</string>
+    <string name="used_in_crafting">Używane w wytwarzaniu</string>
+    <string name="show_all_recipes">Pokaż wszystkie przepisy (%1$d)</string>
+    <string name="detecting">Wykrywacz metali</string>
+    <string name="storage">Przechowywanie</string>
+    <string name="blockers">Blokady</string>
+    <string name="obtaining_randomized_notice">Ilości oznaczone ~ są losowe i przybliżone.</string>
+    <string name="lockable">Można zamknąć</string>
+    <string name="storage_monitor">Monitor magazynu</string>
+    <string name="storage_adaptor">Adapter magazynu</string>
+    <string name="adaptor_sockets">Gniazda adaptera</string>
+    <string name="build_privilege">Uprawnienia budowy</string>
+    <string name="loot_dropped">Wypadający łup</string>
+    <string name="io_types">Typy</string>
+    <string name="consumption">Zużycie</string>
+    <string name="generation">Produkcja</string>
+    <string name="connections">Połączenia</string>
+    <string name="io_input">Wejście</string>
+    <string name="io_output">Wyjście</string>
+    <string name="io" translatable="false">IO</string>
     <string name="multiplier_format">x%1$d</string>
     <string name="percentage_format">%1$d%%</string>
     <string name="time_per_fuel">Czas na jednostkę paliwa: %1$d s</string>

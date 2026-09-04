@@ -94,3 +94,33 @@ fun Raiding.hasContent(): Boolean {
     return !raidCalculator.isNullOrEmpty() ||
         raidingCosts?.hasContent() == true
 }
+
+fun Detecting.hasContent(): Boolean {
+    return !items.isNullOrEmpty()
+}
+
+/**
+ * Every field is optional, so an item can carry a `storage` object that says
+ * nothing. The tab has to be hidden in that case rather than showing an empty
+ * fact sheet, which is why presence of the object is not enough.
+ */
+fun ItemStorage.hasContent(): Boolean {
+    return slots != null ||
+        lockable != null ||
+        storageMonitor != null ||
+        storageAdaptor != null ||
+        adaptorSockets != null ||
+        buildPrivilege != null ||
+        lootDroppedPercent != null
+}
+
+fun ItemIo.hasContent(): Boolean {
+    return !types.isNullOrEmpty() ||
+        consumption?.hasContent() == true ||
+        generation?.hasContent() == true ||
+        !connections.isNullOrEmpty()
+}
+
+fun IoRate.hasContent(): Boolean {
+    return value != null || type != null || unit != null
+}

@@ -13,6 +13,8 @@ data class MonumentDto(
     val spawns: MonumentSpawnsDto? = null,
     @SerialName("cctvCameras") val cctvCameras: List<CctvCameraDto>? = null,
     @SerialName("usableEntities") val usableEntities: List<UsableEntityDto>? = null,
+    /** The no-build volumes the monument projects. Same shape as [usableEntities]. */
+    val blockers: List<UsableEntityDto>? = null,
     val npcs: List<MonumentNpcDto>? = null,
     val vendingMachines: List<VendingShopDto>? = null,
     val renting: List<RentingTypeDto>? = null,
@@ -62,10 +64,16 @@ data class SpawnOptionDto(
     val randomized: Boolean? = null
 )
 
+/**
+ * [randomized] marks a camera whose code ends in `*` placeholders
+ * ("AUXPOWER****"): the trailing characters differ per server, so the row is
+ * not a code a player can type and ships without an [image].
+ */
 @Serializable
 data class CctvCameraDto(
     val identifier: String? = null,
-    val image: String? = null
+    val image: String? = null,
+    val randomized: Boolean? = null
 )
 
 @Serializable

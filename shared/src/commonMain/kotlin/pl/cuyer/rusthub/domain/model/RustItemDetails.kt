@@ -218,3 +218,100 @@ data class Raiding(
     val raidCalculator: List<RaidCalculatorEntry>? = null,
     val raidingCosts: RaidingCosts? = null,
 )
+
+/**
+ * One source a resource is gathered from: an animal, a node, a quarry.
+ *
+ * [randomized] ships only when true, so `null` means the amount is exact rather
+ * than unknown — the same reading [SpawnGroup.randomized] has on monuments.
+ */
+@Serializable
+@Immutable
+data class Obtaining(
+    val name: String? = null,
+    val image: String? = null,
+    val amount: LootAmount? = null,
+    val randomized: Boolean? = null,
+)
+
+/**
+ * A recipe this item is an ingredient of.
+ *
+ * [amount] is how many of *this* item the recipe consumes; [outputAmount] is
+ * how many of [name] it yields.
+ */
+@Serializable
+@Immutable
+data class UsedInCrafting(
+    val name: String? = null,
+    val image: String? = null,
+    val amount: Int? = null,
+    val outputAmount: Int? = null,
+)
+
+/** What a metal detector turns up, grouped by the location it is used in. */
+@Serializable
+@Immutable
+data class Detecting(
+    val location: String? = null,
+    val items: List<DetectingItem>? = null,
+)
+
+@Serializable
+@Immutable
+data class DetectingItem(
+    val name: String? = null,
+    val image: String? = null,
+    val amount: LootAmount? = null,
+)
+
+/**
+ * Container capacity and access rules.
+ *
+ * [lootDroppedPercent] arrives either as a 0..1 fraction or as a 0..100 figure
+ * depending on the item, which is the same ambiguity [Looting.chance] carries;
+ * the UI normalizes it the same way rather than guessing here.
+ */
+@Serializable
+@Immutable
+data class ItemStorage(
+    val slots: Int? = null,
+    val lockable: Boolean? = null,
+    val storageMonitor: Boolean? = null,
+    val storageAdaptor: Boolean? = null,
+    val adaptorSockets: Int? = null,
+    val buildPrivilege: Boolean? = null,
+    val lootDroppedPercent: Double? = null,
+)
+
+/**
+ * Power and fluid in and out.
+ *
+ * [types] stays a list of raw strings: upstream keeps adding types (`Electric`
+ * is merely the common one), and an exhaustive enum here would turn the next
+ * one into a deserialization failure for the whole item.
+ */
+@Serializable
+@Immutable
+data class ItemIo(
+    val types: List<String>? = null,
+    val consumption: IoRate? = null,
+    val generation: IoRate? = null,
+    val connections: List<IoConnection>? = null,
+)
+
+@Serializable
+@Immutable
+data class IoRate(
+    val type: String? = null,
+    val value: Double? = null,
+    val unit: String? = null,
+)
+
+@Serializable
+@Immutable
+data class IoConnection(
+    val type: String? = null,
+    val direction: String? = null,
+    val name: String? = null,
+)

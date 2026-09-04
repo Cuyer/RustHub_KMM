@@ -50,15 +50,7 @@ fun LootingListItem(
                     )
                 }
                 looting.amount?.let { amount ->
-                    val amountText = when {
-                        amount.min != null && amount.max != null &&
-                            amount.min != amount.max -> "x${amount.min}-${amount.max}"
-
-                        amount.min != null -> "x${amount.min}"
-                        amount.max != null -> "x${amount.max}"
-                        else -> null
-                    }
-                    amountText?.let { value ->
+                    amount.rangeText()?.let { value ->
                         ItemLabelValue(
                             label = stringResource(SharedRes.strings.amount),
                             value = value,

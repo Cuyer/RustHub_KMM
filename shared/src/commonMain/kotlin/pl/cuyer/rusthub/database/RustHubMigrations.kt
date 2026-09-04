@@ -277,3 +277,16 @@ object Room32To33Migration : Migration(32, 33) {
         connection.execSQL("ALTER TABLE `userEntity` ADD COLUMN `anon_expires_at` TEXT")
     }
 }
+
+/**
+ * Adds the monument no-build volumes column.
+ *
+ * Additive and nullable: rows already on a device read back with no blockers
+ * until the next monument sync rewrites them, which is exactly how the Blockers
+ * tab is meant to behave for a monument that has none.
+ */
+object Room33To34Migration : Migration(33, 34) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `monumentEntity` ADD COLUMN `blockers` TEXT")
+    }
+}

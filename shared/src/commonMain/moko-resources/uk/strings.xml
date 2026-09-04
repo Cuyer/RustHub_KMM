@@ -184,6 +184,7 @@
     <string name="monument_offshore">Офшорний</string>
     <string name="monument_deep_sea">Глибоке море</string>
     <string name="cctv_cameras">Камери CCTV</string>
+    <string name="cctv_randomized_code_notice">Останні символи цього коду відрізняються на кожному сервері.</string>
     <string name="cctv_camera">Камера CCTV</string>
     <string name="copy_code">Скопіювати код</string>
     <string name="monument_spawns_randomized_notice">Цей монумент має випадкові спавни. Кількості приблизні.</string>
@@ -567,6 +568,26 @@
     <string name="radtown_recycler">Радтаун переробник</string>
     <string name="guaranteed_output">Гарантований вихід</string>
     <string name="extra_chance_output">Додатковий вихідний вихід</string>
+    <string name="obtaining">Отримання</string>
+    <string name="used_in_crafting">Використовується у крафті</string>
+    <string name="show_all_recipes">Показати всі рецепти (%1$d)</string>
+    <string name="detecting">Металошукач</string>
+    <string name="storage">Сховище</string>
+    <string name="blockers">Блокатори</string>
+    <string name="obtaining_randomized_notice">Кількості, позначені ~, випадкові та приблизні.</string>
+    <string name="lockable">Замикається</string>
+    <string name="storage_monitor">Монітор сховища</string>
+    <string name="storage_adaptor">Адаптер сховища</string>
+    <string name="adaptor_sockets">Роз\'єми адаптера</string>
+    <string name="build_privilege">Право будівництва</string>
+    <string name="loot_dropped">Випадає лут</string>
+    <string name="io_types">Типи</string>
+    <string name="consumption">Споживання</string>
+    <string name="generation">Виробництво</string>
+    <string name="connections">З\'єднання</string>
+    <string name="io_input">Вхід</string>
+    <string name="io_output">Вихід</string>
+    <string name="io" translatable="false">IO</string>
     <string name="multiplier_format">x %1$d</string>
     <string name="percentage_format">%1$d %%</string>
     <string name="time_per_fuel">Час на пальне: %1$d s</string>

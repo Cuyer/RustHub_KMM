@@ -32,13 +32,7 @@ fun WhereToFindListItem(
         },
         supportingContent = item.amount?.let { amount ->
             {
-                val amountText = when {
-                    amount.min != null && amount.max != null && amount.min != amount.max -> "x${amount.min}-${amount.max}"
-                    amount.min != null -> "x${amount.min}"
-                    amount.max != null -> "x${amount.max}"
-                    else -> null
-                }
-                amountText?.let { value ->
+                amount.rangeText()?.let { value ->
                     val label = stringResource(SharedRes.strings.amount)
                     Text(
                         text = "$label $value",

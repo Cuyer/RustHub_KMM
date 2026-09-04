@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.presentation.features.item
 
 import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -17,6 +18,10 @@ import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.Detecting
+import pl.cuyer.rusthub.domain.model.IoRate
+import pl.cuyer.rusthub.domain.model.ItemIo
+import pl.cuyer.rusthub.domain.model.ItemStorage
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.RaidCalculatorEntry
 import pl.cuyer.rusthub.domain.model.RaidCalculatorItem
@@ -30,6 +35,7 @@ import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.hasContent
 import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
+import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.presentation.model.toDetailUi
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
@@ -37,6 +43,9 @@ import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import kotlin.math.roundToInt
+
+/** Rough allowance for the spaces [String.humanizeUpstreamKey] inserts. */
+private const val WORD_BREAK_HEADROOM = 8
 
 class ItemDetailsViewModel(
     private val getItemDetailsUseCase: GetItemDetailsUseCase,
@@ -250,18 +259,35 @@ class ItemDetailsViewModel(
         looting?.takeIf { it.isNotEmpty() }?.let {
             add(ItemDetailsPageUi.Looting(it.toImmutableList()))
         }
+        obtaining?.takeIf { it.isNotEmpty() }?.let {
+            add(ItemDetailsPageUi.Obtaining(it.toImmutableList()))
+        }
         whereToFind?.takeIf { it.isNotEmpty() }?.let {
             add(ItemDetailsPageUi.WhereToFind(it.toImmutableList()))
         }
         lootContents?.takeIf { it.isNotEmpty() }?.let {
             add(ItemDetailsPageUi.Contents(it.toImmutableList()))
         }
+        detecting
+            ?.filter { it.hasContent() }
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { locations ->
+                add(
+                    ItemDetailsPageUi.Detecting(
+                        locations.mapIndexed { index, location -> location.toUi(index) }
+                            .toImmutableList()
+                    )
+                )
+            }
         state.attributeDetails.takeIf { it.isNotEmpty() }?.let {
             add(ItemDetailsPageUi.Attributes(it))
         }
         crafting?.takeIf { it.hasContent() }?.let { add(ItemDetailsPageUi.Crafting(it)) }
         tableRecipe?.takeIf { it.hasContent() }?.let {
             add(ItemDetailsPageUi.TableRecipe(it))
+        }
+        usedInCrafting?.takeIf { it.isNotEmpty() }?.let {
+            add(ItemDetailsPageUi.UsedInCrafting(it.toImmutableList()))
         }
         recycling
             ?.filter { it.hasContent() }
@@ -274,10 +300,136 @@ class ItemDetailsViewModel(
                     )
                 )
             }
+        storage?.takeIf { it.hasContent() }?.let {
+            add(ItemDetailsPageUi.Storage(it.toDetailUi()))
+        }
+        io?.takeIf { it.hasContent() }?.let { add(it.toPage()) }
         raiding?.takeIf { it.hasContent() }?.let {
             add(buildRaidingPage(this@toItemDetailsPages, state))
         }
     }.toImmutableList()
+
+    /**
+     * Indexed keys, not the location name: the payload does not promise the
+     * locations are distinct, and a duplicate would make the pager key crash.
+     */
+    private fun Detecting.toUi(index: Int): DetectingGroupUi = DetectingGroupUi(
+        id = "detecting-$index-${location.orEmpty()}",
+        title = location?.takeIf { it.isNotBlank() }?.humanizeUpstreamKey().orEmpty(),
+        items = items.orEmpty().toImmutableList(),
+    )
+
+    /**
+     * Storage reads as a fact sheet, so it is flattened to the same [DetailUi]
+     * pairs the attributes grid renders rather than getting a shape of its own.
+     */
+    private fun ItemStorage.toDetailUi(): ImmutableList<DetailUi> = buildList {
+        slots?.let { add(detail(SharedRes.strings.storage_slots, it.toString())) }
+        lockable?.let { add(detail(SharedRes.strings.lockable, it.toYesNo())) }
+        storageMonitor?.let { add(detail(SharedRes.strings.storage_monitor, it.toYesNo())) }
+        storageAdaptor?.let { add(detail(SharedRes.strings.storage_adaptor, it.toYesNo())) }
+        adaptorSockets?.let { add(detail(SharedRes.strings.adaptor_sockets, it.toString())) }
+        buildPrivilege?.let { add(detail(SharedRes.strings.build_privilege, it.toYesNo())) }
+        lootDroppedPercent?.let {
+            add(
+                detail(
+                    SharedRes.strings.loot_dropped,
+                    stringProvider.get(SharedRes.strings.percentage_format, it.toPercent())
+                )
+            )
+        }
+    }.toImmutableList()
+
+    private fun ItemIo.toPage(): ItemDetailsPageUi.Io = ItemDetailsPageUi.Io(
+        // Carried across as they arrive. The set is open-ended upstream, so an
+        // unfamiliar type renders as its own chip instead of being dropped.
+        types = types.orEmpty().filter { it.isNotBlank() }.toImmutableList(),
+        rates = buildList {
+            consumption?.takeIf { it.hasContent() }?.let {
+                add(detail(SharedRes.strings.consumption, it.format()))
+            }
+            generation?.takeIf { it.hasContent() }?.let {
+                add(detail(SharedRes.strings.generation, it.format()))
+            }
+        }.toImmutableList(),
+        connections = connections.orEmpty()
+            .mapIndexed { index, connection ->
+                IoConnectionUi(
+                    id = "io-connection-$index-${connection.name.orEmpty()}",
+                    name = connection.name.orEmpty(),
+                    directionLabel = connection.direction
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { direction ->
+                            direction.toDirectionResource()
+                                ?.let { stringProvider.get(it) }
+                                ?: direction.humanizeUpstreamKey()
+                        },
+                    type = connection.type?.takeIf { it.isNotBlank() },
+                )
+            }
+            .toImmutableList(),
+    )
+
+    private fun IoRate.format(): String {
+        val figure = value?.formatRate() ?: return unit.orEmpty()
+        return unit?.takeIf { it.isNotBlank() }?.let { "$figure $it" } ?: figure
+    }
+
+    /** Whole rates print without a decimal tail; fractional ones keep theirs. */
+    private fun Double.formatRate(): String {
+        return if (this == toLong().toDouble()) toLong().toString() else toString()
+    }
+
+    private fun Double.toPercent(): Int {
+        // Same normalization Looting.chance gets: the payload reports this as a
+        // 0..1 fraction for some items and as a 0..100 figure for others.
+        return (if (this <= 1.0) this * 100 else this).roundToInt()
+    }
+
+    private fun Boolean.toYesNo(): String {
+        return stringProvider.get(if (this) SharedRes.strings.yes else SharedRes.strings.no)
+    }
+
+    private fun detail(title: StringResource, value: String): DetailUi {
+        return DetailUi(title = stringProvider.get(title), value = value)
+    }
+
+    private fun String.toDirectionResource(): StringResource? {
+        return when (lowercase()) {
+            "input" -> SharedRes.strings.io_input
+            "output" -> SharedRes.strings.io_output
+            else -> null
+        }
+    }
+
+    /**
+     * Upstream ships these as raw PascalCase identifiers
+     * ("BeachsideBeachExceptSnow"), which are neither translated nor readable.
+     * Splitting on the case boundaries is the most that can be done without a
+     * per-value string, and anything already spaced comes back unchanged.
+     *
+     * A character walk rather than a lookbehind `Regex`: this runs per row per
+     * item and would otherwise compile two patterns each time, for a rule that
+     * is two comparisons.
+     */
+    private fun String.humanizeUpstreamKey(): String {
+        val source = replace('_', ' ')
+        return buildString(source.length + WORD_BREAK_HEADROOM) {
+            source.forEachIndexed { index, char ->
+                val previous = source.getOrNull(index - 1)
+                val next = source.getOrNull(index + 1)
+                val startsWord = char.isUpperCase() &&
+                    previous != null &&
+                    !previous.isWhitespace() &&
+                    // "HMLMG Body" keeps its acronym together; only the last
+                    // capital of a run starts a word, and only before a
+                    // lowercase tail.
+                    (!previous.isUpperCase() || next?.isLowerCase() == true)
+                if (startsWord && isNotEmpty()) append(' ')
+                append(char)
+            }
+        }.trim()
+    }
 
     private fun Recycler.toUi(): RecyclerUi = RecyclerUi(
         id = key,
