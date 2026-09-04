@@ -799,6 +799,8 @@
     <string name="remove_ads_dialog_body">Посмотрите короткую рекламу с вознаграждением, чтобы скрыть все рекламные объявления на следующие 24 часа.</string>
     <string name="remove_ads_dialog_confirm">Смотреть рекламу</string>
     <string name="remove_ads_dialog_cancel">Нет, спасибо</string>
+    <string name="remove_ads_granted">Готово — реклама отключена на 24 часа.</string>
+    <string name="remove_ads_granted_grace">Не удалось загрузить рекламу — это наша вина, не ваша. Всё равно отключаем рекламу на 2 часа.</string>
     <string name="server_type">Тип сервера</string>
     <string name="active_filters">Активные</string>
     <string name="limits">Лимиты</string>

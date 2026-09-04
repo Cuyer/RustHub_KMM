@@ -8,15 +8,20 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.ads.canShowAds
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.RemoveAdsAdChain
+import pl.cuyer.rusthub.util.RemoveAdsGrant
+import pl.cuyer.rusthub.util.StringProvider
 
 private const val TAG = "ads_diag_vm"
 
@@ -36,6 +41,8 @@ class AdPlacementViewModel(
     private val adsSessionCoordinator: AdsSessionCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val removeAdsAdChain: RemoveAdsAdChain,
+    private val snackbarController: SnackbarController,
+    private val stringProvider: StringProvider,
 ) : BaseViewModel() {
 
     private val _showRemoveAdsOffer = MutableStateFlow(false)
@@ -88,14 +95,20 @@ class AdPlacementViewModel(
     }
 
     /**
-     * Warms the "remove ads" formats only once UMP says ads may be requested.
-     * The consent form runs on the first signed-in screen, which is the same
-     * screen this view model is created on — an unconditional preload here
-     * would fire ad requests while that form is still on top of the user.
+     * Warms the "remove ads" formats only once UMP says ads may be requested
+     * AND the ad SDK is actually up. The consent form runs on the first
+     * signed-in screen, which is the same screen this view model is created on
+     * — an unconditional preload here would fire ad requests while that form is
+     * still on top of the user.
+     *
+     * `isSdkReady` is part of the condition because `canRequestAds` alone can
+     * be true from consent persisted in an earlier session, before this session
+     * has started the SDK. Loading then races SDK bring-up; it is the same pair
+     * `canShowAds` requires before any banner may render.
      */
     private fun preloadWhenConsented() {
         coroutineScope.launch {
-            adsSessionCoordinator.state.first { it.canRequestAds }
+            adsSessionCoordinator.state.first { it.canRequestAds && it.isSdkReady }
             removeAdsAdChain.startPreloading()
         }
     }
@@ -111,8 +124,9 @@ class AdPlacementViewModel(
                 _showRemoveAdsOffer.update { false }
                 removeAdsAdChain.requestRemoveAds(
                     activity = action.activity,
-                    onGranted = { durationMs ->
+                    onGranted = { durationMs, grant ->
                         adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
+                        announceGrant(grant)
                     },
                     onDeclined = {
                         // User closed the ad before earning the reward — no
@@ -125,5 +139,19 @@ class AdPlacementViewModel(
                 _showRemoveAdsOffer.update { false }
             }
         }
+    }
+
+    /**
+     * Tells the user what just happened. The grace path is otherwise silent and
+     * instantaneous — the ad chain resolves without ever presenting anything —
+     * so from the user's side the button appeared to do nothing while quietly
+     * handing them a shorter window than the offer promised.
+     */
+    private fun announceGrant(grant: RemoveAdsGrant) {
+        val message = when (grant) {
+            RemoveAdsGrant.EARNED -> stringProvider.get(SharedRes.strings.remove_ads_granted)
+            RemoveAdsGrant.GRACE -> stringProvider.get(SharedRes.strings.remove_ads_granted_grace)
+        }
+        coroutineScope.launch { snackbarController.sendEvent(SnackbarEvent(message = message)) }
     }
 }

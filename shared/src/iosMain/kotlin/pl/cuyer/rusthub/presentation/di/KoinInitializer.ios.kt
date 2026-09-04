@@ -134,6 +134,8 @@ actual fun platformModule(passphrase: String): Module = module {
             adsSessionCoordinator = get(),
             adsEntitlementCoordinator = get(),
             removeAdsAdChain = get(),
+            snackbarController = get(),
+            stringProvider = get(),
         )
     }
     factory {

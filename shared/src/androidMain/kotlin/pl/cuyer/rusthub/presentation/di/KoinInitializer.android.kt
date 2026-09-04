@@ -131,6 +131,8 @@ actual fun platformModule(passphrase: String): Module {
                 adsSessionCoordinator = get(),
                 adsEntitlementCoordinator = get(),
                 removeAdsAdChain = get(),
+                snackbarController = get(),
+                stringProvider = get(),
             )
         }
         single { SyncScheduler(get()) }

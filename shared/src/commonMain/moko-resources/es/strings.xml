@@ -799,6 +799,8 @@
     <string name="remove_ads_dialog_body">Mira un breve anuncio con recompensa para ocultar todos los anuncios durante las próximas 24 horas.</string>
     <string name="remove_ads_dialog_confirm">Ver anuncio</string>
     <string name="remove_ads_dialog_cancel">No, gracias</string>
+    <string name="remove_ads_granted">Listo — sin anuncios durante 24 horas.</string>
+    <string name="remove_ads_granted_grace">No pudimos cargar el anuncio — culpa nuestra, no tuya. Te quitamos los anuncios 2 horas igualmente.</string>
     <string name="server_type">Tipo de servidor</string>
     <string name="active_filters">Activos</string>
     <string name="limits">Límites</string>

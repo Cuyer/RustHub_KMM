@@ -11,11 +11,19 @@ import pl.cuyer.rusthub.util.BuildType
  */
 object IosAdsBridge {
     /**
-     * Builds a loaded anchored-adaptive banner for the given ad unit and
-     * width (in points). The returned view is sized by the factory; Compose
-     * wraps it at [bannerHeight]'s reported height.
+     * Builds an anchored-adaptive banner for the given ad unit and width (in
+     * points) and starts loading it. The returned view is sized by the
+     * factory; Compose wraps it at [bannerHeight]'s reported height.
+     *
+     * [onAdLoaded] reports every load outcome, not just the first: `true` once
+     * a creative is on the view, `false` when the request failed. The slot must
+     * stay unmounted until it is `true` — a `BannerView` with no fill draws
+     * nothing, and reserving its height regardless is what put a blank
+     * rectangle above the bottom bar. It fires again on each auto-refresh.
      */
-    var bannerViewFactory: ((adUnitId: String, widthPt: Double) -> UIView)? = null
+    var bannerViewFactory: (
+        (adUnitId: String, widthPt: Double, onAdLoaded: (Boolean) -> Unit) -> UIView
+    )? = null
 
     /** Height in points of an anchored adaptive banner at the given width. */
     var bannerHeight: ((widthPt: Double) -> Double)? = null

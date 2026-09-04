@@ -17,6 +17,20 @@ private const val REASON_EARNED = "earned"
 private const val REASON_WATCHED = "watched"
 
 /**
+ * Why a suppression window was granted. The caller needs this to tell the user
+ * the truth: a window earned by watching an ad and a window handed over because
+ * the app could not deliver one are the same feature but not the same message,
+ * and only the second one is an apology.
+ */
+enum class RemoveAdsGrant {
+    /** The user watched an ad through to the reward. */
+    EARNED,
+
+    /** No ad could be shown at all — see [RemoveAdsAdChain.GRACE_DURATION_MS]. */
+    GRACE,
+}
+
+/**
  * Resolves a "remove ads" click into a definite outcome. The chain tries ad
  * formats in order of value — rewarded, then rewarded interstitial, then
  * plain interstitial — and if none can be shown because the loader failed
@@ -58,14 +72,14 @@ class RemoveAdsAdChain(
 
     /**
      * Run the chain. Exactly one of the callbacks fires:
-     * - [onGranted] with the suppression duration — an ad was completed, or
-     *   nothing could be shown and the window is granted as grace.
+     * - [onGranted] with the suppression duration and whether it was earned or
+     *   granted as grace — an ad was completed, or nothing could be shown.
      * - [onDeclined] — the user dismissed a rewarded format without earning
      *   the reward.
      */
     fun requestRemoveAds(
         activity: Any,
-        onGranted: (durationMs: Long) -> Unit,
+        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
         onDeclined: () -> Unit,
     ) {
         tryRewarded(activity, onGranted, onDeclined)
@@ -73,7 +87,7 @@ class RemoveAdsAdChain(
 
     private fun tryRewarded(
         activity: Any,
-        onGranted: (durationMs: Long) -> Unit,
+        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
         onDeclined: () -> Unit,
     ) {
         if (!rewardedAdManager.isReady.value) {
@@ -83,7 +97,9 @@ class RemoveAdsAdChain(
         }
         rewardedAdManager.showAd(
             activity = activity,
-            onRewarded = { durationMs -> grant(FORMAT_REWARDED, REASON_EARNED, durationMs, onGranted) },
+            onRewarded = { durationMs ->
+                grant(FORMAT_REWARDED, REASON_EARNED, durationMs, RemoveAdsGrant.EARNED, onGranted)
+            },
             onDismissed = { decline(FORMAT_REWARDED, onDeclined) },
             onFailed = { reason ->
                 Napier.w(tag = TAG, message = "rewarded show failed: $reason")
@@ -95,7 +111,7 @@ class RemoveAdsAdChain(
 
     private fun tryRewardedInterstitial(
         activity: Any,
-        onGranted: (durationMs: Long) -> Unit,
+        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
         onDeclined: () -> Unit,
     ) {
         if (!rewardedInterstitialAdManager.isReady.value) {
@@ -106,7 +122,13 @@ class RemoveAdsAdChain(
         rewardedInterstitialAdManager.showAd(
             activity = activity,
             onRewarded = { durationMs ->
-                grant(FORMAT_REWARDED_INTERSTITIAL, REASON_EARNED, durationMs, onGranted)
+                grant(
+                    FORMAT_REWARDED_INTERSTITIAL,
+                    REASON_EARNED,
+                    durationMs,
+                    RemoveAdsGrant.EARNED,
+                    onGranted,
+                )
             },
             onDismissed = { decline(FORMAT_REWARDED_INTERSTITIAL, onDeclined) },
             onFailed = { reason ->
@@ -119,12 +141,12 @@ class RemoveAdsAdChain(
 
     private fun tryInterstitial(
         activity: Any,
-        onGranted: (durationMs: Long) -> Unit,
+        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
         lastReason: String,
     ) {
         if (!interstitialAdManager.isReady.value) {
             fallback(FORMAT_INTERSTITIAL, REASON_NOT_READY)
-            grant(SOURCE_GRACE, lastReason, GRACE_DURATION_MS, onGranted)
+            grant(SOURCE_GRACE, lastReason, GRACE_DURATION_MS, RemoveAdsGrant.GRACE, onGranted)
             return
         }
         interstitialAdManager.showAd(
@@ -136,13 +158,20 @@ class RemoveAdsAdChain(
                     FORMAT_INTERSTITIAL,
                     REASON_WATCHED,
                     RewardedAdManager.AD_FREE_DURATION_MS,
+                    RemoveAdsGrant.EARNED,
                     onGranted,
                 )
             },
             onFailed = { reason ->
                 Napier.w(tag = TAG, message = "interstitial show failed: $reason")
                 fallback(FORMAT_INTERSTITIAL, REASON_SHOW_FAILED)
-                grant(SOURCE_GRACE, REASON_SHOW_FAILED, GRACE_DURATION_MS, onGranted)
+                grant(
+                    SOURCE_GRACE,
+                    REASON_SHOW_FAILED,
+                    GRACE_DURATION_MS,
+                    RemoveAdsGrant.GRACE,
+                    onGranted,
+                )
             },
         )
     }
@@ -156,11 +185,15 @@ class RemoveAdsAdChain(
         source: String,
         reason: String,
         durationMs: Long,
-        onGranted: (durationMs: Long) -> Unit,
+        kind: RemoveAdsGrant,
+        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
     ) {
-        Napier.d(tag = TAG, message = "granted: source=$source reason=$reason durationMs=$durationMs")
+        Napier.d(
+            tag = TAG,
+            message = "granted: source=$source reason=$reason durationMs=$durationMs kind=$kind",
+        )
         analytics.log(AnalyticsEvent.RemoveAdsGranted(source, reason))
-        onGranted(durationMs)
+        onGranted(durationMs, kind)
     }
 
     private fun decline(format: String, onDeclined: () -> Unit) {

@@ -22,6 +22,15 @@ enum AdsBridge {
     /// stalls the ads pipeline. Google Mobile Ads reads the resulting status
     /// itself, which is why it runs before `MobileAds.start`.
     private static func requestTrackingAuthorizationIfNeeded(then completion: @escaping () -> Void) {
+        #if targetEnvironment(simulator)
+        // Simulator-only, and for the same reason as the UMP geography bypass
+        // below: this host has no tap injection, so a modal ATT prompt stalls
+        // the whole ads pipeline forever — `MobileAds.start` never runs, the
+        // slot never becomes eligible, and the banner can never be inspected.
+        // Real devices, debug or release, keep the real prompt.
+        completion()
+        return
+        #endif
         guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else {
             completion()
             return
@@ -132,8 +141,14 @@ enum AdsBridge {
             }
         }
 
+        // The LARGE anchored adaptive size, matching Android's
+        // `AdSize.getLargeAnchoredAdaptiveBannerAdSize`. The plain
+        // current-orientation variant both platforms started from is deprecated
+        // in GMA 13, and its shorter slot draws less demand. Google documents
+        // this call as main-queue only; every caller here is on the Compose
+        // main thread.
         IosAdsBridge.shared.bannerHeight = { widthPt in
-            let h = currentOrientationAnchoredAdaptiveBanner(
+            let h = largeAnchoredAdaptiveBanner(
                 width: CGFloat(truncating: widthPt)
             ).size.height
             return KotlinDouble(double: Double(h))
@@ -141,7 +156,15 @@ enum AdsBridge {
 
         IosAdsBridge.shared.loadRewarded = { adUnitId, onResult in
             RewardedAd.load(with: adUnitId, request: Request()) { ad, error in
-                RewardedHolder.shared.ad = ad
+                if let error {
+                    NSLog("AdsBridge: rewarded load failed unit=\(adUnitId) error=\(error.localizedDescription)")
+                } else {
+                    NSLog("AdsBridge: rewarded loaded unit=\(adUnitId)")
+                }
+                // Only overwrite on success. Assigning unconditionally threw
+                // away an ad that was already loaded and ready whenever a later
+                // load happened to fail.
+                if let ad { RewardedHolder.shared.ad = ad }
                 onResult(KotlinBoolean(bool: ad != nil), error?.localizedDescription)
             }
         }
@@ -153,6 +176,11 @@ enum AdsBridge {
                     return
                 }
                 RewardedHolder.shared.onDismissed = { onDismissed() }
+                // A failure to PRESENT used to be reported through onDismissed,
+                // i.e. as "the user closed the ad early" — so the chain treated
+                // an SDK error as a deliberate decline, never fell through to
+                // its fallbacks, and left the tap looking like it did nothing.
+                RewardedHolder.shared.onFailed = { reason in onFailed(reason) }
                 ad.fullScreenContentDelegate = RewardedHolder.shared
                 ad.present(from: root) {
                     onRewarded()
@@ -160,18 +188,78 @@ enum AdsBridge {
             }
         }
 
-        IosAdsBridge.shared.bannerViewFactory = { adUnitId, widthPt in
-            let size = currentOrientationAnchoredAdaptiveBanner(
+        IosAdsBridge.shared.bannerViewFactory = { adUnitId, widthPt, onAdLoaded in
+            let size = largeAnchoredAdaptiveBanner(
                 width: CGFloat(truncating: widthPt)
             )
             let banner = BannerView(adSize: size)
             banner.adUnitID = adUnitId
-            banner.rootViewController = UIApplication.shared.connectedScenes
-                .compactMap { ($0 as? UIWindowScene)?.keyWindow }
-                .first?.rootViewController
+            banner.rootViewController = rootViewController()
+            // Retained for the life of the banner: GMA holds its delegate
+            // weakly, so without this the observer would deallocate before the
+            // first callback and every load outcome would be lost again.
+            let observer = BannerLoadObserver { loaded in
+                onAdLoaded(KotlinBoolean(bool: loaded))
+            }
+            banner.delegate = observer
+            BannerObserverRegistry.shared.retain(observer, for: banner)
             banner.load(Request())
             return banner
         }
+    }
+}
+
+/// Reports every banner load outcome back to the shared slot and retries a
+/// failed request.
+///
+/// The banner had no delegate at all before this: a no-fill or a network error
+/// was silent, nothing retried it, and the shared slot reserved the creative's
+/// height regardless — which is what rendered a blank rectangle above the
+/// bottom bar. Retries are capped and back off, because a banner that cannot
+/// fill usually cannot fill for a while, and hammering the request is both
+/// wasted battery and an invalid-traffic risk on the account.
+final class BannerLoadObserver: NSObject, BannerViewDelegate {
+    private let onAdLoaded: (Bool) -> Void
+    private var retries = 0
+    private static let maxRetries = 4
+
+    init(onAdLoaded: @escaping (Bool) -> Void) {
+        self.onAdLoaded = onAdLoaded
+    }
+
+    func bannerViewDidReceiveAd(_ bannerView: BannerView) {
+        NSLog("AdsBridge: banner loaded unit=\(bannerView.adUnitID ?? "nil")")
+        retries = 0
+        onAdLoaded(true)
+    }
+
+    func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
+        NSLog("AdsBridge: banner failed unit=\(bannerView.adUnitID ?? "nil") error=\(error.localizedDescription)")
+        onAdLoaded(false)
+        guard retries < Self.maxRetries else {
+            NSLog("AdsBridge: banner retries exhausted, slot stays empty")
+            return
+        }
+        retries += 1
+        // 4s, 8s, 16s, 32s.
+        let delay = pow(2.0, Double(retries)) * 2.0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak bannerView] in
+            guard let bannerView else { return }
+            NSLog("AdsBridge: banner retry #\(self.retries) after \(delay)s")
+            bannerView.load(Request())
+        }
+    }
+}
+
+/// Keeps each banner's delegate alive exactly as long as the banner itself.
+/// Keyed by object identity and held weakly on the banner side so a slot that
+/// goes away takes its observer with it.
+final class BannerObserverRegistry {
+    static let shared = BannerObserverRegistry()
+    private let table = NSMapTable<BannerView, BannerLoadObserver>.weakToStrongObjects()
+
+    func retain(_ observer: BannerLoadObserver, for banner: BannerView) {
+        table.setObject(observer, forKey: banner)
     }
 }
 
@@ -181,19 +269,31 @@ final class RewardedHolder: NSObject, FullScreenContentDelegate {
     static let shared = RewardedHolder()
     var ad: RewardedAd?
     var onDismissed: (() -> Void)?
+    var onFailed: ((String) -> Void)?
 
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
         self.ad = nil
-        onDismissed?()
-        onDismissed = nil
+        let dismissed = onDismissed
+        clearCallbacks()
+        dismissed?()
     }
 
     func ad(
         _ ad: FullScreenPresentingAd,
         didFailToPresentFullScreenContentWithError error: Error
     ) {
+        NSLog("AdsBridge: rewarded present failed error=\(error.localizedDescription)")
         self.ad = nil
-        onDismissed?()
+        let failed = onFailed
+        clearCallbacks()
+        failed?(error.localizedDescription)
+    }
+
+    /// Both callbacks go at once: exactly one outcome may be reported per
+    /// presentation, and leaving the other one armed would let a later
+    /// presentation fire a stale closure from the previous attempt.
+    private func clearCallbacks() {
         onDismissed = nil
+        onFailed = nil
     }
 }

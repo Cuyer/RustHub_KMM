@@ -71,6 +71,7 @@ import pl.cuyer.rusthub.util.NotificationPermissionResult
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.RemoveAdsAdChain
+import pl.cuyer.rusthub.util.RemoveAdsGrant
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
 import pl.cuyer.rusthub.util.VkAuthClient
@@ -147,13 +148,16 @@ class SettingsViewModel(
     }
 
     /**
-     * Warms the "remove ads" formats only once UMP says ads may be requested —
-     * consent runs on the first signed-in screen, so preloading unconditionally
-     * could fire an ad request while the consent form is still on screen.
+     * Warms the "remove ads" formats only once UMP says ads may be requested
+     * and the ad SDK is up — consent runs on the first signed-in screen, so
+     * preloading unconditionally could fire an ad request while the consent
+     * form is still on screen. Settings can also be reached before this
+     * session's consent pass has run, where `canRequestAds` is already true
+     * from persisted consent but the SDK has not started yet.
      */
     private fun preloadWhenConsented() {
         coroutineScope.launch {
-            adsSessionCoordinator.state.first { it.canRequestAds }
+            adsSessionCoordinator.state.first { it.canRequestAds && it.isSdkReady }
             removeAdsAdChain.startPreloading()
         }
     }
@@ -646,13 +650,28 @@ class SettingsViewModel(
         }
         removeAdsAdChain.requestRemoveAds(
             activity = activity,
-            onGranted = { durationMs ->
+            onGranted = { durationMs, grant ->
                 adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
+                announceGrant(grant)
             },
             onDeclined = {
                 // User closed the ad before earning the reward — no suppression granted.
             },
         )
+    }
+
+    /**
+     * Says out loud which window the user just got. Without this the grace path
+     * is indistinguishable from a no-op: the chain resolves instantly, without
+     * presenting an ad, and the only visible effect is the countdown row
+     * appearing with a shorter duration than the button promised.
+     */
+    private fun announceGrant(grant: RemoveAdsGrant) {
+        val message = when (grant) {
+            RemoveAdsGrant.EARNED -> stringProvider.get(SharedRes.strings.remove_ads_granted)
+            RemoveAdsGrant.GRACE -> stringProvider.get(SharedRes.strings.remove_ads_granted_grace)
+        }
+        coroutineScope.launch { snackbarController.sendEvent(SnackbarEvent(message = message)) }
     }
 
     private fun currentTimeMs(): Long = Clock.System.now().toEpochMilliseconds()

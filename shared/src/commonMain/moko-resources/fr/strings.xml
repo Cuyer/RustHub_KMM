@@ -799,6 +799,8 @@
     <string name="remove_ads_dialog_body">Regardez une courte annonce récompensée pour masquer toutes les publicités pendant les 24 prochaines heures.</string>
     <string name="remove_ads_dialog_confirm">Regarder l'annonce</string>
     <string name="remove_ads_dialog_cancel">Non merci</string>
+    <string name="remove_ads_granted">C'est bon — plus de pub pendant 24 heures.</string>
+    <string name="remove_ads_granted_grace">L'annonce n'a pas pu se charger — c'est de notre faute, pas de la vôtre. Pas de pub pendant 2 heures quand même.</string>
     <string name="server_type">Type de serveur</string>
     <string name="active_filters">Actifs</string>
     <string name="limits">Limites</string>
