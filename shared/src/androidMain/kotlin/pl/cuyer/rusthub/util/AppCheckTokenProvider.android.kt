@@ -9,6 +9,8 @@ import com.google.firebase.appcheck.FirebaseAppCheck
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
@@ -451,8 +453,7 @@ actual class AppCheckTokenProvider actual constructor() {
          * last fetch settled. Process-wide because the thing it tracks is:
          * `cachedTokenTask` is one field on one SDK singleton.
          */
-        @Volatile
-        private var unresolvedSince: TimeMark? = null
+        private val unresolvedSince = MutableStateFlow<TimeMark?>(null)
 
         /**
          * Latched once and never cleared. A `cachedTokenTask` that hangs stays
@@ -460,21 +461,27 @@ actual class AppCheckTokenProvider actual constructor() {
          * completes or is cancelled, and neither will happen — so re-probing
          * the normal path could only burn another budget confirming it.
          */
-        @Volatile
-        private var wedged: Boolean = false
+        private val wedged = MutableStateFlow(false)
 
-        val isWedged: Boolean get() = wedged
+        val isWedged: Boolean get() = wedged.value
 
         /** A fetch settled, so nothing is stuck. */
         fun onFetchSettled() {
-            unresolvedSince = null
+            unresolvedSince.update { null }
         }
 
         /** A fetch outlived its budget without settling. */
         fun onFetchStillRunning(attemptStart: TimeMark) {
-            val since = unresolvedSince ?: attemptStart.also { unresolvedSince = it }
-            if (!wedged && since.elapsedNow().inWholeMilliseconds >= WEDGE_THRESHOLD_MS) {
-                wedged = true
+            // Two overlapping calls keep the earlier start: the unresolved run
+            // began when the first of them did. The elvis only fires if a fetch
+            // settled in between, and a settled fetch means nothing is stuck.
+            unresolvedSince.compareAndSet(expect = null, update = attemptStart)
+            val since = unresolvedSince.value ?: attemptStart
+            // The compare-and-set latches exactly once, so the log below is
+            // written once however many calls cross the threshold together.
+            if (since.elapsedNow().inWholeMilliseconds >= WEDGE_THRESHOLD_MS &&
+                wedged.compareAndSet(expect = false, update = true)
+            ) {
                 CrashReporter.log(
                     "[app_check_diag] wedged unresolvedForMs=" +
                         "${since.elapsedNow().inWholeMilliseconds} " +

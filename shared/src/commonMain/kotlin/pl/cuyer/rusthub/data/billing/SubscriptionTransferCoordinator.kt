@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -17,7 +18,6 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.usecase.GetProStatusUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
-import kotlin.concurrent.Volatile
 
 private const val TAG = "SubscriptionTransfer"
 
@@ -83,17 +83,16 @@ class SubscriptionTransferCoordinator(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    @Volatile
-    private var started = false
+    private val started = MutableStateFlow(false)
 
     /**
      * Idempotent: the Android host recreates its startup view model on every
      * configuration change, and a second collector would re-run the transfer
-     * for an identity that has not moved.
+     * for an identity that has not moved. The compare-and-set makes that hold
+     * for two concurrent callers too, which a plain check-then-set would not.
      */
     fun start() {
-        if (started) return
-        started = true
+        if (!started.compareAndSet(expect = false, update = true)) return
         var seen = false
         var previous: AuthIdentity? = null
         getUserUseCase()

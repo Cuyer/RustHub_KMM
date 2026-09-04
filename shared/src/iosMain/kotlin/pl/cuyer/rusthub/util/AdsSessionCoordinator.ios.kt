@@ -16,7 +16,6 @@ import pl.cuyer.rusthub.domain.model.ProStatus
 import pl.cuyer.rusthub.domain.model.ads.AdsEligibilityState
 import pl.cuyer.rusthub.domain.usecase.GetProStatusUseCase
 import pl.cuyer.rusthub.ui.ads.IosAdsBridge
-import kotlin.concurrent.Volatile
 
 private const val TAG = "AdsSessionCoordinator"
 
@@ -35,15 +34,6 @@ actual class AdsSessionCoordinator : KoinComponent {
     // controller, so the host bridge has to be called on the main thread.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    /**
-     * Latched once the backend says this account is subscribed. Mirrors the
-     * Android actual: a subscriber must never be shown the consent form and
-     * must never have the ad SDK started, and [refreshStatus] can otherwise
-     * revive eligibility from a consent stored while the account was free.
-     */
-    @Volatile
-    private var isSubscriber = false
-
     private val _state = MutableStateFlow(
         AdsEligibilityState(
             isInitialized = false,
@@ -60,7 +50,6 @@ actual class AdsSessionCoordinator : KoinComponent {
             // ProStatus.UNKNOWN (no account row) — that is the signed-out
             // state, where consent still has to be gathered.
             if (getProStatusUseCase().first() == ProStatus.PRO) {
-                isSubscriber = true
                 Napier.d(tag = TAG) { "[$source] subscriber; skipping consent" }
                 publishSubscriberState()
                 return@launch
@@ -85,23 +74,21 @@ actual class AdsSessionCoordinator : KoinComponent {
         }
     }
 
-    /** Resolved, with ads off for good: nothing waits on an answer that never comes. */
+    /**
+     * Resolved, with ads off for good: nothing waits on an answer that never
+     * comes. Mirrors the Android actual: a subscriber must never be shown the
+     * consent form and must never have the ad SDK started, and [refreshStatus]
+     * could otherwise revive eligibility from a consent stored while the
+     * account was free. The latch lives in the state so it is read atomically
+     * with the rest of it.
+     */
     private fun publishSubscriberState() {
-        _state.update {
-            AdsEligibilityState(
-                isInitialized = true,
-                canRequestAds = false,
-                isPrivacyOptionsRequired = false,
-                isSdkReady = false,
-            )
-        }
+        _state.update { AdsEligibilityState(isInitialized = true, isSubscriber = true) }
     }
 
     actual fun refreshStatus(source: String) {
-        if (isSubscriber) {
-            publishSubscriberState()
-            return
-        }
+        // Final state; see publishSubscriberState.
+        if (state.value.isSubscriber) return
         val status = IosAdsBridge.consentStatus ?: return
         _state.update {
             it.copy(

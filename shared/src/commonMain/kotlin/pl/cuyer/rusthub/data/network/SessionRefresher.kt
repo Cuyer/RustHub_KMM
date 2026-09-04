@@ -2,6 +2,9 @@ package pl.cuyer.rusthub.data.network
 
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -15,7 +18,6 @@ import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.rethrowIfCancellation
-import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -106,17 +108,22 @@ internal class SessionRefresher(
     private val mutex = Mutex()
 
     /**
-     * When the proactive path may next attempt a rotation, or null when it is
-     * free to. Read off the mutex on the hot path so a request that is only
-     * going to be told "not yet" does not first queue behind the in-flight
-     * attempt it would have been told to wait for.
+     * The proactive backoff: when that path may next attempt a rotation, or
+     * null when it is free to, and how many transient failures in a row got it
+     * there (capped at [MAX_BACKOFF_DOUBLINGS]).
      */
-    @Volatile
-    private var proactiveRetryAt: Instant? = null
+    private data class Backoff(
+        val retryAt: Instant? = null,
+        val transientFailures: Int = 0,
+    )
 
-    /** Consecutive transient failures, capped at [MAX_BACKOFF_DOUBLINGS]. */
-    @Volatile
-    private var consecutiveTransientFailures: Int = 0
+    /**
+     * Written only under [mutex]; read off it on the hot path, so a request
+     * that is only going to be told "not yet" does not first queue behind the
+     * in-flight attempt it would have been told to wait for. A [MutableStateFlow]
+     * gives that reader an atomic snapshot of both fields at once.
+     */
+    private val backoff = MutableStateFlow(Backoff())
 
     private sealed interface Outcome {
         data class Tokens(val tokens: BearerTokens) : Outcome
@@ -239,7 +246,7 @@ internal class SessionRefresher(
         }
 
     private fun isProactiveBackoffActive(): Boolean {
-        val retryAt = proactiveRetryAt ?: return false
+        val retryAt = backoff.value.retryAt ?: return false
         return now() < retryAt
     }
 
@@ -251,13 +258,18 @@ internal class SessionRefresher(
      * path would fail it the same way.
      */
     private fun noteTransientFailure() {
-        val failures = (consecutiveTransientFailures + 1).coerceAtMost(MAX_BACKOFF_DOUBLINGS)
-        val delay = (PROACTIVE_REFRESH_BACKOFF * (1 shl (failures - 1)))
-            .coerceAtMost(MAX_PROACTIVE_REFRESH_BACKOFF)
-        consecutiveTransientFailures = failures
-        proactiveRetryAt = now() + delay
-        warn("http.auth.refresh_backoff", "failures=$failures nextAttemptIn=$delay")
+        val armed = backoff.updateAndGet { current ->
+            val failures = (current.transientFailures + 1).coerceAtMost(MAX_BACKOFF_DOUBLINGS)
+            Backoff(retryAt = now() + delayFor(failures), transientFailures = failures)
+        }
+        val failures = armed.transientFailures
+        warn("http.auth.refresh_backoff", "failures=$failures nextAttemptIn=${delayFor(failures)}")
     }
+
+    /** Doubles per consecutive failure, from [PROACTIVE_REFRESH_BACKOFF] up to the ceiling. */
+    private fun delayFor(failures: Int): Duration =
+        (PROACTIVE_REFRESH_BACKOFF * (1 shl (failures - 1)))
+            .coerceAtMost(MAX_PROACTIVE_REFRESH_BACKOFF)
 
     /**
      * Anything that produced a usable pair, or ended the session, clears it -
@@ -265,8 +277,7 @@ internal class SessionRefresher(
      * than inheriting the dead session's penalty.
      */
     private fun clearProactiveBackoff() {
-        consecutiveTransientFailures = 0
-        proactiveRetryAt = null
+        backoff.update { Backoff() }
     }
 
     private suspend fun persist(tokens: TokenPairDto, previous: User) {

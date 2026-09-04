@@ -34,16 +34,15 @@ actual class InterstitialAdManager(
 
     private var currentAd: InterstitialAd? = null
 
-    @Volatile
-    private var loadStarted = false
+    /** Compare-and-set so two callers racing into [startPreloading] start one load. */
+    private val loadStarted = MutableStateFlow(false)
 
     actual fun startPreloading() {
         if (adUnitId.isBlank()) {
             Napier.w(tag = TAG, message = "interstitialAdUnitId is blank — skipping preload")
             return
         }
-        if (loadStarted) return
-        loadStarted = true
+        if (!loadStarted.compareAndSet(expect = false, update = true)) return
         scope.launch {
             adsSdkInitializer.awaitReady()
             loadNextAd()

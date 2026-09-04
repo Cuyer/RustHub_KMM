@@ -10,9 +10,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -48,11 +48,15 @@ class AndroidSecureTokenStorage(
     private val storageFile: File by lazy(LazyThreadSafetyMode.NONE) {
         File(context.filesDir, STORAGE_FILE_NAME)
     }
-    private val cacheLock = Mutex()
-    @Volatile
-    private var cachedTokens: SecureTokens? = null
-    @Volatile
-    private var loadedFromDisk: Boolean = false
+    /**
+     * What the last disk read or write left behind, or null until either has
+     * happened. A [MutableStateFlow] so the fill-if-empty in [load] and the
+     * overwrites in [save] and [clear] are each one atomic step, with no lock.
+     */
+    private val cache = MutableStateFlow<CachedTokens?>(null)
+
+    /** A settled cache; [tokens] is null when there is no session on disk. */
+    private data class CachedTokens(val tokens: SecureTokens?)
 
     private inner class TokensSerializer : Serializer<ByteArray> {
         override val defaultValue: ByteArray = ByteArray(0)
@@ -97,18 +101,11 @@ class AndroidSecureTokenStorage(
     override suspend fun save(tokens: SecureTokens) {
         val payload = json.encodeToString(tokens).encodeToByteArray()
         dataStore.updateData { payload }
-        cacheLock.withLock {
-            cachedTokens = tokens
-            loadedFromDisk = true
-        }
+        cache.update { CachedTokens(tokens) }
     }
 
     override suspend fun load(): SecureTokens? {
-        cacheLock.withLock {
-            if (loadedFromDisk) {
-                return cachedTokens
-            }
-        }
+        cache.value?.let { return it.tokens }
         val raw = try {
             dataStore.data.first()
         } catch (e: Exception) {
@@ -125,19 +122,15 @@ class AndroidSecureTokenStorage(
             runCatching { json.decodeFromString<SecureTokens>(raw.decodeToString()) }
                 .getOrNull()
         }
-        cacheLock.withLock {
-            cachedTokens = tokens
-            loadedFromDisk = true
-        }
-        return tokens
+        // A save or clear that landed while the disk was being read is newer
+        // than what was read, so only an empty cache takes the disk's answer.
+        cache.compareAndSet(expect = null, update = CachedTokens(tokens))
+        return cache.value?.tokens
     }
 
     override suspend fun clear() {
         dataStore.updateData { ByteArray(0) }
-        cacheLock.withLock {
-            cachedTokens = null
-            loadedFromDisk = true
-        }
+        cache.update { CachedTokens(null) }
     }
 
     private fun resetStorage() {

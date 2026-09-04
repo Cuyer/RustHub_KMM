@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.Application
 import android.content.MutableContextWrapper
 import android.os.Bundle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import java.lang.ref.WeakReference
 
 /**
@@ -42,11 +44,11 @@ import java.lang.ref.WeakReference
 class ActivityProvider(
     private val application: Application
 ) : Application.ActivityLifecycleCallbacks {
-    @Volatile
-    private var activityRef: WeakReference<Activity>? = null
-
-    @Volatile
-    private var resumedRef: WeakReference<Activity>? = null
+    // Written from the main thread's lifecycle callbacks, read from any
+    // thread: a MutableStateFlow publishes each write, and update {} makes the
+    // conditional clears in the pause and destroy callbacks single steps.
+    private val activityRef = MutableStateFlow<WeakReference<Activity>?>(null)
+    private val resumedRef = MutableStateFlow<WeakReference<Activity>?>(null)
 
     /**
      * Context for APIs whose UI outlives a single activity instance — Credential
@@ -63,7 +65,7 @@ class ActivityProvider(
     }
 
     /** The app's own newest Activity that has not been destroyed, or null. */
-    fun currentActivity(): Activity? = activityRef?.get()
+    fun currentActivity(): Activity? = activityRef.value?.get()
 
     /**
      * The app's own Activity that is in front right now (resumed), or null:
@@ -71,14 +73,14 @@ class ActivityProvider(
      * sheet, a sign-in) is covering it. The one to hand anything that must be
      * SEEN.
      */
-    fun resumedActivity(): Activity? = resumedRef?.get()
+    fun resumedActivity(): Activity? = resumedRef.value?.get()
         ?.takeUnless { it.isFinishing || it.isDestroyed }
 
     private fun isOurs(activity: Activity): Boolean =
         activity.javaClass.name.startsWith(HOST_PACKAGE)
 
     private fun track(activity: Activity) {
-        activityRef = WeakReference(activity)
+        activityRef.update { WeakReference(activity) }
         credentialContext.baseContext = activity
     }
 
@@ -93,23 +95,23 @@ class ActivityProvider(
     override fun onActivityResumed(activity: Activity) {
         if (!isOurs(activity)) return
         track(activity)
-        resumedRef = WeakReference(activity)
+        resumedRef.update { WeakReference(activity) }
     }
 
     override fun onActivityPaused(activity: Activity) {
-        if (resumedRef?.get() === activity) resumedRef = null
+        resumedRef.update { if (it?.get() === activity) null else it }
     }
 
     override fun onActivityStopped(activity: Activity) {}
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
 
     override fun onActivityDestroyed(activity: Activity) {
-        if (resumedRef?.get() === activity) resumedRef = null
+        resumedRef.update { if (it?.get() === activity) null else it }
         // On a configuration change the replacement rebases the wrapper in
         // onActivityCreated immediately after this, so the application fallback
         // is not observable. Any other destroy is a real teardown.
         if (currentActivity() === activity) {
-            activityRef = null
+            activityRef.update { null }
             credentialContext.baseContext = application
         }
     }

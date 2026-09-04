@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.data.network
 
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import okhttp3.Call
 import okhttp3.Connection
 import okhttp3.EventListener
@@ -40,22 +42,29 @@ private const val MAX_MESSAGE_CHARS = 120
  */
 internal class ConnectionDiagnosticsEventListener : EventListener() {
 
-    // OkHttp delivers these callbacks from whichever thread drives the call,
-    // and not necessarily the same one throughout.
-    @Volatile private var callMark: TimeMark? = null
-    @Volatile private var dnsMark: TimeMark? = null
-    @Volatile private var connectMark: TimeMark? = null
+    /**
+     * Everything the callbacks record, as one immutable value. OkHttp delivers
+     * them from whichever thread drives the call, and not necessarily the same
+     * one throughout, so each callback folds its measurement in with one
+     * atomic `update` and [logCall] reads one consistent snapshot.
+     */
+    private data class Phases(
+        val callMark: TimeMark? = null,
+        val dnsMark: TimeMark? = null,
+        val connectMark: TimeMark? = null,
+        val queuedMs: Long = UNSET,
+        val dnsMs: Long = UNSET,
+        val connectMs: Long = UNSET,
+        val ttfbMs: Long = UNSET,
+        val connectAttempts: Int = 0,
+        val connectFailures: Int = 0,
+        val canceled: Boolean = false,
+    )
 
-    @Volatile private var queuedMs = UNSET
-    @Volatile private var dnsMs = UNSET
-    @Volatile private var connectMs = UNSET
-    @Volatile private var ttfbMs = UNSET
-    @Volatile private var connectAttempts = 0
-    @Volatile private var connectFailures = 0
-    @Volatile private var canceled = false
+    private val phases = MutableStateFlow(Phases())
 
     override fun callStart(call: Call) {
-        callMark = TimeSource.Monotonic.markNow()
+        phases.update { it.copy(callMark = TimeSource.Monotonic.markNow()) }
     }
 
     /**
@@ -63,22 +72,28 @@ internal class ConnectionDiagnosticsEventListener : EventListener() {
      * the first real work is the time spent waiting for a slot.
      */
     private fun markWorkStarted() {
-        if (queuedMs == UNSET) queuedMs = elapsedSince(callMark)
+        phases.update {
+            if (it.queuedMs == UNSET) it.copy(queuedMs = elapsedSince(it.callMark)) else it
+        }
     }
 
     override fun dnsStart(call: Call, domainName: String) {
         markWorkStarted()
-        dnsMark = TimeSource.Monotonic.markNow()
+        phases.update { it.copy(dnsMark = TimeSource.Monotonic.markNow()) }
     }
 
     override fun dnsEnd(call: Call, domainName: String, inetAddressList: List<InetAddress>) {
-        dnsMs = elapsedSince(dnsMark)
+        phases.update { it.copy(dnsMs = elapsedSince(it.dnsMark)) }
     }
 
     override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) {
         markWorkStarted()
-        connectAttempts++
-        connectMark = TimeSource.Monotonic.markNow()
+        phases.update {
+            it.copy(
+                connectAttempts = it.connectAttempts + 1,
+                connectMark = TimeSource.Monotonic.markNow(),
+            )
+        }
     }
 
     override fun connectEnd(
@@ -87,7 +102,7 @@ internal class ConnectionDiagnosticsEventListener : EventListener() {
         proxy: Proxy,
         protocol: Protocol?,
     ) {
-        connectMs = accumulate(connectMs, connectMark)
+        phases.update { it.copy(connectMs = accumulate(it.connectMs, it.connectMark)) }
     }
 
     override fun connectFailed(
@@ -97,10 +112,14 @@ internal class ConnectionDiagnosticsEventListener : EventListener() {
         protocol: Protocol?,
         ioe: IOException,
     ) {
-        connectFailures++
         // Cumulative across routes: a single failed route says little, three of
         // them adding up to the request timeout is the whole diagnosis.
-        connectMs = accumulate(connectMs, connectMark)
+        phases.update {
+            it.copy(
+                connectFailures = it.connectFailures + 1,
+                connectMs = accumulate(it.connectMs, it.connectMark),
+            )
+        }
     }
 
     override fun connectionAcquired(call: Call, connection: Connection) {
@@ -109,15 +128,15 @@ internal class ConnectionDiagnosticsEventListener : EventListener() {
     }
 
     override fun responseHeadersStart(call: Call) {
-        ttfbMs = elapsedSince(callMark)
+        phases.update { it.copy(ttfbMs = elapsedSince(it.callMark)) }
     }
 
     override fun canceled(call: Call) {
-        canceled = true
+        phases.update { it.copy(canceled = true) }
     }
 
     override fun callEnd(call: Call) {
-        val totalMs = elapsedSince(callMark)
+        val totalMs = elapsedSince(phases.value.callMark)
         if (totalMs >= SLOW_CALL_THRESHOLD_MS) logCall(call, totalMs, outcome = "slow")
     }
 
@@ -128,7 +147,7 @@ internal class ConnectionDiagnosticsEventListener : EventListener() {
         val detail = ioe.message?.take(MAX_MESSAGE_CHARS)?.replace('\n', ' ')
         logCall(
             call = call,
-            totalMs = elapsedSince(callMark),
+            totalMs = elapsedSince(phases.value.callMark),
             outcome = "failure=${ioe::class.simpleName} detail=$detail",
         )
     }
@@ -140,10 +159,12 @@ internal class ConnectionDiagnosticsEventListener : EventListener() {
      */
     private fun logCall(call: Call, totalMs: Long, outcome: String) {
         val request = call.request()
-        val message = "[conn_diag] method=${request.method} path=${request.url.encodedPath} " +
-            "$outcome totalMs=$totalMs queuedMs=$queuedMs dnsMs=$dnsMs connectMs=$connectMs " +
-            "connectAttempts=$connectAttempts connectFailures=$connectFailures " +
-            "ttfbMs=$ttfbMs canceled=$canceled"
+        val message = with(phases.value) {
+            "[conn_diag] method=${request.method} path=${request.url.encodedPath} " +
+                "$outcome totalMs=$totalMs queuedMs=$queuedMs dnsMs=$dnsMs connectMs=$connectMs " +
+                "connectAttempts=$connectAttempts connectFailures=$connectFailures " +
+                "ttfbMs=$ttfbMs canceled=$canceled"
+        }
         Napier.w(tag = TAG, message = message)
         CrashReporter.log(message)
     }

@@ -6,11 +6,12 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import pl.cuyer.rusthub.SharedBuildConfig
-import kotlin.concurrent.Volatile
 
 /**
  * Brings RevenueCat up the first time something actually needs it, instead of
@@ -52,9 +53,12 @@ class RevenueCatInitializer(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
 
-    /** True once [ensureConfigured] has run the SDK bring-up to completion. */
-    @Volatile
-    private var configured = false
+    /**
+     * True once [ensureConfigured] has run the SDK bring-up to completion.
+     * Set under [mutex] but read off it on the fast path, hence a
+     * [MutableStateFlow] rather than a plain field.
+     */
+    private val configured = MutableStateFlow(false)
 
     /** False on builds with no store key — the RevenueCat path stays inert. */
     val isEnabled: Boolean get() = apiKey.isNotBlank()
@@ -69,9 +73,9 @@ class RevenueCatInitializer(
      */
     suspend fun ensureConfigured(): Boolean {
         if (!isEnabled) return false
-        if (configured) return true
+        if (configured.value) return true
         mutex.withLock {
-            if (configured) return true
+            if (configured.value) return true
             val ok = runCatching {
                 // `isConfigured` guards the case where the host app (or a
                 // previous process-wide call) already brought the SDK up.
@@ -85,7 +89,7 @@ class RevenueCatInitializer(
             // run after configure succeeded.
             entitlementSync.start()
             identitySync.start()
-            configured = true
+            configured.update { true }
         }
         return true
     }
@@ -96,7 +100,7 @@ class RevenueCatInitializer(
      * correct: the entitlement mirror pushes real data once it lands.
      */
     fun ensureConfiguredAsync() {
-        if (!isEnabled || configured) return
+        if (!isEnabled || configured.value) return
         scope.launch { ensureConfigured() }
     }
 }

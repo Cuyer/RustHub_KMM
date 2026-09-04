@@ -15,7 +15,6 @@ import org.koin.core.component.get
 import pl.cuyer.rusthub.domain.model.ProStatus
 import pl.cuyer.rusthub.domain.model.ads.AdsEligibilityState
 import pl.cuyer.rusthub.domain.usecase.GetProStatusUseCase
-import kotlin.concurrent.Volatile
 
 private const val TAG = "ads_diag_session"
 
@@ -32,20 +31,6 @@ actual class AdsSessionCoordinator : KoinComponent {
     // frame. `immediate` keeps an already-on-main call inline, so nothing that
     // used to run synchronously gains a frame of latency.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    /**
-     * Latched once the backend says this account is subscribed.
-     *
-     * A subscriber must never see the UMP form and must never boot the GMA
-     * SDK: they paid for an ad-free app, and consenting to personalised ads
-     * they will never be shown is a privacy cost with no upside. The latch is
-     * needed as well as the check in [gatherConsent] because [refreshStatus]
-     * can reach [updateState] on its own — a user who was free yesterday still
-     * has a stored UMP consent, so `canRequestAds` is true and would otherwise
-     * initialise the ad SDK behind their back.
-     */
-    @Volatile
-    private var isSubscriber = false
 
     private val _state = MutableStateFlow(AdsEligibilityState())
     actual val state: StateFlow<AdsEligibilityState> = _state.asStateFlow()
@@ -72,10 +57,8 @@ actual class AdsSessionCoordinator : KoinComponent {
 
     actual fun refreshStatus(source: String) {
         Napier.d(tag = TAG, message = "[$source] refreshStatus")
-        if (isSubscriber) {
-            publishSubscriberState()
-            return
-        }
+        // Final state; see publishSubscriberState.
+        if (state.value.isSubscriber) return
         updateState(isInitialized = state.value.isInitialized, source = source)
     }
 
@@ -95,22 +78,25 @@ actual class AdsSessionCoordinator : KoinComponent {
      * that is the signed-out state, where consent still has to be gathered
      * before anything can be shown.
      */
-    private suspend fun resolveIsSubscriber(): Boolean {
-        val subscribed = getProStatusUseCase().first() == ProStatus.PRO
-        if (subscribed) isSubscriber = true
-        return subscribed
-    }
+    private suspend fun resolveIsSubscriber(): Boolean =
+        getProStatusUseCase().first() == ProStatus.PRO
 
-    /** Resolved, with ads off for good: nothing waits on an answer that never comes. */
+    /**
+     * Resolved, with ads off for good: nothing waits on an answer that never
+     * comes.
+     *
+     * A subscriber must never see the UMP form and must never boot the GMA
+     * SDK: they paid for an ad-free app, and consenting to personalised ads
+     * they will never be shown is a privacy cost with no upside. The
+     * `isSubscriber` latch is needed as well as the check in [gatherConsent]
+     * because [refreshStatus] can reach [updateState] on its own — a user who
+     * was free yesterday still has a stored UMP consent, so `canRequestAds`
+     * would be true and would otherwise initialise the ad SDK behind their
+     * back. Living in the state itself, the latch is read atomically with the
+     * rest of it, and [publishState] can see it before overwriting.
+     */
     private fun publishSubscriberState() {
-        _state.update {
-            AdsEligibilityState(
-                isInitialized = true,
-                canRequestAds = false,
-                isPrivacyOptionsRequired = false,
-                isSdkReady = false,
-            )
-        }
+        _state.update { AdsEligibilityState(isInitialized = true, isSubscriber = true) }
     }
 
     private fun updateState(
@@ -130,7 +116,7 @@ actual class AdsSessionCoordinator : KoinComponent {
         // during application startup while still keeping ad readiness reactive.
         // Never for a subscriber: stored consent from a free past would
         // otherwise be enough to boot the SDK for someone who bought ad-free.
-        if (updated.canRequestAds && !updated.isSdkReady && !isSubscriber) {
+        if (updated.canRequestAds && !updated.isSdkReady && !updated.isSubscriber) {
             adsSdkInitializer.ensureInitialized()
             adsSdkInitializer.onReady {
                 Napier.d(tag = TAG, message = "[$source] adsSdkInitializer.onReady callback fired")
@@ -148,7 +134,9 @@ actual class AdsSessionCoordinator : KoinComponent {
             message = "publishState: isInitialized=$isInitialized, canRequestAds=$canRequestAds, " +
                 "isSdkReady=$isSdkReady, sdkInitialized=${adsSdkInitializer.isInitialized}",
         )
-        _state.update {
+        _state.update { current ->
+            // Latched: stored consent must not revive a subscriber's eligibility.
+            if (current.isSubscriber) return@update current
             AdsEligibilityState(
                 isInitialized = isInitialized,
                 canRequestAds = canRequestAds,
