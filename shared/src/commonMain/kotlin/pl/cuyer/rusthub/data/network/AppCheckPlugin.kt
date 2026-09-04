@@ -6,6 +6,7 @@ import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.statement.discardRemaining
+import io.ktor.http.encodedPath
 import io.ktor.util.AttributeKey
 import io.ktor.utils.io.InternalAPI
 import kotlinx.coroutines.withTimeoutOrNull
@@ -60,6 +61,30 @@ private const val TOKEN_BUDGET_MILLIS = 8_000L
 private const val TOKEN_BUDGET_GRACE_MILLIS = 500L
 
 /**
+ * Extra time a request waits when [TOKEN_BUDGET_MILLIS] ran out with the mint
+ * still in flight.
+ *
+ * Asking again costs no Play Integrity call: the SDK hands every caller the
+ * same incomplete task, so this attaches to the fetch already running rather
+ * than starting one. The only thing spent is patience.
+ *
+ * It is spent because the alternative is worse. Failing on an
+ * [AppCheckTokenResult.InFlight] tells the user their request did not work
+ * while the thing that would have made it work is seconds from finishing, and
+ * what they do next is tap again - which *is* a new request, and a new mint
+ * attempt. Production sessions on 2026-09-03 show exactly that: one made seven
+ * attempts in ninety-two seconds without ever succeeding, and one fired four
+ * `auth_started` events across two providers and completed none. The retries
+ * that failure provokes are the amplifier this budget exists to avoid.
+ *
+ * Four seconds rather than a larger number because a cold Play Integrity mint
+ * measured 2.7 s to 7.3 s for its middle leg alone, and [TOKEN_BUDGET_MILLIS]
+ * already covers most of that: this is for the tail. The worst case a user can
+ * feel is the two added together, which is why it is not larger.
+ */
+private const val IN_FLIGHT_GRACE_MILLIS = 4_000L
+
+/**
  * Header used to send a shared-secret bypass value that the backend matches
  * against its configured `appCheckBypassToken`. When a non-blank bypass token
  * is provided to [AppCheckPluginConfig], the plugin sends this header instead
@@ -70,6 +95,33 @@ private const val TOKEN_BUDGET_GRACE_MILLIS = 500L
  * emulators / GMD images). The token MUST be empty in shipped release builds.
  */
 const val APP_CHECK_BYPASS_HEADER = "X-AppCheck-Bypass"
+
+/**
+ * Paths the backend answers without verifying an App Check token, so no token
+ * is fetched for them and none is sent.
+ *
+ * This must stay a subset of the server's own exemption list
+ * (`APP_CHECK_EXEMPT_PATHS` in thedome's `AppCheckPlugin.kt`). A path listed
+ * here but still gated there gets a bare request and a 403 — strictly worse
+ * than the client-side failure it replaces, because it costs a round trip
+ * first. Add to the server, deploy, and only then add here.
+ *
+ * `/config/limits` is the only entry. It is three configured integers,
+ * identical for every caller, with no user data behind them, and the client
+ * asks for it during onboarding — among the first requests of a cold start,
+ * before Play Integrity has necessarily minted anything. Gating it meant a
+ * device whose attestation was slow, rate limited or unreachable could not
+ * render the free-plan numbers at all, and paid a cold mint in order to fail.
+ */
+private val AppCheckExemptPaths = setOf(
+    "/config/limits",
+)
+
+/** Whether [path] must carry [APP_CHECK_HEADER] to be answered. */
+internal fun requiresAppCheckToken(path: String): Boolean {
+    val normalizedPath = if (path.startsWith("/")) path else "/$path"
+    return normalizedPath !in AppCheckExemptPaths
+}
 
 /** Marks a request that was already resent once with a fresh App Check token. */
 internal val AppCheckResendKey = AttributeKey<Unit>("RustHubAppCheckResend")
@@ -100,6 +152,16 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
     })
 
     onRequest { request, _ ->
+        if (!requiresAppCheckToken(request.url.encodedPath)) {
+            // Asking for nothing costs no mint, which is the point: this is the
+            // request that used to pay a cold Play Integrity round trip and
+            // then fail on it, on the one screen where failing is fatal.
+            request.recordRustHubAppCheckTiming(
+                elapsedMillis = 0L,
+                result = APP_CHECK_RESULT_EXEMPT,
+            )
+            return@onRequest
+        }
         if (bypassToken != null) {
             request.recordRustHubAppCheckTiming(
                 elapsedMillis = 0L,
@@ -112,8 +174,20 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
         // A null here means the backstop fired — the provider owns the real
         // budget and reports its own outcomes, so null means it failed to
         // honour that contract.
-        val result = withTimeoutOrNull(TOKEN_BUDGET_MILLIS + TOKEN_BUDGET_GRACE_MILLIS) {
+        val firstAsk = withTimeoutOrNull(TOKEN_BUDGET_MILLIS + TOKEN_BUDGET_GRACE_MILLIS) {
             provider.currentToken(TOKEN_BUDGET_MILLIS)
+        }
+        val result = if (firstAsk is AppCheckTokenResult.InFlight) {
+            // Wait on the fetch that is already running instead of failing in
+            // front of it — see IN_FLIGHT_GRACE_MILLIS. Falling back to the
+            // first outcome keeps the reason `preparing` when the grace expires
+            // too: the mint is still running, and calling that a timeout would
+            // name the wrong thing.
+            withTimeoutOrNull(IN_FLIGHT_GRACE_MILLIS + TOKEN_BUDGET_GRACE_MILLIS) {
+                provider.currentToken(IN_FLIGHT_GRACE_MILLIS)
+            } ?: firstAsk
+        } else {
+            firstAsk
         }
         val elapsedMillis = tokenMark.elapsedNow().inWholeMilliseconds
 
@@ -136,12 +210,14 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
             },
         )
         logMissingToken(request, elapsedMillis, failure)
-        // Still thrown, even for PREPARING: without the header the backend
-        // answers 403 before routing, so sending the request bare buys a wasted
-        // round trip and a misleading "forbidden" error where failing here
-        // keeps the diagnosable reason. What changes for PREPARING is
-        // everything downstream of the throw — the copy, the analytics reason,
-        // and the absence of a Crashlytics report.
+        // Still thrown, even for PREPARING — but by now the mint has had
+        // TOKEN_BUDGET_MILLIS plus IN_FLIGHT_GRACE_MILLIS and is still not
+        // done, so there is nothing left to wait for. Sending the request bare
+        // is not the alternative: without the header the backend answers 403
+        // before routing, which buys a wasted round trip and a misleading
+        // "forbidden" where failing here keeps the diagnosable reason. What
+        // changes for PREPARING is everything downstream of the throw — the
+        // copy, the analytics reason, and the absence of a Crashlytics report.
         throw AppCheckUnavailableException(
             reason = failure.reason,
             message = "App Check token unavailable (${failure.reason.code}): ${failure.detail}",

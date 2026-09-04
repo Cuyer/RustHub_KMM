@@ -85,6 +85,43 @@ class AppCheckPluginTest {
     }
 
     @Test
+    fun configLimitsIsAnsweredWithoutAToken() {
+        // Onboarding asks for it before Play Integrity has necessarily minted
+        // anything, and the backend stopped verifying it (thedome 388befac).
+        // Asking for a token here bought a cold mint and then a failure on the
+        // one screen where failing strands the user.
+        assertFalse(requiresAppCheckToken("/config/limits"))
+    }
+
+    @Test
+    fun everythingElseStillRequiresAToken() {
+        // The exemption is one path, not a prefix and not a general loosening.
+        // These are the paths the blocked session actually tried.
+        listOf(
+            "/auth/anonymous",
+            "/auth/google",
+            "/auth/email-exists",
+            "/auth/refresh",
+            "/config",
+            "/config/limits/extra",
+            "/me",
+            "/fcm/installation",
+        ).forEach { path ->
+            assertTrue(requiresAppCheckToken(path), "$path must still attest")
+        }
+    }
+
+    @Test
+    fun theExemptionMatchesWhetherOrNotThePathIsRooted() {
+        // Mirrors shouldSendBearerToken: callers hand over whatever the URL
+        // builder gives them, which is not guaranteed to carry a leading slash.
+        assertEquals(
+            requiresAppCheckToken("/config/limits"),
+            requiresAppCheckToken("config/limits"),
+        )
+    }
+
+    @Test
     fun everyReasonKeepsAStableAnalyticsCode() {
         // Codes are spelled out rather than derived from `name` because R8
         // renames enum constants in exactly the builds these diagnostics have

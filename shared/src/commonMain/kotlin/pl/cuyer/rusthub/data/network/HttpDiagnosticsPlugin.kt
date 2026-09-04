@@ -15,6 +15,14 @@ internal val RustHubAppCheckElapsedMillisKey = AttributeKey<Long>("RustHubAppChe
 internal val RustHubAppCheckResultKey = AttributeKey<String>("RustHubAppCheckResult")
 
 internal const val APP_CHECK_RESULT_BYPASS = "bypass"
+
+/**
+ * The path is one the backend answers without verifying a token, so none was
+ * asked for. Distinct from [APP_CHECK_RESULT_BYPASS], which is the
+ * shared-secret escape hatch for benchmark builds: this one is normal
+ * behaviour in every build, and costs no mint at all.
+ */
+internal const val APP_CHECK_RESULT_EXEMPT = "exempt"
 internal const val APP_CHECK_RESULT_MISSING = "missing"
 
 /**
