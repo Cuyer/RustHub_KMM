@@ -26,24 +26,12 @@ plugins {
 }
 
 
-// Two lifecycle coordinate families otherwise coexist — androidx.lifecycle
-// (pulled by the JetBrains nav3-ui) and org.jetbrains.androidx.lifecycle
-// (catalog + Koin) — giving two distinct ViewModel klib classes and breaking
-// every koinViewModel<T : ViewModel> bound. Collapse to the androidx family,
-// which is the KMP-published one nav3 builds against.
-configurations.configureEach {
-    resolutionStrategy.dependencySubstitution {
-        listOf(
-            "lifecycle-common", "lifecycle-runtime", "lifecycle-runtime-compose",
-            "lifecycle-viewmodel", "lifecycle-viewmodel-compose",
-            "lifecycle-viewmodel-savedstate",
-        ).forEach { artifact ->
-            substitute(module("org.jetbrains.androidx.lifecycle:${'$'}artifact"))
-                .using(module("androidx.lifecycle:${'$'}artifact:2.10.0"))
-                .because("single lifecycle family for KMP")
-        }
-    }
-}
+// Lifecycle: the catalog's org.jetbrains.androidx.lifecycle 2.11 artifacts are
+// thin wrappers over androidx.lifecycle 2.11, which Google publishes for every
+// KMP target itself (the JetBrains klibs and AARs carry no classes of their
+// own), so both coordinate families resolve to one ViewModel/Lifecycle class
+// set. No dependencySubstitution is needed to keep them unified; the one that
+// used to live here never matched anything (its "${'$'}artifact" was a literal).
 
 kotlin {
     jvmToolchain(17)
@@ -167,7 +155,7 @@ kotlin {
             api(libs.compose.multiplatform.nav.suite)
             api(libs.koin.compose.viewmodel)
             api(compose.materialIconsExtended)
-            api("org.jetbrains.compose.ui:ui-backhandler:1.10.3")
+            api(libs.compose.multiplatform.ui.backhandler)
             api(libs.koin.compose)
             api(libs.moko.resources.compose)
             api(libs.androidx.navigation)
