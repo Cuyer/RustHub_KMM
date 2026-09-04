@@ -1,33 +1,154 @@
 package pl.cuyer.rusthub.ui.designsystem
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateTo
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Velocity
 import kotlin.math.roundToInt
 
 /**
- * Slides a band up under whatever sits above it as [collapsedFraction] runs
- * 0 -> 1, giving back its own height as it goes.
+ * Scroll state of the identity band that sits between a collapsing top app bar
+ * and a tab row: [heightOffset] runs from 0 (fully shown) down to
+ * [heightOffsetLimit] (scrolled away entirely), the band's own measured height.
  *
- * Meant for the identity band between a collapsing top app bar and a tab row:
- * fed the bar's own `collapsedFraction`, the band scrolls away on the same
- * gesture as the bar while the tab row stays pinned directly under it.
- *
- * The fraction is read inside the `layout` and `graphicsLayer` lambdas, so a
- * scroll frame invalidates measurement and drawing of this node alone - never
- * composition. `clipToBounds` is the outermost link on purpose: it takes its
- * size from the shrunken node below it, so the part of the band that has been
- * pushed above it is cut off instead of drawing over the app bar.
+ * The band used to shrink with the bar's collapse fraction instead. The bar
+ * collapses across ~50dp of finger travel and the band is two to three times
+ * that tall, so it moved at two to three times the finger's speed and read as
+ * a zip. As a nested-scroll participant of its own it moves 1:1 with the
+ * content: the bar collapses first (it is the outer connection and takes the
+ * pre-scroll), then the band scrolls away under it over its own height, and
+ * on the way back the band returns before the bar. The bar's own settle then
+ * springs the band to an edge with the same spatial spec, so nothing rests
+ * half-clipped.
  */
-fun Modifier.collapsingBand(collapsedFraction: () -> Float): Modifier = this
+@Stable
+class CollapsingBandState(initialHeightOffset: Float = 0f) {
+    /** 0 when fully shown, [heightOffsetLimit] when scrolled away. */
+    var heightOffset: Float by mutableFloatStateOf(initialHeightOffset)
+        internal set
+
+    /** Minus the band's measured height; 0 until the band has been laid out. */
+    var heightOffsetLimit: Float by mutableFloatStateOf(0f)
+        internal set
+
+    val collapsedFraction: Float
+        get() = if (heightOffsetLimit == 0f) {
+            0f
+        } else {
+            (heightOffset / heightOffsetLimit).coerceIn(0f, 1f)
+        }
+
+    internal fun updateLimit(newLimit: Float) {
+        val wasHidden = heightOffsetLimit != 0f && heightOffset <= heightOffsetLimit
+        heightOffsetLimit = newLimit
+        heightOffset = if (wasHidden) newLimit else heightOffset.coerceIn(newLimit, 0f)
+    }
+
+    /** Moves by [delta] within the range and returns what was actually used. */
+    internal fun consume(delta: Float): Float {
+        val previous = heightOffset
+        heightOffset = (previous + delta).coerceIn(heightOffsetLimit, 0f)
+        return heightOffset - previous
+    }
+
+    companion object {
+        val Saver: Saver<CollapsingBandState, Float> = Saver(
+            save = { it.heightOffset },
+            restore = { CollapsingBandState(initialHeightOffset = it) },
+        )
+    }
+}
+
+@Composable
+fun rememberCollapsingBandState(): CollapsingBandState =
+    rememberSaveable(saver = CollapsingBandState.Saver) { CollapsingBandState() }
+
+/**
+ * The connection that drives [state]. Place it INSIDE the top app bar's own
+ * `nestedScroll` (on the Scaffold content), so pre-scroll reaches the bar
+ * first and post-scroll reaches the band first.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun rememberCollapsingBandConnection(state: CollapsingBandState): NestedScrollConnection {
+    val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    return remember(state, settleSpec) { CollapsingBandNestedScrollConnection(state, settleSpec) }
+}
+
+private class CollapsingBandNestedScrollConnection(
+    private val state: CollapsingBandState,
+    private val settleSpec: AnimationSpec<Float>,
+) : NestedScrollConnection {
+
+    // Content moving up: hide the band with whatever the bar left over, before
+    // the list gets to scroll.
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (available.y >= 0f) return Offset.Zero
+        return Offset(0f, state.consume(available.y))
+    }
+
+    // Content moving down and the list is already at its top: bring the band
+    // back before the bar (the outer connection) re-expands.
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
+        if (available.y <= 0f) return Offset.Zero
+        return Offset(0f, state.consume(available.y))
+    }
+
+    // A band left part-way is a band with its text cut in half, so it springs
+    // to the nearer edge the way the bar settles itself.
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        val limit = state.heightOffsetLimit
+        val offset = state.heightOffset
+        if (limit == 0f || offset == 0f || offset == limit) return Velocity.Zero
+        val target = if (state.collapsedFraction < 0.5f) 0f else limit
+        AnimationState(initialValue = offset).animateTo(target, settleSpec) {
+            state.heightOffset = value
+        }
+        return Velocity.Zero
+    }
+}
+
+/**
+ * Lays the band out at its scrolled height: the part pushed above the top is
+ * clipped away rather than drawn over the app bar, and the whole band fades as
+ * it goes. Offset and fraction are read in the layout and draw phases only, so
+ * a scroll frame never recomposes the header.
+ */
+fun Modifier.collapsingBand(state: CollapsingBandState): Modifier = this
     .clipToBounds()
     .layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
-        val visibleHeight =
-            (placeable.height * (1f - collapsedFraction().coerceIn(0f, 1f))).roundToInt()
+        val visibleHeight = (placeable.height + state.heightOffset)
+            .roundToInt()
+            .coerceIn(0, placeable.height)
         layout(placeable.width, visibleHeight) {
             placeable.place(0, visibleHeight - placeable.height)
         }
     }
-    .graphicsLayer { alpha = 1f - collapsedFraction().coerceIn(0f, 1f) }
+    .onSizeChanged { size ->
+        val limit = -size.height.toFloat()
+        if (state.heightOffsetLimit != limit) state.updateLimit(limit)
+    }
+    .graphicsLayer { alpha = 1f - state.collapsedFraction }

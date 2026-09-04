@@ -134,7 +134,10 @@ import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.designsystem.WhereToFindListItem
 import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
+import pl.cuyer.rusthub.ui.designsystem.CollapsingBandState
 import pl.cuyer.rusthub.ui.designsystem.collapsingBand
+import pl.cuyer.rusthub.ui.designsystem.rememberCollapsingBandConnection
+import pl.cuyer.rusthub.ui.designsystem.rememberCollapsingBandState
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.chancePercentText
 import pl.cuyer.rusthub.ui.designsystem.rangeText
@@ -224,15 +227,10 @@ fun ItemDetailsScreen(
     // last scroll put it and the next page pulls it back down the moment its
     // list is scrolled up, exactly as the monument tabs do.
     val scrollBehavior = appExitUntilCollapsedScrollBehavior()
-    // The identity band under the bar collapses on the same gesture, so the
-    // tab row ends up pinned directly under the compact bar - see
-    // [collapsingBand]. Handed down as a lambda, not as a Float: read this
-    // way the fraction is sampled in the layout and draw phases only, so a
-    // scroll frame never recomposes the header.
-    val topAppBarState = scrollBehavior.state
-    val headerCollapsedFraction = remember(topAppBarState) {
-        { topAppBarState.collapsedFraction }
-    }
+    // The identity band under the bar scrolls away 1:1 with the content once
+    // the bar has collapsed, and comes back before it - see [CollapsingBandState].
+    val bandState = rememberCollapsingBandState()
+    val bandConnection = rememberCollapsingBandConnection(bandState)
     Scaffold(
         // Without this the Scaffold paints colorScheme.background over
         // RustHubBackground's surface -> surfaceContainer gradient and the gradient
@@ -284,6 +282,9 @@ fun ItemDetailsScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .fillMaxSize()
+                // Inside the Scaffold's own nestedScroll on purpose: the bar
+                // takes the pre-scroll first, the band the post-scroll first.
+                .nestedScroll(bandConnection)
         ) {
             val contentState = resolveItemDetailsContentState(
                 isLoading = isLoading,
@@ -309,7 +310,7 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
-                                    collapsedFraction = headerCollapsedFraction,
+                                    bandState = bandState,
                                 )
                             }
                             // The header is seeded from the navigation arguments,
@@ -376,7 +377,7 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
-                                    collapsedFraction = headerCollapsedFraction,
+                                    bandState = bandState,
                                 )
                             }
                             PrimaryScrollableTabRow(
@@ -438,7 +439,7 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
-                                    collapsedFraction = headerCollapsedFraction,
+                                    bandState = bandState,
                                 )
                             }
                             Text(
@@ -1129,11 +1130,11 @@ private fun ItemHeader(
     modifier: Modifier = Modifier,
     imageModifier: Modifier = Modifier,
     header: ItemHeaderUi,
-    collapsedFraction: () -> Float = { 0f },
+    bandState: CollapsingBandState? = null,
 ) {
     Surface(
         modifier = modifier
-            .collapsingBand(collapsedFraction)
+            .then(if (bandState != null) Modifier.collapsingBand(bandState) else Modifier)
             .fillMaxWidth()
             .padding(horizontal = spacing.xmedium, vertical = spacing.small),
         shape = itemSectionCardShape,

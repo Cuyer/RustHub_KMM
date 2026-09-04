@@ -55,7 +55,10 @@ import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.MonumentDetailsShimmer
 import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard
 import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
+import pl.cuyer.rusthub.ui.designsystem.CollapsingBandState
 import pl.cuyer.rusthub.ui.designsystem.collapsingBand
+import pl.cuyer.rusthub.ui.designsystem.rememberCollapsingBandConnection
+import pl.cuyer.rusthub.ui.designsystem.rememberCollapsingBandState
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
@@ -112,13 +115,11 @@ fun MonumentDetailsScreen(
         ?.displayName(stringProvider)
 
     val scrollBehavior = appExitUntilCollapsedScrollBehavior()
-    // The identity band under the bar collapses on the same gesture, the same
-    // way item details does it - see [collapsingBand]. A lambda rather than a
-    // Float so a scroll frame never recomposes the header.
-    val topAppBarState = scrollBehavior.state
-    val headerCollapsedFraction = remember(topAppBarState) {
-        { topAppBarState.collapsedFraction }
-    }
+    // The identity band under the bar scrolls away 1:1 with the content once
+    // the bar has collapsed, and comes back before it - the same
+    // [CollapsingBandState] item details uses.
+    val bandState = rememberCollapsingBandState()
+    val bandConnection = rememberCollapsingBandConnection(bandState)
     Scaffold(
         modifier = Modifier
             .testTag(TestTags.MONUMENT_DETAILS_ROOT)
@@ -162,6 +163,9 @@ fun MonumentDetailsScreen(
                 .padding(inner)
                 .consumeWindowInsets(inner)
                 .fillMaxSize()
+                // Inside the Scaffold's own nestedScroll on purpose: the bar
+                // takes the pre-scroll first, the band the post-scroll first.
+                .nestedScroll(bandConnection)
         ) {
             slug?.let { monumentSlug ->
                 MonumentHeader(
@@ -171,7 +175,7 @@ fun MonumentDetailsScreen(
                         key = "monument-image-$monumentSlug",
                         enabled = !isTwoPane,
                     ),
-                    collapsedFraction = headerCollapsedFraction,
+                    bandState = bandState,
                 )
             }
             if (state.value.isLoading) {
@@ -282,11 +286,13 @@ private fun MonumentHeader(
     iconUrl: String?,
     modifier: Modifier = Modifier,
     imageModifier: Modifier = Modifier,
-    collapsedFraction: () -> Float = { 0f },
+    bandState: CollapsingBandState? = null,
 ) {
     MonumentSectionCard(
         modifier = modifier
-            .collapsingBand(collapsedFraction)
+            .then(
+                if (bandState != null) Modifier.collapsingBand(bandState) else Modifier,
+            )
             .fillMaxWidth()
             .padding(horizontal = spacing.xmedium, vertical = spacing.small),
     ) {
