@@ -287,8 +287,12 @@ class SessionRefresherTest {
     private fun refresher(
         store: FakeAuthDataSource,
         server: FakeRefreshServer,
-        onRevoked: suspend (String) -> Unit = {},
+        // `clock` stays ahead of `onRevoked` so the trailing-lambda call sites
+        // below keep binding to `onRevoked`. Appending it last instead bound
+        // every `refresher(store, server) { ... }` to the clock, which is what
+        // stopped this file compiling; `clock` is always passed by name.
         clock: () -> Instant = { now },
+        onRevoked: suspend (String) -> Unit = {},
     ) = SessionRefresher(
         authDataSource = store,
         refreshCall = server::refresh,
