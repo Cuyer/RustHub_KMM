@@ -10,6 +10,9 @@ actual object CrashReporter {
     }
 
     actual fun recordException(throwable: Throwable) {
+        // Filtered at the sink rather than by callers - see isWorthReporting
+        // for why the caller-side check was not enough.
+        if (!throwable.isWorthReporting()) return
         crashlytics.recordException(throwable)
     }
 

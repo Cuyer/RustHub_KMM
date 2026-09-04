@@ -15,6 +15,15 @@ import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
  * failures that do need triage. Everything filtered here still leaves an
  * `[http_diag]` or `[app_check_diag]` breadcrumb on whatever crash *does* get
  * reported, so nothing is lost from a real investigation.
+ *
+ * **Applied by `CrashReporter.recordException` itself, on both platforms.** It
+ * was originally applied only by [recordIfWorthReporting], which nothing but
+ * `catchAndLog` routed through: roughly fifty direct calls to the reporter
+ * bypassed it. Production non-fatals pulled on 2026-09-03 contained both of the
+ * populations named below - App Check `preparing` and socket timeouts on
+ * `/fcm/installation` - filed as defects in spite of this function. A policy
+ * the sink does not enforce is not a policy, so the sink now enforces it and
+ * callers cannot opt out.
  */
 fun Throwable.isWorthReporting(): Boolean {
     return when (this) {
@@ -43,7 +52,13 @@ fun Throwable.isWorthReporting(): Boolean {
     }
 }
 
-/** Record [this] as a non-fatal, unless [isWorthReporting] says not to. */
+/**
+ * Record [this] as a non-fatal, unless [isWorthReporting] says not to.
+ *
+ * Kept for the intent it states at the call site; the check is redundant now
+ * that the reporter applies the same filter, and deliberately so - neither
+ * layer is load-bearing on its own.
+ */
 fun Throwable.recordIfWorthReporting() {
     if (isWorthReporting()) CrashReporter.recordException(this)
 }
