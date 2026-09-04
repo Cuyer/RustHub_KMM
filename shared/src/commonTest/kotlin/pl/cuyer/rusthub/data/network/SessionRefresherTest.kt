@@ -109,6 +109,102 @@ class SessionRefresherTest {
     }
 
     @Test
+    fun aTransientFailureStopsTheProactivePathRetryingOnEveryRequest() = runBlocking<Unit> {
+        // The production defect: tokensForRequest runs per outgoing request, so
+        // an access token that could not be rotated re-attempted the rotation
+        // once per request - twelve times in one observed session against a
+        // token nine hours expired, each attempt asking App Check for a token
+        // it was never going to get, and each ask a Play Integrity mint.
+        var nowAt = now
+        val store = FakeAuthDataSource(user(expiredAccess, "refresh-1"))
+        val server = FakeRefreshServer(failWith = 503)
+        val refresher = refresher(store, server, clock = { nowAt })
+
+        repeat(10) { refresher.tokensForRequest() }
+
+        assertEquals(1, server.calls, "ten requests, one rotation attempt")
+        assertEquals("refresh-1", store.current?.refreshToken)
+    }
+
+    @Test
+    fun theProactivePathTriesAgainOnceTheBackoffWindowElapses() = runBlocking<Unit> {
+        var nowAt = now
+        val store = FakeAuthDataSource(user(expiredAccess, "refresh-1"))
+        val server = FakeRefreshServer(failWith = 503)
+        val refresher = refresher(store, server, clock = { nowAt })
+
+        refresher.tokensForRequest()
+        assertEquals(1, server.calls)
+
+        nowAt += PROACTIVE_REFRESH_BACKOFF
+        refresher.tokensForRequest()
+
+        assertEquals(2, server.calls, "the backoff delays rotation, it does not end it")
+    }
+
+    @Test
+    fun theBackoffDoublesWhileFailuresContinue() = runBlocking<Unit> {
+        var nowAt = now
+        val store = FakeAuthDataSource(user(expiredAccess, "refresh-1"))
+        val server = FakeRefreshServer(failWith = 503)
+        val refresher = refresher(store, server, clock = { nowAt })
+
+        refresher.tokensForRequest()
+        nowAt += PROACTIVE_REFRESH_BACKOFF
+        refresher.tokensForRequest()
+        assertEquals(2, server.calls)
+
+        nowAt += PROACTIVE_REFRESH_BACKOFF
+        refresher.tokensForRequest()
+        assertEquals(2, server.calls, "the second window is twice the first")
+
+        nowAt += PROACTIVE_REFRESH_BACKOFF
+        refresher.tokensForRequest()
+        assertEquals(3, server.calls)
+    }
+
+    @Test
+    fun theReactivePathIsNotGatedByTheBackoff() = runBlocking<Unit> {
+        // A 401 means a request actually reached the server, which is a signal
+        // the proactive path never has. It is also self-limiting: no request
+        // gets through, no 401 comes back.
+        var nowAt = now
+        val store = FakeAuthDataSource(user(expiredAccess, "refresh-1"))
+        val server = FakeRefreshServer(failWith = 503)
+        val refresher = refresher(store, server, clock = { nowAt })
+
+        refresher.tokensForRequest()
+        refresher.tokensForRequest()
+        assertEquals(1, server.calls)
+
+        assertNull(refresher.refreshAfterUnauthorized(expiredAccess))
+
+        assertEquals(2, server.calls)
+    }
+
+    @Test
+    fun aSuccessfulRotationClearsTheBackoff() = runBlocking<Unit> {
+        var nowAt = now
+        val store = FakeAuthDataSource(user(expiredAccess, "refresh-1"))
+        // Success hands back another already-stale token, so the proactive path
+        // still has something to rotate on the request after it.
+        val server = FakeRefreshServer(nextAccess = expiredAccess, failWith = 503)
+        val refresher = refresher(store, server, clock = { nowAt })
+
+        refresher.tokensForRequest()
+        refresher.tokensForRequest()
+        assertEquals(1, server.calls, "backoff armed")
+
+        server.failWith = null
+        assertNotNull(refresher.refreshAfterUnauthorized(expiredAccess))
+        assertEquals(2, server.calls)
+
+        refresher.tokensForRequest()
+
+        assertEquals(3, server.calls, "a rotation that worked leaves no penalty behind")
+    }
+
+    @Test
     fun rejectedRefreshTokenEndsTheSession() = runBlocking {
         val store = FakeAuthDataSource(user(expiredAccess, "refresh-1"))
         val server = FakeRefreshServer(failWith = 401)
@@ -192,11 +288,12 @@ class SessionRefresherTest {
         store: FakeAuthDataSource,
         server: FakeRefreshServer,
         onRevoked: suspend (String) -> Unit = {},
+        clock: () -> Instant = { now },
     ) = SessionRefresher(
         authDataSource = store,
         refreshCall = server::refresh,
         onSessionRevoked = onRevoked,
-        now = { now },
+        now = clock,
     )
 
     private fun user(accessToken: String, refreshToken: String?) = User(
@@ -221,7 +318,7 @@ class SessionRefresherTest {
     private class FakeRefreshServer(
         private val nextAccess: String = "access-next",
         private val nextRefresh: String = "refresh-next",
-        private val failWith: Int? = null,
+        var failWith: Int? = null,
         private val throwing: Throwable? = null,
         private val gate: CompletableDeferred<Unit>? = null,
     ) {

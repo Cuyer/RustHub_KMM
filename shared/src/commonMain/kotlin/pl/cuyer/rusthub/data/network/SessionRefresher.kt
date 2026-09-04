@@ -15,7 +15,11 @@ import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.rethrowIfCancellation
+import kotlin.concurrent.Volatile
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** One `POST /auth/refresh`, reduced to what [SessionRefresher] decides on. */
@@ -38,6 +42,34 @@ internal fun refreshStatusRevokesSession(statusCode: Int): Boolean =
     statusCode == REFRESH_REVOKED_STATUS
 
 /**
+ * Least time between two proactive rotations once one has failed for a reason
+ * that says nothing about the refresh token, doubling per consecutive failure
+ * up to [MAX_PROACTIVE_REFRESH_BACKOFF].
+ *
+ * [SessionRefresher.tokensForRequest] runs on every outgoing request, so
+ * without this a session whose access token cannot be rotated re-attempts the
+ * rotation once per request, for as long as the app keeps making them. When
+ * the blocker is App Check that is not merely wasteful: every attempt asks
+ * [AppCheckPlugin] for a token, and a cold ask is a Play Integrity mint
+ * against a project-wide ceiling of 27 per minute. A device that has been
+ * unable to refresh for hours therefore keeps minting, which is how one stuck
+ * client helps exhaust the quota for every other client - and a 429 there puts
+ * the Firebase SDK's own `RetryManager` into a backoff measured in hours.
+ *
+ * Observed in production on 2026-09-03: one session made twelve rotation
+ * attempts against an access token that had expired nine hours earlier, none
+ * of which reached the wire, while the project logged its only three Play
+ * Integrity quota violations of the week.
+ */
+internal val PROACTIVE_REFRESH_BACKOFF: Duration = 5.seconds
+
+/** Ceiling for the doubling above. */
+internal val MAX_PROACTIVE_REFRESH_BACKOFF: Duration = 5.minutes
+
+/** Enough doublings to pass [MAX_PROACTIVE_REFRESH_BACKOFF]; keeps the shift small. */
+private const val MAX_BACKOFF_DOUBLINGS = 8
+
+/**
  * Single-flight owner of the session's token rotation, used from both bearer
  * callbacks of the Auth plugin.
  *
@@ -55,6 +87,13 @@ internal fun refreshStatusRevokesSession(statusCode: Int): Boolean =
  * a caller cancelled mid-flight (every `collectLatest` in the app does this)
  * would otherwise strand the client with a token the server no longer knows,
  * and the next refresh would log it out.
+ *
+ * A rotation that fails transiently arms [PROACTIVE_REFRESH_BACKOFF], so the
+ * proactive path stops re-attempting on every request while whatever blocked
+ * it is still blocking it. The reactive path is never gated: it only runs when
+ * a request actually reached the server and came back 401, which is both rare
+ * and a strong signal. Nothing here ever ends a session over a transient
+ * failure — only [REFRESH_REVOKED_STATUS] does that.
  */
 internal class SessionRefresher(
     private val authDataSource: AuthDataSource,
@@ -65,6 +104,19 @@ internal class SessionRefresher(
     private val warn: (event: String, details: String) -> Unit = { _, _ -> },
 ) {
     private val mutex = Mutex()
+
+    /**
+     * When the proactive path may next attempt a rotation, or null when it is
+     * free to. Read off the mutex on the hot path so a request that is only
+     * going to be told "not yet" does not first queue behind the in-flight
+     * attempt it would have been told to wait for.
+     */
+    @Volatile
+    private var proactiveRetryAt: Instant? = null
+
+    /** Consecutive transient failures, capped at [MAX_BACKOFF_DOUBLINGS]. */
+    @Volatile
+    private var consecutiveTransientFailures: Int = 0
 
     private sealed interface Outcome {
         data class Tokens(val tokens: BearerTokens) : Outcome
@@ -92,11 +144,16 @@ internal class SessionRefresher(
         if (user.refreshToken.isNullOrBlank()) return current
         val expiresAt = accessTokenExpiresAt(user.accessToken)
         if (!isAccessTokenStale(expiresAt, now())) return current
+        // Racy by design, and harmless: rotate() re-checks under the lock, so
+        // the worst this can do is let one extra caller through. Catching the
+        // common case here is what keeps a backed-off session's requests off
+        // the mutex entirely.
+        if (isProactiveBackoffActive()) return current
         log(
             "http.auth.refresh_proactive",
             "exp=$expiresAt access=${AuthLogoutLogger.tokenFingerprint(user.accessToken)}",
         )
-        return when (val outcome = rotate(user.accessToken)) {
+        return when (val outcome = rotate(user.accessToken, proactive = true)) {
             is Outcome.Tokens -> outcome.tokens
             is Outcome.Transient -> current
             Outcome.Revoked, Outcome.NoSession -> null
@@ -113,13 +170,13 @@ internal class SessionRefresher(
         // A 401 to a request that carried no bearer is not a stale token; there
         // is nothing to rotate.
         val stale = failedAccessToken ?: return null
-        return when (val outcome = rotate(stale)) {
+        return when (val outcome = rotate(stale, proactive = false)) {
             is Outcome.Tokens -> outcome.tokens
             is Outcome.Transient, Outcome.Revoked, Outcome.NoSession -> null
         }
     }
 
-    private suspend fun rotate(staleAccessToken: String): Outcome =
+    private suspend fun rotate(staleAccessToken: String, proactive: Boolean): Outcome =
         withContext(NonCancellable) {
             mutex.withLock {
                 val user = authDataSource.getUserOnce() ?: return@withLock Outcome.NoSession
@@ -129,11 +186,19 @@ internal class SessionRefresher(
                     // failed, so retry with it instead of rotating again -
                     // every rotation invalidates the previous refresh token.
                     log("http.auth.refresh_skip_already_rotated", AuthLogoutLogger.userSnapshot(user))
+                    clearProactiveBackoff()
                     return@withLock Outcome.Tokens(user.bearerTokens())
+                }
+                if (proactive && isProactiveBackoffActive()) {
+                    // A caller that got here first failed while this one waited
+                    // for the lock. Its backoff is this one's too - the check
+                    // in tokensForRequest ran before that failure existed.
+                    return@withLock Outcome.Transient(null)
                 }
                 val refreshToken = user.refreshToken
                 if (refreshToken.isNullOrBlank()) {
                     warn("http.auth.refresh_logout_trigger", "reason=missing_refresh")
+                    clearProactiveBackoff()
                     onSessionRevoked(staleAccessToken)
                     return@withLock Outcome.Revoked
                 }
@@ -143,6 +208,7 @@ internal class SessionRefresher(
                 } catch (e: Exception) {
                     e.rethrowIfCancellation()
                     warn("http.auth.refresh_transient", AuthLogoutLogger.throwableSummary(e))
+                    noteTransientFailure()
                     return@withLock Outcome.Transient(null)
                 }
                 when (result) {
@@ -152,22 +218,56 @@ internal class SessionRefresher(
                             "http.auth.refresh_success",
                             "newAccess=${AuthLogoutLogger.tokenFingerprint(result.tokens.accessToken)}",
                         )
+                        clearProactiveBackoff()
                         Outcome.Tokens(BearerTokens(result.tokens.accessToken, result.tokens.refreshToken))
                     }
 
                     is RefreshCallResult.Failure -> {
                         if (refreshStatusRevokesSession(result.statusCode)) {
                             warn("http.auth.refresh_failed_logout_trigger", "status=${result.statusCode}")
+                            clearProactiveBackoff()
                             onSessionRevoked(staleAccessToken)
                             Outcome.Revoked
                         } else {
                             warn("http.auth.refresh_transient", "status=${result.statusCode}")
+                            noteTransientFailure()
                             Outcome.Transient(result.statusCode)
                         }
                     }
                 }
             }
         }
+
+    private fun isProactiveBackoffActive(): Boolean {
+        val retryAt = proactiveRetryAt ?: return false
+        return now() < retryAt
+    }
+
+    /**
+     * Arm, or extend, the proactive backoff.
+     *
+     * Called for every transient outcome including one reached through the
+     * reactive path: what failed was the rotation itself, and the proactive
+     * path would fail it the same way.
+     */
+    private fun noteTransientFailure() {
+        val failures = (consecutiveTransientFailures + 1).coerceAtMost(MAX_BACKOFF_DOUBLINGS)
+        val delay = (PROACTIVE_REFRESH_BACKOFF * (1 shl (failures - 1)))
+            .coerceAtMost(MAX_PROACTIVE_REFRESH_BACKOFF)
+        consecutiveTransientFailures = failures
+        proactiveRetryAt = now() + delay
+        warn("http.auth.refresh_backoff", "failures=$failures nextAttemptIn=$delay")
+    }
+
+    /**
+     * Anything that produced a usable pair, or ended the session, clears it -
+     * including a revocation, so that the next sign-in starts from zero rather
+     * than inheriting the dead session's penalty.
+     */
+    private fun clearProactiveBackoff() {
+        consecutiveTransientFailures = 0
+        proactiveRetryAt = null
+    }
 
     private suspend fun persist(tokens: TokenPairDto, previous: User) {
         authDataSource.insertUser(
