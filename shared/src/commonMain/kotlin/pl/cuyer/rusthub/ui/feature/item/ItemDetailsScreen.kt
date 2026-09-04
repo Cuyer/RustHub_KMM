@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -28,8 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
@@ -63,7 +60,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -85,13 +81,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.compose.stringResource
@@ -140,6 +133,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.designsystem.WhereToFindListItem
+import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.chancePercentText
 import pl.cuyer.rusthub.ui.designsystem.rangeText
@@ -221,31 +215,17 @@ fun ItemDetailsScreen(
         onAction(ItemDetailsAction.OnLanguageChange(getCurrentAppLanguage()))
     }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    // One collapsing bar sits over seven independently scrolled pages, so scrolling
-    // Looting down and swiping to Crafting left the title collapsed above a list at
-    // offset 0. Re-expanding on the settled page is the cheap half of the fix - a
-    // behavior per page would mean moving the nestedScroll connection and the bar's
-    // own state inside the pager, out of reach of the Scaffold's topBar slot. Keyed
-    // on the TopAppBarState rather than the behavior: the behavior is rebuilt from
-    // its own remember() keys, the state is what actually gets reset.
-    val topAppBarState = scrollBehavior.state
-    // The identity block collapses on the same gesture as the bar above it, so
-    // the three stacked bands (bar, header, tab row) become two as soon as the
-    // page is scrolled. Handed down as a lambda, not as a Float: read this way
-    // the fraction is sampled in the layout and draw phases only, so a scroll
-    // frame never recomposes the header - see [collapsingBand].
-    val headerCollapsedFraction = remember(topAppBarState) {
-        { topAppBarState.collapsedFraction }
-    }
-    LaunchedEffect(pagerState, topAppBarState) {
-        snapshotFlow { pagerState.settledPage }
-            .distinctUntilChanged()
-            .collect {
-                topAppBarState.heightOffset = 0f
-                topAppBarState.contentOffset = 0f
-            }
-    }
+    // The same bar as monument details, and handled the same way: the app's
+    // spatial settle rather than Material's, and NOTHING touches the bar when
+    // the pager settles on another tab. Both earlier fixes - animating it open
+    // and zeroing heightOffset/contentOffset outright - re-expanded the bar on
+    // every swipe, which read as a snap. Left alone, the bar stays where the
+    // last scroll put it and the next page pulls it back down the moment its
+    // list is scrolled up, exactly as the monument tabs do. The identity header
+    // under the bar is a fixed band for the same reason the monument header is:
+    // it used to shrink with the bar's collapse fraction, so every scroll and
+    // every tab change moved the tab row and the page under it as well.
+    val scrollBehavior = appExitUntilCollapsedScrollBehavior()
     Scaffold(
         // Without this the Scaffold paints colorScheme.background over
         // RustHubBackground's surface -> surfaceContainer gradient and the gradient
@@ -322,7 +302,6 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
-                                    collapsedFraction = headerCollapsedFraction,
                                 )
                             }
                             // The header is seeded from the navigation arguments,
@@ -389,7 +368,6 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
-                                    collapsedFraction = headerCollapsedFraction,
                                 )
                             }
                             PrimaryScrollableTabRow(
@@ -412,7 +390,12 @@ fun ItemDetailsScreen(
 
                             HorizontalPager(
                                 modifier = Modifier.fillMaxSize(),
-                                state = pagerState
+                                state = pagerState,
+                                // A page shorter than the pager is centred by
+                                // default, and the Attributes and Storage panels
+                                // are the size of what they hold, so an item with
+                                // one attribute had its tile floating mid-screen.
+                                verticalAlignment = Alignment.Top,
                             ) { page ->
                                 // Per page, not per emission: the model rebuilds
                                 // the pages list on every HP tick and quantity
@@ -446,7 +429,6 @@ fun ItemDetailsScreen(
                                         key = "item-image-${it.image}",
                                         enabled = !isTwoPane,
                                     ),
-                                    collapsedFraction = headerCollapsedFraction,
                                 )
                             }
                             Text(
@@ -1118,35 +1100,6 @@ private fun TableRecipeContent(
     }
 }
 
-/**
- * Slides a band up under whatever sits above it as [collapsedFraction] runs
- * 0 -> 1, giving back its own height as it goes.
- *
- * The details screen stacked three fixed bands - top app bar, identity header,
- * tab row - before any content, and only the first of them ever moved. Tying
- * the header to the bar's own collapse fraction lets it scroll away with the
- * content while the tab row stays pinned directly under the bar, without having
- * to push the header into all seven page renderers as a list item (which would
- * also mean seven independent header scroll positions).
- *
- * The fraction is read inside the `layout` and `graphicsLayer` lambdas, so a
- * scroll frame invalidates measurement and drawing of this node alone - never
- * composition. `clipToBounds` is the outermost link on purpose: it takes its
- * size from the shrunken node below it, so the part of the header that has been
- * pushed above the band is cut off instead of drawing over the app bar.
- */
-private fun Modifier.collapsingBand(collapsedFraction: () -> Float): Modifier = this
-    .clipToBounds()
-    .layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        val visibleHeight =
-            (placeable.height * (1f - collapsedFraction().coerceIn(0f, 1f))).roundToInt()
-        layout(placeable.width, visibleHeight) {
-            placeable.place(0, visibleHeight - placeable.height)
-        }
-    }
-    .graphicsLayer { alpha = 1f - collapsedFraction().coerceIn(0f, 1f) }
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 /**
  * Identity block shown above the tab pager on every content state.
@@ -1166,11 +1119,9 @@ private fun ItemHeader(
     modifier: Modifier = Modifier,
     imageModifier: Modifier = Modifier,
     header: ItemHeaderUi,
-    collapsedFraction: () -> Float = { 0f },
 ) {
     Surface(
         modifier = modifier
-            .collapsingBand(collapsedFraction)
             .fillMaxWidth()
             .padding(horizontal = spacing.xmedium, vertical = spacing.small),
         shape = itemSectionCardShape,
@@ -1315,85 +1266,61 @@ private fun ItemRowCardEntry(
 /**
  * Item stats, previously reachable only through the Table Recipe tab.
  *
- * This was a LazyColumn holding one item that composed the entire grid, so nothing was
- * virtualized - every attribute cell was built on the first frame and the LazyColumn was
- * pure overhead. A LazyVerticalGrid keeps the same 1..3 adaptive column rule (see
- * [AppMetricGridDefaults]) and composes only the rows on screen. The tonal panel is now the
- * page rather than a card wrapped around the grid, since a lazy grid cannot be measured
- * inside a wrap-content parent.
+ * Laid out exactly like `MonumentAttributesPage`: a scrolling column with the
+ * headline tiles above the shared [AppMetricGrid], and no panel of its own.
+ * It went through a card wrapped around a lazy grid first, which drew a
+ * page-sized slab for a single attribute, and then a wrap-height card, which
+ * the pager centred mid-screen; the monument page never had either problem,
+ * and an item's attribute list is as short as a monument's.
  */
 @Composable
 private fun AttributesContent(details: ImmutableList<DetailUi>) {
-    Surface(
-        // WIDTH ONLY. `fillMaxSize` drew the whole page as one tonal slab
-        // whatever it held, so 12 Gauge Incendiary Shell — which reports a
-        // single attribute — got a full-screen panel with one tile at the top
-        // of it. The panel is a card, and a card is the size of what is on it.
-        // The grid below still gets a BOUNDED height from the page, which is
-        // all a lazy layout needs: it measures to its content and stops, or to
-        // the page and scrolls, whichever comes first.
+    // Headline attributes first, the rest in the grid — the same split the
+    // monument attributes page makes. Items have no fixed attribute set the
+    // way a monument does, so the pick is "the ones that quantify": an item
+    // is told apart by its Health or its damage, not by "Deployable on
+    // Boats: No". Fewer than two and the row is skipped rather than left
+    // with a lone tile floating above a full grid.
+    val headline = remember(details) {
+        details.filter { it.value.trim().firstOrNull()?.isDigit() == true }
+            .take(ItemHeadlineAttributeCount)
+            .takeIf { it.size >= 2 }
+            .orEmpty()
+    }
+    val rest = remember(details, headline) {
+        details.filterNot { it in headline }.toImmutableList()
+    }
+    Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(appDetailsContentPadding())
-            .padding(horizontal = spacing.xmedium),
-        // Same shape as the section cards: this panel plays the card's role on
-        // the one page whose whole content is a single grid.
-        shape = itemSectionCardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(appDetailsContentPadding()),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
-        // Headline attributes first, the rest in the grid — the same split the
-        // monument attributes page makes. Items have no fixed attribute set the
-        // way a monument does, so the pick is "the ones that quantify": an item
-        // is told apart by its Health or its damage, not by "Deployable on
-        // Boats: No". Fewer than two and the row is skipped rather than left
-        // with a lone tile floating above a full grid.
-        val headline = remember(details) {
-            details.filter { it.value.trim().firstOrNull()?.isDigit() == true }
-                .take(ItemHeadlineAttributeCount)
-                .takeIf { it.size >= 2 }
-                .orEmpty()
-        }
-        val rest = remember(details, headline) { details.filterNot { it in headline } }
-        LazyVerticalGrid(
-            columns = AppMetricGridDefaults.adaptiveCells(),
-            contentPadding = PaddingValues(spacing.xmedium),
-            horizontalArrangement = Arrangement.spacedBy(AppMetricGridDefaults.Gap),
-            verticalArrangement = Arrangement.spacedBy(AppMetricGridDefaults.Gap),
-        ) {
-            if (headline.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }, contentType = "headline") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(AppMetricGridDefaults.Gap),
-                    ) {
-                        headline.forEach { detail ->
-                            key(detail.title) {
-                                ItemHeadlineAttribute(
-                                    detail = detail,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                )
-                            }
-                        }
+        if (headline.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.xmedium)
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(AppMetricGridDefaults.Gap),
+            ) {
+                headline.forEach { detail ->
+                    key(detail.title) {
+                        ItemHeadlineAttribute(
+                            detail = detail,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
                     }
                 }
             }
-            // Positional keys on purpose: the cells hold no state and the list
-            // never reorders, while a title-based key would crash the grid if the
-            // API ever returned two attributes that localize to the same name.
-            items(
-                items = rest,
-                contentType = { "attribute" },
-            ) { detail ->
-                AppMetricCell(
-                    label = detail.title,
-                    value = detail.value,
-                )
-            }
         }
+        AppMetricGrid(
+            details = rest,
+            modifier = Modifier.padding(horizontal = spacing.xmedium),
+        )
     }
 }
 

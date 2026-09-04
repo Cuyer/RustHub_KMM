@@ -22,9 +22,7 @@ import androidx.compose.runtime.Composable
  * expandVertically, [AppSearchTopBar]'s reveal, `ListScreenTransitions`. The
  * largest moving surface on a details screen was the last one still snapping.
  *
- * Use this everywhere instead of calling [TopAppBarDefaults] directly. Item details
- * is the one deliberate exception: its bar keeps Material's own settle, which
- * read more naturally there than the spatial spring did.
+ * Use this everywhere instead of calling [TopAppBarDefaults] directly.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
