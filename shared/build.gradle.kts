@@ -4,12 +4,24 @@ import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
  * Active Xcode developer directory (the `.../Contents/Developer` path), taken
  * from DEVELOPER_DIR when set and otherwise from `xcode-select -p`, so the
  * Apple linker options below follow whichever Xcode this machine actually uses.
+ *
+ * `xcode-select` is only asked on macOS. A `providers.exec` whose command cannot
+ * start fails the whole configuration instead of falling through to `getOrElse`,
+ * which is how every Gradle job on the Linux CI runners used to die; there the
+ * Apple targets never link, so the default path is as good as any.
  */
+val hostIsMacOs: Boolean = providers.systemProperty("os.name").getOrElse("").startsWith("Mac")
 val appleDeveloperDir: String = providers.environmentVariable("DEVELOPER_DIR")
-    .orElse(
-        providers.exec { commandLine("xcode-select", "-p") }
-            .standardOutput.asText.map { it.trim() }
-    )
+    .let { developerDir ->
+        if (hostIsMacOs) {
+            developerDir.orElse(
+                providers.exec { commandLine("xcode-select", "-p") }
+                    .standardOutput.asText.map { it.trim() }
+            )
+        } else {
+            developerDir
+        }
+    }
     .map { it.removeSuffix("/") }
     .getOrElse("/Applications/Xcode.app/Contents/Developer")
 
