@@ -265,7 +265,7 @@
     <string name="europe">Europa</string>
     <string name="america">Amerika</string>
     <string name="africa">Afrika</string>
-    <string name="south_america">S\u00FCdamerika</string>
+    <string name="south_america">Südamerika</string>
     <string name="oceania">Ozeanien</string>
     <string name="australia">Australien</string>
     <string name="remove_from_favourites">Aus Favoriten entfernen</string>
@@ -285,7 +285,7 @@
     <string name="search">Suche</string>
     <string name="search_and_explore_rust_servers_by_name_type_last_wipe_or_more">Durchsuche und entdecke Rust-Server nach Name, Typ, letztem Wipe und mehr.</string>
     <string name="search_servers">Server suchen...</string>
-    <string name="search_items">Gegenst\u00e4nde suchen...</string>
+    <string name="search_items">Gegenstände suchen...</string>
     <string name="search_monuments">Monumente suchen...</string>
     <string name="attributes">Attribute</string>
     <string name="stack_size">Stapelgröße</string>
