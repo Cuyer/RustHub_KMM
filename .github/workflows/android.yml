@@ -6,27 +6,17 @@ name: Android CI
         branches: [main, develop]
     pull_request:
         branches: [main, develop]
-    # A manual run publishes to a TEST track (internal unless chosen) instead of
-    # the production draft the push job makes — the CI twin of
-    # `fastlane android beta`.
-    workflow_dispatch:
-        inputs:
-            track:
-                description: Play track
-                type: choice
-                default: internal
-                options: [internal, alpha, beta]
-            release_status:
-                description: Release status
-                type: choice
-                default: completed
-                options: [completed, draft]
+
+# Nothing here builds or publishes a release. Since 2026-09-06 every Play and
+# TestFlight build starts from a developer machine through the lanes in
+# fastlane/Fastfile (`fastlane android beta`, `fastlane ios beta`); the build
+# and publish jobs that used to live here are gone. CI keeps one quality gate.
 
 jobs:
     # Fails the build when Compose stability regresses against the committed
-    # baseline (androidApp/stability/). Unlike the build jobs below it is not
-    # branch-gated, so it runs on every PR as well as pushes. Needs no signing
-    # secrets: it only compiles, never packages.
+    # baseline (androidApp/stability/). Not branch-gated, so it runs on every
+    # PR as well as pushes. Needs no signing secrets: it only compiles, never
+    # packages.
     stability:
         name: Compose Stability Check
         runs-on: ubuntu-latest
@@ -42,112 +32,3 @@ jobs:
 
             - name: Verify Compose stability against baseline
               run: ./gradlew :androidApp:stabilityCheck
-
-    build-dev:
-        if: github.ref == 'refs/heads/develop'
-        name: Build Dev APK
-        runs-on: ubuntu-latest
-        env:
-            DEV_KEYSTORE_PASSWORD: ${{ secrets.DEV_KEYSTORE_PASSWORD }}
-            DEV_STORE_PASSWORD: ${{ secrets.DEV_STORE_PASSWORD }}
-            DEV_SIGNING_KEY_ALIAS: ${{ secrets.DEV_SIGNING_KEY_ALIAS }}
-            DEV_SIGNING_KEY_PASSWORD: ${{ secrets.DEV_SIGNING_KEY_PASSWORD }}
-            VKID_CLIENT_ID: ${{ secrets.VKID_CLIENT_ID }}
-            VKID_CLIENT_SECRET: ${{ secrets.VKID_CLIENT_SECRET }}
-            GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-            RUSTHUB_RC_GOOGLE_KEY: ${{ secrets.RUSTHUB_RC_GOOGLE_KEY }}
-        steps:
-            - uses: actions/checkout@v5
-
-            - name: Set up JDK 17
-              uses: actions/setup-java@v5
-              with:
-                  distribution: temurin
-                  java-version: '17'
-                  cache: 'gradle'
-
-            - name: Decrypt dev keystore
-              run: |
-                  gpg --batch --yes --passphrase "$DEV_KEYSTORE_PASSWORD" \
-                  --decrypt --output androidApp/keystore-dev.jks keystore-dev.gpg
-
-            - name: Build Development APK
-              run: ./gradlew :androidApp:assembleDevelopmentRelease
-
-            - name: Upload Development APK
-              uses: actions/upload-artifact@v7
-              with:
-                  name: development-apk
-                  path: androidApp/build/outputs/apk/development/release/*.apk
-
-    build-prod:
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
-        name: Build Prod APK
-        runs-on: ubuntu-latest
-        env:
-            PROD_KEYSTORE_PASSWORD: ${{ secrets.PROD_KEYSTORE_PASSWORD }}
-            PROD_STORE_PASSWORD: ${{ secrets.PROD_STORE_PASSWORD }}
-            PROD_SIGNING_KEY_ALIAS: ${{ secrets.PROD_SIGNING_KEY_ALIAS }}
-            PROD_SIGNING_KEY_PASSWORD: ${{ secrets.PROD_SIGNING_KEY_PASSWORD }}
-            SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
-            UPDATE_PRIORITY: ${{ vars.UPDATE_PRIORITY }}
-            # A manual run targets a test track; a push keeps the repository
-            # variables (production, draft).
-            TRACK: ${{ inputs.track || vars.TRACK }}
-            RELEASE_STATUS: ${{ inputs.release_status || vars.RELEASE_STATUS }}
-            # The build-time properties a release is not a release without. On a
-            # developer machine Gradle reads them from ~/.gradle/gradle.properties;
-            # here they must be repository secrets, or the bundle ships with VK
-            # and Google sign-in and RevenueCat inert (shared/build.gradle.kts and
-            # androidApp/build.gradle.kts fall back to "" without a word).
-            VKID_CLIENT_ID: ${{ secrets.VKID_CLIENT_ID }}
-            VKID_CLIENT_SECRET: ${{ secrets.VKID_CLIENT_SECRET }}
-            GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-            RUSTHUB_RC_GOOGLE_KEY: ${{ secrets.RUSTHUB_RC_GOOGLE_KEY }}
-        steps:
-            - uses: actions/checkout@v5
-
-            - name: Set up JDK 17
-              uses: actions/setup-java@v5
-              with:
-                  distribution: temurin
-                  java-version: '17'
-                  cache: 'gradle'
-
-            - name: Set up Ruby
-              uses: ruby/setup-ruby@v1
-              with:
-                  ruby-version: '3.1'
-
-            - name: Install fastlane
-              run: gem install fastlane
-
-            - name: Bump version
-              run: fastlane android bump_version
-
-            - name: Decrypt prod keystore
-              run: |
-                  gpg --batch --yes --passphrase "$PROD_KEYSTORE_PASSWORD" \
-                  --decrypt --output androidApp/keystore-prod.jks keystore-prod.gpg
-
-            - name: Refuse a bundle with the release properties missing
-              run: |
-                  missing=""
-                  for name in VKID_CLIENT_ID VKID_CLIENT_SECRET GOOGLE_CLIENT_ID RUSTHUB_RC_GOOGLE_KEY; do
-                      [ -n "${!name}" ] || missing="$missing $name"
-                  done
-                  if [ -n "$missing" ]; then
-                      echo "::error::repository secrets missing:$missing (see fastlane/.env.example)"; exit 1
-                  fi
-
-            - name: Build Production Bundle
-              run: ./gradlew :androidApp:bundleProductionRelease
-
-            - name: Upload Production Bundle
-              uses: actions/upload-artifact@v7
-              with:
-                  name: production-bundle
-                  path: androidApp/build/outputs/bundle/productionRelease/*.aab
-
-            - name: Publish to Google Play
-              run: fastlane android publish

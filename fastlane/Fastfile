@@ -26,14 +26,15 @@ default_platform(:android)
 # Credentials come from fastlane/.env (gitignored; .env.example lists them) or
 # the environment, never from the repository. The Gradle properties a release
 # is not a release without (ANDROID_RELEASE_PROPERTIES below) are read from
-# ~/.gradle/gradle.properties here and from repository secrets in CI; the lane
-# refuses to build while one is missing rather than shipping a bundle whose
-# VK/Google sign-in and RevenueCat are silently inert.
+# ~/.gradle/gradle.properties or the environment; the lane refuses to build
+# while one is missing rather than shipping a bundle whose VK/Google sign-in
+# and RevenueCat are silently inert.
 #
 # iOS is built in the cloud on purpose: the archive needs the release signing
 # and RUSTHUB_RC_APPLE_KEY that live in the Xcode Cloud workflow, and an
-# archive from a beta macOS host is refused at App Review (ITMS-90111). The
-# production Play release stays with CI's `publish` (vars TRACK/RELEASE_STATUS).
+# archive from a beta macOS host is refused at App Review (ITMS-90111).
+# GitHub Actions builds nothing since 2026-09-06; a production Play release is
+# promoted from a test track in the Play Console, never uploaded from CI.
 # ---------------------------------------------------------------------------
 
 ROOT_DIR = File.expand_path('..', __dir__)
@@ -224,7 +225,7 @@ platform :android do
     lane :beta do |options|
         track = (options[:track] || 'internal').to_s
         unless TEST_TRACKS.include?(track)
-            UI.user_error!("track must be one of #{TEST_TRACKS.join('/')}; the production release stays with CI's `publish`")
+            UI.user_error!("track must be one of #{TEST_TRACKS.join('/')}; production is promoted from a test track in the Play Console")
         end
         release_status = (options[:release_status] || 'completed').to_s
         properties = release_properties!(allow_missing: options[:allow_missing] == true)
