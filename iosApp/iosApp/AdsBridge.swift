@@ -188,6 +188,35 @@ enum AdsBridge {
             }
         }
 
+        IosAdsBridge.shared.loadInterstitial = { adUnitId, onResult in
+            InterstitialAd.load(with: adUnitId, request: Request()) { ad, error in
+                if let error {
+                    NSLog("AdsBridge: interstitial load failed unit=\(adUnitId) error=\(error.localizedDescription)")
+                } else {
+                    NSLog("AdsBridge: interstitial loaded unit=\(adUnitId)")
+                }
+                // Only overwrite on success, for the same reason as rewarded:
+                // a later failed load must not throw away an ad that is loaded
+                // and waiting to be presented.
+                if let ad { InterstitialHolder.shared.ad = ad }
+                onResult(KotlinBoolean(bool: ad != nil), error?.localizedDescription)
+            }
+        }
+
+        IosAdsBridge.shared.showInterstitial = { onShown, onDismissed, onFailed in
+            DispatchQueue.main.async {
+                guard let ad = InterstitialHolder.shared.ad, let root = rootViewController() else {
+                    onFailed("No interstitial ad loaded")
+                    return
+                }
+                InterstitialHolder.shared.onShown = { onShown() }
+                InterstitialHolder.shared.onDismissed = { onDismissed() }
+                InterstitialHolder.shared.onFailed = { reason in onFailed(reason) }
+                ad.fullScreenContentDelegate = InterstitialHolder.shared
+                ad.present(from: root)
+            }
+        }
+
         IosAdsBridge.shared.bannerViewFactory = { adUnitId, widthPt, onAdLoaded in
             let size = largeAnchoredAdaptiveBanner(
                 width: CGFloat(truncating: widthPt)
@@ -293,6 +322,50 @@ final class RewardedHolder: NSObject, FullScreenContentDelegate {
     /// presentation, and leaving the other one armed would let a later
     /// presentation fire a stale closure from the previous attempt.
     private func clearCallbacks() {
+        onDismissed = nil
+        onFailed = nil
+    }
+}
+
+/// Retains the loaded interstitial and its delegate between load and present —
+/// GMA holds both weakly. Mirrors `RewardedHolder`, including reporting a
+/// presentation failure as a failure rather than as a dismissal.
+final class InterstitialHolder: NSObject, FullScreenContentDelegate {
+    static let shared = InterstitialHolder()
+    var ad: InterstitialAd?
+    var onShown: (() -> Void)?
+    var onDismissed: (() -> Void)?
+    var onFailed: ((String) -> Void)?
+
+    func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) {
+        let shown = onShown
+        onShown = nil
+        shown?()
+    }
+
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        self.ad = nil
+        let dismissed = onDismissed
+        clearCallbacks()
+        dismissed?()
+    }
+
+    func ad(
+        _ ad: FullScreenPresentingAd,
+        didFailToPresentFullScreenContentWithError error: Error
+    ) {
+        NSLog("AdsBridge: interstitial present failed error=\(error.localizedDescription)")
+        self.ad = nil
+        let failed = onFailed
+        clearCallbacks()
+        failed?(error.localizedDescription)
+    }
+
+    /// Every callback goes at once: exactly one outcome may be reported per
+    /// presentation, and leaving one armed would let a later presentation fire
+    /// a stale closure from the previous attempt.
+    private func clearCallbacks() {
+        onShown = nil
         onDismissed = nil
         onFailed = nil
     }

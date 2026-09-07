@@ -61,6 +61,26 @@ object IosAdsBridge {
         onDismissed: () -> Unit,
         onFailed: (String) -> Unit,
     ) -> Unit)? = null
+
+    /**
+     * Loads an interstitial for the given unit; reports success or an error.
+     * The host retains the loaded ad until [showInterstitial] presents it.
+     */
+    var loadInterstitial: ((adUnitId: String, onResult: (Boolean, String?) -> Unit) -> Unit)? = null
+
+    /**
+     * Presents the retained interstitial. onShown fires once the overlay is on
+     * screen (the impression is counted); onDismissed when the user closes it;
+     * onFailed when nothing is loaded or presentation fails. Exactly one of
+     * onDismissed / onFailed runs per call — the chain needs a definite
+     * outcome, and reporting a presentation error as a dismissal is the bug
+     * that made the rewarded format look like a deliberate decline.
+     */
+    var showInterstitial: ((
+        onShown: () -> Unit,
+        onDismissed: () -> Unit,
+        onFailed: (String) -> Unit,
+    ) -> Unit)? = null
 }
 
 /**
@@ -70,11 +90,20 @@ object IosAdsBridge {
  */
 private const val IOS_BANNER_AD_UNIT_ID = "ca-app-pub-4286204280518303/4790287042"
 private const val IOS_REWARDED_AD_UNIT_ID = "ca-app-pub-4286204280518303/2364750905"
+private const val IOS_INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-4286204280518303/3587874253"
 private const val GOOGLE_TEST_BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/2934735716"
 private const val GOOGLE_TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/1712485313"
+private const val GOOGLE_TEST_INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-3940256099942544/4411468910"
 
 val iosBannerAdUnitId: String
     get() = if (BuildType.isDebug) GOOGLE_TEST_BANNER_AD_UNIT_ID else IOS_BANNER_AD_UNIT_ID
 
 val iosRewardedAdUnitId: String
     get() = if (BuildType.isDebug) GOOGLE_TEST_REWARDED_AD_UNIT_ID else IOS_REWARDED_AD_UNIT_ID
+
+val iosInterstitialAdUnitId: String
+    get() = if (BuildType.isDebug) {
+        GOOGLE_TEST_INTERSTITIAL_AD_UNIT_ID
+    } else {
+        IOS_INTERSTITIAL_AD_UNIT_ID
+    }

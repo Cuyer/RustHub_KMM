@@ -34,7 +34,13 @@ actual class InterstitialAdManager(
 
     private var currentAd: InterstitialAd? = null
 
-    /** Compare-and-set so two callers racing into [startPreloading] start one load. */
+    /**
+     * Compare-and-set so two callers racing into [startPreloading] start one
+     * load. Released again when a load fails: pacing between shows comes from
+     * the AdMob unit's own 10-minute frequency cap, which answers a capped
+     * request with no fill, and a flag that stayed set would turn that one
+     * no-fill into "no interstitial for the rest of the session".
+     */
     private val loadStarted = MutableStateFlow(false)
 
     actual fun startPreloading() {
@@ -112,6 +118,7 @@ actual class InterstitialAdManager(
                     Napier.w(tag = TAG, message = "onAdFailedToLoad: ${adError.message}")
                     currentAd = null
                     _isReady.value = false
+                    loadStarted.value = false
                     analytics.log(AnalyticsEvent.InterstitialAdFailedToLoad(adError.message))
                 }
             },

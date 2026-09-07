@@ -407,7 +407,8 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
         // outlives this composition, so leaving the tab and coming back (or
         // rotating) re-runs the effect with the retained plan and would fire an
         // interstitial for a solve that never happened — burning the first-solve
-        // guard and restarting the cooldown. Saveable so rotation is covered too.
+        // guard and spending the AdMob frequency-cap window on a result the
+        // user already saw. Saveable so rotation is covered too.
         var advertisedPlanId by rememberSaveable { mutableStateOf<String?>(null) }
         val planId = state.value.plan?.id
         LaunchedEffect(planId) {

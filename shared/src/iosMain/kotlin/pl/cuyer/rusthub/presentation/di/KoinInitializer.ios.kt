@@ -118,7 +118,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single { AdSuppressionStorage() }
     single { RewardedAdManager() }
     single { RewardedInterstitialAdManager() }
-    single { InterstitialAdManager() }
+    single { InterstitialAdManager(get()) }
     single { pl.cuyer.rusthub.util.FarmingInterstitialController(get()) }
     // Settings, ServerDetails and RaidForm all take a PermissionsController.
     // It was never registered here, so all three crashed at resolution the
