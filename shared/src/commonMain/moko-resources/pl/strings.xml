@@ -251,6 +251,12 @@
     <string name="report_bug">Zgłoś błąd</string>
     <string name="no_email_app">Nie znaleziono aplikacji pocztowej na tym urządzeniu.</string>
     <string name="report_bug_button">Przycisk zgłoszenia błędu</string>
+    <!-- App Store guideline 2.5.18: an app that contains ads must let the user
+         report an inappropriate or age-inappropriate one. -->
+    <string name="report_ad">Zgłoś reklamę</string>
+    <string name="report_ad_subtitle">Powiedz nam o reklamie, która wydała się nieodpowiednia</string>
+    <string name="report_ad_subject">RustHub - zgłoszenie nieodpowiedniej reklamy</string>
+    <string name="report_ad_prompt">Opisz reklamę i miejsce w aplikacji, w którym ją zobaczyłeś. Zgłoszenia przekazujemy sieci reklamowej.</string>
     <string name="suggest_feature">Zaproponuj funkcję</string>
     <string name="suggest_feature_button">Przycisk propozycji funkcji</string>
     <string name="app_version_build">Wersja aplikacji: %1$s (%2$d)</string>

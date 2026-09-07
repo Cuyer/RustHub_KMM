@@ -250,6 +250,12 @@
     <string name="report_bug">Relatar um bug</string>
     <string name="no_email_app">Nenhuma aplicação de e-mail encontrada neste dispositivo.</string>
     <string name="report_bug_button">Botão Relatar um erro</string>
+    <!-- App Store guideline 2.5.18: an app that contains ads must let the user
+         report an inappropriate or age-inappropriate one. -->
+    <string name="report_ad">Denunciar um anúncio</string>
+    <string name="report_ad_subtitle">Conte-nos sobre um anúncio que pareceu inadequado</string>
+    <string name="report_ad_subject">RustHub - denúncia de anúncio inadequado</string>
+    <string name="report_ad_prompt">Descreva o anúncio e onde na aplicação o viu. Encaminhamos as denúncias para a rede de publicidade.</string>
     <string name="suggest_feature">Sugira um recurso</string>
     <string name="suggest_feature_button">Botão Sugerir um recurso</string>
     <string name="app_version_build">Versão do aplicativo: %1$s (%2$d)</string>

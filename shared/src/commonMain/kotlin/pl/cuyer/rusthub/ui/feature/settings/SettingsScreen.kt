@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -64,6 +65,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -87,11 +89,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.launch
+import kotlin.time.Clock
 import dev.icerock.moko.permissions.PermissionsController
 import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.getPlatform
 import pl.cuyer.rusthub.ui.designsystem.AppBlockingLoadingOverlay
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
@@ -115,15 +120,27 @@ import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isPasswordBased
+import pl.cuyer.rusthub.domain.model.toLanguageTag
+import pl.cuyer.rusthub.domain.model.ads.AdReportContext
+import pl.cuyer.rusthub.domain.model.ads.AdReportLabels
+import pl.cuyer.rusthub.domain.model.ads.adReportBody
 import pl.cuyer.rusthub.presentation.features.settings.SettingsAction
 import pl.cuyer.rusthub.presentation.features.settings.SettingsState
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.presentation.model.AnonymousAccountStatus
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
+import pl.cuyer.rusthub.util.AppInfo
 import pl.cuyer.rusthub.util.BuildType
+import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.ui.util.adInspectorAvailable
 import pl.cuyer.rusthub.ui.util.openAdInspector
+import pl.cuyer.rusthub.ui.util.platformVersionCode
+
+// Same inbox the About screen's bug report and feature suggestion reach.
+private const val SupportEmail = "rusthubapp@gmail.com"
 
 private val SettingsCompactMaxWidth = 640.dp
 private val SettingsExpandedMaxWidth = 1200.dp
@@ -879,6 +896,54 @@ private fun OtherSection(
                     onClick = { onAction(SettingsAction.OnManagePrivacy(activity)) }
                 )
             }
+        }
+
+        // App Store guideline 2.5.18: an app that contains ads must let the user
+        // report an inappropriate or age-inappropriate one. Deliberately NOT behind
+        // the `isPrivacyOptionsRequired` gate the row above uses - that gate is about
+        // which consent jurisdiction the user is in, and this requirement follows the
+        // ads, so a user outside the EEA has to be able to report one too. The other
+        // half of the guideline, seeing what an ad targeted on without leaving the
+        // app, is already served by AdMob's own overlay.
+        row { position ->
+            val emailSender = koinInject<EmailSender>()
+            val scope = rememberCoroutineScope()
+            val noEmailApp = stringResource(SharedRes.strings.no_email_app)
+            val reportSubject = stringResource(SharedRes.strings.report_ad_subject)
+            val reportPrompt = stringResource(SharedRes.strings.report_ad_prompt)
+            val versionCode = platformVersionCode()
+            val language by rememberCurrentLanguage()
+            SettingsButton(
+                position = position,
+                text = stringResource(SharedRes.strings.report_ad),
+                supportingText = stringResource(SharedRes.strings.report_ad_subtitle),
+                icon = Icons.Default.Report,
+                onClick = {
+                    val sent = emailSender.sendEmail(
+                        recipient = SupportEmail,
+                        subject = reportSubject,
+                        body = adReportBody(
+                            context = AdReportContext(
+                                versionName = AppInfo.versionName,
+                                versionCode = versionCode,
+                                buildType = if (BuildType.isDebug) "debug" else "release",
+                                platform = getPlatform().name,
+                                languageTag = language.toLanguageTag(),
+                                occurredAtEpochMillis = Clock.System.now()
+                                    .toEpochMilliseconds(),
+                            ),
+                            labels = AdReportLabels(prompt = reportPrompt),
+                        ),
+                    )
+                    if (!sent) {
+                        scope.launch {
+                            SnackbarController.sendEvent(
+                                SnackbarEvent(message = noEmailApp)
+                            )
+                        }
+                    }
+                },
+            )
         }
 
         row { position ->

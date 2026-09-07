@@ -50,3 +50,19 @@ fun Language.toApiValue(): String = when (this) {
     Language.SPANISH -> "es"
     Language.UKRAINIAN -> "uk"
 }
+
+// BCP-47 primary subtag for the selected language. Deliberately separate from
+// [toApiValue]: that one is a contract with api.rusthub.me's `normalizeLanguageCode`
+// and is free to diverge (pl -> en today), whereas this one has to keep saying which
+// language the user is actually reading. Used where the tag describes the app rather
+// than addresses the backend — currently the ad report's diagnostics block.
+fun Language.toLanguageTag(): String = when (this) {
+    Language.ENGLISH -> "en"
+    Language.POLISH -> "pl"
+    Language.GERMAN -> "de"
+    Language.FRENCH -> "fr"
+    Language.RUSSIAN -> "ru"
+    Language.PORTUGUESE -> "pt"
+    Language.SPANISH -> "es"
+    Language.UKRAINIAN -> "uk"
+}
