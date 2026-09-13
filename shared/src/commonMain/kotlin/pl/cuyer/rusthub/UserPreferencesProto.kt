@@ -75,4 +75,20 @@ data class UserPreferencesProto(
     @ProtoNumber(12)
     @SerialName("review_opted_out")
     val reviewOptedOut: Boolean = false,
+    /**
+     * The first-follow "Get the wipe alert" sheet has been answered, either
+     * way. It explains the notification permission once, at the moment a
+     * follow makes it worth having; after that the follow control never
+     * interrupts again and the alert state is only ever a snackbar.
+     */
+    @ProtoNumber(13)
+    @SerialName("wipe_alert_prompt_shown")
+    val wipeAlertPromptShown: Boolean = false,
+    /**
+     * The one-time offer to pin the force-wipe countdown widget has been
+     * made (Android only; iOS has no widget). Taken or not, it is not repeated.
+     */
+    @ProtoNumber(14)
+    @SerialName("widget_pin_offered")
+    val widgetPinOffered: Boolean = false,
 )

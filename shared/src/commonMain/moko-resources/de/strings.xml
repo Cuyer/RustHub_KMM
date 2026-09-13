@@ -875,4 +875,30 @@
     <string name="following_watching_for_schedule">Du folgst diesem Server. Sobald wir seinen Wipe-Plan erkennen, benachrichtigen wir dich.</string>
     <string name="no_followed_servers">Du folgst noch keinem Server. Folge einem, um vor seinem Wipe benachrichtigt zu werden.</string>
     <string name="browse_all_servers">Alle Server ansehen</string>
+    <!-- Erster Start: die drei Aufgaben auf dem Willkommensbildschirm -->
+    <string name="onboarding_tagline">Server, Wipe-Alarme und Raid-Pläne für Rust am PC.</string>
+    <string name="onboarding_job_find_title">Finde einen Server, der deinen nächsten Wipe wert ist</string>
+    <string name="onboarding_job_find_desc">Filtere nach Region, Wipe-Zeitplan, Gruppenlimit und mehr, dann sortiere nach nächstem Wipe.</string>
+    <string name="onboarding_job_follow_title">Folge ihm. Das ist der Wipe-Alarm.</string>
+    <string name="onboarding_job_follow_desc">Ein Tipp aufs Herz. RustHub meldet sich vor dem Wipe und vor dem monatlichen Force Wipe.</string>
+    <string name="onboarding_job_plan_title">Plane den Raid, schlag mitten im Spiel nach</string>
+    <string name="onboarding_job_plan_desc">Plane Raids und behalte Ziele im Blick. Items, Raid-Kosten, Monument-Rätsel und Gen-Pläne, auch offline.</string>
+    <!-- Erstes Folgen: das Wipe-Alarm-Sheet und was danach kommt -->
+    <string name="wipe_alert_prompt_title">Wipe-Alarm erhalten</string>
+    <string name="wipe_alert_prompt_body">Du folgst %1$s. Erlaube Benachrichtigungen und RustHub meldet sich vor dem Wipe und vor dem monatlichen Force Wipe.</string>
+    <string name="wipe_alert_prompt_confirm">Benachrichtigungen erlauben</string>
+    <string name="following_alerts_off">Du folgst diesem Server. Alarme sind aus.</string>
+    <string name="turn_on">Einschalten</string>
+    <string name="notifications_blocked_open_settings">Benachrichtigungen sind für RustHub blockiert. Erlaube sie in den Systemeinstellungen.</string>
+    <!-- Die Force-Wipe-Erinnerung und das Startbildschirm-Widget -->
+    <string name="force_wipe_remind_me">Vor dem Force Wipe erinnern</string>
+    <string name="force_wipe_reminder_on">Force-Wipe-Erinnerung an</string>
+    <string name="force_wipe_reminder_off">Force-Wipe-Erinnerung aus</string>
+    <string name="widget_offer">Behalte den Force-Wipe-Countdown auf deinem Startbildschirm.</string>
+    <string name="add_widget">Widget hinzufügen</string>
+    <string name="widget_row_title">Startbildschirm-Widget</string>
+    <string name="widget_row_support">Der Force-Wipe-Countdown, immer im Blick</string>
+    <!-- Raids: erste Nutzung -->
+    <string name="raids_empty_title">Plane den Raid, nicht nur den Kampf</string>
+    <string name="raids_empty_body">Plane einen Raid und ein Alarm klingelt, wenn es so weit ist. Füge Ziele per SteamID hinzu und sieh, wann sie zuletzt online waren. Tippe auf „Neuer Überfall“, um den ersten anzulegen.</string>
 </resources>

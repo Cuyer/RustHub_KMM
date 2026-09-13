@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import pl.cuyer.rusthub.ui.util.ReportFirstDrawWhen
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -30,7 +32,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import pl.cuyer.rusthub.ui.designsystem.SegmentPosition
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
@@ -74,7 +82,11 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import pl.cuyer.rusthub.ui.util.prefersReducedMotion
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.paging.LoadState
+import dev.icerock.moko.permissions.PermissionsController
+import org.koin.compose.koinInject
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -95,6 +107,7 @@ import pl.cuyer.rusthub.ui.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.ui.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.ui.designsystem.ServerListItem
 import pl.cuyer.rusthub.ui.designsystem.ServerListItemShimmer
+import pl.cuyer.rusthub.ui.designsystem.WipeAlertPromptSheet
 import pl.cuyer.rusthub.ui.designsystem.animateReveal
 import pl.cuyer.rusthub.ui.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
@@ -108,6 +121,8 @@ import pl.cuyer.rusthub.ui.theme.appElevatedCardColors
 import pl.cuyer.rusthub.ui.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.ObserveAppLanguage
+import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
+import pl.cuyer.rusthub.ui.util.isAutomatedRun
 import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.presentation.features.server.ForceWipeUi
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
@@ -146,6 +161,10 @@ fun ServerScreen(
     val resultCount by remember(state) { derivedStateOf { state.value.resultCount } }
     val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
     val forceWipe by remember(state) { derivedStateOf { state.value.forceWipe } }
+    val forceWipeReminderArmed by remember(state) {
+        derivedStateOf { state.value.forceWipeReminderArmed }
+    }
+    val wipeAlertPrompt by remember(state) { derivedStateOf { state.value.wipeAlertPrompt } }
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState()
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
@@ -210,6 +229,37 @@ fun ServerScreen(
     val currentOnAction by rememberUpdatedState(onAction)
     val onRefresh = remember { { currentOnAction(ServerAction.OnRefresh) } }
     val onDismissSheet = remember { { showSheet = false } }
+    val onForceWipeReminderToggle = remember {
+        { currentOnAction(ServerAction.OnForceWipeReminderToggle) }
+    }
+
+    // The list is where the first follow happens, so the OS permission is
+    // asked from here too; moko needs the controller bound to the Activity
+    // before that call, exactly as the detail screen and Settings bind it.
+    val permissionsController = koinInject<PermissionsController>()
+    PermissionsBindEffect(permissionsController)
+    // Notification access can be revoked in system settings while the app is
+    // away; the bell on the countdown card re-reads it on the way back.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        currentOnAction(ServerAction.OnResume)
+    }
+    // A screenshot or profile run must never stall on a sheet: answered as
+    // "Not now" the moment it would appear, which also records it as asked.
+    val automatedRun = isAutomatedRun()
+    LaunchedEffect(wipeAlertPrompt, automatedRun) {
+        if (automatedRun && wipeAlertPrompt != null) {
+            currentOnAction(ServerAction.OnDismissWipeAlertPrompt)
+        }
+    }
+    if (!automatedRun) {
+        wipeAlertPrompt?.let { prompt ->
+            WipeAlertPromptSheet(
+                serverName = prompt.serverName,
+                onAllow = { currentOnAction(ServerAction.OnAcceptWipeAlertPrompt) },
+                onNotNow = { currentOnAction(ServerAction.OnDismissWipeAlertPrompt) },
+            )
+        }
+    }
     val onLongServerClick = remember {
         { ipAddress: String? -> currentOnAction(ServerAction.OnLongServerClick(ipAddress)) }
     }
@@ -266,6 +316,8 @@ fun ServerScreen(
                 activeFiltersCount = activeFiltersCount,
                 isConnected = isConnected,
                 forceWipe = forceWipe,
+                forceWipeReminderArmed = forceWipeReminderArmed,
+                onForceWipeReminderToggle = onForceWipeReminderToggle,
                 onSearchTriggered = {
                     onAction(ServerAction.OnSearch(textFieldState.text.toString()))
                 },
@@ -338,6 +390,8 @@ private fun ServerScreenTopBar(
     activeFiltersCount: Int,
     isConnected: Boolean,
     forceWipe: ForceWipeUi?,
+    forceWipeReminderArmed: Boolean?,
+    onForceWipeReminderToggle: () -> Unit,
     onSearchTriggered: () -> Unit,
     onOpenFilters: () -> Unit,
     onDelete: (String) -> Unit,
@@ -360,6 +414,8 @@ private fun ServerScreenTopBar(
         forceWipe?.let {
             ForceWipeCard(
                 forceWipe = it,
+                reminderArmed = forceWipeReminderArmed,
+                onToggleReminder = onForceWipeReminderToggle,
                 modifier = Modifier.padding(
                     horizontal = spacing.xmedium,
                     vertical = spacing.small,
@@ -757,6 +813,8 @@ private fun ServerFilterChips(
 @Composable
 private fun ForceWipeCard(
     forceWipe: ForceWipeUi,
+    reminderArmed: Boolean?,
+    onToggleReminder: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The one deliberately loud surface in the app. Everything else here is
@@ -842,10 +900,13 @@ private fun ForceWipeCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xxmedium),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+                ) {
                     Text(
                         text = stringResource(SharedRes.strings.force_wipe).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
@@ -883,13 +944,29 @@ private fun ForceWipeCard(
                         )
                     }
                 }
-                Text(
-                    modifier = Modifier.padding(bottom = spacing.xxsmall),
-                    text = forceWipe.dateLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = secondaryText,
-                    textAlign = TextAlign.End,
-                )
+                // Date and bell centred on each other, the pair sitting on the
+                // countdown's baseline, so the bell reads as the date's control
+                // rather than a stray icon in the corner.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = forceWipe.dateLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = secondaryText,
+                        textAlign = TextAlign.End,
+                    )
+                    // The reminder's state, where the reminder's subject is. The
+                    // heart on a row is what arms a server's alert; this bell is
+                    // the same idiom for the one wipe every server shares.
+                    ForceWipeReminderBell(
+                        armed = reminderArmed,
+                        contentColor = secondaryText,
+                        checkedColor = accent,
+                        onToggle = onToggleReminder,
+                    )
+                }
             }
             // The rail answers what the countdown cannot: how far into this wipe
             // we already are. It encodes a real quantity rather than decorating -
@@ -907,6 +984,72 @@ private fun ForceWipeCard(
 
 private val ForceWipeEyebrowTracking = 0.08.em
 private const val TabularFigures = "tnum"
+
+/**
+ * Bell toggle for the monthly force-wipe reminder, on the countdown card.
+ *
+ * Checked means a reminder would actually show: the stored preference AND
+ * the OS permission, resolved by the view model. Until that is known the
+ * footprint is reserved and empty, so the date beside it never shifts when
+ * the bell arrives, and the icon fades in once it can be honest. Expressive's
+ * toggleable shapes, like the follow heart: the container morphs on the
+ * spring, so arming the reminder reads as a state the control took.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ForceWipeReminderBell(
+    armed: Boolean?,
+    contentColor: Color,
+    checkedColor: Color,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val label = if (armed == true) {
+        stringResource(SharedRes.strings.force_wipe_reminder_on)
+    } else {
+        stringResource(SharedRes.strings.force_wipe_remind_me)
+    }
+    val motion = MaterialTheme.motionScheme
+    Box(modifier = modifier.size(ForceWipeBellSize), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(
+            visible = armed != null,
+            enter = fadeIn(motion.fastEffectsSpec()),
+            exit = fadeOut(motion.fastEffectsSpec()),
+        ) {
+            IconToggleButton(
+                checked = armed == true,
+                onCheckedChange = { checked ->
+                    haptics.performHapticFeedback(
+                        if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                    )
+                    onToggle()
+                },
+                shapes = IconButtonDefaults.toggleableShapes(),
+                colors = IconButtonDefaults.iconToggleButtonColors(
+                    contentColor = contentColor,
+                    checkedContentColor = checkedColor,
+                ),
+                modifier = Modifier.size(ForceWipeBellSize),
+            ) {
+                Icon(
+                    imageVector = if (armed == true) {
+                        Icons.Filled.NotificationsActive
+                    } else {
+                        Icons.Outlined.NotificationsNone
+                    },
+                    // Carried by the icon alone, as on the follow heart, so a
+                    // screen reader says it once.
+                    contentDescription = label,
+                    modifier = Modifier.size(ForceWipeBellIconSize),
+                )
+            }
+        }
+    }
+}
+
+private val ForceWipeBellSize = 40.dp
+private val ForceWipeBellIconSize = 20.dp
 
 /**
  * Progress through the current wipe cycle, as Material's wavy linear

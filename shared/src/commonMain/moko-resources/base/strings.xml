@@ -884,4 +884,30 @@
     <string name="following_watching_for_schedule">Following. We'll alert you as soon as we detect this server's wipe schedule.</string>
     <string name="no_followed_servers">You're not following any servers yet. Follow one to get an alert before it wipes.</string>
     <string name="browse_all_servers">Browse all servers</string>
+    <!-- First run: the three jobs on the welcome screen -->
+    <string name="onboarding_tagline">Servers, wipe alerts and raid plans for Rust on PC.</string>
+    <string name="onboarding_job_find_title">Find a server worth your next wipe</string>
+    <string name="onboarding_job_find_desc">Filter by region, wipe schedule, group limit and more, then sort by next wipe.</string>
+    <string name="onboarding_job_follow_title">Follow it. That's the wipe alert.</string>
+    <string name="onboarding_job_follow_desc">One tap on the heart. RustHub tells you before it wipes, and before the monthly force wipe.</string>
+    <string name="onboarding_job_plan_title">Plan the raid, look it up mid-run</string>
+    <string name="onboarding_job_plan_desc">Schedule raids and track targets. Items, raid costs, monument puzzles and gene plans, offline.</string>
+    <!-- First follow: the wipe-alert sheet and what follows it -->
+    <string name="wipe_alert_prompt_title">Get the wipe alert</string>
+    <string name="wipe_alert_prompt_body">You're following %1$s. Allow notifications and RustHub tells you before it wipes, and before the monthly force wipe.</string>
+    <string name="wipe_alert_prompt_confirm">Allow notifications</string>
+    <string name="following_alerts_off">Following. Alerts are off.</string>
+    <string name="turn_on">Turn on</string>
+    <string name="notifications_blocked_open_settings">Notifications are blocked for RustHub. Allow them in system settings.</string>
+    <!-- The force-wipe reminder bell and the home-screen widget -->
+    <string name="force_wipe_remind_me">Remind me before the force wipe</string>
+    <string name="force_wipe_reminder_on">Force wipe reminder on</string>
+    <string name="force_wipe_reminder_off">Force wipe reminder off</string>
+    <string name="widget_offer">Keep the force wipe countdown on your home screen.</string>
+    <string name="add_widget">Add widget</string>
+    <string name="widget_row_title">Home screen widget</string>
+    <string name="widget_row_support">The force wipe countdown, always in view</string>
+    <!-- Raids: first use -->
+    <string name="raids_empty_title">Plan the raid, not just the fight</string>
+    <string name="raids_empty_body">Schedule a raid and an alarm fires when it's time. Add targets by SteamID to see when they were last online. Tap New Raid to set up the first one.</string>
 </resources>

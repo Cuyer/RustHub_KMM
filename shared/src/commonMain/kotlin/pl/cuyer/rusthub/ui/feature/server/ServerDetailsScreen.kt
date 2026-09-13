@@ -79,6 +79,8 @@ import androidx.compose.ui.unit.em
 import coil3.compose.SubcomposeAsyncImage
 import dev.icerock.moko.permissions.PermissionsController
 import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
+import pl.cuyer.rusthub.ui.util.isAutomatedRun
+import androidx.compose.runtime.LaunchedEffect
 import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
@@ -92,7 +94,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppMetricGridDefaults
 import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.ui.designsystem.MapDialog
 import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard
-import pl.cuyer.rusthub.ui.designsystem.NotificationInfoDialog
+import pl.cuyer.rusthub.ui.designsystem.WipeAlertPromptSheet
 import pl.cuyer.rusthub.ui.designsystem.ServerDetailsShimmer
 import pl.cuyer.rusthub.ui.designsystem.ServerFollowToggle
 import pl.cuyer.rusthub.ui.designsystem.ServerWebsite
@@ -167,21 +169,29 @@ fun ServerDetailsScreen(
     }
     val sections by remember(state) { derivedStateOf { state.value.sections } }
     val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
-    val showNotificationInfo by remember(state) {
-        derivedStateOf { state.value.showNotificationInfo }
-    }
+    val wipeAlertPrompt by remember(state) { derivedStateOf { state.value.wipeAlertPrompt } }
     val showMap by remember(state) { derivedStateOf { state.value.showMap } }
     val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
 
     val permissionsController = koinInject<PermissionsController>()
     PermissionsBindEffect(permissionsController)
 
-    if (showNotificationInfo) {
-        NotificationInfoDialog(
-            showDialog = true,
-            onConfirm = { onAction(ServerDetailsAction.OnSubscribe) },
-            onDismiss = { onAction(ServerDetailsAction.OnDismissNotificationInfo) }
-        )
+    // A screenshot or profile run must never stall on a sheet: answered as
+    // "Not now" the moment it would appear, which also records it as asked.
+    val automatedRun = isAutomatedRun()
+    LaunchedEffect(wipeAlertPrompt, automatedRun) {
+        if (automatedRun && wipeAlertPrompt != null) {
+            onAction(ServerDetailsAction.OnDismissWipeAlertPrompt)
+        }
+    }
+    if (!automatedRun) {
+        wipeAlertPrompt?.let { prompt ->
+            WipeAlertPromptSheet(
+                serverName = prompt.serverName,
+                onAllow = { onAction(ServerDetailsAction.OnAcceptWipeAlertPrompt) },
+                onNotNow = { onAction(ServerDetailsAction.OnDismissWipeAlertPrompt) },
+            )
+        }
     }
 
     mapImage?.let { mapUrl ->

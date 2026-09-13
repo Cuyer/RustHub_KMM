@@ -32,4 +32,10 @@ interface UserPreferencesRepository {
 
     /** Caches the limits reported by `GET /config/limits`. */
     suspend fun setLimits(limits: AppLimits)
+
+    /** Records that the first-follow wipe-alert sheet has been answered. */
+    suspend fun setWipeAlertPromptShown()
+
+    /** Records that the one-time widget offer has been made. */
+    suspend fun setWidgetPinOffered()
 }

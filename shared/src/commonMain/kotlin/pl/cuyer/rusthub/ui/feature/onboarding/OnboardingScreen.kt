@@ -3,42 +3,30 @@ package pl.cuyer.rusthub.ui.feature.onboarding
 import dev.icerock.moko.resources.StringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Grass
-import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -54,43 +42,28 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import pl.cuyer.rusthub.ui.util.painterResource
 import dev.icerock.moko.resources.compose.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.flowWithLifecycle
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
-import kotlin.math.abs
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
@@ -170,7 +143,7 @@ fun OnboardingScreen(
 }
 
 @Immutable
-private data class Feature(
+private data class Job(
     val icon: ImageVector,
     val title: StringResource,
     val description: StringResource
@@ -182,46 +155,31 @@ private enum class SocialAuthSectionState {
     Hidden,
 }
 
-// One slot per feature the shell actually ships (the five bottom-nav tabs, plus the two
-// server capabilities with their own value: wipe notifications and favourites). Icons for the
-// tab features mirror BottomNavItem so onboarding and the bar read as the same product.
-private val features = listOf(
-    Feature(
+/**
+ * The three things a first-timer came here to do, in the order the product is
+ * used: pick a server for the next wipe, follow it (which is the alert), and
+ * everything else. This replaced a seven-page auto-playing carousel, one page
+ * per tab, that took 35 seconds to say all of it and never said which part
+ * mattered. Three rows, all visible at once, no autoplay: the heart in row two
+ * is the control the first screen after this one asks for, so the promise and
+ * the affordance use the same icon. The plan row's icon mirrors the Raids tab.
+ */
+private val jobs = listOf(
+    Job(
         Icons.Default.Search,
-        SharedRes.strings.find_servers,
-        SharedRes.strings.search_and_explore_rust_servers_by_name_type_last_wipe_or_more
+        SharedRes.strings.onboarding_job_find_title,
+        SharedRes.strings.onboarding_job_find_desc,
     ),
-    Feature(
+    Job(
         Icons.Default.Favorite,
-        SharedRes.strings.favourites,
-        SharedRes.strings.add_servers_to_your_favourites_to_easily_access_them
+        SharedRes.strings.onboarding_job_follow_title,
+        SharedRes.strings.onboarding_job_follow_desc,
     ),
-    Feature(
-        Icons.Default.Notifications,
-        SharedRes.strings.notifications,
-        SharedRes.strings.receive_notifications_about_wipes
+    Job(
+        Icons.Default.Event,
+        SharedRes.strings.onboarding_job_plan_title,
+        SharedRes.strings.onboarding_job_plan_desc,
     ),
-    Feature(
-        Icons.Default.Inventory,
-        SharedRes.strings.items,
-        SharedRes.strings.search_items_check_details_how_to_craft_drop_and_raid_costs
-    ),
-    Feature(
-        Icons.Default.AccountBalance,
-        SharedRes.strings.monuments,
-        SharedRes.strings
-            .explore_monuments_with_maps_loot_spawns_puzzles_npcs_and_vending_machines
-    ),
-    Feature(
-        Icons.Default.Alarm,
-        SharedRes.strings.raids,
-        SharedRes.strings.schedule_raids_get_notified_and_track_targets_online_status
-    ),
-    Feature(
-        Icons.Default.Grass,
-        SharedRes.strings.farming_calculator,
-        SharedRes.strings.plan_crossbreeding_with_the_gene_calculator_and_grow_perfect_clones
-    )
 )
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -237,7 +195,6 @@ private fun OnboardingContent(
     continueAsGuestLoading: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
-    val pagerState = rememberPagerState(pageCount = { features.size })
 
     Column(
         modifier = Modifier
@@ -260,9 +217,9 @@ private fun OnboardingContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.large, Alignment.CenterVertically)
     ) {
-        HeroReveal(order = 0) { HeaderSection(expanded = false, beat = pagerState.currentPage) }
-        HeroReveal(order = 1) { FeatureCarousel(pagerState = pagerState) }
-        HeroReveal(order = 2) {
+        HeroReveal(order = 0) { HeaderSection(expanded = false) }
+        JobsSection(revealFrom = 1)
+        HeroReveal(order = jobs.size + 1) {
             AuthSection(
                 email = email,
                 emailError = emailError,
@@ -278,7 +235,7 @@ private fun OnboardingContent(
 }
 
 /**
- * The hero's entrance: header, feature card and the actions arrive one after
+ * The hero's entrance: header, the three jobs and the actions arrive one after
  * another on the slow spatial spring, from slightly below and transparent, so
  * the first screen SETTLES rather than appears. Read in the draw layer, never
  * composed against, and skipped outright for a reader who asked the OS for
@@ -326,7 +283,6 @@ private fun OnboardingContentExpanded(
     continueAsGuestLoading: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
-    val pagerState = rememberPagerState(pageCount = { features.size })
 
     Row(
         modifier = Modifier
@@ -352,15 +308,13 @@ private fun OnboardingContentExpanded(
                 Alignment.CenterVertically
             )
         ) {
-            HeaderSection(expanded = true, beat = pagerState.currentPage)
-            FeatureCarousel(pagerState = pagerState)
+            HeaderSection(expanded = true)
+            JobsSection(revealFrom = null)
         }
-
         VerticalDivider(
             modifier = Modifier.fillMaxHeight(0.72f),
             color = MaterialTheme.colorScheme.outlineVariant,
         )
-
         Column(
             modifier = Modifier
                 .weight(0.9f)
@@ -387,111 +341,21 @@ private fun OnboardingContentExpanded(
 }
 
 /**
- * Every page has to be the same height or the carousel resizes as it advances.
- *
- * That used to be found by subcomposing all seven features to take their max —
- * eight subcompositions, and because a SubcomposeLayout composes its slots in
- * the *measure* phase, all of it re-ran on every new Constraints: rotation, the
- * IME opening against the root's `imePadding`, a font-scale change. On the
- * screen the baseline profile targets, at cold start.
- *
- * One invisible copy of the longest description sets the height instead. It is
- * composed once, in the composition phase, and only re-measured afterwards —
- * the same thing any layout does. Longest by character count is a heuristic,
- * but these are seven sentences of the same shape in the same style, so the
- * one with the most characters is the one that wraps to the most lines.
+ * The three jobs as a stack. On the compact layout each row takes its own
+ * beat of the staggered reveal, starting at [revealFrom]; the expanded layout
+ * passes null and shows all three at once beside the sign-in column.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FeatureCarousel(pagerState: PagerState) {
-    val descriptions = features.map { stringResource(it.description) }
-    val tallest = remember(descriptions) {
-        features[descriptions.indices.maxBy { descriptions[it].length }]
-    }
+private fun JobsSection(revealFrom: Int?) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.xxmedium),
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // Height sizer: never drawn, never announced, never placed in front
-            // of the pager. It exists only so the Box is as tall as the tallest
-            // page.
-            FeatureItem(
-                icon = tallest.icon,
-                titleResId = tallest.title,
-                descriptionResId = tallest.description,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .drawWithContent { }
-                    .clearAndSetSemantics { },
-            )
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.matchParentSize()
-            ) { page ->
-                val feature = features[page]
-                FeatureItem(
-                    icon = feature.icon,
-                    titleResId = feature.title,
-                    descriptionResId = feature.description,
-                    modifier = Modifier.fillMaxSize(),
-                    // How far this page sits from the settled position, read
-                    // in the draw phase only: the icon tile leans into a swipe
-                    // and springs back with the pager's own fling.
-                    pageOffset = {
-                        (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-                    },
-                )
-            }
-        }
-
-        CarouselAutoPlayHandler(pagerState, features.size)
-
-        Spacer(modifier = Modifier.height(spacing.xmedium))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            repeat(features.size) { index ->
-                val cd = stringResource(
-                    SharedRes.strings.page_indicator,
-                    index + 1,
-                    features.size
-                )
-                val selected = pagerState.currentPage == index
-                val indicatorWidth by animateDpAsState(
-                    targetValue = if (selected) 28.dp else spacing.xxmedium,
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                    label = "onboarding-indicator-width",
-                )
-                val indicatorColor by animateColorAsState(
-                    targetValue = if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.outlineVariant
-                    },
-                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                    label = "onboarding-indicator-color",
-                )
-                val indicatorShape = MaterialTheme.shapes.extraSmall
-                Box(
-                    modifier = Modifier
-                        .height(spacing.xsmall)
-                        // Width is read in the Layout phase and color in the Draw
-                        // phase; the value-form width()/background() overloads
-                        // recomposed this row on every animation frame instead.
-                        .layout { measurable, constraints ->
-                            val width = indicatorWidth.roundToPx()
-                            val placeable = measurable.measure(
-                                constraints.copy(minWidth = width, maxWidth = width)
-                            )
-                            layout(placeable.width, placeable.height) {
-                                placeable.place(0, 0)
-                            }
-                        }
-                        .clip(indicatorShape)
-                        .drawBehind { drawRect(indicatorColor) }
-                        .semantics { contentDescription = cd }
-                )
+        jobs.forEachIndexed { index, job ->
+            if (revealFrom != null) {
+                HeroReveal(order = revealFrom + index) { JobItem(job) }
+            } else {
+                JobItem(job)
             }
         }
     }
@@ -520,7 +384,6 @@ private fun AuthSection(
         ) {
             val focusManager = LocalFocusManager.current
             AuthSectionTitle()
-
             // Guest first and filled: an anonymous account already unlocks every
             // feature except cross-device sync, so the least-committing path is
             // the one we lead with. The account block below is the sync upgrade,
@@ -532,9 +395,7 @@ private fun AuthSection(
                     onAction(OnboardingAction.OnContinueAsGuest)
                 }
             )
-
             AccountSectionHeader()
-
             // Social before email (2026-09-02): a provider button is the
             // one-tap way to sync, the email form is the long way, so it comes
             // last; the divider sits between them only while there is
@@ -552,7 +413,6 @@ private fun AuthSection(
             ) { sectionState ->
                 when (sectionState) {
                     SocialAuthSectionState.Loading -> AuthProviderButtonsShimmer()
-
                     SocialAuthSectionState.Visible -> SocialAuthButtons(
                         providers = availableSocialAuthProviders(),
                         loadingAuthProvider = loadingAuthProvider,
@@ -561,25 +421,20 @@ private fun AuthSection(
                             onAction(OnboardingAction.OnSocialLogin(provider))
                         },
                     )
-
                     SocialAuthSectionState.Hidden -> Unit
                 }
             }
-
             if (socialState != SocialAuthSectionState.Hidden) OrDivider()
-
             EmailTextField(
                 email = email,
                 emailError = emailError,
                 onAction = onAction,
             )
-
             ContinueWithEmailButton(
                 email = email,
                 isLoading = isLoading,
                 onAction = onAction
             )
-
             PoliciesDisclaimer(
                 onPrivacyPolicy = { onAction(OnboardingAction.OnPrivacyPolicy) },
                 onTerms = { onAction(OnboardingAction.OnTerms) },
@@ -641,7 +496,6 @@ private fun AccountSectionHeader() {
     )
 }
 
-
 @Composable
 private fun EmailTextField(
     email: () -> String,
@@ -650,7 +504,6 @@ private fun EmailTextField(
 ) {
     val emailState = rememberTextFieldState(email())
     LaunchedEffect(email) { emailState.setTextAndPlaceCursorAtEnd(email()) }
-
     val currentOnAction by rememberUpdatedState(onAction)
     LaunchedEffect(emailState) {
         snapshotFlow { emailState.text }
@@ -658,7 +511,6 @@ private fun EmailTextField(
                 currentOnAction(OnboardingAction.OnEmailChange(typed.toString()))
             }
     }
-
     AppTextField(
         textFieldState = emailState,
         labelText = stringResource(SharedRes.strings.e_mail),
@@ -708,9 +560,6 @@ private fun ContinueWithEmailButton(
     }
 }
 
-
-
-
 @Composable
 private fun SocialAuthButtons(
     providers: ImmutableList<AuthProvider>,
@@ -746,24 +595,15 @@ private fun AuthProvider.continueText(): String {
     }
 }
 
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 /**
  * The hero. Expressive where RustHub allows it (Theme.kt: motion and state,
- * never softer corners): display-scale emphasized type, and a logo tile that
- * takes a small kick on every carousel [beat] and settles on the spatial
- * spring, so the header answers the carousel instead of sitting above it.
+ * never softer corners): display-scale emphasized type over the store's own
+ * one-line positioning, so the first sentence a player reads is the one the
+ * listing already sold them on.
  */
 @Composable
-private fun HeaderSection(expanded: Boolean, beat: Int) {
-    val reduceMotion = prefersReducedMotion()
-    val settle = remember { Animatable(0f) }
-    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    LaunchedEffect(beat) {
-        if (reduceMotion || beat == 0) return@LaunchedEffect
-        settle.snapTo(1f)
-        settle.animateTo(0f, spatial)
-    }
+private fun HeaderSection(expanded: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(spacing.medium),
@@ -774,16 +614,8 @@ private fun HeaderSection(expanded: Boolean, beat: Int) {
             contentDescription = stringResource(
                 SharedRes.strings.application_logo
             ),
-            modifier = Modifier
-                .size(if (expanded) 88.dp else 72.dp)
-                .graphicsLayer {
-                    val kick = settle.value
-                    rotationZ = -6f * kick
-                    scaleX = 1f + 0.06f * kick
-                    scaleY = 1f + 0.06f * kick
-                },
+            modifier = Modifier.size(if (expanded) 88.dp else 72.dp),
         )
-
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
@@ -797,11 +629,8 @@ private fun HeaderSection(expanded: Boolean, beat: Int) {
                     MaterialTheme.typography.headlineLargeEmphasized
                 },
             )
-
             Text(
-                text = stringResource(
-                    SharedRes.strings.your_gateway_to_the_rust_server_world
-                ),
+                text = stringResource(SharedRes.strings.onboarding_tagline),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -853,21 +682,14 @@ private fun PoliciesDisclaimer(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 /**
- * One feature of the carousel. [pageOffset] is the page's distance from rest
- * (0 when settled, ±1 a page away), read only inside the draw layer: the icon
- * tile leans into the swipe and springs back with the pager's own physics, so
- * the card moves like a thing with mass rather than a slide.
+ * One job. The icon tile is the same tile the first-follow sheet uses, and for
+ * the follow row it is the heart the server list asks for, so the promise on
+ * this screen and the control on the next one share an image.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FeatureItem(
-    icon: ImageVector,
-    titleResId: StringResource,
-    descriptionResId: StringResource,
-    modifier: Modifier = Modifier,
-    pageOffset: () -> Float = { 0f },
-) {
+private fun JobItem(job: Job, modifier: Modifier = Modifier) {
     AppListItem(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -877,15 +699,7 @@ private fun FeatureItem(
         leadingContent = {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .graphicsLayer {
-                        val offset = pageOffset().coerceIn(-1f, 1f)
-                        rotationZ = -10f * offset
-                        translationX = -16.dp.toPx() * offset
-                        val shrink = 1f - 0.12f * abs(offset)
-                        scaleX = shrink
-                        scaleY = shrink
-                    }
+                    .size(JobIconTileSize)
                     .background(
                         color = MaterialTheme.colorScheme.primaryContainer,
                         shape = MaterialTheme.shapes.extraSmall,
@@ -893,64 +707,30 @@ private fun FeatureItem(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = icon,
+                    imageVector = job.icon,
                     contentDescription = null,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(JobIconSize),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
         },
         supportingContent = {
             Text(
-                text = stringResource(descriptionResId),
+                text = stringResource(job.description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
     ) {
         Text(
-            text = stringResource(titleResId),
-            style = MaterialTheme.typography.titleLargeEmphasized,
+            text = stringResource(job.title),
+            style = MaterialTheme.typography.titleMediumEmphasized,
         )
     }
 }
 
-@Composable
-fun CarouselAutoPlayHandler(
-    pagerState: PagerState,
-    carouselSize: Int,
-    delayMillis: Long = 5000L
-) {
-    val reduceMotion = prefersReducedMotion()
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val interactions = remember(pagerState.interactionSource) {
-        pagerState.interactionSource.interactions
-            .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
-    }
-    val scope = rememberCoroutineScope()
-    var cooldownKey by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(interactions) {
-        interactions.collectLatest { interaction ->
-            when (interaction) {
-                is DragInteraction.Start,
-                is DragInteraction.Stop,
-                is DragInteraction.Cancel -> {
-                    cooldownKey++
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(pagerState.currentPage, cooldownKey, reduceMotion) {
-        if (reduceMotion) return@LaunchedEffect
-        delay(delayMillis)
-        val nextPage = (pagerState.currentPage + 1) % carouselSize
-        scope.launch {
-            pagerState.animateScrollToPage(nextPage)
-        }
-    }
-}
+private val JobIconTileSize = 56.dp
+private val JobIconSize = 28.dp
 
 @Composable
 private fun OnboardingPrev() {

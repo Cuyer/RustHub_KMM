@@ -27,4 +27,8 @@ message UserPreferencesProto {
     // Set when the user rates the app or picks "Don't ask again" in the rating
     // dialog; see ReviewPromptCoordinator.
     bool review_opted_out = 12;
+    // The first-follow "Get the wipe alert" sheet has been answered.
+    bool wipe_alert_prompt_shown = 13;
+    // The one-time home-screen widget offer has been made (Android only).
+    bool widget_pin_offered = 14;
 }

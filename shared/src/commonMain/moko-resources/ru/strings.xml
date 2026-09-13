@@ -875,4 +875,30 @@
     <string name="following_watching_for_schedule">Вы следите за сервером. Мы предупредим вас, как только определим расписание вайпов этого сервера.</string>
     <string name="no_followed_servers">Вы пока не следите ни за одним сервером. Начните следить, чтобы получить предупреждение перед вайпом.</string>
     <string name="browse_all_servers">Смотреть все серверы</string>
+    <!-- Первый запуск: три задачи на экране приветствия -->
+    <string name="onboarding_tagline">Серверы, оповещения о вайпе и планы рейдов для Rust на ПК.</string>
+    <string name="onboarding_job_find_title">Найдите сервер, который стоит вашего следующего вайпа</string>
+    <string name="onboarding_job_find_desc">Фильтруйте по региону, расписанию вайпов, лимиту группы и не только, затем сортируйте по ближайшему вайпу.</string>
+    <string name="onboarding_job_follow_title">Следите за ним. Это и есть оповещение о вайпе.</string>
+    <string name="onboarding_job_follow_desc">Одно нажатие на сердце. RustHub предупредит вас перед вайпом и перед ежемесячным форс-вайпом.</string>
+    <string name="onboarding_job_plan_title">Планируйте рейд, смотрите справку прямо в игре</string>
+    <string name="onboarding_job_plan_desc">Планируйте рейды и следите за целями. Предметы, стоимость рейда, головоломки монументов и планы генов — офлайн.</string>
+    <!-- Первая подписка: панель оповещения о вайпе и то, что за ней следует -->
+    <string name="wipe_alert_prompt_title">Получайте оповещения о вайпе</string>
+    <string name="wipe_alert_prompt_body">Вы следите за %1$s. Разрешите уведомления, и RustHub предупредит вас перед вайпом и перед ежемесячным форс-вайпом.</string>
+    <string name="wipe_alert_prompt_confirm">Разрешить уведомления</string>
+    <string name="following_alerts_off">Вы следите за сервером. Оповещения выключены.</string>
+    <string name="turn_on">Включить</string>
+    <string name="notifications_blocked_open_settings">Уведомления RustHub заблокированы. Разрешите их в настройках системы.</string>
+    <!-- Напоминание о форс-вайпе и виджет на главном экране -->
+    <string name="force_wipe_remind_me">Напомнить перед форс-вайпом</string>
+    <string name="force_wipe_reminder_on">Напоминание о форс-вайпе включено</string>
+    <string name="force_wipe_reminder_off">Напоминание о форс-вайпе выключено</string>
+    <string name="widget_offer">Держите обратный отсчёт до форс-вайпа на главном экране.</string>
+    <string name="add_widget">Добавить виджет</string>
+    <string name="widget_row_title">Виджет на главном экране</string>
+    <string name="widget_row_support">Обратный отсчёт до форс-вайпа, всегда на виду</string>
+    <!-- Рейды: первое использование -->
+    <string name="raids_empty_title">Планируйте рейд, а не только бой</string>
+    <string name="raids_empty_body">Запланируйте рейд, и будильник сработает в нужное время. Добавьте цели по SteamID, чтобы видеть, когда они были в сети. Нажмите «Новый рейд», чтобы создать первый.</string>
 </resources>

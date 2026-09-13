@@ -40,6 +40,7 @@ import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
+import pl.cuyer.rusthub.presentation.features.server.ForceWipeReminderCoordinator
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
@@ -93,6 +94,7 @@ class SettingsViewModel(
     private val setDynamicColorPreferenceUseCase: SetDynamicColorPreferenceUseCase,
     private val setUseSystemColorsPreferenceUseCase: SetUseSystemColorsPreferenceUseCase,
     private val setForceWipeRemindersUseCase: SetForceWipeRemindersUseCase,
+    private val forceWipeReminderCoordinator: ForceWipeReminderCoordinator,
     private val permissionsController: PermissionsController,
     private val googleAuthClient: GoogleAuthClient,
     private val vkAuthClient: VkAuthClient,
@@ -138,6 +140,9 @@ class SettingsViewModel(
     )
 
     init {
+        _state.update {
+            it.copy(isWidgetSupported = forceWipeReminderCoordinator.isWidgetSupported)
+        }
         observeUser()
         observeAdsEntitlement()
         observePreferences()
@@ -196,6 +201,7 @@ class SettingsViewModel(
             is SettingsAction.OnUseSystemColorsChange -> setUseSystemColors(action.enabled)
             is SettingsAction.OnForceWipeRemindersChange ->
                 setForceWipeReminders(action.enabled)
+            SettingsAction.OnAddWidgetClick -> forceWipeReminderCoordinator.requestWidgetPin()
             is SettingsAction.OnLanguageChange -> changeLanguage(action.language)
             is SettingsAction.OnWatchRewardedAd -> watchRewardedAd(action.activity)
         }

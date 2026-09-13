@@ -29,6 +29,14 @@ data class ServerState(
     val scrollToIndex: Int? = null,
     val resultCount: Int? = null,
     val forceWipe: ForceWipeUi? = null,
+    /**
+     * Whether the monthly force-wipe reminder would actually show: the stored
+     * preference AND the OS permission. Null until both have been read, so
+     * the bell on the countdown card never flashes the wrong state first.
+     */
+    val forceWipeReminderArmed: Boolean? = null,
+    /** The first-follow "Get the wipe alert" sheet, while it is up. */
+    val wipeAlertPrompt: WipeAlertPrompt? = null,
 )
 
 /**

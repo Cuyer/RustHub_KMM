@@ -58,4 +58,23 @@ sealed interface ServerAction {
     data object RefreshOptions : ServerAction
     @Immutable
     data object OnScrollConsumed : ServerAction
+
+    /** The bell on the force-wipe countdown card: arm or drop the monthly reminder. */
+    @Immutable
+    data object OnForceWipeReminderToggle : ServerAction
+
+    /** "Allow notifications" on the first-follow sheet. */
+    @Immutable
+    data object OnAcceptWipeAlertPrompt : ServerAction
+
+    /** "Not now" on the first-follow sheet, or the sheet swiped away. */
+    @Immutable
+    data object OnDismissWipeAlertPrompt : ServerAction
+
+    /**
+     * The screen came back to the foreground. Notification access can change
+     * in system settings while the app is away, and the bell reads it.
+     */
+    @Immutable
+    data object OnResume : ServerAction
 }

@@ -874,4 +874,30 @@
     <string name="following_watching_for_schedule">Obserwujesz. Powiadomimy Cię, gdy tylko wykryjemy harmonogram wipe'ów tego serwera.</string>
     <string name="no_followed_servers">Nie obserwujesz jeszcze żadnego serwera. Zacznij obserwować, aby dostać powiadomienie przed wipe'em.</string>
     <string name="browse_all_servers">Przeglądaj wszystkie serwery</string>
+    <!-- Pierwsze uruchomienie: trzy zadania na ekranie powitalnym -->
+    <string name="onboarding_tagline">Serwery, powiadomienia o wipe i plany rajdów dla Rusta na PC.</string>
+    <string name="onboarding_job_find_title">Znajdź serwer wart następnego wipe'a</string>
+    <string name="onboarding_job_find_desc">Filtruj po regionie, harmonogramie wipe'ów, limicie grupy i nie tylko, a potem sortuj po najbliższym wipe.</string>
+    <string name="onboarding_job_follow_title">Obserwuj go. To jest powiadomienie o wipe.</string>
+    <string name="onboarding_job_follow_desc">Jedno dotknięcie serca. RustHub da ci znać przed wipe'em i przed comiesięcznym force wipe.</string>
+    <string name="onboarding_job_plan_title">Zaplanuj rajd, sprawdź w trakcie gry</string>
+    <string name="onboarding_job_plan_desc">Planuj rajdy i śledź cele. Przedmioty, koszty rajdu, zagadki monumentów i plany genów, offline.</string>
+    <!-- Pierwsza obserwacja: arkusz powiadomienia o wipe i to, co po nim -->
+    <string name="wipe_alert_prompt_title">Dostań powiadomienie o wipe</string>
+    <string name="wipe_alert_prompt_body">Obserwujesz %1$s. Zezwól na powiadomienia, a RustHub da ci znać przed wipe'em i przed comiesięcznym force wipe.</string>
+    <string name="wipe_alert_prompt_confirm">Zezwól na powiadomienia</string>
+    <string name="following_alerts_off">Obserwujesz. Powiadomienia są wyłączone.</string>
+    <string name="turn_on">Włącz</string>
+    <string name="notifications_blocked_open_settings">Powiadomienia RustHub są zablokowane. Zezwól na nie w ustawieniach systemu.</string>
+    <!-- Przypomnienie o force wipe i widżet na ekranie głównym -->
+    <string name="force_wipe_remind_me">Przypomnij mi przed force wipe</string>
+    <string name="force_wipe_reminder_on">Przypomnienie o force wipe włączone</string>
+    <string name="force_wipe_reminder_off">Przypomnienie o force wipe wyłączone</string>
+    <string name="widget_offer">Miej odliczanie do force wipe na ekranie głównym.</string>
+    <string name="add_widget">Dodaj widżet</string>
+    <string name="widget_row_title">Widżet na ekranie głównym</string>
+    <string name="widget_row_support">Odliczanie do force wipe, zawsze na widoku</string>
+    <!-- Rajdy: pierwsze użycie -->
+    <string name="raids_empty_title">Zaplanuj rajd, nie tylko walkę</string>
+    <string name="raids_empty_body">Zaplanuj rajd, a alarm zadzwoni, gdy przyjdzie pora. Dodaj cele po SteamID, żeby widzieć, kiedy ostatnio byli online. Dotknij „Nowy rajd”, żeby utworzyć pierwszy.</string>
 </resources>

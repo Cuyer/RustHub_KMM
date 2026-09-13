@@ -41,6 +41,9 @@ sealed interface SettingsAction {
 
     @Immutable
     data class OnForceWipeRemindersChange(val enabled: Boolean) : SettingsAction
+    /** The permanent way to the force-wipe widget, after the one-time offer. */
+    @Immutable
+    data object OnAddWidgetClick : SettingsAction
     @Immutable
     data class OnLanguageChange(val language: Language) : SettingsAction
     @Immutable

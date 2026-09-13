@@ -167,6 +167,30 @@ sealed class AnalyticsEvent(
     )
 
     /**
+     * The first-follow "Get the wipe alert" sheet. [answer] is one of
+     * [ANSWER_SHOWN], [ANSWER_ALLOWED], [ANSWER_DECLINED], [ANSWER_DISMISSED]
+     * or [ANSWER_BLOCKED] (the OS refused for good and only Settings can undo it).
+     * Shown-to-allowed is the activation funnel the wipe-cycle retention
+     * thesis rests on, so it is measured rather than assumed.
+     */
+    data class WipeAlertPrompt(val answer: String) : AnalyticsEvent(
+        name = "wipe_alert_prompt",
+        params = mapOf(PARAM_ANSWER to answer),
+    )
+
+    /** The force-wipe reminder was switched from [source]: `card`, `prompt` or `settings`. */
+    data class ForceWipeReminderChanged(val enabled: Boolean, val source: String) : AnalyticsEvent(
+        name = "force_wipe_reminder_changed",
+        params = mapOf(PARAM_ENABLED to enabled, PARAM_SOURCE to source),
+    )
+
+    /** The home-screen widget offer: [step] is `offered` or `requested`. */
+    data class WidgetPin(val step: String) : AnalyticsEvent(
+        name = "widget_pin",
+        params = mapOf(PARAM_STEP to step),
+    )
+
+    /**
      * Named `push_*` rather than `notification_*` because Firebase reserves
      * `notification_receive` / `notification_open` for its own FCM-generated
      * events; keeping ours distinct avoids conflating the two in reporting.
@@ -340,6 +364,22 @@ sealed class AnalyticsEvent(
         const val PARAM_REACHED_TARGET = "reached_target"
         const val PARAM_GENERATIONS = "generations"
         const val PARAM_DURATION_MS = "duration_ms"
+        const val PARAM_ANSWER = "answer"
+        const val PARAM_ENABLED = "enabled"
+        const val PARAM_STEP = "step"
+
+        const val ANSWER_SHOWN = "shown"
+        const val ANSWER_ALLOWED = "allowed"
+        const val ANSWER_DECLINED = "declined"
+        const val ANSWER_DISMISSED = "dismissed"
+        const val ANSWER_BLOCKED = "blocked"
+
+        const val SOURCE_CARD = "card"
+        const val SOURCE_PROMPT = "prompt"
+        const val SOURCE_SETTINGS = "settings"
+
+        const val STEP_OFFERED = "offered"
+        const val STEP_REQUESTED = "requested"
 
         /** Firebase truncates string parameter values beyond this length. */
         const val MAX_PARAM_VALUE_LENGTH = 100

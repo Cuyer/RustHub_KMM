@@ -102,6 +102,8 @@ import kotlin.time.Duration as TimeDuration
 
 private const val FILTER_SAVE_DEBOUNCE_MS = 150L
 private const val RESULT_COUNT_UNKNOWN_GRACE_MS = 300L
+/** A short snackbar shows for four seconds; the widget offer follows one. */
+internal const val WIDGET_OFFER_AFTER_CONFIRMATION_MS = 4_500L
 
 @OptIn(ExperimentalTime::class)
 class ServerViewModel(
@@ -121,6 +123,7 @@ class ServerViewModel(
     private val stringProvider: StringProvider,
     private val getUserUseCase: GetUserUseCase,
     private val followServerCoordinator: FollowServerCoordinator,
+    private val forceWipeReminderCoordinator: ForceWipeReminderCoordinator,
     private val connectivityObserver: ConnectivityObserver,
 ) : BaseViewModel() {
 
@@ -156,6 +159,8 @@ class ServerViewModel(
     private var sessionJob: Job? = null
     private var filterSaveJob: Job? = null
     private var resultCountJob: Job? = null
+    private var forceWipeReminderJob: Job? = null
+    private var wipeAlertPromptJob: Job? = null
 
     /**
      * Servers whose follow toggle is still in flight.
@@ -177,8 +182,32 @@ class ServerViewModel(
         observeConnectivity()
         observeResultCount()
         observeForceWipe()
+        observeForceWipeReminder()
         coroutineScope.launch {
             ensureDefaultFiltersUseCase()
+        }
+    }
+
+    /**
+     * The bell's state is the preference AND the permission. The preference
+     * is observed; the permission is sampled on every change and again on
+     * resume, because system settings can revoke it while the app is away.
+     */
+    private fun observeForceWipeReminder() {
+        forceWipeReminderJob?.cancel()
+        forceWipeReminderJob = forceWipeReminderCoordinator.preference
+            .onEach { wanted ->
+                val armed = wanted && forceWipeReminderCoordinator.isPermissionGranted()
+                _state.update { it.copy(forceWipeReminderArmed = armed) }
+            }
+            .catchAndLog { }
+            .launchIn(coroutineScope)
+    }
+
+    private fun refreshForceWipeReminder() {
+        coroutineScope.launch {
+            val armed = forceWipeReminderCoordinator.isArmed()
+            _state.update { it.copy(forceWipeReminderArmed = armed) }
         }
     }
 
@@ -446,6 +475,10 @@ class ServerViewModel(
             )
 
             is ServerAction.OnFilterChange -> updateFilter(action.filter)
+            ServerAction.OnForceWipeReminderToggle -> toggleForceWipeReminder()
+            ServerAction.OnAcceptWipeAlertPrompt -> acceptWipeAlertPrompt()
+            ServerAction.OnDismissWipeAlertPrompt -> dismissWipeAlertPrompt()
+            ServerAction.OnResume -> refreshForceWipeReminder()
             ServerAction.OnWipingSoonSelected -> selectWipingSoon()
             is ServerAction.OnSortToggle -> toggleSort(action.index)
             is ServerAction.OnLanguageChange -> changeLanguage(action.language)
@@ -651,10 +684,122 @@ class ServerViewModel(
                     )
                 )
                 outcome.limitReached?.let { announceLimit(it) }
+                outcome.wipeAlertPrompt?.let { prompt ->
+                    _state.update { it.copy(wipeAlertPrompt = prompt) }
+                }
+                if (outcome.alertsOff) {
+                    announceAlertsOff(
+                        WipeAlertPrompt(
+                            serverId = action.id,
+                            serverName = action.name,
+                            isSubscribed = null,
+                            hasWipeSchedule = null,
+                        )
+                    )
+                }
             } finally {
                 followsInFlight.remove(action.id)
             }
         }
+    }
+
+    // ---- The first-follow sheet ---------------------------------------------
+
+    private fun acceptWipeAlertPrompt() {
+        val prompt = _state.value.wipeAlertPrompt ?: return
+        _state.update { it.copy(wipeAlertPrompt = null) }
+        wipeAlertPromptJob?.cancel()
+        wipeAlertPromptJob = coroutineScope.launch {
+            when (val result = followServerCoordinator.acceptWipeAlertPrompt(prompt)) {
+                is WipeAlertPromptResult.Allowed -> {
+                    result.limitReached?.let { announceLimit(it) }
+                    refreshForceWipeReminder()
+                    // The follow confirmation was just sent; a second snackbar
+                    // on its heels replaces it before it can be read, so the
+                    // widget offer waits for a short snackbar's lifetime.
+                    delay(WIDGET_OFFER_AFTER_CONFIRMATION_MS)
+                    offerWidgetOnce()
+                }
+                WipeAlertPromptResult.Blocked -> announceNotificationsBlocked()
+                WipeAlertPromptResult.Declined -> Unit
+            }
+        }
+    }
+
+    private fun dismissWipeAlertPrompt() {
+        val prompt = _state.value.wipeAlertPrompt ?: return
+        _state.update { it.copy(wipeAlertPrompt = null) }
+        coroutineScope.launch {
+            followServerCoordinator.dismissWipeAlertPrompt()
+            announceAlertsOff(prompt)
+        }
+    }
+
+    /**
+     * The follow stands, alerts do not: said once, with the sheet as the
+     * action. Never a dialog - a snackbar is the one surface that can be
+     * ignored without answering.
+     */
+    private fun announceAlertsOff(prompt: WipeAlertPrompt) {
+        sendSnackbarEvent(
+            message = stringProvider.get(SharedRes.strings.following_alerts_off),
+            actionText = stringProvider.get(SharedRes.strings.turn_on),
+            action = { _state.update { it.copy(wipeAlertPrompt = prompt) } },
+            duration = Duration.LONG,
+        )
+    }
+
+    private fun announceNotificationsBlocked() {
+        sendSnackbarEvent(
+            message = stringProvider.get(SharedRes.strings.notifications_blocked_open_settings),
+            actionText = stringProvider.get(SharedRes.strings.settings),
+            action = { followServerCoordinator.openSystemSettings() },
+            duration = Duration.LONG,
+        )
+    }
+
+    // ---- The force-wipe reminder bell ---------------------------------------
+
+    private fun toggleForceWipeReminder() {
+        val armed = _state.value.forceWipeReminderArmed ?: return
+        coroutineScope.launch {
+            if (armed) {
+                forceWipeReminderCoordinator.disable(AnalyticsEvent.SOURCE_CARD)
+                sendSnackbarEvent(stringProvider.get(SharedRes.strings.force_wipe_reminder_off))
+                return@launch
+            }
+            when (forceWipeReminderCoordinator.enable(AnalyticsEvent.SOURCE_CARD)) {
+                ForceWipeReminderOutcome.Enabled -> {
+                    refreshForceWipeReminder()
+                    if (!offerWidgetOnce()) {
+                        sendSnackbarEvent(
+                            stringProvider.get(SharedRes.strings.force_wipe_reminder_on)
+                        )
+                    }
+                }
+                ForceWipeReminderOutcome.Blocked -> announceNotificationsBlocked()
+                ForceWipeReminderOutcome.Declined -> sendSnackbarEvent(
+                    stringProvider.get(SharedRes.strings.force_wipe_reminder_off)
+                )
+            }
+        }
+    }
+
+    /**
+     * The one-time home-screen widget offer, made right after alerts come on -
+     * the moment the force wipe is already the subject. Returns whether it
+     * was made, so the caller can send its own confirmation otherwise.
+     */
+    private suspend fun offerWidgetOnce(): Boolean {
+        if (!forceWipeReminderCoordinator.shouldOfferWidget()) return false
+        forceWipeReminderCoordinator.markWidgetOffered()
+        sendSnackbarEvent(
+            message = stringProvider.get(SharedRes.strings.widget_offer),
+            actionText = stringProvider.get(SharedRes.strings.add_widget),
+            action = { forceWipeReminderCoordinator.requestWidgetPin() },
+            duration = Duration.LONG,
+        )
+        return true
     }
 
     /** Mirrors the detail screen's upsell, aimed back at the list. */

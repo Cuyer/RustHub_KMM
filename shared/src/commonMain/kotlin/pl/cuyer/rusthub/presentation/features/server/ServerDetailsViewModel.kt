@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,6 +64,7 @@ class ServerDetailsViewModel(
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
     private val getServerDetailsUseCase: GetServerDetailsUseCase,
     private val followServerCoordinator: FollowServerCoordinator,
+    private val forceWipeReminderCoordinator: ForceWipeReminderCoordinator,
     private val getUserUseCase: GetUserUseCase,
     private val stringProvider: StringProvider,
     private val serverName: String?,
@@ -104,8 +106,8 @@ class ServerDetailsViewModel(
             ServerDetailsAction.OnToggleFavourite -> toggleFavourite()
             ServerDetailsAction.OnToggleFollow -> handleFollowAction()
             ServerDetailsAction.OnDismissSubscriptionDialog -> Unit
-            ServerDetailsAction.OnDismissNotificationInfo -> showNotificationInfo(false)
-            ServerDetailsAction.OnSubscribe -> handleSubscribeAction()
+            ServerDetailsAction.OnAcceptWipeAlertPrompt -> acceptWipeAlertPrompt()
+            ServerDetailsAction.OnDismissWipeAlertPrompt -> dismissWipeAlertPrompt()
             ServerDetailsAction.OnShare -> shareServer()
             ServerDetailsAction.OnShowMap -> showMapDialog(true)
             ServerDetailsAction.OnDismissMap -> showMapDialog(false)
@@ -217,14 +219,6 @@ class ServerDetailsViewModel(
         }
     }
 
-    private fun showNotificationInfo(show: Boolean) {
-        _state.update {
-            it.copy(
-                showNotificationInfo = show
-            )
-        }
-    }
-
     private fun showMapDialog(show: Boolean) {
         _state.update {
             it.copy(
@@ -233,22 +227,88 @@ class ServerDetailsViewModel(
         }
     }
 
-    private fun handleSubscribeAction() {
+    // ---- The first-follow sheet ---------------------------------------------
+
+    private fun acceptWipeAlertPrompt() {
+        val prompt = _state.value.wipeAlertPrompt ?: return
+        _state.update { it.copy(wipeAlertPrompt = null) }
         subscriptionJob?.cancel()
         subscriptionJob = coroutineScope.launch {
-            if (requiresEmailConfirmation()) {
-                showUnconfirmedSnackbar()
-                return@launch
+            when (val result = followServerCoordinator.acceptWipeAlertPrompt(prompt)) {
+                is WipeAlertPromptResult.Allowed -> {
+                    result.limitReached?.let { announceLimit(it) }
+                    // The alert half may have just been stored; re-read so the
+                    // bell state the screen shows is the one that landed.
+                    serverDetailsJob = observeServerDetails(prompt.serverId)
+                    // See ServerViewModel: the confirmation gets its moment first.
+                    delay(WIDGET_OFFER_AFTER_CONFIRMATION_MS)
+                    offerWidgetOnce()
+                }
+                WipeAlertPromptResult.Blocked -> announceNotificationsBlocked()
+                WipeAlertPromptResult.Declined -> Unit
             }
-            val id = state.value.serverId ?: return@launch
-            // Only nextWipe: the server stopped emitting next_map_wipe, so
-            // nextMapWipe is permanently null and testing it never changed the
-            // outcome.
-            applyFollowOutcome(
-                id = id,
-                outcome = followServerCoordinator.armAlert(
-                    serverId = id,
-                    hasWipeSchedule = state.value.details?.nextWipe != null,
+        }
+    }
+
+    private fun dismissWipeAlertPrompt() {
+        val prompt = _state.value.wipeAlertPrompt ?: return
+        _state.update { it.copy(wipeAlertPrompt = null) }
+        coroutineScope.launch {
+            followServerCoordinator.dismissWipeAlertPrompt()
+            announceAlertsOff(prompt)
+        }
+    }
+
+    /** The prompt for this server, rebuilt from what the screen knows right now. */
+    private fun currentWipeAlertPrompt(id: Long): WipeAlertPrompt = WipeAlertPrompt(
+        serverId = id,
+        serverName = state.value.serverName.orEmpty(),
+        isSubscribed = state.value.details?.isSubscribed,
+        // Only nextWipe: the server stopped emitting next_map_wipe, so
+        // nextMapWipe is permanently null and testing it never changed the
+        // outcome.
+        hasWipeSchedule = state.value.details?.nextWipe != null,
+    )
+
+    /**
+     * The follow stands, alerts do not: said once, with the sheet as the
+     * action. Never a dialog - a snackbar is the one surface that can be
+     * ignored without answering.
+     */
+    private fun announceAlertsOff(prompt: WipeAlertPrompt) {
+        sendSnackbar(
+            message = stringProvider.get(SharedRes.strings.following_alerts_off),
+            actionText = stringProvider.get(SharedRes.strings.turn_on),
+            action = { _state.update { it.copy(wipeAlertPrompt = prompt) } },
+        )
+    }
+
+    private fun announceNotificationsBlocked() {
+        sendSnackbar(
+            message = stringProvider.get(SharedRes.strings.notifications_blocked_open_settings),
+            actionText = stringProvider.get(SharedRes.strings.settings),
+            action = { followServerCoordinator.openSystemSettings() },
+        )
+    }
+
+    /** The one-time home-screen widget offer; see ServerViewModel for the rationale. */
+    private suspend fun offerWidgetOnce() {
+        if (!forceWipeReminderCoordinator.shouldOfferWidget()) return
+        forceWipeReminderCoordinator.markWidgetOffered()
+        sendSnackbar(
+            message = stringProvider.get(SharedRes.strings.widget_offer),
+            actionText = stringProvider.get(SharedRes.strings.add_widget),
+            action = { forceWipeReminderCoordinator.requestWidgetPin() },
+        )
+    }
+
+    private fun sendSnackbar(message: String, actionText: String, action: () -> Unit) {
+        coroutineScope.launch {
+            snackbarController.sendEvent(
+                SnackbarEvent(
+                    message = message,
+                    action = SnackbarAction(name = actionText, action = action),
+                    duration = Duration.LONG,
                 )
             )
         }
@@ -292,7 +352,10 @@ class ServerDetailsViewModel(
     private fun applyFollowOutcome(id: Long, outcome: FollowOutcome) {
         if (outcome.changed) serverDetailsJob = observeServerDetails(id)
         outcome.limitReached?.let { announceLimit(it) }
-        if (outcome.needsNotificationInfo) showNotificationInfo(true)
+        outcome.wipeAlertPrompt?.let { prompt ->
+            _state.update { it.copy(wipeAlertPrompt = prompt) }
+        }
+        if (outcome.alertsOff) announceAlertsOff(currentWipeAlertPrompt(id))
     }
 
     private fun announceLimit(limit: AnalyticsEvent.Limit) {

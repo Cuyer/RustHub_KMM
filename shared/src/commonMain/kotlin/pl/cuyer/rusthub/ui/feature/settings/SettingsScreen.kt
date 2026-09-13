@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Report
@@ -295,6 +296,7 @@ fun SettingsScreen(
                         themeLabel = currentThemeLabel,
                         languageLabel = currentLanguage.displayName,
                         forceWipeReminders = state.value.forceWipeReminders,
+                        isWidgetSupported = state.value.isWidgetSupported,
                     )
                 } else {
                     SettingsScreenCompact(
@@ -321,6 +323,7 @@ fun SettingsScreen(
                         themeLabel = currentThemeLabel,
                         languageLabel = currentLanguage.displayName,
                         forceWipeReminders = state.value.forceWipeReminders,
+                        isWidgetSupported = state.value.isWidgetSupported,
                     )
                 }
             }
@@ -383,6 +386,7 @@ private fun SettingsScreenCompact(
     themeLabel: String,
     languageLabel: String,
     forceWipeReminders: Boolean,
+    isWidgetSupported: Boolean,
 ) {
     Column(
         modifier = modifier,
@@ -401,6 +405,7 @@ private fun SettingsScreenCompact(
             themeLabel = themeLabel,
             languageLabel = languageLabel,
             forceWipeReminders = forceWipeReminders,
+            isWidgetSupported = isWidgetSupported,
         )
         AccountSection(
             provider = provider,
@@ -449,6 +454,7 @@ private fun SettingsScreenExpanded(
     themeLabel: String,
     languageLabel: String,
     forceWipeReminders: Boolean,
+    isWidgetSupported: Boolean,
 ) {
     Box(
         modifier = modifier,
@@ -479,6 +485,7 @@ private fun SettingsScreenExpanded(
                     themeLabel = themeLabel,
                     languageLabel = languageLabel,
                     forceWipeReminders = forceWipeReminders,
+                    isWidgetSupported = isWidgetSupported,
                 )
             }
             Column(
@@ -521,6 +528,7 @@ private fun PreferencesSection(
     themeLabel: String,
     languageLabel: String,
     forceWipeReminders: Boolean,
+    isWidgetSupported: Boolean,
 ) {
     SettingsGroup(title = stringResource(SharedRes.strings.preferences)) {
         row { position ->
@@ -553,8 +561,9 @@ private fun PreferencesSection(
             )
         }
 
-        // Opt-in rather than on by default: this subscribes the install to an FCM
-        // topic, and the app's other alerts are opt-in per server too.
+        // On by default in the stored preference (UserPreferencesProto); the
+        // switch is the way off, and the way back on once notifications are
+        // allowed again. Same value the bell on the countdown card reads.
         row { position ->
             SettingsSwitchRow(
                 position = position,
@@ -565,6 +574,20 @@ private fun PreferencesSection(
                 checked = forceWipeReminders,
                 onCheckedChange = { onAction(SettingsAction.OnForceWipeRemindersChange(it)) },
             )
+        }
+
+        // The permanent home of the widget, for anyone who passed on the
+        // one-time offer. Android launchers only; iOS has no widget target.
+        if (isWidgetSupported) {
+            row { position ->
+                SettingsButton(
+                    position = position,
+                    text = stringResource(SharedRes.strings.widget_row_title),
+                    supportingText = stringResource(SharedRes.strings.widget_row_support),
+                    icon = Icons.Default.Widgets,
+                    onClick = { onAction(SettingsAction.OnAddWidgetClick) },
+                )
+            }
         }
     }
 }

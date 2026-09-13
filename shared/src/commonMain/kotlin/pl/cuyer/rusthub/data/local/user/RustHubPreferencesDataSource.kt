@@ -31,6 +31,8 @@ class RustHubPreferencesDataSource(
                     ?: FreeTierLimits.NOTIFICATIONS,
                 raids = it.freeRaidsLimit.takeIf { v -> v > 0 } ?: FreeTierLimits.RAIDS,
             ),
+            wipeAlertPromptShown = it.wipeAlertPromptShown,
+            widgetPinOffered = it.widgetPinOffered,
         )
     }
 
@@ -61,6 +63,18 @@ class RustHubPreferencesDataSource(
     suspend fun setForceWipeReminders(enabled: Boolean) {
         userPreferences.updateData {
             it.copy(forceWipeReminders = enabled)
+        }
+    }
+
+    suspend fun setWipeAlertPromptShown() {
+        userPreferences.updateData {
+            it.copy(wipeAlertPromptShown = true)
+        }
+    }
+
+    suspend fun setWidgetPinOffered() {
+        userPreferences.updateData {
+            it.copy(widgetPinOffered = true)
         }
     }
 

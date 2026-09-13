@@ -36,4 +36,12 @@ class UserPreferencesRepositoryImpl(
     override suspend fun setLimits(limits: AppLimits) {
         dataSource.setLimits(limits)
     }
+
+    override suspend fun setWipeAlertPromptShown() {
+        dataSource.setWipeAlertPromptShown()
+    }
+
+    override suspend fun setWidgetPinOffered() {
+        dataSource.setWidgetPinOffered()
+    }
 }

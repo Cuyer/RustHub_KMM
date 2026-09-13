@@ -135,6 +135,8 @@ import pl.cuyer.rusthub.domain.usecase.SearchSteamUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
 import pl.cuyer.rusthub.domain.usecase.SetEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetForceWipeRemindersUseCase
+import pl.cuyer.rusthub.domain.usecase.SetWipeAlertPromptShownUseCase
+import pl.cuyer.rusthub.domain.usecase.SetWidgetPinOfferedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetSubscribedUseCase
 import pl.cuyer.rusthub.domain.usecase.SetThemeConfigUseCase
 import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
@@ -154,6 +156,7 @@ import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.SolveBreedingPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.UpsertCloneUseCase
 import pl.cuyer.rusthub.presentation.features.server.FollowServerCoordinator
+import pl.cuyer.rusthub.presentation.features.server.ForceWipeReminderCoordinator
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.BuildType
@@ -289,6 +292,8 @@ val appModule = module {
     single { RefreshAppLimitsUseCase(get(), get()) }
     single { SetForceWipeRemindersUseCase(get(), get()) }
     single { SyncForceWipeTopicsUseCase(get(), get()) }
+    single { SetWipeAlertPromptShownUseCase(get()) }
+    single { SetWidgetPinOfferedUseCase(get()) }
     single { SetUseSystemColorsPreferenceUseCase(get()) }
     single { LogoutUserUseCase(get(), get()) }
     single { DeleteAccountUseCase(get(), get()) }
@@ -303,7 +308,11 @@ val appModule = module {
     // The follow policy, shared by the server list and the server detail screen.
     // `PermissionsController` comes from platformModule, which is loaded
     // alongside this one.
-    single { FollowServerCoordinator(get(), get(), get(), get(), get(), get(), get()) }
+    single { FollowServerCoordinator(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    // The force-wipe reminder and its widget, shared by the countdown card,
+    // the first-follow sheet and Settings. `WidgetPinRequester` is a platform
+    // single: Android pins the Glance widget, iOS reports unsupported.
+    single { ForceWipeReminderCoordinator(get(), get(), get(), get(), get(), get()) }
     singleOf(::PurchaseRepositoryImpl) bind PurchaseRepository::class
     single { ConfirmPurchaseUseCase(get(), get(), get()) }
     single { ReconcilePurchasesUseCase(get(), get(), get()) }

@@ -53,6 +53,8 @@ import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.presentation.navigation.AppDestination
 import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.util.ActivityProvider
+import pl.cuyer.rusthub.util.AndroidWidgetPinRequester
+import pl.cuyer.rusthub.util.WidgetPinRequester
 import pl.cuyer.rusthub.util.AdSuppressionStorage
 import pl.cuyer.rusthub.util.AdsConsentManager
 import pl.cuyer.rusthub.util.AdsSdkInitializer
@@ -114,6 +116,7 @@ actual fun platformModule(passphrase: String): Module {
         single { FirebaseAnalytics.getInstance(androidContext()) }
         single { AppAnalytics() }
         single { TopicSubscriber() }
+        single<WidgetPinRequester> { AndroidWidgetPinRequester(androidContext()) }
         single { AdsConsentManager.getInstance(get()) }
         single { AdsSessionCoordinator() }
         single { AdsSdkInitializer(androidContext()) }
@@ -256,6 +259,7 @@ actual fun platformModule(passphrase: String): Module {
                 connectivityObserver = get(),
                 getUserUseCase = get(),
                 followServerCoordinator = get(),
+                forceWipeReminderCoordinator = get(),
                 analytics = get(),
             )
         }
@@ -314,6 +318,7 @@ actual fun platformModule(passphrase: String): Module {
                 setDynamicColorPreferenceUseCase = get(),
                 setUseSystemColorsPreferenceUseCase = get(),
                 setForceWipeRemindersUseCase = get(),
+                forceWipeReminderCoordinator = get(),
                 permissionsController = get(),
                 googleAuthClient = get(),
                 vkAuthClient = get(),
@@ -462,6 +467,7 @@ actual fun platformModule(passphrase: String): Module {
             ServerDetailsViewModel(
                 getServerDetailsUseCase = get(),
                 followServerCoordinator = get(),
+                forceWipeReminderCoordinator = get(),
                 getUserUseCase = get(),
                 stringProvider = get(),
                 serverName = serverName,

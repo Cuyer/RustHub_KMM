@@ -20,11 +20,15 @@ sealed interface ServerDetailsAction {
     @Immutable
     data object OnToggleFollow : ServerDetailsAction
     @Immutable
-    data object OnSubscribe : ServerDetailsAction
-    @Immutable
     data object OnDismissSubscriptionDialog : ServerDetailsAction
+
+    /** "Allow notifications" on the first-follow sheet. */
     @Immutable
-    data object OnDismissNotificationInfo : ServerDetailsAction
+    data object OnAcceptWipeAlertPrompt : ServerDetailsAction
+
+    /** "Not now" on the first-follow sheet, or the sheet swiped away. */
+    @Immutable
+    data object OnDismissWipeAlertPrompt : ServerDetailsAction
     @Immutable
     data object OnShare : ServerDetailsAction
     @Immutable

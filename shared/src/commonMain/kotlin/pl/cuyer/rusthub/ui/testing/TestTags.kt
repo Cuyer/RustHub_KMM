@@ -23,6 +23,12 @@ object TestTags {
     const val ONBOARDING_CONTINUE_EMAIL = "onboarding_continue_email"
     const val ONBOARDING_CONTINUE_GUEST = "onboarding_continue_guest"
 
+    // The first-follow "Get the wipe alert" sheet; the drivers dismiss it
+    // when it appears, and a screenshot pass never wants it in a frame.
+    const val WIPE_ALERT_PROMPT = "wipe_alert_prompt"
+    const val WIPE_ALERT_PROMPT_ALLOW = "wipe_alert_prompt_allow"
+    const val WIPE_ALERT_PROMPT_NOT_NOW = "wipe_alert_prompt_not_now"
+
     // Bottom navigation --------------------------------------------------------
     const val NAV_SERVERS = "nav_servers"
     const val NAV_ITEMS = "nav_items"

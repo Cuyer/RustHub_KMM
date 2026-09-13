@@ -12,7 +12,8 @@ data class ServerDetailsState(
     val isLoading: Boolean = true,
     val serverId: Long? = null,
     val serverName: String? = null,
-    val showNotificationInfo: Boolean = false,
+    /** The first-follow "Get the wipe alert" sheet, while it is up. */
+    val wipeAlertPrompt: WipeAlertPrompt? = null,
     val showMap: Boolean = false,
     val isConnected: Boolean = true,
     val sections: ServerDetailsSectionsUi = ServerDetailsSectionsUi()

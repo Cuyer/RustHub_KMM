@@ -875,4 +875,30 @@
     <string name="following_watching_for_schedule">Siguiendo. Te avisaremos en cuanto detectemos el horario de wipe de este servidor.</string>
     <string name="no_followed_servers">Aún no sigues ningún servidor. Sigue uno para recibir un aviso antes de su wipe.</string>
     <string name="browse_all_servers">Ver todos los servidores</string>
+    <!-- Primer inicio: las tres tareas de la pantalla de bienvenida -->
+    <string name="onboarding_tagline">Servidores, avisos de wipe y planes de incursión para Rust en PC.</string>
+    <string name="onboarding_job_find_title">Encuentra un servidor que valga tu próximo wipe</string>
+    <string name="onboarding_job_find_desc">Filtra por región, calendario de wipe, límite de grupo y más, y ordena por próximo wipe.</string>
+    <string name="onboarding_job_follow_title">Síguelo. Ese es el aviso de wipe.</string>
+    <string name="onboarding_job_follow_desc">Un toque en el corazón. RustHub te avisa antes del wipe y antes del force wipe mensual.</string>
+    <string name="onboarding_job_plan_title">Planea la incursión, consulta en plena partida</string>
+    <string name="onboarding_job_plan_desc">Programa incursiones y sigue objetivos. Objetos, costes de incursión, puzles de monumentos y planes de genes, sin conexión.</string>
+    <!-- Primer seguimiento: la hoja del aviso de wipe y lo que viene después -->
+    <string name="wipe_alert_prompt_title">Recibe el aviso de wipe</string>
+    <string name="wipe_alert_prompt_body">Sigues %1$s. Permite las notificaciones y RustHub te avisará antes del wipe y antes del force wipe mensual.</string>
+    <string name="wipe_alert_prompt_confirm">Permitir notificaciones</string>
+    <string name="following_alerts_off">Siguiendo. Los avisos están desactivados.</string>
+    <string name="turn_on">Activar</string>
+    <string name="notifications_blocked_open_settings">Las notificaciones están bloqueadas para RustHub. Permítelas en los ajustes del sistema.</string>
+    <!-- El recordatorio de force wipe y el widget de pantalla de inicio -->
+    <string name="force_wipe_remind_me">Recordarme antes del force wipe</string>
+    <string name="force_wipe_reminder_on">Recordatorio de force wipe activado</string>
+    <string name="force_wipe_reminder_off">Recordatorio de force wipe desactivado</string>
+    <string name="widget_offer">Ten la cuenta atrás del force wipe en tu pantalla de inicio.</string>
+    <string name="add_widget">Añadir widget</string>
+    <string name="widget_row_title">Widget de pantalla de inicio</string>
+    <string name="widget_row_support">La cuenta atrás del force wipe, siempre a la vista</string>
+    <!-- Incursiones: primer uso -->
+    <string name="raids_empty_title">Planea la incursión, no solo el combate</string>
+    <string name="raids_empty_body">Programa una incursión y sonará una alarma cuando llegue la hora. Añade objetivos por SteamID para ver cuándo estuvieron en línea. Toca «Nueva incursión» para crear la primera.</string>
 </resources>

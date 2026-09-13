@@ -7,8 +7,16 @@ data class UserPreferences(
     val themeConfig: Theme = Theme.SYSTEM,
     val useDynamicColor: Boolean = false,
     val useSystemColors: Boolean = true,
-    /** Opt-in; broadcasts are only sent to subscribers of the FCM topics. */
+    /**
+     * On by default in the stored proto; broadcasts are only sent to
+     * subscribers of the FCM topics, and showing one still needs the OS
+     * notification permission, which the app asks for at the first follow.
+     */
     val forceWipeReminders: Boolean = false,
     /** Server-reported free-plan ceilings; defaults until first fetch. */
     val limits: AppLimits = AppLimits(),
+    /** The first-follow "Get the wipe alert" sheet has been answered. */
+    val wipeAlertPromptShown: Boolean = false,
+    /** The one-time force-wipe widget offer has been made. */
+    val widgetPinOffered: Boolean = false,
 )

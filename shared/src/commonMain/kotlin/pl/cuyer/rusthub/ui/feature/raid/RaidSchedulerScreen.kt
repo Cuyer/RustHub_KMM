@@ -394,18 +394,7 @@ fun RaidSchedulerScreen(
                         ) {
                             item(key = "empty", contentType = "empty") {
                                 Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                                    val message = if (!state.value.isConnected) {
-                                        stringResource(SharedRes.strings.no_raids_available_offline)
-                                    } else {
-                                        stringResource(SharedRes.strings.no_raids_available)
-                                    }
-                                    RaidStateMessage(
-                                        icon = "( •_•)?",
-                                        message = message,
-                                        onRetry = {
-                                            onAction(RaidSchedulerAction.OnRefresh)
-                                        },
-                                    )
+                                    RaidFirstUseMessage()
                                 }
                             }
                         }
@@ -501,6 +490,48 @@ private fun RaidStateMessage(
         AppFilledButton(onClick = onRetry) {
             Text(stringResource(SharedRes.strings.refresh))
         }
+    }
+}
+
+/**
+ * First use, not failure. An empty raid list used to say "No raids available"
+ * over a Refresh button - the copy of a load that went wrong - when nothing
+ * had gone wrong at all: nobody had scheduled one yet. This says what a raid
+ * does and points at the one control that makes the first, the FAB, rather
+ * than growing a second button for the same action. The free-plan cap stays
+ * where it already is, in the banner above, so the offer is disclosed once.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RaidFirstUseMessage() {
+    Column(
+        modifier = Modifier
+            .widthIn(max = SinglePaneListMaxWidth)
+            .fillMaxWidth()
+            .padding(horizontal = spacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xxmedium, Alignment.CenterVertically),
+    ) {
+        Text(
+            // Decorative kaomoji, same family as the other list states; a
+            // screen reader goes straight to the title.
+            modifier = Modifier.clearAndSetSemantics {},
+            text = "(ง •_•)ง",
+            style = MaterialTheme.typography.displayLargeEmphasized,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            modifier = Modifier.padding(top = spacing.xsmall),
+            text = stringResource(SharedRes.strings.raids_empty_title),
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(SharedRes.strings.raids_empty_body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

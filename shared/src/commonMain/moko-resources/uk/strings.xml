@@ -405,7 +405,7 @@
     <string name="daily">Щодня</string>
     <string name="twice_weekly">Двічі на тиждень</string>
     <string name="welcome_back">Ласкаво просимо!</string>
-    <string name="welcome_to_rusthub">Ласкаво просимо до Рустбаба</string>
+    <string name="welcome_to_rusthub">Ласкаво просимо до RustHub</string>
     <string name="faq_include_question">Що включає Rusthub Pro?</string>
     <string name="faq_devices_question">Що станеться, якщо я перемикаю пристрої чи платформи?</string>
     <string name="enter_your_email">Введіть свій електронний лист</string>
@@ -875,4 +875,30 @@
     <string name="following_watching_for_schedule">Ви стежите за сервером. Ми попередимо вас, щойно визначимо розклад вайпів цього сервера.</string>
     <string name="no_followed_servers">Ви ще не стежите за жодним сервером. Почніть стежити, щоб отримати попередження перед вайпом.</string>
     <string name="browse_all_servers">Переглянути всі сервери</string>
+    <!-- Перший запуск: три завдання на екрані привітання -->
+    <string name="onboarding_tagline">Сервери, сповіщення про вайп і плани рейдів для Rust на ПК.</string>
+    <string name="onboarding_job_find_title">Знайдіть сервер, вартий вашого наступного вайпу</string>
+    <string name="onboarding_job_find_desc">Фільтруйте за регіоном, розкладом вайпів, лімітом групи тощо, а потім сортуйте за найближчим вайпом.</string>
+    <string name="onboarding_job_follow_title">Стежте за ним. Це і є сповіщення про вайп.</string>
+    <string name="onboarding_job_follow_desc">Один дотик до серця. RustHub попередить вас перед вайпом і перед щомісячним форс-вайпом.</string>
+    <string name="onboarding_job_plan_title">Плануйте рейд, шукайте довідку просто в грі</string>
+    <string name="onboarding_job_plan_desc">Плануйте рейди та стежте за цілями. Предмети, вартість рейду, головоломки монументів і плани генів — офлайн.</string>
+    <!-- Перше стеження: панель сповіщення про вайп і те, що після неї -->
+    <string name="wipe_alert_prompt_title">Отримуйте сповіщення про вайп</string>
+    <string name="wipe_alert_prompt_body">Ви стежите за %1$s. Дозвольте сповіщення, і RustHub попередить вас перед вайпом і перед щомісячним форс-вайпом.</string>
+    <string name="wipe_alert_prompt_confirm">Дозволити сповіщення</string>
+    <string name="following_alerts_off">Ви стежите за сервером. Сповіщення вимкнено.</string>
+    <string name="turn_on">Увімкнути</string>
+    <string name="notifications_blocked_open_settings">Сповіщення RustHub заблоковано. Дозвольте їх у налаштуваннях системи.</string>
+    <!-- Нагадування про форс-вайп і віджет на головному екрані -->
+    <string name="force_wipe_remind_me">Нагадати перед форс-вайпом</string>
+    <string name="force_wipe_reminder_on">Нагадування про форс-вайп увімкнено</string>
+    <string name="force_wipe_reminder_off">Нагадування про форс-вайп вимкнено</string>
+    <string name="widget_offer">Тримайте зворотний відлік до форс-вайпу на головному екрані.</string>
+    <string name="add_widget">Додати віджет</string>
+    <string name="widget_row_title">Віджет на головному екрані</string>
+    <string name="widget_row_support">Зворотний відлік до форс-вайпу, завжди на видноті</string>
+    <!-- Рейди: перше використання -->
+    <string name="raids_empty_title">Плануйте рейд, а не лише бій</string>
+    <string name="raids_empty_body">Заплануйте рейд, і будильник спрацює у потрібний час. Додайте цілі за SteamID, щоб бачити, коли вони були в мережі. Натисніть «Новий рейд», щоб створити перший.</string>
 </resources>

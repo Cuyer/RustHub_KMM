@@ -1,12 +1,17 @@
 package pl.cuyer.rusthub.presentation.features.server
 
 import androidx.compose.runtime.Immutable
+import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.SubscriptionLimitException
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
+import pl.cuyer.rusthub.domain.usecase.SetWipeAlertPromptShownUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleActionResult
 import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
@@ -42,11 +47,23 @@ data class FollowRequest(
 )
 
 /**
+ * The first-follow moment: the server that was just followed, carried into
+ * the "Get the wipe alert" sheet and back out of it.
+ */
+@Immutable
+data class WipeAlertPrompt(
+    val serverId: Long,
+    val serverName: String,
+    val isSubscribed: Boolean?,
+    val hasWipeSchedule: Boolean?,
+)
+
+/**
  * What the caller still has to do after the policy has run.
  *
  * Everything the two screens say identically is already said by the
  * coordinator; what is left here is what only the host can do — refresh its own
- * state, put up a dialog, or offer an upsell that navigates somewhere
+ * state, put up the sheet, or offer an upsell that navigates somewhere
  * screen-specific.
  */
 @Immutable
@@ -55,9 +72,31 @@ data class FollowOutcome(
     val changed: Boolean,
     /** A free-tier ceiling the user ran into; the caller owns the upsell snackbar. */
     val limitReached: AnalyticsEvent.Limit? = null,
-    /** The caller should put up the notification-info dialog. */
-    val needsNotificationInfo: Boolean = false,
+    /** The caller should put up the "Get the wipe alert" sheet for this follow. */
+    val wipeAlertPrompt: WipeAlertPrompt? = null,
+    /**
+     * The follow landed but notifications are off, so no alert will show. The
+     * caller says so and offers the sheet again; the coordinator stays silent
+     * because the offer is an action only the host can wire.
+     */
+    val alertsOff: Boolean = false,
 )
+
+/** How the "Get the wipe alert" sheet was answered, for the caller's follow-up. */
+@Immutable
+sealed interface WipeAlertPromptResult {
+    /** Notifications are on; the alert is armed and has been announced. */
+    @Immutable
+    data class Allowed(val limitReached: AnalyticsEvent.Limit? = null) : WipeAlertPromptResult
+
+    /** The OS prompt was refused this time; announced, and not asked again. */
+    @Immutable
+    data object Declined : WipeAlertPromptResult
+
+    /** Refused for good; only system settings can undo it, which the caller offers. */
+    @Immutable
+    data object Blocked : WipeAlertPromptResult
+}
 
 /** Result of one half of the control on its own. */
 @Immutable
@@ -78,20 +117,25 @@ sealed interface ToggleOutcome {
  *
  * Favouriting used to notify nobody and the wipe alert was a second, separate
  * opt-in; one control now means both. Two screens drive that control — the row
- * in the server list and the detail screen's overflow — and they must not
+ * in the server list and the detail screen's top bar — and they must not
  * drift, so neither of them owns the rules:
  *
  * 1. Following must never fail outright. The favourite is the source of truth
  *    for the concept and is stored first; the alert is layered on top as best
  *    effort, and nothing else runs if the favourite did not land.
- * 2. The alert is only armed for a server with a known wipe schedule, because
- *    there is nothing to alert about otherwise.
+ * 2. The backend treats a favourite as the alert opt-in (its due-server query
+ *    joins favourites and subscriptions alike), so what a follow still needs
+ *    is the OS notification permission. It is asked for exactly once, at the
+ *    first follow on this install, behind a sheet that says what the alert is
+ *    before the OS asks - that is the moment it is worth having, and a follow
+ *    is the only place the answer changes anything.
  * 3. A server with no known schedule - most of the catalogue, and *every* list
  *    row, whose UI model carries no `nextWipe` - is followed just the same
- *    rather than refused, and picks up its alert once a schedule is detected.
- *    An unknown schedule is therefore treated as an absent one: guessing wrong
- *    the other way would demand notification permission for nothing.
+ *    rather than refused, and its alert fires once a schedule is detected.
  * 4. Unfollowing drops the alert along with the bookmark.
+ * 5. After the sheet has been answered, a follow never interrupts again: with
+ *    notifications off it says so in a snackbar, and the sheet is only ever
+ *    re-offered as that snackbar's action.
  */
 class FollowServerCoordinator(
     private val toggleFavouriteUseCase: ToggleFavouriteUseCase,
@@ -101,6 +145,8 @@ class FollowServerCoordinator(
     private val stringProvider: StringProvider,
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
     private val analytics: AppAnalytics,
+    private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
+    private val setWipeAlertPromptShownUseCase: SetWipeAlertPromptShownUseCase,
 ) {
 
     /** The merged control: follow (and try to arm the alert) or unfollow. */
@@ -141,69 +187,104 @@ class FollowServerCoordinator(
             return FollowOutcome(changed = true)
         }
 
-        if (request.hasWipeSchedule != true) {
-            sendMessage(stringProvider.get(SharedRes.strings.following_watching_for_schedule))
-            return FollowOutcome(changed = true)
-        }
-
-        return when (permissionsController.resolveNotificationPermission()) {
-            NotificationPermissionResult.GRANTED -> {
-                val alert = if (request.isSubscribed == true) {
-                    ToggleOutcome.Succeeded
-                } else {
-                    runSubscriptionToggle(request.serverId, subscribed = true, announce = false)
-                }
-                // Only promise the alert once it is actually on: a refused
-                // subscription (a hit limit, say) has already said why, and the
-                // follow itself stands either way.
-                if (alert is ToggleOutcome.Succeeded) {
-                    sendMessage(stringProvider.get(SharedRes.strings.following_with_alerts))
-                }
-                FollowOutcome(
+        if (!permissionsController.isPermissionGranted(Permission.REMOTE_NOTIFICATION)) {
+            // No permission: the follow stands, and whether to ask is decided
+            // by whether this install has been asked before. Once, with the
+            // sheet; afterwards, a snackbar that says alerts are off.
+            if (!getUserPreferencesUseCase().first().wipeAlertPromptShown) {
+                analytics.log(AnalyticsEvent.WipeAlertPrompt(AnalyticsEvent.ANSWER_SHOWN))
+                return FollowOutcome(
                     changed = true,
-                    limitReached = (alert as? ToggleOutcome.LimitReached)?.limit,
+                    wipeAlertPrompt = WipeAlertPrompt(
+                        serverId = request.serverId,
+                        serverName = request.serverName,
+                        isSubscribed = request.isSubscribed,
+                        hasWipeSchedule = request.hasWipeSchedule,
+                    ),
                 )
             }
-
-            NotificationPermissionResult.DENIED_ALWAYS -> {
-                permissionsController.openAppSettings()
-                FollowOutcome(changed = true)
-            }
-
-            NotificationPermissionResult.DENIED ->
-                FollowOutcome(changed = true, needsNotificationInfo = true)
+            return FollowOutcome(changed = true, alertsOff = true)
         }
+
+        return FollowOutcome(
+            changed = true,
+            limitReached = armAndAnnounce(
+                serverId = request.serverId,
+                isSubscribed = request.isSubscribed,
+                hasWipeSchedule = request.hasWipeSchedule,
+            ),
+        )
     }
 
     /**
-     * Arms the alert on its own, in subscription vocabulary.
-     *
-     * The one caller is the notification-info dialog's confirm button, which is
-     * reached from [toggleFollow] having asked for permission and been told
-     * "not now".
+     * The sheet's "Allow notifications": asks the OS, then arms and announces
+     * the alert for the server that opened it. Marked as answered first, so
+     * an OS prompt that never resolves (process death mid-dialog) still counts
+     * as asked and the sheet does not come back on the next follow.
      */
-    suspend fun armAlert(serverId: Long, hasWipeSchedule: Boolean?): FollowOutcome {
-        if (hasWipeSchedule != true) {
-            sendMessage(stringProvider.get(SharedRes.strings.no_wipe_for_subscription))
-            return FollowOutcome(changed = false)
-        }
+    suspend fun acceptWipeAlertPrompt(prompt: WipeAlertPrompt): WipeAlertPromptResult {
+        setWipeAlertPromptShownUseCase()
         return when (permissionsController.resolveNotificationPermission()) {
             NotificationPermissionResult.GRANTED -> {
-                val alert = runSubscriptionToggle(serverId, subscribed = true, announce = true)
-                FollowOutcome(
-                    changed = alert is ToggleOutcome.Succeeded,
-                    limitReached = (alert as? ToggleOutcome.LimitReached)?.limit,
+                analytics.log(AnalyticsEvent.WipeAlertPrompt(AnalyticsEvent.ANSWER_ALLOWED))
+                WipeAlertPromptResult.Allowed(
+                    limitReached = armAndAnnounce(
+                        serverId = prompt.serverId,
+                        isSubscribed = prompt.isSubscribed,
+                        hasWipeSchedule = prompt.hasWipeSchedule,
+                    ),
                 )
             }
 
             NotificationPermissionResult.DENIED_ALWAYS -> {
-                permissionsController.openAppSettings()
-                FollowOutcome(changed = false)
+                analytics.log(AnalyticsEvent.WipeAlertPrompt(AnalyticsEvent.ANSWER_BLOCKED))
+                WipeAlertPromptResult.Blocked
             }
 
-            NotificationPermissionResult.DENIED ->
-                FollowOutcome(changed = false, needsNotificationInfo = true)
+            NotificationPermissionResult.DENIED -> {
+                analytics.log(AnalyticsEvent.WipeAlertPrompt(AnalyticsEvent.ANSWER_DECLINED))
+                sendMessage(stringProvider.get(SharedRes.strings.following_alerts_off))
+                WipeAlertPromptResult.Declined
+            }
         }
+    }
+
+    /** The sheet's "Not now", or a swipe away: answered, and not asked again. */
+    suspend fun dismissWipeAlertPrompt() {
+        setWipeAlertPromptShownUseCase()
+        analytics.log(AnalyticsEvent.WipeAlertPrompt(AnalyticsEvent.ANSWER_DISMISSED))
+    }
+
+    /** Only system settings can lift a permanent refusal; this opens them. */
+    fun openSystemSettings() = permissionsController.openAppSettings()
+
+    /**
+     * With notifications on: the bell half of the old two-step control is
+     * still stored for a server whose schedule is known, so the detail
+     * screen's `isSubscribed` keeps meaning what it says, and the follow is
+     * announced with the promise that is true for it.
+     */
+    private suspend fun armAndAnnounce(
+        serverId: Long,
+        isSubscribed: Boolean?,
+        hasWipeSchedule: Boolean?,
+    ): AnalyticsEvent.Limit? {
+        if (hasWipeSchedule != true) {
+            sendMessage(stringProvider.get(SharedRes.strings.following_watching_for_schedule))
+            return null
+        }
+        val alert = if (isSubscribed == true) {
+            ToggleOutcome.Succeeded
+        } else {
+            runSubscriptionToggle(serverId, subscribed = true, announce = false)
+        }
+        // Only promise the alert once it is actually on: a refused
+        // subscription (a hit limit, say) has already said why, and the
+        // follow itself stands either way.
+        if (alert is ToggleOutcome.Succeeded) {
+            sendMessage(stringProvider.get(SharedRes.strings.following_with_alerts))
+        }
+        return (alert as? ToggleOutcome.LimitReached)?.limit
     }
 
     /** The bookmark half on its own, in favourite vocabulary. */

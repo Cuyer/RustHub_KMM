@@ -404,7 +404,7 @@
     <string name="daily">Diariamente</string>
     <string name="twice_weekly">Duas vezes por semana</string>
     <string name="welcome_back">Bem vindo de volta!</string>
-    <string name="welcome_to_rusthub">Bem -vindo ao Rusthub</string>
+    <string name="welcome_to_rusthub">Bem-vindo ao RustHub</string>
     <string name="faq_include_question">O que o Rusthub Pro inclui?</string>
     <string name="faq_devices_question">O que acontece se eu mudar de dispositivos ou plataformas?</string>
     <string name="enter_your_email">Digite seu e -mail</string>
@@ -874,4 +874,30 @@
     <string name="following_watching_for_schedule">Seguindo. Avisaremos assim que detectarmos o cronograma de wipe deste servidor.</string>
     <string name="no_followed_servers">Você ainda não segue nenhum servidor. Siga um para ser avisado antes do wipe.</string>
     <string name="browse_all_servers">Ver todos os servidores</string>
+    <!-- Primeira execução: as três tarefas da tela de boas-vindas -->
+    <string name="onboarding_tagline">Servidores, avisos de wipe e planos de incursão para Rust no PC.</string>
+    <string name="onboarding_job_find_title">Encontre um servidor que valha o seu próximo wipe</string>
+    <string name="onboarding_job_find_desc">Filtre por região, calendário de wipe, limite de grupo e mais, depois ordene pelo próximo wipe.</string>
+    <string name="onboarding_job_follow_title">Siga-o. Esse é o aviso de wipe.</string>
+    <string name="onboarding_job_follow_desc">Um toque no coração. O RustHub avisa você antes do wipe e antes do force wipe mensal.</string>
+    <string name="onboarding_job_plan_title">Planeje a incursão, consulte no meio da partida</string>
+    <string name="onboarding_job_plan_desc">Agende incursões e acompanhe alvos. Itens, custos de incursão, enigmas de monumentos e planos de genes, offline.</string>
+    <!-- Primeiro seguir: a folha do aviso de wipe e o que vem depois -->
+    <string name="wipe_alert_prompt_title">Receba o aviso de wipe</string>
+    <string name="wipe_alert_prompt_body">Você segue %1$s. Permita as notificações e o RustHub avisa você antes do wipe e antes do force wipe mensal.</string>
+    <string name="wipe_alert_prompt_confirm">Permitir notificações</string>
+    <string name="following_alerts_off">Seguindo. Os avisos estão desativados.</string>
+    <string name="turn_on">Ativar</string>
+    <string name="notifications_blocked_open_settings">As notificações estão bloqueadas para o RustHub. Permita-as nas configurações do sistema.</string>
+    <!-- O lembrete de force wipe e o widget da tela inicial -->
+    <string name="force_wipe_remind_me">Lembrar-me antes do force wipe</string>
+    <string name="force_wipe_reminder_on">Lembrete de force wipe ativado</string>
+    <string name="force_wipe_reminder_off">Lembrete de force wipe desativado</string>
+    <string name="widget_offer">Mantenha a contagem regressiva do force wipe na sua tela inicial.</string>
+    <string name="add_widget">Adicionar widget</string>
+    <string name="widget_row_title">Widget da tela inicial</string>
+    <string name="widget_row_support">A contagem regressiva do force wipe, sempre à vista</string>
+    <!-- Incursões: primeiro uso -->
+    <string name="raids_empty_title">Planeje a incursão, não só o combate</string>
+    <string name="raids_empty_body">Agende uma incursão e um alarme toca na hora certa. Adicione alvos por SteamID para ver quando estiveram online. Toque em “Nova incursão” para criar a primeira.</string>
 </resources>

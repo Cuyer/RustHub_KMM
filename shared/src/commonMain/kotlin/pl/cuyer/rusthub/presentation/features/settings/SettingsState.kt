@@ -31,6 +31,8 @@ data class SettingsState(
     val dynamicColors: Boolean = false,
     val useSystemColors: Boolean = true,
     val forceWipeReminders: Boolean = false,
+    /** Whether this device can pin the force-wipe widget (Android launchers only). */
+    val isWidgetSupported: Boolean = false,
     val currentSubscription: ActiveSubscription? = null,
     val currentUser: User? = null,
     val isConnected: Boolean = true,

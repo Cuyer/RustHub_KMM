@@ -44,6 +44,8 @@ import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.util.AdSuppressionStorage
+import pl.cuyer.rusthub.util.NoOpWidgetPinRequester
+import pl.cuyer.rusthub.util.WidgetPinRequester
 import pl.cuyer.rusthub.util.AdsConsentManager
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AlarmScheduler
@@ -124,6 +126,8 @@ actual fun platformModule(passphrase: String): Module = module {
     // It was never registered here, so all three crashed at resolution the
     // moment they were opened — under SwiftUI as much as under Compose.
     single<PermissionsController> { IosPermissionsController() }
+    // No widget target on iOS; every offer that depends on this stays hidden.
+    single<WidgetPinRequester> { NoOpWidgetPinRequester }
     single { StringProvider() }
     single { AdsConsentManager() }
     factory { (placement: AdPlacement) ->
@@ -280,6 +284,7 @@ actual fun platformModule(passphrase: String): Module = module {
             setDynamicColorPreferenceUseCase = get(),
             setUseSystemColorsPreferenceUseCase = get(),
             setForceWipeRemindersUseCase = get(),
+            forceWipeReminderCoordinator = get(),
             permissionsController = get(),
             googleAuthClient = get(),
             vkAuthClient = get(),
@@ -384,6 +389,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             getUserUseCase = get(),
             followServerCoordinator = get(),
+            forceWipeReminderCoordinator = get(),
             connectivityObserver = get(),
             analytics = get(),
         )
@@ -396,6 +402,7 @@ actual fun platformModule(passphrase: String): Module = module {
             reviewPromptCoordinator = get(),
             getServerDetailsUseCase = get(),
             followServerCoordinator = get(),
+            forceWipeReminderCoordinator = get(),
             getUserUseCase = get(),
             stringProvider = get(),
             serverName = name,
