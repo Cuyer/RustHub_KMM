@@ -21,6 +21,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -98,11 +101,24 @@ private class CollapsingBandNestedScrollConnection(
     private val settleSpec: AnimationSpec<Float>,
 ) : NestedScrollConnection {
 
+    // The settle in flight. A post-fling runs outside the scrollable's own
+    // mutex, so nothing else stops it when the next finger lands; left alone it
+    // keeps writing its trajectory over every delta the finger consumes, and the
+    // band judders between the two. Any scroll delta at all means the content
+    // is moving again, so it ends the settle first.
+    private var settle: Job? = null
+
+    private fun interrupt(delta: Float) {
+        if (delta != 0f) settle?.cancel()
+    }
+
     // Content moving up: hide the band with whatever the bar left over, before
     // the list gets to scroll.
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        interrupt(available.y)
         if (available.y >= 0f) return Offset.Zero
-        return Offset(0f, state.consume(available.y))
+        val c = state.consume(available.y)
+        return Offset(0f, c)
     }
 
     // Content moving down and the list is already at its top: bring the band
@@ -112,23 +128,38 @@ private class CollapsingBandNestedScrollConnection(
         available: Offset,
         source: NestedScrollSource,
     ): Offset {
+        interrupt(available.y)
         if (available.y <= 0f) return Offset.Zero
-        return Offset(0f, state.consume(available.y))
+        val c = state.consume(available.y)
+        return Offset(0f, c)
     }
 
     // A band left part-way is a band with its text cut in half, so it springs
-    // to the nearer edge the way the bar settles itself.
+    // to the nearer edge the way the bar settles itself. Unless the band is
+    // fully shown, the fling's velocity ends here: handed on, the bar would
+    // decay-expand on the same fling the band is using to hide.
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
         val limit = state.heightOffsetLimit
         val offset = state.heightOffset
-        if (limit == 0f || offset == 0f || offset == limit) return Velocity.Zero
-        val target = if (state.collapsedFraction < 0.5f) 0f else limit
-        AnimationState(initialValue = offset).animateTo(target, settleSpec) {
-            // The settle spring does not overshoot, but the state stays within the band's
-            // range regardless, so a frame past the edge can never read as a dip.
-            state.heightOffset = value.coerceIn(limit, 0f)
+        if (limit == 0f || offset == 0f) return Velocity.Zero
+        if (offset != limit) {
+            val target = if (state.collapsedFraction < 0.5f) 0f else limit
+            settle?.cancel()
+            coroutineScope {
+                val job = launch {
+                    AnimationState(initialValue = offset).animateTo(target, settleSpec) {
+                        // The settle spring does not overshoot, but the state stays within
+                        // the band's range regardless, so a frame past the edge can never
+                        // read as a dip.
+                        state.heightOffset = value.coerceIn(limit, 0f)
+                    }
+                }
+                settle = job
+                job.join()
+                if (settle === job) settle = null
+            }
         }
-        return Velocity.Zero
+        return available
     }
 }
 

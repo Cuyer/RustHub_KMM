@@ -22,6 +22,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
@@ -86,9 +89,17 @@ private class AppExitUntilCollapsedScrollBehavior(
 
     override val isPinned: Boolean = false
 
+    // The settle in flight; see the identity band's connection for why a scroll delta ends it.
+    private var settleJob: Job? = null
+
+    private fun interrupt(delta: Float) {
+        if (delta != 0f) settleJob?.cancel()
+    }
+
     override val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {
         // Content moving up: the bar collapses first, but only claims the pixels it used.
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            interrupt(available.y)
             if (available.y > 0f) return Offset.Zero
             val previous = state.heightOffset
             state.heightOffset = previous + available.y
@@ -103,13 +114,19 @@ private class AppExitUntilCollapsedScrollBehavior(
             available: Offset,
             source: NestedScrollSource,
         ): Offset {
+            interrupt(consumed.y + available.y)
             state.contentOffset += consumed.y
-            if (available.y < 0f || consumed.y < 0f) {
+            // Keyed on the content's own movement, not on the sign of what is left: with the
+            // band consuming ahead of the bar, `available` is often a float residue of minus a
+            // few millionths while `consumed` is the band's positive movement, and Material's
+            // `available < 0 || consumed < 0` would add that movement to the bar and creep it
+            // open by exactly the amount the band came out.
+            if (consumed.y < 0f) {
                 val previous = state.heightOffset
                 state.heightOffset = previous + consumed.y
                 return Offset(0f, state.heightOffset - previous)
             }
-            if (available.y > 0f) {
+            if (available.y > ScrollEpsilon) {
                 val previous = state.heightOffset
                 state.heightOffset = previous + available.y
                 return Offset(0f, state.heightOffset - previous)
@@ -133,33 +150,56 @@ private class AppExitUntilCollapsedScrollBehavior(
      * its title cut in half.
      */
     private suspend fun settle(velocity: Float): Velocity {
-        if (state.collapsedFraction < 0.01f || state.collapsedFraction == 1f) {
-            return Velocity.Zero
-        }
+        // Within half a pixel of an edge counts as resting on it: a flexible bar re-measures
+        // its limit every frame and the value drifts by up to a pixel, so an exact comparison
+        // sees a "part-way" bar where the eye sees a collapsed one, and settles it open.
+        val atExpanded = state.heightOffset >= -EdgeTolerance
+        val atCollapsed = state.heightOffset <= state.heightOffsetLimit + EdgeTolerance
+        if (atExpanded || atCollapsed) return Velocity.Zero
         var remainingVelocity = velocity
-        if (abs(velocity) > 1f) {
-            var lastValue = 0f
-            AnimationState(initialValue = 0f, initialVelocity = velocity).animateDecay(
-                flingAnimationSpec,
-            ) {
-                val delta = value - lastValue
-                val initialHeightOffset = state.heightOffset
-                state.heightOffset = initialHeightOffset + delta
-                val consumed = abs(initialHeightOffset - state.heightOffset)
-                lastValue = value
-                remainingVelocity = this.velocity
-                // Stop the moment the bar reaches an edge and cannot use the movement.
-                if (abs(delta - consumed) > 0.5f) this.cancelAnimation()
+        settleJob?.cancel()
+        coroutineScope {
+            val job = launch {
+                if (abs(velocity) > 1f) {
+                    var lastValue = 0f
+                    AnimationState(initialValue = 0f, initialVelocity = velocity).animateDecay(
+                        flingAnimationSpec,
+                    ) {
+                        val delta = value - lastValue
+                        val initialHeightOffset = state.heightOffset
+                        state.heightOffset = initialHeightOffset + delta
+                        val consumed = abs(initialHeightOffset - state.heightOffset)
+                        lastValue = value
+                        remainingVelocity = this.velocity
+                        // Stop the moment the bar reaches an edge and cannot use the movement.
+                        if (abs(delta - consumed) > 0.5f) this.cancelAnimation()
+                    }
+                }
+                if (state.heightOffset < -EdgeTolerance &&
+                    state.heightOffset > state.heightOffsetLimit + EdgeTolerance
+                ) {
+                    AnimationState(initialValue = state.heightOffset).animateTo(
+                        targetValue = if (state.collapsedFraction < 0.5f) {
+                            0f
+                        } else {
+                            state.heightOffsetLimit
+                        },
+                        animationSpec = snapAnimationSpec,
+                    ) {
+                        state.heightOffset = value
+                    }
+                }
             }
-        }
-        if (state.heightOffset < 0f && state.heightOffset > state.heightOffsetLimit) {
-            AnimationState(initialValue = state.heightOffset).animateTo(
-                targetValue = if (state.collapsedFraction < 0.5f) 0f else state.heightOffsetLimit,
-                animationSpec = snapAnimationSpec,
-            ) {
-                state.heightOffset = value
-            }
+            settleJob = job
+            job.join()
+            if (settleJob === job) settleJob = null
         }
         return Velocity(0f, remainingVelocity)
     }
 }
+
+/** Distance from an edge, in px, within which the bar counts as resting on it. */
+private const val EdgeTolerance = 0.5f
+
+/** Below this a post-scroll leftover is float residue, not movement. */
+private const val ScrollEpsilon = 0.001f
