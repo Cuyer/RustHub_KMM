@@ -28,9 +28,26 @@ class CrashReportingTest {
     }
 
     @Test
+    fun anUnreachableAttestationEndpointIsNotReported() {
+        // The regression this guards: twenty-one reports under one issue on
+        // 1.8.23, every one a device that had just lost its network — a VPN
+        // tunnel dropping, a radio reconnecting on resume — with DNS failing
+        // for api.rusthub.me and Google's ad hosts in the same breadcrumbs.
+        // Attestation is the first hop, so it was the thing that got filed.
+        assertFalse(
+            AppCheckUnavailableException(
+                reason = AppCheckFailureReason.ATTESTATION_UNREACHABLE,
+                message = "App Check token unavailable (attestation_unreachable): " +
+                    "io:UnknownHostException",
+            ).isWorthReporting()
+        )
+    }
+
+    @Test
     fun everyOtherAppCheckReasonIsStillReported() {
         val reasons = AppCheckFailureReason.entries.filter {
-            it != AppCheckFailureReason.PREPARING
+            it != AppCheckFailureReason.PREPARING &&
+                it != AppCheckFailureReason.ATTESTATION_UNREACHABLE
         }
 
         for (reason in reasons) {

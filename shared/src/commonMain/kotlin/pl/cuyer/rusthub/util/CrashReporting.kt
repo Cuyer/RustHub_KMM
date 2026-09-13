@@ -27,14 +27,29 @@ import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
  */
 fun Throwable.isWorthReporting(): Boolean {
     return when (this) {
-        // A mint that outlived its budget is the documented normal outcome of a
-        // cold Play Integrity attestation, not a device problem: the SDK keeps
-        // going and caches what it produces, so the next request usually
-        // resolves App Check in ~0 ms. See AppCheckFailureReason.PREPARING,
-        // which has said all along that this must never be reported as a crash.
-        // Every other reason — a missing Play Store, an unreachable attestation
-        // endpoint, a misconfigured project — is still reported.
-        is AppCheckUnavailableException -> reason != AppCheckFailureReason.PREPARING
+        is AppCheckUnavailableException -> when (reason) {
+            // A mint that outlived its budget is the documented normal outcome
+            // of a cold Play Integrity attestation, not a device problem: the
+            // SDK keeps going and caches what it produces, so the next request
+            // usually resolves App Check in ~0 ms. See
+            // AppCheckFailureReason.PREPARING, which has said all along that
+            // this must never be reported as a crash.
+            AppCheckFailureReason.PREPARING -> false
+            // The attestation endpoint could not be reached over the network,
+            // which nothing in the app decides. The sessions that filed it say
+            // so: every 1.8.23 report pulled on 2026-09-12 failed DNS for
+            // api.rusthub.me and for Google's ad hosts in the same seconds, on
+            // a VPN tunnel or a radio that had just dropped. App Check is
+            // merely the first hop on the request path, so it is the one that
+            // got named. The `[app_check_diag]` breadcrumb keeps the `io:`
+            // detail and the analytics reason keeps the population visible;
+            // a network that blocks Google outright is a product fact to read
+            // there, not a defect to triage one session at a time.
+            AppCheckFailureReason.ATTESTATION_UNREACHABLE -> false
+            // Every other reason — a missing Play Store, a misconfigured
+            // project, a backend that refused the token — is still reported.
+            else -> true
+        }
 
         // Transport timeouts, raw from the engine and after ApiExceptionMapper
         // has folded them into the domain type. A timeout says the network or

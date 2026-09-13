@@ -56,9 +56,22 @@ private const val TOKEN_BUDGET_MILLIS = 8_000L
  * The provider enforces [TOKEN_BUDGET_MILLIS] itself and reports what it found;
  * this exists only so a bug in that enforcement cannot hang the request
  * pipeline, which is the failure mode the 32 s incident above was made of. In
- * normal operation it never fires.
+ * normal operation it never fires on time. It does fire late, when the process
+ * was frozen mid-wait, and [backstopFailure] reads that as the suspension it
+ * was rather than as a hang.
  */
 private const val TOKEN_BUDGET_GRACE_MILLIS = 500L
+
+/** When the pipeline stops waiting for a token, whatever the provider says. */
+private const val BACKSTOP_MILLIS = TOKEN_BUDGET_MILLIS + TOKEN_BUDGET_GRACE_MILLIS
+
+/**
+ * How far past [BACKSTOP_MILLIS] its timer may fire before the overshoot is
+ * read as the process having been suspended rather than the provider having
+ * hung. A busy dispatcher delays a timer by fractions of a second; a frozen
+ * process delays it by however long it was frozen. See [backstopFailure].
+ */
+private const val SUSPENDED_WAIT_SLACK_MILLIS = 5_000L
 
 /**
  * Extra time a request waits when [TOKEN_BUDGET_MILLIS] ran out with the mint
@@ -144,11 +157,11 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
     val bypassToken = pluginConfig.bypassToken?.takeIf { it.isNotBlank() }
     val refresher = AppCheckRefreshCoordinator(fetch = { forceRefresh ->
         // Same budget and backstop as the request-time fetch below: a null
-        // here means the backstop fired, which the provider reports as a
-        // timeout rather than as a token.
-        withTimeoutOrNull(TOKEN_BUDGET_MILLIS + TOKEN_BUDGET_GRACE_MILLIS) {
+        // here means the backstop fired, and it is read the same way there.
+        val mark = TimeSource.Monotonic.markNow()
+        withTimeoutOrNull(BACKSTOP_MILLIS) {
             provider.currentToken(TOKEN_BUDGET_MILLIS, forceRefresh)
-        } ?: appCheckFailureFor(null)
+        } ?: appCheckFailureFor(null, waitedMillis = mark.elapsedNow().inWholeMilliseconds)
     })
 
     onRequest { request, _ ->
@@ -174,7 +187,7 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
         // A null here means the backstop fired — the provider owns the real
         // budget and reports its own outcomes, so null means it failed to
         // honour that contract.
-        val firstAsk = withTimeoutOrNull(TOKEN_BUDGET_MILLIS + TOKEN_BUDGET_GRACE_MILLIS) {
+        val firstAsk = withTimeoutOrNull(BACKSTOP_MILLIS) {
             provider.currentToken(TOKEN_BUDGET_MILLIS)
         }
         val result = if (firstAsk is AppCheckTokenResult.InFlight) {
@@ -200,7 +213,7 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
             return@onRequest
         }
 
-        val failure = appCheckFailureFor(result)
+        val failure = appCheckFailureFor(result, waitedMillis = elapsedMillis)
         request.recordRustHubAppCheckTiming(
             elapsedMillis = elapsedMillis,
             result = when (failure.reason) {
@@ -286,8 +299,13 @@ private suspend fun rejected(
  *
  * @param result what the provider returned, or `null` when the backstop fired
  *   first — the provider itself never returns null, so null is unambiguous.
+ * @param waitedMillis how long the request actually waited for [result]. Only
+ *   a fired backstop reads it, to tell a hang from a suspended process.
  */
-internal fun appCheckFailureFor(result: AppCheckTokenResult?): AppCheckTokenResult.Failure {
+internal fun appCheckFailureFor(
+    result: AppCheckTokenResult?,
+    waitedMillis: Long,
+): AppCheckTokenResult.Failure {
     return when (result) {
         is AppCheckTokenResult.Failure -> result
         // Not a device problem and not a timeout: the mint is still running and
@@ -303,9 +321,36 @@ internal fun appCheckFailureFor(result: AppCheckTokenResult?): AppCheckTokenResu
             reason = AppCheckFailureReason.UNKNOWN,
             detail = "blank_token",
         )
-        null -> AppCheckTokenResult.Failure(
+        null -> backstopFailure(waitedMillis)
+    }
+}
+
+/**
+ * What a fired backstop means, given how long the request actually waited.
+ *
+ * On time, within [SUSPENDED_WAIT_SLACK_MILLIS], the provider failed to honour
+ * its budget: the defect the backstop exists to catch, reported as
+ * [AppCheckFailureReason.TIMEOUT]. Long past due, the wait was suspended along
+ * with the process. The cached-apps freezer holds a backgrounded app and its
+ * timers alike, and one production request on 2026-09-11 measured 382 974 ms
+ * against a backstop of 8 500 ms. A hung provider cannot make a timer fire
+ * late; only a process that was not running can, and the user spent none of
+ * that wait in front of the app. The mint, the timer and the request all
+ * resumed together, so the outcome is the same "not ready yet" as
+ * [AppCheckTokenResult.InFlight]: [AppCheckFailureReason.PREPARING], which is
+ * neither reported nor blamed on the device.
+ */
+private fun backstopFailure(waitedMillis: Long): AppCheckTokenResult.Failure {
+    val lateByMillis = waitedMillis - BACKSTOP_MILLIS
+    return if (lateByMillis >= SUSPENDED_WAIT_SLACK_MILLIS) {
+        AppCheckTokenResult.Failure(
+            reason = AppCheckFailureReason.PREPARING,
+            detail = "backstop_suspended lateByMs=$lateByMillis",
+        )
+    } else {
+        AppCheckTokenResult.Failure(
             reason = AppCheckFailureReason.TIMEOUT,
-            detail = "backstopMs=${TOKEN_BUDGET_MILLIS + TOKEN_BUDGET_GRACE_MILLIS}",
+            detail = "backstopMs=$BACKSTOP_MILLIS",
         )
     }
 }

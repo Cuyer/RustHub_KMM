@@ -19,7 +19,8 @@ class AppCheckPluginTest {
             AppCheckTokenResult.Failure(
                 reason = AppCheckFailureReason.ATTESTATION_UNREACHABLE,
                 detail = "io:UnknownHostException",
-            )
+            ),
+            waitedMillis = 3_100L,
         )
 
         assertEquals(AppCheckFailureReason.ATTESTATION_UNREACHABLE, result.reason)
@@ -34,24 +35,48 @@ class AppCheckPluginTest {
         // result — so the next request usually resolves App Check in ~0 ms.
         // Calling that a timeout put a device-problem message in front of a
         // user whose device was fine.
-        val result = appCheckFailureFor(AppCheckTokenResult.InFlight)
+        val result = appCheckFailureFor(AppCheckTokenResult.InFlight, waitedMillis = 8_003L)
 
         assertEquals(AppCheckFailureReason.PREPARING, result.reason)
         assertNotEquals(AppCheckFailureReason.TIMEOUT, result.reason)
     }
 
     @Test
-    fun backstopExpiryIsStillReportedAsTimeout() {
+    fun backstopExpiryOnTimeIsStillReportedAsTimeout() {
         // Null now means only one thing: the provider failed to honour the
-        // budget it was given and the pipeline's backstop fired.
-        val result = appCheckFailureFor(null)
+        // budget it was given and the pipeline's backstop fired — on schedule,
+        // which is what a hung provider looks like.
+        val result = appCheckFailureFor(null, waitedMillis = 8_612L)
+
+        assertEquals(AppCheckFailureReason.TIMEOUT, result.reason)
+        assertEquals("backstopMs=8500", result.detail)
+    }
+
+    @Test
+    fun backstopFiringLongAfterItWasDueIsASuspendedWaitNotATimeout() {
+        // The defect this guards: a request waiting for a token when the
+        // process was frozen in the background came back six minutes later,
+        // measured 382 974 ms against an 8 500 ms backstop, and was filed as a
+        // timeout. A hung provider cannot make a timer fire late; only a
+        // process that was not running can, and nobody was waiting on it.
+        val result = appCheckFailureFor(null, waitedMillis = 382_974L)
+
+        assertEquals(AppCheckFailureReason.PREPARING, result.reason)
+        assertEquals("backstop_suspended lateByMs=374474", result.detail)
+    }
+
+    @Test
+    fun aBackstopMerelyDelayedByASlowDispatcherIsStillATimeout() {
+        // The slack exists for scheduler jitter, not for suspensions shorter
+        // than it: anything under five seconds late is read as on time.
+        val result = appCheckFailureFor(null, waitedMillis = 8_500L + 4_999L)
 
         assertEquals(AppCheckFailureReason.TIMEOUT, result.reason)
     }
 
     @Test
     fun blankTokenIsNotMistakenForADeviceProblem() {
-        val result = appCheckFailureFor(AppCheckTokenResult.Success(""))
+        val result = appCheckFailureFor(AppCheckTokenResult.Success(""), waitedMillis = 12L)
 
         assertEquals(AppCheckFailureReason.UNKNOWN, result.reason)
         assertEquals("blank_token", result.detail)

@@ -49,9 +49,17 @@ enum class AppCheckFailureReason(
     APP_INSTALL_UNVERIFIED("app_install_unverified"),
 
     /**
-     * Google's attestation endpoints could not be reached. This is the
-     * fingerprint of a network that blocks Google rather than of a broken
-     * connection: the rest of the app's own API traffic is fine.
+     * Google's attestation endpoints could not be reached.
+     *
+     * Two populations land here, and only the detail string tells them apart.
+     * A network that blocks Google — the mainland-China shape — fails
+     * attestation while the app's own API traffic is fine. Far more often in
+     * production it is a plain broken connection: a VPN tunnel that dropped,
+     * a radio still reconnecting after the app was resumed. Attestation is
+     * the first hop on every request path, so it is the one that gets named,
+     * and the same sessions fail DNS for `api.rusthub.me` a second later.
+     * Neither is a defect in the app, which is why this is not reported as a
+     * non-fatal; see `isWorthReporting`.
      */
     ATTESTATION_UNREACHABLE("attestation_unreachable"),
 
@@ -79,6 +87,11 @@ enum class AppCheckFailureReason(
      * its token lands in the SDK's cache, so the next request usually resolves
      * App Check in ~0 ms — which is why this must never open a cooldown, be
      * reported as a crash, or be dressed up as a device problem.
+     *
+     * Also the outcome when the wait itself was suspended: a request frozen in
+     * the background alongside its process resumes with its budget long gone
+     * and nothing to blame, and `AppCheckPlugin` files it here rather than as
+     * a [TIMEOUT].
      */
     PREPARING("preparing"),
 
