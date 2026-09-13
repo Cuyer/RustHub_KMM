@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import kotlin.math.roundToInt
 import androidx.compose.ui.Modifier
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,7 +25,7 @@ fun LootContentListItem(
         modifier = modifier.fillMaxWidth(),
         leadingContent = content.image?.let { imageUrl ->
             {
-                val stackText = lootAmountText(content.stack)
+                val stackText = content.stack?.rangeText()
                 ItemTooltipImage(
                     imageUrl = imageUrl,
                     tooltipText = content.spawn,
@@ -44,13 +43,12 @@ fun LootContentListItem(
                 )
             ) {
                 content.chance?.let {
-                    val percent = if (it <= 1) it * 100 else it
                     ItemLabelValue(
                         label = stringResource(SharedRes.strings.chance),
-                        value = "${(percent * 10).roundToInt() / 10.0}%",
+                        value = it.chancePercentText(),
                     )
                 }
-                lootAmountText(content.amount)?.let { value ->
+                content.amount?.rangeText()?.let { value ->
                     ItemLabelValue(
                         label = stringResource(SharedRes.strings.amount),
                         value = value,
@@ -65,17 +63,6 @@ fun LootContentListItem(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-private fun lootAmountText(amount: LootAmount?): String? {
-    val min = amount?.min
-    val max = amount?.max
-    return when {
-        min != null && max != null && min != max -> "x${min}-${max}"
-        min != null -> "x$min"
-        max != null -> "x$max"
-        else -> null
     }
 }
 

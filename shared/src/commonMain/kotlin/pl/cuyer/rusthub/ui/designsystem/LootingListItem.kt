@@ -4,67 +4,62 @@ package pl.cuyer.rusthub.ui.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.icerock.moko.resources.compose.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.Looting
 
+/**
+ * One loot source: where the item drops, with what chance, in what amount.
+ *
+ * Built on [ItemSectionRow] like every other icon-and-name row on the item
+ * details screen, so the tables cannot drift apart again; only the caption is
+ * this row's own.
+ */
 @Composable
 fun LootingListItem(
     modifier: Modifier = Modifier,
     looting: Looting
 ) {
-    AppListItem(
-        modifier = modifier.fillMaxWidth(),
-        leadingContent = {
-            AppAsyncImage(
-                imageUrl = looting.image,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp)
-            )
-        },
-        supportingContent = {
-            // Chance and amount are two separate facts, so they are spaced a
-            // pair apart rather than by the same 6 dp that used to sit between
-            // a label and its own number. See [ItemLabelValueDefaults].
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(
-                    ItemLabelValueDefaults.PairGap
-                )
-            ) {
-                looting.chance?.let {
-                    ItemLabelValue(
-                        label = stringResource(SharedRes.strings.chance),
-                        value = it.chancePercentText(),
+    val chanceText = looting.chance?.chancePercentText()
+    val amountText = looting.amount?.rangeText()
+    ItemSectionRow(
+        name = looting.from.orEmpty(),
+        image = looting.image,
+        modifier = modifier,
+        // Null when there is nothing to say, so the row measures as a
+        // one-line item rather than reserving an empty caption line.
+        supportingContent = if (chanceText == null && amountText == null) {
+            null
+        } else {
+            {
+                // Chance and amount are two separate facts, so they are spaced
+                // a pair apart rather than by the same 6 dp that used to sit
+                // between a label and its own number. See [ItemLabelValueDefaults].
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(
+                        ItemLabelValueDefaults.PairGap
                     )
-                }
-                looting.amount?.let { amount ->
-                    amount.rangeText()?.let { value ->
+                ) {
+                    chanceText?.let {
+                        ItemLabelValue(
+                            label = stringResource(SharedRes.strings.chance),
+                            value = it,
+                        )
+                    }
+                    amountText?.let {
                         ItemLabelValue(
                             label = stringResource(SharedRes.strings.amount),
-                            value = value,
+                            value = it,
                         )
                     }
                 }
             }
         },
-    ) {
-        Text(
-            text = looting.from.orEmpty(),
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    )
 }
 
 @Composable

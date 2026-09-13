@@ -32,6 +32,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -80,8 +82,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -139,6 +143,7 @@ import pl.cuyer.rusthub.ui.designsystem.collapsingBand
 import pl.cuyer.rusthub.ui.designsystem.rememberCollapsingBandConnection
 import pl.cuyer.rusthub.ui.designsystem.rememberCollapsingBandState
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
+import pl.cuyer.rusthub.ui.designsystem.riseIn
 import pl.cuyer.rusthub.ui.designsystem.chancePercentText
 import pl.cuyer.rusthub.ui.designsystem.rangeText
 import pl.cuyer.rusthub.ui.testing.TestTags
@@ -380,45 +385,56 @@ fun ItemDetailsScreen(
                                     bandState = bandState,
                                 )
                             }
-                            PrimaryScrollableTabRow(
-                                selectedTabIndex = pagerState.currentPage
+                            // The header stays put - it is the shared element's
+                            // landing pad, already on screen during the loading
+                            // state - and the pane under it rises into place
+                            // once the item has arrived.
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .riseIn(),
                             ) {
-                                pageTitleResIds.forEachIndexed { index, titleResId ->
-                                    key(titleResId) {
-                                        Tab(
-                                            selected = pagerState.currentPage == index,
-                                            onClick = {
-                                                scope.launch {
-                                                    pagerState.animateScrollToPage(index)
-                                                }
-                                            },
-                                            text = { Text(stringResource(titleResId)) }
-                                        )
+                                PrimaryScrollableTabRow(
+                                    selectedTabIndex = pagerState.currentPage
+                                ) {
+                                    pageTitleResIds.forEachIndexed { index, titleResId ->
+                                        key(titleResId) {
+                                            Tab(
+                                                selected = pagerState.currentPage == index,
+                                                onClick = {
+                                                    scope.launch {
+                                                        pagerState.animateScrollToPage(index)
+                                                    }
+                                                },
+                                                text = { Text(stringResource(titleResId)) }
+                                            )
+                                        }
                                     }
                                 }
-                            }
 
-                            HorizontalPager(
-                                modifier = Modifier.fillMaxSize(),
-                                state = pagerState,
-                                // A page shorter than the pager is centred by
-                                // default, and the Attributes and Storage panels
-                                // are the size of what they hold, so an item with
-                                // one attribute had its tile floating mid-screen.
-                                verticalAlignment = Alignment.Top,
-                            ) { page ->
-                                // Per page, not per emission: the model rebuilds
-                                // the pages list on every HP tick and quantity
-                                // step but keeps the untouched pages' identity,
-                                // so this stops a Raiding change from invalidating
-                                // Looting and Crafting alongside it.
-                                val pageData = remember(pages, page) {
-                                    derivedStateOf { pages.value.getOrNull(page) }
+                                HorizontalPager(
+                                    modifier = Modifier.fillMaxSize(),
+                                    state = pagerState,
+                                    // A page shorter than the pager is centred by
+                                    // default, which is how a one-tile Attributes
+                                    // panel once floated mid-screen. Every page fills
+                                    // the pager today; this keeps the default from
+                                    // bringing that back the moment one stops.
+                                    verticalAlignment = Alignment.Top,
+                                ) { page ->
+                                    // Per page, not per emission: the model rebuilds
+                                    // the pages list on every HP tick and quantity
+                                    // step but keeps the untouched pages' identity,
+                                    // so this stops a Raiding change from invalidating
+                                    // Looting and Crafting alongside it.
+                                    val pageData = remember(pages, page) {
+                                        derivedStateOf { pages.value.getOrNull(page) }
+                                    }
+                                    CurrentDetailsContent(
+                                        data = pageData.value,
+                                        onAction = onAction,
+                                    )
                                 }
-                                CurrentDetailsContent(
-                                    data = pageData.value,
-                                    onAction = onAction,
-                                )
                             }
                         }
                     }
@@ -504,8 +520,8 @@ private fun DetailsContent(
             // One card holding the rows, separated by full-bleed rules — the
             // same treatment the monument spawn and usable-entity pages use.
             // A run of free-standing rows read as a table; the list stays lazy
-            // inside the card because a loot table can be long.
-            ItemRowCard {
+            // because a loot table can be long. See [ItemTable].
+            ItemTable {
                 itemsIndexed(
                     looting,
                     key = { index, item ->
@@ -514,7 +530,7 @@ private fun DetailsContent(
                     },
                     contentType = { _, _ -> "looting" }
                 ) { index, item ->
-                    ItemRowCardEntry(showDivider = index < looting.lastIndex) {
+                    ItemTableRow(position = tableRowPosition(index, looting.size)) {
                         LootingListItem(
                             modifier = Modifier.fillMaxWidth(),
                             looting = item
@@ -526,7 +542,7 @@ private fun DetailsContent(
 
         is ItemDetailsPageUi.WhereToFind -> {
             val places = data.places
-            ItemRowCard {
+            ItemTable {
                 itemsIndexed(
                     places,
                     key = { index, item ->
@@ -535,7 +551,7 @@ private fun DetailsContent(
                     },
                     contentType = { _, _ -> "where_to_find" }
                 ) { index, item ->
-                    ItemRowCardEntry(showDivider = index < places.lastIndex) {
+                    ItemTableRow(position = tableRowPosition(index, places.size)) {
                         WhereToFindListItem(
                             modifier = Modifier.fillMaxWidth(),
                             item = item
@@ -547,7 +563,7 @@ private fun DetailsContent(
 
         is ItemDetailsPageUi.Contents -> {
             val contents = data.contents
-            ItemRowCard {
+            ItemTable {
                 itemsIndexed(
                     contents,
                     key = { index, item ->
@@ -557,7 +573,7 @@ private fun DetailsContent(
                     },
                     contentType = { _, _ -> "contents" }
                 ) { index, item ->
-                    ItemRowCardEntry(showDivider = index < contents.lastIndex) {
+                    ItemTableRow(position = tableRowPosition(index, contents.size)) {
                         LootContentListItem(
                             modifier = Modifier.fillMaxWidth(),
                             content = item
@@ -610,7 +626,7 @@ private fun DetailsContent(
  * itself, was declared there and used nowhere, and gives each section a visible
  * edge without turning the app's deliberately square silhouette into pills.
  */
-private val itemSectionCardShape: Shape
+private val itemSectionCardShape: CornerBasedShape
     @Composable
     get() = MaterialTheme.shapes.largeIncreased
 
@@ -1241,36 +1257,80 @@ private fun ItemHeadlineAttribute(
 /**
  * A lazy list of rows presented as one card.
  *
- * The looting, where-to-find and contents pages were runs of free-standing
- * rows, which reads as a table rather than a surface. This gives them the
- * container the monument pages use while keeping the list lazy, because a loot
- * table can run to dozens of entries.
+ * Six pages are this table - looting, where to find, contents, obtaining,
+ * detected from and used in crafting - because they all answer "from what,
+ * and how many" with an icon, a name and a figure. They used to render as a
+ * `LazyColumn` inside a page-tall `Surface`: the card was the viewport and the
+ * rows scrolled inside it, so a five-row Obtaining table drew a slab to the
+ * bottom of the screen with its rows pinned to the top. Now the page itself is
+ * the list and every row paints its own slice of the card through
+ * [ItemTableRow], so the card is exactly as tall as its rows, scrolls with the
+ * page the way the monument spawn cards do, and stays lazy for the
+ * 318-recipe case.
  */
 @Composable
-private fun ItemRowCard(content: LazyListScope.() -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(appDetailsContentPadding())
-            .padding(horizontal = spacing.xmedium),
-        shape = itemSectionCardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        LazyColumn(content = content)
+private fun ItemTable(content: LazyListScope.() -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = appDetailsContentPadding(),
+        content = content,
+    )
+}
+
+/** Where a row sits in its [ItemTable]; only the outer edges carry the card radius. */
+private enum class TableRowPosition { FIRST, MIDDLE, LAST, ONLY }
+
+/** Maps a row index within a table of [count] rows onto its [TableRowPosition]. */
+private fun tableRowPosition(index: Int, count: Int): TableRowPosition = when {
+    count <= 1 -> TableRowPosition.ONLY
+    index == 0 -> TableRowPosition.FIRST
+    index == count - 1 -> TableRowPosition.LAST
+    else -> TableRowPosition.MIDDLE
+}
+
+/**
+ * The slice of the card a row at [position] draws: the section radius on the
+ * edges that form the card's silhouette, square wherever it meets another row.
+ * Square rather than the 2 dp joins the settings groups use because these rows
+ * touch - a rounded join would notch the page background through at every rule.
+ */
+@Composable
+private fun tableRowShape(position: TableRowPosition): Shape {
+    val outer = itemSectionCardShape
+    val square = CornerSize(0.dp)
+    return when (position) {
+        TableRowPosition.ONLY -> outer
+        TableRowPosition.FIRST -> outer.copy(bottomStart = square, bottomEnd = square)
+        TableRowPosition.LAST -> outer.copy(topStart = square, topEnd = square)
+        TableRowPosition.MIDDLE -> RectangleShape
     }
 }
 
-/** One row inside [ItemRowCard], with the rule that separates it from the next. */
+/**
+ * One row of an [ItemTable], painted as its slice of the card, with the rule
+ * that separates it from the row below.
+ *
+ * The rows are the card. They sit on the same `surfaceContainerHigh` every
+ * other section card on this screen is built from, so the tables and the
+ * recipe cards read as one family of containers - the old slab was a
+ * `surfaceContainerLow` that only ever showed below the last row. The rule is
+ * full-bleed because the row and the card are one tone and it is the only
+ * thing separating them; an inset one reads as a stray mark inside a corner.
+ */
 @Composable
-private fun ItemRowCardEntry(
-    showDivider: Boolean,
+private fun ItemTableRow(
+    position: TableRowPosition,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xmedium)
+            .clip(tableRowShape(position))
+            .background(color = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
         content()
-        // Full-bleed: the card and its rows share a tone, so the rule is the
-        // only thing separating them, and an inset one reads as a stray mark.
-        if (showDivider) {
+        if (position == TableRowPosition.FIRST || position == TableRowPosition.MIDDLE) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
@@ -1622,10 +1682,13 @@ private fun RecyclerOutputRow(
 @Composable
 private fun ObtainingContent(sources: ImmutableList<ObtainingModel>) {
     val hasRandomized = remember(sources) { sources.any { it.randomized == true } }
-    ItemRowCard {
+    // The notice is the table's first row, so it counts towards the positions.
+    val noticeRows = if (hasRandomized) 1 else 0
+    val rowCount = sources.size + noticeRows
+    ItemTable {
         if (hasRandomized) {
             item(key = "obtaining-randomized-notice", contentType = "notice") {
-                ItemRowCardEntry(showDivider = true) {
+                ItemTableRow(position = tableRowPosition(0, rowCount)) {
                     SectionNotice(
                         text = stringResource(SharedRes.strings.obtaining_randomized_notice)
                     )
@@ -1640,7 +1703,7 @@ private fun ObtainingContent(sources: ImmutableList<ObtainingModel>) {
             },
             contentType = { _, _ -> "obtaining" }
         ) { index, source ->
-            ItemRowCardEntry(showDivider = index < sources.lastIndex) {
+            ItemTableRow(position = tableRowPosition(index + noticeRows, rowCount)) {
                 ItemSectionRow(
                     name = source.name.orEmpty(),
                     image = source.image,
@@ -1651,8 +1714,10 @@ private fun ObtainingContent(sources: ImmutableList<ObtainingModel>) {
                                 ItemLabelValue(
                                     label = stringResource(SharedRes.strings.amount),
                                     // The tilde is the whole marker; see the
-                                    // banner above the table.
-                                    value = if (source.randomized == true) "~$amount" else amount,
+                                    // banner above the table. Spaced off the
+                                    // figure the way the monument spawn amounts
+                                    // write it ("~ x6"), so the two tables agree.
+                                    value = if (source.randomized == true) "~ $amount" else amount,
                                 )
                             }
                         },
@@ -1738,13 +1803,13 @@ private fun DetectingRow(entry: DetectingItem) {
  */
 @Composable
 private fun DetectedFromContent(rows: ImmutableList<DetectedFromRowUi>) {
-    ItemRowCard {
+    ItemTable {
         itemsIndexed(
             rows,
             key = { _, row -> row.id },
             contentType = { _, _ -> "detected_from" }
         ) { index, row ->
-            ItemRowCardEntry(showDivider = index < rows.lastIndex) {
+            ItemTableRow(position = tableRowPosition(index, rows.size)) {
                 ItemSectionRow(
                     name = row.location,
                     image = row.image,
@@ -1798,7 +1863,7 @@ private fun DetectedFromContent(rows: ImmutableList<DetectedFromRowUi>) {
  *
  * Capped until asked, because this list is reciprocal: a base resource is an
  * ingredient of nearly everything, and Metal Fragments alone comes back with
- * 318 recipes. The `LazyColumn` inside [ItemRowCard] means the rest costs
+ * 318 recipes. The `LazyColumn` behind [ItemTable] means the rest costs
  * nothing to hold, so the cap is for the reader, not the frame budget - a flat
  * 318-row scroll with no order a player can search is worse than a first
  * screenful they can choose to open.
@@ -1810,7 +1875,11 @@ private fun UsedInCraftingContent(recipes: ImmutableList<UsedInCraftingModel>) {
         if (showAll) recipes else recipes.take(UsedInCraftingPreviewCount)
     }
     val hiddenCount = recipes.size - visible.size
-    ItemRowCard {
+    // The reveal button is the table's last row while there is more to show,
+    // so it counts towards the positions and the final recipe keeps a square
+    // bottom edge above it.
+    val rowCount = visible.size + if (hiddenCount > 0) 1 else 0
+    ItemTable {
         itemsIndexed(
             visible,
             key = { index, recipe ->
@@ -1819,7 +1888,7 @@ private fun UsedInCraftingContent(recipes: ImmutableList<UsedInCraftingModel>) {
             },
             contentType = { _, _ -> "used_in_crafting" }
         ) { index, recipe ->
-            ItemRowCardEntry(showDivider = index < visible.lastIndex || hiddenCount > 0) {
+            ItemTableRow(position = tableRowPosition(index, rowCount)) {
                 ItemSectionRow(
                     name = recipe.name.orEmpty(),
                     image = recipe.image,
@@ -1854,17 +1923,19 @@ private fun UsedInCraftingContent(recipes: ImmutableList<UsedInCraftingModel>) {
         }
         if (hiddenCount > 0) {
             item(key = "used-in-crafting-show-all", contentType = "show_all") {
-                AppTextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { showAll = true },
-                ) {
-                    Text(
-                        text = stringResource(
-                            SharedRes.strings.show_all_recipes,
-                            recipes.size
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                ItemTableRow(position = tableRowPosition(visible.size, rowCount)) {
+                    AppTextButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { showAll = true },
+                    ) {
+                        Text(
+                            text = stringResource(
+                                SharedRes.strings.show_all_recipes,
+                                recipes.size
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
             }
         }
@@ -1879,30 +1950,24 @@ private const val UsedInCraftingPreviewCount = 25
  *
  * At most seven facts, so it is the plain [AppMetricGrid] in a scrolling column
  * rather than the lazy grid the attributes page needs - the same call
- * [MonumentAttributesPage] makes for the same reason. The panel repeats the
- * section-card shape and tone so this page sits in the same family as the row
- * tables, even though it holds no rows.
+ * [MonumentAttributesPage] makes for the same reason. No panel around it: the
+ * Attributes page and the IO rates both lay their tiles straight on the page,
+ * and this was the one grid of the three wrapped in a slab, which made the same
+ * tiles read as a different component one tab over.
  */
 @Composable
 private fun StorageContent(details: ImmutableList<DetailUi>) {
-    Surface(
-        // Width only, for the reason [AttributesContent] gives — this page is
-        // usually three or four rows and was drawing a full-screen slab too.
+    Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(appDetailsContentPadding())
-            .padding(horizontal = spacing.xmedium),
-        shape = itemSectionCardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(appDetailsContentPadding()),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(spacing.xmedium),
-        ) {
-            AppMetricGrid(details = details, equalRowHeights = true)
-        }
+        AppMetricGrid(
+            details = details,
+            modifier = Modifier.padding(horizontal = spacing.xmedium),
+            equalRowHeights = true,
+        )
     }
 }
 

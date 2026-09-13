@@ -2,54 +2,41 @@
 
 package pl.cuyer.rusthub.ui.designsystem
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.icerock.moko.resources.compose.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.WhereToFind
 
+/**
+ * One place an item turns up, and how many of it.
+ *
+ * A thin call into [ItemSectionRow] rather than a row of its own. It used to
+ * carry a private copy of the icon-and-name row and print its figure as one
+ * plain "Amount x6" string, while the looting and obtaining tables one tab over
+ * set the label and the figure apart through [ItemLabelValue] - the same fact,
+ * in two typographic treatments, on adjacent pages of the same screen.
+ */
 @Composable
 fun WhereToFindListItem(
     modifier: Modifier = Modifier,
     item: WhereToFind
 ) {
-    AppListItem(
-        modifier = modifier.fillMaxWidth(),
-        leadingContent = {
-            AppAsyncImage(
-                imageUrl = item.image,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp)
-            )
-        },
-        supportingContent = item.amount?.let { amount ->
+    ItemSectionRow(
+        name = item.place.orEmpty(),
+        image = item.image,
+        modifier = modifier,
+        supportingContent = item.amount?.rangeText()?.let { value ->
             {
-                amount.rangeText()?.let { value ->
-                    val label = stringResource(SharedRes.strings.amount)
-                    Text(
-                        text = "$label $value",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                ItemLabelValue(
+                    label = stringResource(SharedRes.strings.amount),
+                    value = value,
+                )
             }
         },
-    ) {
-        Text(
-            text = item.place.orEmpty(),
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    )
 }
 
 @Composable
