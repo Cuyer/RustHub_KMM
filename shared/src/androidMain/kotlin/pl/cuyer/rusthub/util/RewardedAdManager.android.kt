@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.util
 import android.app.Activity
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAd
@@ -32,6 +33,9 @@ actual class RewardedAdManager(
     private val _isReady = MutableStateFlow(false)
     actual val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
 
+    private val _loadFailed = MutableStateFlow(false)
+    actual val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+
     private var currentAd: RewardedAd? = null
 
     /** Compare-and-set so two callers racing into [startPreloading] start one load. */
@@ -43,6 +47,7 @@ actual class RewardedAdManager(
             return
         }
         if (!loadStarted.compareAndSet(expect = false, update = true)) return
+        _loadFailed.value = false
         scope.launch {
             adsSdkInitializer.awaitReady()
             loadNextAd()
@@ -69,6 +74,10 @@ actual class RewardedAdManager(
         var rewardEarned = false
 
         ad.adEventCallback = object : RewardedAdEventCallback {
+            override fun onAdPaid(value: AdValue) {
+                analytics.logAdPaid(ad = ad, responseInfo = ad.getResponseInfo(), adFormat = AnalyticsEvent.AD_FORMAT_REWARDED, value = value)
+            }
+
             override fun onAdShowedFullScreenContent() {
                 Napier.d(tag = TAG, message = "onAdShowedFullScreenContent")
                 analytics.log(AnalyticsEvent.RewardedAdShown)
@@ -129,6 +138,11 @@ actual class RewardedAdManager(
                     Napier.w(tag = TAG, message = "onAdFailedToLoad: ${adError.message}")
                     currentAd = null
                     _isReady.value = false
+                    // Released so the next request can try again: loads are
+                    // on demand now, and a guard that stayed set turned one
+                    // no-fill into "no rewarded ad for the rest of the session".
+                    loadStarted.value = false
+                    _loadFailed.value = true
                     analytics.log(AnalyticsEvent.RewardedAdFailedToLoad(adError.message))
                 }
             },

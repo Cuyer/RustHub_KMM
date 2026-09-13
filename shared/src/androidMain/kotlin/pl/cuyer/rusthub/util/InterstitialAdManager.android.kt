@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.util
 import android.app.Activity
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
@@ -72,6 +73,10 @@ actual class InterstitialAdManager(
         _isReady.value = false
 
         ad.adEventCallback = object : InterstitialAdEventCallback {
+            override fun onAdPaid(value: AdValue) {
+                analytics.logAdPaid(ad = ad, responseInfo = ad.getResponseInfo(), adFormat = AnalyticsEvent.AD_FORMAT_INTERSTITIAL, value = value)
+            }
+
             override fun onAdShowedFullScreenContent() {
                 Napier.d(tag = TAG, message = "onAdShowedFullScreenContent")
                 analytics.log(AnalyticsEvent.InterstitialAdShown)

@@ -183,21 +183,31 @@ class SubscriptionViewModel(
      * for them, and this is the one thing the screen can still do for them.
      */
     private fun watchRewardedAd(activity: Any) {
-        removeAdsAdChain.requestRemoveAds(
-            activity = activity,
-            onGranted = { durationMs, grant ->
-                adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
-                val message = when (grant) {
-                    RemoveAdsGrant.EARNED -> SharedRes.strings.remove_ads_granted
-                    RemoveAdsGrant.GRACE -> SharedRes.strings.remove_ads_granted_grace
-                }
-                coroutineScope.launch {
-                    snackbarController.sendEvent(SnackbarEvent(message = stringProvider.get(message)))
-                    _uiEvent.send(UiEvent.NavigateUp)
-                }
-            },
-            onDeclined = {},
-        )
+        if (_state.value.isProcessing) return
+        coroutineScope.launch {
+            // The blocking overlay covers the on-demand load; the chain
+            // resolves with a creative or the grace grant either way.
+            _state.update { it.copy(isProcessing = true) }
+            try {
+                removeAdsAdChain.requestRemoveAdsWhenReady(
+                    activity = activity,
+                    onGranted = { durationMs, grant ->
+                        adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
+                        val message = when (grant) {
+                            RemoveAdsGrant.EARNED -> SharedRes.strings.remove_ads_granted
+                            RemoveAdsGrant.GRACE -> SharedRes.strings.remove_ads_granted_grace
+                        }
+                        coroutineScope.launch {
+                            snackbarController.sendEvent(SnackbarEvent(message = stringProvider.get(message)))
+                            _uiEvent.send(UiEvent.NavigateUp)
+                        }
+                    },
+                    onDeclined = {},
+                )
+            } finally {
+                _state.update { it.copy(isProcessing = false) }
+            }
+        }
     }
 
     private fun retry() {

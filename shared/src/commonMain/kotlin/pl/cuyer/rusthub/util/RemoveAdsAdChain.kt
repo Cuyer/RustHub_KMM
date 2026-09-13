@@ -1,6 +1,12 @@
 package pl.cuyer.rusthub.util
 
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 
 private const val TAG = "ads_diag_remove_ads_chain"
@@ -66,10 +72,57 @@ class RemoveAdsAdChain(
     private val analytics: AppAnalytics,
 ) {
 
-    /** Pre-load both formats so the fallback is usually warm when needed. */
-    fun startPreloading() {
+    /** True while either format holds a creative that can be shown now. */
+    val readiness: Flow<Boolean> = combine(
+        rewardedAdManager.isReady,
+        rewardedInterstitialAdManager.isReady,
+    ) { rewarded, rewardedInterstitial -> rewarded || rewardedInterstitial }
+
+    /**
+     * Start loading the primary format. Called when the user shows intent -
+     * the offer dialog opening, the Settings row - never at session start.
+     *
+     * The chain used to warm both formats for every user the moment consent
+     * resolved. AdMob counted the result: roughly a third of the ads it filled
+     * for this app were ever shown, and the unshown two thirds were these
+     * fallbacks, loaded for a tap that almost never came and expired unseen.
+     * Mediation partners score that load-to-show ratio too. So one load, on
+     * intent, and the second format only if the first one fails.
+     */
+    fun prepare() {
         rewardedAdManager.startPreloading()
-        rewardedInterstitialAdManager.startPreloading()
+    }
+
+    /**
+     * [prepare], wait for a creative, then run the chain. Waits at most
+     * [READY_TIMEOUT_MS]; stops early once every format has given up. Either
+     * way [requestRemoveAds] resolves with whatever is ready, or the grace
+     * grant, so the tap always ends in a definite outcome.
+     */
+    suspend fun requestRemoveAdsWhenReady(
+        activity: Any,
+        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
+        onDeclined: () -> Unit,
+    ) {
+        prepare()
+        withTimeoutOrNull(READY_TIMEOUT_MS) {
+            coroutineScope {
+                val fallbackLoad = launch {
+                    rewardedAdManager.loadFailed.first { it }
+                    Napier.d(tag = TAG, message = "rewarded load failed; loading the fallback format")
+                    rewardedInterstitialAdManager.startPreloading()
+                }
+                combine(
+                    readiness,
+                    rewardedAdManager.loadFailed,
+                    rewardedInterstitialAdManager.loadFailed,
+                ) { ready, rewardedFailed, fallbackFailed ->
+                    ready || (rewardedFailed && fallbackFailed)
+                }.first { it }
+                fallbackLoad.cancel()
+            }
+        }
+        requestRemoveAds(activity, onGranted, onDeclined)
     }
 
     /**
@@ -175,5 +228,13 @@ class RemoveAdsAdChain(
          * to fill cannot suppress a meaningful amount of inventory.
          */
         const val GRACE_DURATION_MS: Long = 2 * 60 * 60 * 1000L // 2 hours
+
+        /**
+         * How long a tap waits for a creative before the chain resolves with
+         * what it has. A rewarded load normally lands in one to four seconds;
+         * past this the network is the problem and the grace grant is fairer
+         * than a spinner.
+         */
+        const val READY_TIMEOUT_MS: Long = 8_000L
     }
 }

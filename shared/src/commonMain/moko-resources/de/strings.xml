@@ -807,6 +807,7 @@
     <string name="remove_ads_dialog_cancel">Nein danke</string>
     <string name="remove_ads_granted">Alles klar — für die nächsten 24 Stunden keine Werbung.</string>
     <string name="remove_ads_granted_grace">Anzeige ließ sich nicht laden — unser Fehler, nicht deiner. Werbung ist trotzdem 2 Stunden aus.</string>
+    <string name="remove_ads_finding">Anzeige wird gesucht…</string>
     <string name="billing_unavailable_explainer">Pro kann auf diesem Gerät nicht über den Store gekauft werden. Du kannst Anzeigen trotzdem jeweils für einen Tag ausblenden.</string>
     <string name="server_type">Servertyp</string>
     <string name="active_filters">Aktiv</string>

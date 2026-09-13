@@ -40,9 +40,14 @@ class BannerAdPreloadManager(
                 message = "start preload: id=$preloadId, unit=$adUnitId, size=${adSize.width}x${adSize.height}",
             )
             val request = BannerAdRequest.Builder(adUnitId, adSize).build()
+            // One ad in the buffer, not the SDK's default two. Whatever sits
+            // in the buffer when the session ends was loaded and never shown,
+            // and on a 31 s rotation a two-minute session showed four
+            // creatives and wasted two; the SDK refills one slot well within
+            // the 31 s the current creative stays up.
             BannerAdPreloader.start(
                 preloadId,
-                PreloadConfiguration(request),
+                PreloadConfiguration(request, 1),
                 object : PreloadCallback {
                     override fun onAdPreloaded(preloadId: String, responseInfo: ResponseInfo) {
                         Napier.d(tag = TAG, message = "onAdPreloaded: id=$preloadId")

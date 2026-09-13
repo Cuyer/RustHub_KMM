@@ -38,15 +38,6 @@ class FarmingInterstitialController(
     private var armed = false
 
     /**
-     * Warm the interstitial. Call once ads are known to be requestable — an
-     * unconditional preload would fire an ad request while the consent form
-     * may still be on top of the user.
-     */
-    fun startPreloading() {
-        interstitialAdManager.startPreloading()
-    }
-
-    /**
      * A breeding plan was just revealed. Counts the solve and arms the
      * placement for the next transition; the plan itself is never gated.
      */
@@ -54,6 +45,11 @@ class FarmingInterstitialController(
         completedSolves++
         armed = completedSolves > 1
         Napier.d(tag = TAG, message = "solve completed: solve=$completedSolves armed=$armed")
+        // The load starts here, when there is a transition to show it on, not
+        // at consent for every session. The plan is read for a while before
+        // the tab changes, which is normally enough for the load; if it is
+        // not, the transition is skipped and no unshown load has happened.
+        if (armed) interstitialAdManager.startPreloading()
     }
 
     /**

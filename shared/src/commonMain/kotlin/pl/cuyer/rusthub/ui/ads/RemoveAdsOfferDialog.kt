@@ -1,11 +1,23 @@
 package pl.cuyer.rusthub.ui.ads
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
@@ -22,6 +34,7 @@ import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 @Composable
 fun RemoveAdsOfferDialog(
     onAction: (AdAction) -> Unit,
+    isFindingAd: Boolean = false,
 ) {
     val activity = rememberPlatformActivity()
     AlertDialog(
@@ -33,10 +46,34 @@ fun RemoveAdsOfferDialog(
             )
         },
         title = { Text(text = stringResource(SharedRes.strings.remove_ads_dialog_title)) },
-        text = { Text(text = stringResource(SharedRes.strings.remove_ads_dialog_body)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(text = stringResource(SharedRes.strings.remove_ads_dialog_body))
+                // The ad loads on demand, so the tap can take a few seconds:
+                // say so, in the dialog the user is already looking at.
+                if (isFindingAd) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Text(
+                            text = stringResource(SharedRes.strings.remove_ads_finding),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
+            }
+        },
         confirmButton = {
             AppFilledButton(
                 onClick = { onAction(AdAction.WatchRewardedAd(activity)) },
+                enabled = !isFindingAd,
             ) {
                 Text(text = stringResource(SharedRes.strings.remove_ads_dialog_confirm))
             }

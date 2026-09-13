@@ -1,10 +1,10 @@
 package pl.cuyer.rusthub.presentation.features.ads
 
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,9 +30,10 @@ private const val TAG = "ads_diag_vm"
  * plus the "remove ads" offer surfaced from the banner's dismiss button.
  * Creatives are loaded by the platform UI or by their own controller, so this
  * view model only decides *whether* ads are eligible (consent + entitlement +
- * remote-config gating). Confirming the offer runs [RemoveAdsAdChain], which
- * always resolves — via an ad or, when no ad can be delivered through no
- * fault of the user, a grace grant.
+ * remote-config gating). The rewarded formats load on intent, not at session
+ * start (see [RemoveAdsAdChain.prepare]); confirming the offer waits for one
+ * and runs the chain, which always resolves — via an ad or, when no ad can be
+ * delivered through no fault of the user, a grace grant.
  */
 class AdPlacementViewModel(
     private val placement: AdPlacement,
@@ -46,6 +47,8 @@ class AdPlacementViewModel(
 ) : BaseViewModel() {
 
     private val _showRemoveAdsOffer = MutableStateFlow(false)
+    private val _isFindingAd = MutableStateFlow(false)
+    private var findingJob: Job? = null
 
     private val placementEnabledKey = when (placement) {
         AdPlacement.BANNER -> RemoteConfigKeys.ADS_BANNER_ENABLED
@@ -78,10 +81,11 @@ class AdPlacementViewModel(
         result
     }
 
-    val state = combine(showAds, _showRemoveAdsOffer) { canShow, showOffer ->
+    val state = combine(showAds, _showRemoveAdsOffer, _isFindingAd) { canShow, showOffer, finding ->
         AdPlacementState(
             showAds = canShow,
             showRemoveAdsOffer = showOffer,
+            isFindingAd = finding,
         )
     }
         .stateIn(
@@ -90,52 +94,42 @@ class AdPlacementViewModel(
             initialValue = AdPlacementState(),
         )
 
-    init {
-        preloadWhenConsented()
-    }
-
-    /**
-     * Warms the "remove ads" formats only once UMP says ads may be requested
-     * AND the ad SDK is actually up. The consent form runs on the first
-     * signed-in screen, which is the same screen this view model is created on
-     * — an unconditional preload here would fire ad requests while that form is
-     * still on top of the user.
-     *
-     * `isSdkReady` is part of the condition because `canRequestAds` alone can
-     * be true from consent persisted in an earlier session, before this session
-     * has started the SDK. Loading then races SDK bring-up; it is the same pair
-     * `canShowAds` requires before any banner may render.
-     */
-    private fun preloadWhenConsented() {
-        coroutineScope.launch {
-            adsSessionCoordinator.state.first { it.canRequestAds && it.isSdkReady }
-            removeAdsAdChain.startPreloading()
-        }
-    }
-
     fun onAction(action: AdAction) {
         Napier.d(tag = TAG, message = "[${placement.analyticsName}] onAction: $action")
         when (action) {
             is AdAction.RequestRemoveAds -> {
                 _showRemoveAdsOffer.update { true }
+                // The load starts while the offer is being read, so the tap
+                // that follows usually finds the creative already there.
+                removeAdsAdChain.prepare()
             }
 
             is AdAction.WatchRewardedAd -> {
-                _showRemoveAdsOffer.update { false }
-                removeAdsAdChain.requestRemoveAds(
-                    activity = action.activity,
-                    onGranted = { durationMs, grant ->
-                        adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
-                        announceGrant(grant)
-                    },
-                    onDeclined = {
-                        // User closed the ad before earning the reward — no
-                        // suppression granted.
-                    },
-                )
+                if (findingJob?.isActive == true) return
+                findingJob = coroutineScope.launch {
+                    _isFindingAd.update { true }
+                    try {
+                        removeAdsAdChain.requestRemoveAdsWhenReady(
+                            activity = action.activity,
+                            onGranted = { durationMs, grant ->
+                                adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
+                                announceGrant(grant)
+                            },
+                            onDeclined = {
+                                // User closed the ad before earning the reward — no
+                                // suppression granted.
+                            },
+                        )
+                    } finally {
+                        _isFindingAd.update { false }
+                        _showRemoveAdsOffer.update { false }
+                    }
+                }
             }
 
             is AdAction.DismissRemoveAdsOffer -> {
+                findingJob?.cancel()
+                _isFindingAd.update { false }
                 _showRemoveAdsOffer.update { false }
             }
         }

@@ -22,6 +22,7 @@ actual class RemoteConfig actual constructor() {
                 RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED to true,
                 RemoteConfigKeys.FEATURE_ADS_ENABLED to true,
                 RemoteConfigKeys.ADS_BANNER_ENABLED to true,
+                RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED to true,
             )
         )
         fetchAndActivate().addOnCompleteListener { task ->

@@ -30,6 +30,8 @@ import androidx.lifecycle.Lifecycle
 import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
 import com.google.android.libraries.ads.mobile.sdk.banner.AdView
 import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdEventCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.ui.ads.AdSlotChrome
@@ -37,7 +39,10 @@ import pl.cuyer.rusthub.ui.ads.RemoveAdsColumnWidth
 import pl.cuyer.rusthub.ui.util.rememberIsShortWindow
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.BannerAdPreloadManager
+import pl.cuyer.rusthub.util.logAdPaid
 
 /** How often to re-check the preload buffer until the first ad appears. */
 private const val POLL_INTERVAL_MS = 500L
@@ -115,6 +120,7 @@ fun BannerAdCard(
         }
 
         val preloader = koinInject<BannerAdPreloadManager>()
+        val analytics = koinInject<AppAnalytics>()
         var ad by remember(preloadId, adUnitId) { mutableStateOf<BannerAd?>(null) }
         val activity = LocalActivity.current
 
@@ -180,6 +186,20 @@ fun BannerAdCard(
                                     .fillMaxWidth()
                                     .height(adSize.height.dp),
                                 factory = { ctx ->
+                                    // Revenue is reported per impression through
+                                    // onAdPaid and nowhere else on this SDK; set
+                                    // before the ad is attached so no impression
+                                    // fires without a listener.
+                                    current.adEventCallback = object : BannerAdEventCallback {
+                                        override fun onAdPaid(value: AdValue) {
+                                            analytics.logAdPaid(
+                                                ad = current,
+                                                responseInfo = current.getResponseInfo(),
+                                                adFormat = AnalyticsEvent.AD_FORMAT_BANNER,
+                                                value = value,
+                                            )
+                                        }
+                                    }
                                     AdView(ctx).also {
                                         it.registerBannerAd(current, activity)
                                     }

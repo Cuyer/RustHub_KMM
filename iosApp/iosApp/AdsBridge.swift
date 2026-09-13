@@ -166,7 +166,18 @@ enum AdsBridge {
                 // Only overwrite on success. Assigning unconditionally threw
                 // away an ad that was already loaded and ready whenever a later
                 // load happened to fail.
-                if let ad { RewardedHolder.shared.ad = ad }
+                if let ad {
+                    ad.paidEventHandler = { [weak ad] value in
+                        guard let ad else { return }
+                        reportAdPaid(
+                            format: "rewarded",
+                            adUnitId: ad.adUnitID,
+                            adSource: ad.responseInfo.loadedAdNetworkResponseInfo?.adSourceName,
+                            value: value
+                        )
+                    }
+                    RewardedHolder.shared.ad = ad
+                }
                 onResult(KotlinBoolean(bool: ad != nil), error?.localizedDescription)
             }
         }
@@ -200,7 +211,18 @@ enum AdsBridge {
                 // Only overwrite on success, for the same reason as rewarded:
                 // a later failed load must not throw away an ad that is loaded
                 // and waiting to be presented.
-                if let ad { InterstitialHolder.shared.ad = ad }
+                if let ad {
+                    ad.paidEventHandler = { [weak ad] value in
+                        guard let ad else { return }
+                        reportAdPaid(
+                            format: "interstitial",
+                            adUnitId: ad.adUnitID,
+                            adSource: ad.responseInfo.loadedAdNetworkResponseInfo?.adSourceName,
+                            value: value
+                        )
+                    }
+                    InterstitialHolder.shared.ad = ad
+                }
                 onResult(KotlinBoolean(bool: ad != nil), error?.localizedDescription)
             }
         }
@@ -234,6 +256,15 @@ enum AdsBridge {
             }
             banner.delegate = observer
             BannerObserverRegistry.shared.retain(observer, for: banner)
+            banner.paidEventHandler = { [weak banner] value in
+                guard let banner else { return }
+                reportAdPaid(
+                    format: "banner",
+                    adUnitId: adUnitId,
+                    adSource: banner.responseInfo?.loadedAdNetworkResponseInfo?.adSourceName,
+                    value: value
+                )
+            }
             banner.load(Request())
             return banner
         }
@@ -390,4 +421,28 @@ private func anchoredAdaptiveBanner(width: CGFloat) -> AdSize {
     return bounds.height >= bounds.width
         ? portraitAnchoredAdaptiveBanner(width: width)
         : landscapeAnchoredAdaptiveBanner(width: width)
+}
+
+/// Forwards one paid impression to the shared analytics event. The classic SDK
+/// reports revenue per impression through `paidEventHandler`; Firebase only
+/// collects it on its own when the AdMob app is linked to the Firebase
+/// project, which this app does not rely on (and must not combine with this,
+/// or every impression counts twice).
+private func reportAdPaid(format: String, adUnitId: String, adSource: String?, value: AdValue) {
+    let micros = Int64((value.value.doubleValue * 1_000_000).rounded())
+    let precision: String
+    switch value.precision {
+    case .precise: precision = "PRECISE"
+    case .estimated: precision = "ESTIMATED"
+    case .publisherProvided: precision = "PUBLISHER_PROVIDED"
+    default: precision = "UNKNOWN"
+    }
+    IosAdsBridge.shared.reportAdPaid(
+        format: format,
+        adUnitId: adUnitId,
+        adSource: adSource,
+        valueMicros: micros,
+        currencyCode: value.currencyCode,
+        precision: precision
+    )
 }

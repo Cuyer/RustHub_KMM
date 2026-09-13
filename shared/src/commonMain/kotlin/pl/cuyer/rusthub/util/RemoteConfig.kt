@@ -35,6 +35,16 @@ object RemoteConfigKeys {
     const val FEATURE_ADS_ENABLED = "FEATURE_ADS_ENABLED"
     const val ADS_BANNER_ENABLED = "ADS_BANNER_ENABLED"
     const val ADS_FARMING_RESULT_ENABLED = "ADS_FARMING_RESULT_ENABLED"
+
+    /**
+     * Whether the app logs `ad_impression` with the paid value itself. On by
+     * default on Android: the AdMob-Firebase link's automatic revenue
+     * collection is documented for the legacy SDK only and showed nothing for
+     * the next-gen SDK. Google Analytics does not de-duplicate, so if the link
+     * ever starts reporting next-gen revenue on its own, turn this OFF or every
+     * impression counts twice. iOS (classic SDK, link collects) defaults to off.
+     */
+    const val ADS_REVENUE_EVENTS_ENABLED = "ADS_REVENUE_EVENTS_ENABLED"
 }
 
 // Apple first on iOS by App Store convention; the remote-config gate keeps it

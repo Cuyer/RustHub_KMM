@@ -12,8 +12,22 @@ import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
  * the platform actual.
  *
  * Deliberately absent: `session_start` (Firebase collects sessions
- * automatically) and `ad_impression` / `ad_paid` (collected automatically once
- * AdMob and Firebase are linked — logging them by hand would collide).
+ * automatically).
+ *
+ * `ad_impression` is logged by hand, behind the `ADS_REVENUE_EVENTS_ENABLED`
+ * remote-config switch. The AdMob app is linked to this Firebase project, and
+ * that link is documented to collect AdMob revenue automatically, but only for
+ * the legacy Google Mobile Ads SDK (`play-services-ads` 19+); on the next-gen
+ * SDK Android ships with, the Firebase console showed no ad revenue at all.
+ * Google Analytics does not de-duplicate: when both the link and a hand-logged
+ * `ad_impression` carry revenue, every impression counts twice, which is why
+ * the AdMob data-flow help page says not to link when logging from the paid
+ * callback. So: Android logs [AdImpression] (switch on by default, turn it off
+ * if Analytics ever starts doubling AdMob's own figures); iOS, still on the
+ * classic SDK the link supports, leaves it off and lets the link collect. The
+ * event uses the shape Google Analytics sums as ad revenue (`ad_platform`,
+ * `ad_source`, `ad_format`, `ad_unit_name`, `value`, `currency`). The former
+ * custom `ad_paid` event carried `value_micros` and never counted as revenue.
  */
 sealed class AnalyticsEvent(
     val name: String,
@@ -292,6 +306,34 @@ sealed class AnalyticsEvent(
         params = mapOf(PARAM_SUPPRESSION_DURATION_MS to suppressionDurationMs),
     )
 
+    /**
+     * One paid impression, from the ad SDK's paid-event callback. [valueMicros]
+     * is what the network reports for this impression (5_000 = $0.005);
+     * `value` goes out in whole currency units because that is what Google
+     * Analytics sums as ad revenue. [precision] is the network's confidence
+     * (PRECISE, ESTIMATED, PUBLISHER_PROVIDED, UNKNOWN), so reports can leave
+     * the guesses out.
+     */
+    data class AdImpression(
+        val adFormat: String,
+        val adUnitId: String,
+        val adSource: String?,
+        val valueMicros: Long,
+        val currencyCode: String,
+        val precision: String,
+    ) : AnalyticsEvent(
+        name = "ad_impression",
+        params = mapOf(
+            PARAM_AD_PLATFORM to AD_PLATFORM_ADMOB,
+            PARAM_AD_SOURCE to (adSource?.takeIf { it.isNotBlank() } ?: AD_SOURCE_UNKNOWN),
+            PARAM_AD_FORMAT to adFormat,
+            PARAM_AD_UNIT_NAME to adUnitId,
+            PARAM_VALUE to valueMicros / 1_000_000.0,
+            PARAM_CURRENCY to currencyCode,
+            PARAM_PRECISION to precision,
+        ),
+    )
+
     data object InterstitialAdLoaded : AnalyticsEvent(name = "interstitial_ad_loaded")
 
     data class InterstitialAdFailedToLoad(val reason: String) : AnalyticsEvent(
@@ -338,6 +380,20 @@ sealed class AnalyticsEvent(
     )
 
     companion object {
+        // Google Analytics' own ad-revenue parameters; the names are theirs.
+        const val PARAM_AD_PLATFORM = "ad_platform"
+        const val PARAM_AD_SOURCE = "ad_source"
+        const val PARAM_AD_FORMAT = "ad_format"
+        const val PARAM_AD_UNIT_NAME = "ad_unit_name"
+        const val PARAM_VALUE = "value"
+        const val PARAM_CURRENCY = "currency"
+        const val PARAM_PRECISION = "precision"
+        const val AD_PLATFORM_ADMOB = "AdMob"
+        const val AD_SOURCE_UNKNOWN = "unknown"
+        const val AD_FORMAT_BANNER = "banner"
+        const val AD_FORMAT_REWARDED = "rewarded"
+        const val AD_FORMAT_REWARDED_INTERSTITIAL = "rewarded_interstitial"
+        const val AD_FORMAT_INTERSTITIAL = "interstitial"
         const val PARAM_SCREEN_NAME = "screen_name"
         const val PARAM_METHOD = "method"
         const val PARAM_IS_NEW_USER = "is_new_user"

@@ -288,6 +288,7 @@ fun SettingsScreen(
                         loading = false,
                         isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
                         canWatchRewardedAd = state.value.canWatchRewardedAd,
+                        isFindingAd = state.value.isFindingAd,
                         isAdSuppressed = state.value.isAdSuppressed,
                         suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                         onAction = onAction,
@@ -315,6 +316,7 @@ fun SettingsScreen(
                         loading = false,
                         isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
                         canWatchRewardedAd = state.value.canWatchRewardedAd,
+                        isFindingAd = state.value.isFindingAd,
                         isAdSuppressed = state.value.isAdSuppressed,
                         suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                         onAction = onAction,
@@ -378,6 +380,7 @@ private fun SettingsScreenCompact(
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
     canWatchRewardedAd: Boolean,
+    isFindingAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
@@ -422,6 +425,7 @@ private fun SettingsScreenCompact(
             isPrivacyOptionsRequired = isPrivacyOptionsRequired,
             subscribed = subscribed,
             canWatchRewardedAd = canWatchRewardedAd,
+            isFindingAd = isFindingAd,
             isAdSuppressed = isAdSuppressed,
             suppressionRemainingSeconds = suppressionRemainingSeconds,
         )
@@ -446,6 +450,7 @@ private fun SettingsScreenExpanded(
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
     canWatchRewardedAd: Boolean,
+    isFindingAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
@@ -509,6 +514,7 @@ private fun SettingsScreenExpanded(
                     isPrivacyOptionsRequired = isPrivacyOptionsRequired,
                     subscribed = subscribed,
                     canWatchRewardedAd = canWatchRewardedAd,
+                    isFindingAd = isFindingAd,
                     isAdSuppressed = isAdSuppressed,
                     suppressionRemainingSeconds = suppressionRemainingSeconds,
                 )
@@ -881,6 +887,7 @@ private fun OtherSection(
     isPrivacyOptionsRequired: Boolean,
     subscribed: Boolean,
     canWatchRewardedAd: Boolean,
+    isFindingAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
 ) {
@@ -899,17 +906,18 @@ private fun OtherSection(
                 SettingsButton(
                     position = position,
                     text = buttonText,
-                    // A greyed row with no reason reads as broken; the reason is
-                    // that no ad has loaded yet, so say so under the label.
-                    supportingText = if (!canWatchRewardedAd && !isAdSuppressed) {
-                        stringResource(SharedRes.strings.rewarded_ad_not_ready)
+                    // The ad loads on demand once the row is tapped, so the row
+                    // says it is finding one; a greyed row with no reason reads
+                    // as broken.
+                    supportingText = if (isFindingAd) {
+                        stringResource(SharedRes.strings.remove_ads_finding)
                     } else {
                         null
                     },
                     icon = Icons.Default.SmartDisplay,
-                    enabled = canWatchRewardedAd,
+                    enabled = canWatchRewardedAd && !isFindingAd,
                     onClick = {
-                        if (canWatchRewardedAd && !isAdSuppressed) {
+                        if (canWatchRewardedAd && !isAdSuppressed && !isFindingAd) {
                             onAction(SettingsAction.OnWatchRewardedAd(activity))
                         }
                     },

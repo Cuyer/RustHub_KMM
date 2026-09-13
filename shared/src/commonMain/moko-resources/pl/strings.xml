@@ -806,6 +806,7 @@
     <string name="remove_ads_dialog_cancel">Nie, dziękuję</string>
     <string name="remove_ads_granted">Gotowe — reklamy zniknęły na 24 godziny.</string>
     <string name="remove_ads_granted_grace">Nie udało się załadować reklamy — to nasza wina, nie Twoja. Wyłączamy reklamy na 2 godziny.</string>
+    <string name="remove_ads_finding">Szukamy reklamy…</string>
     <string name="billing_unavailable_explainer">Pro nie można kupić przez sklep na tym urządzeniu. Nadal możesz ukrywać reklamy na jeden dzień.</string>
     <string name="server_type">Typ serwera</string>
     <string name="active_filters">Aktywne</string>

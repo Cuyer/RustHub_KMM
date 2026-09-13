@@ -50,8 +50,6 @@ import pl.cuyer.rusthub.ui.feature.subscription.SubscriptionScreen
 import pl.cuyer.rusthub.ui.navigation.Navigator
 import pl.cuyer.rusthub.ui.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.common.Urls
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.util.FarmingInterstitialController
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
@@ -391,15 +389,7 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
             if (event is UiEvent.Navigate) navigator.navigate(event.destination)
         }
 
-        val adViewModel = koinViewModel<AdPlacementViewModel>(
-            key = AdPlacement.FARMING_RESULT.name
-        ) { parametersOf(AdPlacement.FARMING_RESULT) }
-        val adState = adViewModel.state.collectAsStateWithLifecycle()
         val interstitialController: FarmingInterstitialController = koinInject()
-
-        LaunchedEffect(adState.value.showAds) {
-            if (adState.value.showAds) interstitialController.startPreloading()
-        }
 
         // Tracked rather than keyed purely off the plan id: the view model
         // outlives this composition, so leaving the tab and coming back (or

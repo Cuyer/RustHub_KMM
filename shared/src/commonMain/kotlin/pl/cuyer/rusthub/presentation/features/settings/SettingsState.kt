@@ -39,6 +39,8 @@ data class SettingsState(
     val isAdsEntitlementResolved: Boolean = false,
     val isAdSuppressed: Boolean = false,
     val suppressionRemainingSeconds: Int = 0,
+    /** True while the "Remove ads" row waits for an on-demand rewarded load. */
+    val isFindingAd: Boolean = false,
     /**
      * Whether the logout affordance may be shown at all.
      *
