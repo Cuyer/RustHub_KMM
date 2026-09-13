@@ -41,13 +41,6 @@
     <string name="days">días</string>
     <string name="four_hours_ago">Hace 4 horas</string>
     <string name="six_eight_days">6.8 días</string>
-    <string name="minutes_ago">%s minutos</string>
-    <string name="hours_ago">%s horas</string>
-    <string name="days_ago">%s hace días</string>
-    <string name="weeks_ago">hace %s semanas</string>
-    <string name="in_minutes">en %s minutos</string>
-    <string name="in_hours">en %s horas</string>
-    <string name="in_days">en %s de días</string>
     <string name="soon">pronto</string>
     <string name="account">Cuenta</string>
     <string name="add_servers_to_your_favourites_to_easily_access_them">Agregue servidores a sus favoritos para acceder fácilmente a ellos.</string>

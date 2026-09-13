@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <plural name="minutes_ago">
+        <item quantity="one">hace %s minuto</item>
+        <item quantity="other">hace %s minutos</item>
+    </plural>
+    <plural name="hours_ago">
+        <item quantity="one">hace %s hora</item>
+        <item quantity="other">hace %s horas</item>
+    </plural>
+    <plural name="days_ago">
+        <item quantity="one">hace %s día</item>
+        <item quantity="other">hace %s días</item>
+    </plural>
+    <plural name="weeks_ago">
+        <item quantity="one">hace %s semana</item>
+        <item quantity="other">hace %s semanas</item>
+    </plural>
+    <plural name="in_minutes">
+        <item quantity="one">en %s minuto</item>
+        <item quantity="other">en %s minutos</item>
+    </plural>
+    <plural name="in_hours">
+        <item quantity="one">en %s hora</item>
+        <item quantity="other">en %s horas</item>
+    </plural>
+    <plural name="in_days">
+        <item quantity="one">en %s día</item>
+        <item quantity="other">en %s días</item>
+    </plural>
+</resources>

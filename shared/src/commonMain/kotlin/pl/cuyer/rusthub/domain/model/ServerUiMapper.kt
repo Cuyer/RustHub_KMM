@@ -13,6 +13,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.plural
 import kotlin.time.ExperimentalTime
 
 fun ServerInfo.toUiModel(stringProvider: StringProvider): ServerInfoUi {
@@ -197,10 +198,10 @@ private fun Instant.toRelativeWipeText(stringProvider: StringProvider): String {
     val minutesAgo = duration.inWholeMinutes
 
     return when (minutesAgo) {
-        in 0..60 -> stringProvider.get(SharedRes.strings.minutes_ago, minutesAgo)
-        in 61..1440 -> stringProvider.get(SharedRes.strings.hours_ago, minutesAgo / 60)
-        in 1441..10080 -> stringProvider.get(SharedRes.strings.days_ago, minutesAgo / 1440)
-        else -> stringProvider.get(SharedRes.strings.weeks_ago, minutesAgo / 10080)
+        in 0..60 -> stringProvider.plural(SharedRes.plurals.minutes_ago, minutesAgo)
+        in 61..1440 -> stringProvider.plural(SharedRes.plurals.hours_ago, minutesAgo / 60)
+        in 1441..10080 -> stringProvider.plural(SharedRes.plurals.days_ago, minutesAgo / 1440)
+        else -> stringProvider.plural(SharedRes.plurals.weeks_ago, minutesAgo / 10080)
     }
 }
 
@@ -223,11 +224,11 @@ fun formatLastWipe(
 
     val timeAgo = when {
         duration.inWholeDays >= 1 ->
-            stringProvider.get(SharedRes.strings.days_ago, duration.inWholeDays)
+            stringProvider.plural(SharedRes.plurals.days_ago, duration.inWholeDays)
         duration.inWholeHours >= 1 ->
-            stringProvider.get(SharedRes.strings.hours_ago, duration.inWholeHours)
+            stringProvider.plural(SharedRes.plurals.hours_ago, duration.inWholeHours)
         else ->
-            stringProvider.get(SharedRes.strings.minutes_ago, duration.inWholeMinutes)
+            stringProvider.plural(SharedRes.plurals.minutes_ago, duration.inWholeMinutes)
     }
 
     return "$formattedDate ($timeAgo)"
@@ -244,11 +245,11 @@ fun formatNextWipe(
 
     val inTime = when {
         duration.inWholeDays >= 1 ->
-            stringProvider.get(SharedRes.strings.in_days, duration.inWholeDays)
+            stringProvider.plural(SharedRes.plurals.in_days, duration.inWholeDays)
         duration.inWholeHours >= 1 ->
-            stringProvider.get(SharedRes.strings.in_hours, duration.inWholeHours)
+            stringProvider.plural(SharedRes.plurals.in_hours, duration.inWholeHours)
         duration.inWholeMinutes >= 0 ->
-            stringProvider.get(SharedRes.strings.in_minutes, duration.inWholeMinutes)
+            stringProvider.plural(SharedRes.plurals.in_minutes, duration.inWholeMinutes)
         else -> stringProvider.get(SharedRes.strings.soon)
     }
 

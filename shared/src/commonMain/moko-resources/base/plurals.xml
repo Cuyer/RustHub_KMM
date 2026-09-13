@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <plural name="minutes_ago">
+        <item quantity="one">%s minute ago</item>
+        <item quantity="other">%s minutes ago</item>
+    </plural>
+    <plural name="hours_ago">
+        <item quantity="one">%s hour ago</item>
+        <item quantity="other">%s hours ago</item>
+    </plural>
+    <plural name="days_ago">
+        <item quantity="one">%s day ago</item>
+        <item quantity="other">%s days ago</item>
+    </plural>
+    <plural name="weeks_ago">
+        <item quantity="one">%s week ago</item>
+        <item quantity="other">%s weeks ago</item>
+    </plural>
+    <plural name="in_minutes">
+        <item quantity="one">in %s minute</item>
+        <item quantity="other">in %s minutes</item>
+    </plural>
+    <plural name="in_hours">
+        <item quantity="one">in %s hour</item>
+        <item quantity="other">in %s hours</item>
+    </plural>
+    <plural name="in_days">
+        <item quantity="one">in %s day</item>
+        <item quantity="other">in %s days</item>
+    </plural>
+</resources>

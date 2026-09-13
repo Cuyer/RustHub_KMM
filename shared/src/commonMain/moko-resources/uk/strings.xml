@@ -41,13 +41,6 @@
     <string name="days">дні</string>
     <string name="four_hours_ago">4 години тому</string>
     <string name="six_eight_days">6,8 днів</string>
-    <string name="minutes_ago">%s хвилини тому</string>
-    <string name="hours_ago">%s години тому</string>
-    <string name="days_ago">%s дні тому</string>
-    <string name="weeks_ago">%s тижні тому</string>
-    <string name="in_minutes">в %s хвилини</string>
-    <string name="in_hours">в %s години</string>
-    <string name="in_days">в %s</string>
     <string name="soon">скоро</string>
     <string name="account">Рахунок</string>
     <string name="add_servers_to_your_favourites_to_easily_access_them">Додайте сервери до улюблених, щоб легко отримати доступ до них.</string>

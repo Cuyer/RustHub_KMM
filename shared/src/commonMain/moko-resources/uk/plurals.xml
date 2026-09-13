@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <plural name="minutes_ago">
+        <item quantity="one">%s хвилину тому</item>
+        <item quantity="few">%s хвилини тому</item>
+        <item quantity="many">%s хвилин тому</item>
+        <item quantity="other">%s хвилини тому</item>
+    </plural>
+    <plural name="hours_ago">
+        <item quantity="one">%s годину тому</item>
+        <item quantity="few">%s години тому</item>
+        <item quantity="many">%s годин тому</item>
+        <item quantity="other">%s години тому</item>
+    </plural>
+    <plural name="days_ago">
+        <item quantity="one">%s день тому</item>
+        <item quantity="few">%s дні тому</item>
+        <item quantity="many">%s днів тому</item>
+        <item quantity="other">%s дня тому</item>
+    </plural>
+    <plural name="weeks_ago">
+        <item quantity="one">%s тиждень тому</item>
+        <item quantity="few">%s тижні тому</item>
+        <item quantity="many">%s тижнів тому</item>
+        <item quantity="other">%s тижня тому</item>
+    </plural>
+    <plural name="in_minutes">
+        <item quantity="one">через %s хвилину</item>
+        <item quantity="few">через %s хвилини</item>
+        <item quantity="many">через %s хвилин</item>
+        <item quantity="other">через %s хвилини</item>
+    </plural>
+    <plural name="in_hours">
+        <item quantity="one">через %s годину</item>
+        <item quantity="few">через %s години</item>
+        <item quantity="many">через %s годин</item>
+        <item quantity="other">через %s години</item>
+    </plural>
+    <plural name="in_days">
+        <item quantity="one">через %s день</item>
+        <item quantity="few">через %s дні</item>
+        <item quantity="many">через %s днів</item>
+        <item quantity="other">через %s дня</item>
+    </plural>
+</resources>

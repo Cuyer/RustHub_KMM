@@ -41,13 +41,6 @@
     <string name="days"> jours</string>
     <string name="four_hours_ago">il y a 4 h</string>
     <string name="six_eight_days">6,8 jours</string>
-    <string name="minutes_ago">il y a %s min</string>
-    <string name="hours_ago">il y a %s h</string>
-    <string name="days_ago">il y a %s jours</string>
-    <string name="weeks_ago">il y a %s semaines</string>
-    <string name="in_minutes">dans %s min</string>
-    <string name="in_hours">dans %s h</string>
-    <string name="in_days">dans %s jours</string>
     <string name="soon">bientôt</string>
     <string name="account">Compte</string>
     <string name="add_servers_to_your_favourites_to_easily_access_them">Ajoutez des serveurs aux favoris pour y accéder rapidement.</string>

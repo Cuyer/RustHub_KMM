@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <plural name="minutes_ago">
+        <item quantity="one">%s min temu</item>
+        <item quantity="few">%s min temu</item>
+        <item quantity="many">%s min temu</item>
+        <item quantity="other">%s min temu</item>
+    </plural>
+    <plural name="hours_ago">
+        <item quantity="one">%s godz. temu</item>
+        <item quantity="few">%s godz. temu</item>
+        <item quantity="many">%s godz. temu</item>
+        <item quantity="other">%s godz. temu</item>
+    </plural>
+    <plural name="days_ago">
+        <item quantity="one">%s dzień temu</item>
+        <item quantity="few">%s dni temu</item>
+        <item quantity="many">%s dni temu</item>
+        <item quantity="other">%s dnia temu</item>
+    </plural>
+    <plural name="weeks_ago">
+        <item quantity="one">%s tydzień temu</item>
+        <item quantity="few">%s tyg. temu</item>
+        <item quantity="many">%s tyg. temu</item>
+        <item quantity="other">%s tyg. temu</item>
+    </plural>
+    <plural name="in_minutes">
+        <item quantity="one">za %s min</item>
+        <item quantity="few">za %s min</item>
+        <item quantity="many">za %s min</item>
+        <item quantity="other">za %s min</item>
+    </plural>
+    <plural name="in_hours">
+        <item quantity="one">za %s godz.</item>
+        <item quantity="few">za %s godz.</item>
+        <item quantity="many">za %s godz.</item>
+        <item quantity="other">za %s godz.</item>
+    </plural>
+    <plural name="in_days">
+        <item quantity="one">za %s dzień</item>
+        <item quantity="few">za %s dni</item>
+        <item quantity="many">za %s dni</item>
+        <item quantity="other">za %s dnia</item>
+    </plural>
+</resources>

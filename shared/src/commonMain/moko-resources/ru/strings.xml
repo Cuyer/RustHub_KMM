@@ -41,13 +41,6 @@
     <string name="days"> дней</string>
     <string name="four_hours_ago">4 ч назад</string>
     <string name="six_eight_days">6,8 дня</string>
-    <string name="minutes_ago">%s мин назад</string>
-    <string name="hours_ago">%s ч назад</string>
-    <string name="days_ago">%s дн назад</string>
-    <string name="weeks_ago">%s нед назад</string>
-    <string name="in_minutes">через %s мин</string>
-    <string name="in_hours">через %s ч</string>
-    <string name="in_days">через %s дн</string>
     <string name="soon">скоро</string>
     <string name="account">Аккаунт</string>
     <string name="add_servers_to_your_favourites_to_easily_access_them">Добавляйте серверы в избранное для быстрого доступа.</string>

@@ -10,6 +10,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.plural
 import kotlin.time.ExperimentalTime
 
 fun ServerInfo.toUi(stringProvider: StringProvider): ServerInfoUi {
@@ -69,11 +70,11 @@ fun formatLastWipe(
 
     val timeAgo = when {
         duration.inWholeDays >= 1 ->
-            stringProvider.get(SharedRes.strings.days_ago, duration.inWholeDays)
+            stringProvider.plural(SharedRes.plurals.days_ago, duration.inWholeDays)
         duration.inWholeHours >= 1 ->
-            stringProvider.get(SharedRes.strings.hours_ago, duration.inWholeHours)
+            stringProvider.plural(SharedRes.plurals.hours_ago, duration.inWholeHours)
         else ->
-            stringProvider.get(SharedRes.strings.minutes_ago, duration.inWholeMinutes)
+            stringProvider.plural(SharedRes.plurals.minutes_ago, duration.inWholeMinutes)
     }
 
     return "$formattedDate ($timeAgo)"
@@ -100,11 +101,11 @@ fun formatWipeCountdown(
     val duration = wipeInstant - Clock.System.now()
     return when {
         duration.inWholeDays >= 1 ->
-            stringProvider.get(SharedRes.strings.in_days, duration.inWholeDays)
+            stringProvider.plural(SharedRes.plurals.in_days, duration.inWholeDays)
         duration.inWholeHours >= 1 ->
-            stringProvider.get(SharedRes.strings.in_hours, duration.inWholeHours)
+            stringProvider.plural(SharedRes.plurals.in_hours, duration.inWholeHours)
         duration.inWholeMinutes >= 0 ->
-            stringProvider.get(SharedRes.strings.in_minutes, duration.inWholeMinutes)
+            stringProvider.plural(SharedRes.plurals.in_minutes, duration.inWholeMinutes)
         else -> stringProvider.get(SharedRes.strings.soon)
     }
 }
