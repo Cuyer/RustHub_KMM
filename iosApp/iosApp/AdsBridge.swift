@@ -141,14 +141,16 @@ enum AdsBridge {
             }
         }
 
-        // The LARGE anchored adaptive size, matching Android's
-        // `AdSize.getLargeAnchoredAdaptiveBannerAdSize`. The plain
-        // current-orientation variant both platforms started from is deprecated
-        // in GMA 13, and its shorter slot draws less demand. Google documents
-        // this call as main-queue only; every caller here is on the Compose
-        // main thread.
+        // The STANDARD anchored adaptive size, matching Android's
+        // `AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize`. The large
+        // variant is documented for non-scrolling layouts and can take a fifth
+        // of the screen; every RustHub screen scrolls, and on a phone the large
+        // slot plus its control row was a third of every portrait screen. The
+        // orientation is read from the screen rather than through the
+        // deprecated current-orientation helper. Google documents these calls
+        // as main-queue only; every caller here is on the Compose main thread.
         IosAdsBridge.shared.bannerHeight = { widthPt in
-            let h = largeAnchoredAdaptiveBanner(
+            let h = anchoredAdaptiveBanner(
                 width: CGFloat(truncating: widthPt)
             ).size.height
             return KotlinDouble(double: Double(h))
@@ -218,7 +220,7 @@ enum AdsBridge {
         }
 
         IosAdsBridge.shared.bannerViewFactory = { adUnitId, widthPt, onAdLoaded in
-            let size = largeAnchoredAdaptiveBanner(
+            let size = anchoredAdaptiveBanner(
                 width: CGFloat(truncating: widthPt)
             )
             let banner = BannerView(adSize: size)
@@ -369,4 +371,23 @@ final class InterstitialHolder: NSObject, FullScreenContentDelegate {
         onDismissed = nil
         onFailed = nil
     }
+}
+
+/// The standard anchored adaptive size for the screen's current orientation:
+/// 50-90 pt and never more than 15% of the screen, against the large size's
+/// 50-150 pt and 20%.
+///
+/// GMA 13 deprecates all three standard anchored helpers in favour of the
+/// large ones, so this compiles with a deprecation warning on purpose: the
+/// product decision (2026-09-13) is the standard size on both platforms,
+/// matching Android's `getCurrentOrientationAnchoredAdaptiveBannerAdSize`.
+/// If a GMA release removes these, the fallback is an inline adaptive size
+/// capped at 90 pt (`inlineAdaptiveBanner(width:maxHeight:)`), not the large
+/// anchored size. The orientation is read from the screen rather than through
+/// the (equally deprecated) current-orientation convenience.
+private func anchoredAdaptiveBanner(width: CGFloat) -> AdSize {
+    let bounds = UIScreen.main.bounds
+    return bounds.height >= bounds.width
+        ? portraitAnchoredAdaptiveBanner(width: width)
+        : landscapeAnchoredAdaptiveBanner(width: width)
 }

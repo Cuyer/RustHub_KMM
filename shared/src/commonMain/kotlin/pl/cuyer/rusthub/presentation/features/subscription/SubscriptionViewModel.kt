@@ -27,6 +27,7 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.ActiveSubscription
 import pl.cuyer.rusthub.domain.model.AppLimits
+import pl.cuyer.rusthub.domain.model.BillingErrorCode
 import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.domain.model.ProStatus
 import pl.cuyer.rusthub.domain.model.PurchaseReconcileResult
@@ -42,6 +43,8 @@ import pl.cuyer.rusthub.domain.usecase.ReconcilePurchasesUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.presentation.navigation.AppDestination
+import pl.cuyer.rusthub.presentation.navigation.RaidForm
+import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.navigation.toAnalyticsScreenName
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
@@ -52,10 +55,25 @@ import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
+import pl.cuyer.rusthub.util.RemoveAdsAdChain
+import pl.cuyer.rusthub.util.RemoveAdsGrant
 import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
+
+/**
+ * Which benefit the paywall leads with. The screen is opened from three
+ * places that want three different things - the raid cap wants more raids,
+ * the raid form's alert toggles want the alerts, everything else wants quiet -
+ * and a carousel that always opened on "No ads" answered none of them.
+ */
+@Immutable
+enum class SubscriptionPitch {
+    QUIET,
+    RAIDS,
+    RAID_ALERTS,
+}
 
 @Immutable
 data class SubscriptionState(
@@ -75,12 +93,17 @@ data class SubscriptionState(
     val isConnected: Boolean = true,
     /** Server-reported, so the comparison table stops guessing. */
     val limits: AppLimits = AppLimits(),
+    /** Set once the store says Pro cannot be bought on this device. */
+    val billingUnavailable: Boolean = false,
+    val pitch: SubscriptionPitch = SubscriptionPitch.QUIET,
 )
 
 sealed interface SubscriptionAction {
     data class Subscribe(val plan: SubscriptionPlan, val activity: Any) : SubscriptionAction
     data object Retry : SubscriptionAction
     data object RestorePurchases : SubscriptionAction
+    /** The store cannot sell Pro here; the rewarded window is what remains. */
+    data class WatchRewardedAd(val activity: Any) : SubscriptionAction
 }
 
 class SubscriptionViewModel(
@@ -98,13 +121,16 @@ class SubscriptionViewModel(
     private val analytics: AppAnalytics,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
+    private val removeAdsAdChain: RemoveAdsAdChain,
     initialPlan: SubscriptionPlan? = null,
     private val source: AppDestination? = null,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(SubscriptionState(currentPlan = initialPlan))
+    private val _state = MutableStateFlow(
+        SubscriptionState(currentPlan = initialPlan, pitch = pitchFor(source))
+    )
     val state = _state.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(5_000L),
@@ -141,7 +167,37 @@ class SubscriptionViewModel(
             is SubscriptionAction.Subscribe -> subscribe(action.plan, action.activity)
             SubscriptionAction.Retry -> retry()
             SubscriptionAction.RestorePurchases -> restorePurchases()
+            is SubscriptionAction.WatchRewardedAd -> watchRewardedAd(action.activity)
         }
+    }
+
+    private fun pitchFor(source: AppDestination?): SubscriptionPitch = when (source) {
+        RaidScheduler -> SubscriptionPitch.RAIDS
+        is RaidForm -> SubscriptionPitch.RAID_ALERTS
+        else -> SubscriptionPitch.QUIET
+    }
+
+    /**
+     * The same rewarded trade Settings and the banner offer, for the user the
+     * store cannot bill: a dead Subscribe button was the end of every Pro path
+     * for them, and this is the one thing the screen can still do for them.
+     */
+    private fun watchRewardedAd(activity: Any) {
+        removeAdsAdChain.requestRemoveAds(
+            activity = activity,
+            onGranted = { durationMs, grant ->
+                adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
+                val message = when (grant) {
+                    RemoveAdsGrant.EARNED -> SharedRes.strings.remove_ads_granted
+                    RemoveAdsGrant.GRACE -> SharedRes.strings.remove_ads_granted_grace
+                }
+                coroutineScope.launch {
+                    snackbarController.sendEvent(SnackbarEvent(message = stringProvider.get(message)))
+                    _uiEvent.send(UiEvent.NavigateUp)
+                }
+            },
+            onDeclined = {},
+        )
     }
 
     private fun retry() {
@@ -354,6 +410,9 @@ class SubscriptionViewModel(
         errorsJob = billingRepository
             .errorFlow
             .onEach { code ->
+                if (code == BillingErrorCode.BILLING_UNAVAILABLE) {
+                    _state.update { it.copy(billingUnavailable = true) }
+                }
                 showErrorSnackbar(code.toMessage(stringProvider))
             }
             .launchIn(coroutineScope)

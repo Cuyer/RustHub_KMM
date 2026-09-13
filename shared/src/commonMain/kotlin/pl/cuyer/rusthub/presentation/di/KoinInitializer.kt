@@ -193,7 +193,7 @@ val appModule = module {
     singleOf(::TokenRefresher)
     // Format managers come from each platform module; the chain itself is
     // platform-agnostic.
-    single { RemoveAdsAdChain(get(), get(), get(), get()) }
+    single { RemoveAdsAdChain(get(), get(), get()) }
     singleOf(::ServerClientImpl) bind ServerRepository::class
     singleOf(::AppLimitsClientImpl) bind AppLimitsRepository::class
     singleOf(::ItemsClientImpl) bind ItemRepository::class

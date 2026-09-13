@@ -53,7 +53,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.AppAdaptiveTopAppBar
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -62,7 +62,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -178,7 +177,8 @@ import pl.cuyer.rusthub.domain.model.Obtaining as ObtainingModel
 import pl.cuyer.rusthub.domain.model.UsedInCrafting as UsedInCraftingModel
 import pl.cuyer.rusthub.domain.model.TableRecipe as TableRecipeModel
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
-import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
+import pl.cuyer.rusthub.ui.util.rememberIsShortWindow
+import pl.cuyer.rusthub.ui.util.rememberIsTwoPane
 
 private const val RAID_HP_SLIDER_DEBOUNCE_MS = 150L
 
@@ -196,7 +196,10 @@ fun ItemDetailsScreen(
 ) {
     // Shared elements are disabled in the two-pane list-detail layout where
     // both ends of the transition are visible at the same time.
-        val isTwoPane = rememberWindowSizeClass().widthSizeClass >= WindowWidthSizeClass.Expanded
+        val isTwoPane = rememberIsTwoPane()
+    // The identity band repeats the bar's title with the image and the
+    // categories; in a short window that is 100 dp the content needs more.
+    val isShortWindow = rememberIsShortWindow()
     val title by remember(state) { derivedStateOf { state.value.item?.name ?: state.value.name } }
     val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
     val hasItem by remember(state) { derivedStateOf { state.value.item != null } }
@@ -242,7 +245,7 @@ fun ItemDetailsScreen(
             .testTag(TestTags.ITEM_DETAILS_ROOT)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            MediumFlexibleTopAppBar(
+            AppAdaptiveTopAppBar(
                 scrollBehavior = scrollBehavior,
                 colors = appTopAppBarColors(),
                 title = {
@@ -303,7 +306,7 @@ fun ItemDetailsScreen(
                 when (detailsState) {
                     ItemDetailsContentState.Loading -> {
                         Column(modifier = Modifier.fillMaxSize()) {
-                            header?.let {
+                            if (!isShortWindow) header?.let {
                                 ItemHeader(
                                     header = it,
                                     imageModifier = Modifier.navSharedBounds(
@@ -370,7 +373,7 @@ fun ItemDetailsScreen(
                         Column(
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            header?.let {
+                            if (!isShortWindow) header?.let {
                                 ItemHeader(
                                     header = it,
                                     imageModifier = Modifier.navSharedBounds(
@@ -432,7 +435,7 @@ fun ItemDetailsScreen(
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
                         ) {
-                            header?.let {
+                            if (!isShortWindow) header?.let {
                                 ItemHeader(
                                     header = it,
                                     imageModifier = Modifier.navSharedBounds(

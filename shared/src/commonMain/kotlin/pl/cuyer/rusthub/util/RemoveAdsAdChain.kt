@@ -7,14 +7,12 @@ private const val TAG = "ads_diag_remove_ads_chain"
 
 private const val FORMAT_REWARDED = "rewarded"
 private const val FORMAT_REWARDED_INTERSTITIAL = "rewarded_interstitial"
-private const val FORMAT_INTERSTITIAL = "interstitial"
 private const val SOURCE_GRACE = "grace"
 
 private const val REASON_NOT_READY = "not_ready"
 private const val REASON_SHOW_FAILED = "show_failed"
 private const val REASON_NO_AD_AVAILABLE = "no_ad_available"
 private const val REASON_EARNED = "earned"
-private const val REASON_WATCHED = "watched"
 
 /**
  * Why a suppression window was granted. The caller needs this to tell the user
@@ -31,12 +29,18 @@ enum class RemoveAdsGrant {
 }
 
 /**
- * Resolves a "remove ads" click into a definite outcome. The chain tries ad
- * formats in order of value — rewarded, then rewarded interstitial, then
- * plain interstitial — and if none can be shown because the loader failed
- * (no fill, still loading, SDK show error), it still grants a window: the
- * user asked to watch an ad and the app couldn't deliver one, which is never
- * the user's fault.
+ * Resolves a "remove ads" click into a definite outcome. The chain tries the
+ * two rewarded formats in order of value — rewarded, then rewarded
+ * interstitial — and if neither can be shown because the loader failed (no
+ * fill, still loading, SDK show error), it still grants a window: the user
+ * asked to watch an ad and the app couldn't deliver one, which is never the
+ * user's fault.
+ *
+ * Only rewarded formats, on purpose. A plain interstitial used to be the last
+ * rung and paid the full window for being dismissed. The offer promises "a
+ * short rewarded ad", and AdMob's rewards policy defines the reward mechanic
+ * for rewarded units; paying a reward for a non-rewarded format is outside
+ * it, and one policy strike is worth more than the rare extra impression.
  *
  * That grace window is deliberately much shorter than the earned one
  * ([GRACE_DURATION_MS] vs [RewardedAdManager.AD_FREE_DURATION_MS]). A grace
@@ -59,15 +63,13 @@ enum class RemoveAdsGrant {
 class RemoveAdsAdChain(
     private val rewardedAdManager: RewardedAdManager,
     private val rewardedInterstitialAdManager: RewardedInterstitialAdManager,
-    private val interstitialAdManager: InterstitialAdManager,
     private val analytics: AppAnalytics,
 ) {
 
-    /** Pre-load every format so a fallback is usually warm when needed. */
+    /** Pre-load both formats so the fallback is usually warm when needed. */
     fun startPreloading() {
         rewardedAdManager.startPreloading()
         rewardedInterstitialAdManager.startPreloading()
-        interstitialAdManager.startPreloading()
     }
 
     /**
@@ -116,7 +118,7 @@ class RemoveAdsAdChain(
     ) {
         if (!rewardedInterstitialAdManager.isReady.value) {
             fallback(FORMAT_REWARDED_INTERSTITIAL, REASON_NOT_READY)
-            tryInterstitial(activity, onGranted, lastReason = REASON_NO_AD_AVAILABLE)
+            grant(SOURCE_GRACE, REASON_NO_AD_AVAILABLE, GRACE_DURATION_MS, RemoveAdsGrant.GRACE, onGranted)
             return
         }
         rewardedInterstitialAdManager.showAd(
@@ -134,44 +136,7 @@ class RemoveAdsAdChain(
             onFailed = { reason ->
                 Napier.w(tag = TAG, message = "rewarded interstitial show failed: $reason")
                 fallback(FORMAT_REWARDED_INTERSTITIAL, REASON_SHOW_FAILED)
-                tryInterstitial(activity, onGranted, lastReason = REASON_SHOW_FAILED)
-            },
-        )
-    }
-
-    private fun tryInterstitial(
-        activity: Any,
-        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
-        lastReason: String,
-    ) {
-        if (!interstitialAdManager.isReady.value) {
-            fallback(FORMAT_INTERSTITIAL, REASON_NOT_READY)
-            grant(SOURCE_GRACE, lastReason, GRACE_DURATION_MS, RemoveAdsGrant.GRACE, onGranted)
-            return
-        }
-        interstitialAdManager.showAd(
-            activity = activity,
-            // Interstitials carry no reward callback: completing the
-            // show-and-dismiss cycle is the user "paying" for the window.
-            onDismissed = {
-                grant(
-                    FORMAT_INTERSTITIAL,
-                    REASON_WATCHED,
-                    RewardedAdManager.AD_FREE_DURATION_MS,
-                    RemoveAdsGrant.EARNED,
-                    onGranted,
-                )
-            },
-            onFailed = { reason ->
-                Napier.w(tag = TAG, message = "interstitial show failed: $reason")
-                fallback(FORMAT_INTERSTITIAL, REASON_SHOW_FAILED)
-                grant(
-                    SOURCE_GRACE,
-                    REASON_SHOW_FAILED,
-                    GRACE_DURATION_MS,
-                    RemoveAdsGrant.GRACE,
-                    onGranted,
-                )
+                grant(SOURCE_GRACE, REASON_SHOW_FAILED, GRACE_DURATION_MS, RemoveAdsGrant.GRACE, onGranted)
             },
         )
     }

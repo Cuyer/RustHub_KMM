@@ -807,6 +807,7 @@
     <string name="remove_ads_dialog_cancel">Нет, спасибо</string>
     <string name="remove_ads_granted">Готово — реклама отключена на 24 часа.</string>
     <string name="remove_ads_granted_grace">Не удалось загрузить рекламу — это наша вина, не ваша. Всё равно отключаем рекламу на 2 часа.</string>
+    <string name="billing_unavailable_explainer">Pro нельзя купить через магазин на этом устройстве. Но рекламу по-прежнему можно скрывать на один день.</string>
     <string name="server_type">Тип сервера</string>
     <string name="active_filters">Активные</string>
     <string name="limits">Лимиты</string>

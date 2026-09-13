@@ -49,7 +49,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.AppAdaptiveTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -210,7 +210,7 @@ fun SettingsScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            MediumFlexibleTopAppBar(
+            AppAdaptiveTopAppBar(
                 scrollBehavior = scrollBehavior,
                 colors = appTopAppBarColors(),
                 title = { Text(text = stringResource(SharedRes.strings.settings)) },
@@ -899,6 +899,13 @@ private fun OtherSection(
                 SettingsButton(
                     position = position,
                     text = buttonText,
+                    // A greyed row with no reason reads as broken; the reason is
+                    // that no ad has loaded yet, so say so under the label.
+                    supportingText = if (!canWatchRewardedAd && !isAdSuppressed) {
+                        stringResource(SharedRes.strings.rewarded_ad_not_ready)
+                    } else {
+                        null
+                    },
                     icon = Icons.Default.SmartDisplay,
                     enabled = canWatchRewardedAd,
                     onClick = {

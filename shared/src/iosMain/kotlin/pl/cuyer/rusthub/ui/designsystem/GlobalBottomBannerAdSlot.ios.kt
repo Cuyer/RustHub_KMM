@@ -1,8 +1,6 @@
 package pl.cuyer.rusthub.ui.designsystem
 
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -21,7 +19,9 @@ import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.ui.ads.iosBannerAdUnitId
 import pl.cuyer.rusthub.ui.ads.IosAdsBridge
-import pl.cuyer.rusthub.ui.ads.RemoveAdsChromeBar
+import pl.cuyer.rusthub.ui.ads.AdSlotChrome
+import pl.cuyer.rusthub.ui.ads.RemoveAdsColumnWidth
+import pl.cuyer.rusthub.ui.util.rememberIsShortWindow
 import pl.cuyer.rusthub.ui.ads.RemoveAdsOfferDialog
 
 /**
@@ -43,8 +43,12 @@ actual fun GlobalBottomBannerAdSlot() {
     }
     if (!adState.showAds) return
 
+    // In a short window the control takes a fixed column beside the creative,
+    // so the creative is sized to what is left; see AdSlotChrome.
+    val isShortWindow = rememberIsShortWindow()
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val widthPt = maxWidth.value.toDouble()
+        val creativeWidth = if (isShortWindow) maxWidth - RemoveAdsColumnWidth else maxWidth
+        val widthPt = creativeWidth.value.toDouble()
         val heightPt = heightFor(widthPt)
         if (heightPt <= 0.0) return@BoxWithConstraints
 
@@ -72,11 +76,10 @@ actual fun GlobalBottomBannerAdSlot() {
 
         if (!hasAd) return@BoxWithConstraints
 
-        Column(modifier = Modifier.fillMaxWidth()) {
-            RemoveAdsChromeBar(
-                onDismissClick = { adViewModel.onAction(AdAction.RequestRemoveAds) },
-            )
-            Spacer(modifier = Modifier.height(4.dp))
+        AdSlotChrome(
+            isShortWindow = isShortWindow,
+            onRemoveAdsClick = { adViewModel.onAction(AdAction.RequestRemoveAds) },
+        ) {
             UIKitView(
                 factory = { bannerView },
                 modifier = Modifier

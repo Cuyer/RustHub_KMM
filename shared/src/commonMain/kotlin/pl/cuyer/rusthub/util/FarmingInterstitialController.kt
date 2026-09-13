@@ -5,15 +5,18 @@ import io.github.aakira.napier.Napier
 private const val TAG = "ads_diag_farming_result"
 
 private const val REASON_NOT_ELIGIBLE = "not_eligible"
-private const val REASON_FIRST_SOLVE = "first_solve"
 private const val REASON_NOT_READY = "not_ready"
 
 /**
- * Decides whether the `AdPlacement.FARMING_RESULT` interstitial runs at the
- * moment a breeding plan is revealed. Farming stays free, so the ad is never a
- * toll on the result: the plan is handed over on every path, and the guards
- * here keep the interruption rare — never on the first solve of the process,
- * and never when no ad is loaded.
+ * Decides whether the `AdPlacement.FARMING_RESULT` interstitial runs, and
+ * when. A finished solve ARMS it; the ad is shown on the next transition out
+ * of the Farming tab, never over the plan the reader just asked for. AdMob's
+ * placement guidance wants interstitials at logical breaks between pages,
+ * not landing on a task in progress, and a player who taps Solve and gets a
+ * full-screen ad instead of the plan reads it as a toll however quickly the
+ * plan follows. Farming stays free, so the plan is never withheld, and the
+ * guards keep the interruption rare — never after the first solve of the
+ * process, and never when no ad is loaded.
  *
  * The gap between two shows is not enforced here. The AdMob unit carries its
  * own 10-minute frequency cap, so a request made inside that window comes back
@@ -31,6 +34,9 @@ class FarmingInterstitialController(
 
     private var completedSolves = 0
 
+    /** Set by a finished solve, spent by the next tab transition. */
+    private var armed = false
+
     /**
      * Warm the interstitial. Call once ads are known to be requestable — an
      * unconditional preload would fire an ad request while the consent form
@@ -41,19 +47,34 @@ class FarmingInterstitialController(
     }
 
     /**
-     * Resolve the ad decision for a finished solve. [onFinished] runs exactly
-     * once on every path — shown and dismissed, show failed, no ad ready, or
-     * suppressed by a guard — so the plan is never withheld because of an ad.
+     * A breeding plan was just revealed. Counts the solve and arms the
+     * placement for the next transition; the plan itself is never gated.
+     */
+    fun onSolveCompleted() {
+        completedSolves++
+        armed = completedSolves > 1
+        Napier.d(tag = TAG, message = "solve completed: solve=$completedSolves armed=$armed")
+    }
+
+    /**
+     * The user is leaving the Farming tab. Shows the interstitial if a solve
+     * armed it, then disarms either way. [onFinished] runs exactly once on
+     * every path — shown and dismissed, show failed, no ad ready, not armed,
+     * or suppressed by a guard.
      *
      * [canShowAds] is the caller's consent and entitlement verdict; this class
      * deliberately does not re-derive it.
      */
-    fun onSolveCompleted(
+    fun showIfArmed(
         activity: Any,
         canShowAds: Boolean,
         onFinished: () -> Unit,
     ) {
-        completedSolves++
+        if (!armed) {
+            onFinished()
+            return
+        }
+        armed = false
         suppressionReason(canShowAds)?.let { reason ->
             Napier.d(tag = TAG, message = "suppressed: reason=$reason solve=$completedSolves")
             // Nothing loaded is the expected state right after a show, while
@@ -81,7 +102,6 @@ class FarmingInterstitialController(
     private fun suppressionReason(canShowAds: Boolean): String? {
         return when {
             !canShowAds -> REASON_NOT_ELIGIBLE
-            completedSolves <= 1 -> REASON_FIRST_SOLVE
             !interstitialAdManager.isReady.value -> REASON_NOT_READY
             else -> null
         }

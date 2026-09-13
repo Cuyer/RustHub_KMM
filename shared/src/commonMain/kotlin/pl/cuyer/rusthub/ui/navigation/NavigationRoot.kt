@@ -24,9 +24,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
@@ -56,6 +59,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
+import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
+import pl.cuyer.rusthub.util.FarmingInterstitialController
 import pl.cuyer.rusthub.ui.designsystem.LocalSharedTransitionScope
 import pl.cuyer.rusthub.ui.navigation.BottomNavKey
 import pl.cuyer.rusthub.ui.navigation.NavigationState
@@ -65,6 +74,7 @@ import pl.cuyer.rusthub.ui.navigation.bottomNavItems
 import pl.cuyer.rusthub.ui.navigation.toEntries
 import pl.cuyer.rusthub.ui.designsystem.GlobalBottomBannerAdSlot
 import pl.cuyer.rusthub.ui.theme.LocalOpenSettings
+import pl.cuyer.rusthub.ui.util.rememberIsShortWindow
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
@@ -115,6 +125,14 @@ fun NavigationRoot(
     val navigator = remember(navigationState) { Navigator(navigationState) }
     val analytics: AppAnalytics = koinInject()
     val getRaidById: GetRaidByIdUseCase = koinInject()
+    // The farming interstitial's eligibility and the controller it arms; the
+    // ad is shown from the bar, on the way out of the Farming tab.
+    val farmingInterstitial: FarmingInterstitialController = koinInject()
+    val farmingAdViewModel = koinViewModel<AdPlacementViewModel>(
+        key = AdPlacement.FARMING_RESULT.name
+    ) { parametersOf(AdPlacement.FARMING_RESULT) }
+    val farmingAdState = farmingAdViewModel.state.collectAsStateWithLifecycle()
+    val platformActivity = rememberPlatformActivity()
 
     // Notification taps. Each link is consumed exactly once — the tab is
     // selected first, then the detail pushed onto that tab's stack, so Back
@@ -260,12 +278,40 @@ fun NavigationRoot(
                     navigationSuiteState.show()
                 }
             }
+            // A short window - every phone on its side - gets the rail. The
+            // default keeps a bottom bar whenever the HEIGHT is compact, which
+            // put 64 dp of bar under the banner in the one posture with no
+            // height to spare; the rail spends width instead, which a short
+            // window has plenty of. The compact rail, not the wide one: five
+            // items at the wide rail's spacing overran a 427 dp window and the
+            // last label was cut, and 80 dp of width is all the icons need.
+            val navigationSuiteType = if (rememberIsShortWindow()) {
+                NavigationSuiteType.NavigationRail
+            } else {
+                NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
+            }
             NavigationSuiteScaffold(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onBackground,
                 state = navigationSuiteState,
+                navigationSuiteType = navigationSuiteType,
                 navigationItems = {
-                    BottomBarItems(selectedBottomNav) { navigator.navigate(it.root) }
+                    BottomBarItems(selectedBottomNav) { item ->
+                        val leavingFarming =
+                            selectedBottomNav == BottomNavKey.Farming && item != BottomNavKey.Farming
+                        navigator.navigate(item.root)
+                        // The farming interstitial runs here, on the transition
+                        // out of the tab, after the destination is already up:
+                        // a logical break between pages rather than a full-screen
+                        // ad landing on the plan the reader just asked for.
+                        if (leavingFarming) {
+                            farmingInterstitial.showIfArmed(
+                                activity = platformActivity,
+                                canShowAds = farmingAdState.value.showAds,
+                                onFinished = {},
+                            )
+                        }
+                    }
                 },
                 content = {
                     AppScaffold(
@@ -302,6 +348,12 @@ private fun AppScaffold(
     val entryProvider = rememberNavigationEntryProvider(navigator)
     val entries = navigationState.toEntries(entryProvider)
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
+    // Two panes need height as well as width: a phone on its side is wide
+    // enough for the list-detail scene but has a single row of height to give
+    // each pane, so a short window stays one pane and the detail is pushed the
+    // way it is in portrait. Screens read the same rule via rememberIsTwoPane.
+    val isShortWindow = rememberIsShortWindow()
+    val sceneStrategies = if (isShortWindow) emptyList() else listOf(listDetailStrategy)
 
     // Plain layout instead of a material Scaffold. The outer chrome only ever stacked the nav
     // content above the banner ad and floated the snackbar over it — none of which needs
@@ -349,7 +401,7 @@ private fun AppScaffold(
                             entries = entries,
                             sharedTransitionScope = this@SharedTransitionLayout,
                             modifier = Modifier.fillMaxSize(),
-                            sceneStrategies = listOf(listDetailStrategy),
+                            sceneStrategies = sceneStrategies,
                             transitionSpec = navTransitions.push,
                             popTransitionSpec = navTransitions.pop,
                             predictivePopTransitionSpec = navTransitions.predictivePop,
@@ -385,7 +437,21 @@ private fun AppScaffold(
                     }
                 )
             }
-            if (hasBottomNav) GlobalBottomBannerAdSlot()
+            if (hasBottomNav) {
+                Box(
+                    // With the rail there is no bar under the slot to take the
+                    // gesture inset, so the slot takes it itself.
+                    modifier = if (isShortWindow) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+                        )
+                    } else {
+                        Modifier
+                    }
+                ) {
+                    GlobalBottomBannerAdSlot()
+                }
+            }
         }
     }
 }

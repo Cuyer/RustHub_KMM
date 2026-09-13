@@ -37,11 +37,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.AppAdaptiveTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,6 +70,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.ImageResource
 import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
@@ -112,6 +115,7 @@ import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionAction
+import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionPitch
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionState
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
@@ -193,13 +197,21 @@ fun SubscriptionScreen(
     // null for exactly the population this screen exists for - people who have
     // not subscribed yet. So on a plain `remember` a user could pick Lifetime,
     // rotate the phone, and have the next Subscribe tap silently buy Monthly.
+    // Yearly by default: it carries the "Best value" pill, and a default that
+    // contradicts the pill made the screen argue with itself.
     var selectedPlan by rememberSaveable(saver = SubscriptionPlanSaver) {
-        mutableStateOf(state.value.currentPlan ?: SubscriptionPlan.MONTHLY)
+        mutableStateOf(state.value.currentPlan ?: SubscriptionPlan.YEARLY)
     }
     LaunchedEffect(state.value.currentPlan) {
         state.value.currentPlan?.let { selectedPlan = it }
     }
-    val pagerState = rememberPagerState(pageCount = { benefits.size })
+    // Open on the benefit the reader came for: the raid cap leads with raids,
+    // the form's alert toggles lead with the alerts, everything else with quiet.
+    val initialBenefit = remember { state.value.pitch.benefitPage() }
+    val pagerState = rememberPagerState(
+        initialPage = initialBenefit,
+        pageCount = { benefits.size },
+    )
         val useExpandedLayout = rememberWindowSizeClass().widthSizeClass >= WindowWidthSizeClass.Expanded
 
     val scrollBehavior = appExitUntilCollapsedScrollBehavior()
@@ -210,10 +222,10 @@ fun SubscriptionScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            MediumFlexibleTopAppBar(
+            AppAdaptiveTopAppBar(
                 scrollBehavior = scrollBehavior,
                 colors = appTopAppBarColors(),
-                title = { Text(text = stringResource(SharedRes.strings.subscription)) },
+                title = { Text(text = stringResource(SharedRes.strings.pro_title)) },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateUp,
@@ -288,6 +300,7 @@ fun SubscriptionScreen(
                         currentPlan = state.value.currentPlan,
                         isPro = state.value.isPro,
                         limits = state.value.limits,
+                        billingUnavailable = state.value.billingUnavailable,
                         onAction = onAction
                     )
                 } else {
@@ -308,6 +321,7 @@ fun SubscriptionScreen(
                         currentPlan = state.value.currentPlan,
                         isPro = state.value.isPro,
                         limits = state.value.limits,
+                        billingUnavailable = state.value.billingUnavailable,
                         onAction = onAction
                     )
                 }
@@ -334,6 +348,7 @@ private fun SubscriptionScreenCompact(
     currentPlan: SubscriptionPlan?,
     isPro: Boolean,
     limits: AppLimits,
+    billingUnavailable: Boolean,
     onAction: (SubscriptionAction) -> Unit
 ) {
     val activity = rememberPlatformActivity()
@@ -368,20 +383,26 @@ private fun SubscriptionScreenCompact(
                 onRetry = { onAction(SubscriptionAction.Retry) },
             )
         }
-        SubscribeActions(
+        SubscribeCta(
             selectedPlan = selectedPlan,
             onNavigateUp = onNavigateUp,
-            onPrivacyPolicy = onPrivacyPolicy,
-            onTerms = onTerms,
-            onRestore = { onAction(SubscriptionAction.RestorePurchases) },
-            showRestore = !isPro && currentPlan == null,
             currentPlan = currentPlan,
             hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
             isLoading = isLoading,
             enabled = !hasProductsError,
+            billingUnavailable = billingUnavailable,
+            onWatchRewardedAd = {
+                activity?.let { onAction(SubscriptionAction.WatchRewardedAd(it)) }
+            },
         ) {
             activity?.let { onAction(SubscriptionAction.Subscribe(selectedPlan(), it)) }
         }
+        SubscribeFooter(
+            onPrivacyPolicy = onPrivacyPolicy,
+            onTerms = onTerms,
+            onRestore = { onAction(SubscriptionAction.RestorePurchases) },
+            showRestore = !isPro && currentPlan == null,
+        )
         Spacer(modifier = Modifier.height(spacing.medium))
         ComparisonSection(limits = limits)
         Spacer(modifier = Modifier.height(spacing.medium))
@@ -404,6 +425,7 @@ private fun SubscriptionScreenExpanded(
     currentPlan: SubscriptionPlan?,
     isPro: Boolean,
     limits: AppLimits,
+    billingUnavailable: Boolean,
     onAction: (SubscriptionAction) -> Unit
 ) {
     val activity = rememberPlatformActivity()
@@ -411,6 +433,10 @@ private fun SubscriptionScreenExpanded(
         modifier = modifier.padding(spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(spacing.large)
     ) {
+        // The left column scrolls; the button that buys stays pinned under it.
+        // In a short window the whole pitch is taller than the screen, and a
+        // CTA that scrolled with it sat below the fold every time.
+        Column(modifier = Modifier.weight(1f)) {
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -442,20 +468,37 @@ private fun SubscriptionScreenExpanded(
                     onRetry = { onAction(SubscriptionAction.Retry) },
                 )
             }
-            SubscribeActions(
-                selectedPlan = selectedPlan,
-                onNavigateUp = onNavigateUp,
+            SubscribeFooter(
                 onPrivacyPolicy = onPrivacyPolicy,
                 onTerms = onTerms,
                 onRestore = { onAction(SubscriptionAction.RestorePurchases) },
                 showRestore = !isPro && currentPlan == null,
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // The pitch scrolls away under the pinned button; the rule is what
+            // makes a half-visible illustration read as "more above" rather
+            // than as a cut image.
+            HorizontalDivider(modifier = Modifier.padding(bottom = spacing.small))
+            SubscribeCta(
+                selectedPlan = selectedPlan,
+                onNavigateUp = onNavigateUp,
                 currentPlan = currentPlan,
                 hasFreeTrial = products[selectedPlan()]?.hasFreeTrial == true,
                 isLoading = isLoading,
                 enabled = !hasProductsError,
+                billingUnavailable = billingUnavailable,
+                onWatchRewardedAd = {
+                    activity?.let { onAction(SubscriptionAction.WatchRewardedAd(it)) }
+                },
             ) {
                 activity?.let { onAction(SubscriptionAction.Subscribe(selectedPlan(), it)) }
             }
+        }
         }
 
         Column(
@@ -512,7 +555,17 @@ private fun FreeTierNote() {
 
 @Composable
 private fun BenefitCarousel(pagerState: PagerState) {
-    HorizontalPager(state = pagerState) { page ->
+    // Autoplay only while the carousel is actually on screen: once the reader
+    // has scrolled down to the cards, pages turning above the fold are motion
+    // competing with the choice they are making.
+    var carouselOnScreen by remember { mutableStateOf(true) }
+    HorizontalPager(
+        state = pagerState,
+        modifier = Modifier.onGloballyPositioned { coordinates ->
+            val visibleHeight = coordinates.boundsInWindow().height
+            carouselOnScreen = visibleHeight >= coordinates.size.height * 0.5f
+        },
+    ) { page ->
         val benefit = benefits[page]
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -547,7 +600,7 @@ private fun BenefitCarousel(pagerState: PagerState) {
             )
         }
     }
-    CarouselAutoPlayHandler(pagerState, benefits.size)
+    CarouselAutoPlayHandler(pagerState, benefits.size, enabled = carouselOnScreen)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(
@@ -657,13 +710,19 @@ private fun PlanSelector(
                     }
                     else -> null
                 }
-                if (pill != null) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
+                // The slot is reserved on every card, pill or not, so the three
+                // cards' names and prices sit on one line instead of the pilled
+                // card's content dropping below its neighbours'.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(PlanPillSlotHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (pill != null) {
                         AppPill(
                             text = pill,
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(top = spacing.xsmall),
+                            modifier = Modifier.padding(top = spacing.xsmall),
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                             textStyle = MaterialTheme.typography.labelSmall,
@@ -702,17 +761,15 @@ private fun PlanSelector(
 }
 
 @Composable
-private fun SubscribeActions(
+private fun SubscribeCta(
     selectedPlan: () -> SubscriptionPlan,
     onNavigateUp: () -> Unit,
-    onPrivacyPolicy: () -> Unit,
-    onTerms: () -> Unit,
-    onRestore: () -> Unit,
-    showRestore: Boolean,
     currentPlan: SubscriptionPlan?,
     hasFreeTrial: Boolean,
     isLoading: Boolean,
     enabled: Boolean,
+    billingUnavailable: Boolean,
+    onWatchRewardedAd: () -> Unit,
     onSubscribe: () -> Unit
 ) {
     val plan = selectedPlan()
@@ -730,67 +787,110 @@ private fun SubscribeActions(
         )
     }
 
-    val fadeTransition = defaultFadeTransition()
-    AnimatedContent(
-        targetState = isLoading,
-        transitionSpec = { fadeTransition }
-    ) { loading ->
-        if (loading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .shimmer()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (billingUnavailable) {
+            // The store said no. A Subscribe button that can only fail is a
+            // dead end; the rewarded window is the one thing left to offer.
+            Text(
+                text = stringResource(SharedRes.strings.billing_unavailable_explainer),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
-        } else {
             AppFilledButton(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = onSubscribe,
-                enabled = enabled && !samePlan && !lifetimeOwned
+                onClick = onWatchRewardedAd,
             ) {
-                Crossfade(targetState = text) { value ->
-                    Text(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = value,
-                        // Five stacked controls sit under this one; emphasis is
-                        // what separates the button that buys from the four
-                        // that do not.
-                        style = MaterialTheme.typography.labelLargeEmphasized,
-                        textAlign = TextAlign.Center
+                Text(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(SharedRes.strings.remove_ads_for_duration),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        } else {
+            val fadeTransition = defaultFadeTransition()
+            AnimatedContent(
+                targetState = isLoading,
+                transitionSpec = { fadeTransition }
+            ) { loading ->
+                if (loading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .shimmer()
                     )
+                } else {
+                    AppFilledButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onSubscribe,
+                        enabled = enabled && !samePlan && !lifetimeOwned
+                    ) {
+                        Crossfade(targetState = text) { value ->
+                            Text(
+                                modifier = Modifier.fillMaxWidth(),
+                                text = value,
+                                // Five stacked controls sit under this one; emphasis is
+                                // what separates the button that buys from the four
+                                // that do not.
+                                style = MaterialTheme.typography.labelLargeEmphasized,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
             }
         }
+        AppTextButton(onClick = onNavigateUp) {
+            Text(stringResource(SharedRes.strings.not_now))
+        }
     }
-    AppTextButton(onClick = onNavigateUp) {
-        Text(stringResource(SharedRes.strings.not_now))
-    }
-    Text(
-        textAlign = TextAlign.Center,
-        // App Store Review Guideline 3.1.2 requires the App Store cancellation
-        // path on iOS; this shared paywall told every user to cancel in Google
-        // Play, which on iOS is both wrong and a review blocker.
-        text = stringResource(
-            if (usesAppleBilling) {
-                SharedRes.strings.subscription_disclaimer_ios
-            } else {
-                SharedRes.strings.subscription_disclaimer
+}
+
+@Composable
+private fun SubscribeFooter(
+    onPrivacyPolicy: () -> Unit,
+    onTerms: () -> Unit,
+    onRestore: () -> Unit,
+    showRestore: Boolean,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.small),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            textAlign = TextAlign.Center,
+            // App Store Review Guideline 3.1.2 requires the App Store cancellation
+            // path on iOS; this shared paywall told every user to cancel in Google
+            // Play, which on iOS is both wrong and a review blocker.
+            text = stringResource(
+                if (usesAppleBilling) {
+                    SharedRes.strings.subscription_disclaimer_ios
+                } else {
+                    SharedRes.strings.subscription_disclaimer
+                }
+            ),
+            style = MaterialTheme.typography.bodySmall
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
+            AppTextButton(onClick = onPrivacyPolicy) {
+                Text(stringResource(SharedRes.strings.privacy_policy))
             }
-        ),
-        style = MaterialTheme.typography.bodySmall
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
-        AppTextButton(onClick = onPrivacyPolicy) {
-            Text(stringResource(SharedRes.strings.privacy_policy))
+            AppTextButton(onClick = onTerms) {
+                Text(stringResource(SharedRes.strings.terms_conditions))
+            }
         }
-        AppTextButton(onClick = onTerms) {
-            Text(stringResource(SharedRes.strings.terms_conditions))
-        }
-    }
-    if (showRestore) {
-        AppTextButton(onClick = onRestore) {
-            Text(stringResource(SharedRes.strings.restore_purchases))
+        if (showRestore) {
+            AppTextButton(onClick = onRestore) {
+                Text(stringResource(SharedRes.strings.restore_purchases))
+            }
         }
     }
 }
@@ -1001,7 +1101,12 @@ private fun FaqSection() {
 }
 
 @Composable
-private fun CarouselAutoPlayHandler(pagerState: PagerState, carouselSize: Int, delayMillis: Long = 5000L) {
+private fun CarouselAutoPlayHandler(
+    pagerState: PagerState,
+    carouselSize: Int,
+    enabled: Boolean,
+    delayMillis: Long = 5000L,
+) {
     val reduceMotion = prefersReducedMotion()
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val interactions = remember(pagerState.interactionSource) {
@@ -1021,8 +1126,8 @@ private fun CarouselAutoPlayHandler(pagerState: PagerState, carouselSize: Int, d
         }
     }
 
-    LaunchedEffect(pagerState.currentPage, cooldownKey, reduceMotion) {
-        if (reduceMotion) return@LaunchedEffect
+    LaunchedEffect(pagerState.currentPage, cooldownKey, reduceMotion, enabled) {
+        if (reduceMotion || !enabled) return@LaunchedEffect
         delay(delayMillis)
         val nextPage = (pagerState.currentPage + 1) % carouselSize
         scope.launch { pagerState.animateScrollToPage(nextPage) }
@@ -1030,7 +1135,16 @@ private fun CarouselAutoPlayHandler(pagerState: PagerState, carouselSize: Int, d
 }
 
 private val SubscriptionCompactMaxWidth = 720.dp
+/** Room for one pill above every plan card, taken whether the card has one or not. */
+private val PlanPillSlotHeight = 28.dp
 private val SubscriptionExpandedMaxWidth = 1200.dp
+
+/** Index into [benefits] of the page a pitch opens on. */
+private fun SubscriptionPitch.benefitPage(): Int = when (this) {
+    SubscriptionPitch.QUIET -> 0
+    SubscriptionPitch.RAID_ALERTS -> 1
+    SubscriptionPitch.RAIDS -> 3
+}
 
 @Composable
 private fun SubscriptionScreenPreview() {
