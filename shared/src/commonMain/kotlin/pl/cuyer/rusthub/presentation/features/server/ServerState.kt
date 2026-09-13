@@ -47,7 +47,14 @@ data class ServerState(
  */
 @Immutable
 data class ForceWipeUi(
+    /** The whole figure, e.g. "18d 10h 55m" - what a screen reader is given. */
     val countdown: String,
+    /**
+     * The same figure one unit per entry, e.g. ["18d", "10h", "55m"], so the
+     * card can roll the minute on its own when only the minute changed instead
+     * of re-rolling the whole string every tick.
+     */
+    val countdownSegments: ImmutableList<String> = persistentListOf(),
     val dateLabel: String,
     /**
      * How far through the current wipe cycle we are, `0f..1f`. Drives the rail

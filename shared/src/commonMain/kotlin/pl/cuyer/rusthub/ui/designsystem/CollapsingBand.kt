@@ -124,7 +124,9 @@ private class CollapsingBandNestedScrollConnection(
         if (limit == 0f || offset == 0f || offset == limit) return Velocity.Zero
         val target = if (state.collapsedFraction < 0.5f) 0f else limit
         AnimationState(initialValue = offset).animateTo(target, settleSpec) {
-            state.heightOffset = value
+            // The spatial spring overshoots by a hair; the state stays within the band's
+            // range so the frame after the edge never reads as a dip.
+            state.heightOffset = value.coerceIn(limit, 0f)
         }
         return Velocity.Zero
     }

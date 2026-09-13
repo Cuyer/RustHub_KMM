@@ -2,7 +2,10 @@ package pl.cuyer.rusthub.ui.designsystem
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -62,6 +65,12 @@ fun AppPullToRefreshBox(
     modifier: Modifier = Modifier,
     state: PullToRefreshState = rememberPullToRefreshState(),
     appBarNestedScroll: Modifier = Modifier,
+    /**
+     * Inset for the indicator. The list screens draw their chrome over the top of this box
+     * (see `Modifier.listChrome`), so the indicator is pushed below it rather than appearing
+     * under the search bar.
+     */
+    indicatorPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable BoxScope.() -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -77,7 +86,9 @@ fun AppPullToRefreshBox(
             PullToRefreshDefaults.LoadingIndicator(
                 state = state,
                 isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(indicatorPadding),
             )
         },
     ) {

@@ -59,7 +59,10 @@ import pl.cuyer.rusthub.ui.designsystem.CollapsingBandState
 import pl.cuyer.rusthub.ui.designsystem.collapsingBand
 import pl.cuyer.rusthub.ui.designsystem.rememberCollapsingBandConnection
 import pl.cuyer.rusthub.ui.designsystem.rememberCollapsingBandState
+import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
+import pl.cuyer.rusthub.ui.designsystem.riseIn
+import androidx.compose.animation.AnimatedContent
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
@@ -178,90 +181,124 @@ fun MonumentDetailsScreen(
                     bandState = bandState,
                 )
             }
-            if (state.value.isLoading) {
-                // The pane is about to hold a tab strip over a column of cards, so the
-                // placeholder shows that instead of a spinner floating in an empty screen.
-                MonumentDetailsShimmer(modifier = Modifier.fillMaxSize())
-            } else if (pageCount > 0) {
-                PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
-                    tabs.forEachIndexed { index, tab ->
-                        key(tab.title) {
-                            // Tag the "Map" tab so the monument-details journey
-                            // can switch to it deterministically across locales.
-                            val isMapTab = tab.title == SharedRes.strings.map
-                            Tab(
-                                modifier = if (isMapTab) {
-                                    Modifier.testTag(TestTags.MONUMENT_TAB_MAP)
-                                } else {
-                                    Modifier
-                                },
-                                selected = pagerState.currentPage == index,
-                                onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                                text = { MonumentTabLabel(tab = tab) }
-                            )
-                        }
+            // Crossfaded, and the tab strip and pager rise into place, the same
+            // arrival item details stages: the skeleton used to be swapped for
+            // the loaded pane between one frame and the next.
+            val isLoading by remember(state) { derivedStateOf { state.value.isLoading } }
+            val contentState = when {
+                isLoading -> MonumentDetailsContentState.Loading
+                pageCount > 0 -> MonumentDetailsContentState.Content
+                else -> MonumentDetailsContentState.Empty
+            }
+            val fadeTransition = defaultFadeTransition()
+            AnimatedContent(
+                targetState = contentState,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = { fadeTransition },
+                label = "MonumentDetailsContentTransition",
+            ) { detailsState ->
+                when (detailsState) {
+                    MonumentDetailsContentState.Loading -> {
+                        // The pane is about to hold a tab strip over a column of cards, so
+                        // the placeholder shows that instead of a spinner floating in an
+                        // empty screen.
+                        MonumentDetailsShimmer(modifier = Modifier.fillMaxSize())
                     }
-                }
-                HorizontalPager(
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    state = pagerState
-                ) { page ->
-                    // The pager itself stays full width so the swipe target does,
-                    // but the page content is capped and centred. Every other
-                    // screen caps at SinglePaneListMaxWidth; these ten detail
-                    // pages were the only ones that did not, so on a tablet's
-                    // detail pane a 300dp ContentScale.Fit map sat marooned in
-                    // whitespace and description lines ran far past a comfortable
-                    // measure. On a phone the cap never binds.
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.TopCenter,
+
+                    MonumentDetailsContentState.Content -> Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .riseIn(),
                     ) {
-                        Box(Modifier.widthIn(max = SinglePaneListMaxWidth)) {
-                            CurrentMonumentDetailsContent(
-                                data = state.value.pages.getOrNull(page),
-                            )
+                        PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
+                            tabs.forEachIndexed { index, tab ->
+                                key(tab.title) {
+                                    // Tag the "Map" tab so the monument-details journey
+                                    // can switch to it deterministically across locales.
+                                    val isMapTab = tab.title == SharedRes.strings.map
+                                    Tab(
+                                        modifier = if (isMapTab) {
+                                            Modifier.testTag(TestTags.MONUMENT_TAB_MAP)
+                                        } else {
+                                            Modifier
+                                        },
+                                        selected = pagerState.currentPage == index,
+                                        onClick = {
+                                            scope.launch { pagerState.animateScrollToPage(index) }
+                                        },
+                                        text = { MonumentTabLabel(tab = tab) }
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalPager(
+                            modifier = Modifier
+                                .fillMaxSize(),
+                            state = pagerState
+                        ) { page ->
+                            // The pager itself stays full width so the swipe target does,
+                            // but the page content is capped and centred. Every other
+                            // screen caps at SinglePaneListMaxWidth; these ten detail
+                            // pages were the only ones that did not, so on a tablet's
+                            // detail pane a 300dp ContentScale.Fit map sat marooned in
+                            // whitespace and description lines ran far past a comfortable
+                            // measure. On a phone the cap never binds.
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.TopCenter,
+                            ) {
+                                Box(Modifier.widthIn(max = SinglePaneListMaxWidth)) {
+                                    CurrentMonumentDetailsContent(
+                                        data = state.value.pages.getOrNull(page),
+                                    )
+                                }
+                            }
                         }
                     }
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(spacing.medium),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(
-                        spacing.medium,
-                        Alignment.CenterVertically,
-                    ),
-                ) {
-                    Text(
-                        // Decorative kaomoji: a screen reader would otherwise
-                        // open this state with "left parenthesis, bullet,
-                        // underscore..." before the message that explains it.
-                        modifier = Modifier.clearAndSetSemantics {},
-                        text = "( •_•)?",
-                        style = MaterialTheme.typography.displayLargeEmphasized,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = stringResource(
-                            SharedRes.strings.no_additional_details
+
+                    MonumentDetailsContentState.Empty -> Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(spacing.medium),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(
+                            spacing.medium,
+                            Alignment.CenterVertically,
                         ),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    AppFilledButton(
-                        onClick = { onAction(MonumentDetailsAction.OnRetry) },
                     ) {
-                        Text(stringResource(SharedRes.strings.refresh))
+                        Text(
+                            // Decorative kaomoji: a screen reader would otherwise
+                            // open this state with "left parenthesis, bullet,
+                            // underscore..." before the message that explains it.
+                            modifier = Modifier.clearAndSetSemantics {},
+                            text = "( •_•)?",
+                            style = MaterialTheme.typography.displayLargeEmphasized,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text = stringResource(
+                                SharedRes.strings.no_additional_details
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        AppFilledButton(
+                            onClick = { onAction(MonumentDetailsAction.OnRetry) },
+                        ) {
+                            Text(stringResource(SharedRes.strings.refresh))
+                        }
                     }
                 }
             }
         }
     }
+}
+
+private enum class MonumentDetailsContentState {
+    Loading,
+    Content,
+    Empty,
 }
 
 /**

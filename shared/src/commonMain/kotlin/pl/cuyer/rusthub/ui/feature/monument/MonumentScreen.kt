@@ -28,7 +28,6 @@ import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -43,15 +42,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.OverscrollEffect
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.compose.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -66,13 +68,16 @@ import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.ui.designsystem.ListAppendFooter
 import pl.cuyer.rusthub.ui.designsystem.ListAppendState
 import pl.cuyer.rusthub.ui.designsystem.ListContentState
+import pl.cuyer.rusthub.ui.designsystem.ListEntrance
 import pl.cuyer.rusthub.ui.designsystem.ListScreenScrollToTopFab
 import pl.cuyer.rusthub.ui.designsystem.MonumentListItem
 import pl.cuyer.rusthub.ui.designsystem.MonumentListItemShimmer
 import pl.cuyer.rusthub.ui.designsystem.RustSearchBarTopAppBar
-import pl.cuyer.rusthub.ui.designsystem.animateReveal
-import pl.cuyer.rusthub.ui.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.ui.designsystem.listChrome
+import pl.cuyer.rusthub.ui.designsystem.listChromeSpacer
+import pl.cuyer.rusthub.ui.designsystem.listEntranceNow
+import pl.cuyer.rusthub.ui.designsystem.listRowEntrance
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.rememberDisplayedListContentState
 import pl.cuyer.rusthub.ui.designsystem.rememberPagerSwapGhostRows
@@ -109,16 +114,13 @@ fun MonumentScreen(
     val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
     val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
     val textFieldState = rememberTextFieldState("")
-    val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
-    val searchBarRevealSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val lazyListState = rememberLazyListState()
+    // Shared by the list and the chrome over it, so a drag that starts on the
+    // chip row bounces the rows on iOS exactly as one that starts on a row.
+    val overscrollEffect = rememberOverscrollEffect()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
     var showScrollToTopFab by remember { mutableStateOf(false) }
-    // Create the search bar behavior modifier once per scrollBehavior to avoid recreating
-    // Stored on the behavior since m3 1.5.0-alpha26, so the same instance is
-    // handed to MonumentScreenTopBar on every composition and it can keep skipping.
-    val topBarModifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
     val currentOnAction by rememberUpdatedState(onAction)
 
     ObserveAppLanguage { language ->
@@ -164,6 +166,18 @@ fun MonumentScreen(
     // Type/search changes rebuild the Pager; the grace period keeps warm
     // rebuilds from crossfading the list to the skeleton and back.
     val displayedContentState = rememberDisplayedListContentState(contentState)
+    // The rows rise in once, on the screen's first paint - straight from the
+    // cache on most visits, after the skeleton on a cold one. Saveable so a
+    // return from monument details or from another tab, which recomposes the
+    // list with its rows already there, restores the consumed flag and does not
+    // stage the arrival again under the shared element flying back into its row.
+    var pendingEntrance by rememberSaveable { mutableStateOf(true) }
+    // The chrome rides on the rows while there are rows; over a skeleton, an
+    // error or an empty state it stays put.
+    val chromeModifier = Modifier.listChrome(
+        listState = lazyListState.takeIf { displayedContentState == ListContentState.Content },
+        overscrollEffect = overscrollEffect,
+    )
     val onRefresh = remember(pagedList) {
         {
             currentOnAction(MonumentAction.OnRefresh)
@@ -192,8 +206,9 @@ fun MonumentScreen(
 
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
+            // Item 0 is the chrome spacer, so the top of the list is also the
+            // search bar fully back in place.
             lazyListState.scrollToItem(index.coerceAtLeast(0))
-            scrollBehavior.animateReveal(searchBarRevealSpec)
             currentOnAction(MonumentAction.OnScrollConsumed)
         }
     }
@@ -205,19 +220,14 @@ fun MonumentScreen(
             ListScreenScrollToTopFab(
                 visible = showScrollToTopFab,
                 onClick = {
-                    coroutineScope.launch {
-                        lazyListState.animateScrollToTopWithSearchBar(
-                            scrollBehavior = scrollBehavior,
-                            revealAnimationSpec = searchBarRevealSpec,
-                        )
-                    }
+                    coroutineScope.launch { lazyListState.animateScrollToItem(0) }
                 },
                 contentDescription = stringResource(SharedRes.strings.scroll_to_top),
             )
         },
         topBar = {
             MonumentScreenTopBar(
-                modifier = topBarModifier,
+                modifier = chromeModifier,
                 textFieldState = textFieldState,
                 searchQueryUi = searchQueryUi,
                 selectedType = selectedType,
@@ -227,7 +237,6 @@ fun MonumentScreen(
                 onTypeChange = onTypeChange
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
         MonumentScreenContent(
             innerPadding = innerPadding,
@@ -235,7 +244,12 @@ fun MonumentScreen(
             contentState = displayedContentState,
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            pagedContent = {
+            pagedContent = { chromeHeight ->
+                // Keyless on purpose: the arrival is staged from this
+                // composition's first frame, and the flag flipping below must
+                // not stage it again.
+                val entrance = remember { listEntranceNow(enabled = pendingEntrance) }
+                LaunchedEffect(Unit) { pendingEntrance = false }
                 // While a Pager rebuild (type/search change) has emptied the
                 // live list, the previous rows keep rendering through these
                 // accessors so the list never blanks between generations.
@@ -259,6 +273,9 @@ fun MonumentScreen(
                     peekItem = peekMonument,
                     getItem = getMonument,
                     lazyListState = lazyListState,
+                    overscrollEffect = overscrollEffect,
+                    chromeHeight = chromeHeight,
+                    entrance = entrance,
                     onMonumentClick = onMonumentClick,
                 )
             },
@@ -305,14 +322,22 @@ private fun MonumentScreenContent(
     contentState: ListContentState,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
-    pagedContent: @Composable () -> Unit,
+    pagedContent: @Composable (chromeHeight: Dp) -> Unit,
 ) {
+    // The chrome sits in the Scaffold's top-bar slot at its full height and
+    // slides over this box (see Modifier.listChrome), so the box is not padded
+    // below it: each list opens with a spacer this tall instead, and the pull
+    // indicator is pushed under the chrome rather than appearing beneath the
+    // search bar. Read here, in composition, because the height only changes
+    // when the chrome's content does, never per frame.
+    val chromeHeight = innerPadding.calculateTopPadding()
     AppPullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         state = pullToRefreshState,
+        indicatorPadding = PaddingValues(top = chromeHeight),
         modifier = Modifier
-            .padding(innerPadding)
+            .padding(bottom = innerPadding.calculateBottomPadding())
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
             .testTag(TestTags.MONUMENT_LIST)
@@ -325,11 +350,17 @@ private fun MonumentScreenContent(
             label = "MonumentContentTransition"
         ) { state ->
             when (state) {
-                ListContentState.Loading -> MonumentPendingSyncContent()
-                ListContentState.Error -> MonumentErrorContent(onRetry = onRefresh)
-                ListContentState.Empty -> MonumentEmptyContent(onRetry = onRefresh)
+                ListContentState.Loading -> MonumentPendingSyncContent(chromeHeight = chromeHeight)
+                ListContentState.Error -> MonumentErrorContent(
+                    chromeHeight = chromeHeight,
+                    onRetry = onRefresh,
+                )
+                ListContentState.Empty -> MonumentEmptyContent(
+                    chromeHeight = chromeHeight,
+                    onRetry = onRefresh,
+                )
                 ListContentState.Content -> {
-                    pagedContent()
+                    pagedContent(chromeHeight)
                 }
             }
         }
@@ -337,7 +368,7 @@ private fun MonumentScreenContent(
 }
 
 @Composable
-private fun MonumentPendingSyncContent() {
+private fun MonumentPendingSyncContent(chromeHeight: Dp) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -355,6 +386,7 @@ private fun MonumentPendingSyncContent() {
         verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        listChromeSpacer(chromeHeight)
         items(
             count = 8,
             key = { it },
@@ -372,15 +404,24 @@ private fun MonumentPendingSyncContent() {
 }
 
 @Composable
-private fun MonumentErrorContent(onRetry: () -> Unit) {
+private fun MonumentErrorContent(chromeHeight: Dp, onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag(TestTags.MONUMENT_LIST),
         contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
+        listChromeSpacer(chromeHeight)
         item(key = "error", contentType = "error") {
-            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+            // Viewport-tall so the message sits at rest, inset at the bottom by
+            // the chrome's height so it is centred in the part of the viewport
+            // the chrome does not cover.
+            Box(
+                modifier = Modifier
+                    .fillParentMaxSize()
+                    .padding(bottom = chromeHeight),
+                contentAlignment = Alignment.Center,
+            ) {
                 MonumentStateMessage(
                     icon = "(×_×)",
                     message = stringResource(SharedRes.strings.error_oops),
@@ -392,15 +433,21 @@ private fun MonumentErrorContent(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun MonumentEmptyContent(onRetry: () -> Unit) {
+private fun MonumentEmptyContent(chromeHeight: Dp, onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag(TestTags.MONUMENT_LIST),
         contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
+        listChromeSpacer(chromeHeight)
         item(key = "empty", contentType = "empty") {
-            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillParentMaxSize()
+                    .padding(bottom = chromeHeight),
+                contentAlignment = Alignment.Center,
+            ) {
                 MonumentStateMessage(
                     icon = "( •_•)?",
                     message = stringResource(SharedRes.strings.no_monuments_available),
@@ -454,6 +501,9 @@ private fun MonumentPagedListContent(
     peekItem: (Int) -> Monument?,
     getItem: (Int) -> Monument?,
     lazyListState: LazyListState,
+    overscrollEffect: OverscrollEffect?,
+    chromeHeight: Dp,
+    entrance: ListEntrance?,
     onMonumentClick: (String) -> Unit
 ) {
     val stringProvider = koinInject<StringProvider>()
@@ -468,8 +518,10 @@ private fun MonumentPagedListContent(
         // 2. Defer inset reading to the layout phase to prevent list recomposition
         contentPadding = PaddingValues(bottom = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        overscrollEffect = overscrollEffect,
     ) {
+        listChromeSpacer(chromeHeight)
         items(
             count = itemCount,
             key = { itemIndex ->
@@ -498,6 +550,7 @@ private fun MonumentPagedListContent(
                     .widthIn(max = SinglePaneListMaxWidth)
                     .fillMaxWidth()
                     .animateItem()
+                    .listRowEntrance(entrance, itemIndex)
                     .padding(horizontal = spacing.xmedium)
                     .testTag(TestTags.MONUMENT_LIST_ITEM),
                 // Keyed on the slug, not on the icon URL the item list keys on: the

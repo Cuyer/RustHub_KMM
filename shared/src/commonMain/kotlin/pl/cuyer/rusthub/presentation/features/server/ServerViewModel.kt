@@ -237,21 +237,17 @@ class ServerViewModel(
         val days = inWholeDays
         val hours = inWholeHours % 24
         val minutes = inWholeMinutes % 60
-        val countdown = buildString {
-            if (days > 0) {
-                append(days)
-                append(stringProvider.get(SharedRes.strings.days_short))
-                append(' ')
-            }
-            append(hours)
-            append(stringProvider.get(SharedRes.strings.hours_short))
-            append(' ')
-            append(minutes)
-            append(stringProvider.get(SharedRes.strings.minutes_short))
+        // One entry per unit, so the card can animate the unit that changed
+        // and leave the others standing.
+        val segments = buildList {
+            if (days > 0) add("$days${stringProvider.get(SharedRes.strings.days_short)}")
+            add("$hours${stringProvider.get(SharedRes.strings.hours_short)}")
+            add("$minutes${stringProvider.get(SharedRes.strings.minutes_short)}")
         }
         val target = ForceWipe.nextAfter(now).toLocalDateTime(TimeZone.currentSystemDefault())
         return ForceWipeUi(
-            countdown = countdown,
+            countdown = segments.joinToString(" "),
+            countdownSegments = segments.toImmutableList(),
             dateLabel = formatLocalDateTime(target),
             cycleProgress = ForceWipe.cycleProgress(now),
             isImminent = inWholeHours < IMMINENT_THRESHOLD_HOURS,

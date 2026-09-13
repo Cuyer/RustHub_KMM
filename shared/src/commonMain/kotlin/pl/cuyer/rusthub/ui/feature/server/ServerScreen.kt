@@ -17,6 +17,8 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -50,7 +52,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -72,9 +73,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.foundation.OverscrollEffect
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.key
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -108,9 +113,12 @@ import pl.cuyer.rusthub.ui.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.ui.designsystem.ServerListItem
 import pl.cuyer.rusthub.ui.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.ui.designsystem.WipeAlertPromptSheet
-import pl.cuyer.rusthub.ui.designsystem.animateReveal
-import pl.cuyer.rusthub.ui.designsystem.animateScrollToTopWithSearchBar
+import pl.cuyer.rusthub.ui.designsystem.ListEntrance
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.ui.designsystem.listChrome
+import pl.cuyer.rusthub.ui.designsystem.listChromeSpacer
+import pl.cuyer.rusthub.ui.designsystem.listEntranceNow
+import pl.cuyer.rusthub.ui.designsystem.listRowEntrance
 import pl.cuyer.rusthub.ui.designsystem.rememberDisplayedListContentState
 import pl.cuyer.rusthub.ui.designsystem.rememberPagerSwapGhostRows
 import pl.cuyer.rusthub.ui.designsystem.resolveListAppendState
@@ -167,15 +175,13 @@ fun ServerScreen(
     val wipeAlertPrompt by remember(state) { derivedStateOf { state.value.wipeAlertPrompt } }
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState()
-    val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
-    val searchBarRevealSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
+    // Shared by the list and the chrome over it, so a drag that starts on the
+    // force-wipe card bounces the rows on iOS exactly as one that starts on a row.
+    val overscrollEffect = rememberOverscrollEffect()
     val pullToRefreshState = rememberPullToRefreshState()
     var showScrollToTopFab by remember { mutableStateOf(false) }
-    // Stored on the behavior since m3 1.5.0-alpha26, so the same instance is
-    // handed to ServerScreenTopBar on every composition and it can keep skipping.
-    val topBarModifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
 
     LaunchedEffect(lazyListState) {
         snapshotFlow {
@@ -221,6 +227,18 @@ fun ServerScreen(
         }
     }
     val displayedContentState = rememberDisplayedListContentState(contentState, listGeneration)
+    // The rows rise in once, on the app's first paint - straight from the cache
+    // on most launches, after the skeleton on a cold one. Saveable so a return
+    // from server details or from another tab, which recomposes the list with
+    // its rows already there, restores the consumed flag and does not stage the
+    // arrival again.
+    var pendingEntrance by rememberSaveable { mutableStateOf(true) }
+    // The chrome rides on the rows while there are rows; over a skeleton, an
+    // error or an empty state it stays put.
+    val chromeModifier = Modifier.listChrome(
+        listState = lazyListState.takeIf { displayedContentState == ListContentState.Content },
+        overscrollEffect = overscrollEffect,
+    )
     // TTFD: the server list is the start destination, so "first rows (or a terminal
     // empty/error state) are on screen" is when the app is actually usable. Combined with
     // MainActivity's startup condition, this is what reportFullyDrawn waits for — and what
@@ -283,8 +301,9 @@ fun ServerScreen(
 
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
+            // Item 0 is the chrome spacer, so the top of the list is also the
+            // search bar fully back in place.
             lazyListState.scrollToItem(index.coerceAtLeast(0))
-            scrollBehavior.animateReveal(searchBarRevealSpec)
             currentOnAction(ServerAction.OnScrollConsumed)
         }
     }
@@ -296,19 +315,14 @@ fun ServerScreen(
             ListScreenScrollToTopFab(
                 visible = showScrollToTopFab,
                 onClick = {
-                    coroutineScope.launch {
-                        lazyListState.animateScrollToTopWithSearchBar(
-                            scrollBehavior = scrollBehavior,
-                            revealAnimationSpec = searchBarRevealSpec,
-                        )
-                    }
+                    coroutineScope.launch { lazyListState.animateScrollToItem(0) }
                 },
                 contentDescription = stringResource(SharedRes.strings.scroll_to_top),
             )
         },
         topBar = {
             ServerScreenTopBar(
-                modifier = topBarModifier,
+                modifier = chromeModifier,
                 textFieldState = textFieldState,
                 searchQueryUi = searchQueries,
                 selectedFilter = selectedFilter,
@@ -331,8 +345,6 @@ fun ServerScreen(
                 onWipingSoonSelected = { onAction(ServerAction.OnWipingSoonSelected) }
             )
         },
-        modifier = Modifier
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
         ServerScreenContent(
             innerPadding = innerPadding,
@@ -348,7 +360,12 @@ fun ServerScreen(
             onRefresh = onRefresh,
             onDismissSheet = onDismissSheet,
             onAction = onContentAction,
-            pagedContent = {
+            pagedContent = { chromeHeight ->
+                // Keyless on purpose: the arrival is staged from this
+                // composition's first frame, and the flag flipping below must
+                // not stage it again.
+                val entrance = remember { listEntranceNow(enabled = pendingEntrance) }
+                LaunchedEffect(Unit) { pendingEntrance = false }
                 // While a Pager rebuild (filter/search change) has emptied the
                 // live list, the previous rows keep rendering through these
                 // accessors so the list never blanks between generations.
@@ -372,6 +389,9 @@ fun ServerScreen(
                     peekItem = peekServerItem,
                     getItem = getServerItem,
                     lazyListState = lazyListState,
+                    overscrollEffect = overscrollEffect,
+                    chromeHeight = chromeHeight,
+                    entrance = entrance,
                     onServerLongClick = onLongServerClick,
                     onServerClick = onServerClick,
                     onToggleFollow = onToggleFollow
@@ -452,19 +472,28 @@ private fun ServerScreenContent(
     onRefresh: () -> Unit,
     onDismissSheet: () -> Unit,
     onAction: (ServerAction) -> Unit,
-    pagedContent: @Composable () -> Unit,
+    pagedContent: @Composable (chromeHeight: Dp) -> Unit,
 ) {
+    // The chrome sits in the Scaffold's top-bar slot at its full height and
+    // slides over this box (see Modifier.listChrome), so the box is not padded
+    // below it: each list opens with a spacer this tall instead, and the pull
+    // indicator is pushed under the chrome rather than appearing beneath the
+    // search bar. Read here, in composition, because the height only changes
+    // when the chrome's content does (the force-wipe card arriving, the offline
+    // banner), never per frame.
+    val chromeHeight = innerPadding.calculateTopPadding()
     AppPullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         state = pullToRefreshState,
+        indicatorPadding = PaddingValues(top = chromeHeight),
         // No SERVER_LIST tag here: the four LazyColumns below each carry it, and
         // tagging this outer Box too gave UIAutomator two matches for
         // By.res(SERVER_LIST). Resolving to this one - which does not scroll -
         // turns the benchmark's scroll into a silent no-op and bakes a useless
         // baseline profile.
         modifier = Modifier
-            .padding(innerPadding)
+            .padding(bottom = innerPadding.calculateBottomPadding())
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
     ) {
@@ -476,8 +505,11 @@ private fun ServerScreenContent(
             label = "ServerContentTransition"
         ) { state ->
             when (state) {
-                ListContentState.Loading -> ServerLoadingContent()
-                ListContentState.Error -> ServerErrorContent(onRetry = onRefresh)
+                ListContentState.Loading -> ServerLoadingContent(chromeHeight = chromeHeight)
+                ListContentState.Error -> ServerErrorContent(
+                    chromeHeight = chromeHeight,
+                    onRetry = onRefresh,
+                )
                 ListContentState.Empty -> {
                     // AnimatedContent keeps the outgoing branch composed for the
                     // length of the crossfade, and this lambda has its own
@@ -490,13 +522,14 @@ private fun ServerScreenContent(
                     val emptyWasFollowingFilter = remember { isFollowingFilter }
                     val emptyWasConnected = remember { isConnected }
                     ServerEmptyContent(
+                        chromeHeight = chromeHeight,
                         isConnected = emptyWasConnected,
                         isFollowingFilter = emptyWasFollowingFilter,
                         onRetry = onRefresh,
                         onBrowseAll = { onAction(ServerAction.OnFilterChange(ServerFilter.ALL)) },
                     )
                 }
-                ListContentState.Content -> pagedContent()
+                ListContentState.Content -> pagedContent(chromeHeight)
             }
         }
 
@@ -513,7 +546,7 @@ private fun ServerScreenContent(
 }
 
 @Composable
-private fun ServerLoadingContent() {
+private fun ServerLoadingContent(chromeHeight: Dp) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -530,6 +563,7 @@ private fun ServerLoadingContent() {
         verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        listChromeSpacer(chromeHeight)
         items(
             count = 6,
             key = { it },
@@ -548,6 +582,7 @@ private fun ServerLoadingContent() {
 
 @Composable
 private fun ServerEmptyContent(
+    chromeHeight: Dp,
     isConnected: Boolean,
     isFollowingFilter: Boolean,
     onRetry: () -> Unit,
@@ -559,8 +594,17 @@ private fun ServerEmptyContent(
             .testTag(TestTags.SERVER_LIST),
         contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
+        listChromeSpacer(chromeHeight)
         item(key = "empty", contentType = "empty") {
-            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+            // Viewport-tall so the message sits at rest, inset at the bottom by
+            // the chrome's height so it is centred in the part of the viewport
+            // the chrome does not cover.
+            Box(
+                modifier = Modifier
+                    .fillParentMaxSize()
+                    .padding(bottom = chromeHeight),
+                contentAlignment = Alignment.Center,
+            ) {
                 // An empty followed list is not a failure to load, so "Refresh"
                 // is the wrong offer: say what following buys and point at the
                 // catalogue to go get one.
@@ -589,15 +633,21 @@ private fun ServerEmptyContent(
 }
 
 @Composable
-private fun ServerErrorContent(onRetry: () -> Unit) {
+private fun ServerErrorContent(chromeHeight: Dp, onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag(TestTags.SERVER_LIST),
         contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
+        listChromeSpacer(chromeHeight)
         item(key = "error", contentType = "error") {
-            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillParentMaxSize()
+                    .padding(bottom = chromeHeight),
+                contentAlignment = Alignment.Center,
+            ) {
                 ServerStateMessage(
                     icon = "(×_×)",
                     message = stringResource(SharedRes.strings.error_oops),
@@ -657,6 +707,9 @@ private fun ServerPagedListContent(
     peekItem: (Int) -> ServerListItemUi?,
     getItem: (Int) -> ServerListItemUi?,
     lazyListState: LazyListState,
+    overscrollEffect: OverscrollEffect?,
+    chromeHeight: Dp,
+    entrance: ListEntrance?,
     onServerLongClick: (String?) -> Unit,
     onServerClick: (Long, String) -> Unit,
     onToggleFollow: (Long, String, Boolean) -> Unit
@@ -671,8 +724,10 @@ private fun ServerPagedListContent(
         // 2. Defer inset reading to the layout phase to prevent list recomposition
         contentPadding = PaddingValues(bottom = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        overscrollEffect = overscrollEffect,
     ) {
+        listChromeSpacer(chromeHeight)
         items(
             count = itemCount,
             key = { itemIndex ->
@@ -716,6 +771,7 @@ private fun ServerPagedListContent(
                     .widthIn(max = SinglePaneListMaxWidth)
                     .fillMaxWidth()
                     .animateItem()
+                    .listRowEntrance(entrance, itemIndex)
                     .padding(horizontal = spacing.xmedium)
                     .testTag(TestTags.SERVER_LIST_ITEM),
                 serverName = item.name,
@@ -809,7 +865,7 @@ private fun ServerFilterChips(
  * the same escalation the colours make. A reader who asked the OS for less
  * motion gets the settled card, the plain figure and a flat rail.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ForceWipeCard(
     forceWipe: ForceWipeUi,
@@ -913,35 +969,58 @@ private fun ForceWipeCard(
                         letterSpacing = ForceWipeEyebrowTracking,
                         color = secondaryText,
                     )
-                    // Each minute's figure rolls up into place and the old one
-                    // rolls out above it, on the spatial spring; a reader who
+                    // One unit per slot: the figure that changed rolls up into
+                    // place and the old one rolls out above it, on the spatial
+                    // spring, while the day and hour beside it stand still - the
+                    // whole string used to roll on every minute. A reader who
                     // asked for less motion sees a plain swap. Tabular figures
-                    // keep the width fixed so nothing else on the row moves.
-                    AnimatedContent(
-                        targetState = forceWipe.countdown,
-                        transitionSpec = {
-                            if (reduceMotion) {
-                                fadeIn(motion.fastEffectsSpec()) togetherWith
-                                    fadeOut(motion.fastEffectsSpec())
-                            } else {
-                                (slideInVertically(motion.defaultSpatialSpec<IntOffset>()) { it / 2 } +
-                                    fadeIn(motion.fastEffectsSpec())) togetherWith
-                                    (slideOutVertically(motion.defaultSpatialSpec<IntOffset>()) { -it / 2 } +
-                                        fadeOut(motion.fastEffectsSpec()))
-                            } using SizeTransform(clip = false)
+                    // keep each slot's width fixed so the row never shuffles.
+                    val figureStyle = MaterialTheme.typography.displaySmallEmphasized.copy(
+                        fontFeatureSettings = TabularFigures,
+                    )
+                    val countdown = forceWipe.countdown
+                    // A flow, not a row: the figure does not always fit beside
+                    // the date and the bell, and when it wraps it must wrap
+                    // between units ("18d 10h" over "55m"), never inside one.
+                    FlowRow(
+                        // Read as one figure, not three: "18d 10h 55m".
+                        modifier = Modifier.clearAndSetSemantics {
+                            contentDescription = countdown
                         },
-                        label = "force-wipe-countdown",
-                    ) { countdown ->
-                        Text(
-                            text = countdown,
-                            // Tabular figures: the countdown re-renders every minute,
-                            // and proportional digits made the whole string shuffle
-                            // sideways on each tick.
-                            style = MaterialTheme.typography.displaySmallEmphasized.copy(
-                                fontFeatureSettings = TabularFigures,
-                            ),
-                            color = accent,
-                        )
+                        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                        itemVerticalAlignment = Alignment.Bottom,
+                    ) {
+                        forceWipe.countdownSegments.forEachIndexed { index, segment ->
+                            key(index) {
+                                AnimatedContent(
+                                    targetState = segment,
+                                    transitionSpec = {
+                                        if (reduceMotion) {
+                                            fadeIn(motion.fastEffectsSpec()) togetherWith
+                                                fadeOut(motion.fastEffectsSpec())
+                                        } else {
+                                            (slideInVertically(
+                                                motion.defaultSpatialSpec<IntOffset>(),
+                                            ) { it / 2 } + fadeIn(motion.fastEffectsSpec()))
+                                                .togetherWith(
+                                                    slideOutVertically(
+                                                        motion.defaultSpatialSpec<IntOffset>(),
+                                                    ) { -it / 2 } + fadeOut(motion.fastEffectsSpec()),
+                                                )
+                                        } using SizeTransform(clip = false)
+                                    },
+                                    label = "force-wipe-countdown-$index",
+                                ) { figure ->
+                                    Text(
+                                        text = figure,
+                                        style = figureStyle,
+                                        color = accent,
+                                        softWrap = false,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 // Date and bell centred on each other, the pair sitting on the

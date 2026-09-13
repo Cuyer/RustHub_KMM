@@ -98,8 +98,11 @@ import pl.cuyer.rusthub.ui.designsystem.WipeAlertPromptSheet
 import pl.cuyer.rusthub.ui.designsystem.ServerDetailsShimmer
 import pl.cuyer.rusthub.ui.designsystem.ServerFollowToggle
 import pl.cuyer.rusthub.ui.designsystem.ServerWebsite
+import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
+import pl.cuyer.rusthub.ui.designsystem.riseIn
 import pl.cuyer.rusthub.ui.designsystem.shimmer
+import androidx.compose.animation.AnimatedContent
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.richTextHighlightColor
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
@@ -354,32 +357,57 @@ private fun ServerDetailsContent(
             .fillMaxSize()
     ) {
         ServerDetailsOfflineBanner(isVisible = !isConnected)
-        when {
-            // Pull to refresh on the loaded page too, not only on the error state: a details
-            // page is read minutes after it was cached, and OnRefresh was otherwise reachable
-            // only by failing to load in the first place.
-            hasDetails -> AppPullToRefreshBox(
-                isRefreshing = isLoading,
-                onRefresh = onRefresh,
-                modifier = Modifier.fillMaxSize(),
-                appBarNestedScroll = appBarNestedScroll,
-            ) {
-                ServerDetailsListContent(
-                    sections = sections,
-                    onSaveToClipboard = onSaveToClipboard,
-                    onShowMap = onShowMap,
+        // Crossfaded between the skeleton and the page, the way the item and
+        // monument details already arrive; the swap used to happen between one
+        // frame and the next, with the wipe hero appearing fully formed.
+        val contentState = when {
+            hasDetails -> ServerDetailsContentState.Content
+            isLoading -> ServerDetailsContentState.Loading
+            else -> ServerDetailsContentState.Unavailable
+        }
+        val fadeTransition = defaultFadeTransition()
+        AnimatedContent(
+            targetState = contentState,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = { fadeTransition },
+            label = "ServerDetailsContentTransition",
+        ) { detailsState ->
+            when (detailsState) {
+                // Pull to refresh on the loaded page too, not only on the error state: a
+                // details page is read minutes after it was cached, and OnRefresh was
+                // otherwise reachable only by failing to load in the first place.
+                ServerDetailsContentState.Content -> AppPullToRefreshBox(
+                    isRefreshing = isLoading,
+                    onRefresh = onRefresh,
+                    modifier = Modifier.fillMaxSize(),
+                    appBarNestedScroll = appBarNestedScroll,
+                ) {
+                    ServerDetailsListContent(
+                        sections = sections,
+                        onSaveToClipboard = onSaveToClipboard,
+                        onShowMap = onShowMap,
+                    )
+                }
+
+                ServerDetailsContentState.Loading ->
+                    ServerDetailsShimmer(modifier = Modifier.fillMaxSize())
+
+                // Reachable since notification deep links can open a server that
+                // was never cached and whose fetch failed. This branch used to
+                // render nothing at all, leaving a blank screen.
+                ServerDetailsContentState.Unavailable -> ServerDetailsUnavailable(
+                    onRefresh = onRefresh,
+                    appBarNestedScroll = appBarNestedScroll,
                 )
             }
-            isLoading -> ServerDetailsShimmer(modifier = Modifier.fillMaxSize())
-            // Reachable since notification deep links can open a server that
-            // was never cached and whose fetch failed. This branch used to
-            // render nothing at all, leaving a blank screen.
-            else -> ServerDetailsUnavailable(
-                onRefresh = onRefresh,
-                appBarNestedScroll = appBarNestedScroll,
-            )
         }
     }
+}
+
+private enum class ServerDetailsContentState {
+    Content,
+    Loading,
+    Unavailable,
 }
 
 /** Swipe down to retry, matching the item details error/empty states. */
@@ -471,6 +499,10 @@ private fun ServerDetailsListContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                // The page settles into place once, on arrival - the wipe hero
+                // is the answer the reader came for, and it lands the way the
+                // force-wipe card on the list does.
+                .riseIn()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
             verticalArrangement = Arrangement.spacedBy(spacing.xxmedium)

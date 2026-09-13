@@ -28,7 +28,6 @@ import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -43,16 +42,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.OverscrollEffect
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.PagingData
@@ -74,12 +76,15 @@ import pl.cuyer.rusthub.ui.designsystem.ItemListItemShimmer
 import pl.cuyer.rusthub.ui.designsystem.ListAppendFooter
 import pl.cuyer.rusthub.ui.designsystem.ListAppendState
 import pl.cuyer.rusthub.ui.designsystem.ListContentState
+import pl.cuyer.rusthub.ui.designsystem.ListEntrance
 import pl.cuyer.rusthub.ui.designsystem.ListScreenScrollToTopFab
 import pl.cuyer.rusthub.ui.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.ui.designsystem.RustSearchBarTopAppBar
-import pl.cuyer.rusthub.ui.designsystem.animateReveal
-import pl.cuyer.rusthub.ui.designsystem.animateScrollToTopWithSearchBar
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.ui.designsystem.listChrome
+import pl.cuyer.rusthub.ui.designsystem.listChromeSpacer
+import pl.cuyer.rusthub.ui.designsystem.listEntranceNow
+import pl.cuyer.rusthub.ui.designsystem.listRowEntrance
 import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.rememberDisplayedListContentState
 import pl.cuyer.rusthub.ui.designsystem.rememberPagerSwapGhostRows
@@ -117,15 +122,13 @@ fun ItemScreen(
     val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
     val scrollToIndex by remember(state) { derivedStateOf { state.value.scrollToIndex } }
     val textFieldState = rememberTextFieldState()
-    val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
-    val searchBarRevealSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val lazyListState = rememberLazyListState()
+    // Shared by the list and the chrome over it, so a drag that starts on the
+    // chip row bounces the rows on iOS exactly as one that starts on a row.
+    val overscrollEffect = rememberOverscrollEffect()
     val coroutineScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
     var showScrollToTopFab by remember { mutableStateOf(false) }
-    // Stored on the behavior since m3 1.5.0-alpha26, so the same instance is
-    // handed to ItemScreenTopBar on every composition and it can keep skipping.
-    val topBarModifier = with(scrollBehavior) { Modifier.searchBarScrollBehavior() }
     val currentOnAction by rememberUpdatedState(onAction)
 
     LaunchedEffect(lazyListState) {
@@ -168,6 +171,18 @@ fun ItemScreen(
         derivedStateOf { state.value.selectedCategory to state.value.query }
     }
     val displayedContentState = rememberDisplayedListContentState(contentState, listGeneration)
+    // The rows rise in once, on the screen's first paint - straight from the
+    // cache on most launches, after the skeleton on a cold one. Saveable so a
+    // return from item details or from another tab, which recomposes the list
+    // with its rows already there, restores the consumed flag and does not
+    // stage the arrival again under the shared element flying back into its row.
+    var pendingEntrance by rememberSaveable { mutableStateOf(true) }
+    // The chrome rides on the rows while there are rows; over a skeleton, an
+    // error or an empty state it stays put.
+    val chromeModifier = Modifier.listChrome(
+        listState = lazyListState.takeIf { displayedContentState == ListContentState.Content },
+        overscrollEffect = overscrollEffect,
+    )
     val onRefresh = remember { { currentOnAction(ItemAction.OnRefresh) } }
     val onSearchTriggered = remember(textFieldState) {
         { currentOnAction(ItemAction.OnSearch(textFieldState.text.toString())) }
@@ -211,8 +226,9 @@ fun ItemScreen(
 
     LaunchedEffect(scrollToIndex) {
         scrollToIndex?.let { index ->
+            // Item 0 is the chrome spacer, so the top of the list is also the
+            // search bar fully back in place.
             lazyListState.scrollToItem(index.coerceAtLeast(0))
-            scrollBehavior.animateReveal(searchBarRevealSpec)
             currentOnAction(ItemAction.OnScrollConsumed)
         }
     }
@@ -224,19 +240,14 @@ fun ItemScreen(
             ListScreenScrollToTopFab(
                 visible = showScrollToTopFab,
                 onClick = {
-                    coroutineScope.launch {
-                        lazyListState.animateScrollToTopWithSearchBar(
-                            scrollBehavior = scrollBehavior,
-                            revealAnimationSpec = searchBarRevealSpec,
-                        )
-                    }
+                    coroutineScope.launch { lazyListState.animateScrollToItem(0) }
                 },
                 contentDescription = stringResource(SharedRes.strings.scroll_to_top),
             )
         },
         topBar = {
             ItemScreenTopBar(
-                modifier = topBarModifier,
+                modifier = chromeModifier,
                 textFieldState = textFieldState,
                 searchQueryUi = searchQueryUi,
                 selectedCategory = selectedCategory,
@@ -247,7 +258,6 @@ fun ItemScreen(
                 onCategoryChange = onCategoryChange
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
         ItemScreenContent(
             innerPadding = innerPadding,
@@ -256,7 +266,12 @@ fun ItemScreen(
             isConnected = isConnected,
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            pagedContent = {
+            pagedContent = { chromeHeight ->
+                // Keyless on purpose: the arrival is staged from this
+                // composition's first frame, and the flag flipping below must
+                // not stage it again.
+                val entrance = remember { listEntranceNow(enabled = pendingEntrance) }
+                LaunchedEffect(Unit) { pendingEntrance = false }
                 // While a Pager rebuild (category/search change) has emptied
                 // the live list, the previous rows keep rendering through
                 // these accessors so the list never blanks between
@@ -281,6 +296,9 @@ fun ItemScreen(
                     peekItem = peekListItem,
                     getItem = getListItem,
                     lazyListState = lazyListState,
+                    overscrollEffect = overscrollEffect,
+                    chromeHeight = chromeHeight,
+                    entrance = entrance,
                     onItemClick = onItemClick
                 )
             },
@@ -332,18 +350,26 @@ private fun ItemScreenContent(
     isConnected: Boolean,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
-    pagedContent: @Composable () -> Unit,
+    pagedContent: @Composable (chromeHeight: Dp) -> Unit,
 ) {
+    // The chrome sits in the Scaffold's top-bar slot at its full height and
+    // slides over this box (see Modifier.listChrome), so the box is not padded
+    // below it: each list opens with a spacer this tall instead, and the pull
+    // indicator is pushed under the chrome rather than appearing beneath the
+    // search bar. Read here, in composition, because the height only changes
+    // when the chrome's content does (the offline banner), never per frame.
+    val chromeHeight = innerPadding.calculateTopPadding()
     AppPullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         state = pullToRefreshState,
+        indicatorPadding = PaddingValues(top = chromeHeight),
         // No ITEM_LIST tag here: the four LazyColumns below each carry it, and
         // tagging this outer Box too gave UIAutomator two matches for
         // By.res(ITEM_LIST). Resolving to this one - which does not scroll -
         // turns the benchmark's scroll into a silent no-op.
         modifier = Modifier
-            .padding(innerPadding)
+            .padding(bottom = innerPadding.calculateBottomPadding())
             .consumeWindowInsets(innerPadding)
             .fillMaxSize(),
     ) {
@@ -355,20 +381,24 @@ private fun ItemScreenContent(
             label = "ItemContentTransition"
         ) { state ->
             when (state) {
-                ListContentState.Loading -> ItemLoadingContent()
-                ListContentState.Error -> ItemErrorContent(onRetry = onRefresh)
+                ListContentState.Loading -> ItemLoadingContent(chromeHeight = chromeHeight)
+                ListContentState.Error -> ItemErrorContent(
+                    chromeHeight = chromeHeight,
+                    onRetry = onRefresh,
+                )
                 ListContentState.Empty -> ItemEmptyContent(
+                    chromeHeight = chromeHeight,
                     isConnected = isConnected,
                     onRetry = onRefresh,
                 )
-                ListContentState.Content -> pagedContent()
+                ListContentState.Content -> pagedContent(chromeHeight)
             }
         }
     }
 }
 
 @Composable
-private fun ItemLoadingContent() {
+private fun ItemLoadingContent(chromeHeight: Dp) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -384,6 +414,7 @@ private fun ItemLoadingContent() {
         verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        listChromeSpacer(chromeHeight)
         items(
             count = 8,
             key = { it },
@@ -401,15 +432,24 @@ private fun ItemLoadingContent() {
 }
 
 @Composable
-private fun ItemErrorContent(onRetry: () -> Unit) {
+private fun ItemErrorContent(chromeHeight: Dp, onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag(TestTags.ITEM_LIST),
         contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
+        listChromeSpacer(chromeHeight)
         item(key = "error", contentType = "error") {
-            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+            // Viewport-tall so the message sits at rest, inset at the bottom by
+            // the chrome's height so it is centred in the part of the viewport
+            // the chrome does not cover.
+            Box(
+                modifier = Modifier
+                    .fillParentMaxSize()
+                    .padding(bottom = chromeHeight),
+                contentAlignment = Alignment.Center,
+            ) {
                 ItemStateMessage(
                     icon = "(×_×)",
                     message = stringResource(SharedRes.strings.error_oops),
@@ -421,15 +461,21 @@ private fun ItemErrorContent(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun ItemEmptyContent(isConnected: Boolean, onRetry: () -> Unit) {
+private fun ItemEmptyContent(chromeHeight: Dp, isConnected: Boolean, onRetry: () -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag(TestTags.ITEM_LIST),
         contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
+        listChromeSpacer(chromeHeight)
         item(key = "empty", contentType = "empty") {
-            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillParentMaxSize()
+                    .padding(bottom = chromeHeight),
+                contentAlignment = Alignment.Center,
+            ) {
                 val message = if (!isConnected) {
                     stringResource(SharedRes.strings.no_items_available_offline)
                 } else {
@@ -493,6 +539,9 @@ private fun ItemPagedListContent(
     peekItem: (Int) -> ItemSummary?,
     getItem: (Int) -> ItemSummary?,
     lazyListState: LazyListState,
+    overscrollEffect: OverscrollEffect?,
+    chromeHeight: Dp,
+    entrance: ListEntrance?,
     onItemClick: (Long, String, String?) -> Unit
 ) {
     // Shared elements are disabled in the two-pane list-detail layout where
@@ -505,8 +554,10 @@ private fun ItemPagedListContent(
             .testTag(TestTags.ITEM_LIST),
         contentPadding = PaddingValues(bottom = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        overscrollEffect = overscrollEffect,
     ) {
+        listChromeSpacer(chromeHeight)
         items(
             count = itemCount,
             key = { itemIndex ->
@@ -533,6 +584,7 @@ private fun ItemPagedListContent(
                     .widthIn(max = SinglePaneListMaxWidth)
                     .fillMaxWidth()
                     .animateItem()
+                    .listRowEntrance(entrance, itemIndex)
                     .padding(horizontal = spacing.xmedium)
                     .testTag(TestTags.ITEM_LIST_ITEM),
                 imageModifier = Modifier.navSharedBounds(

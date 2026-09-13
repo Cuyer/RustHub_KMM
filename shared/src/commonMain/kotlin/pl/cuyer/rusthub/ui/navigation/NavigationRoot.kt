@@ -24,7 +24,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
+import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
@@ -301,7 +307,9 @@ private fun AppScaffold(
 ) {
     val entryProvider = rememberNavigationEntryProvider(navigator)
     val entries = navigationState.toEntries(entryProvider)
-    val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
+    val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>(
+        directive = rememberSinglePaneOnCompactHeightDirective(),
+    )
 
     // Plain layout instead of a material Scaffold. The outer chrome only ever stacked the nav
     // content above the banner ad and floated the snackbar over it — none of which needs
@@ -386,6 +394,34 @@ private fun AppScaffold(
                 )
             }
             if (hasBottomNav) GlobalBottomBannerAdSlot()
+        }
+    }
+}
+
+/**
+ * The list-detail pane directive, held to a single pane while the window is compact in
+ * height.
+ *
+ * Material's directive only looks at width, and an iPhone turned sideways is wider than the
+ * 840 dp expanded threshold, so every rotation swapped the single-pane scene for the two-pane
+ * one and back. That scene swap is where Navigation 3 crashes on iOS: the list entry belongs to
+ * both scenes while they cross-fade, and the second provider of its saveable state throws
+ * "Key ServerList was used multiple times" (reproduced on the simulator, on builds from before
+ * this change too). A phone in landscape has 400 dp of height to give two panes, which is no
+ * layout at all; keeping it single-pane both ways means there is no scene to switch to on
+ * rotation. Tablets keep their two panes in both orientations, so they never swap either.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3WindowSizeClassApi::class)
+@Composable
+private fun rememberSinglePaneOnCompactHeightDirective(): PaneScaffoldDirective {
+    val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
+    val compactHeight =
+        rememberWindowSizeClass().heightSizeClass == WindowHeightSizeClass.Compact
+    return remember(directive, compactHeight) {
+        if (compactHeight && directive.maxHorizontalPartitions > 1) {
+            directive.copy(maxHorizontalPartitions = 1)
+        } else {
+            directive
         }
     }
 }
