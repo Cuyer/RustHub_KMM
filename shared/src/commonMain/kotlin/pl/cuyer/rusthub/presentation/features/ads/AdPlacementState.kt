@@ -16,4 +16,10 @@ data class AdPlacementState(
      * readiness flag gates the CTA.
      */
     val showRemoveAdsOffer: Boolean = false,
+    /**
+     * True from the "Watch ad" tap until a creative is on screen or the chain
+     * has resolved without one: the dialog shows a wait, because the ad is
+     * loaded on demand rather than kept warm all session.
+     */
+    val isFindingAd: Boolean = false,
 )

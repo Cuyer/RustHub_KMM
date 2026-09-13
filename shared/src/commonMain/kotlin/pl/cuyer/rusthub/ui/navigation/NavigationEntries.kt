@@ -9,7 +9,6 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
-import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,8 +50,6 @@ import pl.cuyer.rusthub.ui.feature.subscription.SubscriptionScreen
 import pl.cuyer.rusthub.ui.navigation.Navigator
 import pl.cuyer.rusthub.ui.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.common.Urls
-import pl.cuyer.rusthub.domain.model.ads.AdPlacement
-import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.util.FarmingInterstitialController
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
@@ -392,36 +389,21 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
             if (event is UiEvent.Navigate) navigator.navigate(event.destination)
         }
 
-        val adViewModel = koinViewModel<AdPlacementViewModel>(
-            key = AdPlacement.FARMING_RESULT.name
-        ) { parametersOf(AdPlacement.FARMING_RESULT) }
-        val adState = adViewModel.state.collectAsStateWithLifecycle()
         val interstitialController: FarmingInterstitialController = koinInject()
-        val activity = rememberPlatformActivity()
-
-        LaunchedEffect(adState.value.showAds) {
-            if (adState.value.showAds) interstitialController.startPreloading()
-        }
 
         // Tracked rather than keyed purely off the plan id: the view model
         // outlives this composition, so leaving the tab and coming back (or
-        // rotating) re-runs the effect with the retained plan and would fire an
-        // interstitial for a solve that never happened — burning the first-solve
-        // guard and spending the AdMob frequency-cap window on a result the
-        // user already saw. Saveable so rotation is covered too.
+        // rotating) re-runs the effect with the retained plan and would count
+        // a solve that never happened. Saveable so rotation is covered too.
+        // A counted solve only ARMS the placement; the ad itself runs on the
+        // next transition out of this tab (see NavigationRoot), never over the
+        // plan the reader just asked for.
         var advertisedPlanId by rememberSaveable { mutableStateOf<String?>(null) }
         val planId = state.value.plan?.id
         LaunchedEffect(planId) {
             if (planId != null && planId != advertisedPlanId) {
                 advertisedPlanId = planId
-                // The plan is already rendered underneath; the interstitial
-                // covers it and hands it back on dismiss, so nothing gates on
-                // the ad resolving.
-                interstitialController.onSolveCompleted(
-                    activity = activity,
-                    canShowAds = adState.value.showAds,
-                    onFinished = {},
-                )
+                interstitialController.onSolveCompleted()
             }
         }
 

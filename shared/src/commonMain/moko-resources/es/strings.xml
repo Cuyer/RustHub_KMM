@@ -807,6 +807,8 @@
     <string name="remove_ads_dialog_cancel">No, gracias</string>
     <string name="remove_ads_granted">Listo — sin anuncios durante 24 horas.</string>
     <string name="remove_ads_granted_grace">No pudimos cargar el anuncio — culpa nuestra, no tuya. Te quitamos los anuncios 2 horas igualmente.</string>
+    <string name="remove_ads_finding">Buscando un anuncio…</string>
+    <string name="billing_unavailable_explainer">Pro no se puede comprar a través de la tienda en este dispositivo. Aun así puedes ocultar los anuncios un día cada vez.</string>
     <string name="server_type">Tipo de servidor</string>
     <string name="active_filters">Activos</string>
     <string name="limits">Límites</string>

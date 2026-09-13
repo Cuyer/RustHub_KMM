@@ -141,14 +141,16 @@ enum AdsBridge {
             }
         }
 
-        // The LARGE anchored adaptive size, matching Android's
-        // `AdSize.getLargeAnchoredAdaptiveBannerAdSize`. The plain
-        // current-orientation variant both platforms started from is deprecated
-        // in GMA 13, and its shorter slot draws less demand. Google documents
-        // this call as main-queue only; every caller here is on the Compose
-        // main thread.
+        // The STANDARD anchored adaptive size, matching Android's
+        // `AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize`. The large
+        // variant is documented for non-scrolling layouts and can take a fifth
+        // of the screen; every RustHub screen scrolls, and on a phone the large
+        // slot plus its control row was a third of every portrait screen. The
+        // orientation is read from the screen rather than through the
+        // deprecated current-orientation helper. Google documents these calls
+        // as main-queue only; every caller here is on the Compose main thread.
         IosAdsBridge.shared.bannerHeight = { widthPt in
-            let h = largeAnchoredAdaptiveBanner(
+            let h = anchoredAdaptiveBanner(
                 width: CGFloat(truncating: widthPt)
             ).size.height
             return KotlinDouble(double: Double(h))
@@ -164,7 +166,18 @@ enum AdsBridge {
                 // Only overwrite on success. Assigning unconditionally threw
                 // away an ad that was already loaded and ready whenever a later
                 // load happened to fail.
-                if let ad { RewardedHolder.shared.ad = ad }
+                if let ad {
+                    ad.paidEventHandler = { [weak ad] value in
+                        guard let ad else { return }
+                        reportAdPaid(
+                            format: "rewarded",
+                            adUnitId: ad.adUnitID,
+                            adSource: ad.responseInfo.loadedAdNetworkResponseInfo?.adSourceName,
+                            value: value
+                        )
+                    }
+                    RewardedHolder.shared.ad = ad
+                }
                 onResult(KotlinBoolean(bool: ad != nil), error?.localizedDescription)
             }
         }
@@ -198,7 +211,18 @@ enum AdsBridge {
                 // Only overwrite on success, for the same reason as rewarded:
                 // a later failed load must not throw away an ad that is loaded
                 // and waiting to be presented.
-                if let ad { InterstitialHolder.shared.ad = ad }
+                if let ad {
+                    ad.paidEventHandler = { [weak ad] value in
+                        guard let ad else { return }
+                        reportAdPaid(
+                            format: "interstitial",
+                            adUnitId: ad.adUnitID,
+                            adSource: ad.responseInfo.loadedAdNetworkResponseInfo?.adSourceName,
+                            value: value
+                        )
+                    }
+                    InterstitialHolder.shared.ad = ad
+                }
                 onResult(KotlinBoolean(bool: ad != nil), error?.localizedDescription)
             }
         }
@@ -218,7 +242,7 @@ enum AdsBridge {
         }
 
         IosAdsBridge.shared.bannerViewFactory = { adUnitId, widthPt, onAdLoaded in
-            let size = largeAnchoredAdaptiveBanner(
+            let size = anchoredAdaptiveBanner(
                 width: CGFloat(truncating: widthPt)
             )
             let banner = BannerView(adSize: size)
@@ -232,6 +256,15 @@ enum AdsBridge {
             }
             banner.delegate = observer
             BannerObserverRegistry.shared.retain(observer, for: banner)
+            banner.paidEventHandler = { [weak banner] value in
+                guard let banner else { return }
+                reportAdPaid(
+                    format: "banner",
+                    adUnitId: adUnitId,
+                    adSource: banner.responseInfo?.loadedAdNetworkResponseInfo?.adSourceName,
+                    value: value
+                )
+            }
             banner.load(Request())
             return banner
         }
@@ -369,4 +402,47 @@ final class InterstitialHolder: NSObject, FullScreenContentDelegate {
         onDismissed = nil
         onFailed = nil
     }
+}
+
+/// The standard anchored adaptive size for the screen's current orientation:
+/// 50-90 pt and never more than 15% of the screen, against the large size's
+/// 50-150 pt and 20%.
+///
+/// GMA 13 deprecates all three standard anchored helpers in favour of the
+/// large ones, so this compiles with a deprecation warning on purpose: the
+/// product decision (2026-09-13) is the standard size on both platforms,
+/// matching Android's `getCurrentOrientationAnchoredAdaptiveBannerAdSize`.
+/// If a GMA release removes these, the fallback is an inline adaptive size
+/// capped at 90 pt (`inlineAdaptiveBanner(width:maxHeight:)`), not the large
+/// anchored size. The orientation is read from the screen rather than through
+/// the (equally deprecated) current-orientation convenience.
+private func anchoredAdaptiveBanner(width: CGFloat) -> AdSize {
+    let bounds = UIScreen.main.bounds
+    return bounds.height >= bounds.width
+        ? portraitAnchoredAdaptiveBanner(width: width)
+        : landscapeAnchoredAdaptiveBanner(width: width)
+}
+
+/// Forwards one paid impression to the shared analytics event. The classic SDK
+/// reports revenue per impression through `paidEventHandler`; Firebase only
+/// collects it on its own when the AdMob app is linked to the Firebase
+/// project, which this app does not rely on (and must not combine with this,
+/// or every impression counts twice).
+private func reportAdPaid(format: String, adUnitId: String, adSource: String?, value: AdValue) {
+    let micros = Int64((value.value.doubleValue * 1_000_000).rounded())
+    let precision: String
+    switch value.precision {
+    case .precise: precision = "PRECISE"
+    case .estimated: precision = "ESTIMATED"
+    case .publisherProvided: precision = "PUBLISHER_PROVIDED"
+    default: precision = "UNKNOWN"
+    }
+    IosAdsBridge.shared.reportAdPaid(
+        format: format,
+        adUnitId: adUnitId,
+        adSource: adSource,
+        valueMicros: micros,
+        currencyCode: value.currencyCode,
+        precision: precision
+    )
 }

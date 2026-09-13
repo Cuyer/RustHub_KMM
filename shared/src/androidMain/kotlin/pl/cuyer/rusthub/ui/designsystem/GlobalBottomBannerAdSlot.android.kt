@@ -20,7 +20,10 @@ actual fun GlobalBottomBannerAdSlot() {
     }
     val adState by adViewModel.state.collectAsStateWithLifecycle()
     if (adState.showRemoveAdsOffer) {
-        RemoveAdsOfferDialog(onAction = adViewModel::onAction)
+        RemoveAdsOfferDialog(
+            onAction = adViewModel::onAction,
+            isFindingAd = adState.isFindingAd,
+        )
     }
     if (adState.showAds) {
         BannerAdCard(

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -34,7 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.AppAdaptiveTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -80,6 +81,7 @@ import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.util.rememberIsWideWindow
 import pl.cuyer.rusthub.ui.theme.personaColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
@@ -173,7 +175,7 @@ fun RaidDetailScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             Column {
-                MediumFlexibleTopAppBar(
+                AppAdaptiveTopAppBar(
                     scrollBehavior = scrollBehavior,
                     colors = appTopAppBarColors(),
                     title = {
@@ -236,24 +238,16 @@ fun RaidDetailScreen(
                 .fillMaxSize(),
             appBarNestedScroll = appBarNestedScroll,
         ) {
-            LazyColumn(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxHeight()
-                    .widthIn(max = RaidDetailMaxWidth),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    horizontal = spacing.medium,
-                    vertical = spacing.medium,
-                ),
-                verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
-            ) {
-                item("info") {
-                    RaidInfoCard(
-                        formattedRaidDateTime = current.formattedRaidDateTime,
-                        timeToRaidText = current.timeToRaidText,
-                        description = raid.description,
-                    )
-                }
+            val infoCard: @Composable () -> Unit = {
+                RaidInfoCard(
+                    formattedRaidDateTime = current.formattedRaidDateTime,
+                    timeToRaidText = current.timeToRaidText,
+                    description = raid.description,
+                )
+            }
+            // Everything under the info card, as list items, so the one-column
+            // and the two-column layouts share it.
+            val playersItems: LazyListScope.() -> Unit = {
                 // Once, at screen level: a per-player banner would repeat the same sentence for
                 // every row. Only while online — an offline device already shows its own banner.
                 if (current.hasPresenceError && current.isConnected) {
@@ -351,6 +345,53 @@ fun RaidDetailScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+            }
+            if (rememberIsWideWindow()) {
+                // Two columns at expanded width: the raid's own card on the
+                // left, the players and their presence on the right. One
+                // column left the lower third of a portrait screen empty and,
+                // on a phone on its side, put the players under the ad.
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxHeight()
+                        .widthIn(max = RaidDetailWideMaxWidth)
+                        .padding(horizontal = spacing.medium),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.large),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(2f)
+                            .padding(vertical = spacing.medium),
+                    ) {
+                        infoCard()
+                    }
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(3f)
+                            .fillMaxHeight(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            vertical = spacing.medium,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
+                        content = playersItems,
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxHeight()
+                        .widthIn(max = RaidDetailMaxWidth),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        horizontal = spacing.medium,
+                        vertical = spacing.medium,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
+                ) {
+                    item("info") { infoCard() }
+                    playersItems()
                 }
             }
         }
@@ -656,5 +697,6 @@ private fun PlayerRowShimmer() {
 }
 
 private val RaidDetailMaxWidth = 840.dp
+private val RaidDetailWideMaxWidth = 1100.dp
 private val AvatarSize = 48.dp
 private val PresenceWindowOptions = listOf(24, 48, 72)

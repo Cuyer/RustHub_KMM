@@ -260,6 +260,9 @@
     <string name="remove_ads_dialog_cancel">No thanks</string>
     <string name="remove_ads_granted">Nice one — ads are off for the next 24 hours.</string>
     <string name="remove_ads_granted_grace">Couldn't load an ad — our fault, not yours. Ads are off for 2 hours anyway.</string>
+    <string name="remove_ads_finding">Finding an ad…</string>
+    <string name="pro_title" translatable="false">RustHub Pro</string>
+    <string name="billing_unavailable_explainer">Pro can\'t be bought through the store on this device. You can still switch ads off for a day at a time.</string>
     <string name="app_info">App info</string>
     <string name="developer_info">Developer info</string>
     <string name="website">Website</string>

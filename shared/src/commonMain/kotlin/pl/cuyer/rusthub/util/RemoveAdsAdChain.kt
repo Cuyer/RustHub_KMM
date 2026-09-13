@@ -1,20 +1,24 @@
 package pl.cuyer.rusthub.util
 
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 
 private const val TAG = "ads_diag_remove_ads_chain"
 
 private const val FORMAT_REWARDED = "rewarded"
 private const val FORMAT_REWARDED_INTERSTITIAL = "rewarded_interstitial"
-private const val FORMAT_INTERSTITIAL = "interstitial"
 private const val SOURCE_GRACE = "grace"
 
 private const val REASON_NOT_READY = "not_ready"
 private const val REASON_SHOW_FAILED = "show_failed"
 private const val REASON_NO_AD_AVAILABLE = "no_ad_available"
 private const val REASON_EARNED = "earned"
-private const val REASON_WATCHED = "watched"
 
 /**
  * Why a suppression window was granted. The caller needs this to tell the user
@@ -31,12 +35,18 @@ enum class RemoveAdsGrant {
 }
 
 /**
- * Resolves a "remove ads" click into a definite outcome. The chain tries ad
- * formats in order of value — rewarded, then rewarded interstitial, then
- * plain interstitial — and if none can be shown because the loader failed
- * (no fill, still loading, SDK show error), it still grants a window: the
- * user asked to watch an ad and the app couldn't deliver one, which is never
- * the user's fault.
+ * Resolves a "remove ads" click into a definite outcome. The chain tries the
+ * two rewarded formats in order of value — rewarded, then rewarded
+ * interstitial — and if neither can be shown because the loader failed (no
+ * fill, still loading, SDK show error), it still grants a window: the user
+ * asked to watch an ad and the app couldn't deliver one, which is never the
+ * user's fault.
+ *
+ * Only rewarded formats, on purpose. A plain interstitial used to be the last
+ * rung and paid the full window for being dismissed. The offer promises "a
+ * short rewarded ad", and AdMob's rewards policy defines the reward mechanic
+ * for rewarded units; paying a reward for a non-rewarded format is outside
+ * it, and one policy strike is worth more than the rare extra impression.
  *
  * That grace window is deliberately much shorter than the earned one
  * ([GRACE_DURATION_MS] vs [RewardedAdManager.AD_FREE_DURATION_MS]). A grace
@@ -59,15 +69,60 @@ enum class RemoveAdsGrant {
 class RemoveAdsAdChain(
     private val rewardedAdManager: RewardedAdManager,
     private val rewardedInterstitialAdManager: RewardedInterstitialAdManager,
-    private val interstitialAdManager: InterstitialAdManager,
     private val analytics: AppAnalytics,
 ) {
 
-    /** Pre-load every format so a fallback is usually warm when needed. */
-    fun startPreloading() {
+    /** True while either format holds a creative that can be shown now. */
+    val readiness: Flow<Boolean> = combine(
+        rewardedAdManager.isReady,
+        rewardedInterstitialAdManager.isReady,
+    ) { rewarded, rewardedInterstitial -> rewarded || rewardedInterstitial }
+
+    /**
+     * Start loading the primary format. Called when the user shows intent -
+     * the offer dialog opening, the Settings row - never at session start.
+     *
+     * The chain used to warm both formats for every user the moment consent
+     * resolved. AdMob counted the result: roughly a third of the ads it filled
+     * for this app were ever shown, and the unshown two thirds were these
+     * fallbacks, loaded for a tap that almost never came and expired unseen.
+     * Mediation partners score that load-to-show ratio too. So one load, on
+     * intent, and the second format only if the first one fails.
+     */
+    fun prepare() {
         rewardedAdManager.startPreloading()
-        rewardedInterstitialAdManager.startPreloading()
-        interstitialAdManager.startPreloading()
+    }
+
+    /**
+     * [prepare], wait for a creative, then run the chain. Waits at most
+     * [READY_TIMEOUT_MS]; stops early once every format has given up. Either
+     * way [requestRemoveAds] resolves with whatever is ready, or the grace
+     * grant, so the tap always ends in a definite outcome.
+     */
+    suspend fun requestRemoveAdsWhenReady(
+        activity: Any,
+        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
+        onDeclined: () -> Unit,
+    ) {
+        prepare()
+        withTimeoutOrNull(READY_TIMEOUT_MS) {
+            coroutineScope {
+                val fallbackLoad = launch {
+                    rewardedAdManager.loadFailed.first { it }
+                    Napier.d(tag = TAG, message = "rewarded load failed; loading the fallback format")
+                    rewardedInterstitialAdManager.startPreloading()
+                }
+                combine(
+                    readiness,
+                    rewardedAdManager.loadFailed,
+                    rewardedInterstitialAdManager.loadFailed,
+                ) { ready, rewardedFailed, fallbackFailed ->
+                    ready || (rewardedFailed && fallbackFailed)
+                }.first { it }
+                fallbackLoad.cancel()
+            }
+        }
+        requestRemoveAds(activity, onGranted, onDeclined)
     }
 
     /**
@@ -116,7 +171,7 @@ class RemoveAdsAdChain(
     ) {
         if (!rewardedInterstitialAdManager.isReady.value) {
             fallback(FORMAT_REWARDED_INTERSTITIAL, REASON_NOT_READY)
-            tryInterstitial(activity, onGranted, lastReason = REASON_NO_AD_AVAILABLE)
+            grant(SOURCE_GRACE, REASON_NO_AD_AVAILABLE, GRACE_DURATION_MS, RemoveAdsGrant.GRACE, onGranted)
             return
         }
         rewardedInterstitialAdManager.showAd(
@@ -134,44 +189,7 @@ class RemoveAdsAdChain(
             onFailed = { reason ->
                 Napier.w(tag = TAG, message = "rewarded interstitial show failed: $reason")
                 fallback(FORMAT_REWARDED_INTERSTITIAL, REASON_SHOW_FAILED)
-                tryInterstitial(activity, onGranted, lastReason = REASON_SHOW_FAILED)
-            },
-        )
-    }
-
-    private fun tryInterstitial(
-        activity: Any,
-        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
-        lastReason: String,
-    ) {
-        if (!interstitialAdManager.isReady.value) {
-            fallback(FORMAT_INTERSTITIAL, REASON_NOT_READY)
-            grant(SOURCE_GRACE, lastReason, GRACE_DURATION_MS, RemoveAdsGrant.GRACE, onGranted)
-            return
-        }
-        interstitialAdManager.showAd(
-            activity = activity,
-            // Interstitials carry no reward callback: completing the
-            // show-and-dismiss cycle is the user "paying" for the window.
-            onDismissed = {
-                grant(
-                    FORMAT_INTERSTITIAL,
-                    REASON_WATCHED,
-                    RewardedAdManager.AD_FREE_DURATION_MS,
-                    RemoveAdsGrant.EARNED,
-                    onGranted,
-                )
-            },
-            onFailed = { reason ->
-                Napier.w(tag = TAG, message = "interstitial show failed: $reason")
-                fallback(FORMAT_INTERSTITIAL, REASON_SHOW_FAILED)
-                grant(
-                    SOURCE_GRACE,
-                    REASON_SHOW_FAILED,
-                    GRACE_DURATION_MS,
-                    RemoveAdsGrant.GRACE,
-                    onGranted,
-                )
+                grant(SOURCE_GRACE, REASON_SHOW_FAILED, GRACE_DURATION_MS, RemoveAdsGrant.GRACE, onGranted)
             },
         )
     }
@@ -210,5 +228,13 @@ class RemoveAdsAdChain(
          * to fill cannot suppress a meaningful amount of inventory.
          */
         const val GRACE_DURATION_MS: Long = 2 * 60 * 60 * 1000L // 2 hours
+
+        /**
+         * How long a tap waits for a creative before the chain resolves with
+         * what it has. A rewarded load normally lands in one to four seconds;
+         * past this the network is the problem and the grace grant is fairer
+         * than a spinner.
+         */
+        const val READY_TIMEOUT_MS: Long = 8_000L
     }
 }

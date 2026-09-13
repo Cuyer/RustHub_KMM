@@ -32,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -86,7 +85,7 @@ import pl.cuyer.rusthub.ui.designsystem.resolveListContentState
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.ObserveAppLanguage
-import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
+import pl.cuyer.rusthub.ui.util.rememberIsTwoPane
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
 import pl.cuyer.rusthub.domain.model.MonumentType
@@ -509,7 +508,7 @@ private fun MonumentPagedListContent(
     val stringProvider = koinInject<StringProvider>()
     // Shared elements are disabled in the two-pane list-detail layout where
     // both ends of the transition are visible at the same time.
-    val isTwoPane = rememberWindowSizeClass().widthSizeClass >= WindowWidthSizeClass.Expanded
+    val isTwoPane = rememberIsTwoPane()
     LazyColumn(
         state = lazyListState,
         modifier = Modifier

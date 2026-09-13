@@ -60,6 +60,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -122,7 +123,15 @@ fun RustSearchBarTopAppBar(
                 onSearchTriggered()
                 coroutineScope.launch { searchBarState.animateToCollapsed() }
             },
-            placeholder = { Text(stringResource(resourceId)) },
+            placeholder = {
+                // One line, always: in a narrow pane the two-line wrap made the
+                // Monuments bar 33 dp taller than its siblings.
+                Text(
+                    text = stringResource(resourceId),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             leadingIcon = {
                 if (searchBarState.currentValue == SearchBarValue.Expanded) {
                     IconButton(

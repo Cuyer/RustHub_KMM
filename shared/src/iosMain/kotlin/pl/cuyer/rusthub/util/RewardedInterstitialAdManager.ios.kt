@@ -10,6 +10,9 @@ actual class RewardedInterstitialAdManager {
     private val _isReady = MutableStateFlow(false)
     actual val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
 
+    // A stub never loads, so anyone waiting on it should stop at once.
+    actual val loadFailed: StateFlow<Boolean> = MutableStateFlow(true).asStateFlow()
+
     actual fun startPreloading() = Unit
 
     actual fun showAd(

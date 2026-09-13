@@ -109,6 +109,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppTextField
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.labelAccentColor
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.util.rememberIsWideWindow
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamUser
 import pl.cuyer.rusthub.presentation.features.raid.RaidDateTimeError
@@ -203,15 +204,9 @@ fun RaidFormScreen(
 
             RaidDateTimePickers(state = currentState, onAction = onAction)
 
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxHeight()
-                    .widthIn(max = RaidFormMaxWidth)
-                    .padding(spacing.medium)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(spacing.medium)
-            ) {
+            // Each section is a block the two layouts arrange differently; the
+            // blocks themselves do not know which layout they are in.
+            val detailsBlock: @Composable () -> Unit = {
                 RaidDetailsSection(
                     nameState = nameState,
                     descriptionState = descriptionState,
@@ -223,7 +218,8 @@ fun RaidFormScreen(
                         onAction(RaidFormAction.OnDateTimeFieldClick)
                     },
                 )
-
+            }
+            val playersBlock: @Composable () -> Unit = {
                 PlayersSection(
                     steamIds = state.value.steamIds,
                     knownUsers = state.value.knownUsers,
@@ -231,7 +227,8 @@ fun RaidFormScreen(
                     onAdd = { onAction(RaidFormAction.OnAddPlayersClick) },
                     onRemove = { id -> onAction(RaidFormAction.OnRemoveSteamId(id)) }
                 )
-
+            }
+            val notificationsBlock: @Composable () -> Unit = {
                 NotificationsSection(
                     raidStartReminderEnabled = state.value.raidStartReminderEnabled,
                     presenceOfflineToOnlineEnabled = state.value.presenceOfflineToOnlineEnabled,
@@ -249,7 +246,8 @@ fun RaidFormScreen(
                     },
                     onUpgradeClick = { onAction(RaidFormAction.OnUpgradeClick) },
                 )
-
+            }
+            val saveBlock: @Composable () -> Unit = {
                 AppFilledButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { onAction(RaidFormAction.OnSave) },
@@ -263,6 +261,51 @@ fun RaidFormScreen(
                         SharedRes.strings.update
                     }
                     Text(stringResource(textRes))
+                }
+            }
+            if (rememberIsWideWindow()) {
+                // Two columns at expanded width: the details on the left, the
+                // players, the alerts and the save button on the right. One
+                // 720 dp column on a phone on its side left half the width
+                // empty and put every field but the first under the ad.
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxHeight()
+                        .widthIn(max = RaidFormWideMaxWidth)
+                        .padding(spacing.medium)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.large),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                    ) {
+                        detailsBlock()
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                    ) {
+                        playersBlock()
+                        notificationsBlock()
+                        saveBlock()
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxHeight()
+                        .widthIn(max = RaidFormMaxWidth)
+                        .padding(spacing.medium)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(spacing.medium)
+                ) {
+                    detailsBlock()
+                    playersBlock()
+                    notificationsBlock()
+                    saveBlock()
                 }
             }
         }
@@ -695,7 +738,7 @@ private fun NotificationsSection(
     RaidFormSection(
         title = stringResource(SharedRes.strings.raid_notifications_label),
         badgeText = if (subscriptionKnown && !isPro) {
-            stringResource(SharedRes.strings.pro_badge)
+            stringResource(SharedRes.strings.pro)
         } else {
             null
         },
@@ -855,5 +898,6 @@ private fun RaidFormSection(
 /** Raids are near-term, so the date picker's year menu covers today plus the next two years. */
 private const val SelectableYearSpan = 2
 private val RaidFormMaxWidth = 720.dp
+private val RaidFormWideMaxWidth = 1100.dp
 private val PlayerAvatarSize = 48.dp
 private val PlayerIconSize = 24.dp

@@ -1,18 +1,14 @@
 package pl.cuyer.rusthub.android.ads
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,13 +16,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -36,14 +30,19 @@ import androidx.lifecycle.Lifecycle
 import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
 import com.google.android.libraries.ads.mobile.sdk.banner.AdView
 import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdEventCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
-import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.ui.ads.RemoveAdsChromeBar
+import pl.cuyer.rusthub.ui.ads.AdSlotChrome
+import pl.cuyer.rusthub.ui.ads.RemoveAdsColumnWidth
+import pl.cuyer.rusthub.ui.util.rememberIsShortWindow
 import pl.cuyer.rusthub.ui.testing.TestTags
-import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.BannerAdPreloadManager
+import pl.cuyer.rusthub.util.logAdPaid
 
 /** How often to re-check the preload buffer until the first ad appears. */
 private const val POLL_INTERVAL_MS = 500L
@@ -67,8 +66,16 @@ private const val REFRESH_INTERVAL_MS = 31_000L
 private const val REFILL_RETRY_MS = 5_000L
 
 /**
- * Adaptive anchored banner ad. Used for the single banner anchored above the
- * bottom navigation bar.
+ * Anchored adaptive banner ad. Used for the single banner anchored above the
+ * bottom navigation bar (or, in a short window, at the bottom of the content
+ * beside the navigation rail).
+ *
+ * The STANDARD anchored size, on purpose. The large variant this used to ask
+ * for is documented by AdMob for non-scrolling layouts and may take a fifth of
+ * the screen: on a 427 dp-wide phone it measured 133 dp, and with the control
+ * row and the bar under it the ad slot was a third of every portrait screen.
+ * Every RustHub screen scrolls. The current-orientation size caps at 90 dp and
+ * comes back shorter still on a phone on its side.
  *
  * The creative is served exclusively from the [BannerAdPreloadManager] cache —
  * there is no on-demand fallback load. The slot stays empty (no placeholder,
@@ -79,9 +86,10 @@ private const val REFILL_RETRY_MS = 5_000L
  * If the placement has no banner ad unit configured this composable emits
  * nothing, so callers don't need to guard against missing IDs.
  *
- * @param onDismissClick When non-null, shows a "remove ads" control in its own
- *                       row above the ad — never over the creative, per AdMob
- *                       banner policy — that surfaces the rewarded offer.
+ * @param onDismissClick When non-null, shows the "remove ads" control beside
+ *                       or above the ad — never over the creative, per AdMob
+ *                       banner policy — that surfaces the rewarded offer. See
+ *                       [AdSlotChrome] for the arrangement.
  */
 @Composable
 fun BannerAdCard(
@@ -99,15 +107,20 @@ fun BannerAdCard(
     val context = LocalContext.current
 
     // BoxWithConstraints supplies the actual rendered width in dp, which is
-    // required by the adaptive banner size API.
+    // required by the adaptive banner size API. In a short window the control
+    // takes a fixed column beside the creative, so the creative is sized to
+    // what is left.
+    val isShortWindow = rememberIsShortWindow()
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val widthDp = maxWidth.value.toInt().coerceAtLeast(1)
-        val adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)
+        val creativeWidth = if (isShortWindow) maxWidth - RemoveAdsColumnWidth else maxWidth
+        val widthDp = creativeWidth.value.toInt().coerceAtLeast(1)
+        val adSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp)
         val preloadId = remember(placement, adSize) {
             "${placement.analyticsName}-${adSize.width}x${adSize.height}"
         }
 
         val preloader = koinInject<BannerAdPreloadManager>()
+        val analytics = koinInject<AppAnalytics>()
         var ad by remember(preloadId, adUnitId) { mutableStateOf<BannerAd?>(null) }
         val activity = LocalActivity.current
 
@@ -144,16 +157,7 @@ fun BannerAdCard(
 
         val current = ad
         if (current != null && activity != null) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // The "remove ads" control shares a slim chrome bar with the "Ad"
-                // attribution label. It sits above the creative and never overlaps
-                // it (per AdMob banner policy), but the attribution fills the
-                // otherwise-empty left side so the row no longer wastes space.
-                if (onDismissClick != null) {
-                    RemoveAdsChromeBar(onDismissClick = onDismissClick)
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-
+            val creative: @Composable () -> Unit = {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -162,6 +166,10 @@ fun BannerAdCard(
                     shadowElevation = shadowElevation,
                     tonalElevation = tonalElevation,
                     shape = shape,
+                    // A hairline in the outline role: the creative is whatever
+                    // colour the network sends, and against the sand page its
+                    // edge measured 1.17:1 in light and glared in dark.
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Box(
                         modifier = Modifier
@@ -178,6 +186,20 @@ fun BannerAdCard(
                                     .fillMaxWidth()
                                     .height(adSize.height.dp),
                                 factory = { ctx ->
+                                    // Revenue is reported per impression through
+                                    // onAdPaid and nowhere else on this SDK; set
+                                    // before the ad is attached so no impression
+                                    // fires without a listener.
+                                    current.adEventCallback = object : BannerAdEventCallback {
+                                        override fun onAdPaid(value: AdValue) {
+                                            analytics.logAdPaid(
+                                                ad = current,
+                                                responseInfo = current.getResponseInfo(),
+                                                adFormat = AnalyticsEvent.AD_FORMAT_BANNER,
+                                                value = value,
+                                            )
+                                        }
+                                    }
                                     AdView(ctx).also {
                                         it.registerBannerAd(current, activity)
                                     }
@@ -187,6 +209,15 @@ fun BannerAdCard(
                         }
                     }
                 }
+            }
+            if (onDismissClick != null) {
+                AdSlotChrome(
+                    isShortWindow = isShortWindow,
+                    onRemoveAdsClick = onDismissClick,
+                    creative = creative,
+                )
+            } else {
+                creative()
             }
         }
     }

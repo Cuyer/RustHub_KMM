@@ -1,6 +1,11 @@
 package pl.cuyer.rusthub.ui.ads
 
+import org.koin.mp.KoinPlatform
 import platform.UIKit.UIView
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.RemoteConfig
+import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.BuildType
 
 /**
@@ -44,6 +49,37 @@ object IosAdsBridge {
 
     /** Set by Swift once MobileAds.start's completion handler fires. */
     var isSdkStarted: Boolean = false
+
+    /**
+     * Called by the host from every ad's `paidEventHandler`. The event goes
+     * out through the shared analytics sink, so both platforms report ad
+     * revenue in the same shape. Value arrives in micros (5_000 = $0.005)
+     * and precision as the SDK's enum name.
+     */
+    fun reportAdPaid(
+        format: String,
+        adUnitId: String,
+        adSource: String?,
+        valueMicros: Long,
+        currencyCode: String,
+        precision: String,
+    ) {
+        val koin = runCatching { KoinPlatform.getKoin() }.getOrNull() ?: return
+        // Same switch as Android. The iOS stub returns false: the classic SDK plus
+        // the AdMob-Firebase link already collect revenue, so this would double it.
+        if (!koin.get<RemoteConfig>().getBoolean(RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED)) return
+        val analytics = koin.get<AppAnalytics>()
+        analytics.log(
+            AnalyticsEvent.AdImpression(
+                adFormat = format,
+                adUnitId = adUnitId,
+                adSource = adSource,
+                valueMicros = valueMicros,
+                currencyCode = currencyCode,
+                precision = precision,
+            ),
+        )
+    }
 
     /**
      * Loads a rewarded ad for the given unit; reports success or an error.

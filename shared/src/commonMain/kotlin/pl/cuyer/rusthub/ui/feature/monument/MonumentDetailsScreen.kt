@@ -21,14 +21,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.AppAdaptiveTopAppBar
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -68,7 +67,8 @@ import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.ObserveAppLanguage
-import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
+import pl.cuyer.rusthub.ui.util.rememberIsShortWindow
+import pl.cuyer.rusthub.ui.util.rememberIsTwoPane
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.UsableEntity
 import pl.cuyer.rusthub.domain.model.displayName
@@ -97,7 +97,10 @@ fun MonumentDetailsScreen(
 ) {
     // Shared elements are disabled in the two-pane list-detail layout where
     // both ends of the transition are visible at the same time.
-    val isTwoPane = rememberWindowSizeClass().widthSizeClass >= WindowWidthSizeClass.Expanded
+    val isTwoPane = rememberIsTwoPane()
+    // The identity band repeats the bar's title beside the icon; in a short
+    // window that is 100 dp the tabs and the content need more.
+    val isShortWindow = rememberIsShortWindow()
     val title by remember(state) { derivedStateOf { state.value.monument?.name.orEmpty() } }
     val iconUrl by remember(state) { derivedStateOf { state.value.monument?.iconUrl } }
     val pageCount by remember(state) { derivedStateOf { state.value.pages.size } }
@@ -128,7 +131,7 @@ fun MonumentDetailsScreen(
             .testTag(TestTags.MONUMENT_DETAILS_ROOT)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            MediumFlexibleTopAppBar(
+            AppAdaptiveTopAppBar(
                 colors = appTopAppBarColors(),
                 scrollBehavior = scrollBehavior,
                 title = {
@@ -170,7 +173,7 @@ fun MonumentDetailsScreen(
                 // takes the pre-scroll first, the band the post-scroll first.
                 .nestedScroll(bandConnection)
         ) {
-            slug?.let { monumentSlug ->
+            if (!isShortWindow) slug?.let { monumentSlug ->
                 MonumentHeader(
                     name = title,
                     iconUrl = iconUrl,

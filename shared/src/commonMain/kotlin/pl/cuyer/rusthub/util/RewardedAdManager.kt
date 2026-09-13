@@ -16,6 +16,13 @@ expect class RewardedAdManager {
     val isReady: StateFlow<Boolean>
 
     /**
+     * Emits `true` once a load attempt has given up (no fill, error, retries
+     * exhausted) and nothing is loading, so a caller waiting for [isReady] can
+     * stop waiting and try the next format. Cleared when a new load starts.
+     */
+    val loadFailed: StateFlow<Boolean>
+
+    /**
      * Begin pre-loading. Safe to call multiple times; subsequent calls are
      * no-ops if loading has already started. Must be called after the GMA
      * SDK has been initialised (the Android implementation awaits

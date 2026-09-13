@@ -9,6 +9,7 @@
 
 package pl.cuyer.rusthub.ui.feature.raid
 
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -48,7 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.AppAdaptiveTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
@@ -116,6 +117,7 @@ import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.SettingsIconButton
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.util.rememberIsShortWindow
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.model.SteamUser
@@ -184,6 +186,10 @@ fun RaidSchedulerScreen(
             .collect { fabVisible = it }
     }
 
+    val isShortWindow = rememberIsShortWindow()
+    // Room for the FAB under the last card: its height plus a margin, so the
+    // card can scroll out from under it instead of ending behind it.
+    val fabClearance = (if (isShortWindow) 56.dp else 80.dp) + spacing.medium
     val scrollBehavior = appExitUntilCollapsedScrollBehavior()
     // The bar's connection rides on the content INSIDE the pull box, never on
     // this Scaffold — see [AppPullToRefreshBox] for the consumption-order
@@ -201,29 +207,45 @@ fun RaidSchedulerScreen(
             // Hide the FAB while scrolling down; bring it back on scroll-up
             // or when the list is back at the top.
             val newRaid = stringResource(SharedRes.strings.new_raid)
-            MediumExtendedFloatingActionButton(
-                onClick = { onAction(RaidSchedulerAction.OnAddClick) },
-                expanded = fabExpanded,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        // The label carries the name while expanded; collapsed,
-                        // the icon has to.
-                        contentDescription = if (fabExpanded) null else newRaid,
-                    )
-                },
-                text = { Text(newRaid) },
-                modifier = Modifier
-                    .testTag(TestTags.RAID_FAB)
-                    .animateFloatingActionButton(
-                        visible = fabVisible,
-                        alignment = Alignment.BottomEnd,
-                    ),
-            )
+            val fabIcon: @Composable () -> Unit = {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    // The label carries the name while expanded; collapsed,
+                    // the icon has to.
+                    contentDescription = if (fabExpanded) null else newRaid,
+                )
+            }
+            val fabText: @Composable () -> Unit = { Text(newRaid) }
+            val fabModifier = Modifier
+                .testTag(TestTags.RAID_FAB)
+                .animateFloatingActionButton(
+                    visible = fabVisible,
+                    alignment = Alignment.BottomEnd,
+                )
+            // The medium FAB is 80 dp tall. In a short window it sat over the
+            // only raid on screen, so a phone on its side gets the standard
+            // 56 dp one; the list pads its end so the last card scrolls clear.
+            if (isShortWindow) {
+                ExtendedFloatingActionButton(
+                    onClick = { onAction(RaidSchedulerAction.OnAddClick) },
+                    expanded = fabExpanded,
+                    icon = fabIcon,
+                    text = fabText,
+                    modifier = fabModifier,
+                )
+            } else {
+                MediumExtendedFloatingActionButton(
+                    onClick = { onAction(RaidSchedulerAction.OnAddClick) },
+                    expanded = fabExpanded,
+                    icon = fabIcon,
+                    text = fabText,
+                    modifier = fabModifier,
+                )
+            }
         },
         topBar = {
             Column {
-                MediumFlexibleTopAppBar(
+                AppAdaptiveTopAppBar(
                     scrollBehavior = scrollBehavior,
                     colors = appTopAppBarColors(),
                     title = {
@@ -341,7 +363,7 @@ fun RaidSchedulerScreen(
                                 // so this added the nav bar a second time and left a
                                 // dead strip under the last row.
                                 top = 0.dp,
-                                bottom = spacing.medium,
+                                bottom = fabClearance,
                                 start = 0.dp,
                                 end = 0.dp
                             ),
@@ -370,7 +392,7 @@ fun RaidSchedulerScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag(TestTags.RAID_LIST),
-                            contentPadding = PaddingValues(bottom = spacing.medium),
+                            contentPadding = PaddingValues(bottom = fabClearance),
                         ) {
                             item(key = "error", contentType = "error") {
                                 Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -390,7 +412,7 @@ fun RaidSchedulerScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag(TestTags.RAID_LIST),
-                            contentPadding = PaddingValues(bottom = spacing.medium),
+                            contentPadding = PaddingValues(bottom = fabClearance),
                         ) {
                             item(key = "empty", contentType = "empty") {
                                 Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -403,7 +425,7 @@ fun RaidSchedulerScreen(
                         val haptics = LocalHapticFeedback.current
                         LazyColumn(
                             state = listState,
-                            contentPadding = PaddingValues(bottom = spacing.medium),
+                            contentPadding = PaddingValues(bottom = fabClearance),
                             verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier

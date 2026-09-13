@@ -49,7 +49,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.AppAdaptiveTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -210,7 +210,7 @@ fun SettingsScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            MediumFlexibleTopAppBar(
+            AppAdaptiveTopAppBar(
                 scrollBehavior = scrollBehavior,
                 colors = appTopAppBarColors(),
                 title = { Text(text = stringResource(SharedRes.strings.settings)) },
@@ -288,6 +288,7 @@ fun SettingsScreen(
                         loading = false,
                         isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
                         canWatchRewardedAd = state.value.canWatchRewardedAd,
+                        isFindingAd = state.value.isFindingAd,
                         isAdSuppressed = state.value.isAdSuppressed,
                         suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                         onAction = onAction,
@@ -315,6 +316,7 @@ fun SettingsScreen(
                         loading = false,
                         isPrivacyOptionsRequired = state.value.isPrivacyOptionsRequired,
                         canWatchRewardedAd = state.value.canWatchRewardedAd,
+                        isFindingAd = state.value.isFindingAd,
                         isAdSuppressed = state.value.isAdSuppressed,
                         suppressionRemainingSeconds = state.value.suppressionRemainingSeconds,
                         onAction = onAction,
@@ -378,6 +380,7 @@ private fun SettingsScreenCompact(
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
     canWatchRewardedAd: Boolean,
+    isFindingAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
@@ -422,6 +425,7 @@ private fun SettingsScreenCompact(
             isPrivacyOptionsRequired = isPrivacyOptionsRequired,
             subscribed = subscribed,
             canWatchRewardedAd = canWatchRewardedAd,
+            isFindingAd = isFindingAd,
             isAdSuppressed = isAdSuppressed,
             suppressionRemainingSeconds = suppressionRemainingSeconds,
         )
@@ -446,6 +450,7 @@ private fun SettingsScreenExpanded(
     loading: Boolean,
     isPrivacyOptionsRequired: Boolean,
     canWatchRewardedAd: Boolean,
+    isFindingAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
     onAction: (SettingsAction) -> Unit,
@@ -509,6 +514,7 @@ private fun SettingsScreenExpanded(
                     isPrivacyOptionsRequired = isPrivacyOptionsRequired,
                     subscribed = subscribed,
                     canWatchRewardedAd = canWatchRewardedAd,
+                    isFindingAd = isFindingAd,
                     isAdSuppressed = isAdSuppressed,
                     suppressionRemainingSeconds = suppressionRemainingSeconds,
                 )
@@ -881,6 +887,7 @@ private fun OtherSection(
     isPrivacyOptionsRequired: Boolean,
     subscribed: Boolean,
     canWatchRewardedAd: Boolean,
+    isFindingAd: Boolean,
     isAdSuppressed: Boolean,
     suppressionRemainingSeconds: Int,
 ) {
@@ -899,10 +906,18 @@ private fun OtherSection(
                 SettingsButton(
                     position = position,
                     text = buttonText,
+                    // The ad loads on demand once the row is tapped, so the row
+                    // says it is finding one; a greyed row with no reason reads
+                    // as broken.
+                    supportingText = if (isFindingAd) {
+                        stringResource(SharedRes.strings.remove_ads_finding)
+                    } else {
+                        null
+                    },
                     icon = Icons.Default.SmartDisplay,
-                    enabled = canWatchRewardedAd,
+                    enabled = canWatchRewardedAd && !isFindingAd,
                     onClick = {
-                        if (canWatchRewardedAd && !isAdSuppressed) {
+                        if (canWatchRewardedAd && !isAdSuppressed && !isFindingAd) {
                             onAction(SettingsAction.OnWatchRewardedAd(activity))
                         }
                     },

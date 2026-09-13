@@ -32,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -102,7 +101,7 @@ import pl.cuyer.rusthub.presentation.features.item.ItemState
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
-import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
+import pl.cuyer.rusthub.ui.util.rememberIsTwoPane
 
 private val SinglePaneListMaxWidth = 720.dp
 
@@ -546,7 +545,7 @@ private fun ItemPagedListContent(
 ) {
     // Shared elements are disabled in the two-pane list-detail layout where
     // both ends of the transition are visible at the same time.
-        val isTwoPane = rememberWindowSizeClass().widthSizeClass >= WindowWidthSizeClass.Expanded
+        val isTwoPane = rememberIsTwoPane()
     LazyColumn(
         state = lazyListState,
         modifier = Modifier

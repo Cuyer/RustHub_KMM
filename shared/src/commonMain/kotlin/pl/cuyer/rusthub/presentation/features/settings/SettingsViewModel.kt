@@ -149,22 +149,6 @@ class SettingsViewModel(
         observeConnectivity()
         observeAdsSession()
         observeAdSuppression()
-        preloadWhenConsented()
-    }
-
-    /**
-     * Warms the "remove ads" formats only once UMP says ads may be requested
-     * and the ad SDK is up — consent runs on the first signed-in screen, so
-     * preloading unconditionally could fire an ad request while the consent
-     * form is still on screen. Settings can also be reached before this
-     * session's consent pass has run, where `canRequestAds` is already true
-     * from persisted consent but the SDK has not started yet.
-     */
-    private fun preloadWhenConsented() {
-        coroutineScope.launch {
-            adsSessionCoordinator.state.first { it.canRequestAds && it.isSdkReady }
-            removeAdsAdChain.startPreloading()
-        }
     }
 
     fun onAction(action: SettingsAction) {
@@ -654,16 +638,26 @@ class SettingsViewModel(
             }
             return
         }
-        removeAdsAdChain.requestRemoveAds(
-            activity = activity,
-            onGranted = { durationMs, grant ->
-                adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
-                announceGrant(grant)
-            },
-            onDeclined = {
-                // User closed the ad before earning the reward — no suppression granted.
-            },
-        )
+        if (currentState.isFindingAd) return
+        coroutineScope.launch {
+            _state.update { it.copy(isFindingAd = true) }
+            try {
+                // Loaded on demand: the row says it is finding an ad until the
+                // chain resolves with a creative or the grace grant.
+                removeAdsAdChain.requestRemoveAdsWhenReady(
+                    activity = activity,
+                    onGranted = { durationMs, grant ->
+                        adsEntitlementCoordinator.grantTemporarySuppression(durationMs)
+                        announceGrant(grant)
+                    },
+                    onDeclined = {
+                        // User closed the ad before earning the reward — no suppression granted.
+                    },
+                )
+            } finally {
+                _state.update { it.copy(isFindingAd = false) }
+            }
+        }
     }
 
     /**

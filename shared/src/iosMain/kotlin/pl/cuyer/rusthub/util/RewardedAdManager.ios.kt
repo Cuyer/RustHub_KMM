@@ -30,6 +30,9 @@ actual class RewardedAdManager {
     private val _isReady = MutableStateFlow(false)
     actual val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
 
+    private val _loadFailed = MutableStateFlow(false)
+    actual val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+
     // GMA wants its load calls on the main thread, and the retry timer has to
     // hand back to it too.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -42,6 +45,7 @@ actual class RewardedAdManager {
     private var isLoading = false
 
     actual fun startPreloading() {
+        _loadFailed.value = false
         load(attempt = 0)
     }
 
@@ -69,6 +73,7 @@ actual class RewardedAdManager {
             Napier.w(tag = TAG) { "Rewarded load failed (attempt $attempt): $error" }
             if (attempt >= MAX_LOAD_RETRIES) {
                 Napier.w(tag = TAG) { "Rewarded retries exhausted; chain will fall back to grace" }
+                _loadFailed.value = true
                 return@loadRewarded
             }
             val next = attempt + 1

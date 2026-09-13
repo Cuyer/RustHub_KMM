@@ -496,6 +496,7 @@ actual fun platformModule(passphrase: String): Module {
                 analytics = get(),
                 adsEntitlementCoordinator = get(),
                 reviewPromptCoordinator = get(),
+                removeAdsAdChain = get(),
                 initialPlan = plan,
                 source = source
             )
