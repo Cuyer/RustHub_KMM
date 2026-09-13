@@ -4,7 +4,6 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateTo
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -35,9 +34,10 @@ import kotlin.math.roundToInt
  * a zip. As a nested-scroll participant of its own it moves 1:1 with the
  * content: the bar collapses first (it is the outer connection and takes the
  * pre-scroll), then the band scrolls away under it over its own height, and
- * on the way back the band returns before the bar. The bar's own settle then
- * springs the band to an edge with the same spatial spec, so nothing rests
- * half-clipped.
+ * on the way back the band returns before the bar. On release it springs to
+ * the nearer edge on [appEdgeSettleSpec] - spatial speed without the bounce,
+ * because a bounce against the clamp draws as the band trembling at its edge -
+ * so nothing rests half-clipped.
  */
 @Stable
 class CollapsingBandState(initialHeightOffset: Float = 0f) {
@@ -89,7 +89,7 @@ fun rememberCollapsingBandState(): CollapsingBandState =
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun rememberCollapsingBandConnection(state: CollapsingBandState): NestedScrollConnection {
-    val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val settleSpec = appEdgeSettleSpec()
     return remember(state, settleSpec) { CollapsingBandNestedScrollConnection(state, settleSpec) }
 }
 
@@ -124,8 +124,8 @@ private class CollapsingBandNestedScrollConnection(
         if (limit == 0f || offset == 0f || offset == limit) return Velocity.Zero
         val target = if (state.collapsedFraction < 0.5f) 0f else limit
         AnimationState(initialValue = offset).animateTo(target, settleSpec) {
-            // The spatial spring overshoots by a hair; the state stays within the band's
-            // range so the frame after the edge never reads as a dip.
+            // The settle spring does not overshoot, but the state stays within the band's
+            // range regardless, so a frame past the edge can never read as a dip.
             state.heightOffset = value.coerceIn(limit, 0f)
         }
         return Velocity.Zero

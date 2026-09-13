@@ -3,6 +3,9 @@ package pl.cuyer.rusthub.ui.designsystem
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.DecayAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.rememberSplineBasedDecay
@@ -32,11 +35,14 @@ import kotlin.math.abs
  *    a drag that is a one-frame lag; during a fling it is a hitch exactly where the bar comes to
  *    rest, and on iOS, where a flick moves 60 px a frame, a visible hop. Here the list is
  *    handed every pixel the bar did not take, so the collapse and the scroll are one motion.
- * 2. **It settles on the app's spatial spring.** M3 settles a half-scrolled bar with
+ * 2. **It settles at spatial speed, critically damped.** M3 settles a half-scrolled bar with
  *    `MotionSchemeKeyTokens.DefaultEffects`, which under `MotionScheme.expressive()` is
  *    damping 1.0 / stiffness 1600 - a spring drawn for alpha and colour. Across the ~100dp a
- *    medium flexible bar travels that is a pop, not a movement. Everything else in this app
- *    that MOVES is on the spatial spec: `AppExpandable`, the identity band, the list entrance.
+ *    medium flexible bar travels that is a pop, not a movement. The spatial spring has the
+ *    right duration but it bounces, and `TopAppBarState.heightOffset` is clamped: the
+ *    overshoot is cut off while every swing back inside the range still shows, as a bar that
+ *    peeks open at its edge a few times before it rests. [appEdgeSettleSpec] keeps the
+ *    spatial stiffness and drops the bounce; the identity band settles on the same spring.
  *
  * Use this everywhere instead of calling [TopAppBarDefaults] directly.
  */
@@ -47,10 +53,27 @@ fun appExitUntilCollapsedScrollBehavior(
 ): TopAppBarScrollBehavior {
     // Singletons per motion scheme and density, so the remember below still hits on every
     // recomposition and the bar keeps skipping.
-    val snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val snapAnimationSpec = appEdgeSettleSpec()
     val flingAnimationSpec = rememberSplineBasedDecay<Float>()
     return remember(state, snapAnimationSpec, flingAnimationSpec) {
         AppExitUntilCollapsedScrollBehavior(state, snapAnimationSpec, flingAnimationSpec)
+    }
+}
+
+/**
+ * The spring for settling a value that is clamped at its edges - a bar's height offset, the
+ * identity band's. It takes the spatial spec's stiffness, so the movement lasts as long as
+ * everything else that moves, at critical damping: the spatial spring's bounce is drawn for
+ * free movement, and against a clamp the overshoot is clipped while each swing back inside
+ * the range still draws, which reads as the band trembling at its edge after a small drag.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun appEdgeSettleSpec(): AnimationSpec<Float> {
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    return remember(spatial) {
+        val stiffness = (spatial as? SpringSpec<Float>)?.stiffness ?: Spring.StiffnessMediumLow
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = stiffness)
     }
 }
 
