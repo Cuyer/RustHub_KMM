@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.designsystem
 
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -9,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 
 /**
  * A number shown as a figure, not as a word: the emphasized scale with tabular
@@ -26,6 +28,7 @@ fun AppFigure(
     color: Color = Color.Unspecified,
     maxLines: Int = 1,
     textAlign: TextAlign? = null,
+    autoSize: TextAutoSize? = null,
 ) {
     Text(
         text = text,
@@ -35,7 +38,22 @@ fun AppFigure(
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         textAlign = textAlign,
+        autoSize = autoSize,
     )
 }
+
+/**
+ * Auto-size for a figure that must stay on one line: steps down from [style]'s
+ * own size to [FigureMinSize] until the value fits the width it is given, so a
+ * three-unit countdown reads "18d 8h 20m" instead of breaking after "8h".
+ */
+fun figureAutoSize(style: TextStyle): TextAutoSize = TextAutoSize.StepBased(
+    minFontSize = FigureMinSize,
+    maxFontSize = style.fontSize,
+    stepSize = FigureStep,
+)
+
+private val FigureMinSize = 16.sp
+private val FigureStep = 0.5.sp
 
 private const val TABULAR_FIGURES = "tnum"

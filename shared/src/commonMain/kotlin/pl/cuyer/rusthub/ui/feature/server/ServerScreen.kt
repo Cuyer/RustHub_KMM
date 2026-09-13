@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -70,6 +71,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -979,18 +983,58 @@ private fun ForceWipeCard(
                         fontFeatureSettings = TabularFigures,
                     )
                     val countdown = forceWipe.countdown
-                    // A flow, not a row: the figure does not always fit beside
-                    // the date and the bell, and when it wraps it must wrap
-                    // between units ("18d 10h" over "55m"), never inside one.
+                    val segments = forceWipe.countdownSegments
+                    val textMeasurer = rememberTextMeasurer()
+                    val density = LocalDensity.current
+                    // The figure is read as one line, "18d 8h 20m", so when the
+                    // three units do not fit beside the date and the bell the
+                    // whole figure scales down to the width it has instead of
+                    // breaking "20m" onto a second line. Tabular digits keep the
+                    // natural width, and so the scale, fixed from one minute to
+                    // the next; it moves only when a unit gains or loses a digit.
+                    val unitGap = spacing.small
+                    BoxWithConstraints {
+                        val fittedStyle = remember(segments, figureStyle, maxWidth, density) {
+                            val gapPx = with(density) { unitGap.toPx() }
+                            val natural = segments.sumOf { segment ->
+                                textMeasurer.measure(
+                                    text = segment,
+                                    style = figureStyle,
+                                    softWrap = false,
+                                    maxLines = 1,
+                                ).size.width.toDouble()
+                            } + gapPx * (segments.size - 1).coerceAtLeast(0)
+                            val available = with(density) { maxWidth.toPx() }.toDouble()
+                            val scale = if (natural > available && natural > 0.0) {
+                                (available / natural).toFloat().coerceAtLeast(MinCountdownScale)
+                            } else {
+                                1f
+                            }
+                            if (scale == 1f) {
+                                figureStyle
+                            } else {
+                                figureStyle.copy(
+                                    fontSize = figureStyle.fontSize * scale,
+                                    lineHeight = if (figureStyle.lineHeight.isSpecified) {
+                                        figureStyle.lineHeight * scale
+                                    } else {
+                                        figureStyle.lineHeight
+                                    },
+                                )
+                            }
+                        }
+                    // Still a flow rather than a row: past the scale floor (an
+                    // extreme font scale on a narrow window) it breaks between
+                    // units, never inside one, instead of clipping at the edge.
                     FlowRow(
                         // Read as one figure, not three: "18d 10h 55m".
                         modifier = Modifier.clearAndSetSemantics {
                             contentDescription = countdown
                         },
-                        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                        horizontalArrangement = Arrangement.spacedBy(unitGap),
                         itemVerticalAlignment = Alignment.Bottom,
                     ) {
-                        forceWipe.countdownSegments.forEachIndexed { index, segment ->
+                        segments.forEachIndexed { index, segment ->
                             key(index) {
                                 AnimatedContent(
                                     targetState = segment,
@@ -1013,7 +1057,7 @@ private fun ForceWipeCard(
                                 ) { figure ->
                                     Text(
                                         text = figure,
-                                        style = figureStyle,
+                                        style = fittedStyle,
                                         color = accent,
                                         softWrap = false,
                                         maxLines = 1,
@@ -1021,6 +1065,7 @@ private fun ForceWipeCard(
                                 }
                             }
                         }
+                    }
                     }
                 }
                 // Date and bell centred on each other, the pair sitting on the
@@ -1062,6 +1107,9 @@ private fun ForceWipeCard(
 }
 
 private val ForceWipeEyebrowTracking = 0.08.em
+
+/** Smallest the countdown figure shrinks to before it is allowed to wrap between units. */
+private const val MinCountdownScale = 0.5f
 private const val TabularFigures = "tnum"
 
 /**

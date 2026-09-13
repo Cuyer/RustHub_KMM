@@ -38,8 +38,10 @@ fun Raid.toTimingUi(stringProvider: StringProvider, now: Instant): RaidTimingUi 
             val days = minutes / (60 * 24)
             val hours = (minutes % (60 * 24)) / 60
             val mins = minutes % 60
-            if (days > 0) append("$days${stringProvider.get(SharedRes.strings.days_short)} ")
-            if (hours > 0) append("$hours${stringProvider.get(SharedRes.strings.hours_short)} ")
+            // Non-breaking gaps: the countdown is one figure, so a narrow card
+            // wraps before it, never between "8h" and "20m".
+            if (days > 0) append("$days${stringProvider.get(SharedRes.strings.days_short)}$UNIT_GAP")
+            if (hours > 0) append("$hours${stringProvider.get(SharedRes.strings.hours_short)}$UNIT_GAP")
             append("$mins${stringProvider.get(SharedRes.strings.minutes_short)}")
         }
     }
@@ -69,3 +71,6 @@ fun Raid.untilNextRaidMinuteTick(now: Instant): Duration {
 
 /** Keeps the wake-up on the far side of the boundary, and stops a zero remainder busy-looping. */
 private val TICK_SLACK = 1.seconds
+
+/** No-break space, so the units of a countdown stay on one line. */
+private const val UNIT_GAP = '\u00A0'

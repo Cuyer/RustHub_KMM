@@ -85,6 +85,7 @@ import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.ui.designsystem.AppFigure
+import pl.cuyer.rusthub.ui.designsystem.figureAutoSize
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
@@ -643,12 +644,15 @@ private fun ServerHeroFigure(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        // One line always: a countdown or a player count split over two lines
+        // reads as two figures. It shrinks to fit the tile instead.
         AppFigure(
             text = value,
             style = valueStyle,
             color = valueColor,
-            maxLines = 2,
-            textAlign = if (horizontalAlignment == Alignment.End) TextAlign.End else null
+            maxLines = 1,
+            textAlign = if (horizontalAlignment == Alignment.End) TextAlign.End else null,
+            autoSize = figureAutoSize(valueStyle)
         )
         caption?.let {
             Text(
