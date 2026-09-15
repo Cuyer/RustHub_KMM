@@ -1,105 +1,124 @@
 package pl.cuyer.rusthub.util
 
 import io.github.aakira.napier.Napier
+import kotlin.concurrent.Volatile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.util.FarmingInterstitialPolicy.Outcome
 
 private const val TAG = "ads_diag_farming_result"
 
-private const val REASON_NOT_ELIGIBLE = "not_eligible"
-private const val REASON_NOT_READY = "not_ready"
-
 /**
- * Decides whether the `AdPlacement.FARMING_RESULT` interstitial runs, and
- * when. A finished solve ARMS it; the ad is shown on the next transition out
- * of the Farming tab, never over the plan the reader just asked for. AdMob's
- * placement guidance wants interstitials at logical breaks between pages,
- * not landing on a task in progress, and a player who taps Solve and gets a
- * full-screen ad instead of the plan reads it as a toll however quickly the
- * plan follows. Farming stays free, so the plan is never withheld, and the
- * guards keep the interruption rare — never after the first solve of the
- * process, and never when no ad is loaded.
+ * Decides whether the `AdPlacement.FARMING_RESULT` interstitial runs, and when.
  *
- * The gap between two shows is not enforced here. The AdMob unit carries its
- * own 10-minute frequency cap, so a request made inside that window comes back
- * unfilled, [InterstitialAdManager.isReady] stays false and the placement is
- * skipped on its own. Duplicating that as an app-side timer would only make
- * the effective cap the longer of the two and hide where the pacing is
- * actually configured.
+ * A finished calculation makes the next exit from the Farming tab an opportunity: the ad covers
+ * the tab the player is heading to, never the plan they just asked for. AdMob's placement
+ * guidance wants interstitials at logical breaks between tasks, and finishing a plan and moving
+ * on is that break. Farming stays free, so the plan itself is never withheld.
  *
- * Register as a singleton: the solve counter is what keeps the first result of
- * a session ad-free, and a new instance per screen would restart it.
+ * How often is [FarmingInterstitialPolicy]'s call, with its numbers from Remote Config: an
+ * install's first plan is always free of ads, then at most one per ten minutes and three a day
+ * by default. The rules this replaced - never the first plan of a process, only a second
+ * different plan, only a bar tap out of the tab, loading only after that second plan - met
+ * players who use the calculator a few times a day three or four times a week.
+ *
+ * Register as a singleton: the arming and the eligibility it holds outlive the Farming screen.
  */
 class FarmingInterstitialController(
     private val interstitialAdManager: InterstitialAdManager,
+    private val pacingStorage: FarmingInterstitialPacingStorage,
+    private val remoteConfig: RemoteConfig,
+    private val analytics: AppAnalytics,
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private var completedSolves = 0
-
-    /** Set by a finished solve, spent by the next tab transition. */
+    /** A calculation finished since the reader last left Farming. */
+    @Volatile
     private var armed = false
 
-    /**
-     * A breeding plan was just revealed. Counts the solve and arms the
-     * placement for the next transition; the plan itself is never gated.
-     */
-    fun onSolveCompleted() {
-        completedSolves++
-        armed = completedSolves > 1
-        Napier.d(tag = TAG, message = "solve completed: solve=$completedSolves armed=$armed")
-        // The load starts here, when there is a transition to show it on, not
-        // at consent for every session. The plan is read for a while before
-        // the tab changes, which is normally enough for the load; if it is
-        // not, the transition is skipped and no unshown load has happened.
-        if (armed) interstitialAdManager.startPreloading()
+    /** The consent and entitlement verdict of the FARMING_RESULT placement. */
+    @Volatile
+    private var canShowAds = false
+
+    fun updateEligibility(canShowAds: Boolean) {
+        this.canShowAds = canShowAds
     }
 
     /**
-     * The user is leaving the Farming tab. Shows the interstitial if a solve
-     * armed it, then disarms either way. [onFinished] runs exactly once on
-     * every path — shown and dismissed, show failed, no ad ready, not armed,
-     * or suppressed by a guard.
-     *
-     * [canShowAds] is the caller's consent and entitlement verdict; this class
-     * deliberately does not re-derive it.
+     * A plan was just put on screen. Counts it for the install, makes the next exit from Farming
+     * an opportunity, and starts a load when that exit could show an ad, so one is ready by then.
      */
-    fun showIfArmed(
-        activity: Any,
-        canShowAds: Boolean,
-        onFinished: () -> Unit,
-    ) {
-        if (!armed) {
-            onFinished()
-            return
+    fun onSolveCompleted() {
+        armed = true
+        scope.launch {
+            val completedSolves = pacingStorage.addCompletedSolve()
+            val next = FarmingInterstitialPolicy.decide(
+                nowMs = nowMs(),
+                completedSolves = completedSolves,
+                recentShowsMs = pacingStorage.getRecentShows(),
+                pacing = pacing(),
+                adReady = true,
+            )
+            Napier.d(
+                tag = TAG,
+                message = "solve completed: solves=$completedSolves canShowAds=$canShowAds " +
+                    "next=${next.analyticsName}",
+            )
+            if (canShowAds && next == Outcome.Show && !interstitialAdManager.isReady.value) {
+                // GMA wants its load calls on the main thread.
+                withContext(Dispatchers.Main) { interstitialAdManager.startPreloading() }
+            }
         }
+    }
+
+    /**
+     * The reader left the Farming tab. [towardsTab] is false for Settings, the paywall and
+     * sign-in: no ad on the way there, and the arming waits for an exit to a tab. Call on the
+     * main thread; the show happens here.
+     */
+    suspend fun onLeftFarming(activity: Any, towardsTab: Boolean) {
+        if (!armed || !towardsTab) return
         armed = false
-        suppressionReason(canShowAds)?.let { reason ->
-            Napier.d(tag = TAG, message = "suppressed: reason=$reason solve=$completedSolves")
-            // Nothing loaded is the expected state right after a show, while
-            // the frequency cap is still answering with no fill. The manager's
-            // own retry ladder is bounded and will have given up by now, so
-            // ask again here: this is what re-enters it once the window has
-            // passed, and without it the placement would show once per session.
-            if (reason == REASON_NOT_READY) interstitialAdManager.startPreloading()
-            onFinished()
-            return
-        }
+        if (!canShowAds) return
+        val now = nowMs()
+        val recentShows = pacingStorage.getRecentShows()
+        val outcome = FarmingInterstitialPolicy.decide(
+            nowMs = now,
+            completedSolves = pacingStorage.getCompletedSolves(),
+            recentShowsMs = recentShows,
+            pacing = pacing(),
+            adReady = interstitialAdManager.isReady.value,
+        )
+        Napier.d(tag = TAG, message = "left farming: outcome=${outcome.analyticsName}")
+        analytics.log(AnalyticsEvent.FarmingInterstitialOpportunity(outcome.analyticsName))
+        if (outcome != Outcome.Show) return
+        // Written before the show, so a process killed behind the ad still counts it.
+        pacingStorage.setRecentShows(FarmingInterstitialPolicy.withShow(now, recentShows))
         interstitialAdManager.showAd(
             activity = activity,
-            onDismissed = {
-                Napier.d(tag = TAG, message = "shown: solve=$completedSolves")
-                onFinished()
-            },
+            onDismissed = { Napier.d(tag = TAG, message = "shown") },
             onFailed = { reason ->
                 Napier.w(tag = TAG, message = "show failed: $reason")
-                onFinished()
+                // It never appeared, so it must not count against the pacing.
+                scope.launch { pacingStorage.setRecentShows(recentShows) }
             },
         )
     }
 
-    private fun suppressionReason(canShowAds: Boolean): String? {
-        return when {
-            !canShowAds -> REASON_NOT_ELIGIBLE
-            !interstitialAdManager.isReady.value -> REASON_NOT_READY
-            else -> null
-        }
+    /** Navigation the reader did not choose - a notification tap - took them out of Farming. */
+    fun onExternalNavigation() {
+        armed = false
     }
+
+    private fun pacing(): FarmingInterstitialPolicy.Pacing = FarmingInterstitialPolicy.pacing(
+        minIntervalMinutes = remoteConfig.getLong(RemoteConfigKeys.ADS_FARMING_MIN_INTERVAL_MINUTES),
+        maxPerDay = remoteConfig.getLong(RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY),
+        freeSolves = remoteConfig.getLong(RemoteConfigKeys.ADS_FARMING_FREE_SOLVES),
+    )
+
+    private fun nowMs(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
 }

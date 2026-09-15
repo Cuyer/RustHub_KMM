@@ -68,9 +68,11 @@ actual class InterstitialAdManager(
             return
         }
 
-        // Claim the ad so concurrent calls don't reuse it.
+        // Claim the ad so concurrent calls don't reuse it, and release the load
+        // flag so the next opportunity can ask for a fresh one.
         currentAd = null
         _isReady.value = false
+        loadStarted.value = false
 
         ad.adEventCallback = object : InterstitialAdEventCallback {
             override fun onAdPaid(value: AdValue) {
@@ -86,8 +88,9 @@ actual class InterstitialAdManager(
                 Napier.d(tag = TAG, message = "onAdDismissedFullScreenContent")
                 analytics.log(AnalyticsEvent.InterstitialAdDismissed)
                 onDismissed()
-                // Always queue the next ad after the user closes the overlay.
-                loadNextAd()
+                // Nothing reloads here. FarmingInterstitialController asks for
+                // the next ad when a calculation makes a show possible; a request
+                // straight after a show only meets the unit's 10-minute cap.
             }
 
             override fun onAdFailedToShowFullScreenContent(
@@ -99,7 +102,6 @@ actual class InterstitialAdManager(
                             fullScreenContentError.message,
                 )
                 onFailed(fullScreenContentError.message)
-                loadNextAd()
             }
         }
 

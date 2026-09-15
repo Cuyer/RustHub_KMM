@@ -411,10 +411,17 @@ class FarmingViewModel(
             }.onSuccess { plan ->
                 // A solve cancelled after it returned but before this runs would
                 // otherwise publish its plan over the newer one — and the result
-                // interstitial keys off the plan, so it would advertise a stale
-                // one too.
+                // interstitial counts reveals, so it would count a stale one too.
                 if (token != solveToken) return@onSuccess
-                _state.update { it.copy(isSolving = false, progress = null, plan = plan) }
+                val revealId = if (plan != null) kotlin.random.Random.nextLong() else null
+                _state.update {
+                    it.copy(
+                        isSolving = false,
+                        progress = null,
+                        plan = plan,
+                        planRevealId = revealId,
+                    )
+                }
                 // Logged only for a solve that survives to be shown, so a run
                 // the player cancelled or superseded does not read as a plan
                 // they were given.

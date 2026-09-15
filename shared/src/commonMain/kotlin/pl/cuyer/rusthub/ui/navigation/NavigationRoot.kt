@@ -45,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -134,14 +135,20 @@ fun NavigationRoot(
     // A ViewModel of the host rather than state of this root: see ScreenViewTracker.
     val screenViewTracker = viewModel { ScreenViewTracker() }
     val getRaidById: GetRaidByIdUseCase = koinInject()
-    // The farming interstitial's eligibility and the controller it arms; the
-    // ad is shown from the bar, on the way out of the Farming tab.
+    // The farming interstitial's eligibility and the controller that paces it;
+    // the ad is shown on the way out of the Farming tab (see below).
     val farmingInterstitial: FarmingInterstitialController = koinInject()
     val farmingAdViewModel = koinViewModel<AdPlacementViewModel>(
         key = AdPlacement.FARMING_RESULT.name
     ) { parametersOf(AdPlacement.FARMING_RESULT) }
     val farmingAdState = farmingAdViewModel.state.collectAsStateWithLifecycle()
     val platformActivity = rememberPlatformActivity()
+    val latestActivity by rememberUpdatedState(platformActivity)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val farmingAdsAllowed = farmingAdState.value.showAds
+    LaunchedEffect(farmingAdsAllowed) {
+        farmingInterstitial.updateEligibility(farmingAdsAllowed)
+    }
 
     // Notification taps. Each link is consumed exactly once — the tab is
     // selected first, then the detail pushed onto that tab's stack, so Back
@@ -156,6 +163,9 @@ fun NavigationRoot(
                 deepLinks.value = null
                 return@collect
             }
+            // A notification took the reader out of Farming, not a choice they
+            // made, so it is never the farming interstitial's opportunity.
+            farmingInterstitial.onExternalNavigation()
             when (link) {
                 is NotificationDeepLink.Server -> {
                     navigator.navigate(ServerList)
@@ -201,6 +211,34 @@ fun NavigationRoot(
                 if (screenViewTracker.shouldReport(key)) {
                     analytics.log(AnalyticsEvent.ScreenView(key.toAnalyticsScreenName()))
                 }
+            }
+    }
+
+    // Leaving Farming after a calculation is the farming interstitial's
+    // opportunity; FarmingInterstitialController decides and paces. Watched on
+    // the top-level key rather than in the bar's click handler, so Back out of
+    // the tab counts as much as a tab tap - Back never went through the bar.
+    // Only a landing on another tab qualifies: Settings, the paywall and
+    // sign-in are no place for an ad. The first emission just records where
+    // the reader is, so a recreation or a restore is never an exit.
+    LaunchedEffect(navigationState) {
+        var previous: NavKey? = null
+        snapshotFlow { navigationState.currentTopLevelKey }
+            .collect { key ->
+                val leftFarming = previous == FarmingCalculator && key != FarmingCalculator
+                previous = key
+                if (!leftFarming) return@collect
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    farmingInterstitial.onExternalNavigation()
+                    return@collect
+                }
+                // One frame first, so the ad covers the destination being opened
+                // rather than the plan being left.
+                withFrameNanos { }
+                farmingInterstitial.onLeftFarming(
+                    activity = latestActivity,
+                    towardsTab = key.toBottomNavKey() != null,
+                )
             }
     }
 
@@ -326,20 +364,7 @@ fun NavigationRoot(
                 navigationSuiteType = navigationSuiteType,
                 navigationItems = {
                     BottomBarItems(selectedBottomNav) { item ->
-                        val leavingFarming =
-                            selectedBottomNav == BottomNavKey.Farming && item != BottomNavKey.Farming
                         navigator.navigate(item.root)
-                        // The farming interstitial runs here, on the transition
-                        // out of the tab, after the destination is already up:
-                        // a logical break between pages rather than a full-screen
-                        // ad landing on the plan the reader just asked for.
-                        if (leavingFarming) {
-                            farmingInterstitial.showIfArmed(
-                                activity = platformActivity,
-                                canShowAds = farmingAdState.value.showAds,
-                                onFinished = {},
-                            )
-                        }
                     }
                 },
                 content = {

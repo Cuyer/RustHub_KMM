@@ -187,6 +187,22 @@ sealed class AnalyticsEvent(
         ),
     )
 
+    /**
+     * Leaving Farming after a calculation was a chance to show the result
+     * interstitial, and [outcome] says what became of it: `shown`, or why not -
+     * `first_plans` (an install's first plans stay free of ads), `cooldown`
+     * (inside the minimum interval), `daily_cap` (the rolling 24-hour limit) or
+     * `not_ready` (no ad had loaded yet).
+     *
+     * Logged only for players ads may be shown to, so the share of `shown` is
+     * the placement's real show rate and the rest is what the pacing costs -
+     * the numbers to tune the ADS_FARMING_* Remote Config keys against.
+     */
+    data class FarmingInterstitialOpportunity(val outcome: String) : AnalyticsEvent(
+        name = "farming_interstitial_opportunity",
+        params = mapOf(PARAM_OUTCOME to outcome),
+    )
+
     // ---- Retention ----------------------------------------------------------
 
     data class FavouriteAdded(val serverId: Long) : AnalyticsEvent(
@@ -454,6 +470,7 @@ sealed class AnalyticsEvent(
         const val PARAM_METHOD = "method"
         const val PARAM_IS_NEW_USER = "is_new_user"
         const val PARAM_REASON = "reason"
+        const val PARAM_OUTCOME = "outcome"
         const val PARAM_FEATURE = "feature"
         const val PARAM_DIMENSION_COUNT = "dimension_count"
         const val PARAM_SERVER_ID = "server_id"

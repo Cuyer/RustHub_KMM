@@ -24,6 +24,12 @@ actual class RemoteConfig actual constructor() {
                 RemoteConfigKeys.ADS_BANNER_ENABLED to true,
                 // Unset before, which reads false; now explicit. iOS keeps its old true.
                 RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED to false,
+                RemoteConfigKeys.ADS_FARMING_MIN_INTERVAL_MINUTES to
+                    FarmingInterstitialPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
+                RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY to
+                    FarmingInterstitialPolicy.DEFAULT_MAX_PER_DAY,
+                RemoteConfigKeys.ADS_FARMING_FREE_SOLVES to
+                    FarmingInterstitialPolicy.DEFAULT_FREE_SOLVES,
                 RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED to true,
             )
         )

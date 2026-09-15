@@ -36,6 +36,15 @@ object RemoteConfigKeys {
     const val ADS_BANNER_ENABLED = "ADS_BANNER_ENABLED"
     const val ADS_FARMING_RESULT_ENABLED = "ADS_FARMING_RESULT_ENABLED"
 
+    /** Minutes between two farming result interstitials; 0 turns the interval off. */
+    const val ADS_FARMING_MIN_INTERVAL_MINUTES = "ADS_FARMING_MIN_INTERVAL_MINUTES"
+
+    /** Farming result interstitials per rolling 24 hours; 0 turns the cap off. */
+    const val ADS_FARMING_MAX_PER_DAY = "ADS_FARMING_MAX_PER_DAY"
+
+    /** Completed calculations on an install that never lead to a farming interstitial. */
+    const val ADS_FARMING_FREE_SOLVES = "ADS_FARMING_FREE_SOLVES"
+
     /**
      * Whether the app logs `ad_impression` with the paid value itself. On by
      * default on Android: the AdMob-Firebase link's automatic revenue

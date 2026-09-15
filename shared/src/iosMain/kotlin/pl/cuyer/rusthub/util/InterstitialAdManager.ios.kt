@@ -27,7 +27,8 @@ private const val RETRY_BASE_DELAY_MS: Long = 4_000L
  * window's root view controller.
  *
  * Mirrors [RewardedAdManager], including its retry ladder: one ad is held at a
- * time and the next is queued as soon as the current one leaves the screen.
+ * time. Nothing is queued when an ad leaves the screen: the farming controller
+ * asks for the next one when a calculation makes a show possible.
  *
  * The ladder is bounded on purpose. The AdMob unit carries a 10-minute
  * frequency cap, so the no-fill that follows a show is the expected answer,
@@ -120,13 +121,11 @@ actual class InterstitialAdManager(
                 isPresenting = false
                 analytics.log(AnalyticsEvent.InterstitialAdDismissed)
                 onDismissed()
-                startPreloading()
             },
             { reason ->
                 Napier.w(tag = TAG) { "Interstitial present failed: $reason" }
                 isPresenting = false
                 onFailed(reason)
-                startPreloading()
             },
         )
     }

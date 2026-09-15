@@ -52,10 +52,11 @@ actual class RemoteConfig actual constructor() {
         // the AdMob-Firebase link already report iOS ad revenue, so a console
         // value switched on for Android would count every iOS impression twice.
         RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED -> false
-        else -> bridge?.getBoolean?.invoke(key) ?: IN_APP_DEFAULTS[key] ?: false
+        else -> bridge?.getBoolean?.invoke(key) ?: IN_APP_DEFAULTS[key] as? Boolean ?: false
     }
 
-    actual fun getLong(key: String): Long = bridge?.getLong?.invoke(key) ?: 0L
+    actual fun getLong(key: String): Long =
+        bridge?.getLong?.invoke(key) ?: IN_APP_DEFAULTS[key] as? Long ?: 0L
 
     actual fun getString(key: String): String = bridge?.getString?.invoke(key) ?: ""
 
@@ -66,7 +67,8 @@ actual class RemoteConfig actual constructor() {
          * What iOS read before Remote Config was wired, so nothing changes
          * until the console says so. The two keys pinned in [getBoolean] never
          * reach Firebase. Not Android's map: ADS_FARMING_RESULT_ENABLED is on
-         * here and off there.
+         * here and off there. The farming interstitial's pacing numbers came
+         * later and are the same on both platforms.
          */
         private val IN_APP_DEFAULTS = mapOf(
             RemoteConfigKeys.GOOGLE_AUTH_ENABLED to true,
@@ -75,6 +77,10 @@ actual class RemoteConfig actual constructor() {
             RemoteConfigKeys.FEATURE_ADS_ENABLED to true,
             RemoteConfigKeys.ADS_BANNER_ENABLED to true,
             RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED to true,
+            RemoteConfigKeys.ADS_FARMING_MIN_INTERVAL_MINUTES to
+                FarmingInterstitialPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
+            RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY to FarmingInterstitialPolicy.DEFAULT_MAX_PER_DAY,
+            RemoteConfigKeys.ADS_FARMING_FREE_SOLVES to FarmingInterstitialPolicy.DEFAULT_FREE_SOLVES,
         )
 
         private var bridge: RemoteConfigBridge? = null

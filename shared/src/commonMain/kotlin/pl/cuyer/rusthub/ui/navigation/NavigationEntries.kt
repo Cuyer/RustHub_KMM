@@ -391,18 +391,19 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
 
         val interstitialController: FarmingInterstitialController = koinInject()
 
-        // Tracked rather than keyed purely off the plan id: the view model
+        // Counted per reveal, not per plan id: the id is derived from what was
+        // solved, so calculating the same library again used to count nothing.
+        // Tracked rather than keyed purely off the reveal: the view model
         // outlives this composition, so leaving the tab and coming back (or
-        // rotating) re-runs the effect with the retained plan and would count
+        // rotating) re-runs the effect with the retained reveal and would count
         // a solve that never happened. Saveable so rotation is covered too.
-        // A counted solve only ARMS the placement; the ad itself runs on the
-        // next transition out of this tab (see NavigationRoot), never over the
-        // plan the reader just asked for.
-        var advertisedPlanId by rememberSaveable { mutableStateOf<String?>(null) }
-        val planId = state.value.plan?.id
-        LaunchedEffect(planId) {
-            if (planId != null && planId != advertisedPlanId) {
-                advertisedPlanId = planId
+        // A counted solve only makes the next exit from Farming an opportunity
+        // (see NavigationRoot); the ad never lands on the plan just asked for.
+        var countedRevealId by rememberSaveable { mutableStateOf<Long?>(null) }
+        val revealId = state.value.planRevealId
+        LaunchedEffect(revealId) {
+            if (revealId != null && revealId != countedRevealId) {
+                countedRevealId = revealId
                 interstitialController.onSolveCompleted()
             }
         }

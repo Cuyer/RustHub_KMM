@@ -35,6 +35,12 @@ data class FarmingState(
     val isSolving: Boolean = false,
     val progress: SolverProgress? = null,
     val plan: BreedingPlan? = null,
+    /**
+     * New for every plan put on screen. The plan's own id is derived from what
+     * was solved, so calculating the same library again gives the same id; this
+     * tells the two reveals apart for the result interstitial's solve count.
+     */
+    val planRevealId: Long? = null,
     val isLoading: Boolean = true,
 ) {
 

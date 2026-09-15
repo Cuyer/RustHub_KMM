@@ -68,6 +68,7 @@ import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.FarmingInterstitialController
+import pl.cuyer.rusthub.util.FarmingInterstitialPacingStorage
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.InterstitialAdManager
@@ -124,7 +125,8 @@ actual fun platformModule(passphrase: String): Module {
         single { RewardedAdManager(get(), get()) }
         single { RewardedInterstitialAdManager(get(), get()) }
         single { InterstitialAdManager(get(), get()) }
-        single { FarmingInterstitialController(get()) }
+        single { FarmingInterstitialPacingStorage(androidContext()) }
+        single { FarmingInterstitialController(get(), get(), get(), get()) }
         single { BannerAdPreloadManager(get()) }
         viewModel { (placement: AdPlacement) ->
             AdPlacementViewModel(
