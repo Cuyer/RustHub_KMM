@@ -966,74 +966,78 @@ private fun ForceWipeCard(
                 .padding(spacing.xmedium),
             verticalArrangement = Arrangement.spacedBy(spacing.small),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xxmedium),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
-                ) {
-                    Text(
-                        text = stringResource(SharedRes.strings.force_wipe).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        letterSpacing = ForceWipeEyebrowTracking,
-                        color = secondaryText,
-                    )
-                    // One unit per slot: the figure that changed rolls up into
-                    // place and the old one rolls out above it, on the spatial
-                    // spring, while the day and hour beside it stand still - the
-                    // whole string used to roll on every minute. A reader who
-                    // asked for less motion sees a plain swap. Tabular figures
-                    // keep each slot's width fixed so the row never shuffles.
-                    val figureStyle = MaterialTheme.typography.displaySmallEmphasized.copy(
-                        fontFeatureSettings = TabularFigures,
-                    )
-                    val countdown = forceWipe.countdown
-                    val segments = forceWipe.countdownSegments
-                    val textMeasurer = rememberTextMeasurer()
-                    val density = LocalDensity.current
-                    // The figure is read as one line, "18d 8h 20m", so when the
-                    // three units do not fit beside the date and the bell the
-                    // whole figure scales down to the width it has instead of
-                    // breaking "20m" onto a second line. Tabular digits keep the
-                    // natural width, and so the scale, fixed from one minute to
-                    // the next; it moves only when a unit gains or loses a digit.
-                    val unitGap = spacing.small
-                    BoxWithConstraints {
-                        val fittedStyle = remember(segments, figureStyle, maxWidth, density) {
-                            val gapPx = with(density) { unitGap.toPx() }
-                            val natural = segments.sumOf { segment ->
-                                textMeasurer.measure(
-                                    text = segment,
-                                    style = figureStyle,
-                                    softWrap = false,
-                                    maxLines = 1,
-                                ).size.width.toDouble()
-                            } + gapPx * (segments.size - 1).coerceAtLeast(0)
-                            val available = with(density) { maxWidth.toPx() }.toDouble()
-                            val scale = if (natural > available && natural > 0.0) {
-                                (available / natural).toFloat().coerceAtLeast(MinCountdownScale)
-                            } else {
-                                1f
-                            }
-                            if (scale == 1f) {
-                                figureStyle
-                            } else {
-                                figureStyle.copy(
-                                    fontSize = figureStyle.fontSize * scale,
-                                    lineHeight = if (figureStyle.lineHeight.isSpecified) {
-                                        figureStyle.lineHeight * scale
-                                    } else {
-                                        figureStyle.lineHeight
-                                    },
-                                )
-                            }
+            // One unit per slot: the figure that changed rolls up into place and the old one
+            // rolls out above it, on the spatial spring, while the day and hour beside it stand
+            // still - the whole string used to roll on every minute. A reader who asked for less
+            // motion sees a plain swap. Tabular figures keep each slot's width fixed so the row
+            // never shuffles.
+            val figureStyle = MaterialTheme.typography.displaySmallEmphasized.copy(
+                fontFeatureSettings = TabularFigures,
+            )
+            val dateStyle = MaterialTheme.typography.bodyMedium
+            val countdown = forceWipe.countdown
+            val segments = forceWipe.countdownSegments
+            val textMeasurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val unitGap = spacing.small
+            // The figure is read as one line, "18d 8h 20m". Its size is worked out for the
+            // widest figure of this shape - every digit swapped for the font's widest - rather
+            // than for the minute on screen, and fitted a hair under the room there is.
+            // Measuring the live value let the size follow the digits, and the scaled font size
+            // rounds: "16d 8h 24m" came out a pixel too wide and the flow put "24m" on a line of
+            // its own while "23m" fitted, so the card changed height as the minute ticked
+            // (iPhone 17 Pro, 2026-09-15). Now the size moves only when a unit gains or loses a
+            // digit.
+            val shape = segments.map { segment ->
+                segment.map { char -> if (char.isDigit()) '0' else char }.joinToString("")
+            }
+            val naturalFigureWidth = remember(shape, figureStyle, density) {
+                fun widthOf(text: String): Double = textMeasurer.measure(
+                    text = text,
+                    style = figureStyle,
+                    softWrap = false,
+                    maxLines = 1,
+                ).size.width.toDouble()
+                val widestDigit = ('0'..'9').maxBy { widthOf(it.toString()) }
+                shape.sumOf { segment -> widthOf(segment.replace('0', widestDigit)) } +
+                    with(density) { unitGap.toPx() } * (shape.size - 1).coerceAtLeast(0)
+            }
+
+            val eyebrow: @Composable () -> Unit = {
+                Text(
+                    text = stringResource(SharedRes.strings.force_wipe).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = ForceWipeEyebrowTracking,
+                    color = secondaryText,
+                )
+            }
+            val figure: @Composable () -> Unit = {
+                BoxWithConstraints {
+                    val fittedStyle = remember(naturalFigureWidth, figureStyle, maxWidth, density) {
+                        val available =
+                            (with(density) { maxWidth.toPx() } * CountdownFitSafety).toDouble()
+                        val scale = if (naturalFigureWidth > available && naturalFigureWidth > 0.0) {
+                            (available / naturalFigureWidth).toFloat()
+                                .coerceAtLeast(MinCountdownScale)
+                        } else {
+                            1f
                         }
-                    // Still a flow rather than a row: past the scale floor (an
-                    // extreme font scale on a narrow window) it breaks between
-                    // units, never inside one, instead of clipping at the edge.
+                        if (scale == 1f) {
+                            figureStyle
+                        } else {
+                            figureStyle.copy(
+                                fontSize = figureStyle.fontSize * scale,
+                                lineHeight = if (figureStyle.lineHeight.isSpecified) {
+                                    figureStyle.lineHeight * scale
+                                } else {
+                                    figureStyle.lineHeight
+                                },
+                            )
+                        }
+                    }
+                    // Still a flow rather than a row: past the scale floor (an extreme font
+                    // scale on a narrow window) it breaks between units, never inside one,
+                    // instead of clipping at the edge.
                     FlowRow(
                         // Read as one figure, not three: "18d 10h 55m".
                         modifier = Modifier.clearAndSetSemantics {
@@ -1062,9 +1066,9 @@ private fun ForceWipeCard(
                                         } using SizeTransform(clip = false)
                                     },
                                     label = "force-wipe-countdown-$index",
-                                ) { figure ->
+                                ) { figureText ->
                                     Text(
-                                        text = figure,
+                                        text = figureText,
                                         style = fittedStyle,
                                         color = accent,
                                         softWrap = false,
@@ -1074,30 +1078,78 @@ private fun ForceWipeCard(
                             }
                         }
                     }
-                    }
                 }
-                // Date and bell centred on each other, the pair sitting on the
-                // countdown's baseline, so the bell reads as the date's control
-                // rather than a stray icon in the corner.
+            }
+            // Date and bell centred on each other, so the bell reads as the date's control
+            // rather than a stray icon in the corner.
+            val dateAndBell: @Composable () -> Unit = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xxsmall),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = forceWipe.dateLabel,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = dateStyle,
                         color = secondaryText,
                         textAlign = TextAlign.End,
                     )
-                    // The reminder's state, where the reminder's subject is. The
-                    // heart on a row is what arms a server's alert; this bell is
-                    // the same idiom for the one wipe every server shares.
+                    // The reminder's state, where the reminder's subject is. The heart on a
+                    // row is what arms a server's alert; this bell is the same idiom for the
+                    // one wipe every server shares.
                     ForceWipeReminderBell(
                         armed = reminderArmed,
                         contentColor = secondaryText,
                         checkedColor = accent,
                         onToggle = onToggleReminder,
                     )
+                }
+            }
+
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val rowGap = spacing.xxmedium
+                val bellGap = spacing.xxsmall
+                // Side by side, the pair sitting on the countdown's baseline, while the figure
+                // keeps most of its size there. A narrow window or a large font would shrink it
+                // to a caption and then break "22m" beside the date (360 dp at font scale 1.3),
+                // so there the date and the bell move under the figure instead and the figure
+                // gets the full width. Judged on the widest figure like the size itself, so the
+                // layout does not flip as the minutes change.
+                val stacked = remember(
+                    naturalFigureWidth, forceWipe.dateLabel, dateStyle, maxWidth, density,
+                ) {
+                    val dateWidth = textMeasurer.measure(
+                        text = forceWipe.dateLabel,
+                        style = dateStyle,
+                        softWrap = false,
+                        maxLines = 1,
+                    ).size.width
+                    val besideFigure = with(density) {
+                        (maxWidth - rowGap - bellGap - ForceWipeBellSize).toPx()
+                    } - dateWidth
+                    (besideFigure * CountdownFitSafety).toDouble() <
+                        naturalFigureWidth * StackBelowScale
+                }
+                if (stacked) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
+                        eyebrow()
+                        figure()
+                        dateAndBell()
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(rowGap),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+                        ) {
+                            eyebrow()
+                            figure()
+                        }
+                        dateAndBell()
+                    }
                 }
             }
             // The rail answers what the countdown cannot: how far into this wipe
@@ -1118,6 +1170,15 @@ private val ForceWipeEyebrowTracking = 0.08.em
 
 /** Smallest the countdown figure shrinks to before it is allowed to wrap between units. */
 private const val MinCountdownScale = 0.5f
+
+/** Share of the room the figure is fitted to: slack for the rounding of the scaled font size. */
+private const val CountdownFitSafety = 0.98f
+
+/**
+ * Below this share of its natural size beside the date and the bell, the figure would read as a
+ * caption; the pair moves under it instead.
+ */
+private const val StackBelowScale = 0.6f
 private const val TabularFigures = "tnum"
 
 /**
