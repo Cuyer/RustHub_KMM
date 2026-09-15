@@ -7,10 +7,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,6 +96,12 @@ fun RustHubRoot() {
             // ViewModel and re-fired item_viewed, server_viewed and the rest.
             val entryDecorators = rememberNavEntryDecorators(navigationState)
             val language by rememberCurrentLanguage()
+            // The language the root below is built in. On a switch it trails `language` by a
+            // frame in which no root is composed at all: the old root and the new one share
+            // `entryDecorators`, and composed in the same frame the new root's entries register
+            // their saved state while the old root's still hold it. That threw "Key Settings ...
+            // was used multiple times" on every switch in 1.0.4; see NavEntryDecorators.
+            var builtLanguage by remember { mutableStateOf(language) }
             RustHubBackground {
                 // Keyed on the language so a switch actually redraws.
                 //
@@ -111,13 +119,19 @@ fun RustHubRoot() {
                 // rebuild does not report the screen to analytics again: the last
                 // reported destination lives in a ViewModel of this view
                 // controller (ScreenViewTracker), which the key does not reach.
-                key(language) {
-                    NavigationRoot(
-                        navigationState = navigationState,
-                        entryDecorators = entryDecorators,
-                        deepLinks = IosDeepLinkBridge.pending,
-                        onEnterAuthenticatedShell = requestAdsConsent,
-                    )
+                if (builtLanguage != language) {
+                    // Runs after the frame that dropped the old root, whose entries Compose
+                    // disposes at the end of that frame; the new root composes in the next.
+                    LaunchedEffect(language) { builtLanguage = language }
+                } else {
+                    key(builtLanguage) {
+                        NavigationRoot(
+                            navigationState = navigationState,
+                            entryDecorators = entryDecorators,
+                            deepLinks = IosDeepLinkBridge.pending,
+                            onEnterAuthenticatedShell = requestAdsConsent,
+                        )
+                    }
                 }
             }
         }

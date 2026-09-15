@@ -133,7 +133,8 @@ class NavigationState(
  * under its content key, Navigation 3 keeps entry content in `movableContentOf`, and Compose
  * disposes removed movable content only at the end of the frame, after the arriving display has
  * registered the same key, so that registration throws "Key ... was used multiple times". Change
- * the chrome around one display rather than swapping displays.
+ * the chrome around one display rather than swapping displays, and where the display itself has
+ * to be rebuilt, leave a frame with neither, as `RustHubRoot` does for a language switch on iOS.
  */
 @Stable
 class NavEntryDecorators internal constructor(
