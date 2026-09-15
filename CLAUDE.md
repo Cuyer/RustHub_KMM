@@ -372,6 +372,15 @@ Every runbook has the same shape:
 - Android-only services, manifest changes, and app resources belong in
   `androidApp/`.
 - iOS host changes belong in `iosApp/iosApp/` only.
+- **Background work is written once.** The job lives in a `BackgroundWork` class in
+  `shared/.../data/sync/background/`; Android hosts it in a `CoroutineWorker`
+  (`androidMain/.../work/`), iOS in `IosBackgroundWorkRunner` (`iosMain/.../work/`),
+  which every iOS `*Scheduler` actual enqueues into. It persists the queue, runs work
+  while the app is open, and hands the rest to BGTaskScheduler. New background work
+  means a new `IosBackgroundWorkKind`, never a new BGTask identifier: iOS keeps one
+  pending refresh request per app, and an identifier needs an Info.plist
+  `BGTaskSchedulerPermittedIdentifiers` entry plus a handler registered before launch
+  finishes (`IosBackgroundTasks.register`, called from `iOSApp.init`).
 - **Swift dependencies are managed in Xcode via SPM.** Add or bump them through the
   Xcode UI (or `project.pbxproj` package references), never by reintroducing CocoaPods.
 

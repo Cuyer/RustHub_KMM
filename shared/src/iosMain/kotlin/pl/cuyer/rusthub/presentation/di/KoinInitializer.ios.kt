@@ -15,6 +15,11 @@ import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.secure.IosSecureTokenStorage
 import pl.cuyer.rusthub.data.local.secure.SecureTokenStorage
 import pl.cuyer.rusthub.data.network.HttpClientFactory
+import pl.cuyer.rusthub.data.sync.background.FavouriteSyncWork
+import pl.cuyer.rusthub.data.sync.background.MessagingRegistrationWork
+import pl.cuyer.rusthub.data.sync.background.MonumentsSyncWork
+import pl.cuyer.rusthub.data.sync.background.SubscriptionSyncWork
+import pl.cuyer.rusthub.data.sync.background.UserSyncWork
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.Raid
@@ -76,6 +81,11 @@ import pl.cuyer.rusthub.util.TopicSubscriber
 import pl.cuyer.rusthub.util.UrlOpener
 import pl.cuyer.rusthub.util.UserSyncScheduler
 import pl.cuyer.rusthub.util.VkAuthClient
+import pl.cuyer.rusthub.work.IosBackgroundWorkKind
+import pl.cuyer.rusthub.work.IosBackgroundWorkProvider
+import pl.cuyer.rusthub.work.IosBackgroundWorkRunner
+import pl.cuyer.rusthub.work.IosBackgroundWorkStore
+import pl.cuyer.rusthub.work.IosSystemTaskScheduler
 
 @Suppress("UNUSED_PARAMETER")
 actual fun platformModule(passphrase: String): Module = module {
@@ -86,12 +96,35 @@ actual fun platformModule(passphrase: String): Module = module {
     single { TokenRefresher() }
     single { ClipboardHandler() }
     single { ShareHandler() }
-    single { SyncScheduler() }
-    single { SubscriptionSyncScheduler() }
-    single { MessagingTokenScheduler() }
-    single { MonumentsScheduler(get(), get(), get(), get()) }
+    // iOS's WorkManager. Every scheduler below queues into it; the work is the
+    // same shared code the Android workers host.
+    single {
+        IosBackgroundWorkRunner(
+            store = IosBackgroundWorkStore(),
+            // Resolved when a run starts, never at launch, when the runner is built.
+            provider = IosBackgroundWorkProvider { kind ->
+                when (kind) {
+                    IosBackgroundWorkKind.FAVOURITE_SYNC ->
+                        FavouriteSyncWork(get(), get(), get(), get())
+                    IosBackgroundWorkKind.SUBSCRIPTION_SYNC ->
+                        SubscriptionSyncWork(get(), get(), get(), get())
+                    IosBackgroundWorkKind.USER_SYNC -> UserSyncWork(get(), get())
+                    IosBackgroundWorkKind.MESSAGING_REGISTRATION ->
+                        MessagingRegistrationWork(get(), get())
+                    IosBackgroundWorkKind.MONUMENTS_SYNC ->
+                        MonumentsSyncWork(get(), get(), get(), get())
+                }
+            },
+            connectivityObserver = get(),
+            systemTasks = IosSystemTaskScheduler(),
+        )
+    }
+    single { SyncScheduler(get()) }
+    single { SubscriptionSyncScheduler(get()) }
+    single { MessagingTokenScheduler(get()) }
+    single { MonumentsScheduler(get()) }
     single { PurchaseSyncScheduler() }
-    single { UserSyncScheduler() }
+    single { UserSyncScheduler(get()) }
     single { AlarmScheduler() }
     // Plain constructions: no side effects at resolution time. Anything
     // that resolves BillingRepository incidentally (StartupViewModel,

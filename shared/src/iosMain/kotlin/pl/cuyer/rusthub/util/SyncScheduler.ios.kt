@@ -1,25 +1,14 @@
 package pl.cuyer.rusthub.util
 
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.ObjCObjectVar
-import kotlinx.cinterop.alloc
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.value
-import platform.BackgroundTasks.BGAppRefreshTaskRequest
-import platform.BackgroundTasks.BGTaskScheduler
-import platform.Foundation.NSError
+import pl.cuyer.rusthub.work.IosBackgroundWorkKind
+import pl.cuyer.rusthub.work.IosBackgroundWorkRunner
 
-actual class SyncScheduler {
-    @OptIn(ExperimentalForeignApi::class)
+actual class SyncScheduler(private val runner: IosBackgroundWorkRunner) {
+    /**
+     * One queued run sends every pending bookmark, so [serverId] only matters on
+     * Android, which names its unique work after it.
+     */
     actual fun schedule(serverId: Long) {
-        val request = BGAppRefreshTaskRequest(IosBackgroundTaskIds.FAVOURITE_SYNC)
-        memScoped {
-            val errVar = alloc<ObjCObjectVar<NSError?>>()
-            BGTaskScheduler.sharedScheduler.submitTaskRequest(request, errVar.ptr)
-            errVar.value?.let {
-                CrashReporter.log("BGTask submit failed: favouriteSync ${it.localizedDescription}")
-            }
-        }
+        runner.enqueue(IosBackgroundWorkKind.FAVOURITE_SYNC)
     }
 }

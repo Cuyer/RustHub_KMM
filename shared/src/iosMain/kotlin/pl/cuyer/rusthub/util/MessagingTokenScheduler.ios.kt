@@ -1,47 +1,18 @@
 package pl.cuyer.rusthub.util
 
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.ObjCObjectVar
-import kotlinx.cinterop.alloc
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.value
-import platform.BackgroundTasks.BGAppRefreshTaskRequest
-import platform.BackgroundTasks.BGTaskScheduler
-import platform.Foundation.NSDate
-import platform.Foundation.NSError
-import platform.Foundation.dateWithTimeIntervalSinceNow
+import pl.cuyer.rusthub.work.IosBackgroundWorkKind
+import pl.cuyer.rusthub.work.IosBackgroundWorkRunner
 
-actual class MessagingTokenScheduler : MessagingTokenRegistrationScheduler {
-    @OptIn(ExperimentalForeignApi::class)
+actual class MessagingTokenScheduler(
+    private val runner: IosBackgroundWorkRunner,
+) : MessagingTokenRegistrationScheduler {
+    /** The 30-day re-check; arming it again keeps the schedule already running. */
     actual override fun schedule() {
-        val request = BGAppRefreshTaskRequest(IosBackgroundTaskIds.MESSAGING_TOKEN).apply {
-            setEarliestBeginDate(NSDate.dateWithTimeIntervalSinceNow(THIRTY_DAYS_SECONDS))
-        }
-        submit(request, label = "messagingToken")
+        runner.armPeriodic(IosBackgroundWorkKind.MESSAGING_REGISTRATION)
     }
 
-    @OptIn(ExperimentalForeignApi::class)
+    /** A retry now, then with backoff; a retry already queued is kept. */
     actual override fun scheduleRetry() {
-        val request = BGAppRefreshTaskRequest(IosBackgroundTaskIds.MESSAGING_TOKEN_RETRY).apply {
-            setEarliestBeginDate(NSDate.dateWithTimeIntervalSinceNow(RETRY_BACKOFF_SECONDS))
-        }
-        submit(request, label = "messagingTokenRetry")
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    private fun submit(request: BGAppRefreshTaskRequest, label: String) {
-        memScoped {
-            val errVar = alloc<ObjCObjectVar<NSError?>>()
-            BGTaskScheduler.sharedScheduler.submitTaskRequest(request, errVar.ptr)
-            errVar.value?.let {
-                CrashReporter.log("BGTask submit failed: $label ${it.localizedDescription}")
-            }
-        }
-    }
-
-    private companion object {
-        const val THIRTY_DAYS_SECONDS: Double = 30.0 * 24.0 * 60.0 * 60.0
-        const val RETRY_BACKOFF_SECONDS: Double = 30.0
+        runner.enqueue(IosBackgroundWorkKind.MESSAGING_REGISTRATION)
     }
 }

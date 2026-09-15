@@ -89,6 +89,12 @@ struct iOSApp: App {
         }
 
         KoinInitializerKt.doInitKoin(passphrase: "") { _ in }
+
+        // Background work: follow and alert sync, user refresh, push
+        // registration, monument refresh. iOS only launches the app for a
+        // background task whose handler exists before launch finishes, so this
+        // stays in init, after the Koin graph the work runs on.
+        IosBackgroundTasks.shared.register()
     }
 
     private func configureAppCheckProviderFactory() {

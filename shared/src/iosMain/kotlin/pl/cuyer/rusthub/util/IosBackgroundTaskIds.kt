@@ -1,10 +1,14 @@
 package pl.cuyer.rusthub.util
 
+/**
+ * The BGTask identifiers. They must match `BGTaskSchedulerPermittedIdentifiers`
+ * in `iosApp/iosApp/Info.plist`; iOS refuses to submit or launch any other.
+ *
+ * Two serve the whole background queue (`pl.cuyer.rusthub.work`): iOS keeps one
+ * pending refresh request per app, so the identifier per job these replaced
+ * could never all be scheduled at once. Add a queue kind, not an identifier.
+ */
 object IosBackgroundTaskIds {
-    const val FAVOURITE_SYNC = "pl.cuyer.rusthub.favouriteSync"
-    const val MONUMENTS_REFRESH = "pl.cuyer.rusthub.monumentsRefresh"
-    const val MONUMENTS_PROCESSING = "pl.cuyer.rusthub.monumentsProcessing"
-    const val USER_SYNC = "pl.cuyer.rusthub.userSync"
-    const val MESSAGING_TOKEN = "pl.cuyer.rusthub.messagingToken"
-    const val MESSAGING_TOKEN_RETRY = "pl.cuyer.rusthub.messagingTokenRetry"
+    const val REFRESH = "pl.cuyer.rusthub.backgroundRefresh"
+    const val PROCESSING = "pl.cuyer.rusthub.backgroundProcessing"
 }
