@@ -21,9 +21,12 @@ import pl.cuyer.rusthub.util.resolveNotificationPermission
  *
  * The stored preference defaults to on, so "on" is really the OS notification
  * permission: without it the topic broadcast arrives and nothing is shown.
- * The bell on the countdown card and the first-follow sheet both go through
- * here; Settings keeps its own switch, whose on-resume reconcile writes the
- * same preference, so the three surfaces read one value.
+ * The bell on the countdown card and the Settings switch both go through here,
+ * and [enable] / [disable] are the only places `force_wipe_reminder_changed` is
+ * logged. The first-follow sheet never writes the preference - granting the
+ * permission there is what arms it - and Settings' on-resume permission
+ * reconcile writes it directly and unlogged, because that is the system
+ * correcting the value rather than the user choosing it.
  */
 class ForceWipeReminderCoordinator(
     private val getUserPreferencesUseCase: GetUserPreferencesUseCase,

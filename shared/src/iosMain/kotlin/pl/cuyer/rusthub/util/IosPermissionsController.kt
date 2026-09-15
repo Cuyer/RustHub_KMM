@@ -56,9 +56,9 @@ class IosPermissionsController : PermissionsControllerProtocol {
             }
         }
 
-        // Deliberately not registering for APNs here: iOS push is not
-        // implemented yet (MessagingTokenManager.ios still returns null), and
-        // Firebase Messaging owns that registration when it is.
+        // Deliberately not registering for APNs here: AppDelegate
+        // (MessagingBridge.swift) owns that registration and the notification
+        // center delegate that shows alerts and routes taps.
         if (!granted) throw DeniedAlwaysException(permission)
     }
 

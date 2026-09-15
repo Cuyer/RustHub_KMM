@@ -201,8 +201,10 @@ Cross-cutting: `StartupViewModel` (pre-flight checks), `AdPlacementViewModel`
 ## 7. State & ViewModel Conventions
 
 All shared view models extend `BaseViewModel` (`shared/src/commonMain/kotlin/pl/cuyer/rusthub/common/BaseViewModel.kt`),
-which provides a `MainScope() + exceptionHandler` `coroutineScope` that reports
-to `CrashReporter`. Each platform has an `actual` (`BaseViewModel.{android,ios}.kt`).
+which provides a `viewModelScope + exceptionHandler` `coroutineScope` that reports
+to `CrashReporter`; it is cancelled when the ViewModel is cleared (for a screen,
+when its navigation entry is popped), so work that must outlive the screen, such
+as logging a purchase, belongs in a repository or coordinator.
 
 Boilerplate every screen follows:
 
@@ -276,20 +278,24 @@ class FooViewModel(
 > **Watch out:** iOS DI is *not* the gap it used to be — `ServerViewModel`,
 > `ServerDetailsViewModel`, `RaidFormViewModel`, `RaidDetailViewModel` and
 > `RaidSchedulerViewModel` are all registered in `KoinInitializer.ios.kt`.
-> What is missing is the SwiftUI screens in `iosApp/iosApp/Navigation.swift`.
+> The iOS UI is the same Compose Multiplatform code as Android; `iosApp/iosApp`
+> holds only Swift bridges.
 >
-> Also note `MessagingTokenManager.ios.kt` returns `false`/`null`
-> unconditionally: **push notifications are not implemented on iOS at all**, so
-> anything delivered *by* a push (wipe alerts, force-wipe broadcasts) is
-> Android-only until that is built.
+> Push on iOS: the backend attaches an APNs alert (localization keys resolved from
+> `iosApp/iosApp/Localizable.xcstrings`) to every FCM send, and
+> `MessagingBridge.swift` registers a `UNUserNotificationCenterDelegate` that shows
+> alerts in the foreground and hands taps to `IosNotificationTapHandler`, which
+> routes the deep link and logs `push_opened`. Per-server wipe and raid alerts are
+> addressed by Firebase Installation ID, which Firebase Apple only supports from
+> 12.16.0 with `FirebaseMessagingInstallationIdEnabled`; until the SDK is bumped
+> only topic broadcasts (force wipe) reach iOS. `push_received` is Android-only
+> (iOS would need a Notification Service Extension).
 >
-> Deep links themselves are no longer Android-only. `Info.plist` registers the
-> `rusthub` scheme, `iOSApp.onOpenURL` feeds `IosDeepLinkBridge`, and
-> `RustHubRoot` hands that to `NavigationRoot` as its `deepLinks` flow, so a
-> link reaching the app routes on both platforms. What is still Android-only is
-> the notification TAP as a *source* of one: `NotificationPresenter.ios` writes
-> the target into `UNMutableNotificationContent.userInfo` and nothing registers
-> a `UNUserNotificationCenterDelegate` to read it back.
+> Deep links route on both platforms: `Info.plist` registers the `rusthub`
+> scheme, `iOSApp.onOpenURL` and the notification delegate feed
+> `IosDeepLinkBridge`, and `RustHubRoot` hands that to `NavigationRoot` as its
+> `deepLinks` flow. On Android, `NotificationIntentHandler` reads a launch or
+> `onNewIntent` link exactly once (`MainActivity` is `singleTop`).
 
 ---
 

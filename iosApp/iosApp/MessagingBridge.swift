@@ -2,6 +2,7 @@ import Foundation
 import FirebaseInstallations
 import FirebaseMessaging
 import UIKit
+import UserNotifications
 import shared
 
 /// Wires the shared messaging seam (`IosMessagingBridge`) to
@@ -33,6 +34,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // Must be in place before launch finishes: the tap that cold-starts the
+        // app goes to whichever delegate is set by then, or to nobody.
+        UNUserNotificationCenter.current().delegate = NotificationCenterDelegate.shared
         application.registerForRemoteNotifications()
         return true
     }
@@ -49,5 +53,43 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFailToRegisterForRemoteNotificationsWithError error: Error
     ) {
         NSLog("APNs registration failed: \(error.localizedDescription)")
+    }
+}
+
+/// The two moments a RustHub push reaches app code.
+///
+/// Everything else happens without the app. The backend sends each push with
+/// an APNs alert (thedome `ApnsAlerts`) whose localization keys resolve against
+/// `Localizable.xcstrings`, so iOS draws it in the user's language while the app
+/// is closed. Pushes used to be data-only, and iOS showed nothing at all.
+final class NotificationCenterDelegate: NSObject, UNUserNotificationCenterDelegate {
+    /// `UNUserNotificationCenter.delegate` is weak, so something has to own it.
+    static let shared = NotificationCenterDelegate()
+
+    /// iOS hides a notification that arrives while the app is in front unless
+    /// the delegate asks for it; Android shows the same push either way. This
+    /// also covers the local raid alarms, which the foreground silenced too.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler:
+            @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
+    }
+
+    /// A tap. Routing and `push_opened` live in `IosNotificationTapHandler`,
+    /// which reads the backend's data keys out of `userInfo`.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+            IosNotificationTapHandler.shared.handle(
+                userInfo: response.notification.request.content.userInfo
+            )
+        }
+        completionHandler()
     }
 }

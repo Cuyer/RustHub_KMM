@@ -55,6 +55,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>50</string>
+	<key>FirebaseAutomaticScreenReportingEnabled</key>
+	<false/>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-4286204280518303~4275073926</string>
 	<key>GIDClientID</key>

@@ -1,0 +1,762 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "force_wipe_notification_body" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko force_wipe_notification_body, placeholders in Apple format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rust Force Wipe in %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rust force wipes in %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe de Rust en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe de Rust dans %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe w Rust za %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe do Rust em %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Форс-вайп в Rust через %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Форс-вайп у Rust через %@"
+          }
+        }
+      }
+    },
+    "force_wipe_notification_title" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko force_wipe_notification_title, placeholders in Apple format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force Wipe steht bevor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe incoming"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe inminente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe imminent"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zbliża się force wipe"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe chegando"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скоро форс-вайп"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скоро форс-вайп"
+          }
+        }
+      }
+    },
+    "raid_presence_offline_notification_body_multiple" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko raid_presence_offline_notification_body_multiple, placeholders in Apple format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Spieler sind für den Raid %2$@ offline gegangen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ players went offline for raid %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jugadores se desconectaron para el raid %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ joueurs sont passés hors ligne pour le raid %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ graczy zeszło offline przed rajdem %2$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jogadores ficaram offline para o raid %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ игроков стали офлайн для рейда %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ гравців стали офлайн для рейду %2$@"
+          }
+        }
+      }
+    },
+    "raid_presence_offline_notification_body_multiple_with_status_summary" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Moko raid_presence_offline_notification_body_multiple, a line break, then moko raid_presence_notification_status_summary with its placeholders renumbered from %3$@.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Spieler sind für den Raid %2$@ offline gegangen\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ players went offline for raid %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jugadores se desconectaron para el raid %2$@\nEn línea: %3$@/%5$@. Desconectados: %4$@/%5$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ joueurs sont passés hors ligne pour le raid %2$@\nEn ligne : %3$@/%5$@. Hors ligne : %4$@/%5$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ graczy zeszło offline przed rajdem %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jogadores ficaram offline para o raid %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ игроков стали офлайн для рейда %2$@\nВ сети: %3$@/%5$@. Офлайн: %4$@/%5$@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ гравців стали офлайн для рейду %2$@\nУ мережі: %3$@/%5$@. Офлайн: %4$@/%5$@."
+          }
+        }
+      }
+    },
+    "raid_presence_offline_notification_body_single" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko raid_presence_offline_notification_body_single, placeholders in Apple format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist für den Raid %2$@ offline gegangen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ went offline for raid %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se desconectó para el raid %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est passé hors ligne pour le raid %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ zszedł offline przed rajdem %2$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ficou offline para o raid %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ стал офлайн для рейда %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ став офлайн для рейду %2$@"
+          }
+        }
+      }
+    },
+    "raid_presence_offline_notification_body_single_with_status_summary" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Moko raid_presence_offline_notification_body_single, a line break, then moko raid_presence_notification_status_summary with its placeholders renumbered from %3$@.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist für den Raid %2$@ offline gegangen\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ went offline for raid %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se desconectó para el raid %2$@\nEn línea: %3$@/%5$@. Desconectados: %4$@/%5$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est passé hors ligne pour le raid %2$@\nEn ligne : %3$@/%5$@. Hors ligne : %4$@/%5$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ zszedł offline przed rajdem %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ficou offline para o raid %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ стал офлайн для рейда %2$@\nВ сети: %3$@/%5$@. Офлайн: %4$@/%5$@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ став офлайн для рейду %2$@\nУ мережі: %3$@/%5$@. Офлайн: %4$@/%5$@."
+          }
+        }
+      }
+    },
+    "raid_presence_offline_notification_title" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko raid_presence_offline_notification_title, placeholders in Apple format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel ist offline"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target went offline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo se desconectó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cible est hors ligne"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cel zszedł offline"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alvo ficou offline"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цель офлайн"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ціль офлайн"
+          }
+        }
+      }
+    },
+    "raid_presence_online_notification_body_multiple" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko raid_presence_online_notification_body_multiple, placeholders in Apple format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Spieler sind jetzt für den Raid %2$@ online"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ players are now online for raid %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jugadores están ahora en línea para el raid %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ joueurs sont maintenant en ligne pour le raid %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ graczy jest teraz online dla rajdu %2$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jogadores estão agora online para o raid %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ игроков теперь в сети для рейда %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ гравців тепер в мережі для рейду %2$@"
+          }
+        }
+      }
+    },
+    "raid_presence_online_notification_body_multiple_with_status_summary" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Moko raid_presence_online_notification_body_multiple, a line break, then moko raid_presence_notification_status_summary with its placeholders renumbered from %3$@.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Spieler sind jetzt für den Raid %2$@ online\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ players are now online for raid %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jugadores están ahora en línea para el raid %2$@\nEn línea: %3$@/%5$@. Desconectados: %4$@/%5$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ joueurs sont maintenant en ligne pour le raid %2$@\nEn ligne : %3$@/%5$@. Hors ligne : %4$@/%5$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ graczy jest teraz online dla rajdu %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jogadores estão agora online para o raid %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ игроков теперь в сети для рейда %2$@\nВ сети: %3$@/%5$@. Офлайн: %4$@/%5$@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ гравців тепер в мережі для рейду %2$@\nУ мережі: %3$@/%5$@. Офлайн: %4$@/%5$@."
+          }
+        }
+      }
+    },
+    "raid_presence_online_notification_body_single" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko raid_presence_online_notification_body_single, placeholders in Apple format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist jetzt für den Raid %2$@ online"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is now online for raid %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ está ahora en línea para el raid %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est maintenant en ligne pour le raid %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jest teraz online dla rajdu %2$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ está agora online para o raid %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ теперь в сети для рейда %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ тепер в мережі для рейду %2$@"
+          }
+        }
+      }
+    },
+    "raid_presence_online_notification_body_single_with_status_summary" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Moko raid_presence_online_notification_body_single, a line break, then moko raid_presence_notification_status_summary with its placeholders renumbered from %3$@.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist jetzt für den Raid %2$@ online\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is now online for raid %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ está ahora en línea para el raid %2$@\nEn línea: %3$@/%5$@. Desconectados: %4$@/%5$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est maintenant en ligne pour le raid %2$@\nEn ligne : %3$@/%5$@. Hors ligne : %4$@/%5$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jest teraz online dla rajdu %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ está agora online para o raid %2$@\nOnline: %3$@/%5$@. Offline: %4$@/%5$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ теперь в сети для рейда %2$@\nВ сети: %3$@/%5$@. Офлайн: %4$@/%5$@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ тепер в мережі для рейду %2$@\nУ мережі: %3$@/%5$@. Офлайн: %4$@/%5$@."
+          }
+        }
+      }
+    },
+    "raid_presence_online_notification_title" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko raid_presence_online_notification_title, placeholders in Apple format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel ist online"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target is online"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo está en línea"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cible est en ligne"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cel jest online"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alvo está online"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цель в сети"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ціль в мережі"
+          }
+        }
+      }
+    },
+    "wipe_notification_body" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko wipe_notification_body, placeholders in Apple format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – Wipe um %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wipes at %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tiene wipe a las %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – wipe à %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – wipe o %2$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tem wipe às %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ — вайп в %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ — вайп о %2$@"
+          }
+        }
+      }
+    },
+    "wipe_notification_title" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko wipe_notification_title, placeholders in Apple format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wipe steht bevor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wipe incoming"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wipe inminente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wipe imminent"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zbliża się wipe"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wipe chegando"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скоро вайп"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скоро вайп"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

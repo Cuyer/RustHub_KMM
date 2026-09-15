@@ -250,7 +250,12 @@ fun ServerScreen(
     ReportFirstDrawWhen { displayedContentState != ListContentState.Loading }
     val currentOnAction by rememberUpdatedState(onAction)
     val onRefresh = remember { { currentOnAction(ServerAction.OnRefresh) } }
-    val onDismissSheet = remember { { showSheet = false } }
+    val onDismissSheet = remember {
+        {
+            showSheet = false
+            currentOnAction(ServerAction.OnFilterSheetClosed)
+        }
+    }
     val onForceWipeReminderToggle = remember {
         { currentOnAction(ServerAction.OnForceWipeReminderToggle) }
     }
@@ -339,7 +344,10 @@ fun ServerScreen(
                 onSearchTriggered = {
                     onAction(ServerAction.OnSearch(textFieldState.text.toString()))
                 },
-                onOpenFilters = { showSheet = true },
+                onOpenFilters = {
+                    showSheet = true
+                    onAction(ServerAction.OnFilterSheetOpened)
+                },
                 onDelete = {
                     if (it.isBlank()) onAction(ServerAction.DeleteSearchQueries)
                     else onAction(ServerAction.DeleteSearchQueryByQuery(it))

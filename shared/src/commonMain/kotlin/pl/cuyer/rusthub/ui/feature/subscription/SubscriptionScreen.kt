@@ -301,6 +301,8 @@ fun SubscriptionScreen(
                         isPro = state.value.isPro,
                         limits = state.value.limits,
                         billingUnavailable = state.value.billingUnavailable,
+                        canWatchRewardedAd = state.value.canWatchRewardedAd,
+                        adFreeHoursLeft = state.value.adFreeHoursLeft,
                         onAction = onAction
                     )
                 } else {
@@ -322,6 +324,8 @@ fun SubscriptionScreen(
                         isPro = state.value.isPro,
                         limits = state.value.limits,
                         billingUnavailable = state.value.billingUnavailable,
+                        canWatchRewardedAd = state.value.canWatchRewardedAd,
+                        adFreeHoursLeft = state.value.adFreeHoursLeft,
                         onAction = onAction
                     )
                 }
@@ -349,6 +353,8 @@ private fun SubscriptionScreenCompact(
     isPro: Boolean,
     limits: AppLimits,
     billingUnavailable: Boolean,
+    canWatchRewardedAd: Boolean,
+    adFreeHoursLeft: Int?,
     onAction: (SubscriptionAction) -> Unit
 ) {
     val activity = rememberPlatformActivity()
@@ -391,6 +397,8 @@ private fun SubscriptionScreenCompact(
             isLoading = isLoading,
             enabled = !hasProductsError,
             billingUnavailable = billingUnavailable,
+            canWatchRewardedAd = canWatchRewardedAd,
+            adFreeHoursLeft = adFreeHoursLeft,
             onWatchRewardedAd = {
                 activity?.let { onAction(SubscriptionAction.WatchRewardedAd(it)) }
             },
@@ -426,6 +434,8 @@ private fun SubscriptionScreenExpanded(
     isPro: Boolean,
     limits: AppLimits,
     billingUnavailable: Boolean,
+    canWatchRewardedAd: Boolean,
+    adFreeHoursLeft: Int?,
     onAction: (SubscriptionAction) -> Unit
 ) {
     val activity = rememberPlatformActivity()
@@ -492,6 +502,8 @@ private fun SubscriptionScreenExpanded(
                 isLoading = isLoading,
                 enabled = !hasProductsError,
                 billingUnavailable = billingUnavailable,
+                canWatchRewardedAd = canWatchRewardedAd,
+                adFreeHoursLeft = adFreeHoursLeft,
                 onWatchRewardedAd = {
                     activity?.let { onAction(SubscriptionAction.WatchRewardedAd(it)) }
                 },
@@ -769,6 +781,8 @@ private fun SubscribeCta(
     isLoading: Boolean,
     enabled: Boolean,
     billingUnavailable: Boolean,
+    canWatchRewardedAd: Boolean,
+    adFreeHoursLeft: Int?,
     onWatchRewardedAd: () -> Unit,
     onSubscribe: () -> Unit
 ) {
@@ -804,10 +818,17 @@ private fun SubscribeCta(
             AppFilledButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onWatchRewardedAd,
+                // Settings' gate for its "Remove ads" row: a window that is
+                // already running is shown, not offered a second time.
+                enabled = canWatchRewardedAd,
             ) {
                 Text(
                     modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(SharedRes.strings.remove_ads_for_duration),
+                    text = if (adFreeHoursLeft != null) {
+                        stringResource(SharedRes.strings.ad_suppression_active, adFreeHoursLeft)
+                    } else {
+                        stringResource(SharedRes.strings.remove_ads_for_duration)
+                    },
                     style = MaterialTheme.typography.labelLargeEmphasized,
                     textAlign = TextAlign.Center,
                 )

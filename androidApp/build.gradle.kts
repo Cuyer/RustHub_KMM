@@ -238,6 +238,17 @@ android {
             manifestPlaceholders["adMobAppId"] = testAdMobAppId
             buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
             buildConfigField("String", "ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
+            // Every format, not only the banner. Build-type fields outrank the
+            // flavor's, so without these productionDebug kept the production
+            // full-screen units, and mediated networks can serve live demand
+            // even to an emulator.
+            buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"$testRewardedAdUnitId\"")
+            buildConfigField(
+                "String",
+                "REWARDED_INTERSTITIAL_AD_UNIT",
+                "\"$testRewardedInterstitialAdUnitId\"",
+            )
+            buildConfigField("String", "INTERSTITIAL_AD_UNIT", "\"$testInterstitialAdUnitId\"")
             buildConfigField(
                 "String",
                 "DEBUG_ADMOB_TEST_DEVICE_IDS",
@@ -262,6 +273,25 @@ android {
 baselineProfile {
     automaticGenerationDuringBuild = false
     dexLayoutOptimization = true
+}
+
+androidComponents {
+    // Firebase Analytics collection default, for the `firebase_analytics_collection_enabled`
+    // meta-data in AndroidManifest.xml. Only `release`, the build type users install, starts
+    // with collection on. `debug` and the baseline-profile plugin's `nonMinifiedRelease` /
+    // `benchmarkRelease` start with it off, so a developer, emulator or benchmark install
+    // never sends even `first_open` to the production stream.
+    // RustHubApplication.applyAnalyticsCollectionPolicy reads the value back at runtime.
+    //
+    // Per variant rather than in `buildTypes`: the plugin creates its build types in
+    // `finalizeDsl` as `create(name)` followed by `initWith(release)`, and `initWith` replaces
+    // whatever placeholders a `buildTypes.configureEach` block set when the type was added.
+    onVariants { variant ->
+        variant.manifestPlaceholders.put(
+            "analyticsCollectionEnabled",
+            (variant.buildType == "release").toString(),
+        )
+    }
 }
 
 dependencies {

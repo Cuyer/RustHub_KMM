@@ -1,8 +1,11 @@
 package pl.cuyer.rusthub.util
 
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -19,6 +22,14 @@ private const val REASON_NOT_READY = "not_ready"
 private const val REASON_SHOW_FAILED = "show_failed"
 private const val REASON_NO_AD_AVAILABLE = "no_ad_available"
 private const val REASON_EARNED = "earned"
+
+/**
+ * How long a rewardless dismissal waits for the reward before the show counts
+ * as declined. Google promises the reward before the dismissal only for its own
+ * demand; the mediated networks (Meta, Liftoff, Unity, Yandex) report in the
+ * order their adapter picks.
+ */
+internal const val LATE_REWARD_WAIT_MS: Long = 1_000L
 
 /**
  * Why a suppression window was granted. The caller needs this to tell the user
@@ -65,6 +76,14 @@ enum class RemoveAdsGrant {
  * ([AnalyticsEvent.RemoveAdsFallback], [AnalyticsEvent.RemoveAdsGranted],
  * [AnalyticsEvent.RemoveAdsDeclined]) on top of the per-format load/show
  * events emitted by the managers themselves.
+ *
+ * On iOS the rewarded interstitial is a stub that is never ready, so every iOS
+ * run that gets past the rewarded stage also logs
+ * `remove_ads_fallback(from=rewarded_interstitial, reason=not_ready)` before
+ * the grace grant. That event is the stub, not a no-fill: read it per
+ * platform. Skipping the stage cleanly needs a capability flag on
+ * [RewardedInterstitialAdManager]; the chain cannot tell "unsupported" from
+ * "failed to load" by the manager's state.
  */
 class RemoveAdsAdChain(
     private val rewardedAdManager: RewardedAdManager,
@@ -126,52 +145,56 @@ class RemoveAdsAdChain(
     }
 
     /**
-     * Run the chain. Exactly one of the callbacks fires:
+     * Run the chain. Exactly one of the callbacks fires, and only once:
      * - [onGranted] with the suppression duration and whether it was earned or
      *   granted as grace — an ad was completed, or nothing could be shown.
      * - [onDeclined] — the user dismissed a rewarded format without earning
-     *   the reward.
+     *   the reward, and no late reward followed within [LATE_REWARD_WAIT_MS].
+     *
+     * Either may run on a background thread: the Android ad SDK delivers its
+     * callbacks there.
      */
     fun requestRemoveAds(
         activity: Any,
         onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
         onDeclined: () -> Unit,
     ) {
-        tryRewarded(activity, onGranted, onDeclined)
+        tryRewarded(activity, ChainRun(onGranted, onDeclined))
     }
 
-    private fun tryRewarded(
-        activity: Any,
-        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
-        onDeclined: () -> Unit,
-    ) {
+    private fun tryRewarded(activity: Any, run: ChainRun) {
         if (!rewardedAdManager.isReady.value) {
             fallback(FORMAT_REWARDED, REASON_NOT_READY)
-            tryRewardedInterstitial(activity, onGranted, onDeclined)
+            tryRewardedInterstitial(activity, run)
             return
         }
         rewardedAdManager.showAd(
             activity = activity,
             onRewarded = { durationMs ->
-                grant(FORMAT_REWARDED, REASON_EARNED, durationMs, RemoveAdsGrant.EARNED, onGranted)
+                grant(FORMAT_REWARDED, REASON_EARNED, durationMs, RemoveAdsGrant.EARNED, run)
             },
-            onDismissed = { decline(FORMAT_REWARDED, onDeclined) },
+            onDismissed = { decline(FORMAT_REWARDED, run) },
             onFailed = { reason ->
                 Napier.w(tag = TAG, message = "rewarded show failed: $reason")
-                fallback(FORMAT_REWARDED, REASON_SHOW_FAILED)
-                tryRewardedInterstitial(activity, onGranted, onDeclined)
+                // A run that already resolved must not go on to show another ad.
+                if (!run.isResolved) {
+                    fallback(FORMAT_REWARDED, REASON_SHOW_FAILED)
+                    tryRewardedInterstitial(activity, run)
+                }
             },
         )
     }
 
-    private fun tryRewardedInterstitial(
-        activity: Any,
-        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
-        onDeclined: () -> Unit,
-    ) {
+    private fun tryRewardedInterstitial(activity: Any, run: ChainRun) {
         if (!rewardedInterstitialAdManager.isReady.value) {
             fallback(FORMAT_REWARDED_INTERSTITIAL, REASON_NOT_READY)
-            grant(SOURCE_GRACE, REASON_NO_AD_AVAILABLE, GRACE_DURATION_MS, RemoveAdsGrant.GRACE, onGranted)
+            grant(
+                SOURCE_GRACE,
+                REASON_NO_AD_AVAILABLE,
+                GRACE_DURATION_MS,
+                RemoveAdsGrant.GRACE,
+                run,
+            )
             return
         }
         rewardedInterstitialAdManager.showAd(
@@ -182,14 +205,22 @@ class RemoveAdsAdChain(
                     REASON_EARNED,
                     durationMs,
                     RemoveAdsGrant.EARNED,
-                    onGranted,
+                    run,
                 )
             },
-            onDismissed = { decline(FORMAT_REWARDED_INTERSTITIAL, onDeclined) },
+            onDismissed = { decline(FORMAT_REWARDED_INTERSTITIAL, run) },
             onFailed = { reason ->
                 Napier.w(tag = TAG, message = "rewarded interstitial show failed: $reason")
-                fallback(FORMAT_REWARDED_INTERSTITIAL, REASON_SHOW_FAILED)
-                grant(SOURCE_GRACE, REASON_SHOW_FAILED, GRACE_DURATION_MS, RemoveAdsGrant.GRACE, onGranted)
+                if (!run.isResolved) {
+                    fallback(FORMAT_REWARDED_INTERSTITIAL, REASON_SHOW_FAILED)
+                    grant(
+                        SOURCE_GRACE,
+                        REASON_SHOW_FAILED,
+                        GRACE_DURATION_MS,
+                        RemoveAdsGrant.GRACE,
+                        run,
+                    )
+                }
             },
         )
     }
@@ -204,20 +235,47 @@ class RemoveAdsAdChain(
         reason: String,
         durationMs: Long,
         kind: RemoveAdsGrant,
-        onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
+        run: ChainRun,
     ) {
+        if (!run.resolve()) {
+            Napier.w(tag = TAG, message = "grant ignored, run already resolved: source=$source")
+            return
+        }
         Napier.d(
             tag = TAG,
             message = "granted: source=$source reason=$reason durationMs=$durationMs kind=$kind",
         )
         analytics.log(AnalyticsEvent.RemoveAdsGranted(source, reason))
-        onGranted(durationMs, kind)
+        run.onGranted(durationMs, kind)
     }
 
-    private fun decline(format: String, onDeclined: () -> Unit) {
+    private fun decline(format: String, run: ChainRun) {
+        if (!run.resolve()) {
+            Napier.w(tag = TAG, message = "decline ignored, run already resolved: format=$format")
+            return
+        }
         Napier.d(tag = TAG, message = "declined: format=$format")
         analytics.log(AnalyticsEvent.RemoveAdsDeclined(format))
-        onDeclined()
+        run.onDeclined()
+    }
+
+    /**
+     * One run of the chain and its single terminal callback. The managers
+     * settle each show once already ([RewardedShowOutcome]); this keeps the
+     * promise [requestRemoveAds] makes on its own, so no stray stage callback
+     * can log a second `remove_ads_granted` / `remove_ads_declined`, call the
+     * caller back twice, or move a resolved run on to the next stage.
+     */
+    private class ChainRun(
+        val onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
+        val onDeclined: () -> Unit,
+    ) {
+        private val resolved = MutableStateFlow(false)
+
+        val isResolved: Boolean get() = resolved.value
+
+        /** True for exactly one caller: the one that resolves the run. */
+        fun resolve(): Boolean = resolved.compareAndSet(expect = false, update = true)
     }
 
     companion object {
@@ -236,5 +294,50 @@ class RemoveAdsAdChain(
          * than a spinner.
          */
         const val READY_TIMEOUT_MS: Long = 8_000L
+    }
+}
+
+/**
+ * Settles one rewarded show into exactly one outcome — rewarded, declined or
+ * failed — for the platform managers to report through their callbacks.
+ *
+ * The reward and the dismissal are separate callbacks, the next-gen Android SDK
+ * delivers both on background threads, and a mediated adapter may report the
+ * reward after the ad has closed (see [LATE_REWARD_WAIT_MS]). Treating every
+ * rewardless dismissal as a decline logged a decline and then a grant for one
+ * show. So a dismissal waits before it declines: a reward inside the wait
+ * still wins, and one after it is dropped, because the decline is already out.
+ *
+ * Thread-safe: every outcome goes through one compare-and-set.
+ */
+internal class RewardedShowOutcome(
+    private val scope: CoroutineScope,
+    private val onRewarded: () -> Unit,
+    private val onDeclined: () -> Unit,
+    private val onFailed: (reason: String) -> Unit,
+) {
+    private val settled = MutableStateFlow(false)
+
+    /** The user earned the reward. False when the show had already settled. */
+    fun rewarded(): Boolean = settle(onRewarded)
+
+    /** The ad closed. Declines unless the reward arrives within the wait. */
+    fun dismissed() {
+        if (settled.value) return
+        scope.launch {
+            delay(LATE_REWARD_WAIT_MS)
+            settle(onDeclined)
+        }
+    }
+
+    /** The ad could not be shown at all. */
+    fun failed(reason: String) {
+        settle { onFailed(reason) }
+    }
+
+    private fun settle(outcome: () -> Unit): Boolean {
+        if (!settled.compareAndSet(expect = false, update = true)) return false
+        outcome()
+        return true
     }
 }

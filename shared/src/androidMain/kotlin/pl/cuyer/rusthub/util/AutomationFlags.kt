@@ -23,7 +23,10 @@ import pl.cuyer.rusthub.util.AutomationFlags.isAutomatedRun
  * Everything that can put a window in front of an automated journey checks
  * this: the UMP consent form, the in-app update prompt, and the rating dialog.
  * So does App Check provider selection, since generation APKs are debug-signed
- * and can never pass Play Integrity.
+ * and can never pass Play Integrity. So does Firebase Analytics collection
+ * (`RustHubApplication.applyAnalyticsCollectionPolicy`), which also reads the
+ * Test Lab and analytics opt-in settings below: no automated install may land
+ * in the production GA4 stream.
  *
  * The value is read fresh rather than cached: call sites run at very different
  * points in the process lifetime, and a stale `false` from an early read is the
@@ -33,6 +36,10 @@ object AutomationFlags {
 
     private const val SETTINGS_KEY_SKIP_CONSENT = "rusthub_skip_consent"
     private const val SETTINGS_KEY_ENABLE_ADS = "rusthub_automation_ads"
+    private const val SETTINGS_KEY_ANALYTICS_DEBUG = "rusthub_analytics_debug"
+
+    // Written by Firebase Test Lab itself, as the string "true".
+    private const val SETTINGS_KEY_TEST_LAB = "firebase.test.lab"
 
     /**
      * True when the benchmark/profile bypass flag is set. Never throws — a
@@ -64,7 +71,48 @@ object AutomationFlags {
     fun isAdsEnabledForAutomation(context: Context): Boolean =
         isAutomatedRun(context) && readFlag(context, SETTINGS_KEY_ENABLE_ADS)
 
-    private fun readFlag(context: Context, key: String): Boolean = runCatching {
-        Settings.System.getString(context.contentResolver, key) == "1"
-    }.getOrElse { false }
+    /**
+     * True on a Firebase Test Lab device, which is where Google Play's pre-launch
+     * reports run. Test Lab sets `Settings.System` `firebase.test.lab` to `"true"`
+     * (https://firebase.google.com/docs/test-lab/android/android-studio), and the
+     * Play Console points at that variable for recognising pre-launch devices
+     * (https://support.google.com/googleplay/android-developer/answer/9842757).
+     *
+     * Deliberately not part of [isAutomatedRun]: those devices install the
+     * Play-signed release, and folding them in would hide the consent form the
+     * report is meant to exercise and move them to the debug App Check provider,
+     * which has no registered token there. The one thing they must not do is count
+     * as users, so only Analytics collection reads this.
+     */
+    fun isTestLabDevice(context: Context): Boolean =
+        readFlag(context, SETTINGS_KEY_TEST_LAB, onValue = "true")
+
+    /**
+     * True when a developer has asked a build that ships with Analytics collection
+     * off (`debug`, `nonMinifiedRelease`, `benchmarkRelease`) to collect anyway,
+     * to verify events on a device:
+     *
+     * ```
+     * adb shell settings put system rusthub_analytics_debug 1
+     * adb shell setprop debug.firebase.analytics.app pl.cuyer.rusthub.android
+     * ```
+     *
+     * then relaunch the app. The second line is Analytics debug mode: events reach
+     * DebugView within seconds and carry the debug marker that GA4's Developer
+     * traffic data filter excludes from reports, once that filter is Active.
+     * Without debug mode the events count as ordinary production traffic. Undo
+     * both with `settings delete system rusthub_analytics_debug` and
+     * `setprop debug.firebase.analytics.app .none.`, then relaunch.
+     *
+     * Never outranks [isAutomatedRun] or [isTestLabDevice]: either keeps
+     * collection off with this set. Release builds collect anyway, so it changes
+     * nothing there.
+     */
+    fun isAnalyticsDebugOptIn(context: Context): Boolean =
+        readFlag(context, SETTINGS_KEY_ANALYTICS_DEBUG)
+
+    private fun readFlag(context: Context, key: String, onValue: String = "1"): Boolean =
+        runCatching {
+            Settings.System.getString(context.contentResolver, key) == onValue
+        }.getOrElse { false }
 }

@@ -24,6 +24,14 @@ import platform.Foundation.NSUserDefaults
  * Android file gives: the call sites run at very different points in the
  * process lifetime. A shipped build with no defaults set reads `false`
  * everywhere, which is the safe answer.
+ *
+ * Firebase Analytics honours `rusthub_skip_consent` too, but from Swift:
+ * `AnalyticsBridge.applyCollectionPolicy` reads the defaults directly, as
+ * `AdsBridge` does, right after `FirebaseApp.configure()`. The same function
+ * reads the one key in this vocabulary that is not an automation flag,
+ * `rusthub_analytics_debug`: it lets a Debug build, which otherwise keeps
+ * collection off, send events while analytics is being verified. The automation
+ * flag still wins over it.
  */
 object AutomationFlags {
     private const val KEY_SKIP_CONSENT = "rusthub_skip_consent"

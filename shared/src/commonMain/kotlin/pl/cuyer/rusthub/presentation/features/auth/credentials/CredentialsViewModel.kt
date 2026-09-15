@@ -198,7 +198,10 @@ class CredentialsViewModel(
                             analytics.log(
                                 AnalyticsEvent.AuthCompleted(
                                     method = AUTH_METHOD_EMAIL,
-                                    isNewUser = !userExists,
+                                    // The backend's word when it sends one;
+                                    // otherwise what the e-mail check that
+                                    // opened this screen found.
+                                    isNewUser = result.data.created ?: !userExists,
                                 )
                             )
                             handlePostAuth()
@@ -231,12 +234,20 @@ class CredentialsViewModel(
         }
     }
 
+    /**
+     * The account's own provider button, shown when Onboarding's "Continue with
+     * e-mail" found an existing Google, Apple or VK account. Logged exactly like
+     * Onboarding's buttons, so those sign-ins are in the auth funnel too.
+     */
     private fun startSocialLogin(provider: AuthProvider) {
-        socialAuthJob?.cancel()
+        // Ignore re-entry, as submit does: a re-tap during the Remote Config
+        // fetch below restarted the flow and would log auth_started again.
+        if (socialAuthJob?.isActive == true) return
         socialAuthJob = coroutineScope.launch {
             remoteConfig.fetchAndActivate()
             updateAvailableSocialAuthProviders()
             if (!remoteConfig.isSocialAuthProviderEnabled(provider)) return@launch
+            analytics.log(AnalyticsEvent.AuthStarted(provider.authMethod()))
             when (provider) {
                 AuthProvider.GOOGLE -> startGoogleLogin()
                 AuthProvider.APPLE -> startAppleLogin()
@@ -300,10 +311,26 @@ class CredentialsViewModel(
             }
             .collectLatest { result ->
                 when (result) {
-                    is Result.Success -> navigate(ServerList)
-                    is Result.Error -> showErrorSnackbar(
-                        stringProvider.get(SharedRes.strings.apple_sign_in_failed)
-                    )
+                    is Result.Success -> {
+                        analytics.log(
+                            AnalyticsEvent.AuthCompleted(
+                                method = AUTH_METHOD_APPLE,
+                                isNewUser = result.data.created,
+                            )
+                        )
+                        navigate(ServerList)
+                    }
+                    is Result.Error -> {
+                        analytics.log(
+                            AnalyticsEvent.AuthFailed(
+                                method = AUTH_METHOD_APPLE,
+                                reason = result.exception.toAnalyticsReason(),
+                            )
+                        )
+                        showErrorSnackbar(
+                            stringProvider.get(SharedRes.strings.apple_sign_in_failed)
+                        )
+                    }
                 }
             }
     }
@@ -326,11 +353,27 @@ class CredentialsViewModel(
                     }
                     .collectLatest { result ->
                         when (result) {
-                            is Result.Success -> navigate(ServerList)
-                            is Result.Error -> showErrorSnackbar(
-                                result.exception.toUserMessage(stringProvider)
-                                    ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
-                            )
+                            is Result.Success -> {
+                                analytics.log(
+                                    AnalyticsEvent.AuthCompleted(
+                                        method = AUTH_METHOD_VK,
+                                        isNewUser = result.data.created,
+                                    )
+                                )
+                                navigate(ServerList)
+                            }
+                            is Result.Error -> {
+                                analytics.log(
+                                    AnalyticsEvent.AuthFailed(
+                                        method = AUTH_METHOD_VK,
+                                        reason = result.exception.toAnalyticsReason(),
+                                    )
+                                )
+                                showErrorSnackbar(
+                                    result.exception.toUserMessage(stringProvider)
+                                        ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
+                                )
+                            }
                         }
                     }
             } else {
@@ -348,10 +391,26 @@ class CredentialsViewModel(
             }
             .collectLatest { result ->
                 when (result) {
-                    is Result.Success -> navigate(ServerList)
-                    is Result.Error -> showErrorSnackbar(
-                        stringProvider.get(SharedRes.strings.error_google_sign_in)
-                    )
+                    is Result.Success -> {
+                        analytics.log(
+                            AnalyticsEvent.AuthCompleted(
+                                method = AUTH_METHOD_GOOGLE,
+                                isNewUser = result.data.created,
+                            )
+                        )
+                        navigate(ServerList)
+                    }
+                    is Result.Error -> {
+                        analytics.log(
+                            AnalyticsEvent.AuthFailed(
+                                method = AUTH_METHOD_GOOGLE,
+                                reason = result.exception.toAnalyticsReason(),
+                            )
+                        )
+                        showErrorSnackbar(
+                            stringProvider.get(SharedRes.strings.error_google_sign_in)
+                        )
+                    }
                 }
             }
     }
@@ -433,7 +492,19 @@ class CredentialsViewModel(
         coroutineScope.launch { snackbarController.sendEvent(SnackbarEvent(message = message)) }
     }
 
+    /** Analytics' `method` for a provider; the same values Onboarding sends. */
+    private fun AuthProvider.authMethod(): String = when (this) {
+        AuthProvider.GOOGLE -> AUTH_METHOD_GOOGLE
+        AuthProvider.APPLE -> AUTH_METHOD_APPLE
+        AuthProvider.VK -> AUTH_METHOD_VK
+        AuthProvider.LOCAL,
+        AuthProvider.ANONYMOUS -> name.lowercase()
+    }
+
     private companion object {
         const val AUTH_METHOD_EMAIL = "email"
+        const val AUTH_METHOD_GOOGLE = "google"
+        const val AUTH_METHOD_APPLE = "apple"
+        const val AUTH_METHOD_VK = "vk"
     }
 }

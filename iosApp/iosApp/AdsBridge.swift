@@ -182,12 +182,13 @@ enum AdsBridge {
             }
         }
 
-        IosAdsBridge.shared.showRewarded = { onRewarded, onDismissed, onFailed in
+        IosAdsBridge.shared.showRewarded = { onShown, onRewarded, onDismissed, onFailed in
             DispatchQueue.main.async {
                 guard let ad = RewardedHolder.shared.ad, let root = rootViewController() else {
                     onFailed("No rewarded ad loaded")
                     return
                 }
+                RewardedHolder.shared.onShown = { onShown() }
                 RewardedHolder.shared.onDismissed = { onDismissed() }
                 // A failure to PRESENT used to be reported through onDismissed,
                 // i.e. as "the user closed the ad early" — so the chain treated
@@ -272,7 +273,7 @@ enum AdsBridge {
 }
 
 /// Reports every banner load outcome back to the shared slot and retries a
-/// failed request.
+/// failed request until the banner has filled once.
 ///
 /// The banner had no delegate at all before this: a no-fill or a network error
 /// was silent, nothing retried it, and the shared slot reserved the creative's
@@ -280,9 +281,16 @@ enum AdsBridge {
 /// bottom bar. Retries are capped and back off, because a banner that cannot
 /// fill usually cannot fill for a while, and hammering the request is both
 /// wasted battery and an invalid-traffic risk on the account.
+///
+/// After the first fill every request is the SDK's own auto-refresh, at the
+/// rate the ad unit sets in the AdMob console. A failed refresh leaves the
+/// current creative up and the next refresh comes on schedule, so Google's
+/// banner guide says not to request again; retrying here added up to four
+/// requests on top of the refresh cycle after every failed refresh.
 final class BannerLoadObserver: NSObject, BannerViewDelegate {
     private let onAdLoaded: (Bool) -> Void
     private var retries = 0
+    private var hasFilled = false
     private static let maxRetries = 4
 
     init(onAdLoaded: @escaping (Bool) -> Void) {
@@ -291,13 +299,17 @@ final class BannerLoadObserver: NSObject, BannerViewDelegate {
 
     func bannerViewDidReceiveAd(_ bannerView: BannerView) {
         NSLog("AdsBridge: banner loaded unit=\(bannerView.adUnitID ?? "nil")")
-        retries = 0
+        hasFilled = true
         onAdLoaded(true)
     }
 
     func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
         NSLog("AdsBridge: banner failed unit=\(bannerView.adUnitID ?? "nil") error=\(error.localizedDescription)")
         onAdLoaded(false)
+        guard !hasFilled else {
+            NSLog("AdsBridge: banner refresh failed; the current creative stays up")
+            return
+        }
         guard retries < Self.maxRetries else {
             NSLog("AdsBridge: banner retries exhausted, slot stays empty")
             return
@@ -306,7 +318,8 @@ final class BannerLoadObserver: NSObject, BannerViewDelegate {
         // 4s, 8s, 16s, 32s.
         let delay = pow(2.0, Double(retries)) * 2.0
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak bannerView] in
-            guard let bannerView else { return }
+            // The SDK's own refresh may have filled the banner in the meantime.
+            guard let bannerView, !self.hasFilled else { return }
             NSLog("AdsBridge: banner retry #\(self.retries) after \(delay)s")
             bannerView.load(Request())
         }
@@ -330,8 +343,17 @@ final class BannerObserverRegistry {
 final class RewardedHolder: NSObject, FullScreenContentDelegate {
     static let shared = RewardedHolder()
     var ad: RewardedAd?
+    var onShown: (() -> Void)?
     var onDismissed: (() -> Void)?
     var onFailed: ((String) -> Void)?
+
+    /// `rewarded_ad_shown` hangs off this, as `interstitial_ad_shown` does in
+    /// `InterstitialHolder`: iOS has no did-present callback to wait for.
+    func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) {
+        let shown = onShown
+        onShown = nil
+        shown?()
+    }
 
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
         self.ad = nil
@@ -351,10 +373,11 @@ final class RewardedHolder: NSObject, FullScreenContentDelegate {
         failed?(error.localizedDescription)
     }
 
-    /// Both callbacks go at once: exactly one outcome may be reported per
-    /// presentation, and leaving the other one armed would let a later
-    /// presentation fire a stale closure from the previous attempt.
+    /// Every callback goes at once: exactly one outcome may be reported per
+    /// presentation, and leaving one armed would let a later presentation fire
+    /// a stale closure from the previous attempt.
     private func clearCallbacks() {
+        onShown = nil
         onDismissed = nil
         onFailed = nil
     }
@@ -424,10 +447,12 @@ private func anchoredAdaptiveBanner(width: CGFloat) -> AdSize {
 }
 
 /// Forwards one paid impression to the shared analytics event. The classic SDK
-/// reports revenue per impression through `paidEventHandler`; Firebase only
-/// collects it on its own when the AdMob app is linked to the Firebase
-/// project, which this app does not rely on (and must not combine with this,
-/// or every impression counts twice).
+/// reports revenue per impression through `paidEventHandler`. The forward is
+/// off on iOS (the iOS RemoteConfig stub returns false for
+/// ADS_REVENUE_EVENTS_ENABLED), so iOS ad revenue reaches GA4 only through the
+/// AdMob-Firebase link, and the iOS AdMob app (~4275073926) has to be linked
+/// on its own. Turning the forward on while that link collects would count
+/// every impression twice.
 private func reportAdPaid(format: String, adUnitId: String, adSource: String?, value: AdValue) {
     let micros = Int64((value.value.doubleValue * 1_000_000).rounded())
     let precision: String

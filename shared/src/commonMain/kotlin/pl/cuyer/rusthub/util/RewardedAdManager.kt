@@ -33,10 +33,12 @@ expect class RewardedAdManager {
     /**
      * Show the pre-loaded ad over [activity].
      *
-     * - [onRewarded] is called with the suppression duration in ms when the
-     *   user earns the reward; always fires before [onDismissed].
-     * - [onDismissed] fires when the ad closes without a reward.
-     * - [onFailed] fires if the ad cannot be shown (no ad ready, SDK error).
+     * Exactly one callback fires per show:
+     * - [onRewarded] with the suppression duration in ms when the user earns the
+     *   reward, including a reward reported up to [LATE_REWARD_WAIT_MS] after the
+     *   ad closed (mediated adapters report in their own order).
+     * - [onDismissed] when the ad closed and no reward arrived within that wait.
+     * - [onFailed] if the ad cannot be shown (no ad ready, SDK error).
      *
      * After the ad closes a new load cycle starts automatically.
      */

@@ -49,9 +49,19 @@ sealed class AnalyticsEvent(
         params = mapOf(PARAM_METHOD to method),
     )
 
-    data class AuthCompleted(val method: String, val isNewUser: Boolean) : AnalyticsEvent(
+    /**
+     * [isNewUser] is whether this sign-in created the account, as the backend
+     * reports it in the token response's `created` flag. Null when that cannot be
+     * known - a social sign-in answered by a backend that predates the flag - and
+     * then `is_new_user` is left out rather than guessed: the hard-coded `false`
+     * it replaced counted every social sign-up as a returning user.
+     */
+    data class AuthCompleted(val method: String, val isNewUser: Boolean?) : AnalyticsEvent(
         name = "auth_completed",
-        params = mapOf(PARAM_METHOD to method, PARAM_IS_NEW_USER to isNewUser),
+        params = buildMap<String, Any> {
+            put(PARAM_METHOD, method)
+            isNewUser?.let { put(PARAM_IS_NEW_USER, it) }
+        },
     )
 
     data class AuthFailed(val method: String, val reason: String) : AnalyticsEvent(
@@ -88,7 +98,16 @@ sealed class AnalyticsEvent(
         params = mapOf(PARAM_FEATURE to feature),
     )
 
-    /** [dimensionCount] is how many filter dimensions were active on apply. */
+    /**
+     * The filter sheet closed - Apply or a dismissal; it saves each change as it
+     * is made - with a filter dimension different from when it opened.
+     * [dimensionCount] is how many dimensions were active when it closed.
+     *
+     * Once per visit to the sheet, not once per chip. The All/Favourites tab and
+     * the sort are not filter dimensions and never log it. Builds before
+     * 2026-09-15 logged it on every saved change instead - each chip, and the
+     * tab and sort with a count of 0 - so earlier data overstates filter use.
+     */
     data class FilterApplied(val dimensionCount: Int) : AnalyticsEvent(
         name = "filter_applied",
         params = mapOf(PARAM_DIMENSION_COUNT to dimensionCount),
@@ -192,7 +211,12 @@ sealed class AnalyticsEvent(
         params = mapOf(PARAM_ANSWER to answer),
     )
 
-    /** The force-wipe reminder was switched from [source]: `card`, `prompt` or `settings`. */
+    /**
+     * The user switched the force-wipe reminder, from [source]: [SOURCE_CARD]
+     * (the bell on the countdown card) or [SOURCE_SETTINGS]. Settings' on-resume
+     * permission reconcile rewrites the preference too, but that is the system
+     * correcting it rather than a choice, and it is not logged.
+     */
     data class ForceWipeReminderChanged(val enabled: Boolean, val source: String) : AnalyticsEvent(
         name = "force_wipe_reminder_changed",
         params = mapOf(PARAM_ENABLED to enabled, PARAM_SOURCE to source),
@@ -208,16 +232,48 @@ sealed class AnalyticsEvent(
      * Named `push_*` rather than `notification_*` because Firebase reserves
      * `notification_receive` / `notification_open` for its own FCM-generated
      * events; keeping ours distinct avoids conflating the two in reporting.
+     *
+     * One per delivery of a known type, shown or not. [displayed] is whether a
+     * notification could reach the screen: false when the payload lacked a
+     * field, when the app's notifications are off (on Android 13+ that includes
+     * POST_NOTIFICATIONS never granted) or when the type's channel is blocked.
+     * The backend keeps sending to those devices, so an open rate divides
+     * `push_opened` by the `displayed` = 1 deliveries, not by all of them.
      */
-    data class PushReceived(val type: String) : AnalyticsEvent(
+    data class PushReceived(val type: String, val displayed: Boolean) : AnalyticsEvent(
         name = "push_received",
-        params = mapOf(PARAM_TYPE to type),
+        params = mapOf(PARAM_TYPE to type, PARAM_DISPLAYED to displayed),
     )
 
-    /** [hadDeepLink] is what proves the deep-link work landed. */
+    /**
+     * [hadDeepLink] is what proves the deep-link work landed.
+     *
+     * Once per tap, logged when MainActivity is resumed. Logged any earlier, a
+     * tap that brought the app back after the session timeout reached the SDK
+     * before the resume that starts the new session, and carried no session id.
+     */
     data class PushOpened(val type: String, val hadDeepLink: Boolean) : AnalyticsEvent(
         name = "push_opened",
         params = mapOf(PARAM_TYPE to type, PARAM_HAD_DEEP_LINK to hadDeepLink),
+    )
+
+    // ---- Session ------------------------------------------------------------
+
+    /**
+     * Keeps one visit in one session. Not a user action: leave it out of event
+     * counts and funnels.
+     *
+     * Automatic screen reporting is off, and with it off only a destination
+     * change refreshed the SDK's session clock while the app was in front —
+     * banner impressions did not. After half an hour on one screen the next
+     * pause and resume (a rotation, an ad closing) started a second
+     * `session_start` mid-visit. `extend_session` = 1 extends the current
+     * session, or starts one when none is active, so Android sends this only
+     * while MainActivity is resumed, about every 20 minutes.
+     */
+    data object SessionKeepalive : AnalyticsEvent(
+        name = "session_keepalive",
+        params = mapOf(PARAM_EXTEND_SESSION to 1L),
     )
 
     // ---- Review prompt ------------------------------------------------------
@@ -406,6 +462,9 @@ sealed class AnalyticsEvent(
         const val PARAM_HAS_START_REMINDER = "has_start_reminder"
         const val PARAM_TYPE = "type"
         const val PARAM_HAD_DEEP_LINK = "had_deep_link"
+        const val PARAM_DISPLAYED = "displayed"
+        // FirebaseAnalytics.Param.EXTEND_SESSION; the name is the SDK's.
+        const val PARAM_EXTEND_SESSION = "extend_session"
         const val PARAM_LIMIT = "limit"
         const val PARAM_IS_ANONYMOUS = "is_anonymous"
         const val PARAM_SOURCE = "source"
@@ -431,7 +490,6 @@ sealed class AnalyticsEvent(
         const val ANSWER_BLOCKED = "blocked"
 
         const val SOURCE_CARD = "card"
-        const val SOURCE_PROMPT = "prompt"
         const val SOURCE_SETTINGS = "settings"
 
         const val STEP_OFFERED = "offered"

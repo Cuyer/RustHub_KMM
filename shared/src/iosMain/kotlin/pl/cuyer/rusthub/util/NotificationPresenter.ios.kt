@@ -59,9 +59,11 @@ actual class NotificationPresenter {
             setTitle(title)
             setBody(body)
             setSound(UNNotificationSound.defaultSound())
-            // Carried through so the SwiftUI host can route the tap once the
-            // iOS screens exist. Unused today: the iOS app has no push
-            // registration (MessagingRegistrationManager.ios.kt is a stub).
+            // Not how iOS routes a push tap. Nothing on iOS calls this
+            // presenter: the system draws remote pushes from the APNs alert the
+            // backend sends, and IosNotificationTapHandler routes their taps
+            // from the FCM data keys. It does not read this key, so a
+            // notification posted through here would open without routing.
             deepLink?.let { setUserInfo(mapOf(USER_INFO_DEEP_LINK to it.path)) }
         }
         val request = UNNotificationRequest.requestWithIdentifier(

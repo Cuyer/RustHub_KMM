@@ -71,7 +71,21 @@ actual class RewardedAdManager(
         currentAd = null
         _isReady.value = false
 
-        var rewardEarned = false
+        // Exactly one of the three callbacks per show. The reward and the
+        // dismissal are separate callbacks on background threads, and a
+        // mediated network may report the reward after the ad has closed.
+        val outcome = RewardedShowOutcome(
+            scope = scope,
+            onRewarded = {
+                analytics.log(AnalyticsEvent.RewardedAdEarned(AD_FREE_DURATION_MS))
+                onRewarded(AD_FREE_DURATION_MS)
+            },
+            onDeclined = {
+                analytics.log(AnalyticsEvent.RewardedAdDismissed)
+                onDismissed()
+            },
+            onFailed = onFailed,
+        )
 
         ad.adEventCallback = object : RewardedAdEventCallback {
             override fun onAdPaid(value: AdValue) {
@@ -84,11 +98,9 @@ actual class RewardedAdManager(
             }
 
             override fun onAdDismissedFullScreenContent() {
-                Napier.d(tag = TAG, message = "onAdDismissedFullScreenContent, rewardEarned=$rewardEarned")
-                if (!rewardEarned) {
-                    analytics.log(AnalyticsEvent.RewardedAdDismissed)
-                    onDismissed()
-                }
+                Napier.d(tag = TAG, message = "onAdDismissedFullScreenContent")
+                // Not a decline yet: that waits out a reward reported late.
+                outcome.dismissed()
                 // Always queue the next ad after the user closes the overlay.
                 loadNextAd()
             }
@@ -101,7 +113,7 @@ actual class RewardedAdManager(
                     message = "onAdFailedToShowFullScreenContent: " +
                             fullScreenContentError.message,
                 )
-                onFailed(fullScreenContentError.message)
+                outcome.failed(fullScreenContentError.message)
                 loadNextAd()
             }
         }
@@ -109,15 +121,15 @@ actual class RewardedAdManager(
         ad.show(
             activity as Activity,
         ) { rewardItem ->
-            rewardEarned = true
             Napier.d(
                 tag = TAG,
                 message = "onUserEarnedReward: type=${rewardItem.type}, " +
                         "amount=${rewardItem.amount}, " +
                         "suppressionDurationMs=$AD_FREE_DURATION_MS",
             )
-            analytics.log(AnalyticsEvent.RewardedAdEarned(AD_FREE_DURATION_MS))
-            onRewarded(AD_FREE_DURATION_MS)
+            if (!outcome.rewarded()) {
+                Napier.w(tag = TAG, message = "reward arrived after the show settled; ignored")
+            }
         }
     }
 

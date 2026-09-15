@@ -22,6 +22,7 @@ import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.IosDeepLinkBridge
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.ui.navigation.NavigationRoot
+import pl.cuyer.rusthub.ui.navigation.rememberNavEntryDecorators
 import pl.cuyer.rusthub.ui.navigation.rememberNavigationState
 import pl.cuyer.rusthub.ui.util.rememberCurrentLanguage
 import pl.cuyer.rusthub.ui.navigation.topLevelNavKeys
@@ -82,6 +83,16 @@ fun RustHubRoot() {
                 startKey = state.startDestination,
                 topLevelKeys = (topLevelNavKeys + Onboarding).toImmutableSet(),
             )
+            // Every screen's ViewModels and saved UI state, remembered outside the
+            // language key for the same reason as the back stack. Keeping them
+            // across a switch is deliberate and is what Android does - its
+            // recreation keeps both. The cost is the same on both platforms: a
+            // string a ViewModel resolved before the switch stays in the old
+            // language until that ViewModel refreshes it, which the server, item
+            // and monument screens do when they next resume (ObserveAppLanguage).
+            // Created inside the key, a switch re-created every screen's
+            // ViewModel and re-fired item_viewed, server_viewed and the rest.
+            val entryDecorators = rememberNavEntryDecorators(navigationState)
             val language by rememberCurrentLanguage()
             RustHubBackground {
                 // Keyed on the language so a switch actually redraws.
@@ -96,10 +107,14 @@ fun RustHubRoot() {
                 // `navigationState` is remembered OUTSIDE the key on purpose -
                 // it is what the back stack lives in, and rebuilding it would
                 // dump the reader back at the start destination, which is worse
-                // than what Android does (it recreates, then restores).
+                // than what Android does (it recreates, then restores). The
+                // rebuild does not report the screen to analytics again: the last
+                // reported destination lives in a ViewModel of this view
+                // controller (ScreenViewTracker), which the key does not reach.
                 key(language) {
                     NavigationRoot(
                         navigationState = navigationState,
+                        entryDecorators = entryDecorators,
                         deepLinks = IosDeepLinkBridge.pending,
                         onEnterAuthenticatedShell = requestAdsConsent,
                     )

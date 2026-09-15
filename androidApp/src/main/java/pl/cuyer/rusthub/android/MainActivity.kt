@@ -26,7 +26,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -40,9 +39,7 @@ import pl.cuyer.rusthub.ui.navigation.rememberNavigationState
 import pl.cuyer.rusthub.ui.navigation.topLevelNavKeys
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.android.util.composeUtil.isSystemInDarkTheme
-import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.Theme
-import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.usecase.ShowSubscriptionMessagesUseCase
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
@@ -51,20 +48,21 @@ import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AutomationFlags
 import pl.cuyer.rusthub.util.InAppUpdateManager
-import pl.cuyer.rusthub.util.NotificationPresenter
 
 class MainActivity : AppCompatActivity() {
     private lateinit var startupViewModel: StartupViewModel
     private lateinit var inAppUpdateManager: InAppUpdateManager
 
     /**
-     * Pending notification tap, consumed once by [NavigationRoot].
+     * Notification taps and `rusthub://open` links, each read once and handed to
+     * [NavigationRoot].
      *
      * Held here rather than passed straight through because the intent can
      * arrive before the nav graph exists (cold start) or while it is already
-     * composed (`onNewIntent`).
+     * composed (`onNewIntent`). [NotificationIntentHandler] explains why a
+     * recreated Activity does not read its intent again.
      */
-    private val pendingDeepLink = MutableStateFlow<NotificationDeepLink?>(null)
+    private val notificationIntents = NotificationIntentHandler(this)
 
     private lateinit var updateLauncher: ActivityResultLauncher<IntentSenderRequest>
 
@@ -89,6 +87,7 @@ class MainActivity : AppCompatActivity() {
         Trace.beginSection("MainActivity.onCreate")
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        notificationIntents.onCreate(savedInstanceState)
 
         val app = application as RustHubApplication
 
@@ -116,7 +115,9 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             app.koinReady.await()
             startupViewModel = getViewModel()
-            consumeDeepLink(intent)
+            val analytics: AppAnalytics = get()
+            launch { notificationIntents.logOpensWhenResumed(analytics) }
+            launch { lifecycle.keepAnalyticsSessionAlive(analytics) }
 
             var themeSettings by mutableStateOf(
                 ThemeSettings(
@@ -178,7 +179,7 @@ class MainActivity : AppCompatActivity() {
                         RustHubBackground {
                             NavigationRoot(
                                 navigationState = navigationState,
-                                deepLinks = pendingDeepLink,
+                                deepLinks = notificationIntents.deepLinks,
                                 onEnterAuthenticatedShell = ::requestAdsConsent,
                             )
                         }
@@ -264,40 +265,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
-        consumeDeepLink(intent)
+        notificationIntents.onNewIntent(intent)
     }
 
-    /**
-     * Handles a notification tap: logs the open, then queues any
-     * `rusthub://open/...` target for [NavigationRoot] to route.
-     *
-     * `push_opened` is logged even when there is no deep link so the open rate
-     * stays comparable across payloads that predate the deep-link keys.
-     */
-    private fun consumeDeepLink(intent: Intent?) {
-        intent ?: return
-        val uri = intent.data
-        val link = uri
-            ?.takeIf {
-                it.scheme == NotificationDeepLink.SCHEME && it.host == NotificationDeepLink.HOST
-            }
-            ?.let {
-                NotificationDeepLink.fromPathSegments(
-                    segments = it.pathSegments.orEmpty(),
-                    name = it.getQueryParameter(NotificationDeepLink.QUERY_NAME),
-                )
-            }
-
-        intent.getStringExtra(NotificationPresenter.EXTRA_NOTIFICATION_TYPE)?.let { type ->
-            get<AppAnalytics>().log(
-                AnalyticsEvent.PushOpened(type = type, hadDeepLink = link != null)
-            )
-            // Consumed — otherwise a config change re-delivers the same intent
-            // and double-counts the open.
-            intent.removeExtra(NotificationPresenter.EXTRA_NOTIFICATION_TYPE)
-        }
-        link?.let { pendingDeepLink.value = it }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        notificationIntents.onSaveInstanceState(outState)
     }
 
     override fun onResume() {

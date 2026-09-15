@@ -37,10 +37,12 @@ import pl.cuyer.rusthub.domain.model.AccountDurability
 import pl.cuyer.rusthub.presentation.model.AnonymousAccountStatus
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isSocial
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.usecase.GetActiveSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.presentation.features.server.ForceWipeReminderCoordinator
+import pl.cuyer.rusthub.presentation.features.server.ForceWipeReminderOutcome
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LogoutUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SetDynamicColorPreferenceUseCase
@@ -68,7 +70,6 @@ import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.util.NotificationPermissionResult
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.RemoveAdsAdChain
@@ -79,7 +80,6 @@ import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.formatExpiration
 import pl.cuyer.rusthub.util.formatLocalDateTime
-import pl.cuyer.rusthub.util.resolveNotificationPermission
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.updateAppLanguage
 import kotlin.time.Clock
@@ -429,6 +429,10 @@ class SettingsViewModel(
      * never gets. The preference is only persisted once the permission is
      * actually granted; until then the switch stays off on its own, because it
      * renders straight from the stored preference.
+     *
+     * Both directions go through [ForceWipeReminderCoordinator], the policy the
+     * bell on the countdown card uses, which is also what logs the switch as
+     * `force_wipe_reminder_changed` with source `settings`.
      */
     private fun setForceWipeReminders(enabled: Boolean) {
         forceWipeRemindersJob?.cancel()
@@ -436,15 +440,15 @@ class SettingsViewModel(
         forceWipeRemindersJob = coroutineScope.launch {
             if (!enabled) {
                 awaitingNotificationPermission = false
-                setForceWipeRemindersUseCase(false)
+                forceWipeReminderCoordinator.disable(AnalyticsEvent.SOURCE_SETTINGS)
                 return@launch
             }
-            when (permissionsController.resolveNotificationPermission()) {
-                NotificationPermissionResult.GRANTED -> setForceWipeRemindersUseCase(true)
+            when (forceWipeReminderCoordinator.enable(AnalyticsEvent.SOURCE_SETTINGS)) {
+                ForceWipeReminderOutcome.Enabled -> Unit
                 // Only system settings can flip this back, so point the user
                 // there rather than asking again.
-                NotificationPermissionResult.DENIED_ALWAYS -> showAppSettingsSnackbar()
-                NotificationPermissionResult.DENIED -> showNotificationPermissionSnackbar()
+                ForceWipeReminderOutcome.Blocked -> showAppSettingsSnackbar()
+                ForceWipeReminderOutcome.Declined -> showNotificationPermissionSnackbar()
             }
         }
     }
@@ -454,6 +458,11 @@ class SettingsViewModel(
      * have just granted it after being sent to system settings, or revoked it
      * long after opting in. Either way the stored preference has to follow, or
      * the topic subscription outlives the ability to show anything.
+     *
+     * Written through the use case rather than [ForceWipeReminderCoordinator] on
+     * purpose: both branches follow a permission change made in system settings,
+     * not a choice made on the switch, so neither is logged as
+     * `force_wipe_reminder_changed`.
      */
     private fun reconcileForceWipeReminders() {
         // The system permission dialog pauses the host activity, so a resume can

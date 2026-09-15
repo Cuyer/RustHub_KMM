@@ -77,4 +77,18 @@ sealed interface ServerAction {
      */
     @Immutable
     data object OnResume : ServerAction
+
+    /**
+     * The filter sheet opened. The ViewModel keeps the filters it opened on, so
+     * closing it can tell whether any were applied.
+     */
+    @Immutable
+    data object OnFilterSheetOpened : ServerAction
+
+    /**
+     * The filter sheet closed, from Apply or a dismissal alike. Changes are saved
+     * as they are made, so this is where `filter_applied` is decided.
+     */
+    @Immutable
+    data object OnFilterSheetClosed : ServerAction
 }

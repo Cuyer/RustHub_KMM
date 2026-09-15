@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.AuthOutcome
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
 import pl.cuyer.rusthub.util.MessagingRegistrationManager
@@ -18,7 +19,7 @@ class LoginUserUseCase(
     operator fun invoke(
         username: String,
         password: String,
-    ): Flow<Result<Unit>> = channelFlow {
+    ): Flow<Result<AuthOutcome>> = channelFlow {
         client.login(username = username, password = password).collectLatest { result ->
             when (result) {
                 is Result.Success -> {
@@ -38,7 +39,7 @@ class LoginUserUseCase(
                         )
                         tokenRefresher.clear()
                         registrationManager.currentInstallationId()
-                        send(Result.Success(Unit))
+                        send(Result.Success(AuthOutcome(created = created)))
                     }
                 }
 

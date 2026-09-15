@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.ui.ads.iosRewardedAdUnitId
 import pl.cuyer.rusthub.ui.ads.IosAdsBridge
 
@@ -24,8 +25,14 @@ private const val RETRY_BASE_DELAY_MS: Long = 4_000L
  * iOS rewarded-ad manager backed by the host's GMA SDK through
  * [IosAdsBridge]. `activity` is ignored — the host presents from the key
  * window's root view controller.
+ *
+ * Logs the same `rewarded_ad_*` events as the Android manager, at the same
+ * moments. It used to log none, so iOS had no rewarded load, fill or show
+ * counts at all — only the chain's `remove_ads_*` outcomes.
  */
-actual class RewardedAdManager {
+actual class RewardedAdManager(
+    private val analytics: AppAnalytics,
+) {
 
     private val _isReady = MutableStateFlow(false)
     actual val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
@@ -68,9 +75,14 @@ actual class RewardedAdManager {
             _isReady.value = ok
             if (ok) {
                 Napier.d(tag = TAG) { "Rewarded ready" }
+                analytics.log(AnalyticsEvent.RewardedAdLoaded)
                 return@loadRewarded
             }
-            Napier.w(tag = TAG) { "Rewarded load failed (attempt $attempt): $error" }
+            // Once per failed request, retries included: on Android every
+            // request is its own load call and logs its own failure too.
+            val reason = error ?: "unknown"
+            Napier.w(tag = TAG) { "Rewarded load failed (attempt $attempt): $reason" }
+            analytics.log(AnalyticsEvent.RewardedAdFailedToLoad(reason))
             if (attempt >= MAX_LOAD_RETRIES) {
                 Napier.w(tag = TAG) { "Rewarded retries exhausted; chain will fall back to grace" }
                 _loadFailed.value = true
@@ -95,21 +107,39 @@ actual class RewardedAdManager {
             onFailed("No rewarded bridge registered")
             return
         }
-        var rewarded = false
+        // Exactly one of the three callbacks per show, settled the same way as
+        // on Android rather than trusting the reward to beat the dismissal.
+        val outcome = RewardedShowOutcome(
+            scope = scope,
+            onRewarded = {
+                analytics.log(AnalyticsEvent.RewardedAdEarned(AD_FREE_DURATION_MS))
+                onRewarded(AD_FREE_DURATION_MS)
+            },
+            onDeclined = {
+                analytics.log(AnalyticsEvent.RewardedAdDismissed)
+                onDismissed()
+            },
+            onFailed = onFailed,
+        )
         show(
             {
-                rewarded = true
-                onRewarded(AD_FREE_DURATION_MS)
+                Napier.d(tag = TAG) { "Rewarded shown" }
+                analytics.log(AnalyticsEvent.RewardedAdShown)
+            },
+            {
+                if (!outcome.rewarded()) {
+                    Napier.w(tag = TAG) { "Reward arrived after the show settled; ignored" }
+                }
             },
             {
                 _isReady.value = false
                 startPreloading()
-                if (!rewarded) onDismissed()
+                outcome.dismissed()
             },
             { reason ->
                 _isReady.value = false
                 startPreloading()
-                onFailed(reason)
+                outcome.failed(reason)
             },
         )
     }

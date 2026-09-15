@@ -25,4 +25,10 @@ data class TokenPairDto(
     /** See AccessTokenDto.accountDurability - same contract. */
     val accountDurability: AccountDurabilityDto = AccountDurabilityDto.UNKNOWN,
     val anonymousExpiresAt: String? = null,
+    /**
+     * Whether this very request created the account: true for a sign-up, false
+     * for a returning sign-in. Null when the backend does not send it, which is
+     * what one predating the flag does; defaulted so a missing key still parses.
+     */
+    val created: Boolean? = null,
 )

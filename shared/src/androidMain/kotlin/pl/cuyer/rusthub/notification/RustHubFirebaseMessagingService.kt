@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.notification
 
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.CoroutineScope
@@ -19,9 +20,9 @@ import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
-import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.MessagingRegistrationManager
 import pl.cuyer.rusthub.util.NotificationPresenter
+import pl.cuyer.rusthub.util.toAnalyticsBundle
 
 class RustHubFirebaseMessagingService : FirebaseMessagingService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -34,30 +35,39 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
         } ?: return
         val presenter = NotificationPresenter(this)
         presenter.createDefaultChannels()
-        // Paired with `push_opened` to give a per-type open rate. Deferred
-        // onto serviceScope because a push can arrive before Koin is ready on
-        // a cold start — same pattern as onNewToken below.
-        val app = application as RustHubApplication
-        serviceScope.launch {
-            app.koinReady.await()
-            get<AppAnalytics>().log(AnalyticsEvent.PushReceived(type.name))
-        }
+        val posted = presenter.present(type, message.data)
+        logPushReceived(
+            AnalyticsEvent.PushReceived(
+                type = type.name,
+                displayed = posted && presenter.canDisplay(type),
+            )
+        )
+    }
+
+    /**
+     * Posts the notification for [type]. False when the payload lacks a field the
+     * notification needs, in which case nothing was posted.
+     */
+    private fun NotificationPresenter.present(
+        type: NotificationType,
+        data: Map<String, String>,
+    ): Boolean {
         when (type) {
             NotificationType.RaidPresenceOnline,
             NotificationType.RaidPresenceOffline -> {
-                val raidName = message.data["raidName"] ?: message.data["name"] ?: return
-                presenter.showRaidPresence(
+                val raidName = data["raidName"] ?: data["name"] ?: return false
+                showRaidPresence(
                     raidName = raidName,
-                    playerNames = message.data.parsePlayerNames(),
+                    playerNames = data.parsePlayerNames(),
                     type = type,
-                    presenceSummary = message.data.toPresenceSummary(),
-                    deepLink = message.data.toRaidDeepLink(),
+                    presenceSummary = data.toPresenceSummary(),
+                    deepLink = data.toRaidDeepLink(),
                 )
             }
             NotificationType.Wipe -> {
-                val name = message.data["name"] ?: return
-                val timestamp = message.data["timestamp"] ?: return
-                presenter.show(name, type, timestamp, message.data.toServerDeepLink(name))
+                val name = data["name"] ?: return false
+                val timestamp = data["timestamp"] ?: return false
+                show(name, type, timestamp, data.toServerDeepLink(name))
             }
             NotificationType.ForceWipe -> {
                 // Topic broadcast, so there is no server or raid to target.
@@ -66,11 +76,26 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
                 // moment every player is picking a server, and landing there
                 // puts the follow control in front of them instead of dropping
                 // them on whatever screen they left the app on.
-                val remaining = message.data["name"] ?: return
-                val timestamp = message.data["timestamp"] ?: return
-                presenter.show(remaining, type, timestamp, NotificationDeepLink.Servers)
+                val remaining = data["name"] ?: return false
+                val timestamp = data["timestamp"] ?: return false
+                show(remaining, type, timestamp, NotificationDeepLink.Servers)
             }
         }
+        return true
+    }
+
+    /**
+     * `push_received`, paired with `push_opened` for a per-type open rate.
+     *
+     * Logged straight to the SDK rather than through Koin's `AppAnalytics`, with the same
+     * parameter mapping. A high-priority push that starts the process runs this as a started
+     * service, and firebase-messaging stops it as soon as [onMessageReceived] returns;
+     * `onDestroy` then cancelled the coroutine that was still waiting for Koin, and the event
+     * with it.
+     */
+    private fun logPushReceived(event: AnalyticsEvent.PushReceived) {
+        FirebaseAnalytics.getInstance(applicationContext)
+            .logEvent(event.name, event.params.toAnalyticsBundle())
     }
 
     /**
@@ -78,6 +103,11 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
      * `firebase_messaging_installation_id_enabled`. The two callbacks are
      * mutually exclusive — the SDK dispatches one or the other depending on
      * that flag — so there is nothing left listening for registration tokens.
+     *
+     * Waiting for Koin on [serviceScope] is safe here, unlike for a message:
+     * firebase-messaging (25.1.3) delivers this callback over its in-process
+     * binding to the service, which it never unbinds, so the service is not
+     * stopped under a registration that is still running.
      */
     override fun onRegistered(installationId: String) {
         val app = application as RustHubApplication

@@ -176,6 +176,12 @@ class ServerViewModel(
     private var currentUser: User? = null
     private var emailConfirmed: Boolean = true
 
+    /**
+     * The filters as they stood when the filter sheet opened, with the sort and
+     * the tab left out; null while the sheet is closed. See [closeFilterSheet].
+     */
+    private var filterSheetBaseline: ServerQuery? = null
+
     init {
         observeSession()
         observeSearchQueries()
@@ -483,6 +489,8 @@ class ServerViewModel(
             is ServerAction.OnRangeChange -> updateRange(action.index, action.value)
             is ServerAction.RefreshOptions -> refreshOptions()
             ServerAction.OnScrollConsumed -> _state.update { it.copy(scrollToIndex = null) }
+            ServerAction.OnFilterSheetOpened -> openFilterSheet()
+            ServerAction.OnFilterSheetClosed -> closeFilterSheet()
         }
     }
 
@@ -988,11 +996,10 @@ class ServerViewModel(
         filterSaveJob = coroutineScope.launch {
             delay(FILTER_SAVE_DEBOUNCE_MS.milliseconds)
             runCatching {
+                // No filter_applied here: this runs for every chip, tab and sort
+                // change. The sheet decides it once, when it closes.
                 if (filtersFlow.first() != current) {
                     saveFiltersUseCase(current)
-                    analytics.log(
-                        AnalyticsEvent.FilterApplied(current.activeDimensionCount())
-                    )
                 }
             }.onFailure {
                 it.rethrowIfCancellation()
@@ -1000,6 +1007,28 @@ class ServerViewModel(
                 sendSnackbarEvent(stringProvider.get(SharedRes.strings.error_saving_filters))
             }
         }
+    }
+
+    // ---- The filter sheet ---------------------------------------------------
+
+    private fun openFilterSheet() {
+        filterSheetBaseline = _state.value.filters?.toDomain(stringProvider)?.withoutSortAndTab()
+    }
+
+    /**
+     * Apply and a dismissal alike. The sheet saves each change as it is made, so
+     * closing it is the moment the picks count as applied: `filter_applied` is
+     * logged here, once per visit, with the count the sheet was left with - and
+     * only when a filter dimension differs from when it opened, so a chip
+     * toggled on and off again, or a sort-only change, logs nothing. A sheet
+     * opened before the filters had loaded has no baseline and is not counted.
+     */
+    private fun closeFilterSheet() {
+        val baseline = filterSheetBaseline ?: return
+        filterSheetBaseline = null
+        val applied = _state.value.filters?.toDomain(stringProvider) ?: return
+        if (applied.withoutSortAndTab() == baseline) return
+        analytics.log(AnalyticsEvent.FilterApplied(applied.activeDimensionCount()))
     }
 
     private fun updateFilter(filter: ServerFilter) {
@@ -1127,6 +1156,14 @@ class ServerViewModel(
         const val IMMINENT_THRESHOLD_HOURS = 24
     }
 }
+
+/**
+ * The query with the sort and the All/Favourites/Subscribed tab reset, leaving
+ * only the filter dimensions - what the filter sheet compares to decide whether
+ * anything was applied.
+ */
+private fun ServerQuery.withoutSortAndTab(): ServerQuery =
+    copy(orders = emptyList(), filter = ServerFilter.ALL)
 
 /**
  * How many filter dimensions the user has actually set. `order` and `filter`

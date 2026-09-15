@@ -21,6 +21,7 @@ struct iOSApp: App {
         configureAppCheckProviderFactory()
 
         FirebaseApp.configure()
+        AnalyticsBridge.applyCollectionPolicy()
 
         // Once Firebase is configured, wire the shared `AppCheckTokenProvider`
         // bridge to FirebaseAppCheck so any shared HTTP request can attach an
@@ -30,6 +31,10 @@ struct iOSApp: App {
                 completion(token?.token, error?.localizedDescription)
             }
         }
+
+        // Remote Config: Firebase behind the shared `RemoteConfig`. In-app defaults
+        // and the iOS-only pins live in RemoteConfig.ios.kt.
+        RemoteConfigBridge.register()
 
         // Banner ads: give the shared Compose slot a factory for classic GMA
         // banners. Must precede doInitKoin like the other bridges.
@@ -78,6 +83,7 @@ struct iOSApp: App {
         AppAnalytics.companion.configure { name, parameters in
             AnalyticsBridge.logEvent(name, parameters: parameters)
         }
+        IosPurchaseAnalyticsBridge.shared.configure(logTransaction: PurchaseAnalyticsBridge.log)
 
         // Sign in with Apple. ASAuthorizationController needs a delegate and a
         // presentation anchor, so the flow lives in Swift and only its result

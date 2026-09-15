@@ -18,4 +18,6 @@ data class AccessToken(
     val refreshToken: String?,
     val accountDurability: AccountDurability = AccountDurability.Unknown,
     val anonymousExpiresAt: Instant? = null,
+    /** Whether this request created the account; null when the backend did not say. */
+    val created: Boolean? = null,
 )

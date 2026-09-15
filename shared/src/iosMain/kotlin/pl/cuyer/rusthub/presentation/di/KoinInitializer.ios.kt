@@ -48,6 +48,7 @@ import pl.cuyer.rusthub.presentation.features.settings.SettingsViewModel
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionViewModel
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
+import pl.cuyer.rusthub.presentation.navigation.AppDestination
 import pl.cuyer.rusthub.util.AdSuppressionStorage
 import pl.cuyer.rusthub.util.NoOpWidgetPinRequester
 import pl.cuyer.rusthub.util.WidgetPinRequester
@@ -151,7 +152,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single { TopicSubscriber() }
     single { AdsSessionCoordinator() }
     single { AdSuppressionStorage() }
-    single { RewardedAdManager() }
+    single { RewardedAdManager(get()) }
     single { RewardedInterstitialAdManager() }
     single { InterstitialAdManager(get()) }
     single { pl.cuyer.rusthub.util.FarmingInterstitialController(get()) }
@@ -384,7 +385,7 @@ actual fun platformModule(passphrase: String): Module = module {
             analytics = get(),
         )
     }
-    factory { (plan: SubscriptionPlan?) ->
+    factory { (plan: SubscriptionPlan?, source: AppDestination?) ->
         SubscriptionViewModel(
             billingRepository = get(),
             confirmPurchaseUseCase = get(),
@@ -402,7 +403,7 @@ actual fun platformModule(passphrase: String): Module = module {
             reviewPromptCoordinator = get(),
             removeAdsAdChain = get(),
             initialPlan = plan,
-            source = null,
+            source = source,
         )
     }
     // --- Block 03: Server -------------------------------------------------

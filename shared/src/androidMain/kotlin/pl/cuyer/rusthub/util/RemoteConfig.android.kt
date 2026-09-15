@@ -22,6 +22,8 @@ actual class RemoteConfig actual constructor() {
                 RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED to true,
                 RemoteConfigKeys.FEATURE_ADS_ENABLED to true,
                 RemoteConfigKeys.ADS_BANNER_ENABLED to true,
+                // Unset before, which reads false; now explicit. iOS keeps its old true.
+                RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED to false,
                 RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED to true,
             )
         )

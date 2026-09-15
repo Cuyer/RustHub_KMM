@@ -11,8 +11,9 @@ import pl.cuyer.rusthub.domain.model.NotificationDeepLink
  * `NavigationRoot` as its `deepLinks` flow.
  *
  * This is the piece iOS never had. Android has carried a `rusthub://open`
- * intent-filter and `MainActivity.consumeDeepLink` since the deep links were
- * built; on iOS the scheme was not registered, no URL ever reached the app, and
+ * intent-filter and a launch-intent reader (now `NotificationIntentHandler`) since
+ * the deep links were built; on iOS the scheme was not registered, no URL ever
+ * reached the app, and
  * `RustHubRoot` called `NavigationRoot` without a `deepLinks` argument - so it
  * defaulted to a fresh `MutableStateFlow(null)` that nothing could ever write
  * to. Three gaps, all silent, and any one of them on its own is enough to make
@@ -45,7 +46,7 @@ object IosDeepLinkBridge {
      *
      * Android has served that URL since the deep links were built - the
      * manifest filter is `scheme="rusthub" host="open"` and
-     * `MainActivity.consumeDeepLink` resolves it to null the same way. iOS
+     * `NotificationIntentHandler` resolves it to null the same way. iOS
      * could not, because the scheme was not registered at all.
      */
     fun handle(urlString: String): Boolean {

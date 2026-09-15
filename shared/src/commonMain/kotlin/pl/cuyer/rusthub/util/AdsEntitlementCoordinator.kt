@@ -81,19 +81,43 @@ class AdsEntitlementCoordinator(
     }
 
     /**
-     * Grants a temporary ad-free window lasting [durationMs] milliseconds.
-     * The suppression auto-expires when the timer elapses; calling this again
-     * before expiry replaces the active timer. The expiry timestamp is
-     * persisted to DataStore so it survives app restarts.
+     * Grants a temporary ad-free window lasting [durationMs] milliseconds, or
+     * keeps the running one when that ends later: a grant only ever extends.
+     * A grant used to replace the running window outright, so an ad-free user
+     * who reached the 2 h grace grant from a "remove ads" offer lost what was
+     * left of a 24 h one. The suppression auto-expires when the timer elapses,
+     * and the expiry timestamp is persisted so it survives app restarts.
      */
     fun grantTemporarySuppression(durationMs: Long) {
         val expiresAt = currentTimeMs() + durationMs
+        val active = _state.value
+        if (active.isTemporarilySuppressed && active.suppressionExpiresAt >= expiresAt) {
+            Napier.d(
+                tag = TAG,
+                message = "grantTemporarySuppression: keeping expiresAt=" +
+                    "${active.suppressionExpiresAt}, later than $expiresAt",
+            )
+            return
+        }
         Napier.d(tag = TAG, message = "grantTemporarySuppression: durationMs=$durationMs, expiresAt=$expiresAt")
+        applySuppression(expiresAt)
+        scope.launch {
+            // markUnknown() clears the window in memory but not in storage, so
+            // the stored expiry gets the same never-shorten comparison.
+            val storedExpiresAt = adSuppressionStorage.getExpiresAt()
+            if (storedExpiresAt > expiresAt) {
+                applySuppression(storedExpiresAt)
+            } else {
+                adSuppressionStorage.setExpiresAt(expiresAt)
+            }
+        }
+    }
+
+    private fun applySuppression(expiresAt: Long) {
         _state.update { current ->
             current.copy(isTemporarilySuppressed = true, suppressionExpiresAt = expiresAt)
         }
-        scope.launch { adSuppressionStorage.setExpiresAt(expiresAt) }
-        scheduleAutoExpiry(durationMs)
+        scheduleAutoExpiry(expiresAt - currentTimeMs())
     }
 
     /** Clears suppression immediately (e.g. on user request or logout). */

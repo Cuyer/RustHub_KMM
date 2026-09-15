@@ -21,7 +21,9 @@ data class AccessTokenDto(
      */
     val accountDurability: AccountDurabilityDto = AccountDurabilityDto.UNKNOWN,
     /** Raw ISO-8601; parsed defensively so a malformed value degrades to null. */
-    val anonymousExpiresAt: String? = null
+    val anonymousExpiresAt: String? = null,
+    /** See TokenPairDto.created - same contract. */
+    val created: Boolean? = null,
 )
 
 @Serializable

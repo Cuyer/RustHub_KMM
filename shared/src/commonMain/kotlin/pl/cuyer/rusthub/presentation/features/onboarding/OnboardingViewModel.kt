@@ -120,7 +120,13 @@ class OnboardingViewModel(
                     when (result) {
                         is Result.Success -> {
                             analytics.log(
-                                AnalyticsEvent.AuthCompleted(AUTH_METHOD_GUEST, isNewUser = true)
+                                AnalyticsEvent.AuthCompleted(
+                                    method = AUTH_METHOD_GUEST,
+                                    // POST /auth/anonymous inserts a new account
+                                    // on every call, so a backend that predates
+                                    // `created` still means true here.
+                                    isNewUser = result.data.created ?: true,
+                                )
                             )
                             navigate(ServerList)
                         }
@@ -193,20 +199,18 @@ class OnboardingViewModel(
     }
 
     private fun startSocialLogin(provider: AuthProvider) {
-        analytics.log(
-            AnalyticsEvent.AuthStarted(
-                when (provider) {
-                    AuthProvider.GOOGLE -> AUTH_METHOD_GOOGLE
-                    AuthProvider.VK -> AUTH_METHOD_VK
-                    else -> provider.name.lowercase()
-                }
-            )
-        )
-        socialAuthJob?.cancel()
+        // Ignore re-entry instead of cancel-and-restart, like the Credentials
+        // screen. The button stays tappable until the loading state lands after
+        // the Remote Config fetch below, and every re-tap used to restart the
+        // flow and log another auth_started.
+        if (socialAuthJob?.isActive == true) return
         socialAuthJob = coroutineScope.launch {
             remoteConfig.fetchAndActivate()
             updateAvailableSocialAuthProviders()
             if (!remoteConfig.isSocialAuthProviderEnabled(provider)) return@launch
+            // Counted only once the provider is known to be on: a tap on a button
+            // the fetch has just switched off never started a sign-in.
+            analytics.log(AnalyticsEvent.AuthStarted(provider.authMethod()))
             when (provider) {
                 AuthProvider.GOOGLE -> startGoogleLogin()
                 AuthProvider.APPLE -> startAppleLogin()
@@ -272,7 +276,10 @@ class OnboardingViewModel(
                 when (result) {
                     is Result.Success -> {
                         analytics.log(
-                            AnalyticsEvent.AuthCompleted(AUTH_METHOD_APPLE, isNewUser = false)
+                            AnalyticsEvent.AuthCompleted(
+                                method = AUTH_METHOD_APPLE,
+                                isNewUser = result.data.created,
+                            )
                         )
                         navigate(ServerList)
                     }
@@ -314,7 +321,7 @@ class OnboardingViewModel(
                                 analytics.log(
                                     AnalyticsEvent.AuthCompleted(
                                         method = AUTH_METHOD_VK,
-                                        isNewUser = false,
+                                        isNewUser = result.data.created,
                                     )
                                 )
                                 navigate(ServerList)
@@ -350,7 +357,10 @@ class OnboardingViewModel(
                 when (result) {
                     is Result.Success -> {
                         analytics.log(
-                            AnalyticsEvent.AuthCompleted(AUTH_METHOD_GOOGLE, isNewUser = false)
+                            AnalyticsEvent.AuthCompleted(
+                                method = AUTH_METHOD_GOOGLE,
+                                isNewUser = result.data.created,
+                            )
                         )
                         navigate(ServerList)
                     }
@@ -420,6 +430,15 @@ class OnboardingViewModel(
         coroutineScope.launch {
             _uiEvent.send(UiEvent.Navigate(destination))
         }
+    }
+
+    /** Analytics' `method` for a provider; the Credentials screen sends the same values. */
+    private fun AuthProvider.authMethod(): String = when (this) {
+        AuthProvider.GOOGLE -> AUTH_METHOD_GOOGLE
+        AuthProvider.APPLE -> AUTH_METHOD_APPLE
+        AuthProvider.VK -> AUTH_METHOD_VK
+        AuthProvider.LOCAL,
+        AuthProvider.ANONYMOUS -> name.lowercase()
     }
 
     private companion object {

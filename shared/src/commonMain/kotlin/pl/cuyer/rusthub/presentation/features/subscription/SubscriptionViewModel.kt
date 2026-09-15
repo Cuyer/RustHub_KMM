@@ -11,7 +11,9 @@ import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
@@ -41,6 +44,7 @@ import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.ReconcilePurchasesUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
+import pl.cuyer.rusthub.presentation.features.settings.isRewardedAdWatchAllowed
 import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
 import pl.cuyer.rusthub.presentation.navigation.AppDestination
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
@@ -61,6 +65,7 @@ import pl.cuyer.rusthub.util.ReviewTrigger
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.toUserMessage
+import kotlin.time.Clock
 
 /**
  * Which benefit the paywall leads with. The screen is opened from three
@@ -96,6 +101,14 @@ data class SubscriptionState(
     /** Set once the store says Pro cannot be bought on this device. */
     val billingUnavailable: Boolean = false,
     val pitch: SubscriptionPitch = SubscriptionPitch.QUIET,
+    /**
+     * Whether the billing-unavailable rewarded button may run, by the gate the
+     * Settings "Remove ads" row uses. False while an ad-free window runs,
+     * which [adFreeHoursLeft] then shows instead.
+     */
+    val canWatchRewardedAd: Boolean = false,
+    /** Whole hours left of a running ad-free window; null when none runs. */
+    val adFreeHoursLeft: Int? = null,
 )
 
 sealed interface SubscriptionAction {
@@ -139,13 +152,12 @@ class SubscriptionViewModel(
 
     private var subscriptionJob: Job? = null
     private var productsJob: Job? = null
-    private var purchasesJob: Job? = null
     private var pendingPurchasesJob: Job? = null
     private var errorsJob: Job? = null
     private var connectivityJob: Job? = null
 
-    /** Base plans share one product id, so the purchase alone can't name the plan. */
-    private var lastLaunchedPlan: SubscriptionPlan? = null
+    /** The store sheet and the grant wait after it: one purchase at a time. */
+    private var purchaseJob: Job? = null
 
     init {
         analytics.log(
@@ -153,9 +165,9 @@ class SubscriptionViewModel(
         )
         observeLimits()
         observeProStatus()
+        observeRewardedAdEligibility()
         refreshSubscription(showLoading = false)
         loadProducts()
-        observePurchases()
         observePendingPurchases()
         observeErrors()
         observeConnectivity()
@@ -183,7 +195,9 @@ class SubscriptionViewModel(
      * for them, and this is the one thing the screen can still do for them.
      */
     private fun watchRewardedAd(activity: Any) {
-        if (_state.value.isProcessing) return
+        // The button is disabled while the gate is closed; checked here too,
+        // as Settings does, for a tap that lands before the state catches up.
+        if (_state.value.isProcessing || !_state.value.canWatchRewardedAd) return
         coroutineScope.launch {
             // The blocking overlay covers the on-demand load; the chain
             // resolves with a creative or the grace grant either way.
@@ -268,18 +282,6 @@ class SubscriptionViewModel(
                         }
                     )
                 )
-            }
-            .launchIn(coroutineScope)
-    }
-
-    private fun observePurchases() {
-        purchasesJob?.cancel()
-
-        purchasesJob = billingRepository
-            .purchaseFlow
-            .distinctUntilChanged()
-            .onEach { purchase ->
-                confirmPurchase(purchase.productId, purchase.purchaseToken)
             }
             .launchIn(coroutineScope)
     }
@@ -412,6 +414,41 @@ class SubscriptionViewModel(
             .launchIn(coroutineScope)
     }
 
+    /**
+     * The gate Settings puts on its "Remove ads" row, for this screen's
+     * billing-unavailable rewarded button. Without it an ad-free user was
+     * offered the window again, and the grace grant that offer can fall
+     * through to used to cut a running 24 h window down to 2 h.
+     */
+    private fun observeRewardedAdEligibility() {
+        combine(getUserUseCase(), adsEntitlementCoordinator.state) { user, entitlement ->
+            user to entitlement
+        }
+            .onEach { (user, entitlement) ->
+                val suppressed = entitlement.isTemporarilySuppressed
+                val remainingMs =
+                    entitlement.suppressionExpiresAt - Clock.System.now().toEpochMilliseconds()
+                _state.update {
+                    it.copy(
+                        canWatchRewardedAd = isRewardedAdWatchAllowed(
+                            currentUser = user,
+                            isAdsEntitlementResolved = entitlement.isResolved,
+                            subscribed = user?.subscribed == true,
+                            isAdSuppressed = suppressed,
+                        ),
+                        // A snapshot, not a countdown: the label reads in
+                        // whole hours and this screen is short-lived.
+                        adFreeHoursLeft = if (suppressed) {
+                            (remainingMs / HOUR_MS).toInt().coerceAtLeast(1)
+                        } else {
+                            null
+                        },
+                    )
+                }
+            }
+            .launchIn(coroutineScope)
+    }
+
     private fun observeErrors() {
         errorsJob?.cancel()
 
@@ -446,7 +483,8 @@ class SubscriptionViewModel(
     }
 
     private fun subscribe(plan: SubscriptionPlan, activity: Any) {
-        coroutineScope.launch {
+        if (purchaseJob?.isActive == true) return
+        purchaseJob = coroutineScope.launch {
             if (plan == SubscriptionPlan.LIFETIME && _state.value.currentPlan in listOf(SubscriptionPlan.MONTHLY, SubscriptionPlan.YEARLY)) {
                 snackbarController.sendEvent(
                     SnackbarEvent(stringProvider.get(SharedRes.strings.cancel_current_before_lifetime))
@@ -464,28 +502,40 @@ class SubscriptionViewModel(
                     source?.toAnalyticsScreenName() ?: "unknown",
                 )
             )
-            lastLaunchedPlan = plan
-            billingRepository.launchBillingFlow(activity, id, obfuscated, replaceExisting)
+            val purchase = billingRepository
+                .launchBillingFlow(activity, id, obfuscated, replaceExisting)
+                ?: return@launch
+            // The store has taken the payment, and that is the conversion.
+            // Counted here, once, by the ViewModel that launched it, before
+            // anything below can close the screen: it used to wait for the
+            // backend grant, and the wait popped the paywall first.
+            analytics.log(
+                AnalyticsEvent.SubscriptionPurchaseCompleted(
+                    plan,
+                    source?.toAnalyticsScreenName() ?: "unknown",
+                )
+            )
+            // RevenueCat purchases carry no server-confirmable token — the
+            // store transaction only exposes an order id, and entitlement
+            // arrives via the RevenueCat webhook instead of /billing/confirm.
+            if (purchase.purchaseToken.isBlank()) {
+                awaitWebhookGrant()
+            } else {
+                confirmPurchase(plan, purchase.purchaseToken)
+            }
         }
     }
 
-    private fun confirmPurchase(productId: String, token: String) {
-        // RevenueCat purchases carry no server-confirmable token — the store
-        // transaction only exposes an order id, and entitlement arrives via
-        // the RevenueCat webhook instead of /billing/confirm. Wait for that
-        // grant to land on the account rather than replaying the legacy call.
-        if (token.isBlank()) {
-            awaitWebhookGrant(productId)
-            return
-        }
-        coroutineScope.launch {
-            billingRepository.clearPurchaseCache()
-            // Subscription purchases report the shared product id, never the
-            // base plan, so prefer the plan this session actually launched.
-            val plan = lastLaunchedPlan?.takeIf { it.productId == productId }
-                ?: SubscriptionPlan.entries.firstOrNull { it.basePlanId == productId || it.productId == productId }
-            val id = plan?.takeIf { it.basePlanId == null }?.productId
-            _state.update { it.copy(isProcessing = true) }
+    /**
+     * Legacy path, for a purchase carrying a token the backend verifies itself:
+     * confirm it through /billing/confirm, then close the paywall.
+     */
+    private suspend fun confirmPurchase(plan: SubscriptionPlan, token: String) {
+        billingRepository.clearPurchaseCache()
+        // Subscriptions confirm by token alone; the one-time product names itself.
+        val id = plan.takeIf { it.basePlanId == null }?.productId
+        _state.update { it.copy(isProcessing = true) }
+        try {
             confirmPurchaseUseCase(token, id)
                 .catchAndLog { e ->
                     showErrorSnackbar(e.toUserMessage(stringProvider))
@@ -493,35 +543,14 @@ class SubscriptionViewModel(
                 .collectLatest { result ->
                     when (result) {
                         is Result.Success -> {
-                            adsEntitlementCoordinator.markResolved(isSubscribed = true)
-                            plan?.let {
-                                analytics.log(
-                                    AnalyticsEvent.SubscriptionPurchaseCompleted(
-                                        it,
-                                        source?.toAnalyticsScreenName() ?: "unknown",
-                                    )
-                                )
-                            }
-                            reviewPromptCoordinator.onPositiveInteraction(
-                                ReviewTrigger.SUBSCRIPTION_PURCHASE_COMPLETED
-                            )
-                            // `refreshUser` pops the paywall, so without this a
-                            // completed purchase just made the screen vanish.
-                            // Restoring and pending purchases both say
-                            // something; the one that took the money said
-                            // nothing at all.
-                            snackbarController.sendEvent(
-                                SnackbarEvent(
-                                    message = stringProvider.get(
-                                        SharedRes.strings.subscription_purchase_success
-                                    )
-                                )
-                            )
+                            onPurchaseGranted()
                             refreshUser()
+                            _uiEvent.send(UiEvent.NavigateUp)
                         }
                         is Result.Error -> showErrorSnackbar(result.exception.toUserMessage(stringProvider))
                     }
                 }
+        } finally {
             _state.update { it.copy(isProcessing = false) }
         }
     }
@@ -545,60 +574,94 @@ class SubscriptionViewModel(
     }
 
     /**
-     * RevenueCat path: the webhook usually grants within a second or two of
-     * the purchase; poll the profile until `subscribed` flips, then run the
-     * same success side-effects as a confirmed legacy purchase.
+     * RevenueCat path. The purchase is already counted; what is left is the
+     * entitlement, which reaches the account row by itself - at once through
+     * the RevenueCat mirror, or through the webhook, usually 5-60 s later, on
+     * a profile refresh. Waits for the row to say subscribed and only then
+     * closes the paywall.
+     *
+     * Nothing navigates during the wait. The refresh used to send NavigateUp
+     * on every pass, and the first one popped the paywall, cleared this
+     * ViewModel and cancelled the wait before it could count the purchase.
      */
-    private fun awaitWebhookGrant(productId: String) {
-        coroutineScope.launch {
-            _state.update { it.copy(isProcessing = true) }
-            val plan = lastLaunchedPlan?.takeIf { it.productId == productId }
-                ?: SubscriptionPlan.entries.firstOrNull {
-                    it.basePlanId == productId || it.productId == productId
-                }
-            var subscribed = false
-            repeat(10) {
-                runCatching { refreshUser() }
-                subscribed = getUserUseCase().first()?.subscribed == true
-                if (subscribed) return@repeat
-                delay(700)
-            }
-            if (subscribed) {
-                adsEntitlementCoordinator.markResolved(isSubscribed = true)
-                plan?.let {
-                    analytics.log(
-                        AnalyticsEvent.SubscriptionPurchaseCompleted(
-                            it,
-                            source?.toAnalyticsScreenName() ?: "unknown",
-                        )
-                    )
-                }
-                reviewPromptCoordinator.onPositiveInteraction(
-                    ReviewTrigger.SUBSCRIPTION_PURCHASE_COMPLETED
-                )
-                refreshSubscription(showLoading = false)
+    private suspend fun awaitWebhookGrant() {
+        _state.update { it.copy(isProcessing = true) }
+        try {
+            if (awaitSubscribedAccount()) {
+                onPurchaseGranted()
             } else {
-                // The store completed the purchase; the grant is merely late.
+                // The store took the payment; the grant is merely late. Say so
+                // and close, rather than offer to sell Pro again.
                 snackbarController.sendEvent(
                     SnackbarEvent(
                         message = stringProvider.get(SharedRes.strings.purchase_pending)
                     )
                 )
             }
+            _uiEvent.send(UiEvent.NavigateUp)
+        } finally {
             _state.update { it.copy(isProcessing = false) }
         }
     }
 
+    /**
+     * Whether the account row says subscribed before [GRANT_WAITS_MS] runs out.
+     * Each wait watches the row, so a grant counts the moment it lands however
+     * it arrives, and a profile refresh follows each wait that saw none. The
+     * first wait comes before any refresh on purpose: `/me` answers
+     * `subscribed = false` until the webhook lands, and an early refresh could
+     * overwrite the RevenueCat mirror's grant with it.
+     */
+    private suspend fun awaitSubscribedAccount(): Boolean {
+        for (waitMs in GRANT_WAITS_MS) {
+            val granted = withTimeoutOrNull(waitMs) {
+                getUserUseCase().first { it?.subscribed == true }
+            }
+            if (granted != null) return true
+            refreshUser()
+        }
+        return getUserUseCase().first()?.subscribed == true
+    }
+
+    /**
+     * What a granted purchase does besides closing the paywall, on either path.
+     * The review ask goes through the coordinator's own scope, so it lands
+     * after the paywall has closed and is not lost with this ViewModel.
+     */
+    private suspend fun onPurchaseGranted() {
+        adsEntitlementCoordinator.markResolved(isSubscribed = true)
+        reviewPromptCoordinator.noteInteraction(ReviewTrigger.SUBSCRIPTION_PURCHASE_COMPLETED)
+        // Restoring and pending purchases both say something; the one that
+        // took the money said nothing at all, and the screen just vanished.
+        snackbarController.sendEvent(
+            SnackbarEvent(
+                message = stringProvider.get(SharedRes.strings.subscription_purchase_success)
+            )
+        )
+    }
+
+    /** One profile refresh; the backend's `subscribed` lands on the account row. */
     private suspend fun refreshUser() {
         refreshUserUseCase()
             .catchAndLog { e ->
                 showErrorSnackbar(e.toUserMessage(stringProvider))
             }
-            .collectLatest { _uiEvent.send(UiEvent.NavigateUp) }
+            .collect()
     }
 
     private suspend fun showErrorSnackbar(message: String?) {
         message ?: return
         snackbarController.sendEvent(SnackbarEvent(message = message))
+    }
+
+    private companion object {
+        /**
+         * How long each wait for the grant watches the account row before the
+         * next profile refresh. About a minute in all: the RevenueCat webhook
+         * usually reaches the backend within 5-60 s of the purchase.
+         */
+        val GRANT_WAITS_MS = longArrayOf(1_500, 2_500, 4_000, 6_000, 8_000, 10_000, 12_000, 15_000)
+
+        const val HOUR_MS = 3_600_000L
     }
 }

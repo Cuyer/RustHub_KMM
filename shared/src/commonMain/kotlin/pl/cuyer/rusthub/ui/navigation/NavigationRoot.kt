@@ -54,11 +54,13 @@ import dev.icerock.moko.resources.compose.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -116,6 +118,9 @@ import pl.cuyer.rusthub.util.AuthLogoutLogger
 @Composable
 fun NavigationRoot(
     navigationState: NavigationState,
+    // Created here unless the host needs them to outlive this root, as iOS does across its
+    // language key. Either way above the scaffold branch below; see NavEntryDecorators.
+    entryDecorators: NavEntryDecorators = rememberNavEntryDecorators(navigationState),
     deepLinks: MutableStateFlow<NotificationDeepLink?> = remember { MutableStateFlow(null) },
     onEnterAuthenticatedShell: () -> Unit = {},
 ) {
@@ -126,6 +131,8 @@ fun NavigationRoot(
     // the skip comparison of everything it is passed to (AppScaffold, the bottom bar lambdas).
     val navigator = remember(navigationState) { Navigator(navigationState) }
     val analytics: AppAnalytics = koinInject()
+    // A ViewModel of the host rather than state of this root: see ScreenViewTracker.
+    val screenViewTracker = viewModel { ScreenViewTracker() }
     val getRaidById: GetRaidByIdUseCase = koinInject()
     // The farming interstitial's eligibility and the controller it arms; the
     // ad is shown from the bar, on the way out of the Farming tab.
@@ -158,10 +165,15 @@ fun NavigationRoot(
                 }
 
                 is NotificationDeepLink.Raid -> {
-                    navigator.navigate(RaidScheduler)
+                    // Looked up before navigating, so both keys land in the same
+                    // frame. Selecting the tab first and then suspending on the
+                    // lookup left the scheduler on top long enough for the screen
+                    // tracker below to report a visit the user never made.
                     // Absent only if the raid was deleted since the push was
                     // sent; the scheduler list is the sensible landing spot.
-                    getRaidById(link.id)?.let { navigator.navigate(RaidDetail(it)) }
+                    val raid = getRaidById(link.id)
+                    navigator.navigate(RaidScheduler)
+                    raid?.let { navigator.navigate(RaidDetail(it)) }
                 }
 
                 // The list is the destination, not a step towards one - the
@@ -176,9 +188,19 @@ fun NavigationRoot(
     // derivedStateOf, so this fires once per destination change for every
     // screen in the app.
     LaunchedEffect(navigationState) {
+        // A link still being routed is about to replace what is on screen (the
+        // raid lookup suspends on the database), so the first report waits for
+        // it. Otherwise a cold start from a raid push reports the start
+        // destination it only passes through.
+        deepLinks.first { it == null }
         snapshotFlow { navigationState.currentKey }
             .collect { key ->
-                analytics.log(AnalyticsEvent.ScreenView(key.toAnalyticsScreenName()))
+                // This effect starts over with every NavigationState, including
+                // the one a recreation rebuilds; the tracker keeps that from
+                // reporting the screen the user is already on a second time.
+                if (screenViewTracker.shouldReport(key)) {
+                    analytics.log(AnalyticsEvent.ScreenView(key.toAnalyticsScreenName()))
+                }
             }
     }
 
@@ -259,13 +281,18 @@ fun NavigationRoot(
         // signed-in top-level stack but no longer a bar destination, so it is
         // entered from the gear and dismissed with up — showing a bar with
         // nothing selected would misrepresent it as a sibling of the tabs.
+        //
+        // Swapping branches costs the transition but no screen state: the entry
+        // decorators (ViewModels, saveable state) are remembered above this
+        // branch. Created inside [AppScaffold], every trip to Settings cleared
+        // every screen's ViewModel and re-fired its viewed event.
         if (selectedBottomNav != null) {
             // Hiding through the scaffold state rather than by dropping the
             // scaffold: swapping the branch would tear down [AppScaffold] with
-            // it, and the NavDisplay underneath would lose its saveable state
-            // and its transition every time the paywall opens or closes. The
-            // initial value keeps a restore straight onto a hidden destination
-            // from animating a bar the user never saw.
+            // it, and the NavDisplay underneath would lose its transition, and
+            // every entry its plain remembered state, every time the paywall
+            // opens or closes. The initial value keeps a restore straight onto a
+            // hidden destination from animating a bar the user never saw.
             val navigationSuiteState = rememberNavigationSuiteScaffoldState(
                 initialValue = if (hidesNavigationBar) {
                     NavigationSuiteScaffoldValue.Hidden
@@ -320,6 +347,7 @@ fun NavigationRoot(
                         snackbarHostState = snackbarHostState,
                         snackbarType = snackbarType,
                         navigationState = navigationState,
+                        entryDecorators = entryDecorators,
                         navigator = navigator,
                         hasBottomNav = !hidesNavigationBar,
                     )
@@ -330,6 +358,7 @@ fun NavigationRoot(
                 snackbarHostState = snackbarHostState,
                 snackbarType = snackbarType,
                 navigationState = navigationState,
+                entryDecorators = entryDecorators,
                 navigator = navigator,
                 hasBottomNav = false,
             )
@@ -343,12 +372,13 @@ private fun AppScaffold(
     snackbarHostState: SnackbarHostState,
     snackbarType: SnackbarType,
     navigationState: NavigationState,
+    entryDecorators: NavEntryDecorators,
     navigator: Navigator,
     modifier: Modifier = Modifier,
     hasBottomNav: Boolean
 ) {
     val entryProvider = rememberNavigationEntryProvider(navigator)
-    val entries = navigationState.toEntries(entryProvider)
+    val entries = navigationState.toEntries(entryProvider, entryDecorators)
     // One pane in a short window, by directive rather than by swapping scene
     // strategies: the directive keeps the scene stable across rotation (see
     // rememberSinglePaneOnCompactHeightDirective), and screens read the same

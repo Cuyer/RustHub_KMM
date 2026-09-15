@@ -9,6 +9,7 @@ import android.content.Context.NOTIFICATION_SERVICE
 import android.content.Intent
 import android.net.Uri
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
@@ -70,6 +71,22 @@ actual class NotificationPresenter(private val context: Context) {
 
     fun cancelPresenceMonitoring() {
         rusthubNotificationManager().cancel(PRESENCE_MONITORING_NOTIFICATION_ID)
+    }
+
+    /**
+     * Whether a notification of [type] can reach the screen at all.
+     *
+     * `notify()` does not fail when it cannot: with the app's notifications off
+     * (on Android 13+ that includes POST_NOTIFICATIONS never granted) or the
+     * type's channel blocked, the post is dropped and nothing tells the caller.
+     * [createDefaultChannels] is expected to have run; a channel that does not
+     * exist drops the post just the same.
+     */
+    fun canDisplay(type: NotificationType): Boolean {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return false
+        val channel = manager.getNotificationChannel(channelId(type)) ?: return false
+        return channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     private fun createDefaultChannel() {
@@ -273,8 +290,13 @@ actual class NotificationPresenter(private val context: Context) {
      * by another app.
      *
      * `FLAG_ACTIVITY_CLEAR_TASK` is deliberately absent — it used to tear down
-     * whatever the user was doing. `CLEAR_TOP` reuses the existing task and
-     * lets `onNewIntent` deliver the link.
+     * whatever the user was doing. `CLEAR_TOP` reuses the existing task, but on
+     * its own it never delivered the link through `onNewIntent`: for an
+     * Activity in the standard launch mode it finishes the running instance and
+     * starts a fresh one, so every tap threw away the back stack, and a launcher
+     * tap afterwards stacked a second MainActivity on the task. `SINGLE_TOP`
+     * (MainActivity is also `singleTop` in the manifest) keeps the running
+     * instance: what is above it closes and the tap arrives in `onNewIntent`.
      */
     private fun createPendingIntent(
         type: NotificationType,
@@ -286,7 +308,8 @@ actual class NotificationPresenter(private val context: Context) {
                 packageName,
                 "pl.cuyer.rusthub.android.MainActivity"
             )
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
             deepLink?.let {
                 action = Intent.ACTION_VIEW
                 data = it.toUri()

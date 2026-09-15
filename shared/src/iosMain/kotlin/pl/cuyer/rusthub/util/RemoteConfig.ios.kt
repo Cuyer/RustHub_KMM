@@ -1,15 +1,117 @@
 package pl.cuyer.rusthub.util
 
+import io.github.aakira.napier.Napier
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+
+/**
+ * iOS Remote Config, backed by FirebaseRemoteConfig.
+ *
+ * `:shared` declares no CocoaPods dependencies, so Firebase is not reachable
+ * from Kotlin here. The Swift host owns the SDK and injects closures at
+ * startup (RemoteConfigBridge.swift), mirroring [AppAnalytics].
+ *
+ * Behaves like the Android actual: the in-app defaults are set and one
+ * fetch-and-activate starts when Koin first resolves this singleton, and reads
+ * are synchronous, returning the activated value or the default.
+ *
+ * Until [configure] is called every read returns the in-app default, which is
+ * what the former hard-coded stub returned, so nothing regresses if the host
+ * forgets to wire it.
+ */
 actual class RemoteConfig actual constructor() {
-    actual suspend fun fetchAndActivate(): Boolean = false
+
+    init {
+        bridge?.let { host ->
+            host.setDefaults(IN_APP_DEFAULTS.mapValues { (_, value) -> value.toString() })
+            host.fetchAndActivate { activated, error ->
+                if (error == null) {
+                    Napier.d(tag = TAG, message = "fetchAndActivate on init: activated=$activated")
+                } else {
+                    Napier.w(tag = TAG, message = "fetchAndActivate failed on init: $error")
+                }
+            }
+        }
+    }
+
+    actual suspend fun fetchAndActivate(): Boolean {
+        val host = bridge ?: return false
+        return suspendCancellableCoroutine { continuation ->
+            host.fetchAndActivate { activated, _ ->
+                if (continuation.isActive) continuation.resume(activated)
+            }
+        }
+    }
 
     actual fun getBoolean(key: String): Boolean = when (key) {
+        // Pinned off: VkAuthClient.ios is a stub with no VK ID SDK behind it,
+        // so a console value switched on for Android must not offer a dead
+        // button here.
         RemoteConfigKeys.VK_AUTH_ENABLED -> false
-        // The classic Mobile Ads SDK plus the AdMob-Firebase link already
-        // report iOS ad revenue; logging `ad_impression` here too would double it.
+        // Pinned off, never read from Firebase: the classic Mobile Ads SDK plus
+        // the AdMob-Firebase link already report iOS ad revenue, so a console
+        // value switched on for Android would count every iOS impression twice.
         RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED -> false
-        else -> true
+        else -> bridge?.getBoolean?.invoke(key) ?: IN_APP_DEFAULTS[key] ?: false
     }
-    actual fun getLong(key: String): Long = 0L
-    actual fun getString(key: String): String = ""
+
+    actual fun getLong(key: String): Long = bridge?.getLong?.invoke(key) ?: 0L
+
+    actual fun getString(key: String): String = bridge?.getString?.invoke(key) ?: ""
+
+    companion object {
+        private const val TAG = "RemoteConfig"
+
+        /**
+         * What iOS read before Remote Config was wired, so nothing changes
+         * until the console says so. The two keys pinned in [getBoolean] never
+         * reach Firebase. Not Android's map: ADS_FARMING_RESULT_ENABLED is on
+         * here and off there.
+         */
+        private val IN_APP_DEFAULTS = mapOf(
+            RemoteConfigKeys.GOOGLE_AUTH_ENABLED to true,
+            RemoteConfigKeys.APPLE_AUTH_ENABLED to true,
+            RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED to true,
+            RemoteConfigKeys.FEATURE_ADS_ENABLED to true,
+            RemoteConfigKeys.ADS_BANNER_ENABLED to true,
+            RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED to true,
+        )
+
+        private var bridge: RemoteConfigBridge? = null
+
+        /**
+         * Called once from `iOSApp.init`, after `FirebaseApp.configure()` and
+         * before `doInitKoin`.
+         *
+         * @param setDefaults receives the in-app defaults as strings, the form
+         *   Firebase keeps defaults in on both platforms.
+         * @param fetchAndActivate fetches, activates, then reports whether that
+         *   changed the active values, plus an error description on failure.
+         * @param getBoolean reads the active value, or the default when the
+         *   console has none; `getLong` and `getString` do the same.
+         */
+        fun configure(
+            setDefaults: (Map<String, String>) -> Unit,
+            fetchAndActivate: (completion: (Boolean, String?) -> Unit) -> Unit,
+            getBoolean: (String) -> Boolean,
+            getLong: (String) -> Long,
+            getString: (String) -> String,
+        ) {
+            bridge = RemoteConfigBridge(
+                setDefaults = setDefaults,
+                fetchAndActivate = fetchAndActivate,
+                getBoolean = getBoolean,
+                getLong = getLong,
+                getString = getString,
+            )
+        }
+    }
 }
+
+private class RemoteConfigBridge(
+    val setDefaults: (Map<String, String>) -> Unit,
+    val fetchAndActivate: ((Boolean, String?) -> Unit) -> Unit,
+    val getBoolean: (String) -> Boolean,
+    val getLong: (String) -> Long,
+    val getString: (String) -> String,
+)

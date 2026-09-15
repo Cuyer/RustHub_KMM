@@ -30,6 +30,15 @@
         <meta-data
             android:name="google_analytics_automatic_screen_reporting_enabled"
             android:value="false" />
+        <!-- Collection default per build type, from androidApp/build.gradle.kts: on for
+             release, off for debug and the baseline-profile build types, so those installs
+             never send even first_open. RustHubApplication re-applies the runtime switch on
+             every launch (automation flag, Test Lab, debug opt-in), because that switch
+             persists and outranks this value. Deliberately not the _deactivated key, which
+             cannot be switched back on at runtime. -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="${analyticsCollectionEnabled}" />
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${adMobAppId}"/>
@@ -45,8 +54,17 @@
                 tools:node="remove" />
         </provider>
 
+        <!-- singleTop, so a tap that finds MainActivity on top of its task reaches the
+             running instance through onNewIntent: notification and raid-reminder taps
+             (NEW_TASK | CLEAR_TOP) as well as launcher and widget taps. In the standard
+             mode every notification tap finished and recreated MainActivity, and a
+             launcher tap after it stacked a second copy. singleTask would also catch a
+             launcher tap while an ad, the purchase sheet or a sign-in screen covers
+             MainActivity in a task a notification opened, but it would close those
+             screens on every launcher tap. -->
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
             <intent-filter>

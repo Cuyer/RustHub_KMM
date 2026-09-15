@@ -2,16 +2,20 @@ package pl.cuyer.rusthub.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -29,12 +33,23 @@ fun rememberNavigationState(
     // runtime 1.2.0-beta01: first parameter is the SavedStateConfiguration.
     val topLevelStack = rememberNavBackStack(appDestinationSavedStateConfiguration, startKey)
     val subStacks = topLevelKeys.associateWith { key -> rememberNavBackStack(appDestinationSavedStateConfiguration, key) }
+    // Saved with the stacks: a recreation that lost it would look like a new session to
+    // rememberNavEntryDecorators and throw away every screen's ViewModel.
+    val session = rememberSaveable { mutableStateOf(0) }
+    // Saved as well, because the key passed in only describes this launch: StartupViewModel
+    // works it out once and outlives a recreation, so after a sign-in mid-session it still
+    // says Onboarding. Built from that, a recreated state took the signed-in user for a
+    // signed-out one: NavigationRoot's sign-in gate dropped every notification tap, and
+    // switching to the first tab stopped clearing the top-level stack. A one-key stack because
+    // that is the saver NavKeys already have.
+    val startKeyState = rememberNavBackStack(appDestinationSavedStateConfiguration, startKey)
 
     return remember(startKey, topLevelKeys) {
         NavigationState(
-            startKey = startKey,
+            startKeyState = startKeyState,
             topLevelStack = topLevelStack,
             subStacks = subStacks,
+            sessionState = session,
         )
     }
 }
@@ -42,18 +57,33 @@ fun rememberNavigationState(
 /**
  * State holder for navigation state.
  *
- * @param startKey - the starting navigation key. The user will exit the app through this key.
+ * @param startKeyState - holds the one key behind [startKey]; saved with the stacks too.
  * @param topLevelStack - the top level back stack. It holds only top level keys.
  * @param subStacks - the back stacks for each top level key
+ * @param sessionState - backs [session]; [rememberNavigationState] saves it with the stacks.
  */
 @Immutable
 class NavigationState(
-    startKey: NavKey,
+    private val startKeyState: NavBackStack<NavKey>,
     val topLevelStack: NavBackStack<NavKey>,
     val subStacks: Map<NavKey, NavBackStack<NavKey>>,
+    private val sessionState: MutableState<Int> = mutableStateOf(0),
 ) {
-    var startKey by mutableStateOf(startKey)
-        private set
+    /**
+     * The starting navigation key. The user will exit the app through this key. Onboarding
+     * while signed out; [resetTo] makes it the first tab on sign-in and Onboarding again on
+     * sign-out.
+     */
+    val startKey: NavKey
+        get() = startKeyState.first()
+
+    /**
+     * Counts [resetTo] calls - signing in and signing out, its only callers. Every screen's
+     * ViewModels and saved UI state are keyed on it (see [rememberNavEntryDecorators]), so a new
+     * session starts every screen afresh instead of inheriting the previous one's.
+     */
+    val session: Int
+        get() = sessionState.value
 
     val currentTopLevelKey: NavKey by derivedStateOf { topLevelStack.last() }
 
@@ -70,7 +100,10 @@ class NavigationState(
         require(subStacks.containsKey(topLevelKey)) {
             "Sub stack for $topLevelKey does not exist"
         }
-        startKey = topLevelKey
+        startKeyState.apply {
+            clear()
+            add(topLevelKey)
+        }
         topLevelStack.apply {
             clear()
             add(topLevelKey)
@@ -79,24 +112,67 @@ class NavigationState(
             stack.clear()
             stack.add(key)
         }
+        sessionState.value += 1
     }
 }
 
 /**
+ * The state each sub stack keeps beside its keys - every screen's saved UI state and its
+ * ViewModels - for [NavigationState.toEntries].
+ *
+ * Remember it where it outlives the chrome the entries are drawn in, never inside that chrome.
+ * `NavigationRoot` draws the Settings and sign-in stacks in a different scaffold from the tabs
+ * (without the navigation suite), and iOS rebuilds `NavigationRoot` on a language switch. These
+ * decorators used to be created inside the scaffold, so every swap threw them away, and the
+ * ViewModel decorator clears the store of every entry once its provider leaves composition: one
+ * trip to Settings re-created every screen's ViewModel and re-fired `item_viewed`,
+ * `server_viewed`, `monument_viewed` and `subscription_screen_view`.
+ */
+@Stable
+class NavEntryDecorators internal constructor(
+    private val bySubStack: Map<NavKey, List<NavEntryDecorator<NavKey>>>,
+) {
+    internal fun forSubStack(topLevelKey: NavKey): List<NavEntryDecorator<NavKey>> =
+        bySubStack[topLevelKey] ?: error("Decorators for $topLevelKey do not exist")
+}
+
+/**
+ * Remembers the [NavEntryDecorators] for every sub stack of [state].
+ *
+ * Keyed on [NavigationState.session], so signing in or out still starts every screen afresh. The
+ * decorators created inside the scaffold did that by accident - signing in from onboarding, or
+ * out from a tab, swaps the scaffold too - and screens rely on it: kept, the onboarding
+ * ViewModel of the previous sign-in would come back on sign-out with its e-mail address still
+ * filled in. Entries still on screen when the key changes keep their stores until they leave
+ * composition (the ViewModel provider reference-counts them), so an exit animation is safe.
+ */
+@Composable
+fun rememberNavEntryDecorators(state: NavigationState): NavEntryDecorators =
+    key(state.session) {
+        val bySubStack = state.subStacks.mapValues {
+            listOf<NavEntryDecorator<NavKey>>(
+                rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+                rememberViewModelStoreNavEntryDecorator<NavKey>(),
+            )
+        }
+        remember(bySubStack) { NavEntryDecorators(bySubStack) }
+    }
+
+/**
  * Convert NavigationState into NavEntries.
+ *
+ * @param entryDecorators - remembered above anything that can leave composition while the
+ *   stacks live on; see [NavEntryDecorators].
  */
 @Composable
 fun NavigationState.toEntries(
     entryProvider: (NavKey) -> NavEntry<NavKey>,
+    entryDecorators: NavEntryDecorators,
 ): SnapshotStateList<NavEntry<NavKey>> {
-    val decoratedEntries = subStacks.mapValues { (_, stack) ->
-        val decorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
-            rememberViewModelStoreNavEntryDecorator(),
-        )
+    val decoratedEntries = subStacks.mapValues { (topLevelKey, stack) ->
         rememberDecoratedNavEntries(
             backStack = stack,
-            entryDecorators = decorators,
+            entryDecorators = entryDecorators.forSubStack(topLevelKey),
             entryProvider = entryProvider,
         )
     }

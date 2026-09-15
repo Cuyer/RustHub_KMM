@@ -3,6 +3,8 @@ package pl.cuyer.rusthub.presentation.di
 import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.StrictMode
 import android.os.Trace
 import android.provider.Settings
@@ -10,6 +12,7 @@ import android.util.Log
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.google.firebase.FirebaseApp
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
@@ -77,6 +80,7 @@ abstract class RustHubApplication : Application() {
             super.onCreate()
             val config = environmentConfig
             AndroidEnvironmentConfigHolder.initialize(config)
+            applyAnalyticsCollectionPolicy(config)
 
             if (config.isDebug) {
                 StrictMode.setThreadPolicy(
@@ -132,6 +136,62 @@ abstract class RustHubApplication : Application() {
         } finally {
             Trace.endSection()
         }
+    }
+
+    /**
+     * Set Firebase Analytics collection for this launch, before anything can log an
+     * event.
+     *
+     * The build decides the default through the `firebase_analytics_collection_enabled`
+     * manifest meta-data (see `androidApp/build.gradle.kts`): on for `release`, off for
+     * `debug` and the baseline-profile build types. This departs from it in two ways:
+     *   * off on any build under [AutomationFlags.isAutomatedRun] (store screenshots,
+     *     baseline profiles, macrobenchmarks) or on a Test Lab device, which is where
+     *     Play's pre-launch reports run ([AutomationFlags.isTestLabDevice]);
+     *   * otherwise on, for a build whose default is off, when
+     *     [AutomationFlags.isAnalyticsDebugOptIn] is set.
+     *
+     * The setter runs even when the answer is just the manifest default, because the
+     * SDK persists it (its `measurement_enabled` preference) and ranks it above the
+     * manifest from then on: a phone that once hosted a benchmark would stay silent
+     * after the flag is deleted, and a debug install that once opted in would keep
+     * sending after the opt-in is gone.
+     *
+     * The default is read back from the merged manifest rather than derived from
+     * [EnvironmentConfig.isDebug]: `nonMinifiedRelease` and `benchmarkRelease` are not
+     * debuggable, yet ship with collection off, so `isDebug` would switch them back on.
+     * It only stands in when the manifest cannot be read.
+     */
+    private fun applyAnalyticsCollectionPolicy(config: EnvironmentConfig) {
+        val automated = AutomationFlags.isAutomatedRun(this)
+        val testLab = AutomationFlags.isTestLabDevice(this)
+        val debugOptIn = AutomationFlags.isAnalyticsDebugOptIn(this)
+        val manifestDefault = runCatching { isAnalyticsCollectionEnabledInManifest() }
+            .getOrElse { !config.isDebug }
+        val enabled = !automated && !testLab && (manifestDefault || debugOptIn)
+        FirebaseAnalytics.getInstance(this).setAnalyticsCollectionEnabled(enabled)
+        Log.d(
+            ANALYTICS_TAG,
+            "Analytics collection enabled=$enabled (manifestDefault=$manifestDefault, " +
+                "automated=$automated, testLab=$testLab, debugOptIn=$debugOptIn)",
+        )
+    }
+
+    /**
+     * `firebase_analytics_collection_enabled` from this app's own meta-data, read the
+     * way the SDK reads it: absent means enabled.
+     */
+    private fun isAnalyticsCollectionEnabledInManifest(): Boolean {
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.getApplicationInfo(
+                packageName,
+                PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
+        }
+        return info.metaData?.getBoolean(ANALYTICS_COLLECTION_META_DATA, true) ?: true
     }
 
     /**
@@ -296,6 +356,8 @@ abstract class RustHubApplication : Application() {
         get() = workManagerConfiguration
 
     private companion object {
+        private const val ANALYTICS_TAG = "rusthub_analytics"
+        private const val ANALYTICS_COLLECTION_META_DATA = "firebase_analytics_collection_enabled"
         private const val APPCHECK_TAG = "rusthub_appcheck"
         private const val DEBUG_FACTORY_CLASS =
             "com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory"

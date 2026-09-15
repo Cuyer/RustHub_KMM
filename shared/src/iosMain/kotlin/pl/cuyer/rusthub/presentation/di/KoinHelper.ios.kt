@@ -83,8 +83,9 @@ object KoinHelper {
     fun monumentDetails(slug: String): MonumentDetailsViewModel =
         koin.get { parametersOf(slug) }
 
+    // The factory destructures (plan, source); this helper has no source to pass.
     fun subscription(plan: SubscriptionPlan?): SubscriptionViewModel =
-        koin.get { parametersOf(plan) }
+        koin.get { parametersOf(plan, null) }
 
     fun adPlacement(placement: AdPlacement): AdPlacementViewModel =
         koin.get { parametersOf(placement) }

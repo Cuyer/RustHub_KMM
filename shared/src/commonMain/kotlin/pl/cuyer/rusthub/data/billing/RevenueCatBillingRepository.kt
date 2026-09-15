@@ -30,11 +30,9 @@ class RevenueCatBillingRepository(
     private val initializer: RevenueCatInitializer,
 ) : BillingRepository {
 
-    private val purchases = MutableSharedFlow<PurchaseInfo>(extraBufferCapacity = 8)
     private val pending = MutableSharedFlow<PurchaseInfo>(extraBufferCapacity = 8)
     private val errors = MutableSharedFlow<BillingErrorCode>(extraBufferCapacity = 8)
 
-    override val purchaseFlow: Flow<PurchaseInfo> = purchases
     override val pendingPurchaseFlow: Flow<PurchaseInfo> = pending
     override val errorFlow: Flow<BillingErrorCode> = errors
 
@@ -76,10 +74,10 @@ class RevenueCatBillingRepository(
         productId: String,
         obfuscatedId: String?,
         replaceExisting: Boolean,
-    ) {
+    ): PurchaseInfo? {
         if (!initializer.ensureConfigured()) {
             errors.tryEmit(BillingErrorCode.BILLING_UNAVAILABLE)
-            return
+            return null
         }
         val pkg = runCatching { Purchases.sharedInstance.awaitOfferings() }
             .getOrNull()
@@ -91,27 +89,33 @@ class RevenueCatBillingRepository(
         if (pkg == null) {
             Napier.e { "RC: product $productId not in offerings" }
             errors.tryEmit(BillingErrorCode.ITEM_UNAVAILABLE)
-            return
+            return null
         }
-        try {
-            Purchases.sharedInstance.awaitPurchase(packageToPurchase = pkg)
-            purchases.tryEmit(
-                PurchaseInfo(
-                    productId = productId,
-                    // Deliberately blank: the store transaction only exposes an
-                    // order id, which the legacy /billing/confirm cannot verify.
-                    // A blank token tells the paywall to await the webhook grant
-                    // instead (RevenueCat acknowledges the transaction itself).
-                    purchaseToken = "",
-                    acknowledged = true,
-                ),
+        return try {
+            val purchase = Purchases.sharedInstance.awaitPurchase(packageToPurchase = pkg)
+            // The store's own product id (the App Store one on iOS), which is
+            // what the platform analytics SDK looks the transaction up by.
+            logStorePurchase(
+                storeProductId = purchase.storeTransaction.productIds.firstOrNull()
+                    ?: pkg.storeProduct.id,
+            )
+            PurchaseInfo(
+                productId = productId,
+                // Deliberately blank: the store transaction only exposes an
+                // order id, which the legacy /billing/confirm cannot verify.
+                // A blank token tells the paywall to await the webhook grant
+                // instead (RevenueCat acknowledges the transaction itself).
+                purchaseToken = "",
+                acknowledged = true,
             )
         } catch (e: PurchasesTransactionException) {
             errors.tryEmit(
                 if (e.userCancelled) BillingErrorCode.USER_CANCELED else e.toBillingError(),
             )
+            null
         } catch (e: PurchasesException) {
             errors.tryEmit(e.toBillingError())
+            null
         }
     }
 

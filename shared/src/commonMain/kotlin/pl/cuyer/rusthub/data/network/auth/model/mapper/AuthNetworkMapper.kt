@@ -19,7 +19,8 @@ fun AccessTokenDto.toDomain(): AccessToken {
         obfuscatedId = obfuscatedId,
         refreshToken = refreshToken,
         accountDurability = accountDurability.toDomain(),
-        anonymousExpiresAt = anonymousExpiresAt.toExpiryInstant()
+        anonymousExpiresAt = anonymousExpiresAt.toExpiryInstant(),
+        created = created,
     )
 }
 
@@ -34,7 +35,8 @@ fun TokenPairDto.toDomain(): TokenPair {
         emailConfirmed = emailConfirmed,
         obfuscatedId = obfuscatedId,
         accountDurability = accountDurability.toDomain(),
-        anonymousExpiresAt = anonymousExpiresAt.toExpiryInstant()
+        anonymousExpiresAt = anonymousExpiresAt.toExpiryInstant(),
+        created = created,
     )
 }
 

@@ -65,7 +65,7 @@ object IosAdsBridge {
         precision: String,
     ) {
         val koin = runCatching { KoinPlatform.getKoin() }.getOrNull() ?: return
-        // Same switch as Android. The iOS stub returns false: the classic SDK plus
+        // Same switch as Android. RemoteConfig.ios pins it false: the classic SDK plus
         // the AdMob-Firebase link already collect revenue, so this would double it.
         if (!koin.get<RemoteConfig>().getBoolean(RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED)) return
         val analytics = koin.get<AppAnalytics>()
@@ -88,11 +88,15 @@ object IosAdsBridge {
     var loadRewarded: ((adUnitId: String, onResult: (Boolean, String?) -> Unit) -> Unit)? = null
 
     /**
-     * Presents the retained rewarded ad. onRewarded fires when the user earns
-     * the reward (before dismissal); onDismissed when the ad closes;
-     * onFailed when nothing is loaded or presentation fails.
+     * Presents the retained rewarded ad. onShown fires as the overlay is
+     * presented; onRewarded when the user earns the reward; onDismissed when
+     * the ad closes; onFailed when nothing is loaded or presentation fails.
+     * Google's own demand reports the reward before the dismissal, but not
+     * every source promises that order, so the manager settles each show into
+     * one outcome (RewardedShowOutcome) instead of trusting it.
      */
     var showRewarded: ((
+        onShown: () -> Unit,
         onRewarded: () -> Unit,
         onDismissed: () -> Unit,
         onFailed: (String) -> Unit,
