@@ -16,11 +16,57 @@ enum MessagingBridge {
         }
 
         IosMessagingBridge.shared.subscribeTopic = { topic in
-            Messaging.messaging().subscribe(toTopic: topic)
+            Task { @MainActor in TopicOperations.request(topic, subscribe: true) }
         }
 
         IosMessagingBridge.shared.unsubscribeTopic = { topic in
-            Messaging.messaging().unsubscribe(fromTopic: topic)
+            Task { @MainActor in TopicOperations.request(topic, subscribe: false) }
+        }
+    }
+}
+
+/// Topic changes held until FirebaseMessaging can act on them.
+///
+/// FirebaseMessaging refuses a topic operation made before the APNs token is set: it has to
+/// register the install first, answers "No APNS token specified" and keeps nothing. The startup
+/// re-sync (`SyncForceWipeTopicsUseCase`) usually runs before
+/// `didRegisterForRemoteNotificationsWithDeviceToken` has delivered one, and no completion was
+/// passed, so that sync failed without a trace. Requests wait here until the token arrives; the
+/// last request per topic wins.
+@MainActor
+enum TopicOperations {
+    private static var pending: [String: Bool] = [:]
+
+    static func request(_ topic: String, subscribe: Bool) {
+        guard Messaging.messaging().apnsToken != nil else {
+            pending[topic] = subscribe
+            debugLog("Topic \(topic) (subscribe=\(subscribe)) waits for the APNs token")
+            return
+        }
+        perform(topic, subscribe: subscribe)
+    }
+
+    /// Called once `Messaging.messaging().apnsToken` is set.
+    static func apnsTokenArrived() {
+        let queued = pending
+        pending.removeAll()
+        debugLog("APNs token set, replaying \(queued.count) topic request(s)")
+        for (topic, subscribe) in queued {
+            perform(topic, subscribe: subscribe)
+        }
+    }
+
+    private static func perform(_ topic: String, subscribe: Bool) {
+        let completion: (Error?) -> Void = { error in
+            if let error {
+                let operation = subscribe ? "subscribe to" : "unsubscribe from"
+                debugLog("Topic \(operation) \(topic) failed: \(error.localizedDescription)")
+            }
+        }
+        if subscribe {
+            Messaging.messaging().subscribe(toTopic: topic, completion: completion)
+        } else {
+            Messaging.messaging().unsubscribe(fromTopic: topic, completion: completion)
         }
     }
 }
@@ -46,6 +92,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
         Messaging.messaging().apnsToken = deviceToken
+        Task { @MainActor in TopicOperations.apnsTokenArrived() }
     }
 
     func application(
