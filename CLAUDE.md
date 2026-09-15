@@ -286,9 +286,9 @@ class FooViewModel(
 > `MessagingBridge.swift` registers a `UNUserNotificationCenterDelegate` that shows
 > alerts in the foreground and hands taps to `IosNotificationTapHandler`, which
 > routes the deep link and logs `push_opened`. Per-server wipe and raid alerts are
-> addressed by Firebase Installation ID, which Firebase Apple only supports from
-> 12.16.0 with `FirebaseMessagingInstallationIdEnabled`; until the SDK is bumped
-> only topic broadcasts (force wipe) reach iOS. `push_received` is Android-only
+> addressed by Firebase Installation ID, which Firebase Apple supports from 12.16.0
+> with `FirebaseMessagingInstallationIdEnabled` (on in `Info.plist`), so they reach
+> iOS like the force-wipe topic broadcasts. `push_received` is Android-only
 > (iOS would need a Notification Service Extension).
 >
 > Deep links route on both platforms: `Info.plist` registers the `rusthub`
