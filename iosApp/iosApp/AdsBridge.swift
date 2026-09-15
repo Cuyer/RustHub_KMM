@@ -37,7 +37,7 @@ enum AdsBridge {
         }
         let request = {
             ATTrackingManager.requestTrackingAuthorization { status in
-                NSLog("AdsBridge: tracking authorization status=\(status.rawValue)")
+                debugLog("AdsBridge: tracking authorization status=\(status.rawValue)")
                 DispatchQueue.main.async(execute: completion)
             }
         }
@@ -71,11 +71,11 @@ enum AdsBridge {
         IosAdsBridge.shared.gatherConsent = { callback in
           DispatchQueue.main.async {
             if adsSuppressedForAutomation {
-                NSLog("AdsBridge: automation flag set, skipping consent, tracking prompt and SDK start")
+                debugLog("AdsBridge: automation flag set, skipping consent, tracking prompt and SDK start")
                 callback(KotlinBoolean(bool: false), KotlinBoolean(bool: false), nil)
                 return
             }
-            NSLog("AdsBridge: consent info update starting")
+            debugLog("AdsBridge: consent info update starting")
             let parameters = RequestParameters()
             #if targetEnvironment(simulator)
             // Simulator-only: pretend to be outside every regulated region so
@@ -92,7 +92,7 @@ enum AdsBridge {
                 }
                 let finish: (Error?) -> Void = { formError in
                     let canRequest = ConsentInformation.shared.canRequestAds
-                    NSLog("AdsBridge: finish canRequestAds=\(canRequest)")
+                    debugLog("AdsBridge: finish canRequestAds=\(canRequest)")
                     let privacyRequired =
                         ConsentInformation.shared.privacyOptionsRequirementStatus == .required
                     let startAndReport = {
@@ -115,7 +115,7 @@ enum AdsBridge {
                         startAndReport()
                     }
                 }
-                NSLog("AdsBridge: consent info updated, error=none; presenting form if required")
+                debugLog("AdsBridge: consent info updated, error=none; presenting form if required")
                 if let root = rootViewController() {
                     ConsentForm.loadAndPresentIfRequired(from: root) { formError in
                         finish(formError)
@@ -159,9 +159,9 @@ enum AdsBridge {
         IosAdsBridge.shared.loadRewarded = { adUnitId, onResult in
             RewardedAd.load(with: adUnitId, request: Request()) { ad, error in
                 if let error {
-                    NSLog("AdsBridge: rewarded load failed unit=\(adUnitId) error=\(error.localizedDescription)")
+                    debugLog("AdsBridge: rewarded load failed unit=\(adUnitId) error=\(error.localizedDescription)")
                 } else {
-                    NSLog("AdsBridge: rewarded loaded unit=\(adUnitId)")
+                    debugLog("AdsBridge: rewarded loaded unit=\(adUnitId)")
                 }
                 // Only overwrite on success. Assigning unconditionally threw
                 // away an ad that was already loaded and ready whenever a later
@@ -205,9 +205,9 @@ enum AdsBridge {
         IosAdsBridge.shared.loadInterstitial = { adUnitId, onResult in
             InterstitialAd.load(with: adUnitId, request: Request()) { ad, error in
                 if let error {
-                    NSLog("AdsBridge: interstitial load failed unit=\(adUnitId) error=\(error.localizedDescription)")
+                    debugLog("AdsBridge: interstitial load failed unit=\(adUnitId) error=\(error.localizedDescription)")
                 } else {
-                    NSLog("AdsBridge: interstitial loaded unit=\(adUnitId)")
+                    debugLog("AdsBridge: interstitial loaded unit=\(adUnitId)")
                 }
                 // Only overwrite on success, for the same reason as rewarded:
                 // a later failed load must not throw away an ad that is loaded
@@ -298,20 +298,20 @@ final class BannerLoadObserver: NSObject, BannerViewDelegate {
     }
 
     func bannerViewDidReceiveAd(_ bannerView: BannerView) {
-        NSLog("AdsBridge: banner loaded unit=\(bannerView.adUnitID ?? "nil")")
+        debugLog("AdsBridge: banner loaded unit=\(bannerView.adUnitID ?? "nil")")
         hasFilled = true
         onAdLoaded(true)
     }
 
     func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
-        NSLog("AdsBridge: banner failed unit=\(bannerView.adUnitID ?? "nil") error=\(error.localizedDescription)")
+        debugLog("AdsBridge: banner failed unit=\(bannerView.adUnitID ?? "nil") error=\(error.localizedDescription)")
         onAdLoaded(false)
         guard !hasFilled else {
-            NSLog("AdsBridge: banner refresh failed; the current creative stays up")
+            debugLog("AdsBridge: banner refresh failed; the current creative stays up")
             return
         }
         guard retries < Self.maxRetries else {
-            NSLog("AdsBridge: banner retries exhausted, slot stays empty")
+            debugLog("AdsBridge: banner retries exhausted, slot stays empty")
             return
         }
         retries += 1
@@ -320,7 +320,7 @@ final class BannerLoadObserver: NSObject, BannerViewDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak bannerView] in
             // The SDK's own refresh may have filled the banner in the meantime.
             guard let bannerView, !self.hasFilled else { return }
-            NSLog("AdsBridge: banner retry #\(self.retries) after \(delay)s")
+            debugLog("AdsBridge: banner retry #\(self.retries) after \(delay)s")
             bannerView.load(Request())
         }
     }
@@ -366,7 +366,7 @@ final class RewardedHolder: NSObject, FullScreenContentDelegate {
         _ ad: FullScreenPresentingAd,
         didFailToPresentFullScreenContentWithError error: Error
     ) {
-        NSLog("AdsBridge: rewarded present failed error=\(error.localizedDescription)")
+        debugLog("AdsBridge: rewarded present failed error=\(error.localizedDescription)")
         self.ad = nil
         let failed = onFailed
         clearCallbacks()
@@ -410,7 +410,7 @@ final class InterstitialHolder: NSObject, FullScreenContentDelegate {
         _ ad: FullScreenPresentingAd,
         didFailToPresentFullScreenContentWithError error: Error
     ) {
-        NSLog("AdsBridge: interstitial present failed error=\(error.localizedDescription)")
+        debugLog("AdsBridge: interstitial present failed error=\(error.localizedDescription)")
         self.ad = nil
         let failed = onFailed
         clearCallbacks()

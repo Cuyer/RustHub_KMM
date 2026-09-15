@@ -42,7 +42,7 @@ import StoreKit
             #endif
         }
         Analytics.setAnalyticsCollectionEnabled(enabled)
-        NSLog("AnalyticsBridge: collection enabled=\(enabled)")
+        debugLog("AnalyticsBridge: collection enabled=\(enabled)")
     }
 
     /// Firebase's own limit for string parameter values.

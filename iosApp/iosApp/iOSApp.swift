@@ -9,6 +9,15 @@ protocol AppModule {}
 
 final class AppModuleImpl: AppModule {}
 
+/// `NSLog` for Debug builds only: Release builds write nothing of ours to the device log, and
+/// the message is not even built. The shared Kotlin side is quiet there too, since Napier gets
+/// no antilog outside debug.
+func debugLog(_ message: @autoclosure () -> String) {
+    #if DEBUG
+    NSLog("%@", message())
+    #endif
+}
+
 @main
 struct iOSApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -20,6 +29,11 @@ struct iOSApp: App {
         // simulator, AppAttest in release) is ignored.
         configureAppCheckProviderFactory()
 
+        #if !DEBUG
+        // Release builds keep the device log quiet: Firebase's default level
+        // prints notices on every launch. Errors still come through.
+        FirebaseConfiguration.shared.setLoggerLevel(.min)
+        #endif
         FirebaseApp.configure()
         AnalyticsBridge.applyCollectionPolicy()
 

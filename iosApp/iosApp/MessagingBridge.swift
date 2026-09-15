@@ -52,7 +52,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFailToRegisterForRemoteNotificationsWithError error: Error
     ) {
-        NSLog("APNs registration failed: \(error.localizedDescription)")
+        debugLog("APNs registration failed: \(error.localizedDescription)")
     }
 }
 
