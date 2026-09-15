@@ -285,22 +285,33 @@ fun NavigationRoot(
 
     // Three independent questions, deliberately answered separately.
     //
-    // `selectedBottomNav` is presentation only: which bar item lights up. It is
-    // null on Settings, which is top level but has no bar item any more.
+    // `selectedBottomNav` is presentation only: which bar item lights up. Settings
+    // is top level but has no bar item any more, so over it the item stays on the
+    // tab Settings was opened from: the bar is hidden there, and only ever seen
+    // sliding away and back, which it should do without dropping its selection.
     //
-    // `hidesNavigationBar` is about the key on top of the current sub stack, not
-    // the stack itself: a bar destination can push a screen that owns the whole
-    // display.
+    // `hidesNavigationBar` is true on the Settings stack, and under any key that
+    // owns the whole display: a bar destination can push such a screen.
     //
     // `isAuthenticatedShell` is the gate for deferred work that must not run
     // over onboarding (today: the UMP consent form). It has to stay true for
     // every signed-in top-level stack — including Settings — otherwise a user
     // whose first post-login screen is Settings would never be prompted.
-    val selectedBottomNav = currentTopLevelKey.toBottomNavKey()
-    // Derived so the root only recomposes when the answer flips, not on every
-    // push and pop inside a tab.
+    //
+    // The first two are derived so they only invalidate when the answer flips,
+    // not on every push and pop inside a tab.
+    val selectedBottomNav by remember(navigationState) {
+        derivedStateOf {
+            navigationState.topLevelStack
+                .lastOrNull { it.toBottomNavKey() != null }
+                ?.toBottomNavKey()
+        }
+    }
     val hidesNavigationBar by remember(navigationState) {
-        derivedStateOf { navigationState.currentKey.hidesNavigationBar() }
+        derivedStateOf {
+            navigationState.currentTopLevelKey.toBottomNavKey() == null ||
+                navigationState.currentKey.hidesNavigationBar()
+        }
     }
     val isAuthenticatedShell = currentTopLevelKey.isAuthenticatedShellKey()
     val enterAuthenticatedShell by rememberUpdatedState(onEnterAuthenticatedShell)
@@ -315,16 +326,23 @@ fun NavigationRoot(
     }
 
     CompositionLocalProvider(LocalOpenSettings provides openSettings) {
-        // Keyed off the selected item, not [isAuthenticatedShell]: Settings is a
-        // signed-in top-level stack but no longer a bar destination, so it is
-        // entered from the gear and dismissed with up — showing a bar with
-        // nothing selected would misrepresent it as a sibling of the tabs.
+        // One scaffold, and so one NavDisplay, for the whole signed-in shell.
+        // Settings is signed in but no longer a bar destination - entered from
+        // the gear, dismissed with up - so the bar hides over it through the
+        // scaffold state, as it does over the paywall: a bar with nothing
+        // selected would misrepresent it as a sibling of the tabs.
         //
-        // Swapping branches costs the transition but no screen state: the entry
-        // decorators (ViewModels, saveable state) are remembered above this
-        // branch. Created inside [AppScaffold], every trip to Settings cleared
-        // every screen's ViewModel and re-fired its viewed event.
-        if (selectedBottomNav != null) {
+        // Settings used to get a scaffold of its own, and the back gesture out
+        // of it crashed on every tab ("Key ItemList ... was used multiple times",
+        // 1.8.29). Both NavDisplays shared the SaveableStateHolder remembered
+        // above this branch; the gesture had already drawn the tab's entry in
+        // the leaving one, and Navigation 3 keeps entries in movableContentOf,
+        // which Compose disposes at the end of the frame - after the arriving
+        // display has registered the same key.
+        //
+        // Signing in and out still swap scaffolds. They start a new session,
+        // and with it new decorators, so the two displays never share a holder.
+        if (isAuthenticatedShell) {
             // Hiding through the scaffold state rather than by dropping the
             // scaffold: swapping the branch would tear down [AppScaffold] with
             // it, and the NavDisplay underneath would lose its transition, and

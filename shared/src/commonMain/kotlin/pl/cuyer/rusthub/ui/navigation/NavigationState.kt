@@ -121,12 +121,19 @@ class NavigationState(
  * ViewModels - for [NavigationState.toEntries].
  *
  * Remember it where it outlives the chrome the entries are drawn in, never inside that chrome.
- * `NavigationRoot` draws the Settings and sign-in stacks in a different scaffold from the tabs
+ * `NavigationRoot` draws the sign-in stack in a different scaffold from the signed-in shell
  * (without the navigation suite), and iOS rebuilds `NavigationRoot` on a language switch. These
  * decorators used to be created inside the scaffold, so every swap threw them away, and the
  * ViewModel decorator clears the store of every entry once its provider leaves composition: one
- * trip to Settings re-created every screen's ViewModel and re-fired `item_viewed`,
- * `server_viewed`, `monument_viewed` and `subscription_screen_view`.
+ * trip to Settings, which had a scaffold of its own then, re-created every screen's ViewModel and
+ * re-fired `item_viewed`, `server_viewed`, `monument_viewed` and `subscription_screen_view`.
+ *
+ * Sharing them comes with one rule: two NavDisplays drawn over the same decorators must never be
+ * in composition in the same frame with an entry in common. Each entry registers its saved state
+ * under its content key, Navigation 3 keeps entry content in `movableContentOf`, and Compose
+ * disposes removed movable content only at the end of the frame, after the arriving display has
+ * registered the same key, so that registration throws "Key ... was used multiple times". Change
+ * the chrome around one display rather than swapping displays.
  */
 @Stable
 class NavEntryDecorators internal constructor(
