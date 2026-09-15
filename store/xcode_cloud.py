@@ -4,9 +4,10 @@ Connect API.
 
 The iOS side of `fastlane ios beta`. RustHub's App Store archives are built by
 the Xcode Cloud workflow "App Store" (manual start, post-action: TestFlight
-external testing -> Beta App Review), never on this Mac: a beta macOS build
-host is refused at App Review (ITMS-90111), and the release signing plus the
-RUSTHUB_RC_APPLE_KEY environment live in the cloud workflow already. So
+external testing -> Beta App Review), where the release signing plus the
+RUSTHUB_RC_APPLE_KEY environment live already. A beta macOS build host is no
+longer a reason: this Mac runs release macOS 27.0 since 2026-09-15, so its
+archives are not refused as ITMS-90111. So
 "publish an iOS build" means "start that workflow on the pushed branch and
 wait", which is what this does.
 

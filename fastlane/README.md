@@ -98,7 +98,7 @@ Set CFBundleShortVersionString in iosApp/Info.plist (version:1.2.3); CFBundleVer
 [bundle exec] fastlane ios beta_local
 ```
 
-Archive locally and upload to TestFlight — only for a machine with the signing identity, and NOT for a build meant for App Review (a beta macOS host is refused there)
+Archive locally and upload to TestFlight — needs the signing identity, and RUSTHUB_RC_APPLE_KEY in the environment for a build meant for App Review (without it RevenueCat is inert); this Mac's release macOS no longer trips ITMS-90111
 
 ### ios publish_listing
 

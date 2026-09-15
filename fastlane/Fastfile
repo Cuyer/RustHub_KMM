@@ -31,8 +31,9 @@ default_platform(:android)
 # and RevenueCat are silently inert.
 #
 # iOS is built in the cloud on purpose: the archive needs the release signing
-# and RUSTHUB_RC_APPLE_KEY that live in the Xcode Cloud workflow, and an
-# archive from a beta macOS host is refused at App Review (ITMS-90111).
+# and RUSTHUB_RC_APPLE_KEY that live in the Xcode Cloud workflow. The other
+# old reason, ITMS-90111 for an archive from a beta macOS host, is gone: this
+# Mac runs release macOS 27.0 (26A428) and Xcode 27.0 (27A266a) since 2026-09-15.
 # GitHub Actions builds nothing since 2026-09-06; a production Play release is
 # promoted from a test track in the Play Console, never uploaded from CI.
 # ---------------------------------------------------------------------------
@@ -366,7 +367,7 @@ platform :ios do
         UI.message("Info.plist now says #{version}; commit it, push, then `fastlane ios beta`")
     end
 
-    desc "Archive locally and upload to TestFlight — only for a machine with the signing identity, and NOT for a build meant for App Review (a beta macOS host is refused there)"
+    desc "Archive locally and upload to TestFlight — needs the signing identity, and RUSTHUB_RC_APPLE_KEY in the environment for a build meant for App Review (without it RevenueCat is inert); this Mac's release macOS no longer trips ITMS-90111"
     lane :beta_local do |options|
         api_key = asc_api_key
         build_app(
