@@ -30,10 +30,10 @@ private const val TAG = "ads_diag_vm"
  * plus the "remove ads" offer surfaced from the banner's dismiss button.
  * Creatives are loaded by the platform UI or by their own controller, so this
  * view model only decides *whether* ads are eligible (consent + entitlement +
- * remote-config gating). The rewarded formats load on intent, not at session
- * start (see [RemoveAdsAdChain.prepare]); confirming the offer waits for one
- * and runs the chain, which always resolves — via an ad or, when no ad can be
- * delivered through no fault of the user, a grace grant.
+ * remote-config gating). The rewarded formats load only once the offer is
+ * confirmed (see [RemoveAdsAdChain.requestRemoveAdsWhenReady]), which waits
+ * for one and runs the chain, which always resolves — via an ad or, when no ad
+ * can be delivered through no fault of the user, a grace grant.
  */
 class AdPlacementViewModel(
     private val placement: AdPlacement,
@@ -98,10 +98,10 @@ class AdPlacementViewModel(
         Napier.d(tag = TAG, message = "[${placement.analyticsName}] onAction: $action")
         when (action) {
             is AdAction.RequestRemoveAds -> {
+                // Nothing loads yet. Most people who open the offer close it,
+                // and a creative loaded for them is never shown; the tap on
+                // "watch" loads one and the dialog says it is finding it.
                 _showRemoveAdsOffer.update { true }
-                // The load starts while the offer is being read, so the tap
-                // that follows usually finds the creative already there.
-                removeAdsAdChain.prepare()
             }
 
             is AdAction.WatchRewardedAd -> {

@@ -25,7 +25,10 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
             rewardedInterstitialAdUnitId = BuildConfig.REWARDED_INTERSTITIAL_AD_UNIT,
             interstitialAdUnitId = BuildConfig.INTERSTITIAL_AD_UNIT,
         )
-        if (AutomationFlags.isAdsEnabledForAutomation(this)) {
+        if (
+            AutomationFlags.isAdsEnabledForAutomation(this) ||
+            AutomationFlags.isTestLabDevice(this)
+        ) {
             config.withDemoAdUnits()
         } else {
             config
@@ -34,7 +37,7 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
 
     /**
      * Point every ad unit at Google's demo units for the duration of an
-     * automated run.
+     * automated run, or on a Firebase Test Lab device.
      *
      * A baseline-profile run has to *load real ads* for the ad stack to appear
      * in the profile at all, and pointing that traffic at our own units would
@@ -42,6 +45,17 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
      * AdMob flags as invalid traffic. The demo units are Google's documented
      * answer: they always fill (so the journey is deterministic), they never
      * bill, and they exercise the same SDK code paths.
+     *
+     * Test Lab is where Play's pre-launch reports run this Play-signed release,
+     * and its crawler taps every control for minutes on every upload, the
+     * banner's remove-ads offer and its "watch" included, with Analytics off.
+     * In the week to 21 September 2026 AdMob counted 319 rewarded requests and
+     * 169 filled; Analytics, which sees every real install, saw 77 and 70. That
+     * gap is what the crawler looks like: rewarded only, invisible to
+     * Analytics, and no impressions, only a show rate that read 9% when real
+     * users' was about 23%. Google keeps its own demand away from the Test Lab
+     * address ranges; the mediated networks are not told to. The demo units
+     * keep the report exercising the full ad stack and our units out of it.
      *
      * The AdMob *app* ID is deliberately left alone. It is baked into the
      * manifest for UMP and passed to `MobileAds.initialize`; swapping only the

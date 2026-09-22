@@ -81,8 +81,10 @@ object AutomationFlags {
      * Deliberately not part of [isAutomatedRun]: those devices install the
      * Play-signed release, and folding them in would hide the consent form the
      * report is meant to exercise and move them to the debug App Check provider,
-     * which has no registered token there. The one thing they must not do is count
-     * as users, so only Analytics collection reads this.
+     * which has no registered token there. The two things they must not do are
+     * count as users and spend our ad units, so Analytics collection reads this,
+     * and so does `RustHubAndroidApplication`, which points them at Google's demo
+     * ad units.
      */
     fun isTestLabDevice(context: Context): Boolean =
         readFlag(context, SETTINGS_KEY_TEST_LAB, onValue = "true")

@@ -2,11 +2,11 @@ package pl.cuyer.rusthub.util
 
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -91,57 +91,68 @@ class RemoveAdsAdChain(
     private val analytics: AppAnalytics,
 ) {
 
-    /** True while either format holds a creative that can be shown now. */
-    val readiness: Flow<Boolean> = combine(
-        rewardedAdManager.isReady,
-        rewardedInterstitialAdManager.isReady,
-    ) { rewarded, rewardedInterstitial -> rewarded || rewardedInterstitial }
-
     /**
-     * Start loading the primary format. Called when the user shows intent -
-     * the offer dialog opening, the Settings row - never at session start.
+     * Load a creative for a tap on "watch", wait for it, then run the chain.
+     * This is the only place either rewarded format is loaded, and only the
+     * user asking to watch calls it: the banner offer, the Settings row and
+     * the paywall.
      *
-     * The chain used to warm both formats for every user the moment consent
-     * resolved. AdMob counted the result: roughly a third of the ads it filled
-     * for this app were ever shown, and the unshown two thirds were these
-     * fallbacks, loaded for a tap that almost never came and expired unseen.
-     * Mediation partners score that load-to-show ratio too. So one load, on
-     * intent, and the second format only if the first one fails.
-     */
-    fun prepare() {
-        rewardedAdManager.startPreloading()
-    }
-
-    /**
-     * [prepare], wait for a creative, then run the chain. Waits at most
-     * [READY_TIMEOUT_MS]; stops early once every format has given up. Either
-     * way [requestRemoveAds] resolves with whatever is ready, or the grace
-     * grant, so the tap always ends in a definite outcome.
+     * Every creative that fills and is never shown counts against the unit's
+     * show rate, and mediation partners score it too. Warming both formats at
+     * session start (to 1.8.25) left most filled ads unshown; loading when the
+     * offer dialog opened (from 1.8.26) still paid for everyone who read the
+     * offer and closed it, and every show was followed by a reload that the
+     * 24-hour window it had just bought made useless. So: one request per
+     * tap, the rewarded interstitial only once the rewarded request has
+     * failed, and nothing after the show.
+     *
+     * Waits at most [READY_TIMEOUT_MS]; stops early once the formats it asked
+     * have given up. Either way [requestRemoveAds] resolves with whatever is
+     * ready, or the grace grant, so the tap always ends in a definite outcome.
+     * A creative that lands after the timeout is kept for the next tap until
+     * it expires.
      */
     suspend fun requestRemoveAdsWhenReady(
         activity: Any,
         onGranted: (durationMs: Long, grant: RemoveAdsGrant) -> Unit,
         onDeclined: () -> Unit,
     ) {
-        prepare()
         withTimeoutOrNull(READY_TIMEOUT_MS) {
-            coroutineScope {
-                val fallbackLoad = launch {
-                    rewardedAdManager.loadFailed.first { it }
-                    Napier.d(tag = TAG, message = "rewarded load failed; loading the fallback format")
-                    rewardedInterstitialAdManager.startPreloading()
-                }
-                combine(
-                    readiness,
-                    rewardedAdManager.loadFailed,
-                    rewardedInterstitialAdManager.loadFailed,
-                ) { ready, rewardedFailed, fallbackFailed ->
-                    ready || (rewardedFailed && fallbackFailed)
-                }.first { it }
-                fallbackLoad.cancel()
+            val rewardedLoaded = awaitCreative(
+                load = rewardedAdManager::load,
+                isReady = rewardedAdManager.isReady,
+                loadFailed = rewardedAdManager.loadFailed,
+            )
+            if (!rewardedLoaded) {
+                Napier.d(tag = TAG, message = "rewarded load failed; loading the fallback format")
+                awaitCreative(
+                    load = rewardedInterstitialAdManager::load,
+                    isReady = rewardedInterstitialAdManager.isReady,
+                    loadFailed = rewardedInterstitialAdManager.loadFailed,
+                )
             }
         }
         requestRemoveAds(activity, onGranted, onDeclined)
+    }
+
+    /**
+     * Ask one format for a creative, then wait until it holds one (true) or
+     * its request has given up (false). A creative already held and still
+     * fresh answers at once, without a request.
+     */
+    private suspend fun awaitCreative(
+        load: () -> Unit,
+        isReady: StateFlow<Boolean>,
+        loadFailed: StateFlow<Boolean>,
+    ): Boolean {
+        load()
+        return combine(isReady, loadFailed) { ready, failed ->
+            when {
+                ready -> true
+                failed -> false
+                else -> null
+            }
+        }.filterNotNull().first()
     }
 
     /**

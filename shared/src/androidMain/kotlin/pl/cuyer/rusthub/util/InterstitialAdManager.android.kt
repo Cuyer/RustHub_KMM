@@ -9,6 +9,7 @@ import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
 import io.github.aakira.napier.Napier
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,14 +34,18 @@ actual class InterstitialAdManager(
     private val _isReady = MutableStateFlow(false)
     actual val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
 
+    @Volatile
     private var currentAd: InterstitialAd? = null
+
+    private val expiry = FullScreenAdExpiry(scope) { drop("expired") }
 
     /**
      * Compare-and-set so two callers racing into [startPreloading] start one
      * load. Released again when a load fails: pacing between shows comes from
      * the AdMob unit's own 10-minute frequency cap, which answers a capped
      * request with no fill, and a flag that stayed set would turn that one
-     * no-fill into "no interstitial for the rest of the session".
+     * no-fill into "no interstitial for the rest of the session". Released too
+     * when the held ad is shown or dropped.
      */
     private val loadStarted = MutableStateFlow(false)
 
@@ -49,6 +54,9 @@ actual class InterstitialAdManager(
             Napier.w(tag = TAG, message = "interstitialAdUnitId is blank — skipping preload")
             return
         }
+        // A creative held past its hour would keep the guard below set and
+        // then fail at the exit it was loaded for.
+        if (currentAd != null && expiry.isExpired()) drop("expired")
         if (!loadStarted.compareAndSet(expect = false, update = true)) return
         scope.launch {
             adsSdkInitializer.awaitReady()
@@ -67,12 +75,15 @@ actual class InterstitialAdManager(
             onFailed("No interstitial ad ready")
             return
         }
+        if (expiry.isExpired()) {
+            drop("expired")
+            onFailed("Interstitial ad expired")
+            return
+        }
 
         // Claim the ad so concurrent calls don't reuse it, and release the load
         // flag so the next opportunity can ask for a fresh one.
-        currentAd = null
-        _isReady.value = false
-        loadStarted.value = false
+        release()
 
         ad.adEventCallback = object : InterstitialAdEventCallback {
             override fun onAdPaid(value: AdValue) {
@@ -117,6 +128,7 @@ actual class InterstitialAdManager(
                 override fun onAdLoaded(ad: InterstitialAd) {
                     Napier.d(tag = TAG, message = "onAdLoaded")
                     currentAd = ad
+                    expiry.start()
                     _isReady.value = true
                     analytics.log(AnalyticsEvent.InterstitialAdLoaded)
                 }
@@ -130,5 +142,19 @@ actual class InterstitialAdManager(
                 }
             },
         )
+    }
+
+    /** Drops the held creative unshown; the next [startPreloading] loads a fresh one. */
+    private fun drop(reason: String) {
+        if (currentAd == null) return
+        Napier.d(tag = TAG, message = "dropping the held ad: $reason")
+        release()
+    }
+
+    private fun release() {
+        currentAd = null
+        _isReady.value = false
+        expiry.stop()
+        loadStarted.value = false
     }
 }

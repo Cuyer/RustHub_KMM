@@ -4,38 +4,29 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.ui.ads.IosAdsBridge
 import pl.cuyer.rusthub.ui.ads.iosInterstitialAdUnitId
 
 private const val TAG = "ads_diag_interstitial_ios"
 
-/** Retry ceiling for a failed interstitial load; delays are 4s, 8s, 16s, 32s. */
-private const val MAX_LOAD_RETRIES = 4
-
-/** First retry waits this long; each further attempt doubles it. */
-private const val RETRY_BASE_DELAY_MS: Long = 4_000L
-
 /**
  * iOS interstitial manager backed by the host's GMA SDK through
  * [IosAdsBridge]. `activity` is ignored — the host presents from the key
  * window's root view controller.
  *
- * Mirrors [RewardedAdManager], including its retry ladder: one ad is held at a
- * time. Nothing is queued when an ad leaves the screen: the farming controller
- * asks for the next one when a calculation makes a show possible.
+ * Mirrors the Android manager: one ad is held at a time, one request per
+ * [startPreloading], and nothing is queued when an ad leaves the screen. The
+ * farming controller asks for the next one when a calculation makes a show
+ * possible, and each such calculation is the next attempt after a no-fill.
  *
- * The ladder is bounded on purpose. The AdMob unit carries a 10-minute
- * frequency cap, so the no-fill that follows a show is the expected answer,
- * not a fault — retrying past a minute of backoff would just spend requests
- * against a window that has not moved. Re-entering the ladder is instead left
- * to the next [startPreloading] call, which the callers make when a placement
- * finds nothing loaded.
+ * A failed load used to retry four times with backoff (4 s to 32 s). The
+ * AdMob unit carries a 10-minute frequency cap, so the no-fill that follows a
+ * show is the expected answer, and a retry inside that window could only be
+ * refused again.
  */
 actual class InterstitialAdManager(
     private val analytics: AppAnalytics,
@@ -44,13 +35,15 @@ actual class InterstitialAdManager(
     private val _isReady = MutableStateFlow(false)
     actual val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
 
-    // GMA wants its load calls on the main thread, and the retry timer has to
-    // hand back to it too.
+    // GMA wants its load calls on the main thread, and the expiry timer hands
+    // back to it too.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    private val expiry = FullScreenAdExpiry(scope) { drop("expired") }
+
     /**
-     * Guards against overlapping loads: every screen that may show an
-     * interstitial warms this manager, as does the remove-ads chain.
+     * Guards against overlapping loads: every calculation that makes a show
+     * possible asks for an ad.
      */
     private var isLoading = false
 
@@ -62,35 +55,22 @@ actual class InterstitialAdManager(
     private var isPresenting = false
 
     actual fun startPreloading() {
-        load(attempt = 0)
-    }
-
-    private fun load(attempt: Int) {
+        if (_isReady.value && expiry.isExpired()) drop("expired")
         if (_isReady.value || isLoading || isPresenting) return
         val loadInterstitial = IosAdsBridge.loadInterstitial ?: return
         isLoading = true
         loadInterstitial(iosInterstitialAdUnitId) { ok, error ->
             isLoading = false
-            _isReady.value = ok
             if (ok) {
                 Napier.d(tag = TAG) { "Interstitial ready" }
+                expiry.start()
+                _isReady.value = true
                 analytics.log(AnalyticsEvent.InterstitialAdLoaded)
                 return@loadInterstitial
             }
             val reason = error ?: "unknown"
-            Napier.w(tag = TAG) { "Interstitial load failed (attempt $attempt): $reason" }
+            Napier.w(tag = TAG) { "Interstitial load failed: $reason" }
             analytics.log(AnalyticsEvent.InterstitialAdFailedToLoad(reason))
-            if (attempt >= MAX_LOAD_RETRIES) {
-                Napier.w(tag = TAG) {
-                    "Interstitial retries exhausted; waiting for the next warm-up"
-                }
-                return@loadInterstitial
-            }
-            val next = attempt + 1
-            scope.launch {
-                delay(RETRY_BASE_DELAY_MS shl attempt)
-                load(next)
-            }
         }
     }
 
@@ -109,8 +89,14 @@ actual class InterstitialAdManager(
             onFailed("No interstitial ad ready")
             return
         }
+        if (expiry.isExpired()) {
+            drop("expired")
+            onFailed("Interstitial ad expired")
+            return
+        }
         // Claim the ad so a concurrent call doesn't try to present it twice.
         _isReady.value = false
+        expiry.stop()
         isPresenting = true
         show(
             {
@@ -128,5 +114,17 @@ actual class InterstitialAdManager(
                 onFailed(reason)
             },
         )
+    }
+
+    /**
+     * Forgets the held creative unshown. The host keeps its reference until the
+     * next successful load replaces it, but nothing presents it once this side
+     * says it is not ready.
+     */
+    private fun drop(reason: String) {
+        if (!_isReady.value) return
+        Napier.d(tag = TAG) { "Dropping the held interstitial: $reason" }
+        _isReady.value = false
+        expiry.stop()
     }
 }

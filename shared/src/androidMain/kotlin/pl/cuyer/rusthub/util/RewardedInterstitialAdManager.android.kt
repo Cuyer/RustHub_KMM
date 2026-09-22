@@ -9,6 +9,7 @@ import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.rewardedinterstitial.RewardedInterstitialAd
 import com.google.android.libraries.ads.mobile.sdk.rewardedinterstitial.RewardedInterstitialAdEventCallback
 import io.github.aakira.napier.Napier
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,21 +37,31 @@ actual class RewardedInterstitialAdManager(
     private val _loadFailed = MutableStateFlow(false)
     actual val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
 
+    @Volatile
     private var currentAd: RewardedInterstitialAd? = null
 
-    /** Compare-and-set so two callers racing into [startPreloading] start one load. */
+    private val expiry = FullScreenAdExpiry(scope) { drop("expired") }
+
+    /**
+     * Set from the moment a request starts until its creative is shown,
+     * dropped or fails to load. Compare-and-set, so two callers racing into
+     * [load] start one request, and a held creative is reused, not replaced.
+     */
     private val loadStarted = MutableStateFlow(false)
 
-    actual fun startPreloading() {
+    actual fun load() {
         if (adUnitId.isBlank()) {
-            Napier.w(tag = TAG, message = "rewardedInterstitialAdUnitId is blank — skipping preload")
+            Napier.w(tag = TAG, message = "rewardedInterstitialAdUnitId is blank — skipping load")
+            // Says so at once, so the chain moves on instead of waiting out its timeout.
+            _loadFailed.value = true
             return
         }
+        if (currentAd != null && expiry.isExpired()) drop("expired")
         if (!loadStarted.compareAndSet(expect = false, update = true)) return
         _loadFailed.value = false
         scope.launch {
             adsSdkInitializer.awaitReady()
-            loadNextAd()
+            request()
         }
     }
 
@@ -66,10 +77,15 @@ actual class RewardedInterstitialAdManager(
             onFailed("No rewarded interstitial ad ready")
             return
         }
+        if (expiry.isExpired()) {
+            drop("expired")
+            onFailed("Rewarded interstitial ad expired")
+            return
+        }
 
-        // Claim the ad so concurrent calls don't reuse it.
-        currentAd = null
-        _isReady.value = false
+        // Claim the ad so concurrent calls don't reuse it, and free the next
+        // request.
+        release()
 
         // Exactly one of the three callbacks per show, settled the same way
         // as the rewarded format: the reward may arrive after the dismissal.
@@ -101,8 +117,7 @@ actual class RewardedInterstitialAdManager(
                 Napier.d(tag = TAG, message = "onAdDismissedFullScreenContent")
                 // Not a decline yet: that waits out a reward reported late.
                 outcome.dismissed()
-                // Always queue the next ad after the user closes the overlay.
-                loadNextAd()
+                // Nothing reloads here, as with the rewarded format.
             }
 
             override fun onAdFailedToShowFullScreenContent(
@@ -114,7 +129,6 @@ actual class RewardedInterstitialAdManager(
                             fullScreenContentError.message,
                 )
                 outcome.failed(fullScreenContentError.message)
-                loadNextAd()
             }
         }
 
@@ -133,15 +147,15 @@ actual class RewardedInterstitialAdManager(
         }
     }
 
-    private fun loadNextAd() {
-        if (adUnitId.isBlank()) return
-        Napier.d(tag = TAG, message = "loadNextAd: adUnitId=$adUnitId")
+    private fun request() {
+        Napier.d(tag = TAG, message = "request: adUnitId=$adUnitId")
         RewardedInterstitialAd.load(
             AdRequest.Builder(adUnitId).build(),
             object : AdLoadCallback<RewardedInterstitialAd> {
                 override fun onAdLoaded(ad: RewardedInterstitialAd) {
                     Napier.d(tag = TAG, message = "onAdLoaded")
                     currentAd = ad
+                    expiry.start()
                     _isReady.value = true
                     analytics.log(AnalyticsEvent.RewardedInterstitialAdLoaded)
                 }
@@ -150,9 +164,9 @@ actual class RewardedInterstitialAdManager(
                     Napier.w(tag = TAG, message = "onAdFailedToLoad: ${adError.message}")
                     currentAd = null
                     _isReady.value = false
-                    // Released so the next request can try again: loads are
-                    // on demand now, and a guard that stayed set turned one
-                    // no-fill into "no rewarded ad for the rest of the session".
+                    // Released so the next request can try again: a guard
+                    // that stayed set turned one no-fill into "no rewarded
+                    // interstitial for the rest of the session".
                     loadStarted.value = false
                     _loadFailed.value = true
                     analytics.log(
@@ -161,5 +175,19 @@ actual class RewardedInterstitialAdManager(
                 }
             },
         )
+    }
+
+    /** Drops the held creative unshown; the next [load] requests a fresh one. */
+    private fun drop(reason: String) {
+        if (currentAd == null) return
+        Napier.d(tag = TAG, message = "dropping the held ad: $reason")
+        release()
+    }
+
+    private fun release() {
+        currentAd = null
+        _isReady.value = false
+        expiry.stop()
+        loadStarted.value = false
     }
 }

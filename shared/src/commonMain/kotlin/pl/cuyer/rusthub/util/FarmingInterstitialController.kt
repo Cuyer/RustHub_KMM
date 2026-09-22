@@ -68,8 +68,10 @@ class FarmingInterstitialController(
                 message = "solve completed: solves=$completedSolves canShowAds=$canShowAds " +
                     "next=${next.analyticsName}",
             )
-            if (canShowAds && next == Outcome.Show && !interstitialAdManager.isReady.value) {
-                // GMA wants its load calls on the main thread.
+            if (canShowAds && next == Outcome.Show) {
+                // A no-op while a fresh ad is held or loading; an ad past its
+                // hour is dropped and replaced. GMA wants its load calls on
+                // the main thread.
                 withContext(Dispatchers.Main) { interstitialAdManager.startPreloading() }
             }
         }
