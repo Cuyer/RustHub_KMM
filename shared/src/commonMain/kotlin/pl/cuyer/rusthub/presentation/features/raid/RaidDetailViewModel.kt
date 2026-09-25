@@ -301,7 +301,7 @@ class RaidDetailViewModel(
                             _state.update { state ->
                                 state.copy(
                                     presence = state.presence.toPersistentMap()
-                                        .put(id, entries.toImmutableList())
+                                        .putting(id, entries.toImmutableList())
                                 )
                             }
                         }

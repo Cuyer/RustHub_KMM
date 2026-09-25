@@ -116,7 +116,7 @@ fun BannerAdCard(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val creativeWidth = if (isShortWindow) maxWidth - RemoveAdsColumnWidth else maxWidth
         val widthDp = creativeWidth.value.toInt().coerceAtLeast(1)
-        val adSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp)
+        val adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)
         val preloadId = remember(placement, adSize) {
             "${placement.analyticsName}-${adSize.width}x${adSize.height}"
         }
