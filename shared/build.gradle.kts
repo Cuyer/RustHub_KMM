@@ -1,4 +1,5 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
+import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
 /**
  * Active Xcode developer directory (the `.../Contents/Developer` path), taken
@@ -106,6 +107,30 @@ kotlin {
                             .resolve("$frameworkDirName/PrivacyInfo.xcprivacy"),
                         overwrite = true,
                     )
+                }
+            }
+
+            // Kotlin/Native keeps every local symbol in the release binary, and because
+            // Gradle embeds and signs the framework itself, Xcode's strip phase never
+            // sees it: 320k local symbols were 32 MB of __LINKEDIT in a 99 MB binary.
+            // Crashlytics symbolicates from the dSYM, which the link task writes before
+            // doLast runs (and which the embed task hands to Xcode), and CrashReporter
+            // reports Kotlin exceptions as messages rather than frames, so the shipped
+            // app has no use for the names. Debug frameworks keep them: lldb needs the
+            // debug map for source-level Kotlin debugging.
+            if (buildType == NativeBuildType.RELEASE) {
+                val strip = "$appleDeveloperDir/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip"
+                val binaryName = baseName
+                linkTaskProvider.configure {
+                    doLast {
+                        val binary = destinationDirectory.get().asFile
+                            .resolve("$frameworkDirName/$binaryName")
+                        val process = ProcessBuilder(strip, "-x", binary.absolutePath)
+                            .redirectErrorStream(true)
+                            .start()
+                        val output = process.inputStream.bufferedReader().readText()
+                        check(process.waitFor() == 0) { "strip -x failed for $binary:\n$output" }
+                    }
                 }
             }
         }
@@ -226,6 +251,14 @@ dependencies {
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
 }
 
+// iOS ships every SVG under moko-resources/images through an asset catalog, and
+// actool rasterises each one at 1x/2x/3x of the SVG's intrinsic size (the viewBox
+// when width/height are missing). The 640x480 flag-icons files came out as
+// 1920x1440 bitmaps: 72 MB of a 210 MB App Store listing, and an 11 MB decode per
+// flag in the server list. Every SVG root therefore carries a width/height a
+// little above its largest on-screen size (flags 48x36 for a 28.dp slot,
+// illustrations 240 wide for a 184.dp tile). Android converts the same files to
+// VectorDrawables, so there the attributes only set the default dp size.
 multiplatformResources {
     resourcesPackage.set("pl.cuyer.rusthub")
     resourcesClassName.set("SharedRes")

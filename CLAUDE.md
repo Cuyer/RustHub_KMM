@@ -153,6 +153,9 @@ Cross-cutting: `StartupViewModel` (pre-flight checks), `AdPlacementViewModel`
 ### Shared
 - `shared/src/commonMain/kotlin/pl/cuyer/rusthub/` — see §3.
 - `shared/src/commonMain/moko-resources/` — strings, images, fonts (locales: `base, de, es, fr, pl, pt, ru, uk`; flag SVGs).
+  Every SVG root carries `width`/`height` just above its rendered dp size: iOS
+  rasterises SVGs at 1x/2x/3x of that size into the asset catalog (see the
+  comment above `multiplatformResources` in `shared/build.gradle.kts`).
 - `shared/src/commonMain/kotlin/database/RoomEntities.kt` — Room `@Entity` definitions.
 - `shared/src/commonMain/kotlin/pl/cuyer/rusthub/database/` — `RustHubDatabase` (hand-written `@Database`, currently version 28) and `RustHubDaos.kt`. Schema history is hand-written migrations; see `DatabaseDriverFactory.android.kt`.
 - `shared/src/commonMain/proto/` — DataStore proto schema (`UserPreferencesProto`).
