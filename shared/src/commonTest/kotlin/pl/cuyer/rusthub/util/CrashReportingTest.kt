@@ -59,6 +59,35 @@ class CrashReportingTest {
     }
 
     @Test
+    fun theSdksOwnBackoffIsNotReported() {
+        // The regression this guards: one device got a 403 verdict at 12:54:07
+        // and two "Too many attempts" at 12:54:09, filed as three non-fatals
+        // under two issues for one fact the first report already carried.
+        assertFalse(
+            AppCheckUnavailableException(
+                reason = AppCheckFailureReason.RATE_LIMITED,
+                message = "App Check token unavailable (rate_limited): " +
+                    "firebase:Too many attempts.",
+                detail = "firebase:Too many attempts.",
+            ).isWorthReporting()
+        )
+    }
+
+    @Test
+    fun playIntegrityThrottlingIsStillReported() {
+        // Play Integrity throttling the app is the app minting too often,
+        // which is a defect worth seeing; only the SDK's echo of an earlier
+        // failure is filtered.
+        assertTrue(
+            AppCheckUnavailableException(
+                reason = AppCheckFailureReason.RATE_LIMITED,
+                message = "App Check token unavailable (rate_limited): integrity:-8",
+                detail = "integrity:-8",
+            ).isWorthReporting()
+        )
+    }
+
+    @Test
     fun transportTimeoutsAreNotReported() {
         assertFalse(SocketTimeoutException("socket").isWorthReporting())
         assertFalse(ConnectTimeoutException("connect").isWorthReporting())

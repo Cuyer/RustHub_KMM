@@ -149,5 +149,12 @@ sealed interface AppCheckTokenResult {
     data class Failure(
         val reason: AppCheckFailureReason,
         val detail: String,
+        /**
+         * Whether the provider may try again within the same budget. Follows
+         * the reason, except where the detail knows better: a response the SDK
+         * could not parse is [AppCheckFailureReason.UNKNOWN] and yet certain
+         * to fail again, because the SDK is already backing off from it.
+         */
+        val retryable: Boolean = reason.isTransient,
     ) : AppCheckTokenResult
 }

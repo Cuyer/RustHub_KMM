@@ -24,6 +24,10 @@ actual class UserSyncScheduler(private val context: Context) {
         )
     }
 
+    actual fun cancel() {
+        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+    }
+
     companion object {
         private const val WORK_NAME = "user_sync"
     }

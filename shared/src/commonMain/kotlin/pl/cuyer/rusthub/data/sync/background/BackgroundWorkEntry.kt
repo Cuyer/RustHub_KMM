@@ -31,6 +31,9 @@ data class BackgroundWorkEntry(
     fun enqueueKeeping(now: Long): BackgroundWorkEntry =
         if (oneTimeDueAt != null) this else copy(oneTimeDueAt = now)
 
+    /** `WorkManager.cancelUniqueWork`: the queued run and its backoff go; a periodic schedule stays. */
+    fun cancelOneTime(): BackgroundWorkEntry = copy(oneTimeDueAt = null, attempts = 0)
+
     /** `ExistingPeriodicWorkPolicy.KEEP`, with a one-period initial delay. */
     fun armPeriodic(now: Long, periodSeconds: Long): BackgroundWorkEntry =
         if (periodicDueAt != null) this else copy(periodicDueAt = now + periodSeconds)

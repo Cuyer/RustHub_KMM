@@ -27,6 +27,20 @@ class BackgroundWorkEntryTest {
     }
 
     @Test
+    fun cancellingTheOneTimeRunKeepsThePeriodicSchedule() {
+        // WorkManager.cancelUniqueWork on the one-time name: the queued run and
+        // the backoff it earned go, a periodic schedule under the same kind
+        // does not.
+        val entry = BackgroundWorkEntry(oneTimeDueAt = 100L, periodicDueAt = 900L, attempts = 3)
+            .cancelOneTime()
+
+        assertNull(entry.oneTimeDueAt)
+        assertEquals(900L, entry.periodicDueAt)
+        assertEquals(0, entry.attempts)
+        assertEquals(BackgroundWorkEntry(), BackgroundWorkEntry(oneTimeDueAt = 5L).cancelOneTime())
+    }
+
+    @Test
     fun periodicScheduleStartsOnePeriodOutAndArmingAgainKeepsIt() {
         val armed = BackgroundWorkEntry().armPeriodic(now = 100L, periodSeconds = 60L)
 

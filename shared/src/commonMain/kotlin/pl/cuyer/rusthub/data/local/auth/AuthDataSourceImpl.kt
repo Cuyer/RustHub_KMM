@@ -37,6 +37,7 @@ import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.TokenRefresher
+import pl.cuyer.rusthub.util.UserSyncScheduler
 import pl.cuyer.rusthub.util.rethrowIfCancellation
 
 class AuthDataSourceImpl(
@@ -55,6 +56,7 @@ class AuthDataSourceImpl(
     private val steamUserDataSource: SteamUserDataSource,
     private val steamPresenceDataSource: SteamPresenceDataSource,
     private val alarmScheduler: AlarmScheduler,
+    private val userSyncScheduler: UserSyncScheduler,
 ) : AuthDataSource, Queries(db) {
     private val authDao = db.authDao()
 
@@ -123,6 +125,9 @@ class AuthDataSourceImpl(
             deleteStep("clear_legacy_tokens") { authDao.clearLegacyTokens() }
             deleteStep("clear_secure_tokens") { secureTokenStorage.clear() }
             clearUserScopedData(logPrefix = "local.deleteUser")
+            // A user refresh queued by a failed /me before the sign-out would
+            // otherwise keep running against no account; see UserSyncWork.
+            deleteStep("cancel_user_sync") { userSyncScheduler.cancel() }
             deleteStep("clear_token_refresher") { tokenRefresher.clear() }
             CrashReporter.setUserId(null)
             AuthLogoutLogger.debug(

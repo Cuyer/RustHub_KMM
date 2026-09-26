@@ -8,6 +8,13 @@ import pl.cuyer.rusthub.domain.exception.TimeoutException
 import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
 
 /**
+ * Prefix `AppCheckTokenProvider.android.kt` gives every detail it derives from
+ * a `FirebaseException`. The only rate limit spelled that way is the SDK's own
+ * "Too many attempts"; Play Integrity's arrives as `integrity:`.
+ */
+private const val APP_CHECK_SDK_DETAIL_PREFIX = "firebase:"
+
+/**
  * Whether this failure earns a Crashlytics non-fatal.
  *
  * The default is yes — this filters a short list of outcomes that are known to
@@ -46,6 +53,16 @@ fun Throwable.isWorthReporting(): Boolean {
             // a network that blocks Google outright is a product fact to read
             // there, not a defect to triage one session at a time.
             AppCheckFailureReason.ATTESTATION_UNREACHABLE -> false
+            // "Too many attempts" is the Firebase SDK's own RetryManager
+            // refusing to call out, which it does only after a failure this
+            // process already saw and classified seconds earlier - a 403
+            // verdict, a response it could not parse. Filing it again names
+            // the symptom twice and the cause never: 2026-09-25 had three
+            // reports in two seconds for one verdict. Play Integrity's own
+            // throttle (`integrity:`) is a different population, the app
+            // minting too often, and stays.
+            AppCheckFailureReason.RATE_LIMITED ->
+                !detail.startsWith(APP_CHECK_SDK_DETAIL_PREFIX)
             // Every other reason — a missing Play Store, a misconfigured
             // project, a backend that refused the token — is still reported.
             else -> true

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONException
 import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
 import pl.cuyer.rusthub.domain.model.AppCheckTokenResult
 import java.io.IOException
@@ -132,12 +133,12 @@ actual class AppCheckTokenProvider actual constructor() {
             val budgetAllowsRetry =
                 totalMark.elapsedNow().inWholeMilliseconds + nextAttemptCost <= budgetMs
             val isLastAttempt = attemptNumber == MAX_ATTEMPTS
-            if (!failure.reason.isTransient || isLastAttempt || !budgetAllowsRetry) {
+            if (!failure.retryable || isLastAttempt || !budgetAllowsRetry) {
                 logAppCheckToken(
                     message = "token_failed attempt=$attemptNumber elapsedMs=$elapsedMillis " +
                         "totalMs=$totalMillis budgetMs=$budgetMs " +
                         "reason=${failure.reason.code} detail=${failure.detail} " +
-                        "transient=${failure.reason.isTransient} " +
+                        "retryable=${failure.retryable} " +
                         "budgetAllowedRetry=$budgetAllowsRetry",
                     warn = true,
                     throwable = throwable,
@@ -278,6 +279,21 @@ actual class AppCheckTokenProvider actual constructor() {
                 // Most specific wins: an integrity code says exactly what is
                 // wrong with the device, so return as soon as one is found.
                 is IntegrityServiceException -> return fromIntegrityErrorCode(current.errorCode)
+                // The SDK could not parse what firebaseappcheck.googleapis.com
+                // sent back - an HTML error page from the edge, a captive
+                // portal - and has already put its own RetryManager into
+                // backoff for it (two to three seconds after one failure).
+                // Retrying inside this budget cannot succeed: it only meets
+                // that backoff and comes back as "Too many attempts", which
+                // was then filed as a rate limit with the cause lost
+                // (2026-09-25). Stays UNKNOWN so the throwable, whose stack
+                // names which of the SDK's parses failed, is what Crashlytics
+                // gets; `retryable` is what stops the retry.
+                is JSONException -> return AppCheckTokenResult.Failure(
+                    reason = AppCheckFailureReason.UNKNOWN,
+                    detail = "malformed_response:${current::class.simpleName}",
+                    retryable = false,
+                )
                 is IOException -> if (ioFailure == null) {
                     ioFailure = AppCheckTokenResult.Failure(
                         reason = AppCheckFailureReason.ATTESTATION_UNREACHABLE,
@@ -371,8 +387,19 @@ actual class AppCheckTokenProvider actual constructor() {
             // back as "Too many attempts" — telling the user they were rate
             // limited when the truth was a misconfiguration, and filing a
             // Crashlytics report for it every time.
+            //
+            // "App attestation failed" is Play's verdict on this device or
+            // install - an unlocked bootloader, a custom ROM, a build that did
+            // not come from Play - and it will be the same verdict on every
+            // request. The copy has to say "reinstall from Google Play", not
+            // blame the project: seen 2026-09-25 on a device that got it the
+            // moment attestation first reached Google.
             message.contains(FIREBASE_API_ERROR, ignoreCase = true) ->
-                AppCheckFailureReason.CONFIGURATION
+                if (message.contains(FIREBASE_ATTESTATION_FAILED, ignoreCase = true)) {
+                    AppCheckFailureReason.APP_INSTALL_UNVERIFIED
+                } else {
+                    AppCheckFailureReason.CONFIGURATION
+                }
             else -> AppCheckFailureReason.UNKNOWN
         }
         // `Error returned from API. code: <n> body: <…>` carries the whole
@@ -447,6 +474,13 @@ actual class AppCheckTokenProvider actual constructor() {
          * `firebaseappcheck.googleapis.com`: `Error returned from API. code: …`.
          */
         private const val FIREBASE_API_ERROR = "Error returned from API"
+
+        /**
+         * Body of the 403 `firebaseappcheck.googleapis.com` answers when the
+         * Play Integrity verdict does not qualify: the device or the install,
+         * never the project.
+         */
+        private const val FIREBASE_ATTESTATION_FAILED = "App attestation failed"
 
         /**
          * When the currently unresolved run of fetches began, or null when the

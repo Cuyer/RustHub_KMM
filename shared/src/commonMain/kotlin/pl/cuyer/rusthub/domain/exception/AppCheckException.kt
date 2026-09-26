@@ -14,4 +14,9 @@ import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
 class AppCheckUnavailableException(
     val reason: AppCheckFailureReason,
     message: String,
+    /**
+     * The provider's diagnostic for this failure, verbatim. `isWorthReporting`
+     * reads it where one reason covers two populations.
+     */
+    val detail: String = "",
 ) : ConnectivityException(message)

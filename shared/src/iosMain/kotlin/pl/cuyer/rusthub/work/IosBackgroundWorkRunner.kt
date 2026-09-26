@@ -114,6 +114,18 @@ class IosBackgroundWorkRunner(
         settle()
     }
 
+    /**
+     * `WorkManager.cancelUniqueWork` for the one-time run of [kind]: queued or
+     * in flight, it is dropped along with its backoff. A periodic schedule
+     * under the same kind stays.
+     */
+    fun cancel(kind: IosBackgroundWorkKind) = onMain {
+        store.write(kind, store.read(kind).cancelOneTime())
+        running.remove(kind)?.cancel()
+        settle()
+        updateRunningCount()
+    }
+
     /** A background launch iOS granted for one of [IosBackgroundTasks]' identifiers. */
     fun runSystemTask(task: BGTask) {
         Napier.i { "BGTask ${task.identifier} launched" }

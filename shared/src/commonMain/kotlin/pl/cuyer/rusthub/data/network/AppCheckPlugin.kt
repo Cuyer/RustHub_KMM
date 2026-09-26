@@ -234,6 +234,7 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
         throw AppCheckUnavailableException(
             reason = failure.reason,
             message = "App Check token unavailable (${failure.reason.code}): ${failure.detail}",
+            detail = failure.detail,
         )
     }
 
@@ -291,6 +292,7 @@ private suspend fun rejected(
         reason = AppCheckFailureReason.REJECTED,
         message = "App Check token rejected by the backend " +
             "(${AppCheckFailureReason.REJECTED.code}): $outcome",
+        detail = outcome,
     )
 }
 
