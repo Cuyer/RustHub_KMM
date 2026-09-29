@@ -26,7 +26,9 @@ import pl.cuyer.rusthub.util.AutomationFlags.isAutomatedRun
  * and can never pass Play Integrity. So does Firebase Analytics collection
  * (`RustHubApplication.applyAnalyticsCollectionPolicy`), which also reads the
  * Test Lab and analytics opt-in settings below: no automated install may land
- * in the production GA4 stream.
+ * in the production GA4 stream. So does Crashlytics collection
+ * (`RustHubApplication.applyCrashlyticsCollectionPolicy`), with the Test Lab
+ * setting too: no automated crash may count against the crash-free rates.
  *
  * The value is read fresh rather than cached: call sites run at very different
  * points in the process lifetime, and a stale `false` from an early read is the
@@ -81,10 +83,10 @@ object AutomationFlags {
      * Deliberately not part of [isAutomatedRun]: those devices install the
      * Play-signed release, and folding them in would hide the consent form the
      * report is meant to exercise and move them to the debug App Check provider,
-     * which has no registered token there. The two things they must not do are
-     * count as users and spend our ad units, so Analytics collection reads this,
-     * and so does `RustHubAndroidApplication`, which points them at Google's demo
-     * ad units.
+     * which has no registered token there. What they must not do is count as
+     * users, count their crashes, or spend our ad units, so Analytics and
+     * Crashlytics collection read this, and so does `RustHubAndroidApplication`,
+     * which points them at Google's demo ad units.
      */
     fun isTestLabDevice(context: Context): Boolean =
         readFlag(context, SETTINGS_KEY_TEST_LAB, onValue = "true")

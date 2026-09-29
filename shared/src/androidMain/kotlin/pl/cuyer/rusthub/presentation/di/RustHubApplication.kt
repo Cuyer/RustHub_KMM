@@ -16,6 +16,7 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.vk.id.VKID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,7 @@ import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.AutomationFlags
 import pl.cuyer.rusthub.util.BroadcastDeliveryCrashGuard
+import pl.cuyer.rusthub.util.IncompleteInstall
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.work.CustomWorkerFactory
 
@@ -111,6 +113,9 @@ abstract class RustHubApplication : Application() {
 
             activityProvider = ActivityProvider(this)
             applicationScope.launch {
+                // Ahead of Koin, which is where the database comes from: an install
+                // without its native libraries crashes on the first query.
+                applyCrashlyticsCollectionPolicy()
                 Trace.beginSection("KoinInitializer.initKoin")
                 try {
                     initKoin {
@@ -194,6 +199,49 @@ abstract class RustHubApplication : Application() {
             packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
         }
         return info.metaData?.getBoolean(ANALYTICS_COLLECTION_META_DATA, true) ?: true
+    }
+
+    /**
+     * Keep crashes from installs that are not people using a working app out of
+     * Crashlytics, so they stop counting against the crash-free rates.
+     *
+     * Collection goes off for the runs Analytics already excludes, automation
+     * ([AutomationFlags.isAutomatedRun]) and Test Lab, where Play's pre-launch reports
+     * run ([AutomationFlags.isTestLabDevice]), and for an install without this device's
+     * native libraries ([IncompleteInstall.isMissingNativeLibraries]), which crashes on
+     * its first database query however the app is written. Their crashes are still
+     * written to disk, just never sent; Play Console keeps its own pre-launch crashes.
+     *
+     * Called off the main thread, because the native-library check loads SQLite (which
+     * Room does on its first query anyway), and before Koin, so before anything can
+     * open the database.
+     *
+     * The switch persists, like the Analytics one, so a launch that matches none of
+     * these turns collection back on: a phone that once hosted a benchmark, or a
+     * sideloaded copy that Play later updated in place, must not stay silent for good.
+     * That write only happens while collection reads as off, so a working install never
+     * pays for it. It pins `true`, which outranks the manifest, rather than clearing the
+     * override with `setCrashlyticsCollectionEnabled(null)`. The two are the same while
+     * no Crashlytics manifest flag exists; once one does, this must clear instead, or it
+     * overrides that flag on every launch.
+     */
+    private fun applyCrashlyticsCollectionPolicy() {
+        val reason = when {
+            AutomationFlags.isAutomatedRun(this) -> "automated"
+            AutomationFlags.isTestLabDevice(this) -> "testLab"
+            IncompleteInstall.isMissingNativeLibraries(this) -> "missingNativeLibraries"
+            else -> null
+        }
+        val crashlytics = FirebaseCrashlytics.getInstance()
+        if (reason != null) {
+            crashlytics.isCrashlyticsCollectionEnabled = false
+        } else if (!crashlytics.isCrashlyticsCollectionEnabled) {
+            crashlytics.isCrashlyticsCollectionEnabled = true
+        }
+        Log.d(
+            CRASHLYTICS_TAG,
+            "Crashlytics collection ${if (reason != null) "off ($reason)" else "default"}",
+        )
     }
 
     /**
@@ -360,6 +408,7 @@ abstract class RustHubApplication : Application() {
     private companion object {
         private const val ANALYTICS_TAG = "rusthub_analytics"
         private const val ANALYTICS_COLLECTION_META_DATA = "firebase_analytics_collection_enabled"
+        private const val CRASHLYTICS_TAG = "rusthub_crashlytics"
         private const val APPCHECK_TAG = "rusthub_appcheck"
         private const val DEBUG_FACTORY_CLASS =
             "com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory"
