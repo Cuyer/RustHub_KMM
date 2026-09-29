@@ -31,6 +31,7 @@ import pl.cuyer.rusthub.SharedBuildConfig
 import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.AutomationFlags
+import pl.cuyer.rusthub.util.BroadcastDeliveryCrashGuard
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.work.CustomWorkerFactory
 
@@ -78,6 +79,7 @@ abstract class RustHubApplication : Application() {
         Trace.beginSection("RustHubApplication.onCreate")
         try {
             super.onCreate()
+            BroadcastDeliveryCrashGuard.install()
             val config = environmentConfig
             AndroidEnvironmentConfigHolder.initialize(config)
             applyAnalyticsCollectionPolicy(config)
