@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.network.monument.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class MonumentDto(
@@ -20,6 +21,7 @@ data class MonumentDto(
     val renting: List<RentingTypeDto>? = null,
     val mining: MiningDto? = null,
     val puzzles: List<MonumentPuzzleDto>? = null,
+    val mechanics: JsonElement? = null,
     val language: String? = null
 )
 

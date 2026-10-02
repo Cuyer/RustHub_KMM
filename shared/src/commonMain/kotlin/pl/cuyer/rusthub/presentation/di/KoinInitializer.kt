@@ -19,6 +19,8 @@ import pl.cuyer.rusthub.data.local.favourite.FavouriteSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.filter.FiltersDataSourceImpl
 import pl.cuyer.rusthub.data.local.filtersOptions.FiltersOptionsDataSourceImpl
 import pl.cuyer.rusthub.data.local.item.ItemDataSourceImpl
+import pl.cuyer.rusthub.data.local.item.ItemDetailsCacheDataSourceImpl
+import pl.cuyer.rusthub.data.item.CachedItemRepository
 import pl.cuyer.rusthub.data.local.monument.MonumentDataSourceImpl
 import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.presence.SteamPresenceDataSourceImpl
@@ -60,6 +62,7 @@ import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsDataSourc
 import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsRepository
 import pl.cuyer.rusthub.domain.repository.item.ItemRepository
 import pl.cuyer.rusthub.domain.repository.item.local.ItemDataSource
+import pl.cuyer.rusthub.domain.repository.item.local.ItemDetailsCacheDataSource
 import pl.cuyer.rusthub.domain.repository.monument.MonumentRepository
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
@@ -166,6 +169,7 @@ import pl.cuyer.rusthub.presentation.features.server.ForceWipeReminderCoordinato
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.BuildType
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.DataStoreReviewPromptStorage
 import pl.cuyer.rusthub.util.MessagingRegistrationManager
 import pl.cuyer.rusthub.util.RemoveAdsAdChain
@@ -202,7 +206,10 @@ val appModule = module {
     single { RemoveAdsAdChain(get(), get(), get()) }
     singleOf(::ServerClientImpl) bind ServerRepository::class
     singleOf(::AppLimitsClientImpl) bind AppLimitsRepository::class
-    singleOf(::ItemsClientImpl) bind ItemRepository::class
+    singleOf(::ItemsClientImpl)
+    single<ItemRepository> {
+        CachedItemRepository(get<ItemsClientImpl>(), get(), get<ConnectivityObserver>().isConnected)
+    }
     singleOf(::MonumentsClientImpl) bind MonumentRepository::class
     singleOf(::FavouriteClientImpl) bind FavouriteRepository::class
     singleOf(::SubscriptionClientImpl) bind SubscriptionRepository::class
@@ -210,6 +217,7 @@ val appModule = module {
     singleOf(::ServerDataSourceImpl) bind ServerDataSource::class
     singleOf(::ServerQueryCacheDataSourceImpl) bind ServerQueryCacheDataSource::class
     singleOf(::ItemDataSourceImpl) bind ItemDataSource::class
+    singleOf(::ItemDetailsCacheDataSourceImpl) bind ItemDetailsCacheDataSource::class
     singleOf(::MonumentDataSourceImpl) bind MonumentDataSource::class
     singleOf(::MonumentSyncDataSourceImpl) bind MonumentSyncDataSource::class
     singleOf(::FavouriteSyncDataSourceImpl) bind FavouriteSyncDataSource::class

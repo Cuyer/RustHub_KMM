@@ -13,6 +13,7 @@ import database.FavouriteSyncEntity
 import database.FiltersEntity
 import database.FiltersOptionsEntity
 import database.ItemEntity
+import database.ItemDetailsEntity
 import database.ItemSearchQueryEntity
 import database.ItemRemoteKeyEntity
 import database.ItemSyncEntity
@@ -50,6 +51,7 @@ import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
         UserEntity::class,
         UserTokenMigrationEntity::class,
         ItemEntity::class,
+        ItemDetailsEntity::class,
         ItemSyncEntity::class,
         ItemRemoteKeyEntity::class,
         MonumentEntity::class,
@@ -59,7 +61,7 @@ import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
         SteamPresenceEntity::class,
         CloneEntity::class,
     ],
-    version = 34,
+    version = 35,
     exportSchema = true,
 )
 @ColumnTypeConverters(RustHubTypeConverters::class)
@@ -78,6 +80,7 @@ abstract class RustHubDatabase : RoomDatabase() {
     abstract fun purchaseSyncDao(): PurchaseSyncDao
     abstract fun authDao(): AuthDao
     abstract fun itemDao(): ItemDao
+    abstract fun itemDetailsDao(): ItemDetailsDao
     abstract fun monumentDao(): MonumentDao
     abstract fun monumentSyncDao(): MonumentSyncDao
     abstract fun raidDao(): RaidDao

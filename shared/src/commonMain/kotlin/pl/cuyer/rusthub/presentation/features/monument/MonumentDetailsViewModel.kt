@@ -17,6 +17,7 @@ import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
 import pl.cuyer.rusthub.presentation.model.toDetailUi
+import pl.cuyer.rusthub.presentation.features.mechanics.toMechanicsPages
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ReviewPromptCoordinator
 import pl.cuyer.rusthub.util.ReviewTrigger
@@ -117,7 +118,11 @@ class MonumentDetailsViewModel(
                         slug = slug,
                         language = language,
                         attributeDetails = attributeDetails,
-                        pages = monument?.toMonumentDetailsPages(attributeDetails)
+                        pages = monument?.toMonumentDetailsPages(
+                            attributeDetails = attributeDetails,
+                            mechanicsPages = monument.mechanics
+                                ?.toMechanicsPages(stringProvider) ?: persistentListOf(),
+                        )
                             ?: persistentListOf()
                     )
                 }

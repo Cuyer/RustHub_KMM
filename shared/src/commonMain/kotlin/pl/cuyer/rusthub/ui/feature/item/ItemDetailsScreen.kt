@@ -146,6 +146,7 @@ import pl.cuyer.rusthub.ui.designsystem.riseIn
 import pl.cuyer.rusthub.ui.designsystem.chancePercentText
 import pl.cuyer.rusthub.ui.designsystem.rangeText
 import pl.cuyer.rusthub.ui.testing.TestTags
+import pl.cuyer.rusthub.ui.feature.mechanics.MechanicsPage
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.appElevatedCardColors
@@ -518,6 +519,8 @@ private fun DetailsContent(
     onAction: (ItemDetailsAction) -> Unit,
 ) {
     when (data) {
+        is ItemDetailsPageUi.Mechanics -> MechanicsPage(data.content)
+
         is ItemDetailsPageUi.Looting -> {
             val looting = data.looting
             // One card holding the rows, separated by full-bleed rules — the

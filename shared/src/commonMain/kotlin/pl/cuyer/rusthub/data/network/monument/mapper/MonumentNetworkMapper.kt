@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.network.monument.mapper
 
+import pl.cuyer.rusthub.data.network.mapper.toReferenceMechanics
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.data.network.monument.model.CctvCameraDto
 import pl.cuyer.rusthub.data.network.monument.model.MiningDto
@@ -58,6 +59,7 @@ fun MonumentDto.toDomain(): Monument {
         renting = renting?.map { it.toDomain() },
         mining = mining?.toDomain(),
         puzzles = puzzles?.map { it.toDomain() },
+        mechanics = mechanics.toReferenceMechanics(),
         language = language?.toLanguage() ?: Language.ENGLISH
     )
 }

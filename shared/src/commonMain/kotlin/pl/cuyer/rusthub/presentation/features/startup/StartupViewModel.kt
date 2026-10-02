@@ -128,7 +128,9 @@ class StartupViewModel(
             .onEach { hasUser ->
                 if (hasUser) {
                     withContext(Dispatchers.Default) {
-                        if (monumentDataSource.isEmpty(getCurrentAppLanguage())) {
+                        val refreshPending = monumentSyncDataSource.observeState().first() ==
+                            MonumentSyncState.PENDING
+                        if (refreshPending || monumentDataSource.isEmpty(getCurrentAppLanguage())) {
                             monumentSyncDataSource.setState(MonumentSyncState.PENDING)
                             monumentsScheduler.startNow()
                         } else {

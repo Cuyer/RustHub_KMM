@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.network.item.mapper
 
+import pl.cuyer.rusthub.data.network.mapper.toReferenceMechanics
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.data.network.item.model.CraftingDto
@@ -107,6 +108,7 @@ fun RustItemDto.toDomain(): RustItem {
         shortName = shortName,
         id = id,
         iconUrl = iconUrl,
+        mechanics = mechanics.toReferenceMechanics(),
         language = language?.toDomain(),
     )
 }

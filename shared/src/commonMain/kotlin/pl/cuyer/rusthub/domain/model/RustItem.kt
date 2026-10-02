@@ -31,5 +31,6 @@ data class RustItem(
     val shortName: String? = null,
     val id: Long? = null,
     val iconUrl: String? = null,
+    val mechanics: ReferenceMechanics? = null,
     val language: Language? = null,
 )

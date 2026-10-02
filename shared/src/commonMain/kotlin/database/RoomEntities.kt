@@ -182,6 +182,19 @@ data class ItemSyncEntity(
 )
 
 @Entity(
+    tableName = "itemDetailsEntity",
+    primaryKeys = ["item_id", "language"],
+    indices = [Index(value = ["last_accessed_at"], name = "itemDetailsEntity_access_index")],
+)
+data class ItemDetailsEntity(
+    val item_id: Long,
+    val language: LanguageEntity,
+    val payload: String,
+    val fetched_at: Long,
+    val last_accessed_at: Long,
+)
+
+@Entity(
     tableName = "monumentEntity",
     indices = [
         Index(
@@ -211,6 +224,7 @@ data class MonumentEntity(
     val renting: String?,
     val mining: String?,
     val puzzles: String?,
+    val mechanics: String? = null,
     val language: LanguageEntity?,
 )
 

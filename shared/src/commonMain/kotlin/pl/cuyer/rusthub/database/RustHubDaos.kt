@@ -9,6 +9,7 @@ import database.FavouriteSyncEntity
 import database.FiltersEntity
 import database.FiltersOptionsEntity
 import database.ItemEntity
+import database.ItemDetailsEntity
 import database.ItemSearchQueryEntity
 import database.ItemRemoteKeyEntity
 import database.ItemSyncEntity
@@ -376,6 +377,36 @@ interface ItemDao {
 }
 
 @Dao
+interface ItemDetailsDao {
+    @Upsert
+    suspend fun upsert(entity: ItemDetailsEntity)
+
+    @Query("SELECT * FROM itemDetailsEntity WHERE item_id = :id AND language = :language")
+    suspend fun get(id: Long, language: LanguageEntity): ItemDetailsEntity?
+
+    @Query("DELETE FROM itemDetailsEntity WHERE item_id = :id AND language = :language")
+    suspend fun delete(id: Long, language: LanguageEntity)
+
+    @Query(
+        "UPDATE itemDetailsEntity SET last_accessed_at = :now " +
+            "WHERE item_id = :id AND language = :language"
+    )
+    suspend fun touch(id: Long, language: LanguageEntity, now: Long)
+
+    @Query(PRUNE_ITEM_DETAILS_SQL)
+    suspend fun prune(maxEntries: Int)
+}
+
+internal const val PRUNE_ITEM_DETAILS_SQL = """
+    DELETE FROM itemDetailsEntity
+    WHERE (item_id, language) NOT IN (
+        SELECT item_id, language FROM itemDetailsEntity
+        ORDER BY last_accessed_at DESC, item_id DESC, language DESC
+        LIMIT :maxEntries
+    )
+"""
+
+@Dao
 interface MonumentDao {
     @Upsert
     suspend fun upsert(entity: MonumentEntity)
@@ -517,4 +548,3 @@ interface CloneDao {
     @Query("DELETE FROM cloneEntity")
     suspend fun clear()
 }
-

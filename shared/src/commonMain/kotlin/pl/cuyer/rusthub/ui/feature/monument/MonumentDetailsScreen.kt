@@ -63,6 +63,7 @@ import pl.cuyer.rusthub.ui.designsystem.navSharedBounds
 import pl.cuyer.rusthub.ui.designsystem.riseIn
 import androidx.compose.animation.AnimatedContent
 import pl.cuyer.rusthub.ui.testing.TestTags
+import pl.cuyer.rusthub.ui.feature.mechanics.MechanicsPage
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -404,6 +405,8 @@ private fun CurrentMonumentDetailsContent(
 ) {
     data ?: return
     when (data) {
+        is MonumentDetailsPageUi.Mechanics -> MechanicsPage(data.content)
+
         is MonumentDetailsPageUi.Attributes -> MonumentAttributesPage(
             details = data.details,
             modifier = Modifier.fillMaxSize(),

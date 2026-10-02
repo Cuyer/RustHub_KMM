@@ -1,4 +1,5 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
+import com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
 /**
@@ -255,6 +256,21 @@ dependencies {
     add("kspAndroid", libs.androidx.room.compiler)
     add("kspIosArm64", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
+}
+
+// Moko's Android StringResource values refer to generated R.string fields even when a test
+// supplies its own text resolver. Keep those IDs on the host runtime classpath without enabling
+// Android resource/manifest merging (which requires VKID's production placeholders). AGP's
+// public compileClasspath retains the R generator task dependency and avoids intermediate paths.
+extensions.configure<KotlinMultiplatformAndroidComponentsExtension> {
+    onVariants { variant ->
+        val resourceClasses = variant.compileClasspath.filter { it.name == "R.jar" }
+        variant.hostTests.values.forEach { hostTest ->
+            hostTest.configureTestTask { testTask ->
+                testTask.classpath += resourceClasses
+            }
+        }
+    }
 }
 
 // iOS ships every SVG under moko-resources/images through an asset catalog, and

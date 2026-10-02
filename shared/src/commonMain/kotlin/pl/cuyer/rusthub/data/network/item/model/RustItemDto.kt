@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.network.item.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import pl.cuyer.rusthub.data.network.item.model.ItemCategoryDto
 import pl.cuyer.rusthub.data.network.item.model.ItemLanguageDto
 import pl.cuyer.rusthub.data.network.item.model.LootingDto
@@ -52,5 +53,6 @@ data class RustItemDto(
     @SerialName("short_name") val shortName: String? = null,
     val id: Long? = null,
     @SerialName("icon_url") val iconUrl: String? = null,
+    val mechanics: JsonElement? = null,
     val language: ItemLanguageDto? = null,
 )

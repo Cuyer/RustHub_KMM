@@ -290,3 +290,32 @@ object Room33To34Migration : Migration(33, 34) {
         connection.execSQL("ALTER TABLE `monumentEntity` ADD COLUMN `blockers` TEXT")
     }
 }
+
+/**
+ * Adds optional reference mechanics and a bounded cache of previously opened item details,
+ * without removing cached monuments or their filter index.
+ * Queue a refresh so upgraded installations receive the new fields immediately when online,
+ * instead of waiting for the weekly monument sync. Existing content remains usable offline.
+ */
+object Room34To35Migration : Migration(34, 35) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `monumentEntity` ADD COLUMN `mechanics` TEXT")
+        connection.execSQL("UPDATE `monumentSyncEntity` SET `sync_state` = 'PENDING'")
+        connection.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `itemDetailsEntity` (
+                `item_id` INTEGER NOT NULL,
+                `language` TEXT NOT NULL,
+                `payload` TEXT NOT NULL,
+                `fetched_at` INTEGER NOT NULL,
+                `last_accessed_at` INTEGER NOT NULL,
+                PRIMARY KEY(`item_id`, `language`)
+            )
+            """.trimIndent()
+        )
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `itemDetailsEntity_access_index` " +
+                "ON `itemDetailsEntity` (`last_accessed_at`)"
+        )
+    }
+}

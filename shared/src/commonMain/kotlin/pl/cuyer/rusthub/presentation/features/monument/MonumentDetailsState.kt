@@ -19,6 +19,7 @@ import pl.cuyer.rusthub.domain.model.SpawnOption
 import pl.cuyer.rusthub.domain.model.UsableEntity
 import pl.cuyer.rusthub.domain.model.VendingShop
 import pl.cuyer.rusthub.presentation.model.DetailUi
+import pl.cuyer.rusthub.presentation.features.mechanics.MechanicsPageUi
 import pl.cuyer.rusthub.domain.model.Mining as MonumentMiningModel
 
 @Immutable
@@ -52,6 +53,10 @@ sealed class MonumentDetailsPageUi(
     val title: StringResource,
     val count: Int? = null,
 ) {
+    @Immutable
+    data class Mechanics(val content: MechanicsPageUi) :
+        MonumentDetailsPageUi(content.title)
+
     @Immutable
     data class Map(val mapUrls: ImmutableList<String>) :
         MonumentDetailsPageUi(SharedRes.strings.map)
@@ -163,11 +168,13 @@ data class SpawnOptionUi(
 )
 
 internal fun Monument.toMonumentDetailsPages(
-    attributeDetails: ImmutableList<DetailUi>
+    attributeDetails: ImmutableList<DetailUi>,
+    mechanicsPages: ImmutableList<MechanicsPageUi> = persistentListOf(),
 ): ImmutableList<MonumentDetailsPageUi> {
     return buildList {
         attributeDetails.takeIf { it.isNotEmpty() }
             ?.let { add(MonumentDetailsPageUi.Attributes(it)) }
+        mechanicsPages.forEach { add(MonumentDetailsPageUi.Mechanics(it)) }
         spawns?.takeIf { it.hasContent() }?.let { add(MonumentDetailsPageUi.Spawns(it.toUi())) }
         renting?.takeIf { it.isNotEmpty() }
             ?.let { add(MonumentDetailsPageUi.Renting(it.toImmutableList())) }

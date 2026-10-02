@@ -24,6 +24,9 @@ enum class ItemAttributeType(val key: String) {
     MIN_CORE_TEMPERATURE("minCoreTemperature"),
     MAX_CORE_TEMPERATURE("maxCoreTemperature"),
     CALORIES("calories"),
+    HUNGER_CAPACITY("hungerCapacity"),
+    LIVESTOCK_HANDLING("livestockHandling"),
+    HORSE_DUNG_PRODUCTION_BOOST("horseDungProductionBoost"),
     HEALTH("health"),
     HEALTH_OVER_TIME("healthOverTime"),
     HUNTER_VISION("hunterVision"),
@@ -71,6 +74,10 @@ fun ItemAttributeType.toNameRes(stringProvider: StringProvider): String {
         ItemAttributeType.TEMPERATURE -> stringProvider.get(SharedRes.strings.temperature)
         ItemAttributeType.MIN_CORE_TEMPERATURE -> stringProvider.get(SharedRes.strings.min_core_temperature)
         ItemAttributeType.MAX_CORE_TEMPERATURE -> stringProvider.get(SharedRes.strings.max_core_temperature)
+        ItemAttributeType.HUNGER_CAPACITY -> stringProvider.get(SharedRes.strings.hunger_capacity)
+        ItemAttributeType.LIVESTOCK_HANDLING -> stringProvider.get(SharedRes.strings.livestock_handling)
+        ItemAttributeType.HORSE_DUNG_PRODUCTION_BOOST ->
+            stringProvider.get(SharedRes.strings.horse_dung_production_boost)
         ItemAttributeType.CALORIES -> stringProvider.get(SharedRes.strings.calories)
         ItemAttributeType.HEALTH -> stringProvider.get(SharedRes.strings.health)
         ItemAttributeType.HEALTH_OVER_TIME -> stringProvider.get(SharedRes.strings.health_over_time)

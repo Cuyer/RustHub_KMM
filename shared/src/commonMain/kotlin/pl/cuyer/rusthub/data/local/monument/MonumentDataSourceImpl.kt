@@ -73,6 +73,7 @@ class MonumentDataSourceImpl(
                                 puzzles = monument.puzzles?.let {
                                     json.encodeToString(ListSerializer(MonumentPuzzle.serializer()), it)
                                 },
+                                mechanics = monument.mechanics?.let { json.encodeToString(it) },
                                 language = monument.language.toEntity(),
                             )
                         )

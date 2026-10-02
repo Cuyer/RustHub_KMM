@@ -27,6 +27,7 @@ data class Monument(
     val renting: List<RentingType>? = null,
     val mining: Mining? = null,
     val puzzles: List<MonumentPuzzle>? = null,
+    val mechanics: ReferenceMechanics? = null,
     val language: Language = Language.ENGLISH
 )
 

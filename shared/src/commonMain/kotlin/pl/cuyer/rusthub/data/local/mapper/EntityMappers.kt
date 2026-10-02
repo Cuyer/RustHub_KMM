@@ -50,6 +50,7 @@ import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Maps
 import pl.cuyer.rusthub.domain.model.Mining
 import pl.cuyer.rusthub.domain.model.Monument
+import pl.cuyer.rusthub.domain.model.ReferenceMechanics
 import pl.cuyer.rusthub.domain.model.MonumentAttributes
 import pl.cuyer.rusthub.domain.model.MonumentNpc
 import pl.cuyer.rusthub.domain.model.MonumentPuzzle
@@ -364,6 +365,9 @@ fun MonumentEntity.toMonument(json: Json): Monument {
         mining = mining?.let { json.decodeFromString(Mining.serializer(), it) },
         puzzles = puzzles?.let {
             json.decodeFromString(ListSerializer(MonumentPuzzle.serializer()), it)
+        },
+        mechanics = mechanics?.let {
+            runCatching { json.decodeFromString<ReferenceMechanics>(it) }.getOrNull()
         },
         language = language.toDomain(),
     )

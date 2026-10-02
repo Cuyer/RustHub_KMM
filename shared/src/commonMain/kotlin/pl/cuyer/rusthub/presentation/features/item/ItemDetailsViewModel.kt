@@ -36,6 +36,7 @@ import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.hasContent
 import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
+import pl.cuyer.rusthub.presentation.features.mechanics.toMechanicsPages
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.presentation.model.toDetailUi
 import pl.cuyer.rusthub.util.AppAnalytics
@@ -289,6 +290,9 @@ class ItemDetailsViewModel(
         }
         state.attributeDetails.takeIf { it.isNotEmpty() }?.let {
             add(ItemDetailsPageUi.Attributes(it))
+        }
+        mechanics?.toMechanicsPages(stringProvider)?.forEach { page ->
+            add(ItemDetailsPageUi.Mechanics(page))
         }
         crafting?.takeIf { it.hasContent() }?.let { add(ItemDetailsPageUi.Crafting(it)) }
         tableRecipe?.takeIf { it.hasContent() }?.let {

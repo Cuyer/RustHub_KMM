@@ -14,6 +14,7 @@ import pl.cuyer.rusthub.domain.model.LootContent
 import pl.cuyer.rusthub.domain.model.RecyclerOutput
 import pl.cuyer.rusthub.domain.model.RustItem
 import pl.cuyer.rusthub.presentation.model.DetailUi
+import pl.cuyer.rusthub.presentation.features.mechanics.MechanicsPageUi
 import pl.cuyer.rusthub.domain.model.Crafting as ItemCrafting
 import pl.cuyer.rusthub.domain.model.Obtaining as ItemObtaining
 import pl.cuyer.rusthub.domain.model.UsedInCrafting as ItemUsedInCrafting
@@ -199,6 +200,9 @@ data class IoConnectionUi(
 
 @Immutable
 sealed class ItemDetailsPageUi(val title: StringResource) {
+    @Immutable
+    data class Mechanics(val content: MechanicsPageUi) : ItemDetailsPageUi(content.title)
+
     @Immutable
     data class Looting(val looting: ImmutableList<ItemLooting>) :
         ItemDetailsPageUi(SharedRes.strings.looting)
