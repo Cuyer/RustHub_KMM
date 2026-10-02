@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 import pl.cuyer.rusthub.ui.RustHubBackground
@@ -40,10 +41,12 @@ import pl.cuyer.rusthub.ui.navigation.topLevelNavKeys
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.android.util.composeUtil.isSystemInDarkTheme
 import pl.cuyer.rusthub.domain.model.Theme
+import pl.cuyer.rusthub.domain.usecase.RestoreCredentialsUseCase
 import pl.cuyer.rusthub.domain.usecase.ShowSubscriptionMessagesUseCase
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
 import pl.cuyer.rusthub.presentation.features.startup.StartupViewModel
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
+import pl.cuyer.rusthub.util.RaidReminderScheduler
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AutomationFlags
@@ -92,8 +95,8 @@ class MainActivity : AppCompatActivity() {
         val app = application as RustHubApplication
 
         splashScreen.setKeepOnScreenCondition {
-            !app.koinReady.isCompleted ||
-                    (this::startupViewModel.isInitialized && startupViewModel.state.value.isLoading)
+            !app.koinReady.isCompleted || !this::startupViewModel.isInitialized ||
+                startupViewModel.state.value.isLoading
         }
 
         // Read the benchmark/baseline-profile bypass flag once. Tests set it
@@ -114,6 +117,12 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             app.koinReady.await()
+            if (!skipForBenchmark) {
+                // Silent restore precedes initial navigation. Slow/offline providers leave the
+                // normal onboarding usable and are retried on a later launch.
+                withTimeoutOrNull(4_000L) { get<RestoreCredentialsUseCase>().restoreSession() }
+                app.startRestoreCredentialMaintenance()
+            }
             startupViewModel = getViewModel()
             val analytics: AppAnalytics = get()
             launch { notificationIntents.logOpensWhenResumed(analytics) }
@@ -275,6 +284,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Reopening repairs alarms removed by force-stop or by OEM background restrictions.
+        if (!AutomationFlags.isAutomatedRun(this)) {
+            RaidReminderScheduler(applicationContext).apply {
+                restoreLocal()
+                refresh()
+            }
+        }
         if (this::inAppUpdateManager.isInitialized) {
             inAppUpdateManager.onResume()
         }

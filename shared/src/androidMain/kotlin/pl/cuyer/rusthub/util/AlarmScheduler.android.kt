@@ -50,8 +50,9 @@ actual class AlarmScheduler(private val context: Context) {
             .toInstant(TimeZone.currentSystemDefault())
             .toEpochMilliseconds()
 
-        if (triggerAt <= System.currentTimeMillis()) {
-            // Too late; avoid scheduling past alarms
+        if (!raid.raidStartReminderEnabled || triggerAt <= System.currentTimeMillis()) {
+            // An edit to the past or disabling a reminder must also remove its old alarm.
+            cancel(raid)
             return
         }
 
@@ -62,11 +63,17 @@ actual class AlarmScheduler(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerAt,
-            pi
-        )
+        if (canScheduleExactAlarms()) {
+            try {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                return
+            } catch (_: SecurityException) {
+                // OEM permission races must not strand a persisted reminder or crash recovery.
+            }
+        }
+        // Android 14 device restore does not carry exact-alarm access. Keep the reminder
+        // armed; its delivery may be delayed until the user grants precise alarm access.
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
     }
 
     actual fun cancel(raid: Raid) {
@@ -77,6 +84,9 @@ actual class AlarmScheduler(private val context: Context) {
             buildIntent(raid), // MUST match schedule() intent (same data URI)
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
         )
-        if (pi != null) alarmManager.cancel(pi)
+        if (pi != null) {
+            alarmManager.cancel(pi)
+            pi.cancel()
+        }
     }
 }

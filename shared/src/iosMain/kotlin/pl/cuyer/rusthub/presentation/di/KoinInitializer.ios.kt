@@ -18,6 +18,7 @@ import pl.cuyer.rusthub.data.network.HttpClientFactory
 import pl.cuyer.rusthub.data.sync.background.FavouriteSyncWork
 import pl.cuyer.rusthub.data.sync.background.MessagingRegistrationWork
 import pl.cuyer.rusthub.data.sync.background.MonumentsSyncWork
+import pl.cuyer.rusthub.data.sync.background.RaidReminderWork
 import pl.cuyer.rusthub.data.sync.background.SubscriptionSyncWork
 import pl.cuyer.rusthub.data.sync.background.UserSyncWork
 import pl.cuyer.rusthub.database.RustHubDatabase
@@ -54,6 +55,7 @@ import pl.cuyer.rusthub.util.NoOpWidgetPinRequester
 import pl.cuyer.rusthub.util.WidgetPinRequester
 import pl.cuyer.rusthub.util.AdsConsentManager
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.RaidReminderScheduler
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
@@ -61,6 +63,8 @@ import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.EmailSender
+import pl.cuyer.rusthub.domain.repository.auth.NoRestoreCredentialStore
+import pl.cuyer.rusthub.domain.repository.auth.RestoreCredentialStore
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InterstitialAdManager
 import pl.cuyer.rusthub.util.IosPermissionsController
@@ -91,6 +95,7 @@ import pl.cuyer.rusthub.work.IosSystemTaskScheduler
 @Suppress("UNUSED_PARAMETER")
 actual fun platformModule(passphrase: String): Module = module {
     single<RustHubDatabase> { DatabaseDriverFactory().create() }
+    single<RestoreCredentialStore> { NoRestoreCredentialStore }
     single<SecureTokenStorage> { IosSecureTokenStorage(json = get()) }
     single { AppCheckTokenProvider() }
     single { HttpClientFactory(get(), get(), get(), get()).create() }
@@ -109,6 +114,7 @@ actual fun platformModule(passphrase: String): Module = module {
                         FavouriteSyncWork(get(), get(), get(), get())
                     IosBackgroundWorkKind.SUBSCRIPTION_SYNC ->
                         SubscriptionSyncWork(get(), get(), get(), get())
+                    IosBackgroundWorkKind.RAID_REMINDERS -> get<RaidReminderWork>()
                     IosBackgroundWorkKind.USER_SYNC -> UserSyncWork(get(), get())
                     IosBackgroundWorkKind.MESSAGING_REGISTRATION ->
                         MessagingRegistrationWork(get(), get())
@@ -126,6 +132,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single { MonumentsScheduler(get()) }
     single { PurchaseSyncScheduler() }
     single { UserSyncScheduler(get()) }
+    single { RaidReminderScheduler(get()) }
     single { AlarmScheduler() }
     // Plain constructions: no side effects at resolution time. Anything
     // that resolves BillingRepository incidentally (StartupViewModel,

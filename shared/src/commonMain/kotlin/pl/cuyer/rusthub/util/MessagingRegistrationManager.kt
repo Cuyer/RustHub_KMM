@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.util
 
+import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.notification.MessagingRegistrationRepository
 
 /**
@@ -12,7 +13,8 @@ import pl.cuyer.rusthub.domain.repository.notification.MessagingRegistrationRepo
  */
 expect class MessagingRegistrationManager(
     repository: MessagingRegistrationRepository,
-    scheduler: MessagingTokenScheduler
+    scheduler: MessagingTokenScheduler,
+    auth: AuthDataSource,
 ) {
     suspend fun registerInstallation(installationId: String): Boolean
     suspend fun currentInstallationId(): String?

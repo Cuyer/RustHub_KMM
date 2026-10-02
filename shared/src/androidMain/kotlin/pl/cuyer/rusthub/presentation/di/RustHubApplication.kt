@@ -21,20 +21,28 @@ import com.vk.id.VKID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.dsl.module
 import pl.cuyer.rusthub.SharedBuildConfig
+import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
+import pl.cuyer.rusthub.domain.usecase.RestoreCredentialsUseCase
 import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.AutomationFlags
 import pl.cuyer.rusthub.util.BroadcastDeliveryCrashGuard
 import pl.cuyer.rusthub.util.IncompleteInstall
 import pl.cuyer.rusthub.util.NotificationPresenter
+import pl.cuyer.rusthub.util.RaidReminderScheduler
 import pl.cuyer.rusthub.work.CustomWorkerFactory
 
 
@@ -44,6 +52,7 @@ abstract class RustHubApplication : Application() {
     val koinReady = CompletableDeferred<Unit>()
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var activityProvider: ActivityProvider
+    private var restoreMaintenanceJob: Job? = null
     private val workManagerConfiguration: Configuration by lazy {
         Configuration.Builder()
             .setWorkerFactory(
@@ -64,12 +73,31 @@ abstract class RustHubApplication : Application() {
                         purchaseSyncDataSource = get(),
                         userRepository = get(),
                         authDataSource = get(),
-                        raidDataSource = get(),
-                        alarmScheduler = get(),
+                        raidReminderWork = get(),
                     )
                 },
             )
             .build()
+    }
+
+    /** Process-scoped: a completed sign-in is covered even after its screen goes away. */
+    fun startRestoreCredentialMaintenance() {
+        if (restoreMaintenanceJob?.isActive == true) return
+        restoreMaintenanceJob = applicationScope.launch {
+            val restore: RestoreCredentialsUseCase = get()
+            get<AuthDataSource>().getUser()
+                .map { user -> user?.let { Triple(it.obfuscatedId, it.username, it.subscribed) } }
+                .distinctUntilChanged()
+                .collectLatest { account ->
+                    RaidReminderScheduler(this@RustHubApplication).apply {
+                        restoreLocal()
+                        refresh()
+                    }
+                    if (account != null) {
+                        withTimeoutOrNull(12_000L) { restore.ensureKey() }
+                    }
+                }
+        }
     }
 
     @SuppressLint("MissingPermission")

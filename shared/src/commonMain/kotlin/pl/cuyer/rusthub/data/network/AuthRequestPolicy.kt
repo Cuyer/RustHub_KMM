@@ -16,6 +16,8 @@ private val PublicAuthPaths = setOf(
     "/auth/email-exists",
     "/auth/forgot-password",
     "/auth/refresh",
+    "/auth/restore/authentication/options",
+    "/auth/restore/authentication/verify",
 )
 
 internal fun shouldSendBearerToken(path: String): Boolean {

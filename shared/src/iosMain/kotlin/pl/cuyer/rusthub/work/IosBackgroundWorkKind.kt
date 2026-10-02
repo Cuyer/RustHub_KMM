@@ -22,6 +22,9 @@ enum class IosBackgroundWorkKind(
     /** `SubscriptionSyncScheduler`: the wipe-alert half of a follow, queued the same way. */
     SUBSCRIPTION_SYNC(replacesQueuedRun = true),
 
+    /** Account raid snapshot refresh and local reminder reconciliation. */
+    RAID_REMINDERS(replacesQueuedRun = false),
+
     /** `UserSyncScheduler`: a user refresh that failed. */
     USER_SYNC(replacesQueuedRun = true),
 

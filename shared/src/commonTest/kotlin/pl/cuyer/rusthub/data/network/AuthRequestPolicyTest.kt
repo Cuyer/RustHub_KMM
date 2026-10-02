@@ -18,11 +18,15 @@ class AuthRequestPolicyTest {
         // bearer used to ride along and count against the guest's rate bucket.
         assertFalse(shouldSendBearerToken("/auth/apple"))
         assertFalse(shouldSendBearerToken("/auth/refresh"))
+        assertFalse(shouldSendBearerToken("/auth/restore/authentication/options"))
+        assertFalse(shouldSendBearerToken("/auth/restore/authentication/verify"))
     }
 
     @Test
     fun authenticatedAuthEndpointsStillSendBearerToken() {
         assertTrue(shouldSendBearerToken("/auth/upgrade"))
         assertTrue(shouldSendBearerToken("/auth/logout"))
+        assertTrue(shouldSendBearerToken("/auth/restore/registration/options"))
+        assertTrue(shouldSendBearerToken("/auth/restore/registration/verify"))
     }
 }

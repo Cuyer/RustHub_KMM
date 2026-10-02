@@ -1,7 +1,5 @@
 package pl.cuyer.rusthub.data.local.auth
 
-import database.UserEntity
-import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -16,11 +14,11 @@ import pl.cuyer.rusthub.data.local.mapper.toUser
 import pl.cuyer.rusthub.data.local.secure.SecureTokenStorage
 import pl.cuyer.rusthub.data.local.secure.SecureTokens
 import pl.cuyer.rusthub.database.RustHubDatabase
-import pl.cuyer.rusthub.domain.exception.SessionPersistenceException
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import kotlin.time.Instant
 import pl.cuyer.rusthub.domain.model.AccountDurability
 import pl.cuyer.rusthub.domain.model.User
+import pl.cuyer.rusthub.domain.repository.auth.RestoreCredentialStore
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
@@ -57,8 +55,10 @@ class AuthDataSourceImpl(
     private val steamPresenceDataSource: SteamPresenceDataSource,
     private val alarmScheduler: AlarmScheduler,
     private val userSyncScheduler: UserSyncScheduler,
+    private val restoreCredentialStore: RestoreCredentialStore,
 ) : AuthDataSource, Queries(db) {
     private val authDao = db.authDao()
+    private val sessionPersistence = PersistedAuthSessionDataSource(db, secureTokenStorage)
 
     override suspend fun insertUser(
         email: String?,
@@ -73,42 +73,20 @@ class AuthDataSourceImpl(
         anonymousExpiresAt: Instant?,
     ) {
         withContext(Dispatchers.IO) {
-            val tokens = SecureTokens(
-                accessToken = accessToken,
-                refreshToken = refreshToken,
-                obfuscatedId = obfuscatedId,
-            )
+            val previous = getUserOnce()
+            if (previous != null &&
+                (previous.username != username || previous.obfuscatedId != obfuscatedId)) {
+                deleteStep("clear_restore_credential") { restoreCredentialStore.clear() }
+            }
             try {
-                secureTokenStorage.save(tokens)
-                authDao.upsertUser(
-                    UserEntity(
-                        id = Constants.DEFAULT_KEY,
-                        email = email,
-                        username = username,
-                        provider = provider.name,
-                        subscribed = if (subscribed) 1L else 0L,
-                        email_confirmed = if (emailConfirmed) 1L else 0L,
-                        // Null preserves Unknown across a restart; 0/1 are the two
-                        // states the server has actually reported.
-                        anon_durable = when (accountDurability) {
-                            AccountDurability.Unknown -> null
-                            AccountDurability.Expiring -> 0L
-                            AccountDurability.Permanent -> 1L
-                        },
-                        anon_expires_at = anonymousExpiresAt?.toString(),
-                    )
+                sessionPersistence.insertUser(
+                    email, username, accessToken, refreshToken, obfuscatedId, provider,
+                    subscribed, emailConfirmed, accountDurability, anonymousExpiresAt,
                 )
-                authDao.clearLegacyTokens()
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                Napier.e(e) { "Failed to persist authenticated session" }
-                CrashReporter.recordException(e)
-                runCatching { secureTokenStorage.clear() }
-                    .onFailure { clearError ->
-                        clearError.rethrowIfCancellation()
-                        CrashReporter.recordException(clearError)
-                    }
-                throw SessionPersistenceException("Failed to persist authenticated session", e)
+            } catch (error: Exception) {
+                error.rethrowIfCancellation()
+                CrashReporter.recordException(error)
+                throw error
             }
             filtersDataSource.ensureDefaultFilters()
             CrashReporter.setUserId(username)
@@ -121,6 +99,7 @@ class AuthDataSourceImpl(
                 event = "local.deleteUser.start",
                 details = AuthLogoutLogger.userSnapshot(getUserOnce())
             )
+            deleteStep("clear_restore_credential") { restoreCredentialStore.clear() }
             deleteStep("delete_user_row") { authDao.deleteUser() }
             deleteStep("clear_legacy_tokens") { authDao.clearLegacyTokens() }
             deleteStep("clear_secure_tokens") { secureTokenStorage.clear() }

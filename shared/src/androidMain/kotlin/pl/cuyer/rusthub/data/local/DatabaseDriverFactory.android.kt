@@ -25,6 +25,9 @@ import java.io.File
 actual class DatabaseDriverFactory(
     private val context: Context,
 ) {
+    /** Backup reads this file without running migrations or legacy recovery. */
+    fun databasePath(): File = context.applicationContext.getDatabasePath(DATABASE_NAME)
+
     actual fun create(): RustHubDatabase {
         val appContext = context.applicationContext
         val driver = BundledSQLiteDriver()

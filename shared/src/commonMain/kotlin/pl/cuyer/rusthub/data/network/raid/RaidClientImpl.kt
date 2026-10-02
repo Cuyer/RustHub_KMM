@@ -31,7 +31,7 @@ class RaidClientImpl(
             when (result) {
                 is Result.Success -> {
                     val raids = result.data.map { it.toDomain() }
-                    raidDataSource.upsertRaids(raids)
+                    raidDataSource.replaceRaids(raids)
                     Result.Success(raidDataSource.observeRaids().first())
                 }
                 is Result.Error -> result

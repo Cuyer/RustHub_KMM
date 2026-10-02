@@ -12,13 +12,12 @@ import pl.cuyer.rusthub.domain.repository.monument.local.MonumentDataSource
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
-import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerDataSource
 import pl.cuyer.rusthub.domain.repository.server.ServerQueryCacheDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.SubscriptionSyncDataSource
 import pl.cuyer.rusthub.domain.repository.subscription.network.SubscriptionRepository
 import pl.cuyer.rusthub.domain.repository.user.UserRepository
-import pl.cuyer.rusthub.util.AlarmScheduler
+import pl.cuyer.rusthub.data.sync.background.RaidReminderWork
 import pl.cuyer.rusthub.util.MessagingRegistrationManager
 
 class CustomWorkerFactory(
@@ -40,8 +39,7 @@ class CustomWorkerFactory(
         val purchaseSyncDataSource: PurchaseSyncDataSource,
         val userRepository: UserRepository,
         val authDataSource: AuthDataSource,
-        val raidDataSource: RaidDataSource,
-        val alarmScheduler: AlarmScheduler,
+        val raidReminderWork: RaidReminderWork,
     )
 
     override fun createWorker(
@@ -55,8 +53,7 @@ class CustomWorkerFactory(
                 RaidAlarmRestoreWorker(
                     appContext,
                     workerParameters,
-                    dependencies.raidDataSource,
-                    dependencies.alarmScheduler,
+                    dependencies.raidReminderWork,
                 )
             }
             FavouriteSyncWorker::class.qualifiedName -> {

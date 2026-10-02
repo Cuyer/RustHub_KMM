@@ -30,6 +30,9 @@ import pl.cuyer.rusthub.data.local.search.SearchQueryDataSourceImpl
 import pl.cuyer.rusthub.data.local.server.ServerDataSourceImpl
 import pl.cuyer.rusthub.data.local.steam.SteamUserDataSourceImpl
 import pl.cuyer.rusthub.data.local.subscription.SubscriptionSyncDataSourceImpl
+import pl.cuyer.rusthub.domain.repository.auth.RestoreCredentialsRepository
+import pl.cuyer.rusthub.data.network.auth.RestoreCredentialsRepositoryImpl
+import pl.cuyer.rusthub.domain.usecase.RestoreCredentialsUseCase
 import pl.cuyer.rusthub.data.network.auth.AuthRepositoryImpl
 import pl.cuyer.rusthub.data.network.config.AppLimitsClientImpl
 import pl.cuyer.rusthub.data.network.favourite.FavouriteClientImpl
@@ -106,6 +109,9 @@ import pl.cuyer.rusthub.domain.usecase.GetPagedMonumentsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedServersUseCase
 import pl.cuyer.rusthub.domain.usecase.GetProStatusUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
+import pl.cuyer.rusthub.domain.usecase.ReconcileRaidRemindersUseCase
+import pl.cuyer.rusthub.data.sync.background.RaidReminderWork
+import pl.cuyer.rusthub.domain.usecase.GetDueRaidReminderUseCase
 import pl.cuyer.rusthub.domain.usecase.GetRaidsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetServerDetailsUseCase
@@ -214,9 +220,11 @@ val appModule = module {
     singleOf(::ItemSearchQueryDataSourceImpl) bind ItemSearchQueryDataSource::class
     singleOf(::MonumentSearchQueryDataSourceImpl) bind MonumentSearchQueryDataSource::class
     singleOf(::MessagingRegistrationClientImpl) bind MessagingRegistrationRepository::class
-    single { MessagingRegistrationManager(get(), get()) }
+    single { MessagingRegistrationManager(get(), get(), get()) }
     singleOf(::FiltersOptionsClientImpl) bind FiltersOptionsRepository::class
     singleOf(::FiltersOptionsDataSourceImpl) bind FiltersOptionsDataSource::class
+    singleOf(::RestoreCredentialsRepositoryImpl) bind RestoreCredentialsRepository::class
+    single { RestoreCredentialsUseCase(get(), get(), get<AuthDataSource>()) }
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     singleOf(::AuthDataSourceImpl) bind AuthDataSource::class
     singleOf(::UserRepositoryImpl) bind UserRepository::class
@@ -238,7 +246,10 @@ val appModule = module {
     single { SearchRaidServersUseCase(get()) }
     single { GetPagedItemsUseCase(get(), get()) }
     single { GetPagedMonumentsUseCase(get(), get()) }
-    single { GetRaidsUseCase(get()) }
+    single { ReconcileRaidRemindersUseCase(get(), get<AuthDataSource>(), get()) }
+    single { GetRaidsUseCase(get(), get(), get()) }
+    single { GetDueRaidReminderUseCase(get(), get<AuthDataSource>()) }
+    single { RaidReminderWork(get<AuthDataSource>(), get(), get()) }
     single { ObserveRaidsUseCase(get()) }
     single { CreateRaidUseCase(get()) }
     single { UpdateRaidUseCase(get()) }

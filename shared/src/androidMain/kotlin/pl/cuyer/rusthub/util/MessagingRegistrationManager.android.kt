@@ -6,11 +6,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
+import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.notification.MessagingRegistrationRepository
 
 actual class MessagingRegistrationManager actual constructor(
     private val repository: MessagingRegistrationRepository,
-    private val scheduler: MessagingTokenScheduler
+    private val scheduler: MessagingTokenScheduler,
+    private val auth: AuthDataSource,
 ) {
     /**
      * Several paths race to register on a cold start — anonymous auth, the
@@ -22,15 +24,17 @@ actual class MessagingRegistrationManager actual constructor(
      * the backend lost is repaired on the next launch rather than never.
      */
     private val registrationMutex = Mutex()
-    private var lastRegisteredId: String? = null
+    private var lastRegistration: Pair<String, String>? = null
 
     actual suspend fun registerInstallation(installationId: String): Boolean {
         if (installationId.isBlank()) return false
         return registrationMutex.withLock {
-            if (installationId == lastRegisteredId) return@withLock true
+            val user = auth.getUserOnce() ?: return@withLock false
+            val identity = (user.obfuscatedId ?: user.username) to installationId
+            if (identity == lastRegistration) return@withLock true
             try {
                 registerFetchedInstallationId(installationId, repository, scheduler)
-                    .also { registered -> if (registered) lastRegisteredId = installationId }
+                    .also { registered -> if (registered) lastRegistration = identity }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 CrashReporter.recordException(e)

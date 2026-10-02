@@ -59,6 +59,8 @@ kotlin {
         minSdk {
             version = release(libs.versions.android.minSdk.get().toInt())
         }
+        // Restore provider tests use a framework-only Robolectric application (Config.NONE).
+        // Merging app resources here would require VKID's production manifest placeholders.
         withHostTest {}
     }
 
@@ -163,6 +165,7 @@ kotlin {
             implementation(libs.firebase.config)
             implementation(libs.google.auth)
             implementation(libs.androidx.credentials)
+            implementation(libs.androidx.credentials.compat)
             implementation(libs.google.identity)
             implementation(libs.vk.id)
             implementation(libs.kotlin.coroutines.play.services)
@@ -229,8 +232,11 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.ktor.client.mock)
         }
         getByName("androidHostTest").dependencies {
+            implementation(libs.robolectric)
+            implementation(libs.mockk)
             // `sqlite-bundled` resolves to the AAR, whose native library is
             // built for Android ABIs only. Host tests run on a plain JVM, so
             // the migration tests need the JVM-native variant to open a

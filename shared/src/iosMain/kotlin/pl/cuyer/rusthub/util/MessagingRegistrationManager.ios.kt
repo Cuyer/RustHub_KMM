@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.notification.MessagingRegistrationRepository
 
 /**
@@ -17,18 +18,21 @@ import pl.cuyer.rusthub.domain.repository.notification.MessagingRegistrationRepo
  */
 actual class MessagingRegistrationManager actual constructor(
     private val repository: MessagingRegistrationRepository,
-    private val scheduler: MessagingTokenScheduler
+    private val scheduler: MessagingTokenScheduler,
+    private val auth: AuthDataSource,
 ) {
     private val registrationMutex = Mutex()
-    private var lastRegisteredId: String? = null
+    private var lastRegistration: Pair<String, String>? = null
 
     actual suspend fun registerInstallation(installationId: String): Boolean {
         if (installationId.isBlank()) return false
         return registrationMutex.withLock {
-            if (installationId == lastRegisteredId) return@withLock true
+            val user = auth.getUserOnce() ?: return@withLock false
+            val identity = (user.obfuscatedId ?: user.username) to installationId
+            if (identity == lastRegistration) return@withLock true
             try {
                 registerFetchedInstallationId(installationId, repository, scheduler)
-                    .also { registered -> if (registered) lastRegisteredId = installationId }
+                    .also { registered -> if (registered) lastRegistration = identity }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 CrashReporter.recordException(e)

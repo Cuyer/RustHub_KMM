@@ -42,38 +42,18 @@ class RaidDataSourceImpl(
         }
     }
 
-    override suspend fun upsertRaids(raids: List<Raid>) {
+    override suspend fun replaceRaids(raids: List<Raid>) {
         withContext(Dispatchers.IO) {
-            safeExecuteAsync {
-                val existingNotificationSettings = raidDao.getAll()
-                    .associateBy(
-                        keySelector = { it.id },
-                        valueTransform = {
-                            RaidNotificationSettings(
-                                raidStartReminderEnabled = it.raidStartReminderEnabled == 1L,
-                                presenceOfflineToOnlineEnabled =
-                                    it.presenceOfflineToOnlineEnabled == 1L,
-                                presenceOnlineToOfflineEnabled =
-                                    it.presenceOnlineToOfflineEnabled == 1L,
-                            )
-                        }
-                    )
+            try {
                 writeTransaction {
-                    raids.forEach { raid ->
-                        val mergedRaid = existingNotificationSettings[raid.id]
-                            ?.let { settings ->
-                                raid.copy(
-                                    raidStartReminderEnabled =
-                                        settings.raidStartReminderEnabled,
-                                    presenceOfflineToOnlineEnabled =
-                                        settings.presenceOfflineToOnlineEnabled,
-                                    presenceOnlineToOfflineEnabled =
-                                        settings.presenceOnlineToOfflineEnabled,
-                                )
-                            } ?: raid
-                        raidDao.upsert(mergedRaid.toEntity())
-                    }
+                    raidDao.clear()
+                    raids.forEach { raidDao.upsert(it.toEntity()) }
                 }
+            } catch (e: Exception) {
+                e.rethrowIfCancellation()
+                CrashReporter.recordException(e)
+                // Recovery must retry if the authoritative snapshot did not reach disk.
+                throw e
             }
         }
     }
@@ -110,9 +90,3 @@ private fun Raid.toEntity(): RaidEntity {
         presenceOnlineToOfflineEnabled = if (presenceOnlineToOfflineEnabled) 1L else 0L,
     )
 }
-
-private data class RaidNotificationSettings(
-    val raidStartReminderEnabled: Boolean,
-    val presenceOfflineToOnlineEnabled: Boolean,
-    val presenceOnlineToOfflineEnabled: Boolean,
-)

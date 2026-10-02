@@ -59,6 +59,7 @@ import pl.cuyer.rusthub.util.AdSuppressionStorage
 import pl.cuyer.rusthub.util.AdsConsentManager
 import pl.cuyer.rusthub.util.AdsSdkInitializer
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
+import pl.cuyer.rusthub.util.RaidReminderScheduler
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
@@ -69,6 +70,8 @@ import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.EmailSender
 import pl.cuyer.rusthub.util.FarmingInterstitialController
 import pl.cuyer.rusthub.util.FarmingInterstitialPacingStorage
+import pl.cuyer.rusthub.data.local.auth.AndroidRestoreCredentialStore
+import pl.cuyer.rusthub.domain.repository.auth.RestoreCredentialStore
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.InAppUpdateManager
 import pl.cuyer.rusthub.util.InterstitialAdManager
@@ -146,6 +149,7 @@ actual fun platformModule(passphrase: String): Module {
         single { MonumentsScheduler(get()) }
         single { PurchaseSyncScheduler(get()) }
         single { UserSyncScheduler(get()) }
+        single { RaidReminderScheduler(get()) }
         single { AlarmScheduler(get()) }
         // Plain constructions: no side effects at resolution time. Anything
         // that resolves BillingRepository incidentally (StartupViewModel,
@@ -166,6 +170,7 @@ actual fun platformModule(passphrase: String): Module {
         single { SystemDarkThemeObserver(androidContext()) }
         single { ConnectivityObserver(androidContext()) }
         single { CredentialManager.create(androidContext()) }
+        single<RestoreCredentialStore> { AndroidRestoreCredentialStore(androidContext(), get(), get()) }
         single {
             GoogleAuthClient(
                 get(),

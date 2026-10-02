@@ -8,43 +8,66 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import org.koin.android.ext.android.get
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
+import pl.cuyer.rusthub.domain.model.Raid
+import pl.cuyer.rusthub.domain.usecase.GetDueRaidReminderUseCase
+import pl.cuyer.rusthub.presentation.di.RustHubApplication
 
 class RaidAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val name = intent.getStringExtra(EXTRA_NAME) ?: return
-        // Falls back to the alarm's identity URI for alarms scheduled by an
-        // older build, which predate EXTRA_RAID_ID.
-        val raidId = intent.getStringExtra(EXTRA_RAID_ID)
-            ?: intent.data?.lastPathSegment
+        val raidId = intent.getStringExtra(EXTRA_RAID_ID) ?: intent.data?.lastPathSegment ?: return
+        val app = context.applicationContext as? RustHubApplication ?: return
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                withTimeout(8_000L) {
+                    app.koinReady.await()
+                    val raid = app.get<GetDueRaidReminderUseCase>()(raidId) ?: return@withTimeout
+                    show(context, raid)
+                }
+            } catch (e: Exception) {
+                e.rethrowIfCancellation()
+                CrashReporter.recordException(e)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
 
-        val notification = NotificationCompat.Builder(context, NotificationPresenter.DEFAULT_CHANNEL_ID)
+    private fun show(context: Context, raid: Raid) {
+        // Application initializes Koin asynchronously; cold alarm delivery owns its channels.
+        NotificationPresenter(context).createDefaultChannels()
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        val notification = NotificationCompat.Builder(
+            context, NotificationPresenter.DEFAULT_CHANNEL_ID,
+        )
             .setSmallIcon(getImageByFileName("rusthub_notification_icon").drawableResId)
             .setContentTitle(SharedRes.strings.raid_notification_title.getString(context))
-            .setContentText(context.getString(SharedRes.strings.raid_notification_body.resourceId, name))
-            .apply {
-                raidId?.let { setContentIntent(raidDetailIntent(context, it)) }
-            }
+            .setContentText(context.getString(
+                SharedRes.strings.raid_notification_body.resourceId, raid.name,
+            ))
+            .setContentIntent(raidDetailIntent(context, raid.id))
             .setAutoCancel(true)
             .build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(name.hashCode(), notification)
+        // Different raids with identical names must not replace one another.
+        manager.notify("raid:${raid.id}", 0, notification)
     }
 
-    /**
-     * Opens the raid's detail screen. Previously this notification had no
-     * content intent at all, so tapping it did nothing.
-     */
     private fun raidDetailIntent(context: Context, raidId: String): PendingIntent {
         val deepLink = NotificationDeepLink.Raid(raidId)
         val intent = Intent(Intent.ACTION_VIEW).apply {
-            component = ComponentName(
-                context.packageName,
-                "pl.cuyer.rusthub.android.MainActivity"
-            )
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            component = ComponentName(context.packageName, "pl.cuyer.rusthub.android.MainActivity")
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
             data = Uri.Builder()
                 .scheme(NotificationDeepLink.SCHEME)
                 .authority(NotificationDeepLink.HOST)
@@ -52,10 +75,8 @@ class RaidAlarmReceiver : BroadcastReceiver() {
                 .build()
         }
         return PendingIntent.getActivity(
-            context,
-            raidId.hashCode(),
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            context, raidId.hashCode(), intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 
