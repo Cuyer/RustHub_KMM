@@ -46,6 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -584,7 +585,13 @@ private fun BottomBarItems(
                     contentDescription = stringResource(item.labelResId)
                 )
             },
-            label = { Text(stringResource(item.labelResId)) }
+            label = {
+                Text(
+                    text = stringResource(item.labelResId),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         )
     }
 }
