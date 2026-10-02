@@ -34,6 +34,7 @@ data class MonumentDetailsState(
 
 sealed interface MonumentDetailsAction {
     data object OnRetry : MonumentDetailsAction
+    data object OnForeground : MonumentDetailsAction
     data class OnLanguageChange(val language: Language) : MonumentDetailsAction
 }
 

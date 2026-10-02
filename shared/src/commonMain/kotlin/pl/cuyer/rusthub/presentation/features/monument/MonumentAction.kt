@@ -9,6 +9,7 @@ sealed interface MonumentAction {
     data class OnTypeChange(val type: MonumentType?) : MonumentAction
     data class OnLanguageChange(val language: Language) : MonumentAction
     data object OnRefresh : MonumentAction
+    data object OnForeground : MonumentAction
     data class OnError(val exception: Throwable) : MonumentAction
     data object OnClearSearchQuery : MonumentAction
     data object DeleteSearchQueries : MonumentAction

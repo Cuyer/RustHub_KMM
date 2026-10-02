@@ -80,6 +80,8 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentDetailsTabUi
 import pl.cuyer.rusthub.presentation.features.monument.toMonumentDetailsTabs
 import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.util.StringProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
 // Matches the cap the Server, Item and Monument list screens each declare.
 private val SinglePaneListMaxWidth = 720.dp
@@ -111,6 +113,10 @@ fun MonumentDetailsScreen(
     val pagerState = rememberPagerState { pageCount }
     val scope = rememberCoroutineScope()
     val stringProvider = koinInject<StringProvider>()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        onAction(MonumentDetailsAction.OnForeground)
+    }
 
     ObserveAppLanguage { language ->
         onAction(MonumentDetailsAction.OnLanguageChange(language))

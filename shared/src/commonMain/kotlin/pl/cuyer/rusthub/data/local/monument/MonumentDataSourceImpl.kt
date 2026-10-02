@@ -35,9 +35,9 @@ class MonumentDataSourceImpl(
 ) : MonumentDataSource, Queries(db) {
     private val monumentDao = db.monumentDao()
 
-    override suspend fun upsertMonuments(monuments: List<Monument>) {
+    override suspend fun upsertMonuments(monuments: List<Monument>): Boolean =
         withContext(Dispatchers.IO) {
-            safeExecuteAsync {
+            safeQueryAsync(false) {
                 writeTransaction {
                     monuments.forEach { monument ->
                         monumentDao.upsert(
@@ -79,9 +79,9 @@ class MonumentDataSourceImpl(
                         )
                     }
                 }
+                true
             }
         }
-    }
 
     override suspend fun isEmpty(language: Language): Boolean {
         val updatedLanguage = if (language == Language.POLISH) {

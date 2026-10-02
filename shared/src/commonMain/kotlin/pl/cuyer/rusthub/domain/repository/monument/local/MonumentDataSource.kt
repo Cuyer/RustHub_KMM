@@ -8,7 +8,8 @@ import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.MonumentType
 
 interface MonumentDataSource {
-    suspend fun upsertMonuments(monuments: List<Monument>)
+    /** True only after the catalogue transaction commits; false leaves cached rows unchanged. */
+    suspend fun upsertMonuments(monuments: List<Monument>): Boolean
     suspend fun isEmpty(language: Language): Boolean
     fun getMonumentsPagingSource(
         name: String?,

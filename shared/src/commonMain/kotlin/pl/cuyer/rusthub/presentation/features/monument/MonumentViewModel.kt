@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.data.sync.monument.MonumentForegroundRefreshCoordinator
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.model.MonumentSyncState
@@ -58,6 +59,7 @@ class MonumentViewModel(
     private val getPagedMonumentsUseCase: GetPagedMonumentsUseCase,
     private val monumentSyncDataSource: MonumentSyncDataSource,
     private val monumentsScheduler: MonumentsScheduler,
+    private val foregroundRefreshCoordinator: MonumentForegroundRefreshCoordinator,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val analytics: AppAnalytics,
@@ -122,6 +124,11 @@ class MonumentViewModel(
             is MonumentAction.OnTypeChange -> changeType(action.type)
             is MonumentAction.OnLanguageChange -> changeLanguage(action.language)
             MonumentAction.OnRefresh -> refreshMonuments()
+            MonumentAction.OnForeground -> {
+                coroutineScope.launch {
+                    foregroundRefreshCoordinator.refreshIfStale(getCurrentAppLanguage())
+                }
+            }
             MonumentAction.OnClearSearchQuery -> clearSearchQuery()
             MonumentAction.DeleteSearchQueries -> deleteSearchQueries(null)
             is MonumentAction.DeleteSearchQueryByQuery -> deleteSearchQueries(action.query)

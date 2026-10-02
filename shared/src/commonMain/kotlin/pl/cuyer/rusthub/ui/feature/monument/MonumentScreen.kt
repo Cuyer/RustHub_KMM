@@ -94,6 +94,8 @@ import pl.cuyer.rusthub.presentation.features.monument.MonumentAction
 import pl.cuyer.rusthub.presentation.features.monument.MonumentState
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.util.StringProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
 private val SinglePaneListMaxWidth = 720.dp
 
@@ -121,6 +123,10 @@ fun MonumentScreen(
     val pullToRefreshState = rememberPullToRefreshState()
     var showScrollToTopFab by remember { mutableStateOf(false) }
     val currentOnAction by rememberUpdatedState(onAction)
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        currentOnAction(MonumentAction.OnForeground)
+    }
 
     ObserveAppLanguage { language ->
         currentOnAction(MonumentAction.OnLanguageChange(language))
@@ -150,7 +156,7 @@ fun MonumentScreen(
     }
     val contentState by remember(pagedList, syncState, isRefreshing) {
         derivedStateOf {
-            if (syncState == MonumentSyncState.PENDING && !isRefreshing) {
+            if (syncState == MonumentSyncState.PENDING && !isRefreshing && pagedList.itemCount == 0) {
                 ListContentState.Loading
             } else {
                 val loadState = pagedList.loadState

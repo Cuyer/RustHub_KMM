@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.presentation.features.monument
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.data.sync.monument.MonumentForegroundRefreshCoordinator
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.repository.monument.local.MonumentSyncDataSource
@@ -29,6 +31,7 @@ class MonumentDetailsViewModel(
     private val stringProvider: StringProvider,
     private val slug: String?,
     private val monumentSyncDataSource: MonumentSyncDataSource,
+    private val foregroundRefreshCoordinator: MonumentForegroundRefreshCoordinator,
     private val reviewPromptCoordinator: ReviewPromptCoordinator,
     private val analytics: AppAnalytics,
 ) : BaseViewModel() {
@@ -61,6 +64,11 @@ class MonumentDetailsViewModel(
     fun onAction(action: MonumentDetailsAction) {
         when (action) {
             MonumentDetailsAction.OnRetry -> slug?.let { observeMonument(it) }
+            MonumentDetailsAction.OnForeground -> {
+                coroutineScope.launch {
+                    foregroundRefreshCoordinator.refreshIfStale(getCurrentAppLanguage())
+                }
+            }
             is MonumentDetailsAction.OnLanguageChange -> refreshIfLanguageChanged(action.language)
         }
     }

@@ -180,6 +180,7 @@ import pl.cuyer.rusthub.util.applyStoredAppLanguage
 import pl.cuyer.rusthub.util.validator.EmailValidator
 import pl.cuyer.rusthub.util.validator.PasswordValidator
 import pl.cuyer.rusthub.util.validator.UsernameValidator
+import pl.cuyer.rusthub.data.sync.monument.MonumentForegroundRefreshCoordinator
 
 val appModule = module {
     single<SnackbarController> { SnackbarController }
@@ -211,6 +212,11 @@ val appModule = module {
         CachedItemRepository(get<ItemsClientImpl>(), get(), get<ConnectivityObserver>().isConnected)
     }
     singleOf(::MonumentsClientImpl) bind MonumentRepository::class
+    single {
+        MonumentForegroundRefreshCoordinator(
+            get(), get(), get<ConnectivityObserver>().isConnected, get(),
+        )
+    }
     singleOf(::FavouriteClientImpl) bind FavouriteRepository::class
     singleOf(::SubscriptionClientImpl) bind SubscriptionRepository::class
     singleOf(::ServerQuerySyncCoordinatorImpl) bind ServerQuerySyncCoordinator::class

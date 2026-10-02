@@ -41,9 +41,12 @@ class MonumentsSyncWork(
         repository.getMonuments(language).collectLatest { result ->
             when (result) {
                 is Result.Success -> {
-                    dataSource.upsertMonuments(result.data)
-                    syncDataSource.setState(MonumentSyncState.DONE)
-                    workResult = BackgroundWorkResult.SUCCESS
+                    if (dataSource.upsertMonuments(result.data)) {
+                        syncDataSource.setState(MonumentSyncState.DONE)
+                        workResult = BackgroundWorkResult.SUCCESS
+                    } else {
+                        workResult = BackgroundWorkResult.RETRY
+                    }
                 }
                 is Result.Error -> {
                     workResult = BackgroundWorkResult.RETRY

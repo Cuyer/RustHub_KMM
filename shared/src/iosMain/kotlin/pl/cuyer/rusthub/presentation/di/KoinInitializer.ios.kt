@@ -234,6 +234,7 @@ actual fun platformModule(passphrase: String): Module = module {
             getPagedMonumentsUseCase = get(),
             monumentSyncDataSource = get(),
             monumentsScheduler = get(),
+            foregroundRefreshCoordinator = get(),
             snackbarController = get(),
             stringProvider = get(),
             saveSearchQueryUseCase = get(),
@@ -259,6 +260,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             slug = slug,
             monumentSyncDataSource = get(),
+            foregroundRefreshCoordinator = get(),
             reviewPromptCoordinator = get(),
             analytics = get(),
         )
