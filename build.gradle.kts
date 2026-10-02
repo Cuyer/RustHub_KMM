@@ -1,3 +1,33 @@
+// Security minimums for the AGP and other plugin toolchains.
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.eachDependency {
+            val patched = mapOf(
+                "org.bouncycastle:bcprov-jdk18on" to "1.85",
+                "org.bouncycastle:bcpkix-jdk18on" to "1.85",
+                "org.bouncycastle:bcutil-jdk18on" to "1.85",
+                "org.apache.commons:commons-lang3" to "3.18.0",
+                "org.jdom:jdom2" to "2.0.6.1",
+                "org.bitbucket.b_c:jose4j" to "0.9.6",
+                "com.google.guava:guava" to "32.0.1-jre",
+                "com.google.code.gson:gson" to "2.8.9"
+            )["${requested.group}:${requested.name}"]
+            if (patched != null) {
+                fun parts(version: String) = version.substringBefore("-").split(".").map { it.toIntOrNull() ?: 0 }
+                val current = parts(requested.version.orEmpty())
+                val minimum = parts(patched)
+                val order = (0 until maxOf(current.size, minimum.size))
+                    .map { (current.getOrNull(it) ?: 0).compareTo(minimum.getOrNull(it) ?: 0) }
+                    .firstOrNull { it != 0 } ?: 0
+                if (order < 0) {
+                    useVersion(patched)
+                    because("Use the patched minimum for vulnerable build tooling dependencies")
+                }
+            }
+        }
+    }
+}
+
 plugins {
     //trick: for the same plugin versions in all sub-modules
     alias(libs.plugins.androidApplication).apply(false)
@@ -21,3 +51,33 @@ plugins {
 // cache. Being in the root plugins block, every invocation resolved it -
 // including the iOS-only :shared:embedAndSignAppleFrameworkForXcode that Xcode
 // runs, which is how Xcode Cloud found it.
+
+// Each module also has an independent plugin classpath.
+subprojects {
+    buildscript.configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            val patched = mapOf(
+                "org.bouncycastle:bcprov-jdk18on" to "1.85",
+                "org.bouncycastle:bcpkix-jdk18on" to "1.85",
+                "org.bouncycastle:bcutil-jdk18on" to "1.85",
+                "org.apache.commons:commons-lang3" to "3.18.0",
+                "org.jdom:jdom2" to "2.0.6.1",
+                "org.bitbucket.b_c:jose4j" to "0.9.6",
+                "com.google.guava:guava" to "32.0.1-jre",
+                "com.google.code.gson:gson" to "2.8.9"
+            )["${requested.group}:${requested.name}"]
+            if (patched != null) {
+                fun parts(version: String) = version.substringBefore("-").split(".").map { it.toIntOrNull() ?: 0 }
+                val current = parts(requested.version.orEmpty())
+                val minimum = parts(patched)
+                val order = (0 until maxOf(current.size, minimum.size))
+                    .map { (current.getOrNull(it) ?: 0).compareTo(minimum.getOrNull(it) ?: 0) }
+                    .firstOrNull { it != 0 } ?: 0
+                if (order < 0) {
+                    useVersion(patched)
+                    because("Use the patched minimum for vulnerable build tooling dependencies")
+                }
+            }
+        }
+    }
+}

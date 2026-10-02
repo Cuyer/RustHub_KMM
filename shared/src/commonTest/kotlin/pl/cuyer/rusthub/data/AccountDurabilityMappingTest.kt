@@ -38,7 +38,7 @@ class AccountDurabilityMappingTest {
     )
 
     @Test
-    fun `a null durability column round-trips as Unknown, never as Expiring`() {
+    fun `a null durability column round-trips as Unknown and never as Expiring`() {
         // The load-bearing case: a row written before this field existed must not be
         // rendered as an account that is about to be deleted.
         assertEquals(AccountDurability.Unknown, entity(durable = null).toUser(tokens).accountDurability)
@@ -51,7 +51,7 @@ class AccountDurabilityMappingTest {
     }
 
     @Test
-    fun `a stored expiry parses back, and a malformed one degrades to null`() {
+    fun `a stored expiry parses back and a malformed one degrades to null`() {
         val stored = "2026-09-08T12:00:00Z"
         assertEquals(
             Instant.parse(stored),
@@ -63,7 +63,7 @@ class AccountDurabilityMappingTest {
     }
 
     @Test
-    fun `the wire enum maps one to one, with UNKNOWN preserved`() {
+    fun `the wire enum maps one to one with UNKNOWN preserved`() {
         assertEquals(AccountDurability.Unknown, AccountDurabilityDto.UNKNOWN.toDomain())
         assertEquals(AccountDurability.Expiring, AccountDurabilityDto.EXPIRING.toDomain())
         assertEquals(AccountDurability.Permanent, AccountDurabilityDto.PERMANENT.toDomain())

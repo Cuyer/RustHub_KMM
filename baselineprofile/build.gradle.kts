@@ -96,6 +96,12 @@ baselineProfile {
 }
 
 dependencies {
+    constraints {
+        implementation("com.squareup.wire:wire-runtime:6.4.5") {
+            because("Fix the benchmark tooling's Wire parsing vulnerability")
+        }
+        implementation("com.squareup.wire:wire-runtime-jvm:6.4.5")
+    }
     implementation(libs.androidx.benchmark.macro.junit4)
     implementation(libs.androidx.espresso.core)
     implementation(libs.androidx.junit)

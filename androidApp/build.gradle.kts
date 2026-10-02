@@ -295,6 +295,12 @@ androidComponents {
 }
 
 dependencies {
+    constraints {
+        implementation("com.google.guava:guava:32.0.1-jre") {
+            because("Fix the temporary-directory disclosure in Guava 32.0.0")
+        }
+    }
+
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.glance.appwidget)

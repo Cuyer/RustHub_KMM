@@ -3,10 +3,10 @@ package pl.cuyer.rusthub
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-class IosGreetingTest {
+class IosPlatformTest {
 
     @Test
-    fun testExample() {
-        assertTrue(Greeting().greet().contains("iOS"), "Check iOS is mentioned")
+    fun platformIdentifiesIos() {
+        assertTrue(getPlatform().name.contains("iOS"), "Check iOS is mentioned")
     }
 }
