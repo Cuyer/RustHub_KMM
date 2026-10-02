@@ -206,7 +206,8 @@ private fun MechanicGroupHeader(
         },
     ) {
         Column {
-            val headingModifier = if (group.rows.isNotEmpty()) {
+            val canExpand = group.rows.isNotEmpty() || group.metrics.isNotEmpty() || !group.summary.isNullOrBlank()
+            val headingModifier = if (canExpand) {
                 Modifier
                     .clickable(onClickLabel = actionLabel, role = Role.Button, onClick = onToggle)
                     .semantics { stateDescription = stateLabel }
@@ -219,6 +220,13 @@ private fun MechanicGroupHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                group.image?.let { image ->
+                    AppAsyncImage(
+                        imageUrl = image,
+                        contentDescription = null,
+                        modifier = Modifier.size(44.dp).testTag("mechanics-tool-${group.id}"),
+                    )
+                }
                 Text(
                     text = group.title,
                     modifier = Modifier.weight(1f).semantics { heading() },
@@ -230,10 +238,10 @@ private fun MechanicGroupHeader(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    AppExpandCollapseChevron(expanded, contentDescription = null)
                 }
+                if (canExpand) AppExpandCollapseChevron(expanded, contentDescription = null)
             }
-            if (!group.summary.isNullOrBlank() || group.metrics.isNotEmpty()) {
+            if (expanded && (!group.summary.isNullOrBlank() || group.metrics.isNotEmpty())) {
                 Column(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -379,20 +387,20 @@ private fun MechanicRow(
 
 @Composable
 private fun mechanicAccent(id: String): Color = when (id) {
-    "livestock", "harvesting" -> MaterialTheme.colorScheme.tertiary
+    "animal", "livestock", "harvesting" -> MaterialTheme.colorScheme.tertiary
     "trading", "helipad" -> MaterialTheme.colorScheme.secondary
     else -> MaterialTheme.colorScheme.primary
 }
 
 @Composable
 private fun mechanicOnAccent(id: String): Color = when (id) {
-    "livestock", "harvesting" -> MaterialTheme.colorScheme.onTertiary
+    "animal", "livestock", "harvesting" -> MaterialTheme.colorScheme.onTertiary
     "trading", "helipad" -> MaterialTheme.colorScheme.onSecondary
     else -> MaterialTheme.colorScheme.onPrimary
 }
 
 private fun mechanicIcon(id: String): ImageVector = when (id) {
-    "livestock" -> Icons.Filled.Pets
+    "animal", "livestock" -> Icons.Filled.Pets
     "harvesting", "biofuel" -> Icons.Filled.Eco
     "trading" -> Icons.Filled.SwapHoriz
     "powergrid" -> Icons.Filled.Bolt

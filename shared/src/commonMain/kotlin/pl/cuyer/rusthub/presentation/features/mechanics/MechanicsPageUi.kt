@@ -25,6 +25,7 @@ data class MechanicGroupUi(
     val metrics: ImmutableList<MechanicMetricUi> = persistentListOf(),
     val rows: ImmutableList<MechanicRowUi> = persistentListOf(),
     val initiallyExpanded: Boolean = true,
+    val image: String? = null,
 )
 
 @Immutable

@@ -34,7 +34,7 @@ private class MechanicsProjection(
     private val label: (StringResource) -> String,
 ) {
     fun pages(): ImmutableList<MechanicsPageUi> = listOfNotNull(
-        livestock(), harvesting(), trading(), biofuel(), processing(), powergrid(), helipad(),
+        livestock(), harvesting(), consumable(), trading(), biofuel(), processing(), powergrid(), helipad(),
     ).toImmutableList()
 
     private fun page(
@@ -116,6 +116,54 @@ private class MechanicsProjection(
     private fun known(value: Value, mapping: Map<String, StringResource>): String? =
         mapping[value.text]?.let(label)
 
+    private fun animalGroups(animal: Value): List<MechanicGroupUi?> {
+        if (animal.fields.isEmpty()) return emptyList()
+        val stances = mapOf("Attack" to strings.mechanics_stance_attack,
+            "Fear" to strings.mechanics_stance_fear, "Ignore" to strings.mechanics_stance_ignore)
+        val kinds = mapOf("Predator" to strings.mechanics_predator, "Prey" to strings.mechanics_prey,
+            "Critter" to strings.mechanics_critter, "Swimmer" to strings.mechanics_swimmer,
+            "Other" to strings.mechanics_other, "Livestock" to strings.mechanics_livestock)
+
+        fun locations(key: String, title: StringResource): MechanicRowUi? {
+            val names = animal[key].entries.mapNotNull { known(it, placeNames) }.distinct()
+            return names.takeIf { it.isNotEmpty() }?.let {
+                MechanicRowUi(key, label(title), subtitle = it.joinToString(", "))
+            }
+        }
+        val locations = listOfNotNull(locations("foundInBiomes", strings.mechanics_biomes),
+            locations("foundInTopologies", strings.mechanics_terrain))
+        return listOf(
+            group("animal-behaviour", strings.mechanics_behaviour, metrics = listOf(
+                metric(strings.mechanics_animal_kind, known(animal["kind"], kinds)),
+                metric(strings.mechanics_player_stance, known(animal["playerStance"], stances)),
+                metric(strings.mechanics_attacker_stance, known(animal["attackerStance"], stances)),
+                fraction(strings.mechanics_flee_health, animal["fleesBelowHealthFraction"]),
+                flag(strings.mechanics_corpse, animal["hasCorpse"]),
+            )),
+            group("animal-location", strings.where_to_find, metrics = listOf(
+                number(strings.mechanics_water_distance, animal["maxDistanceFromWater"], " m"),
+            ), rows = locations.ifEmpty {
+                listOf(MechanicRowUi("location-unavailable", label(strings.mechanics_location_unknown)))
+            } + links("spawns-with", animal["spawnsWith"], strings.mechanics_spawns_with)),
+            group("animal-attacks", strings.mechanics_attacks, rows =
+                animal["attacks"].entries.mapIndexedNotNull { index, attack ->
+                    val facts = listOfNotNull(
+                        number(strings.mechanics_attack_damage, attack["damage"]),
+                        number(strings.mechanics_attack_range, attack["range"], " m"),
+                        duration(strings.mechanics_interval, attack["intervalSeconds"]),
+                    )
+                    if (facts.isEmpty()) null else MechanicRowUi("attack-$index",
+                        known(attack["damageType"], mapOf("Bite" to strings.mechanics_bite,
+                            "Blunt" to strings.mechanics_blunt)) ?: label(strings.mechanics_attack),
+                        metrics = facts.toImmutableList())
+                }),
+            group("animal-hunts", strings.mechanics_hunts,
+                rows = links("hunts", animal["hunts"]), expanded = false),
+            group("animal-fears", strings.mechanics_fears,
+                rows = links("fears", animal["fears"]), expanded = false),
+        )
+    }
+
     private fun livestock(): MechanicsPageUi? {
         val animal = data["animal"]
         val stock = data["livestock"]
@@ -127,6 +175,7 @@ private class MechanicsProjection(
         val condition = stock["condition"]
         val genetics = stock["genetics"]
         val groups = buildList {
+            addAll(animalGroups(animal))
             add(group("growth", strings.mechanics_growth, metrics = listOf(
                 duration(if (adult) strings.mechanics_lifespan else strings.mechanics_maturity,
                     stock["timeToGrowSeconds"]),
@@ -150,7 +199,8 @@ private class MechanicsProjection(
                             ))
                     }
                 }))
-            add(group("dung", strings.mechanics_dung, rows =
+            add(group("dung", strings.mechanics_dung,
+                metrics = listOf(fraction(strings.mechanics_interval_variation, stock["dung"]["intervalVariance"])), rows =
                 stock["dungByGene"].entries.mapIndexedNotNull { index, quality ->
                     geneName(quality["allele"])?.let { name ->
                         MechanicRowUi("dung-$index", name, metrics = listOfNotNull(
@@ -187,6 +237,12 @@ private class MechanicsProjection(
                 number(strings.mechanics_trust_radius, familiarity["radius"], " m"),
                 number(strings.mechanics_lead_distance, familiarity["leadBreakDistance"], " m"),
                 duration(strings.mechanics_hurt_penalty, familiarity["hurtPenaltySeconds"]),
+                duration(strings.mechanics_distress_penalty, familiarity["distressPenaltySeconds"]),
+                duration(strings.mechanics_forget_time, familiarity["forgetTimeSeconds"]),
+                duration(strings.mechanics_trust_cap, familiarity["trustCapSeconds"]),
+                fraction(strings.mechanics_curious_chance, familiarity["curiousChance"]),
+                number(strings.mechanics_curious_scale, familiarity["curiousFamiliarityScale"], "×"),
+                number(strings.mechanics_curious_distance, familiarity["curiousBreakDistance"], " m"),
             ), rows = stock["trustTiers"].entries.mapIndexedNotNull { index, tier ->
                 known(tier["tier"], trustNames)?.let { name ->
                     MechanicRowUi("trust-$index", name,
@@ -196,6 +252,9 @@ private class MechanicsProjection(
                 }
             }, summary = strings.mechanics_taming_note))
             add(group("breeding", strings.mechanics_breeding, metrics = listOf(
+                flag(strings.mechanics_breeding_enabled, breeding["enabled"]),
+                duration(strings.mechanics_breeding_base, breeding["cooldownSeconds"]),
+                number(strings.mechanics_max_litter, breeding["maxLitterSize"]),
                 number(strings.mechanics_partner_radius, breeding["searchRadius"], " m"),
                 fraction(strings.mechanics_breeding_pause, breeding["pauseBelowCondition"]),
                 fraction(strings.mechanics_breeding_resume, breeding["resumeAboveCondition"]),
@@ -213,6 +272,9 @@ private class MechanicsProjection(
                 }
             }, expanded = false))
             add(group("genetics", strings.mechanics_genetics, metrics = listOf(
+                flag(strings.mechanics_genes_enabled, genetics["genesEnabled"]),
+                fraction(strings.mechanics_mutation_chance, genetics["mutationChance"]),
+                number(strings.mechanics_inbred_scale, genetics["inbredScale"], "×"),
                 fraction(strings.mechanics_gene_good, genetics["goodChance"]),
                 fraction(strings.mechanics_gene_ok, genetics["okChance"]),
                 fraction(strings.mechanics_gene_bad, genetics["badChance"]),
@@ -245,16 +307,21 @@ private class MechanicsProjection(
                         ).toImmutableList())
                     }
                 }, expanded = false))
+            addAll(livestockDetails(stock))
             if (!isStock) add(group("animal-production", strings.mechanics_production,
                 rows = animal["produces"].entries.mapIndexed { index, product ->
                     row("animal-product-$index", product, metrics = listOf(
                         duration(strings.mechanics_interval, product["intervalSeconds"]),
+                        duration(strings.mechanics_interval_variation, product["intervalVarianceSeconds"]),
+                        number(strings.mechanics_player_distance, product["requiresPlayerWithin"], " m"),
+                        metric(strings.mechanics_production_method,
+                            known(product["method"], mapOf("Drop" to strings.mechanics_drop))),
                         fraction(strings.chance, product["chance"]),
                         flag(strings.mechanics_requires_tame, product["requiresTame"]),
                     ))
                 }))
         }
-        return page("livestock",
+        return page(if (isStock) "livestock" else "animal",
             if (isStock) strings.mechanics_livestock else strings.mechanics_animal,
             if (isStock) strings.mechanics_livestock_summary else strings.mechanics_animal_summary,
             metrics = listOf(
@@ -269,6 +336,140 @@ private class MechanicsProjection(
             ), groups = groups)
     }
 
+    private fun consumable(): MechanicsPageUi? {
+        val food = data["consumableEffect"]
+        val effectNames = mapOf(
+            "bleeding" to strings.mechanics_effect_bleeding,
+            "calories" to strings.mechanics_effect_calories,
+            "clotting" to strings.mechanics_effect_clotting,
+            "comfort" to strings.mechanics_effect_comfort,
+            "cooling" to strings.mechanics_effect_cooling,
+            "coretemperaturemaxadjustment" to strings.mechanics_effect_coretemperaturemaxadjustment,
+            "coretemperatureminadjustment" to strings.mechanics_effect_coretemperatureminadjustment,
+            "crafting_quality" to strings.mechanics_effect_crafting_quality,
+            "digestionboost" to strings.mechanics_effect_digestionboost,
+            "farming_bettergenes" to strings.mechanics_effect_farming_bettergenes,
+            "harvesting" to strings.mechanics_effect_harvesting,
+            "health" to strings.mechanics_effect_health,
+            "healthovertime" to strings.mechanics_effect_healthovertime,
+            "horsedungproductionboost" to strings.mechanics_effect_horsedungproductionboost,
+            "horsegallopspeed" to strings.mechanics_effect_horsegallopspeed,
+            "hunger_capacity" to strings.mechanics_effect_hunger_capacity,
+            "huntervision" to strings.mechanics_effect_huntervision,
+            "hydration" to strings.mechanics_effect_hydration,
+            "livestockhandling" to strings.mechanics_effect_livestockhandling,
+            "max_health" to strings.mechanics_effect_max_health,
+            "metabolismbooster" to strings.mechanics_effect_metabolismbooster,
+            "ore_yield" to strings.mechanics_effect_ore_yield,
+            "poison" to strings.mechanics_effect_poison,
+            "radiation" to strings.mechanics_effect_radiation,
+            "radiation_resistance" to strings.mechanics_effect_radiation_resistance,
+            "scrap_yield" to strings.mechanics_effect_scrap_yield,
+            "visioncare" to strings.mechanics_effect_visioncare,
+            "warming" to strings.mechanics_effect_warming,
+            "wood_yield" to strings.mechanics_effect_wood_yield
+        )
+        return page("food", strings.mechanics_food, strings.mechanics_food_summary,
+            metrics = listOf(number(strings.mechanics_consumed_amount, food["amountToConsume"]),
+                fraction(strings.mechanics_condition_loss, food["conditionFractionToLose"])),
+            groups = listOf(
+                group("food-effects", strings.mechanics_effects, rows =
+                    food["effects"].entries.mapIndexedNotNull { index, effect ->
+                        val title = known(effect["name"], effectNames) ?: return@mapIndexedNotNull null
+                        val amount = effect["value"].number ?: return@mapIndexedNotNull null
+                        MechanicRowUi("effect-$index", title,
+                            value = formatMechanicNumber(amount) + if (effect["isPercentage"].flag == true) "%" else "",
+                            metrics = listOfNotNull(
+                                duration(strings.mechanics_duration, effect["duration"]),
+                                flag(strings.mechanics_beneficial, effect["isPositiveEffect"]),
+                                effect["onlyWorksIfHpLessThan"].number?.takeIf { it > 0 && it < 1 }
+                                    ?.let { Metric(strings.mechanics_hp_threshold, formatMechanicFraction(it)) },
+                            ).toImmutableList())
+                    }),
+                group("food-spoilage", strings.mechanics_spoilage,
+                    metrics = listOf(food["spoilTimeHours"].number?.takeIf { it > 0 }?.let {
+                        Metric(strings.mechanics_spoil_time, formatMechanicNumber(it) + " " + label(strings.hours_short))
+                    }), rows = listOf(row("spoils-into", food["spoilsInto"]))),
+            ))
+    }
+
+    private fun placeRow(id: String, values: Value, title: StringResource): MechanicRowUi? {
+        val names = values.entries.mapNotNull { known(it, placeNames) }.distinct()
+        return names.takeIf { it.isNotEmpty() }?.let {
+            MechanicRowUi(id, label(title), subtitle = it.joinToString(", "))
+        }
+    }
+
+    private fun livestockDetails(stock: Value): List<MechanicGroupUi?> {
+        val grazing = stock["grazing"]
+        val needs = stock["needs"]
+        val condition = stock["condition"]
+        val water = stock["drinkSources"]
+        val behaviour = stock["behaviour"]
+        return listOf(
+            group("grazing", strings.mechanics_grazing, metrics = listOf(
+                number(strings.mechanics_food_radius, grazing["searchRadius"], " m"),
+                flag(strings.mechanics_overgrazing_enabled, condition["overgrazingEnabled"]),
+                number(strings.mechanics_grazes_limit, condition["grazesUntilOvergrazed"]),
+                number(strings.mechanics_overgrazing_radius, condition["overgrazedAreaRadius"], " m"),
+            ), rows = listOf(
+                placeRow("grazing-biomes", grazing["biomes"], strings.mechanics_biomes),
+                placeRow("grazing-topologies", grazing["topologies"], strings.mechanics_terrain),
+                grazing["splats"].entries.mapNotNull {
+                    known(it, mapOf("grass" to strings.mechanics_grass, "forest" to strings.mechanics_place_forest))
+                }.takeIf { it.isNotEmpty() }?.let { MechanicRowUi("grazing-ground",
+                    label(strings.mechanics_ground), subtitle = it.joinToString(", ")) },
+            ), expanded = false),
+            group("drinking-rules", strings.mechanics_water_sources, metrics = listOf(
+                flag(strings.mechanics_fresh_water, water["freshWaterOnly"]),
+                number(strings.mechanics_water_min_depth, water["minDepth"], " m"),
+                number(strings.mechanics_water_max_depth, water["maxDepth"], " m"),
+                number(strings.mechanics_food_radius, water["searchRadius"], " m"),
+            ), rows = listOf(placeRow("drink-places", water["topologies"], strings.mechanics_terrain),
+                row("drink-water", water["waterItem"])), expanded = false),
+            group("space-rules", strings.mechanics_space_rules, metrics = listOf(
+                number(strings.mechanics_packing_radius, needs["packingRadius"], " m"),
+                number(strings.mechanics_comfortable_packing, needs["comfortablePacking"]),
+                number(strings.mechanics_crowded_packing, needs["crowdedPacking"]),
+                number(strings.mechanics_severe_packing, needs["severePacking"]),
+            ), expanded = false),
+            group("needs-rules", strings.mechanics_needs_rules, metrics = listOf(
+                fraction(strings.mechanics_starting_fullness, needs["startingFullness"]),
+                fraction(strings.mechanics_starving, needs["starvingThreshold"]),
+                fraction(strings.mechanics_consume_threshold, needs["consumeThreshold"]),
+                fraction(strings.mechanics_full_contentment, condition["fullContentment"]),
+                duration(strings.mechanics_condition_rise, condition["riseSeconds"]),
+                duration(strings.mechanics_condition_fall, condition["fallSeconds"]),
+            ), expanded = false),
+            group("stock-behaviour", strings.mechanics_stock_behaviour, metrics = listOf(
+                duration(strings.mechanics_grudge_time, behaviour["grudgeDurationSeconds"]),
+                number(strings.mechanics_grudge_range, behaviour["grudgeRange"], " m"),
+                duration(strings.mechanics_motherly_time, behaviour["motherlyDurationSeconds"]),
+                duration(strings.mechanics_defend_reaction, behaviour["defendReactionTimeSeconds"]),
+                fraction(strings.mechanics_frisky, behaviour["friskyThreshold"]),
+            ), expanded = false),
+            group("corpse-extras", strings.mechanics_extra_corpse,
+                rows = links("corpse-extra", stock["corpseExtraItems"]), expanded = false),
+            priceFactors(stock["priceFactors"]),
+            group("taming-aids", strings.mechanics_taming,
+                rows = data["livestockLinks"].fields.values.mapIndexed { index, link ->
+                    row("taming-aid-$index", link)
+                }, expanded = false),
+        )
+    }
+
+    private fun priceFactors(prices: Value): MechanicGroupUi? =
+        group("price-rules", strings.mechanics_price_rules, metrics = listOf(
+            fraction(strings.mechanics_price_condition_floor, prices["conditionFloor"]),
+            fraction(strings.mechanics_price_condition_full, prices["conditionFull"]),
+            number(strings.mechanics_price_worst, prices["worstScale"], "×"),
+            fraction(strings.mechanics_price_age_prime, prices["agePrime"]),
+            number(strings.mechanics_price_oldest, prices["oldestScale"], "×"),
+            fraction(strings.mechanics_price_wild, prices["wildPenalty"]),
+            number(strings.mechanics_price_gene_weight, prices["geneWeight"]),
+            number(strings.mechanics_price_full_quality, prices["fullQualityScale"], "×"),
+        ), summary = strings.mechanics_price_summary, expanded = false)
+
     private fun harvesting(): MechanicsPageUi? = page(
         "harvesting", strings.mechanics_harvesting, strings.mechanics_harvesting_summary,
         groups = data["farming"].entries.mapIndexedNotNull { index, entry ->
@@ -279,14 +480,28 @@ private class MechanicsProjection(
             MechanicGroupUi("harvest-$index", name,
                 metrics = listOfNotNull(
                     duration(strings.mechanics_duration, entry["secondsTaken"]),
-                ).toImmutableList(), rows = rows.toImmutableList(), initiallyExpanded = index == 0)
+                    duration(strings.mechanics_hotspot_time, entry["secondsTakenHotspot"]
+                        .takeIf { (it.number ?: 0.0) > 0 }),
+                ).toImmutableList(), rows = rows.toImmutableList(), initiallyExpanded = index == 0, image = tool.image)
         },
     )
 
     private fun trading(): MechanicsPageUi? {
         val vendor = data["livestockVendor"]
         val sale = data["livestockSale"]
+        val settings = vendor["settings"]
         val groups = buildList {
+            add(group("vendor-rules", strings.mechanics_vendor_rules, metrics = listOf(
+                number(strings.mechanics_offer_items, settings["offerItems"]),
+                number(strings.mechanics_max_offer_items, settings["maxOfferItems"]),
+                fraction(strings.mechanics_offer_variance, settings["offerVariance"]),
+                fraction(strings.mechanics_generous_chance, settings["generousChance"]),
+                fraction(strings.mechanics_generous_min, settings["generousMin"]),
+                fraction(strings.mechanics_generous_max, settings["generousMax"]),
+                number(strings.mechanics_max_listings, settings["maxAnimalListings"]),
+            ), expanded = false))
+            add(priceFactors(MechanicValue.Fields(settings.fields.filterKeys { it.startsWith("price") }
+                .mapKeys { (key, _) -> key.removePrefix("price").replaceFirstChar { it.lowercase() } })))
             add(group("locations", strings.mechanics_locations,
                 rows = links("locations", vendor["locations"])))
             add(group("buy", strings.mechanics_buy, rows =
@@ -341,12 +556,21 @@ private class MechanicsProjection(
             for ((key, title) in listOf(
                 "animalSaleTable" to strings.mechanics_animal_rewards,
                 "woolSaleTable" to strings.mechanics_wool_rewards,
-            )) add(group(key, title, rows =
+            )) add(group(key, title,
+                metrics = listOf(fraction(strings.mechanics_stack_share, vendor[key]["maxStackShare"])), rows =
                 vendor[key]["entries"].entries.mapIndexed { index, reward ->
                 row("$key-$index", reward, amount = null, metrics = listOf(
                     metric(strings.amount, numberRange(reward["minAmount"], reward["maxAmount"])),
+                    fraction(strings.chance, reward["chance"]),
+                    fraction(strings.mechanics_budget_min, reward["minBudget"]),
+                    fraction(strings.mechanics_budget_max, reward["maxBudget"]),
+                    number(strings.mechanics_rounding, reward["roundTo"]),
                 ))
-            }, summary = strings.mechanics_reward_note, expanded = false))
+            } + listOf(row("$key-fallback", vendor[key]["fallback"],
+                subtitle = label(strings.mechanics_fallback_reward), amount = null,
+                metrics = listOf(metric(strings.amount, numberRange(
+                    vendor[key]["fallback"]["minAmount"], vendor[key]["fallback"]["maxAmount"]))))),
+                summary = strings.mechanics_reward_note, expanded = false))
         }
         return page("trading", strings.mechanics_trading, strings.mechanics_trading_summary,
             metrics = listOf(
@@ -365,6 +589,8 @@ private class MechanicsProjection(
         return page("biofuel", strings.mechanics_biofuel, strings.mechanics_biofuel_summary,
             metrics = listOf(
                 number(strings.mechanics_power, generator["powerConsumptionRustWatt"], " rW"),
+                number(strings.mechanics_calories_per_fuel, generator["caloriesPerFuel"]),
+                duration(strings.mechanics_process_interval, generator["processIntervalSeconds"]),
                 number(strings.mechanics_input_slots, generator["inputSlots"]),
                 number(strings.mechanics_fuel_minute, generator["maxFuelPerMinute"]),
                 number(strings.mechanics_fuel_stir, generator["fuelPerStir"]),
@@ -372,10 +598,13 @@ private class MechanicsProjection(
                 number(strings.mechanics_stir_interval, generator["minutesPerStirAtFullLoad"],
                     " ${label(strings.minutes_short)}"),
             ), groups = listOf(
+                group("fuel-output", strings.mechanics_fuel_yield,
+                    rows = listOf(row("fuel-output", generator["outputItem"]))),
                 group("conversions", strings.mechanics_conversions, rows =
                     generator["conversions"].entries.mapIndexed { index, conversion ->
                         row("conversion-$index", conversion, metrics = listOf(
                             number(strings.mechanics_fuel_yield, conversion["fuelYield"]),
+                            flag(strings.mechanics_waste, conversion["isWaste"]),
                             duration(strings.mechanics_duration, conversion["processSeconds"]),
                             number(strings.mechanics_fuel_minute,
                                 conversion["fuelPerMinuteFullLoad"]),
@@ -409,12 +638,18 @@ private class MechanicsProjection(
                     metric(strings.chance, output["chance"].number
                         ?.let { "${formatMechanicNumber(it)}%" }),
                 ))
+            } + action["randomOutputs"].entries.mapIndexed { outputIndex, output ->
+                row("action-$index-random-$outputIndex", output,
+                    subtitle = label(strings.mechanics_random_output), metrics = listOf(
+                        number(strings.chance, output["chance"], "%"),
+                    ))
             } + links("action-$index-fridge", action["refrigeratedContainers"],
                 subtitle = strings.mechanics_refrigeration_container)
             if (rows.filterNotNull().isEmpty()) return@mapIndexedNotNull null
             MechanicGroupUi("action-$index", name, action["description"].text,
                 metrics = listOfNotNull(
                     number(strings.mechanics_input_amount, action["inputAmount"]),
+                    flag(strings.mechanics_tea_bonus, action["harvestingTeaBonus"]),
                     flag(strings.mechanics_refrigeration, action["requiresRefrigeration"]),
                     number(strings.mechanics_refrigerated_time, action["requiredRefrigeratedHours"],
                         " ${label(strings.hours_short)}"),
@@ -517,14 +752,24 @@ private class MechanicsProjection(
                 flag(strings.mechanics_repair_required, repair["repairsRequired"]),
             ), groups = listOf(
                 group("repair-cost", strings.mechanics_repair_cost,
-                    rows = links("repair", repair["ingredients"])),
+                    rows = repair["ingredients"].entries.mapIndexed { index, ingredient ->
+                        row("repair-$index", ingredient, metrics = listOf(
+                            number(strings.mechanics_per_hit, ingredient["amountPerHit"]),
+                        ))
+                    }),
                 group("repair-tools", strings.mechanics_repair_tools,
                     rows = repair["repairInfo"]["waysToRepair"].entries.mapIndexed { index, way ->
                         row("repair-tool-$index", way["repairItemLink"], metrics = listOf(
                             duration(strings.mechanics_duration, way["timeToRepairSeconds"]),
+                            flag(strings.mechanics_blueprint_required, way["needBlueprint"]),
+                            number(strings.mechanics_max_condition_loss, way["maxConditionLostPercent"], "%"),
                             number(strings.mechanics_repair_hits, way["hammerSwings"]),
                         ))
                     }),
+                *repair["repairInfo"]["waysToRepair"].entries.mapIndexed { index, way ->
+                    group("repair-max-cost-$index", strings.mechanics_maximum_cost,
+                        rows = links("repair-max-$index", way["maxRepairCost"]), expanded = false)
+                }.toTypedArray(),
             ))
     }
 }
@@ -607,4 +852,30 @@ private val featureNames get() = mapOf(
     "respawnable-loot-fridge" to strings.mechanics_loot_fridge,
     "water-treatment-water-tank" to strings.mechanics_water_tank,
     "oil-switch-broadcast" to strings.mechanics_oil_broadcast,
+)
+
+private val placeNames get() = mapOf(
+    "arctic" to strings.mechanics_place_arctic,
+    "arid" to strings.mechanics_place_arid,
+    "jungle" to strings.mechanics_place_jungle,
+    "temperate" to strings.mechanics_place_temperate,
+    "tundra" to strings.mechanics_place_tundra,
+    "beach" to strings.mechanics_place_beach,
+    "beachside" to strings.mechanics_place_beachside,
+    "clutter" to strings.mechanics_place_clutter,
+    "decor" to strings.mechanics_place_decor,
+    "field" to strings.mechanics_place_field,
+    "forest" to strings.mechanics_place_forest,
+    "forestside" to strings.mechanics_place_forestside,
+    "hilltop" to strings.mechanics_place_hilltop,
+    "lake" to strings.mechanics_place_lake,
+    "lakeside" to strings.mechanics_place_lakeside,
+    "ocean" to strings.mechanics_place_ocean,
+    "oceanside" to strings.mechanics_place_oceanside,
+    "rail" to strings.mechanics_place_rail,
+    "railside" to strings.mechanics_place_railside,
+    "river" to strings.mechanics_place_river,
+    "riverside" to strings.mechanics_place_riverside,
+    "roadside" to strings.mechanics_place_roadside,
+    "swamp" to strings.mechanics_place_swamp
 )

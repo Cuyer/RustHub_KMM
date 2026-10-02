@@ -221,6 +221,90 @@ class ReferenceMechanicsMapperTest {
         assertEquals("0.25%", formatMechanicFraction(0.0025))
     }
 
+    @Test
+    fun wildAnimalShowsBehaviourLocationsAndAttackFacts() {
+        val animal = fields(
+            "hp" to number(325), "kind" to text("Predator"),
+            "playerStance" to text("Attack"), "attackerStance" to text("Fear"),
+            "fleesBelowHealthFraction" to number(0.2),
+            "foundInBiomes" to entries(text("temperate"), text("tundra"), text("unknown-biome")),
+            "foundInTopologies" to entries(text("forest")),
+            "hunts" to entries(fields("entityLink" to link("boar", "Boar"))),
+            "attacks" to entries(fields("damageType" to text("Bite"), "damage" to number(35),
+                "range" to number(2.5), "intervalSeconds" to number(3))),
+        )
+        val page = ReferenceMechanics(mapOf("animal" to animal)).toMechanicsPages {
+            when {
+                it === SharedRes.strings.mechanics_place_temperate -> "Temperate"
+                it === SharedRes.strings.mechanics_place_tundra -> "Tundra"
+                else -> labels(it)
+            }
+        }.single()
+        assertEquals("animal", page.id)
+        assertEquals("20%", page.groups.single { it.id == "animal-behaviour" }.metrics.single {
+            it.label === SharedRes.strings.mechanics_flee_health
+        }.value)
+        assertEquals("Temperate, Tundra", page.groups.single {
+            it.id == "animal-location"
+        }.rows.first().subtitle)
+        val hunt = page.groups.single { it.id == "animal-hunts" }
+        assertFalse(hunt.initiallyExpanded)
+        assertEquals("Boar", hunt.rows.single().title)
+        assertEquals(listOf("35", "2.5 m", "3 s"), page.groups.single {
+            it.id == "animal-attacks"
+        }.rows.single().metrics.map { it.value })
+    }
+
+    @Test
+    fun missingAnimalLocationIsExplicitWithoutInventingBehaviour() {
+        val page = ReferenceMechanics(mapOf("animal" to fields("hp" to number(148))))
+            .toMechanicsPages(labels).single()
+        assertEquals(listOf("animal-location"), page.groups.map { it.id })
+        assertEquals("location-unavailable", page.groups.single().rows.single().id)
+    }
+
+    @Test
+    fun harvestingPreservesTheToolImage() {
+        val page = ReferenceMechanics(mapOf("farming" to entries(fields(
+            "tool" to link("knife-skinning", "Skinning Knife"),
+            "itemsToReceive" to entries(item("leather", "Leather", 100)),
+        )))).toMechanicsPages(labels).single()
+        assertEquals("https://cdn.rusthelp.com/images/128/knife-skinning.webp", page.groups.single().image)
+    }
+
+    @Test
+    fun consumableKeepsAuthoredPercentagesAndSpoilage() {
+        val food = fields("amountToConsume" to number(1), "spoilTimeHours" to number(48),
+            "spoilsInto" to fields("itemLink" to link("spoiled-produce", "Spoiled Produce")),
+            "effects" to entries(fields("name" to text("horsegallopspeed"), "value" to number(250),
+                "isPercentage" to MechanicValue.Flag(true), "duration" to number(60))))
+        val page = ReferenceMechanics(mapOf("consumableEffect" to food)).toMechanicsPages(labels)
+            .single { it.id == "food" }
+        assertEquals("250%", page.groups.single { it.id == "food-effects" }.rows.single().value)
+        assertEquals("48 h", page.groups.single { it.id == "food-spoilage" }.metrics.single().value)
+        assertEquals("Spoiled Produce", page.groups.single { it.id == "food-spoilage" }.rows.single().title)
+    }
+
+    @Test
+    fun randomOutputOnlyActionIsVisibleWithPercentageChance() {
+        val action = fields("name" to text("Extract"), "randomOutputs" to entries(fields(
+            "itemLink" to link("honey", "Honey"), "amount" to number(1), "chance" to number(90))))
+        val page = ReferenceMechanics(mapOf("itemActions" to entries(action))).toMechanicsPages(labels).single()
+        assertEquals("Honey", page.groups.single().rows.single().title)
+        assertEquals("90%", page.groups.single().rows.single().metrics.single().value)
+    }
+
+    @Test
+    fun livestockDetailsAreFoldedAndKeepFreshWaterConstraint() {
+        val page = ReferenceMechanics(mapOf("livestock" to fields(
+            "drinkSources" to fields("freshWaterOnly" to MechanicValue.Flag(true)),
+            "needs" to fields("packingRadius" to number(2.5)),
+        ))).toMechanicsPages(labels).single()
+        assertFalse(page.groups.single { it.id == "space-rules" }.initiallyExpanded)
+        assertEquals("2.5 m", page.groups.single { it.id == "space-rules" }.metrics.single().value)
+        assertEquals("Tak", page.groups.single { it.id == "drinking-rules" }.metrics.single().value)
+    }
+
     private fun fields(vararg pairs: Pair<String, MechanicValue>) =
         MechanicValue.Fields(mapOf(*pairs))
     private fun entries(vararg values: MechanicValue) = MechanicValue.Entries(values.toList())

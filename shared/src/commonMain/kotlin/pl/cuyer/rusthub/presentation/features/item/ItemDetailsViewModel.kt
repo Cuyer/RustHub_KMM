@@ -288,12 +288,14 @@ class ItemDetailsViewModel(
                 )
             )
         }
+        val mechanicsPages = mechanics?.toMechanicsPages(stringProvider).orEmpty()
+        // Animal guidance is the useful overview; HP-only attributes should not hide it.
+        val isAnimal = mechanics?.sections?.containsKey("animal") == true
+        if (isAnimal) mechanicsPages.forEach { add(ItemDetailsPageUi.Mechanics(it)) }
         state.attributeDetails.takeIf { it.isNotEmpty() }?.let {
             add(ItemDetailsPageUi.Attributes(it))
         }
-        mechanics?.toMechanicsPages(stringProvider)?.forEach { page ->
-            add(ItemDetailsPageUi.Mechanics(page))
-        }
+        if (!isAnimal) mechanicsPages.forEach { add(ItemDetailsPageUi.Mechanics(it)) }
         crafting?.takeIf { it.hasContent() }?.let { add(ItemDetailsPageUi.Crafting(it)) }
         tableRecipe?.takeIf { it.hasContent() }?.let {
             add(ItemDetailsPageUi.TableRecipe(it))
