@@ -85,7 +85,7 @@ profileinstaller = "1.4.1"
 desugar-jdk-libs = "2.1.5"
 unityAdsAdapter = "4.20.1.0"
 unityAdsSdk = "4.20.1"
-purchases-kmp = "3.10.0"
+purchases-kmp = "3.10.1"
 
 [libraries]
 
