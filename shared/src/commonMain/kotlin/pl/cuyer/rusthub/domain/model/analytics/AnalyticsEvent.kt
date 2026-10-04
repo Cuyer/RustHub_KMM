@@ -190,7 +190,7 @@ sealed class AnalyticsEvent(
     /**
      * Leaving Farming after a calculation was a chance to show the result
      * interstitial, and [outcome] says what became of it: `shown`, or why not -
-     * `first_plans` (an install's first plans stay free of ads), `cooldown`
+     * `first_plans` (the install's free plans, when Remote Config sets any), `cooldown`
      * (inside the minimum interval), `daily_cap` (the rolling 24-hour limit) or
      * `not_ready` (no ad had loaded yet).
      *

@@ -24,13 +24,19 @@ class FarmingInterstitialPolicyTest {
     ): Outcome = FarmingInterstitialPolicy.decide(now, solves, shows, pacing, ready)
 
     @Test
-    fun firstPlanOnAnInstallIsFreeOfAds() {
-        assertEquals(Outcome.FirstPlans, decide(solves = 1L))
+    fun firstPlanOnAnInstallCanShow() {
+        assertEquals(Outcome.Show, decide(solves = 1L))
     }
 
     @Test
-    fun secondPlanCanShow() {
-        assertEquals(Outcome.Show, decide(solves = 2L))
+    fun freePlansFromRemoteConfigKeepTheFirstPlansFreeOfAds() {
+        val oneFree = FarmingInterstitialPolicy.pacing(
+            minIntervalMinutes = FarmingInterstitialPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
+            maxPerDay = FarmingInterstitialPolicy.DEFAULT_MAX_PER_DAY,
+            freeSolves = 1L,
+        )
+        assertEquals(Outcome.FirstPlans, decide(solves = 1L, pacing = oneFree))
+        assertEquals(Outcome.Show, decide(solves = 2L, pacing = oneFree))
     }
 
     @Test

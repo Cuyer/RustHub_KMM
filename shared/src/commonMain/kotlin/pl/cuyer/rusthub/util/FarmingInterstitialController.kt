@@ -20,11 +20,11 @@ private const val TAG = "ads_diag_farming_result"
  * guidance wants interstitials at logical breaks between tasks, and finishing a plan and moving
  * on is that break. Farming stays free, so the plan itself is never withheld.
  *
- * How often is [FarmingInterstitialPolicy]'s call, with its numbers from Remote Config: an
- * install's first plan is always free of ads, then at most one per ten minutes and three a day
- * by default. The rules this replaced - never the first plan of a process, only a second
- * different plan, only a bar tap out of the tab, loading only after that second plan - met
- * players who use the calculator a few times a day three or four times a week.
+ * How often is [FarmingInterstitialPolicy]'s call, with its numbers from Remote Config: from the
+ * first plan on, at most one per ten minutes and three a day by default. The rules this
+ * replaced - never the first plan of a process, only a second different plan, only a bar tap
+ * out of the tab, loading only after that second plan - met players who use the calculator a
+ * few times a day three or four times a week.
  *
  * Register as a singleton: the arming and the eligibility it holds outlive the Farming screen.
  */

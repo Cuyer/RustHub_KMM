@@ -5,8 +5,9 @@ package pl.cuyer.rusthub.util
  * clock so they can be read and tested on their own. [FarmingInterstitialController] feeds it.
  *
  * Judged in this order:
- * 1. The first [Pacing.freeSolves] completed calculations on an install never lead to an ad, so
- *    a new player's first plan is always free of one.
+ * 1. The first [Pacing.freeSolves] completed calculations on an install never lead to an ad.
+ *    None by default since 1.8.39: the first plan was free until then, so a new install's ad
+ *    came only after its second calculation; Remote Config can bring free plans back.
  * 2. At most one per [Pacing.minIntervalMs]. Ten minutes by default, the AdMob unit's own
  *    frequency cap, so a show is never attempted only for the request to be refused.
  * 3. At most [Pacing.maxPerDay] per rolling 24 hours, so an evening of planning costs a few ads,
@@ -20,7 +21,7 @@ internal object FarmingInterstitialPolicy {
 
     const val DEFAULT_MIN_INTERVAL_MINUTES = 10L
     const val DEFAULT_MAX_PER_DAY = 3L
-    const val DEFAULT_FREE_SOLVES = 1L
+    const val DEFAULT_FREE_SOLVES = 0L
 
     private const val MINUTE_MS = 60_000L
     private const val DAY_MS = 24L * 60L * MINUTE_MS
