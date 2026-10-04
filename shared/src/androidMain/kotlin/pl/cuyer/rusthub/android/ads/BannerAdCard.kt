@@ -41,29 +41,19 @@ import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AppAnalytics
-import pl.cuyer.rusthub.util.BannerAdPreloadManager
+import pl.cuyer.rusthub.util.BannerAdSlotManager
 import pl.cuyer.rusthub.util.logAdPaid
 
-/** How often to re-check the preload buffer until the first ad appears. */
-private const val POLL_INTERVAL_MS = 500L
-
 /**
- * How long each creative stays on screen before the next one is pulled.
- *
- * Deliberately just above AdMob's 30-second floor rather than at its 60-second
- * default: ads are this app's primary revenue - the largest segment of the user
- * base cannot be billed through Play at all - so the goal is the most impressions
- * the policy allows. Refreshing faster than 30s is not counted and puts the
- * account at risk, so the one second of margin is the point. Do not lower it.
+ * How often the slot asks again after a request came back empty, before its
+ * first fill only: 4, 8, 16 and 32 s, then not until the app comes back to the
+ * front. The iOS banner's ladder (AdsBridge.swift): a banner that cannot fill
+ * usually cannot fill for a while, and hammering the request is wasted battery
+ * and an invalid-traffic risk. After the first fill every request is the SDK's
+ * own refresh.
  */
-private const val REFRESH_INTERVAL_MS = 31_000L
-
-/**
- * Retry cadence once something is already on screen and the buffer runs dry.
- * Slower than the cold-start poll because there is nothing to fix urgently —
- * the current creative keeps showing.
- */
-private const val REFILL_RETRY_MS = 5_000L
+private const val MAX_LOAD_RETRIES = 4
+private const val FIRST_LOAD_RETRY_MS = 4_000L
 
 /**
  * Anchored adaptive banner ad. Used for the single banner anchored above the
@@ -77,13 +67,13 @@ private const val REFILL_RETRY_MS = 5_000L
  * Every RustHub screen scrolls. The current-orientation size caps at 90 dp and
  * comes back shorter still on a phone on its side.
  *
- * The creative is served exclusively from the [BannerAdPreloadManager] cache —
- * there is no on-demand fallback load. The slot stays empty (no placeholder,
- * no shimmer) until the preloader has a ready ad, then renders it instantly.
- * Width is measured from the slot so the adaptive size matches what was
- * preloaded. A creative the slot already showed - before an Activity
- * recreation, or before Settings took the tab shell down - goes back up
- * instead, and keeps its place in the rotation interval.
+ * The slot requests its creative through [BannerAdSlotManager] and stays empty
+ * (no placeholder, no shimmer) until one has loaded. After that the SDK
+ * refreshes it in place, at the rate set on the ad unit in the AdMob UI and
+ * only while it is on screen; the app runs no rotation of its own. Width is
+ * measured from the slot so the adaptive size matches the request. A creative
+ * the slot already showed before Settings took the tab shell down goes back up
+ * instead of a new one; a recreated Activity asks for its own.
  *
  * If the placement has no banner ad unit configured this composable emits
  * nothing, so callers don't need to guard against missing IDs.
@@ -117,67 +107,50 @@ fun BannerAdCard(
         val creativeWidth = if (isShortWindow) maxWidth - RemoveAdsColumnWidth else maxWidth
         val widthDp = creativeWidth.value.toInt().coerceAtLeast(1)
         val adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)
-        val preloadId = remember(placement, adSize) {
-            "${placement.analyticsName}-${adSize.width}x${adSize.height}"
-        }
         // The slot is the placement at any size: a rotation changes the adaptive
-        // size, and with it the preload id, but not the slot or its interval.
+        // size, and with it the request, but not the slot.
         val slotId = placement.analyticsName
 
-        val preloader = koinInject<BannerAdPreloadManager>()
+        val slots = koinInject<BannerAdSlotManager>()
         val analytics = koinInject<AppAnalytics>()
-        var ad by remember(preloadId, adUnitId) { mutableStateOf<BannerAd?>(null) }
+        var adView by remember(slotId, adUnitId, adSize.width, adSize.height) {
+            mutableStateOf<AdView?>(null)
+        }
         val activity = LocalActivity.current
 
         val lifecycleOwner = LocalLifecycleOwner.current
-        LaunchedEffect(preloadId, adUnitId, adSize, lifecycleOwner) {
-            preloader.ensureStarted(preloadId, adUnitId, adSize)
-            // What the slot already shows goes back up rather than a new
-            // creative: after an Activity recreation, or when the tab shell
-            // comes back from Settings.
-            if (ad == null) ad = preloader.currentAd(slotId, adSize.width)
-            // Only while the app is actually in front. This loop used to run
-            // under a plain LaunchedEffect, which keeps running while the app is
-            // backgrounded - rotating creatives nobody can see inflates
-            // impressions against viewability and is an AdMob policy risk.
+        LaunchedEffect(slotId, adUnitId, adSize.width, adSize.height, lifecycleOwner, activity) {
+            val host = activity ?: return@LaunchedEffect
+            // Only while the app is in front: nothing is requested for a slot
+            // nobody can see.
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                // Preloaded ads are single-use: registerBannerAd attaches one
-                // creative to the AdView and that is the whole of its life. The
-                // console's refresh rate applies to loadAd(), not to this path,
-                // so nothing here rotates on its own.
-                //
-                // The old loop exited the moment the first ad arrived and never
-                // polled again. This slot is mounted in the persistent shell, so
-                // it survives every tab switch - which meant exactly one banner
-                // impression for an entire session, however long the session ran.
+                var retries = 0
                 while (true) {
-                    // The interval runs from the swap, not from this block
-                    // starting. It used to restart on every return to RESUMED
-                    // (an interstitial, a permission dialog, the billing sheet,
-                    // an app switch), so the creative was replaced the moment
-                    // the user came back. Only what is left of it is waited
-                    // out - by an empty slot after a rotation too - so no way
-                    // back to the screen buys an early impression.
-                    delay(preloader.remainingDisplayMs(slotId))
-                    val next = preloader.pollAd(preloadId)
-                    if (next != null) {
-                        preloader.onAdShown(slotId, next, REFRESH_INTERVAL_MS)
-                        ad = next
-                    } else {
-                        // Keep whatever is on screen rather than blanking the
-                        // slot; the SDK refills the buffer in the background.
-                        delay(if (ad == null) POLL_INTERVAL_MS else REFILL_RETRY_MS)
+                    // What the slot already holds goes back up rather than a new
+                    // creative: when the tab shell comes back from Settings, or
+                    // a fill that landed while the app was in the background.
+                    slots.currentView(slotId, adSize, host)?.let { held ->
+                        if (held !== adView) adView = held
                     }
+                    // One request per slot, size and Activity; refreshing the
+                    // creative is the SDK's job from then on.
+                    if (slots.holds(slotId, adSize, host)) break
+                    if (slots.load(slotId, adUnitId, adSize, host) != null) continue
+                    if (retries == MAX_LOAD_RETRIES) break
+                    delay(FIRST_LOAD_RETRY_MS shl retries)
+                    retries++
                 }
             }
         }
 
-        val current = ad
-        if (current != null && activity != null) {
+        val current = adView
+        val currentAd: BannerAd? = current?.getBannerAd()
+        if (current != null && currentAd != null) {
             // A creative carried over from the other orientation can be taller
-            // than this slot's own size; it keeps its height until the next
-            // swap rather than being cut. The creative centres itself in width.
-            val creativeHeight = maxOf(adSize.height, current.getAdSize().height).dp
+            // than this slot's own size; it keeps its height until one of the
+            // slot's own size replaces it rather than being cut. The creative
+            // centres itself in width.
+            val creativeHeight = maxOf(adSize.height, currentAd.getAdSize().height).dp
             val creative: @Composable () -> Unit = {
                 Surface(
                     modifier = Modifier
@@ -198,36 +171,34 @@ fun BannerAdCard(
                             .height(creativeHeight),
                     ) {
                         key(current) {
-                            // The preloader registers the ad with the AdView and
-                            // settles it on release: a replaced creative is
-                            // destroyed with its AdView, the slot's current one
-                            // is kept for the composition that puts the slot
-                            // back (see BannerAdPreloadManager.release).
+                            // The slot manager owns the view and settles it on
+                            // release: a replaced creative goes with its view,
+                            // the slot's current one is kept for the
+                            // composition that puts the slot back (see
+                            // BannerAdSlotManager.release).
                             AndroidView(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(creativeHeight),
-                                factory = { ctx ->
+                                factory = {
                                     // Revenue is reported per impression through
                                     // onAdPaid and nowhere else on this SDK; set
-                                    // before the ad is attached so no impression
-                                    // fires without a listener.
-                                    current.adEventCallback = object : BannerAdEventCallback {
+                                    // before the view is attached so no
+                                    // impression fires without a listener.
+                                    currentAd.adEventCallback = object : BannerAdEventCallback {
                                         override fun onAdPaid(value: AdValue) {
                                             analytics.logAdPaid(
-                                                ad = current,
-                                                responseInfo = current.getResponseInfo(),
+                                                ad = currentAd,
+                                                responseInfo = currentAd.getResponseInfo(),
                                                 adFormat = AnalyticsEvent.AD_FORMAT_BANNER,
                                                 value = value,
                                             )
                                         }
                                     }
-                                    AdView(ctx).also {
-                                        preloader.attach(slotId, it, current, activity)
-                                    }
+                                    slots.host(slotId, current)
                                 },
-                                onRelease = { adView ->
-                                    preloader.release(slotId, adView, current)
+                                onRelease = { released ->
+                                    slots.release(slotId, released)
                                 },
                             )
                         }

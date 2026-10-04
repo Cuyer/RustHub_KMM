@@ -64,7 +64,7 @@ import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.AppleAuthClient
-import pl.cuyer.rusthub.util.BannerAdPreloadManager
+import pl.cuyer.rusthub.util.BannerAdSlotManager
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.EmailSender
@@ -130,7 +130,7 @@ actual fun platformModule(passphrase: String): Module {
         single { InterstitialAdManager(get(), get()) }
         single { FarmingInterstitialPacingStorage(androidContext()) }
         single { FarmingInterstitialController(get(), get(), get(), get()) }
-        single { BannerAdPreloadManager(get()) }
+        single { BannerAdSlotManager(get()) }
         viewModel { (placement: AdPlacement) ->
             AdPlacementViewModel(
                 placement = placement,
