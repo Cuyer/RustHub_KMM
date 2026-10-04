@@ -80,7 +80,6 @@ import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RewardedAdManager
-import pl.cuyer.rusthub.util.RewardedInterstitialAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StoreReviewRequester
@@ -126,7 +125,6 @@ actual fun platformModule(passphrase: String): Module {
         single { AdsSdkInitializer(androidContext()) }
         single { AdSuppressionStorage(androidContext()) }
         single { RewardedAdManager(get(), get()) }
-        single { RewardedInterstitialAdManager(get(), get()) }
         single { InterstitialAdManager(get(), get()) }
         single { FarmingInterstitialPacingStorage(androidContext()) }
         single { FarmingInterstitialController(get(), get(), get(), get()) }

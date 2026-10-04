@@ -51,7 +51,6 @@ android {
     // https://developers.google.com/admob/android/test-ads
     val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
     val testRewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917"
-    val testRewardedInterstitialAdUnitId = "ca-app-pub-3940256099942544/5354046379"
     val testInterstitialAdUnitId = "ca-app-pub-3940256099942544/1033173712"
     val debugAdMobTestDeviceIds =
         providers.environmentVariable("ADMOB_TEST_DEVICE_IDS").orNull ?: ""
@@ -91,11 +90,6 @@ android {
         buildConfigField("String", "DEBUG_ADMOB_TEST_DEVICE_IDS", "\"$debugAdMobTestDeviceIds\"")
         // Google test ad unit IDs — replaced per-flavor in production.
         buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"$testRewardedAdUnitId\"")
-        buildConfigField(
-            "String",
-            "REWARDED_INTERSTITIAL_AD_UNIT",
-            "\"$testRewardedInterstitialAdUnitId\"",
-        )
         buildConfigField("String", "INTERSTITIAL_AD_UNIT", "\"$testInterstitialAdUnitId\"")
 
         // The same demo units again, under names no flavor overrides, so a
@@ -105,11 +99,6 @@ android {
         // landing on a production unit.
         buildConfigField("String", "TEST_ADMOB_BANNER_AD_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "TEST_REWARDED_AD_UNIT_ID", "\"$testRewardedAdUnitId\"")
-        buildConfigField(
-            "String",
-            "TEST_REWARDED_INTERSTITIAL_AD_UNIT",
-            "\"$testRewardedInterstitialAdUnitId\"",
-        )
         buildConfigField("String", "TEST_INTERSTITIAL_AD_UNIT", "\"$testInterstitialAdUnitId\"")
     }
 
@@ -187,11 +176,6 @@ android {
             )
             buildConfigField(
                 "String",
-                "REWARDED_INTERSTITIAL_AD_UNIT",
-                "\"ca-app-pub-4286204280518303/5975597975\"",
-            )
-            buildConfigField(
-                "String",
                 "INTERSTITIAL_AD_UNIT",
                 "\"ca-app-pub-4286204280518303/5560665007\"",
             )
@@ -243,11 +227,6 @@ android {
             // full-screen units, and mediated networks can serve live demand
             // even to an emulator.
             buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"$testRewardedAdUnitId\"")
-            buildConfigField(
-                "String",
-                "REWARDED_INTERSTITIAL_AD_UNIT",
-                "\"$testRewardedInterstitialAdUnitId\"",
-            )
             buildConfigField("String", "INTERSTITIAL_AD_UNIT", "\"$testInterstitialAdUnitId\"")
             buildConfigField(
                 "String",

@@ -73,7 +73,6 @@ import pl.cuyer.rusthub.util.MonumentsScheduler
 import pl.cuyer.rusthub.util.PurchaseSyncScheduler
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RewardedAdManager
-import pl.cuyer.rusthub.util.RewardedInterstitialAdManager
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StoreReviewRequester
@@ -160,7 +159,6 @@ actual fun platformModule(passphrase: String): Module = module {
     single { AdsSessionCoordinator() }
     single { AdSuppressionStorage() }
     single { RewardedAdManager(get()) }
-    single { RewardedInterstitialAdManager() }
     single { InterstitialAdManager(get()) }
     single { pl.cuyer.rusthub.util.FarmingInterstitialPacingStorage() }
     single { pl.cuyer.rusthub.util.FarmingInterstitialController(get(), get(), get(), get()) }

@@ -22,7 +22,6 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
             vkIdClientSecret = BuildConfig.VKID_CLIENT_SECRET,
             googleClientId = BuildConfig.GOOGLE_CLIENT_ID,
             rewardedAdUnitId = BuildConfig.REWARDED_AD_UNIT_ID,
-            rewardedInterstitialAdUnitId = BuildConfig.REWARDED_INTERSTITIAL_AD_UNIT,
             interstitialAdUnitId = BuildConfig.INTERSTITIAL_AD_UNIT,
         )
         if (
@@ -65,7 +64,6 @@ class RustHubAndroidApplication : RustHubApplication(), Configuration.Provider {
     private fun EnvironmentConfig.withDemoAdUnits(): EnvironmentConfig = copy(
         bannerAdUnitId = BuildConfig.TEST_ADMOB_BANNER_AD_ID,
         rewardedAdUnitId = BuildConfig.TEST_REWARDED_AD_UNIT_ID,
-        rewardedInterstitialAdUnitId = BuildConfig.TEST_REWARDED_INTERSTITIAL_AD_UNIT,
         interstitialAdUnitId = BuildConfig.TEST_INTERSTITIAL_AD_UNIT,
     )
 

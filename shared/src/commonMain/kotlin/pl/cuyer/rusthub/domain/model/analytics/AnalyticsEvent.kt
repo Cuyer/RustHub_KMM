@@ -360,24 +360,6 @@ sealed class AnalyticsEvent(
         params = mapOf(PARAM_SUPPRESSION_DURATION_MS to suppressionDurationMs),
     )
 
-    data object RewardedInterstitialAdLoaded : AnalyticsEvent(name = "rewarded_interstitial_ad_loaded")
-
-    data class RewardedInterstitialAdFailedToLoad(val reason: String) : AnalyticsEvent(
-        // 39 chars — just inside the Firebase 40-char event-name limit.
-        name = "rewarded_interstitial_ad_failed_to_load",
-        params = mapOf(PARAM_REASON to reason),
-    )
-
-    data object RewardedInterstitialAdShown : AnalyticsEvent(name = "rewarded_interstitial_ad_shown")
-
-    data object RewardedInterstitialAdDismissed :
-        AnalyticsEvent(name = "rewarded_interstitial_ad_dismissed")
-
-    data class RewardedInterstitialAdEarned(val suppressionDurationMs: Long) : AnalyticsEvent(
-        name = "rewarded_interstitial_ad_earned",
-        params = mapOf(PARAM_SUPPRESSION_DURATION_MS to suppressionDurationMs),
-    )
-
     /**
      * One paid impression, from the ad SDK's paid-event callback. [valueMicros]
      * is what the network reports for this impression (5_000 = $0.005);
@@ -419,10 +401,11 @@ sealed class AnalyticsEvent(
 
     /**
      * A stage of the remove-ads chain could not deliver its ad and the flow
-     * moved on to the next stage. [fromFormat] is the stage that failed
-     * (`rewarded`, `rewarded_interstitial`, `interstitial`); [reason] is
-     * `not_ready` (no fill / still loading) or `show_failed` (SDK error while
-     * presenting). Both causes are the loader's fault, never the user's.
+     * moved on to the next stage. [fromFormat] is the stage that failed:
+     * `rewarded` (older versions also report `rewarded_interstitial` and
+     * `interstitial`); [reason] is `not_ready` (no fill / still loading) or
+     * `show_failed` (SDK error while presenting). Both causes are the loader's
+     * fault, never the user's.
      */
     data class RemoveAdsFallback(val fromFormat: String, val reason: String) : AnalyticsEvent(
         name = "remove_ads_fallback",
@@ -431,9 +414,10 @@ sealed class AnalyticsEvent(
 
     /**
      * Terminal event of the remove-ads chain when suppression was granted.
-     * [source] is which stage delivered (`rewarded`, `rewarded_interstitial`,
-     * `interstitial`) or `grace` when every stage failed through no fault of
-     * the user and the app granted the ad-free window anyway. [reason] is
+     * [source] is which stage delivered (`rewarded`; older versions also report
+     * `rewarded_interstitial` and `interstitial`) or `grace` when every stage
+     * failed through no fault of the user and the app granted the ad-free
+     * window anyway. [reason] is
      * `earned` / `watched` for ad-backed grants, otherwise the final failure
      * cause (`no_ad_available`, `show_failed`).
      */
@@ -464,7 +448,6 @@ sealed class AnalyticsEvent(
         const val AD_SOURCE_UNKNOWN = "unknown"
         const val AD_FORMAT_BANNER = "banner"
         const val AD_FORMAT_REWARDED = "rewarded"
-        const val AD_FORMAT_REWARDED_INTERSTITIAL = "rewarded_interstitial"
         const val AD_FORMAT_INTERSTITIAL = "interstitial"
         const val PARAM_SCREEN_NAME = "screen_name"
         const val PARAM_METHOD = "method"

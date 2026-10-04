@@ -12,7 +12,6 @@ data class EnvironmentConfig(
     val vkIdClientSecret: String = "",
     val googleClientId: String = "",
     val rewardedAdUnitId: String = "",
-    val rewardedInterstitialAdUnitId: String = "",
     val interstitialAdUnitId: String = "",
 ) {
     val vkAuthEnabled: Boolean

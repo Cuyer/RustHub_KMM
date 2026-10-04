@@ -15,7 +15,6 @@ import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 private const val TAG = "ads_diag_remove_ads_chain"
 
 private const val FORMAT_REWARDED = "rewarded"
-private const val FORMAT_REWARDED_INTERSTITIAL = "rewarded_interstitial"
 private const val SOURCE_GRACE = "grace"
 
 private const val REASON_NOT_READY = "not_ready"
@@ -46,18 +45,20 @@ enum class RemoveAdsGrant {
 }
 
 /**
- * Resolves a "remove ads" click into a definite outcome. The chain tries the
- * two rewarded formats in order of value — rewarded, then rewarded
- * interstitial — and if neither can be shown because the loader failed (no
- * fill, still loading, SDK show error), it still grants a window: the user
- * asked to watch an ad and the app couldn't deliver one, which is never the
- * user's fault.
+ * Resolves a "remove ads" click into a definite outcome. The chain shows the
+ * rewarded ad, and if it cannot be shown because the loader failed (no fill,
+ * still loading, SDK show error), it still grants a window: the user asked to
+ * watch an ad and the app couldn't deliver one, which is never the user's
+ * fault.
  *
- * Only rewarded formats, on purpose. A plain interstitial used to be the last
- * rung and paid the full window for being dismissed. The offer promises "a
- * short rewarded ad", and AdMob's rewards policy defines the reward mechanic
+ * Only the rewarded format, on purpose. A plain interstitial used to be the
+ * last rung and paid the full window for being dismissed. The offer promises
+ * "a short rewarded ad", and AdMob's rewards policy defines the reward mechanic
  * for rewarded units; paying a reward for a non-rewarded format is outside
- * it, and one policy strike is worth more than the rare extra impression.
+ * it, and one policy strike is worth more than the rare extra impression. A
+ * rewarded interstitial rung followed the rewarded one until 1.8.39: it was
+ * requested only once the rewarded request had failed, its fill landed after
+ * the wait, and in a month it showed none of its 363 fills.
  *
  * That grace window is deliberately much shorter than the earned one
  * ([GRACE_DURATION_MS] vs [RewardedAdManager.AD_FREE_DURATION_MS]). A grace
@@ -74,40 +75,30 @@ enum class RemoveAdsGrant {
  *
  * Every stage transition and outcome is logged to analytics
  * ([AnalyticsEvent.RemoveAdsFallback], [AnalyticsEvent.RemoveAdsGranted],
- * [AnalyticsEvent.RemoveAdsDeclined]) on top of the per-format load/show
- * events emitted by the managers themselves.
- *
- * On iOS the rewarded interstitial is a stub that is never ready, so every iOS
- * run that gets past the rewarded stage also logs
- * `remove_ads_fallback(from=rewarded_interstitial, reason=not_ready)` before
- * the grace grant. That event is the stub, not a no-fill: read it per
- * platform. Skipping the stage cleanly needs a capability flag on
- * [RewardedInterstitialAdManager]; the chain cannot tell "unsupported" from
- * "failed to load" by the manager's state.
+ * [AnalyticsEvent.RemoveAdsDeclined]) on top of the load/show events emitted
+ * by the manager itself.
  */
 class RemoveAdsAdChain(
     private val rewardedAdManager: RewardedAdManager,
-    private val rewardedInterstitialAdManager: RewardedInterstitialAdManager,
     private val analytics: AppAnalytics,
 ) {
 
     /**
      * Load a creative for a tap on "watch", wait for it, then run the chain.
-     * This is the only place either rewarded format is loaded, and only the
-     * user asking to watch calls it: the banner offer, the Settings row and
-     * the paywall.
+     * This is the only place the rewarded ad is loaded, and only the user
+     * asking to watch calls it: the banner offer, the Settings row and the
+     * paywall.
      *
      * Every creative that fills and is never shown counts against the unit's
-     * show rate, and mediation partners score it too. Warming both formats at
+     * show rate, and mediation partners score it too. Warming the formats at
      * session start (to 1.8.25) left most filled ads unshown; loading when the
      * offer dialog opened (from 1.8.26) still paid for everyone who read the
      * offer and closed it, and every show was followed by a reload that the
      * 24-hour window it had just bought made useless. So: one request per
-     * tap, the rewarded interstitial only once the rewarded request has
-     * failed, and nothing after the show.
+     * tap, and nothing after the show.
      *
-     * Waits at most [READY_TIMEOUT_MS]; stops early once the formats it asked
-     * have given up. Either way [requestRemoveAds] resolves with whatever is
+     * Waits at most [READY_TIMEOUT_MS]; stops early once the request has
+     * given up. Either way [requestRemoveAds] resolves with the ad if it is
      * ready, or the grace grant, so the tap always ends in a definite outcome.
      * A creative that lands after the timeout is kept for the next tap until
      * it expires.
@@ -118,27 +109,19 @@ class RemoveAdsAdChain(
         onDeclined: () -> Unit,
     ) {
         withTimeoutOrNull(READY_TIMEOUT_MS) {
-            val rewardedLoaded = awaitCreative(
+            awaitCreative(
                 load = rewardedAdManager::load,
                 isReady = rewardedAdManager.isReady,
                 loadFailed = rewardedAdManager.loadFailed,
             )
-            if (!rewardedLoaded) {
-                Napier.d(tag = TAG, message = "rewarded load failed; loading the fallback format")
-                awaitCreative(
-                    load = rewardedInterstitialAdManager::load,
-                    isReady = rewardedInterstitialAdManager.isReady,
-                    loadFailed = rewardedInterstitialAdManager.loadFailed,
-                )
-            }
         }
         requestRemoveAds(activity, onGranted, onDeclined)
     }
 
     /**
-     * Ask one format for a creative, then wait until it holds one (true) or
-     * its request has given up (false). A creative already held and still
-     * fresh answers at once, without a request.
+     * Ask for a creative, then wait until one is held (true) or the request
+     * has given up (false). A creative already held and still fresh answers
+     * at once, without a request.
      */
     private suspend fun awaitCreative(
         load: () -> Unit,
@@ -176,7 +159,13 @@ class RemoveAdsAdChain(
     private fun tryRewarded(activity: Any, run: ChainRun) {
         if (!rewardedAdManager.isReady.value) {
             fallback(FORMAT_REWARDED, REASON_NOT_READY)
-            tryRewardedInterstitial(activity, run)
+            grant(
+                SOURCE_GRACE,
+                REASON_NO_AD_AVAILABLE,
+                GRACE_DURATION_MS,
+                RemoveAdsGrant.GRACE,
+                run,
+            )
             return
         }
         rewardedAdManager.showAd(
@@ -187,43 +176,9 @@ class RemoveAdsAdChain(
             onDismissed = { decline(FORMAT_REWARDED, run) },
             onFailed = { reason ->
                 Napier.w(tag = TAG, message = "rewarded show failed: $reason")
-                // A run that already resolved must not go on to show another ad.
+                // A run that already resolved must not be granted again.
                 if (!run.isResolved) {
                     fallback(FORMAT_REWARDED, REASON_SHOW_FAILED)
-                    tryRewardedInterstitial(activity, run)
-                }
-            },
-        )
-    }
-
-    private fun tryRewardedInterstitial(activity: Any, run: ChainRun) {
-        if (!rewardedInterstitialAdManager.isReady.value) {
-            fallback(FORMAT_REWARDED_INTERSTITIAL, REASON_NOT_READY)
-            grant(
-                SOURCE_GRACE,
-                REASON_NO_AD_AVAILABLE,
-                GRACE_DURATION_MS,
-                RemoveAdsGrant.GRACE,
-                run,
-            )
-            return
-        }
-        rewardedInterstitialAdManager.showAd(
-            activity = activity,
-            onRewarded = { durationMs ->
-                grant(
-                    FORMAT_REWARDED_INTERSTITIAL,
-                    REASON_EARNED,
-                    durationMs,
-                    RemoveAdsGrant.EARNED,
-                    run,
-                )
-            },
-            onDismissed = { decline(FORMAT_REWARDED_INTERSTITIAL, run) },
-            onFailed = { reason ->
-                Napier.w(tag = TAG, message = "rewarded interstitial show failed: $reason")
-                if (!run.isResolved) {
-                    fallback(FORMAT_REWARDED_INTERSTITIAL, REASON_SHOW_FAILED)
                     grant(
                         SOURCE_GRACE,
                         REASON_SHOW_FAILED,
