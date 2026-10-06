@@ -12,8 +12,8 @@ import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import io.github.aakira.napier.Napier
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -119,25 +119,34 @@ class BannerAdSlotManager(
                     "size=${adSize.width}x${adSize.height}",
             )
             val view = AdView(activity)
-            val ad = suspendCoroutine { continuation ->
-                view.loadAd(
-                    BannerAdRequest.Builder(adUnitId, adSize).build(),
-                    object : AdLoadCallback<BannerAd> {
-                        override fun onAdLoaded(ad: BannerAd) {
-                            continuation.resume(ad)
+            // The SDK can answer this callback more than once: until a
+            // creative fills, the outcome of the view's later attempts comes
+            // here too, so onAdFailedToLoad can follow a failure that already
+            // settled the request. Only the first answer counts.
+            val result = CompletableDeferred<BannerAd?>()
+            view.loadAd(
+                BannerAdRequest.Builder(adUnitId, adSize).build(),
+                object : AdLoadCallback<BannerAd> {
+                    @OptIn(ExperimentalCoroutinesApi::class)
+                    override fun onAdLoaded(ad: BannerAd) {
+                        // A fill after a failure lands in a view that was
+                        // given up, which nothing will ever show.
+                        if (!result.complete(ad) && result.getCompleted() == null) {
+                            mainHandler.post(view::destroy)
                         }
+                    }
 
-                        override fun onAdFailedToLoad(adError: LoadAdError) {
-                            Napier.w(
-                                tag = TAG,
-                                message = "onAdFailedToLoad: slot=$slotId, " +
-                                    "error=${adError.message}",
-                            )
-                            continuation.resume(null)
-                        }
-                    },
-                )
-            }
+                    override fun onAdFailedToLoad(adError: LoadAdError) {
+                        Napier.w(
+                            tag = TAG,
+                            message = "onAdFailedToLoad: slot=$slotId, " +
+                                "error=${adError.message}",
+                        )
+                        result.complete(null)
+                    }
+                },
+            )
+            val ad = result.await()
             if (ad == null) {
                 view.destroy()
                 return@withContext null
