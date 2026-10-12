@@ -39,6 +39,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -424,12 +425,20 @@ private fun AppScaffold(
     val entryProvider = rememberNavigationEntryProvider(navigator)
     val entries = navigationState.toEntries(entryProvider, entryDecorators)
     // One pane in a short window, by directive rather than by swapping scene
-    // strategies: the directive keeps the scene stable across rotation (see
+    // strategies: the directive keeps a phone's scene stable across rotation (see
     // rememberSinglePaneOnCompactHeightDirective), and screens read the same
     // rule via rememberIsTwoPane.
+    val paneDirective = rememberSinglePaneOnCompactHeightDirective()
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>(
-        directive = rememberSinglePaneOnCompactHeightDirective(),
+        directive = paneDirective,
     )
+    // The pane count the display below was built for. When the window changes it, the
+    // display is dropped for a frame and rebuilt for the new count instead of swapping its
+    // scene in place, which throws (see rememberSinglePaneOnCompactHeightDirective). Every
+    // screen's ViewModel and saved state live in [entryDecorators], above this, so the
+    // rebuild keeps them, as Android keeps them across the recreation a rotation causes.
+    val paneCount = paneDirective.maxHorizontalPartitions
+    var builtPaneCount by remember { mutableIntStateOf(paneCount) }
     val isShortWindow = rememberIsShortWindow()
 
     // Plain layout instead of a material Scaffold. The outer chrome only ever stacked the nav
@@ -469,21 +478,27 @@ private fun AppScaffold(
                         }
                     )
             ) {
-                SharedTransitionLayout {
-                    val navTransitions = rememberRustHubNavTransitions()
-                    CompositionLocalProvider(
-                        LocalSharedTransitionScope provides this@SharedTransitionLayout
-                    ) {
-                        NavDisplay(
-                            entries = entries,
-                            sharedTransitionScope = this@SharedTransitionLayout,
-                            modifier = Modifier.fillMaxSize(),
-                            sceneStrategies = listOf(listDetailStrategy),
-                            transitionSpec = navTransitions.push,
-                            popTransitionSpec = navTransitions.pop,
-                            predictivePopTransitionSpec = navTransitions.predictivePop,
-                            onBack = { navigator.goBack() },
-                        )
+                if (builtPaneCount != paneCount) {
+                    // Runs after the frame that dropped the display, whose entries Compose
+                    // disposes at the end of that frame; the new display composes in the next.
+                    LaunchedEffect(paneCount) { builtPaneCount = paneCount }
+                } else {
+                    SharedTransitionLayout {
+                        val navTransitions = rememberRustHubNavTransitions()
+                        CompositionLocalProvider(
+                            LocalSharedTransitionScope provides this@SharedTransitionLayout
+                        ) {
+                            NavDisplay(
+                                entries = entries,
+                                sharedTransitionScope = this@SharedTransitionLayout,
+                                modifier = Modifier.fillMaxSize(),
+                                sceneStrategies = listOf(listDetailStrategy),
+                                transitionSpec = navTransitions.push,
+                                popTransitionSpec = navTransitions.pop,
+                                predictivePopTransitionSpec = navTransitions.predictivePop,
+                                onBack = { navigator.goBack() },
+                            )
+                        }
                     }
                 }
                 val snackbarModifier = if (hasBottomNav) {
@@ -544,7 +559,13 @@ private fun AppScaffold(
  * "Key ServerList was used multiple times" (reproduced on the simulator, on builds from before
  * this change too). A phone in landscape has 400 dp of height to give two panes, which is no
  * layout at all; keeping it single-pane both ways means there is no scene to switch to on
- * rotation. Tablets keep their two panes in both orientations, so they never swap either.
+ * rotation.
+ *
+ * Tablets do still switch: every iPad but the 13-inch ones is narrower than 840 dp in portrait
+ * (the 10th-generation iPad is 820 dp) and wider in landscape, so turning one swapped the scene
+ * in place and threw the same exception (1.0.11 on iPadOS 18). Split View and resizable windows
+ * cross the threshold too, which is why [AppScaffold] rebuilds the display across any change
+ * of pane count rather than this directive trying to rule the swap out.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
