@@ -38,6 +38,16 @@
     public static *** getInstance();
 }
 
+# Protobuf lite finds a message's fields by name, through reflection on the
+# field list that its generated code spells out. 1.8.41 (362), the first build on
+# Firebase BoM 35 (firebase-perf 23), crashed on every launch: R8 renamed
+# TraceMetric.name_ and AppStartTrace's first build() threw "No field name_ in
+# class ...". Neither protobuf-javalite nor firebase-perf ships a rule for the
+# unshaded runtime, so the app keeps every lite message's fields itself.
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite {
+    <fields>;
+}
+
 # No logcat output from release builds. Debug builds are not minified, so they
 # keep every log. With proguard-android-optimize.txt, R8 deletes these calls;
 # isLoggable answers false, so code that checks before logging skips that work
