@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -395,6 +395,7 @@ fun NavigationRoot(
                         entryDecorators = entryDecorators,
                         navigator = navigator,
                         hasBottomNav = !hidesNavigationBar,
+                        navigationBarBelow = navigationSuiteType.isNavigationBar(),
                     )
                 }
             )
@@ -420,7 +421,8 @@ private fun AppScaffold(
     entryDecorators: NavEntryDecorators,
     navigator: Navigator,
     modifier: Modifier = Modifier,
-    hasBottomNav: Boolean
+    hasBottomNav: Boolean,
+    navigationBarBelow: Boolean = false,
 ) {
     val entryProvider = rememberNavigationEntryProvider(navigator)
     val entries = navigationState.toEntries(entryProvider, entryDecorators)
@@ -439,7 +441,7 @@ private fun AppScaffold(
     // rebuild keeps them, as Android keeps them across the recreation a rotation causes.
     val paneCount = paneDirective.maxHorizontalPartitions
     var builtPaneCount by remember { mutableIntStateOf(paneCount) }
-    val isShortWindow = rememberIsShortWindow()
+    val bottomInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
 
     // Plain layout instead of a material Scaffold. The outer chrome only ever stacked the nav
     // content above the banner ad and floated the snackbar over it — none of which needs
@@ -465,18 +467,18 @@ private fun AppScaffold(
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
                     )
-                    // With the banner (and the navigation bar below it) covering the bottom
-                    // edge, bottom insets are irrelevant to the content area — consuming them
-                    // here replicates the old Scaffold's consumeWindowInsets(contentPadding).
-                    .then(
-                        if (hasBottomNav) {
-                            Modifier.consumeWindowInsets(
-                                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
-                            )
-                        } else {
-                            Modifier
-                        }
-                    )
+                    // With the banner slot (and the navigation bar below it, or beside a rail
+                    // the slot's own padding) covering the bottom edge, bottom insets are
+                    // irrelevant to the content area — consuming them here replicates the old
+                    // Scaffold's consumeWindowInsets(contentPadding).
+                    //
+                    // Switched between the inset and none rather than added and removed, like
+                    // the snackbar's padding below. When both were added and removed, opening
+                    // Settings attached the snackbar's padding in the same frame this
+                    // consumption went away; the padding still counted the bottom inset as
+                    // consumed and padded nothing, so the snackbar sat under the band
+                    // RustHubBackground paints over the inset (seen on iOS).
+                    .consumeWindowInsets(if (hasBottomNav) bottomInsets else NoWindowInsets)
             ) {
                 if (builtPaneCount != paneCount) {
                     // Runs after the frame that dropped the display, whose entries Compose
@@ -501,14 +503,17 @@ private fun AppScaffold(
                         }
                     }
                 }
-                val snackbarModifier = if (hasBottomNav) {
-                    Modifier
-                } else {
-                    Modifier.navigationBarsPadding()
-                }
                 SnackbarHost(
                     hostState = snackbarHostState,
-                    modifier = snackbarModifier.align(Alignment.BottomCenter),
+                    // RustHubBackground paints an opaque band over the navigation bar inset,
+                    // above everything here. On a bar destination this Box already ends above
+                    // it - the bar, or beside a rail the banner slot, takes the inset - so
+                    // only the other destinations pad.
+                    modifier = Modifier
+                        .windowInsetsPadding(
+                            if (hasBottomNav) NoWindowInsets else WindowInsets.navigationBars
+                        )
+                        .align(Alignment.BottomCenter),
                     snackbar = { snackbarData ->
                         // A snackbar has to read as a layer above the page, and
                         // its action has to read as a control. surfaceContainerLow
@@ -531,15 +536,14 @@ private fun AppScaffold(
             }
             if (hasBottomNav) {
                 Box(
-                    // With the rail there is no bar under the slot to take the
-                    // gesture inset, so the slot takes it itself.
-                    modifier = if (isShortWindow) {
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
-                        )
-                    } else {
-                        Modifier
-                    }
+                    // With a rail there is no bar under the slot to take the gesture inset,
+                    // so the slot takes it itself. That is every rail, not only a short
+                    // window's: tablets get one too, and there nothing took the inset, so
+                    // RustHubBackground's band covered the bottom of the banner, and of the
+                    // snackbar over an empty slot (13 of its 48 dp on an iPad).
+                    modifier = Modifier.windowInsetsPadding(
+                        if (navigationBarBelow) NoWindowInsets else bottomInsets
+                    )
                 ) {
                     GlobalBottomBannerAdSlot()
                 }
@@ -648,6 +652,15 @@ private fun NavKey.hidesNavigationBar(): Boolean = when (this) {
     is Subscription, PrivacyPolicy, Terms -> true
     else -> false
 }
+
+/** The value [AppScaffold]'s inset modifiers switch to instead of being removed. */
+private val NoWindowInsets = WindowInsets(0, 0, 0, 0)
+
+/** Whether this suite is a bar under the content rather than a rail beside it. */
+private fun NavigationSuiteType.isNavigationBar(): Boolean =
+    this == NavigationSuiteType.ShortNavigationBarCompact ||
+        this == NavigationSuiteType.ShortNavigationBarMedium ||
+        this == NavigationSuiteType.NavigationBar
 
 /**
  * Whether this key belongs to the signed-in shell — every destination that is
