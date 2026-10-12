@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.multiplier_format
 import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults

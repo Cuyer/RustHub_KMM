@@ -4,6 +4,11 @@ import androidx.compose.runtime.Immutable
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.days_short
+import pl.cuyer.rusthub.hours_short
+import pl.cuyer.rusthub.its_time_to_raid
+import pl.cuyer.rusthub.minutes_short
+import pl.cuyer.rusthub.time_to_raid
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.formatLocalDateTime

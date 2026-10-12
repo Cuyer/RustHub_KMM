@@ -14,6 +14,12 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.farming
+import pl.cuyer.rusthub.items
+import pl.cuyer.rusthub.monuments
+import pl.cuyer.rusthub.raids
+import pl.cuyer.rusthub.servers
+import pl.cuyer.rusthub.settings
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.presentation.navigation.FarmingCalculator
 import pl.cuyer.rusthub.presentation.navigation.ItemList

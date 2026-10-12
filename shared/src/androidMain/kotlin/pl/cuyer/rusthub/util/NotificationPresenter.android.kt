@@ -13,7 +13,26 @@ import androidx.core.app.NotificationManagerCompat
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.common.getImageByFileName
+import pl.cuyer.rusthub.force_wipe_notification_body
+import pl.cuyer.rusthub.force_wipe_notification_channel_name
+import pl.cuyer.rusthub.force_wipe_notification_title
+import pl.cuyer.rusthub.force_wipe_reminders_support
+import pl.cuyer.rusthub.notification_channel_description
+import pl.cuyer.rusthub.notification_channel_name
+import pl.cuyer.rusthub.raid_presence_notification_channel_description
+import pl.cuyer.rusthub.raid_presence_notification_channel_name
+import pl.cuyer.rusthub.raid_presence_notification_status_summary
+import pl.cuyer.rusthub.raid_presence_offline_notification_body_multiple
+import pl.cuyer.rusthub.raid_presence_offline_notification_body_single
+import pl.cuyer.rusthub.raid_presence_offline_notification_title
+import pl.cuyer.rusthub.raid_presence_online_notification_body_multiple
+import pl.cuyer.rusthub.raid_presence_online_notification_body_single
+import pl.cuyer.rusthub.raid_presence_online_notification_title
+import pl.cuyer.rusthub.rusthub_notification_icon
+import pl.cuyer.rusthub.wipe_notification_body
+import pl.cuyer.rusthub.wipe_notification_channel_description
+import pl.cuyer.rusthub.wipe_notification_channel_name
+import pl.cuyer.rusthub.wipe_notification_title
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
@@ -123,7 +142,7 @@ actual class NotificationPresenter(private val context: Context) {
         deepLink: NotificationDeepLink?,
     ): NotificationCompat.Builder {
         return NotificationCompat.Builder(context, channelId(type))
-            .setSmallIcon(getImageByFileName("rusthub_notification_icon").drawableResId)
+            .setSmallIcon(SharedRes.images.rusthub_notification_icon.drawableResId)
             .setContentTitle(createTitle(type))
             .setContentText(createBody(name, type, timestamp))
             .setContentIntent(createPendingIntent(type, deepLink))
@@ -139,7 +158,7 @@ actual class NotificationPresenter(private val context: Context) {
     ): NotificationCompat.Builder {
         val body = createPresenceBody(raidName, playerNames, type, presenceSummary)
         return NotificationCompat.Builder(context, channelId(type))
-            .setSmallIcon(getImageByFileName("rusthub_notification_icon").drawableResId)
+            .setSmallIcon(SharedRes.images.rusthub_notification_icon.drawableResId)
             .setContentTitle(createTitle(type))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

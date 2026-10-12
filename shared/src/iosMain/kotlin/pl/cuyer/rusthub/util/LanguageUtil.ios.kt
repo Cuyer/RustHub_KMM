@@ -9,6 +9,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.preferredLanguages
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.app_name
 import pl.cuyer.rusthub.domain.model.Language
 
 /**

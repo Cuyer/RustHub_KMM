@@ -20,6 +20,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.remove_ads_dialog_body
+import pl.cuyer.rusthub.remove_ads_dialog_cancel
+import pl.cuyer.rusthub.remove_ads_dialog_confirm
+import pl.cuyer.rusthub.remove_ads_dialog_title
+import pl.cuyer.rusthub.remove_ads_finding
 import pl.cuyer.rusthub.presentation.features.ads.AdAction
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton

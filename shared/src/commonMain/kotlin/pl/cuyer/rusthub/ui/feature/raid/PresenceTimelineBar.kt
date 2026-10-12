@@ -23,6 +23,17 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.away
+import pl.cuyer.rusthub.busy
+import pl.cuyer.rusthub.hours_short
+import pl.cuyer.rusthub.looking_to_play
+import pl.cuyer.rusthub.looking_to_trade
+import pl.cuyer.rusthub.minutes_short
+import pl.cuyer.rusthub.no_presence_data
+import pl.cuyer.rusthub.offline
+import pl.cuyer.rusthub.online
+import pl.cuyer.rusthub.snooze
+import pl.cuyer.rusthub.unknown
 import pl.cuyer.rusthub.ui.theme.PersonaColors
 import pl.cuyer.rusthub.ui.theme.personaColors
 import pl.cuyer.rusthub.ui.theme.spacing

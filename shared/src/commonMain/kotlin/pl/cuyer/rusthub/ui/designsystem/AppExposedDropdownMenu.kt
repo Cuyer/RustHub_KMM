@@ -38,6 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.collapsed
+import pl.cuyer.rusthub.expanded
+import pl.cuyer.rusthub.region
 import pl.cuyer.rusthub.domain.model.Flag
 import pl.cuyer.rusthub.domain.model.toImageResource
 

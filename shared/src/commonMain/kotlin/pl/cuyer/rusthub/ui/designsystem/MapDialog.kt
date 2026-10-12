@@ -49,6 +49,12 @@ import coil3.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.cancel
+import pl.cuyer.rusthub.dismiss
+import pl.cuyer.rusthub.error_image_emote
+import pl.cuyer.rusthub.map_gesture_hint
+import pl.cuyer.rusthub.zoom_in
+import pl.cuyer.rusthub.zoom_out
 import pl.cuyer.rusthub.ui.theme.spacing
 import dev.icerock.moko.resources.ImageResource
 

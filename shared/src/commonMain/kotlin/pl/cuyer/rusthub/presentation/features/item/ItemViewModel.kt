@@ -24,6 +24,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.error_deleting_queries
+import pl.cuyer.rusthub.error_deleting_query
+import pl.cuyer.rusthub.error_fetching_search_history
+import pl.cuyer.rusthub.error_saving_search
+import pl.cuyer.rusthub.error_unknown
+import pl.cuyer.rusthub.item_query_cannot_be_empty
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary

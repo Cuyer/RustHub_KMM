@@ -29,9 +29,10 @@ import pl.cuyer.rusthub.ui.util.painterResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.ic_blueprint
+import pl.cuyer.rusthub.ic_fallback
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -171,7 +172,7 @@ private fun ItemTooltipImageContent(
             },
             error = {
                 Image(
-                    painter = painterResource(getImageByFileName("ic_fallback")),
+                    painter = painterResource(SharedRes.images.ic_fallback),
                     contentDescription = null,
                     modifier = Modifier.matchParentSize()
                 )

@@ -35,6 +35,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.cost
+import pl.cuyer.rusthub.for_sale
+import pl.cuyer.rusthub.ic_fallback
+import pl.cuyer.rusthub.multiplier_format
+import pl.cuyer.rusthub.restock_interval
+import pl.cuyer.rusthub.vending_machine_location
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.designsystem.MapDialog
@@ -43,7 +49,6 @@ import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.VendingItem
 import pl.cuyer.rusthub.domain.model.VendingOffer
 import pl.cuyer.rusthub.domain.model.VendingShop
@@ -149,7 +154,7 @@ private fun VendingShopCard(
                         ) {
                             Image(
                                 painter = painterResource(
-                                    getImageByFileName("ic_fallback")
+                                    SharedRes.images.ic_fallback
                                 ),
                                 // The enclosing SubcomposeAsyncImage already carries the
                                 // description; repeating it here announces it twice.
@@ -303,7 +308,7 @@ private fun VendingItemImage(
 @Composable
 private fun VendingFallbackImage() {
     Image(
-        painter = painterResource(getImageByFileName("ic_fallback")),
+        painter = painterResource(SharedRes.images.ic_fallback),
         contentDescription = null,
         modifier = Modifier.fillMaxSize(),
     )

@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.favourites
+import pl.cuyer.rusthub.offline
+import pl.cuyer.rusthub.online
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.Flag

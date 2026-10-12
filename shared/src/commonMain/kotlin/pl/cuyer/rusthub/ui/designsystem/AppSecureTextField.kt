@@ -39,6 +39,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.hide_password
+import pl.cuyer.rusthub.show_or_hide_password
+import pl.cuyer.rusthub.show_password
 import pl.cuyer.rusthub.ui.util.keyboardAsState
 
 @Composable

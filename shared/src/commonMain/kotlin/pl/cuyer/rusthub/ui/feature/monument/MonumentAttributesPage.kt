@@ -24,6 +24,11 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.max_radiation_level
+import pl.cuyer.rusthub.median_radiation_level
+import pl.cuyer.rusthub.radiation
+import pl.cuyer.rusthub.recyclers
+import pl.cuyer.rusthub.scientists
 import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import pl.cuyer.rusthub.ui.designsystem.AppMetricGrid
 import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard

@@ -11,6 +11,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.apple_sign_in_disabled
+import pl.cuyer.rusthub.apple_sign_in_failed
+import pl.cuyer.rusthub.correct_errors_try_again
+import pl.cuyer.rusthub.error_creating_guest_account
+import pl.cuyer.rusthub.error_google_sign_in
+import pl.cuyer.rusthub.error_vk_sign_in
+import pl.cuyer.rusthub.google_sign_in_disabled
+import pl.cuyer.rusthub.google_sign_in_failed
+import pl.cuyer.rusthub.vk_sign_in_disabled
+import pl.cuyer.rusthub.vk_sign_in_failed
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent

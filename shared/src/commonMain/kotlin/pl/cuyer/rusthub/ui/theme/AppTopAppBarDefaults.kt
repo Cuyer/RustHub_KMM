@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.open_settings
 import pl.cuyer.rusthub.ui.testing.TestTags
 
 /**

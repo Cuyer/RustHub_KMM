@@ -53,6 +53,26 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.account
+import pl.cuyer.rusthub.continue_further
+import pl.cuyer.rusthub.continue_with_apple
+import pl.cuyer.rusthub.continue_with_google
+import pl.cuyer.rusthub.continue_with_vk
+import pl.cuyer.rusthub.create_new_account
+import pl.cuyer.rusthub.enter_your_password
+import pl.cuyer.rusthub.enter_your_username
+import pl.cuyer.rusthub.forgot_password
+import pl.cuyer.rusthub.google_sign_in_disabled
+import pl.cuyer.rusthub.ic_padlock
+import pl.cuyer.rusthub.navigate_up
+import pl.cuyer.rusthub.padlock_icon
+import pl.cuyer.rusthub.password
+import pl.cuyer.rusthub.protect_your_account_by_providing_a_strong_password
+import pl.cuyer.rusthub.this_rust_hub_account_is_already_connected_with_social_account
+import pl.cuyer.rusthub.use_your_password_to_sign_in_to_an_existing_account
+import pl.cuyer.rusthub.username
+import pl.cuyer.rusthub.vk_sign_in_disabled
+import pl.cuyer.rusthub.welcome_back
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
@@ -64,7 +84,6 @@ import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.keyboardAsState
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsAction
@@ -167,7 +186,7 @@ private fun CredentialsStaticContent(
         verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
         AuthHeroImage(
-            painter = painterResource(getImageByFileName("ic_padlock")),
+            painter = painterResource(SharedRes.images.ic_padlock),
             contentDescription = stringResource(SharedRes.strings.padlock_icon),
         )
         Text(

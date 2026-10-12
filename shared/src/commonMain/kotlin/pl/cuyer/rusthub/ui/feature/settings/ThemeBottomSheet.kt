@@ -30,6 +30,13 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.dark
+import pl.cuyer.rusthub.disabled
+import pl.cuyer.rusthub.dynamic_colors
+import pl.cuyer.rusthub.enabled
+import pl.cuyer.rusthub.light
+import pl.cuyer.rusthub.select_theme
+import pl.cuyer.rusthub.system
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.AppSwitch

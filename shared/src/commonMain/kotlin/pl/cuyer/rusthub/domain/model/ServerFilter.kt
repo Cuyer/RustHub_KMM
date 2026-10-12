@@ -1,6 +1,9 @@
 package pl.cuyer.rusthub.domain.model
 
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.all
+import pl.cuyer.rusthub.favourites
+import pl.cuyer.rusthub.subscribed
 import pl.cuyer.rusthub.util.StringProvider
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable

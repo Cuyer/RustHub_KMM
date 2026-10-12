@@ -4,6 +4,12 @@ import androidx.compose.runtime.Immutable
 import dev.icerock.moko.resources.StringResource
 import kotlinx.serialization.Serializable
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.billed_monthly
+import pl.cuyer.rusthub.billed_yearly
+import pl.cuyer.rusthub.lifetime
+import pl.cuyer.rusthub.monthly
+import pl.cuyer.rusthub.pay_once
+import pl.cuyer.rusthub.yearly
 
 @Serializable
 @Immutable

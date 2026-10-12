@@ -1,6 +1,10 @@
 package pl.cuyer.rusthub.domain.model
 
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.closest_wipe
+import pl.cuyer.rusthub.last_wipe
+import pl.cuyer.rusthub.player_count
+import pl.cuyer.rusthub.ranking
 import pl.cuyer.rusthub.util.StringProvider
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable

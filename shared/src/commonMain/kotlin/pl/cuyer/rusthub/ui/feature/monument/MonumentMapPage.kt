@@ -35,6 +35,14 @@ import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.error_image_emote
+import pl.cuyer.rusthub.error_opening_uri
+import pl.cuyer.rusthub.il_legend
+import pl.cuyer.rusthub.map_creator_credit
+import pl.cuyer.rusthub.map_legend
+import pl.cuyer.rusthub.maps
+import pl.cuyer.rusthub.monument_map_preview_notice
+import pl.cuyer.rusthub.rust_map_image
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.designsystem.DrawableMapDialog
@@ -44,7 +52,6 @@ import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 
@@ -60,7 +67,7 @@ fun MonumentMapPage(
 
     if (showLegend) {
         DrawableMapDialog(
-            imageResId = getImageByFileName("il_legend"),
+            imageResId = SharedRes.images.il_legend,
             contentDescription = stringResource(SharedRes.strings.map_legend),
         ) { showLegend = false }
     }
@@ -115,7 +122,7 @@ fun MonumentMapPage(
                     text = stringResource(SharedRes.strings.map_legend),
                     style = MaterialTheme.typography.titleLargeEmphasized,
                 )
-                val legendRes = getImageByFileName("il_legend")
+                val legendRes = SharedRes.images.il_legend
                 MonumentSectionCard {
                     Image(
                         modifier = Modifier

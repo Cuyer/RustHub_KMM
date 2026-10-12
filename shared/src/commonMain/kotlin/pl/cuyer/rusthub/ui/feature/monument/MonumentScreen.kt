@@ -61,6 +61,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.all
+import pl.cuyer.rusthub.error_oops
+import pl.cuyer.rusthub.no_monuments_available
+import pl.cuyer.rusthub.refresh
+import pl.cuyer.rusthub.scroll_to_top
+import pl.cuyer.rusthub.search_monuments
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox

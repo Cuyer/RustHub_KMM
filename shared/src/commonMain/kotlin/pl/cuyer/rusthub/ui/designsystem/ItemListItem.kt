@@ -23,8 +23,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.ItemSummary
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.ic_fallback
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -55,7 +56,7 @@ fun ItemListItem(
                         .then(if (isLoading) Modifier.shimmer() else Modifier),
                     model = rememberImageRequest(item.image),
                     contentDescription = null,
-                    error = painterResource(getImageByFileName("ic_fallback")),
+                    error = painterResource(SharedRes.images.ic_fallback),
                     onLoading = { isLoading = true },
                     onSuccess = { isLoading = false },
                     onError = { isLoading = false },

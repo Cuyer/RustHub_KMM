@@ -2,6 +2,19 @@ package pl.cuyer.rusthub.domain.model
 
 import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.error_billing_generic
+import pl.cuyer.rusthub.error_billing_unavailable
+import pl.cuyer.rusthub.error_developer_error
+import pl.cuyer.rusthub.error_feature_not_supported
+import pl.cuyer.rusthub.error_item_not_owned
+import pl.cuyer.rusthub.error_item_owned
+import pl.cuyer.rusthub.error_item_unavailable
+import pl.cuyer.rusthub.error_network
+import pl.cuyer.rusthub.error_offer_not_eligible
+import pl.cuyer.rusthub.error_payment_declined
+import pl.cuyer.rusthub.error_service_unavailable
+import pl.cuyer.rusthub.error_unknown
+import pl.cuyer.rusthub.purchase_canceled
 import pl.cuyer.rusthub.util.StringProvider
 
 @Immutable

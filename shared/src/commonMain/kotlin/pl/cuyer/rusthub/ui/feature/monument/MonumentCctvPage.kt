@@ -39,6 +39,10 @@ import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.cctv_camera
+import pl.cuyer.rusthub.cctv_randomized_code_notice
+import pl.cuyer.rusthub.copy_code
+import pl.cuyer.rusthub.ic_fallback
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.designsystem.MapDialog
@@ -47,7 +51,6 @@ import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.util.ClipboardHandler
 
@@ -192,7 +195,7 @@ private fun CctvCameraCard(
                             ) {
                                 Image(
                                     painter = painterResource(
-                                        getImageByFileName("ic_fallback")
+                                        SharedRes.images.ic_fallback
                                     ),
                                     // The enclosing SubcomposeAsyncImage already carries the
                                     // description; repeating it here announces it twice.

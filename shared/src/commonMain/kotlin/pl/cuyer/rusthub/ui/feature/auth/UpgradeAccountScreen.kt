@@ -52,6 +52,25 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.already_have_account_sign_in
+import pl.cuyer.rusthub.cancel
+import pl.cuyer.rusthub.e_mail
+import pl.cuyer.rusthub.enter_password
+import pl.cuyer.rusthub.enter_username
+import pl.cuyer.rusthub.enter_your_e_mail
+import pl.cuyer.rusthub.existing_account_message
+import pl.cuyer.rusthub.existing_account_sign_in
+import pl.cuyer.rusthub.existing_account_title
+import pl.cuyer.rusthub.ic_rocket
+import pl.cuyer.rusthub.navigate_up
+import pl.cuyer.rusthub.password
+import pl.cuyer.rusthub.provide_credentials_or_connect_google_account_to_upgrade
+import pl.cuyer.rusthub.upgrade
+import pl.cuyer.rusthub.upgrade_account
+import pl.cuyer.rusthub.upgrade_with_apple
+import pl.cuyer.rusthub.upgrade_with_google
+import pl.cuyer.rusthub.upgrade_with_vk
+import pl.cuyer.rusthub.username
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
@@ -64,7 +83,6 @@ import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.keyboardAsState
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeAction
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeState
@@ -404,7 +422,7 @@ private fun UpgradeStaticContent(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
         AuthHeroImage(
-            painter = painterResource(getImageByFileName("ic_rocket")),
+            painter = painterResource(SharedRes.images.ic_rocket),
             // Decorative illustration; the text below carries the meaning.
             contentDescription = null,
         )

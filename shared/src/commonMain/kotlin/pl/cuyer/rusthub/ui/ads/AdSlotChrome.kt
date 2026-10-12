@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.remove_ads_button
 
 /**
  * Width the "Remove ads" control keeps beside the creative in a short window.

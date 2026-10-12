@@ -30,6 +30,14 @@ import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.chance
+import pl.cuyer.rusthub.collectable
+import pl.cuyer.rusthub.container
+import pl.cuyer.rusthub.monument_spawns_randomized_notice
+import pl.cuyer.rusthub.multiplier_format
+import pl.cuyer.rusthub.other
+import pl.cuyer.rusthub.scientist
+import pl.cuyer.rusthub.vehicle
 import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults

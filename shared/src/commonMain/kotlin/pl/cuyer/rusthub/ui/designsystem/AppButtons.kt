@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.delete
+import pl.cuyer.rusthub.submit
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

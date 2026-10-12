@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.util.validator
 
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.username_too_short
 import pl.cuyer.rusthub.util.StringProvider
 
 /** Username validator requiring at least 3 characters. */

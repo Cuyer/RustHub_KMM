@@ -6,6 +6,17 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.attributes
+import pl.cuyer.rusthub.blockers
+import pl.cuyer.rusthub.cctv_cameras
+import pl.cuyer.rusthub.map
+import pl.cuyer.rusthub.mining
+import pl.cuyer.rusthub.npcs
+import pl.cuyer.rusthub.puzzles
+import pl.cuyer.rusthub.renting
+import pl.cuyer.rusthub.spawns
+import pl.cuyer.rusthub.usable_entities
+import pl.cuyer.rusthub.vending_machines
 import pl.cuyer.rusthub.domain.model.CctvCamera
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.Monument

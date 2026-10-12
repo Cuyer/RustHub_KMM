@@ -48,12 +48,26 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.about
+import pl.cuyer.rusthub.app_name
+import pl.cuyer.rusthub.app_version_build
+import pl.cuyer.rusthub.application_logo
+import pl.cuyer.rusthub.disclaimer_facepunch
+import pl.cuyer.rusthub.error_oops
+import pl.cuyer.rusthub.facepunch
+import pl.cuyer.rusthub.licenses
+import pl.cuyer.rusthub.navigate_up
+import pl.cuyer.rusthub.no_email_app
+import pl.cuyer.rusthub.open_source_licenses
+import pl.cuyer.rusthub.report_bug
+import pl.cuyer.rusthub.rusthub_logo
+import pl.cuyer.rusthub.suggest_feature
+import pl.cuyer.rusthub.website
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AppInfo
@@ -131,7 +145,7 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                     ),
                     leadingContent = {
                         Image(
-                            painter = painterResource(getImageByFileName("rusthub_logo")),
+                            painter = painterResource(SharedRes.images.rusthub_logo),
                             contentDescription = stringResource(
                                 SharedRes.strings.application_logo
                             ),

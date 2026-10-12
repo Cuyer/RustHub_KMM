@@ -65,6 +65,29 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.application_logo
+import pl.cuyer.rusthub.continue_with_apple
+import pl.cuyer.rusthub.continue_with_e_mail
+import pl.cuyer.rusthub.continue_with_google
+import pl.cuyer.rusthub.continue_with_vk
+import pl.cuyer.rusthub.e_mail
+import pl.cuyer.rusthub.enter_your_e_mail
+import pl.cuyer.rusthub.onboarding_account_header
+import pl.cuyer.rusthub.onboarding_disclaimer
+import pl.cuyer.rusthub.onboarding_get_started
+import pl.cuyer.rusthub.onboarding_job_find_desc
+import pl.cuyer.rusthub.onboarding_job_find_title
+import pl.cuyer.rusthub.onboarding_job_follow_desc
+import pl.cuyer.rusthub.onboarding_job_follow_title
+import pl.cuyer.rusthub.onboarding_job_plan_desc
+import pl.cuyer.rusthub.onboarding_job_plan_title
+import pl.cuyer.rusthub.onboarding_tagline
+import pl.cuyer.rusthub.privacy_policy
+import pl.cuyer.rusthub.rusthub_logo
+import pl.cuyer.rusthub.start_browsing
+import pl.cuyer.rusthub.start_browsing_support
+import pl.cuyer.rusthub.terms_conditions
+import pl.cuyer.rusthub.welcome_to_rusthub
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
@@ -80,7 +103,6 @@ import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.prefersReducedMotion
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingAction
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingState
@@ -610,7 +632,7 @@ private fun HeaderSection(expanded: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
-            painter = painterResource(getImageByFileName("rusthub_logo")),
+            painter = painterResource(SharedRes.images.rusthub_logo),
             contentDescription = stringResource(
                 SharedRes.strings.application_logo
             ),

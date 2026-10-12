@@ -1,6 +1,12 @@
 package pl.cuyer.rusthub.domain.model
 
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.africa
+import pl.cuyer.rusthub.america
+import pl.cuyer.rusthub.asia
+import pl.cuyer.rusthub.australia
+import pl.cuyer.rusthub.europe
+import pl.cuyer.rusthub.oceania
 import pl.cuyer.rusthub.util.StringProvider
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable

@@ -49,13 +49,23 @@ import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.cancel
+import pl.cuyer.rusthub.delete
+import pl.cuyer.rusthub.delete_account
+import pl.cuyer.rusthub.delete_account_anonymous_warning
+import pl.cuyer.rusthub.delete_account_subscription_warning
+import pl.cuyer.rusthub.deleting_your_account_is_irreversible_all_your_data_will_be_removed
+import pl.cuyer.rusthub.enter_your_password
+import pl.cuyer.rusthub.ic_bin
+import pl.cuyer.rusthub.manage_subscription
+import pl.cuyer.rusthub.navigate_up
+import pl.cuyer.rusthub.password
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.keyboardAsState
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.requiresPasswordToDelete
@@ -251,7 +261,7 @@ private fun DeleteAccountIntro(provider: AuthProvider?) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         modifier = Modifier.size(36.dp),
-                        painter = painterResource(getImageByFileName("ic_bin")),
+                        painter = painterResource(SharedRes.images.ic_bin),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                     )

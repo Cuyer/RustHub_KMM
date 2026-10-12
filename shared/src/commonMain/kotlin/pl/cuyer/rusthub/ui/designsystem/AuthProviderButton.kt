@@ -6,11 +6,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
+import dev.icerock.moko.resources.ImageResource
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.apple_logo
+import pl.cuyer.rusthub.google_logo
+import pl.cuyer.rusthub.ic_apple
+import pl.cuyer.rusthub.ic_google
+import pl.cuyer.rusthub.ic_mail
+import pl.cuyer.rusthub.ic_vk
+import pl.cuyer.rusthub.vk_logo
 import pl.cuyer.rusthub.ui.theme.VkBrand
 import pl.cuyer.rusthub.ui.theme.isAppInDarkTheme
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AuthProvider
 
 /**
@@ -45,7 +52,7 @@ fun AuthProviderButton(
         unbrandedContent = scheme.onPrimary,
     )
     SignProviderButton(
-        image = getImageByFileName(provider.iconName()),
+        image = provider.icon(),
         contentDescription = provider.logoDescription(),
         text = text,
         modifier = modifier,
@@ -117,12 +124,12 @@ private fun AuthProvider.buttonStyle(
     )
 }
 
-private fun AuthProvider.iconName(): String = when (this) {
-    AuthProvider.GOOGLE -> "ic_google"
-    AuthProvider.VK -> "ic_vk"
-    AuthProvider.APPLE -> "ic_apple"
+private fun AuthProvider.icon(): ImageResource = when (this) {
+    AuthProvider.GOOGLE -> SharedRes.images.ic_google
+    AuthProvider.VK -> SharedRes.images.ic_vk
+    AuthProvider.APPLE -> SharedRes.images.ic_apple
     AuthProvider.LOCAL,
-    AuthProvider.ANONYMOUS -> "ic_mail"
+    AuthProvider.ANONYMOUS -> SharedRes.images.ic_mail
 }
 
 @Composable

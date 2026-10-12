@@ -77,6 +77,14 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.back
+import pl.cuyer.rusthub.clear
+import pl.cuyer.rusthub.clear_search_history
+import pl.cuyer.rusthub.delete
+import pl.cuyer.rusthub.open_filters
+import pl.cuyer.rusthub.recent_searches
+import pl.cuyer.rusthub.search
+import pl.cuyer.rusthub.search_servers
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.SettingsIconButton
 import pl.cuyer.rusthub.ui.theme.spacing

@@ -40,6 +40,10 @@ import androidx.glance.text.TextStyle
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.days_short
+import pl.cuyer.rusthub.force_wipe
+import pl.cuyer.rusthub.force_wipe_widget_a11y
+import pl.cuyer.rusthub.hours_short
 import pl.cuyer.rusthub.domain.model.ForceWipe
 import pl.cuyer.rusthub.util.formatLocalDateTime
 import kotlin.time.ExperimentalTime

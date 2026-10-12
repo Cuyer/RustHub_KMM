@@ -49,13 +49,20 @@ import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.e_mail
+import pl.cuyer.rusthub.enter_your_e_mail
+import pl.cuyer.rusthub.enter_your_e_mail_to_receive_password_reset_link
+import pl.cuyer.rusthub.forgot_password_icon
+import pl.cuyer.rusthub.ic_padlock
+import pl.cuyer.rusthub.navigate_up
+import pl.cuyer.rusthub.reset_password
+import pl.cuyer.rusthub.send_email
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppTextField
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.keyboardAsState
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordAction
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordState
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
@@ -257,7 +264,7 @@ private fun ResetPasswordStaticContent(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
         AuthHeroImage(
-            painter = painterResource(getImageByFileName("ic_padlock")),
+            painter = painterResource(SharedRes.images.ic_padlock),
             contentDescription = stringResource(SharedRes.strings.forgot_password_icon),
         )
         Text(

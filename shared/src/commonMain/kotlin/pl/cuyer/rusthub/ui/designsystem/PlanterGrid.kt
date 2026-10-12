@@ -30,6 +30,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.centre_any_plant
+import pl.cuyer.rusthub.none
+import pl.cuyer.rusthub.plant_nth
+import pl.cuyer.rusthub.put_in_centre
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.farming.BreedingStep

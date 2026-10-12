@@ -12,7 +12,8 @@ import pl.cuyer.rusthub.ui.util.painterResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
-import pl.cuyer.rusthub.common.getImageByFileName
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.ic_fallback
 
 /**
  * Async image with the app-standard loading shimmer and `ic_fallback` error
@@ -41,7 +42,7 @@ fun AppAsyncImage(
             modifier = Modifier.matchParentSize(),
             model = rememberImageRequest(imageUrl),
             contentDescription = contentDescription,
-            error = painterResource(getImageByFileName("ic_fallback")),
+            error = painterResource(SharedRes.images.ic_fallback),
             // Stops the sweep once there is something to show. Without it the
             // shimmer would keep animating behind the many Rust icons that have
             // transparent backgrounds.

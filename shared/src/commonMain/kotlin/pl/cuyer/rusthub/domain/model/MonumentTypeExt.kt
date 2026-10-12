@@ -1,6 +1,14 @@
 package pl.cuyer.rusthub.domain.model
 
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.monument_deep_sea
+import pl.cuyer.rusthub.monument_large
+import pl.cuyer.rusthub.monument_medium
+import pl.cuyer.rusthub.monument_oceanside
+import pl.cuyer.rusthub.monument_offshore
+import pl.cuyer.rusthub.monument_roadside
+import pl.cuyer.rusthub.monument_safe_zones
+import pl.cuyer.rusthub.monument_small
 import pl.cuyer.rusthub.util.StringProvider
 
 fun MonumentType.displayName(stringProvider: StringProvider): String = when (this) {

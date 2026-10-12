@@ -3,6 +3,13 @@ package pl.cuyer.rusthub.domain.model
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.status_active
+import pl.cuyer.rusthub.status_canceled
+import pl.cuyer.rusthub.status_expired
+import pl.cuyer.rusthub.status_in_grace
+import pl.cuyer.rusthub.status_paused
+import pl.cuyer.rusthub.status_pending
+import pl.cuyer.rusthub.status_unknown
 import pl.cuyer.rusthub.util.StringProvider
 
 @Serializable

@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.util.validator
 
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.password_requirements
 import pl.cuyer.rusthub.util.StringProvider
 
 /** Password validator requiring at least 8 characters including a digit. */

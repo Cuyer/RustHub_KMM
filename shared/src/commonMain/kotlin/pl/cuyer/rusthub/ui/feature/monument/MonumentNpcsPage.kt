@@ -34,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.available_missions
+import pl.cuyer.rusthub.ic_fallback
+import pl.cuyer.rusthub.npc_location
 import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
@@ -43,7 +46,6 @@ import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.MonumentNpc
 import pl.cuyer.rusthub.domain.model.NpcMission
 
@@ -209,7 +211,7 @@ private fun NpcCard(
                             ) {
                                 Image(
                                     painter = painterResource(
-                                        getImageByFileName("ic_fallback")
+                                        SharedRes.images.ic_fallback
                                     ),
                                     // The enclosing SubcomposeAsyncImage already carries the
                                     // description; repeating it here announces it twice.

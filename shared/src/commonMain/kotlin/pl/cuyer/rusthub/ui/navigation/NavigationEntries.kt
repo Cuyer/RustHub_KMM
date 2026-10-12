@@ -25,6 +25,12 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.items
+import pl.cuyer.rusthub.monuments
+import pl.cuyer.rusthub.raids
+import pl.cuyer.rusthub.select_entry_for_details
+import pl.cuyer.rusthub.servers
+import pl.cuyer.rusthub.terms_conditions
 import pl.cuyer.rusthub.ui.designsystem.AppDetailPanePlaceholder
 import pl.cuyer.rusthub.ui.feature.about.AboutScreen
 import pl.cuyer.rusthub.ui.feature.auth.ConfirmEmailScreen

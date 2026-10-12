@@ -93,6 +93,79 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.ad_suppression_active
+import pl.cuyer.rusthub.any_questions
+import pl.cuyer.rusthub.benefit_presence_alerts_desc
+import pl.cuyer.rusthub.benefit_presence_alerts_icon
+import pl.cuyer.rusthub.benefit_presence_alerts_title
+import pl.cuyer.rusthub.benefit_raid_alarms_desc
+import pl.cuyer.rusthub.benefit_raid_alarms_icon
+import pl.cuyer.rusthub.benefit_raid_alarms_title
+import pl.cuyer.rusthub.benefit_raid_planner_desc
+import pl.cuyer.rusthub.benefit_raid_planner_icon
+import pl.cuyer.rusthub.benefit_raid_planner_title
+import pl.cuyer.rusthub.billing_unavailable_explainer
+import pl.cuyer.rusthub.change_plan
+import pl.cuyer.rusthub.collapsed
+import pl.cuyer.rusthub.comparison_ads
+import pl.cuyer.rusthub.comparison_ads_free
+import pl.cuyer.rusthub.comparison_ads_pro
+import pl.cuyer.rusthub.comparison_raid_alarms
+import pl.cuyer.rusthub.comparison_scheduled_raids
+import pl.cuyer.rusthub.comparison_wipe_alerts
+import pl.cuyer.rusthub.error_fetching_subscription_plans
+import pl.cuyer.rusthub.error_oops
+import pl.cuyer.rusthub.expanded
+import pl.cuyer.rusthub.faq_cancel_answer
+import pl.cuyer.rusthub.faq_cancel_question
+import pl.cuyer.rusthub.faq_devices_answer
+import pl.cuyer.rusthub.faq_devices_question
+import pl.cuyer.rusthub.faq_include_answer
+import pl.cuyer.rusthub.faq_include_question
+import pl.cuyer.rusthub.faq_lifetime_answer
+import pl.cuyer.rusthub.faq_lifetime_question
+import pl.cuyer.rusthub.faq_renew_answer
+import pl.cuyer.rusthub.faq_renew_question
+import pl.cuyer.rusthub.faq_switch_plan_answer
+import pl.cuyer.rusthub.faq_switch_plan_question
+import pl.cuyer.rusthub.free
+import pl.cuyer.rusthub.free_trial
+import pl.cuyer.rusthub.help_us_keep_improving_rust_hub
+import pl.cuyer.rusthub.il_no_ads
+import pl.cuyer.rusthub.il_support_development
+import pl.cuyer.rusthub.il_unlimited_alarm
+import pl.cuyer.rusthub.il_unlimited_notifications
+import pl.cuyer.rusthub.il_unlimited_raid_planner
+import pl.cuyer.rusthub.lifetime_plan_active
+import pl.cuyer.rusthub.navigate_up
+import pl.cuyer.rusthub.need_to_compare
+import pl.cuyer.rusthub.no
+import pl.cuyer.rusthub.no_ads_desc
+import pl.cuyer.rusthub.no_ads_icon_desc
+import pl.cuyer.rusthub.no_ads_title
+import pl.cuyer.rusthub.no_connection
+import pl.cuyer.rusthub.not_now
+import pl.cuyer.rusthub.plan_best_value
+import pl.cuyer.rusthub.plan_current
+import pl.cuyer.rusthub.plan_not_selected
+import pl.cuyer.rusthub.plan_selected
+import pl.cuyer.rusthub.privacy_policy
+import pl.cuyer.rusthub.pro
+import pl.cuyer.rusthub.pro_title
+import pl.cuyer.rusthub.refresh
+import pl.cuyer.rusthub.remove_ads_for_duration
+import pl.cuyer.rusthub.restore_purchases
+import pl.cuyer.rusthub.subscribe_free_trial
+import pl.cuyer.rusthub.subscribe_to_plan
+import pl.cuyer.rusthub.subscribed
+import pl.cuyer.rusthub.subscription_disclaimer
+import pl.cuyer.rusthub.subscription_disclaimer_ios
+import pl.cuyer.rusthub.subscription_free_note
+import pl.cuyer.rusthub.support_development
+import pl.cuyer.rusthub.support_development_icon
+import pl.cuyer.rusthub.terms_conditions
+import pl.cuyer.rusthub.unlimited
+import pl.cuyer.rusthub.yes
 import pl.cuyer.rusthub.ui.designsystem.AppBlockingLoadingOverlay
 import pl.cuyer.rusthub.ui.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.ui.designsystem.AppExpandableContent
@@ -111,7 +184,6 @@ import pl.cuyer.rusthub.ui.theme.appElevatedCardElevation
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.prefersReducedMotion
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.BillingProduct
 import pl.cuyer.rusthub.presentation.features.subscription.SubscriptionAction
@@ -146,31 +218,31 @@ private data class SubscriptionBenefit(
  */
 private val benefits = listOf(
     SubscriptionBenefit(
-        getImageByFileName("il_no_ads"),
+        SharedRes.images.il_no_ads,
         SharedRes.strings.no_ads_title,
         SharedRes.strings.no_ads_desc,
         SharedRes.strings.no_ads_icon_desc
     ),
     SubscriptionBenefit(
-        getImageByFileName("il_unlimited_alarm"),
+        SharedRes.images.il_unlimited_alarm,
         SharedRes.strings.benefit_raid_alarms_title,
         SharedRes.strings.benefit_raid_alarms_desc,
         SharedRes.strings.benefit_raid_alarms_icon
     ),
     SubscriptionBenefit(
-        getImageByFileName("il_unlimited_notifications"),
+        SharedRes.images.il_unlimited_notifications,
         SharedRes.strings.benefit_presence_alerts_title,
         SharedRes.strings.benefit_presence_alerts_desc,
         SharedRes.strings.benefit_presence_alerts_icon
     ),
     SubscriptionBenefit(
-        getImageByFileName("il_unlimited_raid_planner"),
+        SharedRes.images.il_unlimited_raid_planner,
         SharedRes.strings.benefit_raid_planner_title,
         SharedRes.strings.benefit_raid_planner_desc,
         SharedRes.strings.benefit_raid_planner_icon
     ),
     SubscriptionBenefit(
-        getImageByFileName("il_support_development"),
+        SharedRes.images.il_support_development,
         SharedRes.strings.support_development,
         SharedRes.strings.help_us_keep_improving_rust_hub,
         SharedRes.strings.support_development_icon

@@ -3,6 +3,17 @@ package pl.cuyer.rusthub.util
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.force_wipe_notification_body
+import pl.cuyer.rusthub.force_wipe_notification_title
+import pl.cuyer.rusthub.raid_presence_notification_status_summary
+import pl.cuyer.rusthub.raid_presence_offline_notification_body_multiple
+import pl.cuyer.rusthub.raid_presence_offline_notification_body_single
+import pl.cuyer.rusthub.raid_presence_offline_notification_title
+import pl.cuyer.rusthub.raid_presence_online_notification_body_multiple
+import pl.cuyer.rusthub.raid_presence_online_notification_body_single
+import pl.cuyer.rusthub.raid_presence_online_notification_title
+import pl.cuyer.rusthub.wipe_notification_body
+import pl.cuyer.rusthub.wipe_notification_title
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.RaidPresenceSummary

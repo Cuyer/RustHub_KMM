@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.or_str
 import pl.cuyer.rusthub.ui.theme.spacing
 
 /**

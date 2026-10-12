@@ -15,6 +15,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.follow_server
+import pl.cuyer.rusthub.unfollow_server
 
 /**
  * The one control for following a server.

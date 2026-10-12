@@ -36,6 +36,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.collapse
+import pl.cuyer.rusthub.collapsed
+import pl.cuyer.rusthub.entities
+import pl.cuyer.rusthub.expand
+import pl.cuyer.rusthub.expanded
+import pl.cuyer.rusthub.initial_purchase_cost
+import pl.cuyer.rusthub.multiplier_format
+import pl.cuyer.rusthub.rent_cost_per_day
+import pl.cuyer.rusthub.renting_preview
+import pl.cuyer.rusthub.storage_slots
+import pl.cuyer.rusthub.units_available
 import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.ui.designsystem.AppExpandCollapseChevron
 import pl.cuyer.rusthub.ui.designsystem.AppExpandableContent

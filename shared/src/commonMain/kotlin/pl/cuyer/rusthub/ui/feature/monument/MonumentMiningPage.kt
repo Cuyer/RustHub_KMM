@@ -18,6 +18,9 @@ import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.multiplier_format
+import pl.cuyer.rusthub.output
+import pl.cuyer.rusthub.time_per_fuel
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.designsystem.ItemTooltipImage

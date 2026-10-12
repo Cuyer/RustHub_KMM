@@ -48,12 +48,19 @@ import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.change_password
+import pl.cuyer.rusthub.enter_new_password
+import pl.cuyer.rusthub.enter_old_password
+import pl.cuyer.rusthub.enter_your_current_password_and_pick_a_new_one
+import pl.cuyer.rusthub.ic_padlock
+import pl.cuyer.rusthub.navigate_up
+import pl.cuyer.rusthub.new_password
+import pl.cuyer.rusthub.old_password
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.keyboardAsState
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordAction
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordState
 
@@ -187,7 +194,7 @@ private fun PasswordIntro() {
                     Icon(
                         modifier = Modifier.size(36.dp),
                         painter = painterResource(
-                            getImageByFileName("ic_padlock")
+                            SharedRes.images.ic_padlock
                         ),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,

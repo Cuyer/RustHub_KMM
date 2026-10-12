@@ -2,6 +2,8 @@ package pl.cuyer.rusthub.util
 
 import kotlinx.datetime.LocalDateTime
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.raid_notification_body
+import pl.cuyer.rusthub.raid_notification_title
 import pl.cuyer.rusthub.domain.model.Raid
 import platform.Foundation.NSDateComponents
 import platform.UserNotifications.UNAuthorizationOptionAlert

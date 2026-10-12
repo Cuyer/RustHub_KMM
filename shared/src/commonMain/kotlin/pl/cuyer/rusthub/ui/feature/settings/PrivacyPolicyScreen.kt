@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.navigate_up
+import pl.cuyer.rusthub.privacy_policy
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.designsystem.PlatformWebView
 import pl.cuyer.rusthub.ui.theme.spacing

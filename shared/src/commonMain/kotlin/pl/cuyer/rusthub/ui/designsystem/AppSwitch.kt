@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.disabled
+import pl.cuyer.rusthub.enabled
 import dev.icerock.moko.resources.compose.stringResource
 
 @Composable

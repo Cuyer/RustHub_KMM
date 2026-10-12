@@ -50,6 +50,10 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.collapse
+import pl.cuyer.rusthub.collapsed
+import pl.cuyer.rusthub.expand
+import pl.cuyer.rusthub.expanded
 import pl.cuyer.rusthub.presentation.features.mechanics.MechanicGroupUi
 import pl.cuyer.rusthub.presentation.features.mechanics.MechanicMetricUi
 import pl.cuyer.rusthub.presentation.features.mechanics.MechanicRowUi

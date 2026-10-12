@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.util.validator
 
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.invalid_email_format
 import pl.cuyer.rusthub.util.StringProvider
 
 /** Simple e-mail validator using regex. */

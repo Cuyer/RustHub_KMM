@@ -8,6 +8,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.compose.asFont
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.kanit_black
+import pl.cuyer.rusthub.kanit_bold
+import pl.cuyer.rusthub.kanit_extrabold
+import pl.cuyer.rusthub.kanit_light
+import pl.cuyer.rusthub.kanit_medium
+import pl.cuyer.rusthub.kanit_regular
+import pl.cuyer.rusthub.kanit_semibold
+import pl.cuyer.rusthub.kanit_thin
 
 /**
  * Kanit for both platforms via moko `asFont()` — a composable returning null

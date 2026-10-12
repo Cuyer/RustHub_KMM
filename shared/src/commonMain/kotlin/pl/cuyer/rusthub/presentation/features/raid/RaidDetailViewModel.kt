@@ -23,6 +23,12 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.error_unknown
+import pl.cuyer.rusthub.presence_collecting
+import pl.cuyer.rusthub.presence_collecting_next_refresh
+import pl.cuyer.rusthub.presence_data_stale
+import pl.cuyer.rusthub.presence_last_hours
+import pl.cuyer.rusthub.presence_last_hours_now
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.ConnectivityException

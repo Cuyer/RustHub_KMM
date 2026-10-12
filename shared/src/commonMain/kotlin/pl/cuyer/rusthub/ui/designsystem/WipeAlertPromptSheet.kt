@@ -28,6 +28,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.not_now
+import pl.cuyer.rusthub.wipe_alert_prompt_body
+import pl.cuyer.rusthub.wipe_alert_prompt_confirm
+import pl.cuyer.rusthub.wipe_alert_prompt_title
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.spacing
 

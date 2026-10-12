@@ -48,6 +48,10 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.back
+import pl.cuyer.rusthub.map
+import pl.cuyer.rusthub.no_additional_details
+import pl.cuyer.rusthub.refresh
 import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.ui.designsystem.AppFigure
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton

@@ -27,7 +27,10 @@ lifecycle = "2.11.0"
 android-lifecycle = "2.11.0"
 navigation3Core = "1.2.0"
 activity-compose = "1.13.0"
-moko-resources = "0.26.4"
+# Since 0.27 every resource is a top-level extension property in the
+# pl.cuyer.rusthub package (`val SharedRes.strings.about`), so code elsewhere
+# imports each one it reads (`import pl.cuyer.rusthub.about`).
+moko-resources = "0.27.1"
 moko-permissions = "0.20.1"
 paging = "3.5.2"
 work = "2.12.0"

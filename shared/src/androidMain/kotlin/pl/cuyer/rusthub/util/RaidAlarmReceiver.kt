@@ -15,7 +15,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import org.koin.android.ext.android.get
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.common.getImageByFileName
+import pl.cuyer.rusthub.raid_notification_body
+import pl.cuyer.rusthub.raid_notification_title
+import pl.cuyer.rusthub.rusthub_notification_icon
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.Raid
 import pl.cuyer.rusthub.domain.usecase.GetDueRaidReminderUseCase
@@ -49,7 +51,7 @@ class RaidAlarmReceiver : BroadcastReceiver() {
         val notification = NotificationCompat.Builder(
             context, NotificationPresenter.DEFAULT_CHANNEL_ID,
         )
-            .setSmallIcon(getImageByFileName("rusthub_notification_icon").drawableResId)
+            .setSmallIcon(SharedRes.images.rusthub_notification_icon.drawableResId)
             .setContentTitle(SharedRes.strings.raid_notification_title.getString(context))
             .setContentText(context.getString(
                 SharedRes.strings.raid_notification_body.resourceId, raid.name,

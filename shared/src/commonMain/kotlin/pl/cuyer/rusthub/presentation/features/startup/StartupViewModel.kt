@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.fetch_user_error
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.billing.SubscriptionTransferCoordinator

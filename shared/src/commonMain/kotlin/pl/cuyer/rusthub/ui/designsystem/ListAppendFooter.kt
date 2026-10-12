@@ -17,6 +17,8 @@ import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.paging.LoadState
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.error_oops
+import pl.cuyer.rusthub.refresh
 import pl.cuyer.rusthub.ui.theme.spacing
 
 /** What the footer under a paged list should show. */

@@ -1,6 +1,22 @@
 package pl.cuyer.rusthub.domain.model
 
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.ammo
+import pl.cuyer.rusthub.clothes
+import pl.cuyer.rusthub.components
+import pl.cuyer.rusthub.construction
+import pl.cuyer.rusthub.electrical
+import pl.cuyer.rusthub.food
+import pl.cuyer.rusthub.fun_category
+import pl.cuyer.rusthub.items
+import pl.cuyer.rusthub.medical
+import pl.cuyer.rusthub.misc
+import pl.cuyer.rusthub.resources
+import pl.cuyer.rusthub.tools
+import pl.cuyer.rusthub.traps
+import pl.cuyer.rusthub.uncategorized
+import pl.cuyer.rusthub.weapons
+import pl.cuyer.rusthub.world
 import pl.cuyer.rusthub.util.StringProvider
 
 fun ItemCategory.displayName(stringProvider: StringProvider): String = when (this) {

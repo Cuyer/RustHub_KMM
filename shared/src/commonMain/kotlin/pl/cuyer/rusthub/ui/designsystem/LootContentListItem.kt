@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.amount
+import pl.cuyer.rusthub.chance
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.domain.model.LootAmount
 import pl.cuyer.rusthub.domain.model.LootContent

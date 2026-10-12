@@ -1,6 +1,9 @@
 package pl.cuyer.rusthub.domain.model
 
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.dark
+import pl.cuyer.rusthub.light
+import pl.cuyer.rusthub.system
 import pl.cuyer.rusthub.util.StringProvider
 import androidx.compose.runtime.Immutable
 

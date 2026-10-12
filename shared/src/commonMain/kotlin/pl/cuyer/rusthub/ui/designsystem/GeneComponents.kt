@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import pl.cuyer.rusthub.ui.util.prefersReducedMotion
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.none
 import pl.cuyer.rusthub.ui.theme.GeneBeneficialContainer
 import pl.cuyer.rusthub.ui.theme.GeneBeneficialContainerSelected
 import pl.cuyer.rusthub.ui.theme.GeneHarmfulContainer

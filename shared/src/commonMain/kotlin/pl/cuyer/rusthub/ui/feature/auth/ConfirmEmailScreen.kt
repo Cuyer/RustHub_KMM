@@ -47,6 +47,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.confirm_your_email
+import pl.cuyer.rusthub.confirmation_sent_message
+import pl.cuyer.rusthub.confirmed
+import pl.cuyer.rusthub.ic_mail
+import pl.cuyer.rusthub.mail_icon
+import pl.cuyer.rusthub.navigate_up
+import pl.cuyer.rusthub.resend_email
+import pl.cuyer.rusthub.resend_email_in_seconds
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
@@ -54,7 +62,6 @@ import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
-import pl.cuyer.rusthub.common.getImageByFileName
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailAction
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailState
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
@@ -271,7 +278,7 @@ private fun ConfirmEmailStaticContent(email: () -> String, modifier: Modifier = 
         verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
         AuthHeroImage(
-            painter = painterResource(getImageByFileName("ic_mail")),
+            painter = painterResource(SharedRes.images.ic_mail),
             contentDescription = stringResource(SharedRes.strings.mail_icon),
             // `ic_mail` is a multicolor illustration; tinting would flatten it
             // into an unreadable silhouette, so keep its original colours.
