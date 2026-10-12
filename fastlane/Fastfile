@@ -1,5 +1,6 @@
 require 'base64'
 require 'fileutils'
+require 'tmpdir'
 
 # Under the Homebrew shell Ruby's default encoding is US-ASCII, and the first
 # `android beta` run died in String#strip on a UTF-8 byte from
@@ -383,6 +384,69 @@ platform :ios do
             skip_waiting_for_build_processing: options[:wait] == false,
             distribute_external: false
         )
+    end
+
+    desc "The App Store versions with their state, release type and locales, and the latest builds with their processing state; changes nothing"
+    lane :store_status do
+        asc_api_key
+        app = Spaceship::ConnectAPI::App.get(app_id: ASC_APP_ID)
+        app.get_app_store_versions(filter: { platform: 'IOS' }, limit: 5).each do |version|
+            locales = version.get_app_store_version_localizations.map(&:locale).sort
+            state = version.app_version_state || version.app_store_state
+            UI.message("version #{version.version_string}: #{state}, release #{version.release_type}, locales #{locales.join(' ')}")
+        end
+        Spaceship::ConnectAPI::Build.all(app_id: ASC_APP_ID, platform: 'IOS', limit: 5).each do |build|
+            UI.message("build #{build.app_version} (#{build.version}): #{build.processing_state}, uploaded #{build.uploaded_date}")
+        end
+    end
+
+    desc "Submit an uploaded build for App Review (version:1.2.3 build:59 notes:<dir of <locale>.txt>) and release it once approved, or hold it with release:manual. Creates the App Store version if needed and waits for the build to finish processing"
+    lane :submit_review do |options|
+        version = options[:version].to_s
+        build_number = options[:build].to_s
+        notes = options[:notes].to_s
+        UI.user_error!("version:<marketing version> is required, e.g. version:1.0.12") unless version.match?(/\A\d+(\.\d+){1,2}\z/)
+        UI.user_error!("build:<CFBundleVersion> is required, e.g. build:59") unless build_number.match?(/\A\d+\z/)
+        notes_dir = File.expand_path(notes, ROOT_DIR)
+        UI.user_error!("notes:<dir> with one <locale>.txt per App Store locale is required") if notes.empty? || !Dir.exist?(notes_dir)
+        api_key = asc_api_key
+
+        # Processing usually takes 5 to 30 minutes after the upload.
+        build = nil
+        (1..90).each do |attempt|
+            build = Spaceship::ConnectAPI::Build.all(app_id: ASC_APP_ID, version: version, build_number: build_number, platform: 'IOS').first
+            break if build && build.processing_state != 'PROCESSING'
+            UI.message("#{version} (#{build_number}) is #{build ? build.processing_state : 'not listed yet'}; checking again in 30 s (#{attempt}/90)")
+            sleep(30)
+        end
+        UI.user_error!("#{version} (#{build_number}) did not process: #{build ? build.processing_state : 'not listed'}") unless build&.processed?
+
+        # What's New is required in every locale the version carries, and deliver adds a locale
+        # for any key it is handed, so the notes have to name exactly the live version's locales.
+        live = Spaceship::ConnectAPI::App.get(app_id: ASC_APP_ID).get_live_app_store_version(platform: 'IOS')
+        UI.user_error!("No live App Store version to take the locales from") unless live
+        locales = live.get_app_store_version_localizations.map(&:locale).sort
+        files = Dir[File.join(notes_dir, '*.txt')].map { |path| File.basename(path, '.txt') }.sort
+        UI.user_error!("Notes for #{files.join(' ')}, but the App Store has #{locales.join(' ')}") unless files == locales
+        release_notes = locales.to_h { |locale| [locale, File.read(File.join(notes_dir, "#{locale}.txt")).strip] }
+
+        Dir.mktmpdir do |empty_metadata|
+            upload_to_app_store(
+                api_key: api_key,
+                app_version: version,
+                build_number: build_number,
+                # Only What's New changes: with an empty metadata tree the listing stays as it is.
+                metadata_path: empty_metadata,
+                release_notes: release_notes,
+                skip_binary_upload: true,
+                skip_screenshots: true,
+                submit_for_review: true,
+                automatic_release: options[:release].to_s != 'manual',
+                force: true,
+                run_precheck_before_submit: false,
+                precheck_include_in_app_purchases: false
+            )
+        end
     end
 
     desc "Upload the App Store listing — copy and screenshots, no binary"

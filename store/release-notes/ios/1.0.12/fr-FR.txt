@@ -1,0 +1,3 @@
+• Correction d'un plantage lors de la rotation d'un iPad.
+• Site web, Signaler un bug, Suggérer une fonctionnalité et Signaler une publicité s'ouvrent à nouveau sous iOS 18.
+• Les messages en bas de l'écran ne sont plus tronqués sur iPad et dans les Paramètres.

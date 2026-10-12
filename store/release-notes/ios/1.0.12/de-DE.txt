@@ -1,0 +1,3 @@
+• Absturz beim Drehen eines iPads behoben.
+• Website, Fehler melden, Funktion vorschlagen und Werbung melden öffnen sich unter iOS 18 wieder.
+• Meldungen am unteren Bildschirmrand werden auf dem iPad und in den Einstellungen nicht mehr abgeschnitten.

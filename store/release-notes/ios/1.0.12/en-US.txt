@@ -1,0 +1,3 @@
+• Fixed a crash when rotating an iPad.
+• Website, Report a bug, Suggest a feature and Report an ad open again on iOS 18.
+• Messages at the bottom of the screen are no longer cut off on iPad and in Settings.

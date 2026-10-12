@@ -1,0 +1,3 @@
+• Corrigida uma falha ao rodar um iPad.
+• Site, Relatar um bug, Sugira um recurso e Denunciar um anúncio voltam a abrir no iOS 18.
+• As mensagens na parte inferior do ecrã já não ficam cortadas no iPad nem nas Configurações.

@@ -100,6 +100,22 @@ Set CFBundleShortVersionString in iosApp/Info.plist (version:1.2.3); CFBundleVer
 
 Archive locally and upload to TestFlight — needs the signing identity, and RUSTHUB_RC_APPLE_KEY in the environment for a build meant for App Review (without it RevenueCat is inert); this Mac's release macOS no longer trips ITMS-90111
 
+### ios store_status
+
+```sh
+[bundle exec] fastlane ios store_status
+```
+
+The App Store versions with their state, release type and locales, and the latest builds with their processing state; changes nothing
+
+### ios submit_review
+
+```sh
+[bundle exec] fastlane ios submit_review
+```
+
+Submit an uploaded build for App Review (version:1.2.3 build:59 notes:<dir of <locale>.txt>) and release it once approved, or hold it with release:manual. Creates the App Store version if needed and waits for the build to finish processing
+
 ### ios publish_listing
 
 ```sh

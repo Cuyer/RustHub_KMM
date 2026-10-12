@@ -1,0 +1,3 @@
+• Naprawiono awarię przy obracaniu iPada.
+• Strona, Zgłoś błąd, Zaproponuj funkcję i Zgłoś reklamę znów działają na iOS 18.
+• Komunikaty u dołu ekranu nie są już ucinane na iPadzie i w Ustawieniach.

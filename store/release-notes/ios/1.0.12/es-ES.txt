@@ -1,0 +1,3 @@
+• Corregido un cierre inesperado al girar un iPad.
+• Sitio web, Informar un error, Sugerir una característica e Informar de un anuncio vuelven a abrirse en iOS 18.
+• Los mensajes de la parte inferior de la pantalla ya no se cortan en el iPad ni en Ajustes.
