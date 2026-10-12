@@ -54,7 +54,7 @@ kotlin {
         namespace = "pl.cuyer.rusthub"
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) {
-                minorApiLevel = 0
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
             }
         }
         minSdk {
