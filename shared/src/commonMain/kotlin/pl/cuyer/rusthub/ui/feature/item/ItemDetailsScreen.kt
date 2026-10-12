@@ -66,7 +66,6 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -2332,8 +2331,8 @@ private fun RaidHpSlider(
     val localHpState = remember(sliderMax) { mutableIntStateOf(coercedHp) }
     val sliderState = rememberSliderState(
         value = coercedHp.toFloat(),
-        valueRange = 0f..sliderMax.toFloat(),
-        steps = 0
+        steps = 0,
+        trackRange = 0f..sliderMax.toFloat(),
     )
 
     // Releasing the thumb used to emit twice for the same value - once from
@@ -2351,18 +2350,14 @@ private fun RaidHpSlider(
         }
     }
 
-    // Remembered rather than rebuilt in the composable body: assigning the
-    // property inline ran on every recomposition and handed the slider state a
-    // freshly capturing lambda each time.
+    // Remembered rather than rebuilt in the composable body, so the Slider below
+    // is not handed a freshly capturing lambda on every recomposition.
     val onValueChangeFinished = remember(sliderState, maxHealth) {
         {
             val value = sliderState.value.roundToInt().coerceIn(0, maxHealth)
             localHpState.intValue = value
             emitHp(value)
         }
-    }
-    SideEffect {
-        sliderState.onValueChangeFinished = onValueChangeFinished
     }
 
     LaunchedEffect(coercedHp, sliderMax) {
@@ -2402,6 +2397,7 @@ private fun RaidHpSlider(
         )
         Slider(
             state = sliderState,
+            onValueChangeFinished = onValueChangeFinished,
             // The "x / y HP" label is a sibling node, so without these the
             // control itself announces only a bare percentage.
             modifier = Modifier.semantics {

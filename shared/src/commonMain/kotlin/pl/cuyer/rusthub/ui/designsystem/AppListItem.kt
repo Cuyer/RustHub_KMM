@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.designsystem
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
@@ -18,6 +19,14 @@ object AppListItemDefaults {
     val Gap = 8.dp
 
     val ContentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+
+    /**
+     * Minimum row height, whatever the number of text lines. Material3 1.13.0-alpha02 sizes
+     * expressive list items by their lines (72 dp for a supporting line, 88 dp for three), which
+     * grew every two-line row here by 12 dp; the rows keep the single 56 dp they were designed
+     * with. A min height set by the caller wins over Material's line-based default.
+     */
+    val MinHeight = 56.dp
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
@@ -87,7 +96,7 @@ fun AppListItem(
 ) {
     ListItem(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.defaultMinSize(minHeight = AppListItemDefaults.MinHeight),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -120,8 +129,9 @@ fun AppListItem(
     contentPadding: PaddingValues = AppListItemDefaults.ContentPadding,
     content: @Composable () -> Unit,
 ) {
-    // CMP material3 alpha22 still has no non-interactive expressive ListItem
-    // overload (arrives alpha23+), so the inert onClick stays for layout. But
+    // Written against CMP material3 alpha22, which had no non-interactive
+    // expressive ListItem overload (1.13.0-alpha02 has one), so the inert
+    // onClick stays for layout. But
     // passing `enabled = true` alongside it published a real onClick action and
     // painted a ripple, so TalkBack said "double tap to activate" on every
     // static spawn, NPC, CCTV, puzzle, clone and skeleton row - none of which do
@@ -130,7 +140,7 @@ fun AppListItem(
     // disabled palette to the enabled one so nothing greys out.
     ListItem(
         onClick = {},
-        modifier = modifier,
+        modifier = modifier.defaultMinSize(minHeight = AppListItemDefaults.MinHeight),
         enabled = false,
         leadingContent = leadingContent,
         trailingContent = trailingContent,

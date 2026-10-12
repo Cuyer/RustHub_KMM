@@ -10,7 +10,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
@@ -167,7 +167,7 @@ fun AppTextField(
         },
         readOnly = readOnly,
         interactionSource = interactionSource,
-        inputTransformation = maxLength?.let { InputTransformation.maxLength(it) },
+        inputTransformation = maxLength?.let { InputTransformation.maxLengthReject(it) },
         suffix = suffix,
         isError = isError,
         supportingText = when {

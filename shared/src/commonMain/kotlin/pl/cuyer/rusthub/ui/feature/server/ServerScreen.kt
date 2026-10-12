@@ -869,7 +869,7 @@ private fun ServerFilterChips(
             checked = wipingSoonActive,
             onClick = onWipingSoonSelected,
             position = SegmentPosition.TRAILING,
-            colors = ToggleButtonDefaults.toggleButtonColors(
+            colors = ToggleButtonDefaults.colors(
                 checkedContainerColor = MaterialTheme.colorScheme.tertiary,
                 checkedContentColor = MaterialTheme.colorScheme.onTertiary,
             ),

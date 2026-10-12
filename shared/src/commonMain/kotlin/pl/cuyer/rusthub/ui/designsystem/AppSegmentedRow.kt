@@ -36,7 +36,7 @@ fun AppSegment(
     onClick: () -> Unit,
     position: SegmentPosition,
     modifier: Modifier = Modifier,
-    colors: ToggleButtonColors = ToggleButtonDefaults.toggleButtonColors(),
+    colors: ToggleButtonColors = ToggleButtonDefaults.colors(),
     content: @Composable RowScope.() -> Unit,
 ) {
     // Expressive is felt as well as seen: a segment tick under the finger.
@@ -84,7 +84,7 @@ private fun segmentShapes(position: SegmentPosition): ToggleButtonShapes {
         SegmentPosition.MIDDLE -> RoundedCornerShape(join)
         SegmentPosition.ONLY -> RoundedCornerShape(outer)
     }
-    return ToggleButtonDefaults.shapes(
+    return ToggleButtonShapes(
         shape = resting,
         pressedShape = MaterialTheme.shapes.extraLarge,
         checkedShape = MaterialTheme.shapes.medium,

@@ -68,9 +68,10 @@ glance = "1.3.0-alpha02"
 # and no direct androidx material3/nav3-ui pin: a second version source for
 # the same classes is how compile-time and runtime APIs drift apart.
 composeMultiplatform = "1.13.0-alpha02"
-# CMP material3 alpha: the stable line has no Expressive APIs.
-# 1.12.0-alpha03 wraps androidx material3 1.5.0-alpha22.
-composeMultiplatformMaterial3 = "1.12.0-alpha03"
+# CMP material3 alpha: the stable line has no Expressive APIs. Kept on the
+# train of `composeMultiplatform`, whose runtime/foundation/ui its iOS klibs
+# are compiled against. 1.13.0-alpha02 wraps androidx material3 1.5.0-alpha28.
+composeMultiplatformMaterial3 = "1.13.0-alpha02"
 # material3-adaptive family; 1.3.0 wraps androidx adaptive 1.3.0.
 composeMultiplatformAdaptive = "1.3.0"
 # Navigation 3: only navigation3-ui has a separate JetBrains multiplatform

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -681,7 +682,9 @@ private fun AccountSummary(
     ListItem(
         onClick = {},
         enabled = false,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = AppListItemDefaults.MinHeight),
         shapes = SettingsGroupDefaults.rowShapes(SettingsRowPosition.ONLY),
         colors = with(AppListItemDefaults) {
             AppListItemDefaults.colors(
@@ -1117,7 +1120,9 @@ private fun SettingsButton(
     ListItem(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = AppListItemDefaults.MinHeight),
         leadingContent = {
             Icon(
                 imageVector = icon,
@@ -1194,6 +1199,7 @@ private fun SettingsSwitchRow(
         onClick = { onCheckedChange(!checked) },
         modifier = modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = AppListItemDefaults.MinHeight)
             .semantics {
                 role = Role.Switch
                 toggleableState = ToggleableState(checked)

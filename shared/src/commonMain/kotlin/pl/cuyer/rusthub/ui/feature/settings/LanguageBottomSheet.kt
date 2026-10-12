@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.ui.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
@@ -82,6 +83,7 @@ fun LanguageBottomSheet(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = AppListItemDefaults.MinHeight)
                             .semantics {
                                 role = Role.RadioButton
                                 this.selected = isSelected
