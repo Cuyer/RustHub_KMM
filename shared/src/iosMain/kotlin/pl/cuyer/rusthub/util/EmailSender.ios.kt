@@ -1,13 +1,21 @@
 package pl.cuyer.rusthub.util
 
+import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 
 actual class EmailSender {
     /**
-     * Opens the system mail composer. Called straight from the UI thread rather than
-     * dispatched onto the main queue, because `openURL` only reports whether a handler
-     * took the mailto: link through its return value, and an async dispatch would drop it.
+     * Opens the system mail composer and reports whether a mail client took the link.
+     *
+     * The answer comes from the completion handler of `open(_:options:completionHandler:)`,
+     * which UIKit calls on the main thread once it has tried. It used to be the return value
+     * of the one-argument `openURL:`, but since iOS 18 that call opens nothing and returns
+     * `false` ("BUG IN CLIENT OF UIKIT ... Force returning false (NO)"), so Report a bug,
+     * Suggest a feature and Report an ad all ended in the failure snackbar without Mail.
      *
      * There is no `MFMailComposeViewController` here, so [body] rides in the `mailto:`
      * query rather than being set on a compose controller. Same visible result — Mail
@@ -17,7 +25,7 @@ actual class EmailSender {
      * rather than appended as `&body=`, which some handlers render as a leading blank
      * line.
      */
-    actual fun sendEmail(recipient: String, subject: String, body: String): Boolean {
+    actual suspend fun sendEmail(recipient: String, subject: String, body: String): Boolean {
         val query = buildString {
             append("subject=")
             append(subject.percentEncodeQueryComponent())
@@ -27,7 +35,17 @@ actual class EmailSender {
             }
         }
         val url = NSURL.URLWithString("mailto:$recipient?$query") ?: return false
-        return UIApplication.sharedApplication.openURL(url)
+        return withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine { continuation ->
+                UIApplication.sharedApplication.openURL(
+                    url,
+                    options = emptyMap<Any?, Any?>(),
+                    completionHandler = { opened ->
+                        if (continuation.isActive) continuation.resume(opened)
+                    },
+                )
+            }
+        }
     }
 }
 

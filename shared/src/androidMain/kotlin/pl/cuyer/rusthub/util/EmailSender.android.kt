@@ -5,7 +5,7 @@ import android.content.Intent
 import androidx.core.net.toUri
 
 actual class EmailSender(private val activityProvider: ActivityProvider) {
-    actual fun sendEmail(recipient: String, subject: String, body: String): Boolean {
+    actual suspend fun sendEmail(recipient: String, subject: String, body: String): Boolean {
         val context = activityProvider.currentActivity() ?: return false
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = "mailto:".toUri()

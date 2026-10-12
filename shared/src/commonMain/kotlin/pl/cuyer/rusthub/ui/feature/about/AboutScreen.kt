@@ -170,12 +170,12 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                         label = stringResource(SharedRes.strings.report_bug),
                         icon = Icons.Default.BugReport,
                         onClick = {
-                            val sent = emailSender.sendEmail(
-                                "rusthubapp@gmail.com",
-                                "RustHub - bug report",
-                            )
-                            if (!sent) {
-                                scope.launch {
+                            scope.launch {
+                                val sent = emailSender.sendEmail(
+                                    "rusthubapp@gmail.com",
+                                    "RustHub - bug report",
+                                )
+                                if (!sent) {
                                     SnackbarController.sendEvent(
                                         SnackbarEvent(message = errorOops)
                                     )
@@ -187,12 +187,12 @@ fun AboutScreen(onNavigateUp: () -> Unit) {
                         label = stringResource(SharedRes.strings.suggest_feature),
                         icon = Icons.Default.Lightbulb,
                         onClick = {
-                            val sent = emailSender.sendEmail(
-                                "rusthubapp@gmail.com",
-                                "RustHub - feature suggestion",
-                            )
-                            if (!sent) {
-                                scope.launch {
+                            scope.launch {
+                                val sent = emailSender.sendEmail(
+                                    "rusthubapp@gmail.com",
+                                    "RustHub - feature suggestion",
+                                )
+                                if (!sent) {
                                     SnackbarController.sendEvent(
                                         SnackbarEvent(message = errorOops)
                                     )

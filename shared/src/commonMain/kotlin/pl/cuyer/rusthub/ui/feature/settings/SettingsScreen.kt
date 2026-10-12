@@ -957,24 +957,25 @@ private fun OtherSection(
                 supportingText = stringResource(SharedRes.strings.report_ad_subtitle),
                 icon = Icons.Default.Report,
                 onClick = {
-                    val sent = emailSender.sendEmail(
-                        recipient = SupportEmail,
-                        subject = reportSubject,
-                        body = adReportBody(
-                            context = AdReportContext(
-                                versionName = AppInfo.versionName,
-                                versionCode = versionCode,
-                                buildType = if (BuildType.isDebug) "debug" else "release",
-                                platform = getPlatform().name,
-                                languageTag = language.toLanguageTag(),
-                                occurredAtEpochMillis = Clock.System.now()
-                                    .toEpochMilliseconds(),
-                            ),
-                            labels = AdReportLabels(prompt = reportPrompt),
+                    val body = adReportBody(
+                        context = AdReportContext(
+                            versionName = AppInfo.versionName,
+                            versionCode = versionCode,
+                            buildType = if (BuildType.isDebug) "debug" else "release",
+                            platform = getPlatform().name,
+                            languageTag = language.toLanguageTag(),
+                            occurredAtEpochMillis = Clock.System.now()
+                                .toEpochMilliseconds(),
                         ),
+                        labels = AdReportLabels(prompt = reportPrompt),
                     )
-                    if (!sent) {
-                        scope.launch {
+                    scope.launch {
+                        val sent = emailSender.sendEmail(
+                            recipient = SupportEmail,
+                            subject = reportSubject,
+                            body = body,
+                        )
+                        if (!sent) {
                             SnackbarController.sendEvent(
                                 SnackbarEvent(message = noEmailApp)
                             )
