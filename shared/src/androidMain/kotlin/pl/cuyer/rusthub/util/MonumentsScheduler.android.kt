@@ -7,7 +7,6 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import pl.cuyer.rusthub.work.MonumentsWorker
 import java.util.concurrent.TimeUnit
 
@@ -21,7 +20,7 @@ actual class MonumentsScheduler(private val context: Context) {
                     .build()
             )
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+        WorkManagerGuard.getInstance(context)?.enqueueUniquePeriodicWork(
             WORK_NAME_PERIODIC,
             ExistingPeriodicWorkPolicy.KEEP,
             request
@@ -36,7 +35,7 @@ actual class MonumentsScheduler(private val context: Context) {
                     .build()
             )
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        WorkManagerGuard.getInstance(context)?.enqueueUniqueWork(
             WORK_NAME,
             ExistingWorkPolicy.REPLACE,
             request

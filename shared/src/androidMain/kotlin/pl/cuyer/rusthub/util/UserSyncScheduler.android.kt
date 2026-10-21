@@ -5,7 +5,6 @@ import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import pl.cuyer.rusthub.work.UserSyncWorker
 
 actual class UserSyncScheduler(private val context: Context) {
@@ -17,7 +16,7 @@ actual class UserSyncScheduler(private val context: Context) {
                     .build()
             )
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        WorkManagerGuard.getInstance(context)?.enqueueUniqueWork(
             WORK_NAME,
             ExistingWorkPolicy.REPLACE,
             request
@@ -25,7 +24,7 @@ actual class UserSyncScheduler(private val context: Context) {
     }
 
     actual fun cancel() {
-        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+        WorkManagerGuard.getInstance(context)?.cancelUniqueWork(WORK_NAME)
     }
 
     companion object {

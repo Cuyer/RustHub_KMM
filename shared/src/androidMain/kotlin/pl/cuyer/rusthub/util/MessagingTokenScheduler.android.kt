@@ -8,7 +8,6 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import pl.cuyer.rusthub.work.TokenRefreshWorker
 import java.util.concurrent.TimeUnit
 
@@ -23,7 +22,7 @@ actual class MessagingTokenScheduler(
             .setInitialDelay(30, TimeUnit.DAYS)
             .setConstraints(connectedNetworkConstraint())
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+        WorkManagerGuard.getInstance(context)?.enqueueUniquePeriodicWork(
             TokenRefreshWorker.WORK_NAME,
             ExistingPeriodicWorkPolicy.KEEP,
             request
@@ -39,7 +38,7 @@ actual class MessagingTokenScheduler(
                 TimeUnit.SECONDS,
             )
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        WorkManagerGuard.getInstance(context)?.enqueueUniqueWork(
             TokenRefreshWorker.RETRY_WORK_NAME,
             ExistingWorkPolicy.KEEP,
             request,

@@ -5,13 +5,12 @@ import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.workDataOf
 import pl.cuyer.rusthub.work.RaidAlarmRestoreWorker
 
 actual class RaidReminderScheduler(private val context: Context) {
     actual fun refresh() {
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        WorkManagerGuard.getInstance(context)?.enqueueUniqueWork(
             SYNC_WORK_NAME,
             ExistingWorkPolicy.KEEP,
             OneTimeWorkRequestBuilder<RaidAlarmRestoreWorker>()
@@ -24,7 +23,7 @@ actual class RaidReminderScheduler(private val context: Context) {
 
     /** Local re-arming is separate so reboot recovery also works in airplane mode. */
     fun restoreLocal() {
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        WorkManagerGuard.getInstance(context)?.enqueueUniqueWork(
             LOCAL_WORK_NAME,
             ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<RaidAlarmRestoreWorker>().build(),

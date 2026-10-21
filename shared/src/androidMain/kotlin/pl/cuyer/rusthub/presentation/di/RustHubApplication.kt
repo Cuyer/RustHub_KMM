@@ -10,7 +10,6 @@ import android.os.Trace
 import android.provider.Settings
 import android.util.Log
 import androidx.work.Configuration
-import androidx.work.WorkManager
 import com.google.firebase.FirebaseApp
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.appcheck.AppCheckProviderFactory
@@ -39,10 +38,11 @@ import pl.cuyer.rusthub.domain.usecase.RestoreCredentialsUseCase
 import pl.cuyer.rusthub.util.ActivityProvider
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
 import pl.cuyer.rusthub.util.AutomationFlags
-import pl.cuyer.rusthub.util.BroadcastDeliveryCrashGuard
 import pl.cuyer.rusthub.util.IncompleteInstall
+import pl.cuyer.rusthub.util.MainLooperCrashGuard
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.util.RaidReminderScheduler
+import pl.cuyer.rusthub.util.WorkManagerGuard
 import pl.cuyer.rusthub.work.CustomWorkerFactory
 
 
@@ -109,7 +109,7 @@ abstract class RustHubApplication : Application() {
         Trace.beginSection("RustHubApplication.onCreate")
         try {
             super.onCreate()
-            BroadcastDeliveryCrashGuard.install()
+            MainLooperCrashGuard.install()
             val config = environmentConfig
             AndroidEnvironmentConfigHolder.initialize(config)
             applyAnalyticsCollectionPolicy(config)
@@ -159,14 +159,10 @@ abstract class RustHubApplication : Application() {
 
                 NotificationPresenter(this@RustHubApplication).createDefaultChannels()
                 koinReady.complete(Unit)
-                try {
-                    WorkManager.getInstance(this@RustHubApplication)
-                } catch (_: IllegalStateException) {
-                    WorkManager.initialize(
-                        this@RustHubApplication,
-                        resolvedWorkManagerConfiguration,
-                    )
-                }
+                WorkManagerGuard.initialize(
+                    this@RustHubApplication,
+                    resolvedWorkManagerConfiguration,
+                )
             }
         } finally {
             Trace.endSection()

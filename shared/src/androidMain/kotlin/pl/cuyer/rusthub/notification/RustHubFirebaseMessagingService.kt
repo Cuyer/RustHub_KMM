@@ -20,6 +20,7 @@ import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
+import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.MessagingRegistrationManager
 import pl.cuyer.rusthub.util.NotificationPresenter
 import pl.cuyer.rusthub.util.toAnalyticsBundle
@@ -110,7 +111,17 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
      * stopped under a registration that is still running.
      */
     override fun onRegistered(installationId: String) {
-        val app = application as RustHubApplication
+        // Crashlytics shows this callback arrive on a process whose Application is the
+        // framework base class rather than RustHubApplication. In that process nothing
+        // ran onCreate, so Koin does not exist and registration can only be skipped.
+        val app = application as? RustHubApplication ?: run {
+            CrashReporter.recordException(
+                IllegalStateException(
+                    "onRegistered without RustHubApplication: ${application.javaClass.name}",
+                ),
+            )
+            return
+        }
         serviceScope.launch {
             app.koinReady.await()
             val registrationManager: MessagingRegistrationManager = get()
