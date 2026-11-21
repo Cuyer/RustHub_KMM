@@ -1,0 +1,2 @@
+• Mejoras de estabilidad y rendimiento.
+• Componentes de la aplicación actualizados y correcciones de errores.

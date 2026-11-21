@@ -31,6 +31,14 @@ Bump versionName and versionCode
 
 Upload the Android App Bundle to Google Play
 
+### android promote
+
+```sh
+[bundle exec] fastlane android promote
+```
+
+Promote the uploaded version from a test track to production without uploading another binary (version_code defaults to the current project version)
+
 ### android publish_listing
 
 ```sh
@@ -90,7 +98,15 @@ The Xcode Cloud workflow's last runs; starts nothing
 [bundle exec] fastlane ios bump_version
 ```
 
-Set CFBundleShortVersionString in iosApp/Info.plist (version:1.2.3); CFBundleVersion is Xcode Cloud's to assign
+Set CFBundleShortVersionString in iosApp/Info.plist (version:1.2.3); build:<number> also sets CFBundleVersion
+
+### ios release
+
+```sh
+[bundle exec] fastlane ios release
+```
+
+One command: bump, commit, push, build in Xcode Cloud, wait for processing and submit to App Review with automatic release; version/build/notes are optional, bump:false retries the prepared release
 
 ### ios beta_local
 

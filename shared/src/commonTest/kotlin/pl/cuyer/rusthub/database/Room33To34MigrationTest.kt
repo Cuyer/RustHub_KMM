@@ -102,7 +102,7 @@ class Room33To34MigrationTest {
                     while (statement.step()) {
                         if (statement.getText(1) == "blockers") {
                             found = statement.getLong(3) to
-                                statement.getText(4).takeIf { !statement.isNull(4) }
+                                if (statement.isNull(4)) null else statement.getText(4)
                         }
                     }
                     requireNotNull(found) { "blockers column missing" }

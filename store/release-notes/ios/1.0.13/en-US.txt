@@ -1,0 +1,2 @@
+• Stability and performance improvements.
+• Updated app components and bug fixes.

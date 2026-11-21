@@ -20,9 +20,9 @@ to both Android and iOS from one shared codebase.
 
 - **Platforms shipped:** Android (production), iOS (skeleton — see §10).
 - **Languages:** Kotlin (shared + Android), Swift (iOS host).
-- **Min Android SDK:** 30 · **Compile SDK:** 37 · **iOS deployment target:** 16.0
-- **Kotlin:** 2.3.21 · **Koin:** 4.2.1 · **Ktor:** 3.5.1 · **Room:** 3.0.0 (KMP)
-- **JVM toolchain:** 17
+- **Min Android SDK:** 26 · **Compile SDK:** 37.1 · **iOS deployment target:** 16.6
+- **Kotlin:** 2.4.21 · **Koin:** 4.2.2 · **Ktor:** 3.6.1 · **Room:** 3.0.3 (KMP)
+- **AGP:** 9.5.2 · **Gradle:** 9.9.2 · **JVM toolchain:** 17
 
 The app is offline-first: Room + DataStore back the cache, Ktor talks to
 `api.rusthub.me`, and per-feature sync coordinators reconcile in the background.

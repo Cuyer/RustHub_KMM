@@ -1,6 +1,11 @@
 #!/bin/sh
 set -e
 
+if [ -z "${RUSTHUB_RC_APPLE_KEY:-}" ]; then
+    echo "error: RUSTHUB_RC_APPLE_KEY must be set in the Xcode Cloud workflow" >&2
+    exit 1
+fi
+
 # Xcode Cloud images ship no Java runtime, but the app target's "Compile Kotlin
 # Framework" phase runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode`.
 # Without a JDK the archive dies with:

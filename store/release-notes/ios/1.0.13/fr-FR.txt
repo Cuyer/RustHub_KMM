@@ -1,0 +1,2 @@
+• Améliorations de la stabilité et des performances.
+• Composants de l’application mis à jour et corrections de bugs.

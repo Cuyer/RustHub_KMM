@@ -2352,6 +2352,9 @@ private fun RaidHpSlider(
 
     // Remembered rather than rebuilt in the composable body, so the Slider below
     // is not handed a freshly capturing lambda on every recomposition.
+    val onValueChange = remember(sliderState) {
+        { value: Float -> sliderState.value = value }
+    }
     val onValueChangeFinished = remember(sliderState, maxHealth) {
         {
             val value = sliderState.value.roundToInt().coerceIn(0, maxHealth)
@@ -2397,6 +2400,7 @@ private fun RaidHpSlider(
         )
         Slider(
             state = sliderState,
+            onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished,
             // The "x / y HP" label is a sibling node, so without these the
             // control itself announces only a bare percentage.

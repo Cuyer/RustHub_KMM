@@ -77,6 +77,10 @@ kotlin {
         iosArm64(),
         iosSimulatorArm64(),
     ).forEach { iosTarget ->
+        val swiftLibDir = if (iosTarget.name == "iosArm64") "iphoneos" else "iphonesimulator"
+        iosTarget.binaries.getTest(NativeBuildType.DEBUG).linkerOpts(
+            "-L$appleDeveloperDir/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$swiftLibDir/"
+        )
         iosTarget.binaries.framework {
             baseName = "shared"
             isStatic = false
@@ -91,7 +95,6 @@ kotlin {
             // a versioned Xcode-16.4.app, an Xcodes.app-managed path) leaves the
             // hardcoded path missing, and the only symptom is an undefined
             // __swift_FORCE_LOAD_$_swiftCompatibility56 at link time.
-            val swiftLibDir = if (iosTarget.name == "iosArm64") "iphoneos" else "iphonesimulator"
             linkerOpts("-L$appleDeveloperDir/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$swiftLibDir/")
 
             // Ship the framework's privacy manifest inside shared.framework. The
