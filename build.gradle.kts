@@ -9,7 +9,7 @@ buildscript {
                 "org.apache.commons:commons-lang3" to "3.18.0",
                 "org.jdom:jdom2" to "2.0.6.1",
                 "org.bitbucket.b_c:jose4j" to "0.9.6",
-                "com.google.guava:guava" to "32.0.1-jre",
+                "com.google.guava:guava" to "33.7.2-jre",
                 "com.google.code.gson:gson" to "2.8.9"
             )["${requested.group}:${requested.name}"]
             if (patched != null) {
@@ -52,19 +52,23 @@ plugins {
 // including the iOS-only :shared:embedAndSignAppleFrameworkForXcode that Xcode
 // runs, which is how Xcode Cloud found it.
 
-// Each module also has an independent plugin classpath.
+// Each module has an independent plugin classpath and runtime/tooling dependencies.
 subprojects {
-    buildscript.configurations.configureEach {
+    fun org.gradle.api.artifacts.Configuration.useSecurityMinimums() {
         resolutionStrategy.eachDependency {
             val patched = mapOf(
                 "org.bouncycastle:bcprov-jdk18on" to "1.85",
                 "org.bouncycastle:bcpkix-jdk18on" to "1.85",
                 "org.bouncycastle:bcutil-jdk18on" to "1.85",
                 "org.apache.commons:commons-lang3" to "3.18.0",
+                "commons-io:commons-io" to "2.16.1",
+                "org.apache.httpcomponents:httpclient" to "4.5.14",
+                "io.opentelemetry:opentelemetry-api" to "1.67.0",
                 "org.jdom:jdom2" to "2.0.6.1",
                 "org.bitbucket.b_c:jose4j" to "0.9.6",
-                "com.google.guava:guava" to "32.0.1-jre",
-                "com.google.code.gson:gson" to "2.8.9"
+                "com.google.guava:guava" to "33.7.2-jre",
+                "com.google.code.gson:gson" to "2.8.9",
+                "com.google.protobuf:protobuf-javalite" to "4.36.2"
             )["${requested.group}:${requested.name}"]
             if (patched != null) {
                 fun parts(version: String) = version.substringBefore("-").split(".").map { it.toIntOrNull() ?: 0 }
@@ -75,9 +79,11 @@ subprojects {
                     .firstOrNull { it != 0 } ?: 0
                 if (order < 0) {
                     useVersion(patched)
-                    because("Use the patched minimum for vulnerable build tooling dependencies")
+                    because("Use the patched minimum for vulnerable dependencies")
                 }
             }
         }
     }
+    buildscript.configurations.configureEach { useSecurityMinimums() }
+    configurations.configureEach { useSecurityMinimums() }
 }

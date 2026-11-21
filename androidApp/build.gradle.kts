@@ -72,7 +72,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 365
+        versionCode = 366
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         // What the vkid.manifest.placeholders plugin used to inject. The VK ID
@@ -275,8 +275,8 @@ androidComponents {
 
 dependencies {
     constraints {
-        implementation("com.google.guava:guava:32.0.1-jre") {
-            because("Fix the temporary-directory disclosure in Guava 32.0.0")
+        implementation("com.google.guava:guava:33.7.2-jre") {
+            because("Use the patched minimum for vulnerable Guava releases")
         }
     }
 
