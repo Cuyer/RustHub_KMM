@@ -200,9 +200,14 @@ def main() -> int:
     wait.add_argument("--run", required=True)
     wait.add_argument("--timeout", type=int, default=3600)
     wait.add_argument("--poll", type=int, default=60)
+    actions = sub.add_parser("actions")
+    actions.add_argument("--run", required=True)
     args = parser.parse_args()
 
     api = Api()
+    if args.command == "actions":
+        print_run_issues(api, args.run)
+        return 0
     if args.command == "wait":
         return wait_for_run(api, args.run, args.timeout, args.poll)
 

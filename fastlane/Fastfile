@@ -388,6 +388,14 @@ platform :ios do
         xcode_cloud('status', '--app', ASC_APP_ID, '--workflow', XCODE_CLOUD_WORKFLOW)
     end
 
+    desc "Show action progress and errors for one Xcode Cloud run (run:<id>); starts nothing"
+    lane :cloud_actions do |options|
+        asc_api_key
+        run_id = options[:run].to_s
+        UI.user_error!("run:<ciBuildRun id> is required") if run_id.empty?
+        xcode_cloud('actions', '--run', run_id)
+    end
+
     desc "Set CFBundleShortVersionString in iosApp/Info.plist (version:1.2.3); build:<number> also sets CFBundleVersion"
     lane :bump_version do |options|
         version = options[:version].to_s

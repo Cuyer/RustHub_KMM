@@ -92,6 +92,14 @@ Start the Xcode Cloud 'App Store' workflow on the pushed branch (branch:<name>, 
 
 The Xcode Cloud workflow's last runs; starts nothing
 
+### ios cloud_actions
+
+```sh
+[bundle exec] fastlane ios cloud_actions
+```
+
+Show action progress and errors for one Xcode Cloud run (run:<id>); starts nothing
+
 ### ios bump_version
 
 ```sh
