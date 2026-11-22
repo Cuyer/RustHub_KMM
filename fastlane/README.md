@@ -124,6 +124,14 @@ One command: bump, commit, push, build in Xcode Cloud, wait for processing and s
 
 Archive locally and upload to TestFlight — needs the signing identity, and RUSTHUB_RC_APPLE_KEY in the environment for a build meant for App Review (without it RevenueCat is inert); this Mac's release macOS no longer trips ITMS-90111
 
+### ios release_local
+
+```sh
+[bundle exec] fastlane ios release_local
+```
+
+Local fallback for cloud network failures: archive, upload, wait for processing and submit to App Review with automatic release (uses the version/build already in Info.plist)
+
 ### ios store_status
 
 ```sh

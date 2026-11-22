@@ -314,12 +314,12 @@ end
 # ---------------------------------------------------------------------------
 # iOS
 #
-# The archive is built by Xcode Cloud, never here: the "App Store" workflow
-# holds the release signing and RUSTHUB_RC_APPLE_KEY, and its post-action
-# submits every archive to TestFlight external testing (Beta App Review). So
-# `beta` starts that workflow on the pushed branch and waits; nothing about a
-# certificate or a provisioning profile has to exist on this machine. The
-# listing lanes below (deliver) are unchanged and have run.
+# The default archive is built by Xcode Cloud: the "App Store" workflow holds
+# the release signing and RUSTHUB_RC_APPLE_KEY, and its post-action submits every
+# archive to TestFlight external testing (Beta App Review). `release_local` is
+# the fallback after repeated cloud network failures; it uses this Mac's Apple
+# Distribution identity and the Apple key from ~/.gradle/gradle.properties.
+# Both paths submit the processed build to App Review with automatic release.
 # ---------------------------------------------------------------------------
 
 # The App Store Connect API key. From the environment (fastlane/.env locally,
@@ -480,6 +480,25 @@ platform :ios do
             skip_waiting_for_build_processing: options[:wait] == false,
             distribute_external: false
         )
+    end
+
+    desc "Local fallback for cloud network failures: archive, upload, wait for processing and submit to App Review with automatic release (uses the version/build already in Info.plist)"
+    lane :release_local do |options|
+        plist = File.join(ROOT_DIR, 'iosApp', 'iosApp', 'Info.plist')
+        version = get_info_plist_value(path: plist, key: 'CFBundleShortVersionString').to_s
+        build_number = get_info_plist_value(path: plist, key: 'CFBundleVersion').to_s
+        notes = options[:notes].to_s
+        notes = File.join('store', 'release-notes', 'ios', version) if notes.empty?
+        notes_dir = File.expand_path(notes, ROOT_DIR)
+        UI.user_error!("No release notes at #{notes_dir}") unless Dir.exist?(notes_dir)
+        beta_local(wait: true)
+        submit_review(
+            version: version,
+            build: build_number,
+            notes: notes_dir,
+            release: options[:release]
+        )
+        UI.success("iOS #{version} (#{build_number}) was built locally, submitted for App Review and will release automatically after approval.")
     end
 
     desc "The App Store versions with their state, release type and locales, and the latest builds with their processing state; changes nothing"
