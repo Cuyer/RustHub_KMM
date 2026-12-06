@@ -8,6 +8,7 @@ import kotlinx.serialization.modules.subclass
 import pl.cuyer.rusthub.presentation.navigation.About
 import pl.cuyer.rusthub.presentation.navigation.ChangePassword
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
+import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
 import pl.cuyer.rusthub.presentation.navigation.Credentials
 import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
 import pl.cuyer.rusthub.presentation.navigation.FarmingCalculator
@@ -31,8 +32,9 @@ import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 /**
  * Back-stack save/restore needs every AppDestination registered for NavKey
  * polymorphism — reflection-free platforms (iOS) throw at startup otherwise,
- * and Android would fail on process-death restore. All 22 carry @SerialName,
- * so wire format is stable.
+ * and Android throws in onSaveInstanceState as soon as one is on a stack.
+ * All 23 carry @SerialName, so wire format is stable; AppDestinationSavedStateTest
+ * fails when a destination is declared but not registered here.
  */
 val appDestinationSavedStateConfiguration: SavedStateConfiguration =
     SavedStateConfiguration {
@@ -47,6 +49,7 @@ val appDestinationSavedStateConfiguration: SavedStateConfiguration =
                 subclass(UpgradeAccount::class)
                 subclass(ConfirmEmail::class)
                 subclass(ServerDetails::class)
+                subclass(ConsoleServerDetails::class)
                 subclass(ItemList::class)
                 subclass(ItemDetails::class)
                 subclass(MonumentList::class)
