@@ -59,6 +59,8 @@
     <string name="force_wipe_reminders_permission_required">Для ввімкнення нагадувань про форс-вайп потрібен дозвіл на сповіщення.</string>
     <string name="force_wipe_notification_title">Скоро форс-вайп</string>
     <string name="force_wipe_notification_body">Форс-вайп у Rust через %s</string>
+    <string name="console_wipe_notification_title">Вайп на сервері Rust Console</string>
+    <string name="console_wipe_notification_body">На %1$s щойно пройшов вайп</string>
     <string name="force_wipe_widget_description">Відлік до наступного форс-вайпу в Rust</string>
     <string name="force_wipe_widget_a11y">Відлік форс-вайпу RustHub</string>
     <string name="days">дні</string>

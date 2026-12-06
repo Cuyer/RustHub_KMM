@@ -28,4 +28,8 @@
         <item quantity="one">in %s day</item>
         <item quantity="other">in %s days</item>
     </plural>
+    <plural name="force_wipe_notification_in_hours">
+        <item quantity="one">Rust force wipes in %s hour</item>
+        <item quantity="other">Rust force wipes in %s hours</item>
+    </plural>
 </resources>

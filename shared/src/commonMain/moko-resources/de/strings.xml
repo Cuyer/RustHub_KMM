@@ -59,6 +59,8 @@
     <string name="force_wipe_reminders_permission_required">Benachrichtigungen sind erforderlich, um Force-Wipe-Erinnerungen zu aktivieren.</string>
     <string name="force_wipe_notification_title">Force Wipe steht bevor</string>
     <string name="force_wipe_notification_body">Rust Force Wipe in %s</string>
+    <string name="console_wipe_notification_title">Rust-Console-Server gewipet</string>
+    <string name="console_wipe_notification_body">%1$s wurde gerade gewipet</string>
     <string name="force_wipe_widget_description">Countdown bis zum nächsten Rust Force Wipe</string>
     <string name="force_wipe_widget_a11y">RustHub Force-Wipe-Countdown</string>
     <string name="days"> Tage</string>

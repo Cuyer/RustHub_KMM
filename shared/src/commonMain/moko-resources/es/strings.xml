@@ -59,6 +59,8 @@
     <string name="force_wipe_reminders_permission_required">Se requiere permiso de notificaciones para activar los recordatorios de force wipe.</string>
     <string name="force_wipe_notification_title">Force wipe inminente</string>
     <string name="force_wipe_notification_body">Force wipe de Rust en %s</string>
+    <string name="console_wipe_notification_title">Servidor de Rust Console wipeado</string>
+    <string name="console_wipe_notification_body">%1$s acaba de hacer wipe</string>
     <string name="force_wipe_widget_description">Cuenta atrás para el próximo force wipe de Rust</string>
     <string name="force_wipe_widget_a11y">Cuenta atrás de force wipe de RustHub</string>
     <string name="days">días</string>

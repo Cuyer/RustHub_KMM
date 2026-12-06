@@ -13,9 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.force_wipe_notification_body
 import pl.cuyer.rusthub.force_wipe_notification_channel_name
-import pl.cuyer.rusthub.force_wipe_notification_title
 import pl.cuyer.rusthub.force_wipe_reminders_support
 import pl.cuyer.rusthub.notification_channel_description
 import pl.cuyer.rusthub.notification_channel_name
@@ -24,15 +22,11 @@ import pl.cuyer.rusthub.raid_presence_notification_channel_name
 import pl.cuyer.rusthub.raid_presence_notification_status_summary
 import pl.cuyer.rusthub.raid_presence_offline_notification_body_multiple
 import pl.cuyer.rusthub.raid_presence_offline_notification_body_single
-import pl.cuyer.rusthub.raid_presence_offline_notification_title
 import pl.cuyer.rusthub.raid_presence_online_notification_body_multiple
 import pl.cuyer.rusthub.raid_presence_online_notification_body_single
-import pl.cuyer.rusthub.raid_presence_online_notification_title
 import pl.cuyer.rusthub.rusthub_notification_icon
-import pl.cuyer.rusthub.wipe_notification_body
 import pl.cuyer.rusthub.wipe_notification_channel_description
 import pl.cuyer.rusthub.wipe_notification_channel_name
-import pl.cuyer.rusthub.wipe_notification_title
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
@@ -41,13 +35,16 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalTime::class)
 actual class NotificationPresenter(private val context: Context) {
+    private val strings = StringProvider(context)
+
     actual fun show(
         name: String,
         type: NotificationType,
         timestamp: String,
         deepLink: NotificationDeepLink?,
+        minutes: Int?,
     ) {
-        buildNotification(type, name, timestamp, deepLink)
+        buildNotification(type, name, timestamp, deepLink, minutes)
     }
 
     actual fun showRaidPresence(
@@ -128,10 +125,11 @@ actual class NotificationPresenter(private val context: Context) {
         name: String,
         timestamp: String,
         deepLink: NotificationDeepLink?,
+        minutes: Int?,
     ) {
         rusthubNotificationManager().notify(
             (type.name + name + timestamp).hashCode(),
-            notificationBuilder(type, name, timestamp, deepLink).build()
+            notificationBuilder(type, name, timestamp, deepLink, minutes).build()
         )
     }
 
@@ -140,11 +138,12 @@ actual class NotificationPresenter(private val context: Context) {
         name: String,
         timestamp: String,
         deepLink: NotificationDeepLink?,
+        minutes: Int?,
     ): NotificationCompat.Builder {
         return NotificationCompat.Builder(context, channelId(type))
             .setSmallIcon(SharedRes.images.rusthub_notification_icon.drawableResId)
             .setContentTitle(createTitle(type))
-            .setContentText(createBody(name, type, timestamp))
+            .setContentText(notificationBody(type, name, timestamp, minutes, strings, ::parseAndFormatWipeTime))
             .setContentIntent(createPendingIntent(type, deepLink))
             .setAutoCancel(true)
     }
@@ -179,26 +178,6 @@ actual class NotificationPresenter(private val context: Context) {
                 ).apply {
                     this.description = description
                 }
-            )
-        }
-    }
-
-    private fun createBody(name: String, type: NotificationType, timestamp: String): String {
-        return when (type) {
-            NotificationType.Wipe -> {
-                val localTime = parseAndFormatWipeTime(timestamp)
-                context.getString(
-                    SharedRes.strings.wipe_notification_body.resourceId,
-                    name,
-                    localTime
-                )
-            }
-            NotificationType.RaidPresenceOnline,
-            NotificationType.RaidPresenceOffline -> ""
-            // Broadcast: `name` carries the remaining time, not a server name.
-            NotificationType.ForceWipe -> context.getString(
-                SharedRes.strings.force_wipe_notification_body.resourceId,
-                name,
             )
         }
     }
@@ -241,7 +220,8 @@ actual class NotificationPresenter(private val context: Context) {
                 }
             }
             NotificationType.Wipe,
-            NotificationType.ForceWipe -> ""
+            NotificationType.ForceWipe,
+            NotificationType.ConsoleWipe -> ""
         }
         val summary = presenceSummary
             .toStatusSummaryOrNull(changedPlayersCount = playerNames.size)
@@ -262,18 +242,12 @@ actual class NotificationPresenter(private val context: Context) {
         return "%02d:%02d".format(localDateTime.hour, localDateTime.minute)
     }
 
-    private fun createTitle(type: NotificationType): String = when (type) {
-        NotificationType.Wipe -> SharedRes.strings.wipe_notification_title.getString(context)
-        NotificationType.RaidPresenceOnline ->
-            SharedRes.strings.raid_presence_online_notification_title.getString(context)
-        NotificationType.RaidPresenceOffline ->
-            SharedRes.strings.raid_presence_offline_notification_title.getString(context)
-        NotificationType.ForceWipe ->
-            SharedRes.strings.force_wipe_notification_title.getString(context)
-    }
+    private fun createTitle(type: NotificationType): String = notificationTitle(type, strings)
 
+    // A console wipe shares the PC wipe channel: one "wipe alerts" switch in settings.
     private fun channelDescription(type: NotificationType): String = when (type) {
-        NotificationType.Wipe -> SharedRes.strings.wipe_notification_channel_description.getString(context)
+        NotificationType.Wipe,
+        NotificationType.ConsoleWipe -> SharedRes.strings.wipe_notification_channel_description.getString(context)
         NotificationType.RaidPresenceOnline,
         NotificationType.RaidPresenceOffline ->
             SharedRes.strings.raid_presence_notification_channel_description.getString(context)
@@ -282,7 +256,8 @@ actual class NotificationPresenter(private val context: Context) {
     }
 
     private fun channelName(type: NotificationType): String = when (type) {
-        NotificationType.Wipe -> SharedRes.strings.wipe_notification_channel_name.getString(context)
+        NotificationType.Wipe,
+        NotificationType.ConsoleWipe -> SharedRes.strings.wipe_notification_channel_name.getString(context)
         NotificationType.RaidPresenceOnline,
         NotificationType.RaidPresenceOffline ->
             SharedRes.strings.raid_presence_notification_channel_name.getString(context)
@@ -291,7 +266,8 @@ actual class NotificationPresenter(private val context: Context) {
     }
 
     private fun channelId(type: NotificationType): String = when (type) {
-        NotificationType.Wipe -> NotificationType.Wipe.name
+        NotificationType.Wipe,
+        NotificationType.ConsoleWipe -> NotificationType.Wipe.name
         NotificationType.RaidPresenceOnline,
         NotificationType.RaidPresenceOffline -> RAID_PRESENCE_CHANNEL_ID
         NotificationType.ForceWipe -> NotificationType.ForceWipe.name
@@ -351,8 +327,13 @@ actual class NotificationPresenter(private val context: Context) {
             .authority(NotificationDeepLink.HOST)
             .appendEncodedPath(path)
             .apply {
-                if (this@toUri is NotificationDeepLink.Server && !name.isNullOrBlank()) {
-                    appendQueryParameter(NotificationDeepLink.QUERY_NAME, name)
+                val linkName = when (val link = this@toUri) {
+                    is NotificationDeepLink.Server -> link.name
+                    is NotificationDeepLink.ConsoleServer -> link.name
+                    else -> null
+                }
+                if (!linkName.isNullOrBlank()) {
+                    appendQueryParameter(NotificationDeepLink.QUERY_NAME, linkName)
                 }
             }
             .build()

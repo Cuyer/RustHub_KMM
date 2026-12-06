@@ -26,7 +26,7 @@ internal class RestoredNotificationRegistration(
     }.status
 
     suspend fun restoreTopics(enabled: Boolean) {
-        FcmTopic.entries.forEach { installation.setTopic(it.topicName, enabled) }
+        FcmTopic.membershipFor(enabled).forEach { (topic, member) -> installation.setTopic(topic, member) }
     }
 }
 

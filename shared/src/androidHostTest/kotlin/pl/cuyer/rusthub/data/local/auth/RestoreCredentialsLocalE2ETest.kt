@@ -447,7 +447,8 @@ class RestoreCredentialsLocalE2ETest {
             }
             try {
                 agent.onRestoreFinished()
-                assertEquals(listOf("force_wipe_24h" to false, "force_wipe_1h" to false),
+                assertEquals(listOf("force_wipe_24h" to false, "force_wipe_1h" to false,
+                    "force_wipe_24h_v2" to false, "force_wipe_1h_v2" to false),
                     completedTopics)
                 assertFalse(File(context.filesDir, PortablePreferencesBackup.SNAPSHOT_PATH).exists())
             } finally {

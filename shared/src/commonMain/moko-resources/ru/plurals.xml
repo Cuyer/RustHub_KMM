@@ -42,4 +42,10 @@
         <item quantity="many">через %s дней</item>
         <item quantity="other">через %s дня</item>
     </plural>
+    <plural name="force_wipe_notification_in_hours">
+        <item quantity="one">Форс-вайп в Rust через %s час</item>
+        <item quantity="few">Форс-вайп в Rust через %s часа</item>
+        <item quantity="many">Форс-вайп в Rust через %s часов</item>
+        <item quantity="other">Форс-вайп в Rust через %s часа</item>
+    </plural>
 </resources>

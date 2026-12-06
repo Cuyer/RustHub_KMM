@@ -5,14 +5,15 @@ import platform.Foundation.NSURLQueryItem
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.model.consoleServerDeepLink
 
 /**
  * What a tap on a RustHub push does on iOS: route it, then log `push_opened`.
  *
  * `NotificationCenterDelegate` in `MessagingBridge.swift` hands over the tapped
  * notification's `userInfo`. FCM puts the backend's data keys there, next to the
- * `aps` alert the system drew, so this reads the same `type`, `serverId` and
- * `raidId` that `RustHubFirebaseMessagingService` reads on Android.
+ * `aps` alert the system drew, so this reads the same `type`, `serverId`,
+ * `consoleServerId` and `raidId` that `RustHubFirebaseMessagingService` reads on Android.
  *
  * Android splits the work in two: `NotificationPresenter.android` turns those
  * keys into a `rusthub://open/...` URI while it posts the notification, and
@@ -51,6 +52,9 @@ object IosNotificationTapHandler {
 
             NotificationType.ForceWipe -> NotificationDeepLink.Servers
 
+            NotificationType.ConsoleWipe ->
+                consoleServerDeepLink(this[KEY_CONSOLE_SERVER_ID] as? String, this[KEY_NAME] as? String)
+
             NotificationType.RaidPresenceOnline,
             NotificationType.RaidPresenceOffline ->
                 (this[KEY_RAID_ID] as? String)
@@ -68,9 +72,14 @@ object IosNotificationTapHandler {
         components.scheme = NotificationDeepLink.SCHEME
         components.host = NotificationDeepLink.HOST
         components.path = "/$path"
-        if (this is NotificationDeepLink.Server && !name.isNullOrBlank()) {
+        val linkName = when (this) {
+            is NotificationDeepLink.Server -> name
+            is NotificationDeepLink.ConsoleServer -> name
+            else -> null
+        }
+        if (!linkName.isNullOrBlank()) {
             components.queryItems = listOf(
-                NSURLQueryItem(name = NotificationDeepLink.QUERY_NAME, value = name),
+                NSURLQueryItem(name = NotificationDeepLink.QUERY_NAME, value = linkName),
             )
         }
         return components.string
@@ -87,4 +96,5 @@ object IosNotificationTapHandler {
     private const val KEY_NAME = "name"
     private const val KEY_SERVER_ID = "serverId"
     private const val KEY_RAID_ID = "raidId"
+    private const val KEY_CONSOLE_SERVER_ID = "consoleServerId"
 }

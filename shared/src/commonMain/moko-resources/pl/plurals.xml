@@ -42,4 +42,10 @@
         <item quantity="many">za %s dni</item>
         <item quantity="other">za %s dnia</item>
     </plural>
+    <plural name="force_wipe_notification_in_hours">
+        <item quantity="one">Force wipe w Rust za %s godzinę</item>
+        <item quantity="few">Force wipe w Rust za %s godziny</item>
+        <item quantity="many">Force wipe w Rust za %s godzin</item>
+        <item quantity="other">Force wipe w Rust za %s godziny</item>
+    </plural>
 </resources>

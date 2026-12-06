@@ -3,17 +3,11 @@ package pl.cuyer.rusthub.util
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.force_wipe_notification_body
-import pl.cuyer.rusthub.force_wipe_notification_title
 import pl.cuyer.rusthub.raid_presence_notification_status_summary
 import pl.cuyer.rusthub.raid_presence_offline_notification_body_multiple
 import pl.cuyer.rusthub.raid_presence_offline_notification_body_single
-import pl.cuyer.rusthub.raid_presence_offline_notification_title
 import pl.cuyer.rusthub.raid_presence_online_notification_body_multiple
 import pl.cuyer.rusthub.raid_presence_online_notification_body_single
-import pl.cuyer.rusthub.raid_presence_online_notification_title
-import pl.cuyer.rusthub.wipe_notification_body
-import pl.cuyer.rusthub.wipe_notification_title
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
@@ -35,11 +29,12 @@ actual class NotificationPresenter {
         type: NotificationType,
         timestamp: String,
         deepLink: NotificationDeepLink?,
+        minutes: Int?,
     ) {
         showNotification(
             identifier = (type.name + name + timestamp).hashCode().toString(),
-            title = createTitle(type),
-            body = createBody(name, type, timestamp),
+            title = notificationTitle(type, stringProvider),
+            body = notificationBody(type, name, timestamp, minutes, stringProvider, ::parseAndFormatWipeTime),
             deepLink = deepLink,
         )
     }
@@ -53,7 +48,7 @@ actual class NotificationPresenter {
     ) {
         showNotification(
             identifier = (type.name + raidName + playerNames.joinToString()).hashCode().toString(),
-            title = createTitle(type),
+            title = notificationTitle(type, stringProvider),
             body = createPresenceBody(raidName, playerNames, type, presenceSummary),
             deepLink = deepLink,
         )
@@ -91,23 +86,6 @@ actual class NotificationPresenter {
             },
         )
     }
-
-    private fun createBody(name: String, type: NotificationType, timestamp: String): String =
-        when (type) {
-            NotificationType.Wipe -> stringProvider.get(
-                SharedRes.strings.wipe_notification_body,
-                name,
-                parseAndFormatWipeTime(timestamp),
-            )
-
-            NotificationType.RaidPresenceOnline,
-            NotificationType.RaidPresenceOffline -> ""
-            // Broadcast: `name` carries the remaining time, not a server name.
-            NotificationType.ForceWipe -> stringProvider.get(
-                SharedRes.strings.force_wipe_notification_body,
-                name,
-            )
-        }
 
     private fun createPresenceBody(
         raidName: String,
@@ -149,7 +127,8 @@ actual class NotificationPresenter {
             }
 
             NotificationType.Wipe,
-            NotificationType.ForceWipe -> ""
+            NotificationType.ForceWipe,
+            NotificationType.ConsoleWipe -> ""
         }
         val summary = presenceSummary
             .toStatusSummaryOrNull(changedPlayersCount = playerNames.size)
@@ -172,16 +151,6 @@ actual class NotificationPresenter {
 
     private companion object {
         const val USER_INFO_DEEP_LINK = "rusthub.deepLink"
-    }
-
-    private fun createTitle(type: NotificationType): String = when (type) {
-        NotificationType.Wipe -> stringProvider.get(SharedRes.strings.wipe_notification_title)
-        NotificationType.RaidPresenceOnline ->
-            stringProvider.get(SharedRes.strings.raid_presence_online_notification_title)
-        NotificationType.RaidPresenceOffline ->
-            stringProvider.get(SharedRes.strings.raid_presence_offline_notification_title)
-        NotificationType.ForceWipe ->
-            stringProvider.get(SharedRes.strings.force_wipe_notification_title)
     }
 }
 

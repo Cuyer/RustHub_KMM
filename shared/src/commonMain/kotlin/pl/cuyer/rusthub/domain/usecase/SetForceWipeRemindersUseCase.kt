@@ -17,12 +17,8 @@ class SetForceWipeRemindersUseCase(
 ) {
     suspend operator fun invoke(enabled: Boolean) {
         repository.setForceWipeReminders(enabled)
-        FcmTopic.entries.forEach { topic ->
-            if (enabled) {
-                topicSubscriber.subscribe(topic.topicName)
-            } else {
-                topicSubscriber.unsubscribe(topic.topicName)
-            }
+        FcmTopic.membershipFor(enabled).forEach { (topic, member) ->
+            if (member) topicSubscriber.subscribe(topic) else topicSubscriber.unsubscribe(topic)
         }
     }
 }

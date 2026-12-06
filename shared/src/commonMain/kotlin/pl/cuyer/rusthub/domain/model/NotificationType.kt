@@ -22,4 +22,11 @@ enum class NotificationType {
      * per-server payload beyond how long is left.
      */
     ForceWipe,
+
+    /**
+     * A followed Rust Console server just wiped, detected server-side from a seed or
+     * world-size change. Past tense, unlike [Wipe]: D11 publishes no schedule, so the
+     * alert can only follow the wipe. `consoleServerId` (D11 hashId) opens its details.
+     */
+    ConsoleWipe,
 }

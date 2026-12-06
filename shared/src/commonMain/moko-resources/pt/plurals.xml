@@ -28,4 +28,8 @@
         <item quantity="one">em %s dia</item>
         <item quantity="other">em %s dias</item>
     </plural>
+    <plural name="force_wipe_notification_in_hours">
+        <item quantity="one">Force wipe do Rust em %s hora</item>
+        <item quantity="other">Force wipe do Rust em %s horas</item>
+    </plural>
 </resources>

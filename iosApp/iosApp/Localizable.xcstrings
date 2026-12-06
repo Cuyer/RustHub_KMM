@@ -1,6 +1,114 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ just wiped" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Readable English on purpose: an app version without this entry shows the key itself. Same text as moko console_wipe_notification_body.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurde gerade gewipet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ just wiped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ acaba de hacer wipe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vient d’être wipé"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ właśnie przeszedł wipe"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ acabou de passar por wipe"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На %@ только что прошёл вайп"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На %@ щойно пройшов вайп"
+          }
+        }
+      }
+    },
+    "Rust Console server wiped" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts). Readable English on purpose: an app version without this entry shows the key itself. Same text as moko console_wipe_notification_title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rust-Console-Server gewipet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rust Console server wiped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor de Rust Console wipeado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveur Rust Console wipé"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer Rust Console po wipie"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor do Rust Console wipado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вайп на сервере Rust Console"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вайп на сервері Rust Console"
+          }
+        }
+      }
+    },
     "force_wipe_notification_body" : {
       "comment" : "APNs alert key sent by thedome (ApnsAlerts). Same text as moko force_wipe_notification_body, placeholders in Apple format.",
       "extractionState" : "manual",
@@ -51,6 +159,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Форс-вайп у Rust через %@"
+          }
+        }
+      }
+    },
+    "force_wipe_notification_body_1h" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts) for the 1-hour force-wipe window. Same text as moko force_wipe_notification_in_hours for 1.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rust Force Wipe in 1 Stunde"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rust force wipes in 1 hour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe de Rust en 1 hora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe de Rust dans 1 heure"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe w Rust za 1 godzinę"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe do Rust em 1 hora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Форс-вайп в Rust через 1 час"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Форс-вайп у Rust через 1 годину"
+          }
+        }
+      }
+    },
+    "force_wipe_notification_body_24h" : {
+      "comment" : "APNs alert key sent by thedome (ApnsAlerts) for the 24-hour force-wipe window. Same text as moko force_wipe_notification_in_hours for 24.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rust Force Wipe in 24 Stunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rust force wipes in 24 hours"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe de Rust en 24 horas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe de Rust dans 24 heures"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe w Rust za 24 godziny"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force wipe do Rust em 24 horas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Форс-вайп в Rust через 24 часа"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Форс-вайп у Rust через 24 години"
           }
         }
       }

@@ -19,12 +19,8 @@ class SyncForceWipeTopicsUseCase(
 ) {
     suspend operator fun invoke() {
         val enabled = repository.userPreferences.first().forceWipeReminders
-        FcmTopic.entries.forEach { topic ->
-            if (enabled) {
-                topicSubscriber.subscribe(topic.topicName)
-            } else {
-                topicSubscriber.unsubscribe(topic.topicName)
-            }
+        FcmTopic.membershipFor(enabled).forEach { (topic, member) ->
+            if (member) topicSubscriber.subscribe(topic) else topicSubscriber.unsubscribe(topic)
         }
     }
 }

@@ -17,6 +17,7 @@ import org.koin.android.ext.android.get
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.NotificationType
 import pl.cuyer.rusthub.domain.model.RaidPresenceSummary
+import pl.cuyer.rusthub.domain.model.consoleServerDeepLink
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.presentation.di.RustHubApplication
@@ -29,11 +30,7 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onMessageReceived(message: RemoteMessage) {
-        val type = message.data["type"]?.let { value ->
-            NotificationType.entries.firstOrNull {
-                it.name.normalizedType() == value.normalizedType()
-            }
-        } ?: return
+        val type = message.data.notificationType() ?: return
         val presenter = NotificationPresenter(this)
         presenter.createDefaultChannels()
         val posted = presenter.present(type, message.data)
@@ -65,21 +62,11 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
                     deepLink = data.toRaidDeepLink(),
                 )
             }
-            NotificationType.Wipe -> {
-                val name = data["name"] ?: return false
-                val timestamp = data["timestamp"] ?: return false
-                show(name, type, timestamp, data.toServerDeepLink(name))
-            }
-            NotificationType.ForceWipe -> {
-                // Topic broadcast, so there is no server or raid to target.
-                // `name` carries the human-readable time remaining. The list is
-                // still a destination worth naming: force wipe is the one
-                // moment every player is picking a server, and landing there
-                // puts the follow control in front of them instead of dropping
-                // them on whatever screen they left the app on.
-                val remaining = data["name"] ?: return false
-                val timestamp = data["timestamp"] ?: return false
-                show(remaining, type, timestamp, NotificationDeepLink.Servers)
+            NotificationType.Wipe,
+            NotificationType.ForceWipe,
+            NotificationType.ConsoleWipe -> {
+                val alert = data.toWipeNotification(type) ?: return false
+                show(alert.name, type, alert.timestamp, alert.deepLink, alert.minutes)
             }
         }
         return true
@@ -137,15 +124,6 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
         serviceScope.cancel()
     }
 
-    /**
-     * Both keys are optional: older backends omit them, and a payload without
-     * one degrades to the previous behaviour of just opening the app.
-     */
-    private fun Map<String, String>.toServerDeepLink(name: String): NotificationDeepLink? {
-        val id = this["serverId"]?.toLongOrNull() ?: return null
-        return NotificationDeepLink.Server(id = id, name = name)
-    }
-
     private fun Map<String, String>.toRaidDeepLink(): NotificationDeepLink? {
         val id = this["raidId"]?.takeIf { it.isNotBlank() } ?: return null
         return NotificationDeepLink.Raid(id)
@@ -189,7 +167,47 @@ class RustHubFirebaseMessagingService : FirebaseMessagingService() {
             totalCount = totalCount,
         )
     }
+}
 
-    private fun String.normalizedType(): String =
-        filter { it.isLetterOrDigit() }.lowercase()
+/** The backend sends the enum name; matched leniently. Null for a type this build lacks. */
+internal fun Map<String, String>.notificationType(): NotificationType? {
+    val value = this["type"] ?: return null
+    return NotificationType.entries.firstOrNull { it.name.normalizedType() == value.normalizedType() }
+}
+
+private fun String.normalizedType(): String = filter { it.isLetterOrDigit() }.lowercase()
+
+/** What a wipe-style alert needs from the payload. */
+internal data class WipeNotification(
+    val name: String,
+    val timestamp: String,
+    val deepLink: NotificationDeepLink?,
+    val minutes: Int? = null,
+)
+
+/**
+ * Null when a field the notification needs is missing, so nothing is posted. Ids are
+ * optional, as older backends omit them: a payload without one just opens the app.
+ */
+internal fun Map<String, String>.toWipeNotification(type: NotificationType): WipeNotification? {
+    val name = this["name"] ?: return null
+    val timestamp = this["timestamp"] ?: return null
+    return when (type) {
+        NotificationType.Wipe -> WipeNotification(
+            name = name,
+            timestamp = timestamp,
+            deepLink = this["serverId"]?.toLongOrNull()?.let { NotificationDeepLink.Server(id = it, name = name) },
+        )
+        NotificationType.ConsoleWipe ->
+            WipeNotification(name, timestamp, consoleServerDeepLink(this["consoleServerId"], name))
+        // Topic broadcast, so there is no server or raid to target. `name` carries the
+        // language-neutral time remaining; v2 adds `minutes` for a localized sentence. The
+        // list is still a destination worth naming: force wipe is the one moment every
+        // player is picking a server, and landing there puts the follow control in front
+        // of them instead of dropping them on whatever screen they left the app on.
+        NotificationType.ForceWipe ->
+            WipeNotification(name, timestamp, NotificationDeepLink.Servers, this["minutes"]?.toIntOrNull())
+        NotificationType.RaidPresenceOnline,
+        NotificationType.RaidPresenceOffline -> null
+    }
 }

@@ -40,8 +40,8 @@ class BackgroundRestoreSessionTest {
     fun signInCompletesBeforeTheNewInstallationAndTopicsAreRegistered() = runBlocking<Unit> {
         val fixture = Fixture(HttpStatusCode.Created, user)
         fixture.run()
-        assertEquals(listOf("restore", "fid", "register", "force_wipe_24h:true",
-            "force_wipe_1h:true"), fixture.events)
+        assertEquals(listOf("restore", "fid", "register", "force_wipe_24h:false", "force_wipe_1h:false", "force_wipe_24h_v2:true",
+            "force_wipe_1h_v2:true"), fixture.events)
         assertFalse(fixture.cleared)
     }
 
@@ -49,7 +49,8 @@ class BackgroundRestoreSessionTest {
     fun noKeyKeepsOnboardingAvailableWhileRestoringTopicPreference() = runBlocking<Unit> {
         val fixture = Fixture(HttpStatusCode.Created, null)
         fixture.run(enabled = false)
-        assertEquals(listOf("restore", "force_wipe_24h:false", "force_wipe_1h:false"),
+        assertEquals(listOf("restore", "force_wipe_24h:false", "force_wipe_1h:false",
+            "force_wipe_24h_v2:false", "force_wipe_1h_v2:false"),
             fixture.events)
         assertFalse(fixture.cleared)
     }
@@ -60,8 +61,8 @@ class BackgroundRestoreSessionTest {
             val fixture = Fixture(HttpStatusCode.Unauthorized, user)
             fixture.run()
             assertTrue(fixture.cleared)
-            assertEquals(listOf("restore", "fid", "register", "clear", "force_wipe_24h:true",
-                "force_wipe_1h:true"), fixture.events)
+            assertEquals(listOf("restore", "fid", "register", "clear", "force_wipe_24h:false", "force_wipe_1h:false", "force_wipe_24h_v2:true",
+                "force_wipe_1h_v2:true"), fixture.events)
         }
 
     @Test
@@ -76,8 +77,8 @@ class BackgroundRestoreSessionTest {
     fun raidRestorationPrecedesFidRegistrationAndHasNoActivityDependency() = runBlocking<Unit> {
         val fixture = Fixture(HttpStatusCode.Created, user)
         fixture.run(restoreReminders = { fixture.events += "raids" })
-        assertEquals(listOf("restore", "raids", "fid", "register", "force_wipe_24h:true",
-            "force_wipe_1h:true"), fixture.events)
+        assertEquals(listOf("restore", "raids", "fid", "register", "force_wipe_24h:false", "force_wipe_1h:false", "force_wipe_24h_v2:true",
+            "force_wipe_1h_v2:true"), fixture.events)
     }
 
     @Test
@@ -85,7 +86,8 @@ class BackgroundRestoreSessionTest {
         val fixture = Fixture(HttpStatusCode.Created, user)
         fixture.run(restoreReminders = { throw java.io.IOException("Offline") })
         assertTrue("register" in fixture.events)
-        assertTrue("force_wipe_1h:true" in fixture.events)
+        assertTrue("force_wipe_1h_v2:true" in fixture.events)
+        assertFalse("force_wipe_1h:true" in fixture.events)
         assertFalse(fixture.cleared)
     }
 
