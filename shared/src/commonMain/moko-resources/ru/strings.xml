@@ -894,7 +894,7 @@
     <string name="no_followed_servers">Вы пока не следите ни за одним сервером. Начните следить, чтобы получить предупреждение перед вайпом.</string>
     <string name="browse_all_servers">Смотреть все серверы</string>
     <!-- Первый запуск: три задачи на экране приветствия -->
-    <string name="onboarding_tagline">Серверы, оповещения о вайпе и планы рейдов для Rust на ПК.</string>
+    <string name="onboarding_tagline">Серверы, оповещения о вайпе и планы рейдов для Rust на ПК и консолях.</string>
     <string name="onboarding_job_find_title">Найдите сервер, который стоит вашего следующего вайпа</string>
     <string name="onboarding_job_find_desc">Фильтруйте по региону, расписанию вайпов, лимиту группы и не только, затем сортируйте по ближайшему вайпу.</string>
     <string name="onboarding_job_follow_title">Следите за ним. Это и есть оповещение о вайпе.</string>

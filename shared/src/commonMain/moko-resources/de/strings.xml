@@ -894,7 +894,7 @@
     <string name="no_followed_servers">Du folgst noch keinem Server. Folge einem, um vor seinem Wipe benachrichtigt zu werden.</string>
     <string name="browse_all_servers">Alle Server ansehen</string>
     <!-- Erster Start: die drei Aufgaben auf dem Willkommensbildschirm -->
-    <string name="onboarding_tagline">Server, Wipe-Alarme und Raid-Pläne für Rust am PC.</string>
+    <string name="onboarding_tagline">Server, Wipe-Alarme und Raid-Pläne für Rust auf PC und Konsole.</string>
     <string name="onboarding_job_find_title">Finde einen Server, der deinen nächsten Wipe wert ist</string>
     <string name="onboarding_job_find_desc">Filtere nach Region, Wipe-Zeitplan, Gruppenlimit und mehr, dann sortiere nach nächstem Wipe.</string>
     <string name="onboarding_job_follow_title">Folge ihm. Das ist der Wipe-Alarm.</string>

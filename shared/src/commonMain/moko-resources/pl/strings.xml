@@ -893,7 +893,7 @@
     <string name="no_followed_servers">Nie obserwujesz jeszcze żadnego serwera. Zacznij obserwować, aby dostać powiadomienie przed wipe'em.</string>
     <string name="browse_all_servers">Przeglądaj wszystkie serwery</string>
     <!-- Pierwsze uruchomienie: trzy zadania na ekranie powitalnym -->
-    <string name="onboarding_tagline">Serwery, powiadomienia o wipe i plany rajdów dla Rusta na PC.</string>
+    <string name="onboarding_tagline">Serwery, powiadomienia o wipe i plany rajdów dla Rusta na PC i konsole.</string>
     <string name="onboarding_job_find_title">Znajdź serwer wart następnego wipe'a</string>
     <string name="onboarding_job_find_desc">Filtruj po regionie, harmonogramie wipe'ów, limicie grupy i nie tylko, a potem sortuj po najbliższym wipe.</string>
     <string name="onboarding_job_follow_title">Obserwuj go. To jest powiadomienie o wipe.</string>

@@ -894,7 +894,7 @@
     <string name="no_followed_servers">Aún no sigues ningún servidor. Sigue uno para recibir un aviso antes de su wipe.</string>
     <string name="browse_all_servers">Ver todos los servidores</string>
     <!-- Primer inicio: las tres tareas de la pantalla de bienvenida -->
-    <string name="onboarding_tagline">Servidores, avisos de wipe y planes de incursión para Rust en PC.</string>
+    <string name="onboarding_tagline">Servidores, avisos de wipe y planes de incursión para Rust en PC y consola.</string>
     <string name="onboarding_job_find_title">Encuentra un servidor que valga tu próximo wipe</string>
     <string name="onboarding_job_find_desc">Filtra por región, calendario de wipe, límite de grupo y más, y ordena por próximo wipe.</string>
     <string name="onboarding_job_follow_title">Síguelo. Ese es el aviso de wipe.</string>

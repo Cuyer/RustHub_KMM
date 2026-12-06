@@ -894,7 +894,7 @@
     <string name="no_followed_servers">Vous ne suivez encore aucun serveur. Suivez-en un pour être prévenu avant son wipe.</string>
     <string name="browse_all_servers">Voir tous les serveurs</string>
     <!-- Premier lancement : les trois tâches de l'écran d'accueil -->
-    <string name="onboarding_tagline">Serveurs, alertes de wipe et plans de raid pour Rust sur PC.</string>
+    <string name="onboarding_tagline">Serveurs, alertes de wipe et plans de raid pour Rust sur PC et console.</string>
     <string name="onboarding_job_find_title">Trouvez un serveur qui vaut votre prochain wipe</string>
     <string name="onboarding_job_find_desc">Filtrez par région, calendrier de wipe, limite de groupe et plus, puis triez par prochain wipe.</string>
     <string name="onboarding_job_follow_title">Suivez-le. C'est l'alerte de wipe.</string>
