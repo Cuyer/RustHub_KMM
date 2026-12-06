@@ -21,33 +21,27 @@ const val APP_CHECK_HEADER = "X-Firebase-AppCheck"
 private const val TAG = "app_check_diag"
 
 /**
- * Upper bound on how long a request will wait for an App Check token.
+ * Upper bound on how long a sign-in request will wait for an App Check token.
  *
- * This runs in the request pipeline, which completes *before* [io.ktor.client.plugins.HttpTimeout]
- * installs its killer on the send pipeline — so without this nothing bounds it
- * at all, and the token wait is paid entirely on top of `requestTimeoutMillis`.
- * A production incident had a single Play Integrity mint hang for 32 s, and
- * every request queued behind it then spent its own full request timeout on the
- * wire: 61.7 s to fail one server-list load, against a configured 30 s.
+ * Only the attested routes ask for a token at all (see [requiresAppCheckToken]): the
+ * calls that create a session or send email. Google advises allowing at least a
+ * minute for a Play Integrity token, and a cold mint measured close to 8 s end to end
+ * on a Galaxy A53 even when nothing was wrong, so sign-in now waits the minute rather
+ * than failing a user whose device is merely slow to attest. The screens say
+ * "Verifying your device…" while it does (`isVerifyingDevice`).
  *
- * Giving up here is cheap. `FirebaseAppCheck.getAppCheckToken` hands every
- * concurrent caller the same in-flight `Task`, and abandoning our `await`
- * neither cancels that fetch nor discards its result — the SDK still caches the
- * token it eventually mints. So a request that times out here warms the token
- * for the next one, which is exactly what the incident logs show: the retry
- * five minutes later resolved App Check in 0 ms. That is why an expiry now
- * arrives as [AppCheckTokenResult.InFlight] rather than as a failure.
+ * The 8 s this replaced was sized for every request in the app, splash-screen loads
+ * included, where a minute would have been unacceptable. Those requests no longer
+ * wait for attestation at all.
  *
- * Kept at 8 s rather than raised to cover a cold mint, which measured close to
- * it end to end (Play Integrity's middle leg alone: 7.3 s and 2.7 s on a Galaxy
- * A53). Raising it would put those seconds in front of the splash screen, since
- * `StartupViewModel.initialize` awaits its first request before it can pick a
- * start destination. The cold cost is absorbed by [AppCheckTokenProvider.warm]
- * at process start instead, which begins the mint seconds before the first
- * request asks for it — so this budget covers the tail of a chain, not all of
- * it.
+ * This runs in the request pipeline, which completes *before*
+ * [io.ktor.client.plugins.HttpTimeout] installs its killer on the send pipeline, so the
+ * wait is not counted against `requestTimeoutMillis` and nothing else bounds it: the
+ * backstop below is what stops a hung provider. Giving up is still cheap:
+ * `FirebaseAppCheck.getAppCheckToken` hands every caller the same in-flight `Task`,
+ * and abandoning our `await` neither cancels that fetch nor discards its result.
  */
-private const val TOKEN_BUDGET_MILLIS = 8_000L
+private const val TOKEN_BUDGET_MILLIS = 60_000L
 
 /**
  * Slack on top of [TOKEN_BUDGET_MILLIS] before the pipeline stops waiting
@@ -90,10 +84,10 @@ private const val SUSPENDED_WAIT_SLACK_MILLIS = 5_000L
  * `auth_started` events across two providers and completed none. The retries
  * that failure provokes are the amplifier this budget exists to avoid.
  *
- * Four seconds rather than a larger number because a cold Play Integrity mint
- * measured 2.7 s to 7.3 s for its middle leg alone, and [TOKEN_BUDGET_MILLIS]
- * already covers most of that: this is for the tail. The worst case a user can
- * feel is the two added together, which is why it is not larger.
+ * Kept at four seconds now that [TOKEN_BUDGET_MILLIS] is a minute: the budget
+ * already covers a cold mint several times over, so this only catches the tail of
+ * a mint that finished just after it. The worst case a user can feel is the two
+ * added together.
  */
 private const val IN_FLIGHT_GRACE_MILLIS = 4_000L
 
@@ -110,30 +104,35 @@ private const val IN_FLIGHT_GRACE_MILLIS = 4_000L
 const val APP_CHECK_BYPASS_HEADER = "X-AppCheck-Bypass"
 
 /**
- * Paths the backend answers without verifying an App Check token, so no token
- * is fetched for them and none is sent.
+ * The routes the backend verifies App Check on: the calls that create a session or
+ * send email (thedome's `attested { }` blocks, pinned by its `AttestedRoutesTest`).
+ * Only these fetch and carry a token. Every other route rests on the JWT and the
+ * rate limiters, so asking for a token there would only make the user wait for a
+ * Play Integrity mint the backend never reads.
  *
- * This must stay a subset of the server's own exemption list
- * (`APP_CHECK_EXEMPT_PATHS` in thedome's `AppCheckPlugin.kt`). A path listed
- * here but still gated there gets a bare request and a 403 — strictly worse
- * than the client-side failure it replaces, because it costs a round trip
- * first. Add to the server, deploy, and only then add here.
- *
- * `/config/limits` is the only entry. It is three configured integers,
- * identical for every caller, with no user data behind them, and the client
- * asks for it during onboarding — among the first requests of a cold start,
- * before Play Integrity has necessarily minted anything. Gating it meant a
- * device whose attestation was slow, rate limited or unreachable could not
- * render the free-plan numbers at all, and paid a cold mint in order to fail.
+ * This list must stay a **superset** of the server's attested list. A route attested
+ * there but missing here gets a bare request and a 403. So: attest a new route on the
+ * server and deploy it, then add it here; to stop attesting one, drop it here, ship,
+ * and only then drop it on the server. Paths are matched exactly, so the base URL
+ * must not carry a path prefix (it does not: `NetworkConstants.BASE_URL` is a root).
  */
-private val AppCheckExemptPaths = setOf(
-    "/config/limits",
+private val AppCheckAttestedPaths = setOf(
+    "/auth/register",
+    "/auth/anonymous",
+    "/auth/login",
+    "/auth/google",
+    "/auth/apple",
+    "/auth/vk",
+    "/auth/email-exists",
+    "/auth/forgot-password",
+    "/auth/restore/authentication/options",
+    "/auth/restore/authentication/verify",
 )
 
 /** Whether [path] must carry [APP_CHECK_HEADER] to be answered. */
 internal fun requiresAppCheckToken(path: String): Boolean {
     val normalizedPath = if (path.startsWith("/")) path else "/$path"
-    return normalizedPath !in AppCheckExemptPaths
+    return normalizedPath in AppCheckAttestedPaths
 }
 
 /** Marks a request that was already resent once with a fresh App Check token. */
@@ -166,9 +165,9 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
 
     onRequest { request, _ ->
         if (!requiresAppCheckToken(request.url.encodedPath)) {
-            // Asking for nothing costs no mint, which is the point: this is the
-            // request that used to pay a cold Play Integrity round trip and
-            // then fail on it, on the one screen where failing is fatal.
+            // Asking for nothing costs no mint, which is the point: the backend
+            // does not read a token here, so waiting for one only delayed the
+            // request and could fail it.
             request.recordRustHubAppCheckTiming(
                 elapsedMillis = 0L,
                 result = APP_CHECK_RESULT_EXEMPT,
@@ -226,8 +225,8 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
         // Still thrown, even for PREPARING — but by now the mint has had
         // TOKEN_BUDGET_MILLIS plus IN_FLIGHT_GRACE_MILLIS and is still not
         // done, so there is nothing left to wait for. Sending the request bare
-        // is not the alternative: without the header the backend answers 403
-        // before routing, which buys a wasted round trip and a misleading
+        // is not the alternative: on an attested route the backend answers 403
+        // without one, which buys a wasted round trip and a misleading
         // "forbidden" where failing here keeps the diagnosable reason. What
         // changes for PREPARING is everything downstream of the throw — the
         // copy, the analytics reason, and the absence of a Crashlytics report.

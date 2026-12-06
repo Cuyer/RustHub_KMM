@@ -12,6 +12,8 @@ data class OnboardingState(
     val isSocialAuthConfigResolved: Boolean = false,
     val availableSocialAuthProviders: ImmutableList<AuthProvider> = persistentListOf(),
     val continueAsGuestLoading: Boolean = false,
+    /** A sign-in call has waited long enough to say it is verifying the device. */
+    val isVerifyingDevice: Boolean = false,
     val email: String = "",
     val emailError: String? = null
 )

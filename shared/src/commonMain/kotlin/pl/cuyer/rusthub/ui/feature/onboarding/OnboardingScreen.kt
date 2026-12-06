@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.ui.feature.auth.DeviceVerificationNote
 import pl.cuyer.rusthub.application_logo
 import pl.cuyer.rusthub.continue_with_apple
 import pl.cuyer.rusthub.continue_with_e_mail
@@ -147,7 +148,8 @@ fun OnboardingScreen(
                 loadingAuthProvider = { state.value.loadingAuthProvider },
                 isSocialAuthConfigResolved = { state.value.isSocialAuthConfigResolved },
                 availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
-                continueAsGuestLoading = { state.value.continueAsGuestLoading }
+                continueAsGuestLoading = { state.value.continueAsGuestLoading },
+                isVerifyingDevice = { state.value.isVerifyingDevice }
             )
         } else {
             OnboardingContent(
@@ -158,7 +160,8 @@ fun OnboardingScreen(
                 loadingAuthProvider = { state.value.loadingAuthProvider },
                 isSocialAuthConfigResolved = { state.value.isSocialAuthConfigResolved },
                 availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
-                continueAsGuestLoading = { state.value.continueAsGuestLoading }
+                continueAsGuestLoading = { state.value.continueAsGuestLoading },
+                isVerifyingDevice = { state.value.isVerifyingDevice }
             )
         }
     }
@@ -214,7 +217,8 @@ private fun OnboardingContent(
     loadingAuthProvider: () -> AuthProvider?,
     isSocialAuthConfigResolved: () -> Boolean,
     availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
-    continueAsGuestLoading: () -> Boolean
+    continueAsGuestLoading: () -> Boolean,
+    isVerifyingDevice: () -> Boolean,
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -250,6 +254,7 @@ private fun OnboardingContent(
                 isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 continueAsGuestLoading = continueAsGuestLoading,
+                isVerifyingDevice = isVerifyingDevice,
                 onAction = onAction
             )
         }
@@ -302,7 +307,8 @@ private fun OnboardingContentExpanded(
     loadingAuthProvider: () -> AuthProvider?,
     isSocialAuthConfigResolved: () -> Boolean,
     availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
-    continueAsGuestLoading: () -> Boolean
+    continueAsGuestLoading: () -> Boolean,
+    isVerifyingDevice: () -> Boolean,
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -356,7 +362,8 @@ private fun OnboardingContentExpanded(
                 isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
-                continueAsGuestLoading = continueAsGuestLoading
+                continueAsGuestLoading = continueAsGuestLoading,
+                isVerifyingDevice = isVerifyingDevice
             )
         }
     }
@@ -392,6 +399,7 @@ private fun AuthSection(
     isSocialAuthConfigResolved: () -> Boolean,
     availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean,
+    isVerifyingDevice: () -> Boolean,
     onAction: (OnboardingAction) -> Unit
 ) {
     Surface(
@@ -417,6 +425,7 @@ private fun AuthSection(
                     onAction(OnboardingAction.OnContinueAsGuest)
                 }
             )
+            DeviceVerificationNote(visible = { isVerifyingDevice() && continueAsGuestLoading() })
             AccountSectionHeader()
             // Social before email (2026-09-02): a provider button is the
             // one-tap way to sync, the email form is the long way, so it comes
@@ -446,6 +455,7 @@ private fun AuthSection(
                     SocialAuthSectionState.Hidden -> Unit
                 }
             }
+            DeviceVerificationNote(visible = { isVerifyingDevice() && loadingAuthProvider() != null })
             if (socialState != SocialAuthSectionState.Hidden) OrDivider()
             EmailTextField(
                 email = email,
@@ -457,6 +467,7 @@ private fun AuthSection(
                 isLoading = isLoading,
                 onAction = onAction
             )
+            DeviceVerificationNote(visible = { isVerifyingDevice() && isLoading() })
             PoliciesDisclaimer(
                 onPrivacyPolicy = { onAction(OnboardingAction.OnPrivacyPolicy) },
                 onTerms = { onAction(OnboardingAction.OnTerms) },

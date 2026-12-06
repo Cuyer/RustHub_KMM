@@ -22,10 +22,13 @@ import pl.cuyer.rusthub.google_sign_in_failed
 import pl.cuyer.rusthub.unable_to_verify_email
 import pl.cuyer.rusthub.vk_sign_in_disabled
 import pl.cuyer.rusthub.vk_sign_in_failed
+import pl.cuyer.rusthub.retry_action
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.exception.AppCheckUnavailableException
+import pl.cuyer.rusthub.presentation.features.auth.withDeviceVerificationHint
 import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -43,6 +46,8 @@ import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.GoogleSignInResult
@@ -195,38 +200,40 @@ class CredentialsViewModel(
             }
             updateLoading(true)
             analytics.log(AnalyticsEvent.AuthStarted(AUTH_METHOD_EMAIL))
-            authFlow
-                .catchAndLog { e ->
-                    analytics.log(
-                        AnalyticsEvent.AuthFailed(AUTH_METHOD_EMAIL, e.toAnalyticsReason())
-                    )
-                    showEmailAuthError(e)
-                }
-                .collectLatest { result ->
-                    when (result) {
-                        is Result.Success -> {
-                            analytics.log(
-                                AnalyticsEvent.AuthCompleted(
-                                    method = AUTH_METHOD_EMAIL,
-                                    // The backend's word when it sends one;
-                                    // otherwise what the e-mail check that
-                                    // opened this screen found.
-                                    isNewUser = result.data.created ?: !userExists,
+            withDeviceVerificationHint(::updateVerifyingDevice) {
+                authFlow
+                    .catchAndLog { e ->
+                        analytics.log(
+                            AnalyticsEvent.AuthFailed(AUTH_METHOD_EMAIL, e.toAnalyticsReason())
+                        )
+                        showEmailAuthError(e)
+                    }
+                    .collectLatest { result ->
+                        when (result) {
+                            is Result.Success -> {
+                                analytics.log(
+                                    AnalyticsEvent.AuthCompleted(
+                                        method = AUTH_METHOD_EMAIL,
+                                        // The backend's word when it sends one;
+                                        // otherwise what the e-mail check that
+                                        // opened this screen found.
+                                        isNewUser = result.data.created ?: !userExists,
+                                    )
                                 )
-                            )
-                            handlePostAuth()
-                        }
-                        is Result.Error -> {
-                            analytics.log(
-                                AnalyticsEvent.AuthFailed(
-                                    method = AUTH_METHOD_EMAIL,
-                                    reason = result.exception.toAnalyticsReason(),
+                                handlePostAuth()
+                            }
+                            is Result.Error -> {
+                                analytics.log(
+                                    AnalyticsEvent.AuthFailed(
+                                        method = AUTH_METHOD_EMAIL,
+                                        reason = result.exception.toAnalyticsReason(),
+                                    )
                                 )
-                            )
-                            showEmailAuthError(result.exception)
+                                showEmailAuthError(result.exception)
+                            }
                         }
                     }
-                }
+            }
             updateLoading(false)
         }
     }
@@ -240,7 +247,7 @@ class CredentialsViewModel(
         if (exception is UsernameTakenException) {
             _state.update { it.copy(usernameError = exception.toUserMessage(stringProvider)) }
         } else {
-            showErrorSnackbar(exception.toUserMessage(stringProvider))
+            showAuthError(exception, exception.toUserMessage(stringProvider), ::submit)
         }
     }
 
@@ -314,36 +321,38 @@ class CredentialsViewModel(
         }
     }
 
-    private suspend fun loginWithAppleCredential(credential: AppleCredential) {
-        loginWithAppleUseCase(credential.identityToken, credential.displayName)
-            .catchAndLog { e ->
-                showErrorSnackbar(e.toUserMessage(stringProvider))
-            }
-            .collectLatest { result ->
-                when (result) {
-                    is Result.Success -> {
-                        analytics.log(
-                            AnalyticsEvent.AuthCompleted(
-                                method = AUTH_METHOD_APPLE,
-                                isNewUser = result.data.created,
+    private suspend fun loginWithAppleCredential(credential: AppleCredential) =
+        withDeviceVerificationHint(::updateVerifyingDevice) {
+            loginWithAppleUseCase(credential.identityToken, credential.displayName)
+                .catchAndLog { e ->
+                    showAuthError(e, e.toUserMessage(stringProvider)) { startSocialLogin(AuthProvider.APPLE) }
+                }
+                .collectLatest { result ->
+                    when (result) {
+                        is Result.Success -> {
+                            analytics.log(
+                                AnalyticsEvent.AuthCompleted(
+                                    method = AUTH_METHOD_APPLE,
+                                    isNewUser = result.data.created,
+                                )
                             )
-                        )
-                        navigate(ServerList)
-                    }
-                    is Result.Error -> {
-                        analytics.log(
-                            AnalyticsEvent.AuthFailed(
-                                method = AUTH_METHOD_APPLE,
-                                reason = result.exception.toAnalyticsReason(),
+                            navigate(ServerList)
+                        }
+                        is Result.Error -> {
+                            analytics.log(
+                                AnalyticsEvent.AuthFailed(
+                                    method = AUTH_METHOD_APPLE,
+                                    reason = result.exception.toAnalyticsReason(),
+                                )
                             )
-                        )
-                        showErrorSnackbar(
-                            stringProvider.get(SharedRes.strings.apple_sign_in_failed)
-                        )
+                            showAuthError(
+                                result.exception,
+                                stringProvider.get(SharedRes.strings.apple_sign_in_failed),
+                            ) { startSocialLogin(AuthProvider.APPLE) }
+                        }
                     }
                 }
-            }
-    }
+        }
 
     private suspend fun startVkLogin() {
         if (!remoteConfig.getBoolean(RemoteConfigKeys.VK_AUTH_ENABLED)) {
@@ -356,10 +365,10 @@ class CredentialsViewModel(
         updateLoadingAuthProvider(AuthProvider.VK)
         try {
             val authCode = vkAuthClient.getAuthCode()
-            if (authCode != null) {
+            if (authCode != null) withDeviceVerificationHint(::updateVerifyingDevice) {
                 loginWithVkUseCase(authCode)
                     .catchAndLog { e ->
-                        showErrorSnackbar(e.toUserMessage(stringProvider))
+                        showAuthError(e, e.toUserMessage(stringProvider)) { startSocialLogin(AuthProvider.VK) }
                     }
                     .collectLatest { result ->
                         when (result) {
@@ -379,10 +388,11 @@ class CredentialsViewModel(
                                         reason = result.exception.toAnalyticsReason(),
                                     )
                                 )
-                                showErrorSnackbar(
+                                showAuthError(
+                                    result.exception,
                                     result.exception.toUserMessage(stringProvider)
-                                        ?: stringProvider.get(SharedRes.strings.error_vk_sign_in)
-                                )
+                                        ?: stringProvider.get(SharedRes.strings.error_vk_sign_in),
+                                ) { startSocialLogin(AuthProvider.VK) }
                             }
                         }
                     }
@@ -394,36 +404,38 @@ class CredentialsViewModel(
         }
     }
 
-    private suspend fun loginWithGoogleToken(token: String) {
-        loginWithGoogleUseCase(token)
-            .catchAndLog { e ->
-                showErrorSnackbar(e.toUserMessage(stringProvider))
-            }
-            .collectLatest { result ->
-                when (result) {
-                    is Result.Success -> {
-                        analytics.log(
-                            AnalyticsEvent.AuthCompleted(
-                                method = AUTH_METHOD_GOOGLE,
-                                isNewUser = result.data.created,
+    private suspend fun loginWithGoogleToken(token: String) =
+        withDeviceVerificationHint(::updateVerifyingDevice) {
+            loginWithGoogleUseCase(token)
+                .catchAndLog { e ->
+                    showAuthError(e, e.toUserMessage(stringProvider)) { startSocialLogin(AuthProvider.GOOGLE) }
+                }
+                .collectLatest { result ->
+                    when (result) {
+                        is Result.Success -> {
+                            analytics.log(
+                                AnalyticsEvent.AuthCompleted(
+                                    method = AUTH_METHOD_GOOGLE,
+                                    isNewUser = result.data.created,
+                                )
                             )
-                        )
-                        navigate(ServerList)
-                    }
-                    is Result.Error -> {
-                        analytics.log(
-                            AnalyticsEvent.AuthFailed(
-                                method = AUTH_METHOD_GOOGLE,
-                                reason = result.exception.toAnalyticsReason(),
+                            navigate(ServerList)
+                        }
+                        is Result.Error -> {
+                            analytics.log(
+                                AnalyticsEvent.AuthFailed(
+                                    method = AUTH_METHOD_GOOGLE,
+                                    reason = result.exception.toAnalyticsReason(),
+                                )
                             )
-                        )
-                        showErrorSnackbar(
-                            stringProvider.get(SharedRes.strings.error_google_sign_in)
-                        )
+                            showAuthError(
+                                result.exception,
+                                stringProvider.get(SharedRes.strings.error_google_sign_in),
+                            ) { startSocialLogin(AuthProvider.GOOGLE) }
+                        }
                     }
                 }
-            }
-    }
+        }
 
     private suspend fun handlePostAuth() {
         val user = getUserUseCase().first()
@@ -500,6 +512,28 @@ class CredentialsViewModel(
     private fun showErrorSnackbar(message: String?) {
         message ?: return
         coroutineScope.launch { snackbarController.sendEvent(SnackbarEvent(message = message)) }
+    }
+
+    /**
+     * An App Check failure keeps its own copy (it names what went wrong with the
+     * verification) and offers to try again; anything else shows [message].
+     */
+    private fun showAuthError(error: Throwable, message: String?, retry: () -> Unit) {
+        if (error !is AppCheckUnavailableException) return showErrorSnackbar(message)
+        val copy = error.toUserMessage(stringProvider) ?: message ?: return
+        coroutineScope.launch {
+            snackbarController.sendEvent(
+                SnackbarEvent(
+                    message = copy,
+                    action = SnackbarAction(stringProvider.get(SharedRes.strings.retry_action)) { retry() },
+                    duration = Duration.LONG,
+                )
+            )
+        }
+    }
+
+    private fun updateVerifyingDevice(isVerifying: Boolean) {
+        _state.update { it.copy(isVerifyingDevice = isVerifying) }
     }
 
     /** Analytics' `method` for a provider; the same values Onboarding sends. */

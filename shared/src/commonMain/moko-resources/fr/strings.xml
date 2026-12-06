@@ -27,6 +27,8 @@
     <string name="error_app_check_preparing">Vérification de cet appareil en cours. Veuillez réessayer dans un instant.</string>
     <string name="error_app_check_unknown">Impossible de vérifier l'application sur cet appareil. Veuillez réessayer.</string>
     <string name="error_app_check_rejected">Le serveur n\'a pas accepté la vérification de l\'application. Veuillez réessayer dans un instant.</string>
+    <string name="verifying_device">Vérification de votre appareil…</string>
+    <string name="retry_action">Réessayer</string>
     <string name="wipe">Wipe</string>
     <string name="wiping_soon">Wipe bientôt</string>
     <string name="force_wipe">Force wipe</string>

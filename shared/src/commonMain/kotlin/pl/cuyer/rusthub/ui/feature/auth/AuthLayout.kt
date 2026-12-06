@@ -1,5 +1,10 @@
 package pl.cuyer.rusthub.ui.feature.auth
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,12 +17,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.verifying_device
 import pl.cuyer.rusthub.ui.theme.spacing
 
 internal val AuthCompactMaxWidth = 600.dp
@@ -108,5 +120,31 @@ internal fun AuthHeroImage(
                 )
             }
         }
+    }
+}
+
+/**
+ * Shown under a sign-in button whose request is still waiting for an App Check token.
+ * The button already spins; this line says why it is taking a while, since a cold Play
+ * Integrity attestation can take most of a minute. Polite live region, so TalkBack and
+ * VoiceOver announce it once instead of the user hearing nothing for that long.
+ */
+@Composable
+internal fun DeviceVerificationNote(
+    visible: () -> Boolean,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible(),
+        modifier = modifier.fillMaxWidth(),
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        Text(
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            text = stringResource(SharedRes.strings.verifying_device),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

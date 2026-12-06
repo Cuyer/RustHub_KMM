@@ -46,30 +46,30 @@ class AppCheckPluginTest {
         // Null now means only one thing: the provider failed to honour the
         // budget it was given and the pipeline's backstop fired — on schedule,
         // which is what a hung provider looks like.
-        val result = appCheckFailureFor(null, waitedMillis = 8_612L)
+        val result = appCheckFailureFor(null, waitedMillis = 60_612L)
 
         assertEquals(AppCheckFailureReason.TIMEOUT, result.reason)
-        assertEquals("backstopMs=8500", result.detail)
+        assertEquals("backstopMs=60500", result.detail)
     }
 
     @Test
     fun backstopFiringLongAfterItWasDueIsASuspendedWaitNotATimeout() {
         // The defect this guards: a request waiting for a token when the
         // process was frozen in the background came back six minutes later,
-        // measured 382 974 ms against an 8 500 ms backstop, and was filed as a
+        // measured 382 974 ms against what was then an 8 500 ms backstop, and was filed as a
         // timeout. A hung provider cannot make a timer fire late; only a
         // process that was not running can, and nobody was waiting on it.
         val result = appCheckFailureFor(null, waitedMillis = 382_974L)
 
         assertEquals(AppCheckFailureReason.PREPARING, result.reason)
-        assertEquals("backstop_suspended lateByMs=374474", result.detail)
+        assertEquals("backstop_suspended lateByMs=322474", result.detail)
     }
 
     @Test
     fun aBackstopMerelyDelayedByASlowDispatcherIsStillATimeout() {
         // The slack exists for scheduler jitter, not for suspensions shorter
         // than it: anything under five seconds late is read as on time.
-        val result = appCheckFailureFor(null, waitedMillis = 8_500L + 4_999L)
+        val result = appCheckFailureFor(null, waitedMillis = 60_500L + 4_999L)
 
         assertEquals(AppCheckFailureReason.TIMEOUT, result.reason)
     }
@@ -109,41 +109,54 @@ class AppCheckPluginTest {
         assertFalse(AppCheckFailureReason.PREPARING.isTransient)
     }
 
-    @Test
-    fun configLimitsIsAnsweredWithoutAToken() {
-        // Onboarding asks for it before Play Integrity has necessarily minted
-        // anything, and the backend stopped verifying it (thedome 388befac).
-        // Asking for a token here bought a cold mint and then a failure on the
-        // one screen where failing strands the user.
-        assertFalse(requiresAppCheckToken("/config/limits"))
-    }
+    // The backend (thedome AttestedRoutesTest) verifies App Check only where a session is
+    // created or email is sent. These are its ten paths, exactly.
+    private val attested = listOf(
+        "/auth/register",
+        "/auth/anonymous",
+        "/auth/login",
+        "/auth/google",
+        "/auth/apple",
+        "/auth/vk",
+        "/auth/email-exists",
+        "/auth/forgot-password",
+        "/auth/restore/authentication/options",
+        "/auth/restore/authentication/verify",
+    )
 
     @Test
-    fun everythingElseStillRequiresAToken() {
-        // The exemption is one path, not a prefix and not a general loosening.
-        // These are the paths the blocked session actually tried.
-        listOf(
-            "/auth/anonymous",
-            "/auth/google",
-            "/auth/email-exists",
-            "/auth/refresh",
-            "/config",
-            "/config/limits/extra",
-            "/me",
-            "/fcm/installation",
-        ).forEach { path ->
-            assertTrue(requiresAppCheckToken(path), "$path must still attest")
+    fun requiresAppCheckTokenTrueForEachAttestedPath() {
+        attested.forEach { path ->
+            assertTrue(requiresAppCheckToken(path), "$path must attest")
+            // Callers hand over whatever the URL builder gives them, which is not
+            // guaranteed to carry a leading slash.
+            assertTrue(requiresAppCheckToken(path.removePrefix("/")), "$path unrooted must attest")
         }
     }
 
     @Test
-    fun theExemptionMatchesWhetherOrNotThePathIsRooted() {
-        // Mirrors shouldSendBearerToken: callers hand over whatever the URL
-        // builder gives them, which is not guaranteed to carry a leading slash.
-        assertEquals(
-            requiresAppCheckToken("/config/limits"),
-            requiresAppCheckToken("config/limits"),
-        )
+    fun falseForServersItemsRefreshFcmBillingConfig() {
+        // Routine reads and session upkeep rest on the JWT and the rate limiters. Asking
+        // for a token here made every request pay for a Play Integrity mint, and a device
+        // on a flaky network got error screens on reads that needed no attestation.
+        listOf(
+            "/servers",
+            "/console/servers",
+            "/items",
+            "/monuments",
+            "/auth/refresh",
+            "/auth/upgrade",
+            "/auth/logout",
+            "/auth/restore/registration/options",
+            "/fcm/installation",
+            "/billing/purchase",
+            "/config",
+            "/config/limits",
+            "/me",
+            "/auth/anonymous/extra",
+        ).forEach { path ->
+            assertFalse(requiresAppCheckToken(path), "$path must not attest")
+        }
     }
 
     @Test

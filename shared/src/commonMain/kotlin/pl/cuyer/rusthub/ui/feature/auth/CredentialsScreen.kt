@@ -164,6 +164,7 @@ fun CredentialsScreen(
                 passwordError = currentState.passwordError,
                 isLoading = currentState.isLoading,
                 loadingAuthProvider = currentState.loadingAuthProvider,
+                isVerifyingDevice = currentState.isVerifyingDevice,
                 isSocialAuthConfigResolved = currentState.isSocialAuthConfigResolved,
                 availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                 isExpanded = isTabletMode,
@@ -246,6 +247,7 @@ private fun CredentialsContent(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
+    isVerifyingDevice: Boolean,
     isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     isExpanded: Boolean,
@@ -290,6 +292,7 @@ private fun CredentialsContent(
                 passwordError = passwordError,
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
+                isVerifyingDevice = isVerifyingDevice,
                 isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
@@ -318,6 +321,7 @@ private fun CredentialsContent(
                 passwordError = passwordError,
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
+                isVerifyingDevice = isVerifyingDevice,
                 isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
@@ -338,6 +342,7 @@ private fun CredentialsForm(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
+    isVerifyingDevice: Boolean,
     isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (CredentialsAction) -> Unit,
@@ -397,6 +402,7 @@ private fun CredentialsForm(
                     }
                 }
             }
+            DeviceVerificationNote(visible = { isVerifyingDevice && loadingAuthProvider != null })
         } else {
             if (!userExists) {
                 AppTextField(
@@ -453,6 +459,7 @@ private fun CredentialsForm(
                 isLoading = isLoading,
                 onSubmit = submitAction,
             )
+            DeviceVerificationNote(visible = { isVerifyingDevice && isLoading })
         }
     }
 }

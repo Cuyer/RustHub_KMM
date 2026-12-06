@@ -18,4 +18,6 @@ data class CredentialsState(
     val passwordError: String? = null,
     val isLoading: Boolean = false,
     val loadingAuthProvider: AuthProvider? = null,
+    /** A sign-in call has waited long enough to say it is verifying the device. */
+    val isVerifyingDevice: Boolean = false,
 )
