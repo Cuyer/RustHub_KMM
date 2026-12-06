@@ -111,9 +111,10 @@ const val APP_CHECK_BYPASS_HEADER = "X-AppCheck-Bypass"
  * Play Integrity mint the backend never reads.
  *
  * This list must stay a **superset** of the server's attested list. A route attested
- * there but missing here gets a bare request and a 403. So: attest a new route on the
- * server and deploy it, then add it here; to stop attesting one, drop it here, ship,
- * and only then drop it on the server. Paths are matched exactly, so the base URL
+ * there but missing here gets a bare request and a 403. So: to attest a new route, add
+ * it here first and ship (the server ignores a token on a route it does not attest),
+ * wait until that release is what people run, then attest it on the server; to stop
+ * attesting one, drop it on the server first, then here. Paths are matched exactly, so the base URL
  * must not carry a path prefix (it does not: `NetworkConstants.BASE_URL` is a root).
  */
 private val AppCheckAttestedPaths = setOf(

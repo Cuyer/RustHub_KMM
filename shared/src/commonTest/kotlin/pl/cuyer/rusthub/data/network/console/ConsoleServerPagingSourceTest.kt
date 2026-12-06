@@ -29,7 +29,41 @@ class ConsoleServerPagingSourceTest {
         }
     }
 
+    /** Serves fixed hashIds per page, as offset paging does when the hourly fetch shifts rows between loads. */
+    private class ShiftingRepository(private val pages: Map<Int, List<String>>) : ConsoleServerRepository {
+        override fun getConsoleServers(page: Int, size: Int, query: ConsoleQuery): Flow<Result<PagedConsoleServers>> {
+            val servers = pages.getValue(page).map { ConsoleServer(hashId = it, name = it, platform = ConsolePlatform.PSN) }
+            return flowOf(Result.Success(PagedConsoleServers(servers = servers, totalPages = pages.size)))
+        }
+    }
+
     private val query = ConsoleQuery(name = "official", platform = ConsolePlatform.PSN)
+
+    private fun PagingSource.LoadResult<Int, ConsoleServer>.ids() =
+        assertIs<PagingSource.LoadResult.Page<Int, ConsoleServer>>(this).data.map { it.hashId }
+
+    @Test
+    fun appendDropsAServerAnEarlierPageAlreadyShowed() = runBlocking {
+        // A server inserted before page 0's end between the two loads pushes "b" onto page 1 too;
+        // shown twice, it would reuse a LazyColumn key and crash the list.
+        val source = ConsoleServerPagingSource(
+            ShiftingRepository(mapOf(0 to listOf("a", "b"), 1 to listOf("b", "c"))), query, pageSize = 2,
+        )
+        assertEquals(listOf("a", "b"), source.load(PagingSource.LoadParams.Refresh(null, 2, false)).ids())
+        assertEquals(listOf("c"), source.load(PagingSource.LoadParams.Append(1, 2, false)).ids())
+    }
+
+    @Test
+    fun reloadingADroppedPageKeepsItsOwnServers() = runBlocking {
+        // maxSize drops page 0 while scrolling down; the prepend that reloads it must not
+        // filter its rows against its own earlier load.
+        val source = ConsoleServerPagingSource(
+            ShiftingRepository(mapOf(0 to listOf("a", "b"), 1 to listOf("b", "c"))), query, pageSize = 2,
+        )
+        source.load(PagingSource.LoadParams.Refresh(null, 2, false))
+        source.load(PagingSource.LoadParams.Append(1, 2, false))
+        assertEquals(listOf("a", "b"), source.load(PagingSource.LoadParams.Prepend(0, 2, false)).ids())
+    }
 
     @Test
     fun sendsTheQueryAndAdvancesPageUntilTotalPages() = runBlocking {
