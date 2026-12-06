@@ -1,0 +1,38 @@
+package pl.cuyer.rusthub.data.network.console.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Enum-like fields arrive as strings and are mapped leniently: a value a later
+ * backend adds must not fail the whole page for an app that cannot be updated
+ * in step.
+ */
+@Serializable
+data class ConsoleServerDto(
+    val hashId: String,
+    val name: String,
+    val region: String? = null,
+    val platform: String? = null,
+    val official: Boolean = false,
+    val maxPlayers: Int? = null,
+    val seed: Long? = null,
+    val worldSize: Int? = null,
+    val teamLimit: Int? = null,
+    val pve: Boolean = false,
+    val difficulty: String? = null,
+    val gatherRate: Double? = null,
+    val lootRate: Double? = null,
+    val stackRate: Double? = null,
+    val wipeSchedule: String? = null,
+    val blueprintWipeSchedule: String? = null,
+    val monumentCount: Int = 0,
+    val tags: List<String> = emptyList(),
+)
+
+@Serializable
+data class PagedConsoleServersDto(
+    val servers: List<ConsoleServerDto>,
+    @SerialName("total_pages")
+    val totalPages: Int,
+)

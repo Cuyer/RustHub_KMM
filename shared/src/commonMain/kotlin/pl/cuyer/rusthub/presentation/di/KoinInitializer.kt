@@ -1,5 +1,8 @@
 package pl.cuyer.rusthub.presentation.di
 
+import pl.cuyer.rusthub.data.network.console.ConsoleServerClientImpl
+import pl.cuyer.rusthub.domain.repository.console.ConsoleServerRepository
+import pl.cuyer.rusthub.domain.usecase.GetPagedConsoleServersUseCase
 import io.github.aakira.napier.DebugAntilog
 import io.github.aakira.napier.Napier
 import kotlinx.serialization.json.Json
@@ -206,6 +209,7 @@ val appModule = module {
     // platform-agnostic.
     single { RemoveAdsAdChain(get(), get()) }
     singleOf(::ServerClientImpl) bind ServerRepository::class
+    singleOf(::ConsoleServerClientImpl) bind ConsoleServerRepository::class
     singleOf(::AppLimitsClientImpl) bind AppLimitsRepository::class
     singleOf(::ItemsClientImpl)
     single<ItemRepository> {
@@ -257,6 +261,7 @@ val appModule = module {
     single { PasswordValidator(get()) }
     single { UsernameValidator(get()) }
     single { GetPagedServersUseCase(get(), get(), get()) }
+    single { GetPagedConsoleServersUseCase(get()) }
     single { SearchRaidServersUseCase(get()) }
     single { GetPagedItemsUseCase(get(), get()) }
     single { GetPagedMonumentsUseCase(get(), get()) }
