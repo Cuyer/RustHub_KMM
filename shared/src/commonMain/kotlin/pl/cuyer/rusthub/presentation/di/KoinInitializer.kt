@@ -169,6 +169,7 @@ import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.SolveBreedingPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.UpsertCloneUseCase
+import pl.cuyer.rusthub.presentation.features.console.ConsoleFollowCoordinator
 import pl.cuyer.rusthub.presentation.features.server.FollowServerCoordinator
 import pl.cuyer.rusthub.presentation.features.server.ForceWipeReminderCoordinator
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -342,6 +343,7 @@ val appModule = module {
     // The follow policy, shared by the server list and the server detail screen.
     // `PermissionsController` comes from platformModule, which is loaded
     // alongside this one.
+    single { ConsoleFollowCoordinator(get(), get(), get(), get(), get(), get()) }
     single { FollowServerCoordinator(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     // The force-wipe reminder and its widget, shared by the countdown card,
     // the first-follow sheet and Settings. `WidgetPinRequester` is a platform

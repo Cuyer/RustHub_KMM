@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.presentation.features.console
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,7 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.saved_to_clipboard
 import pl.cuyer.rusthub.copy_name
+import pl.cuyer.rusthub.favourite_limit_reached
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.StringProvider
@@ -37,6 +39,7 @@ class ConsoleServerViewModel(
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val analytics: AppAnalytics,
+    private val consoleFollowCoordinator: ConsoleFollowCoordinator,
 ) : BaseViewModel() {
     private val _state = MutableStateFlow(ConsoleServerState())
     val state: StateFlow<ConsoleServerState> = _state.asStateFlow()
@@ -49,6 +52,7 @@ class ConsoleServerViewModel(
 
     /** Filters as the sheet opened, so closing it logs only a real change. */
     private var sheetBaseline: Int? = null
+    private val toggleJobs = mutableMapOf<String, Job>()
 
     fun onAction(action: ConsoleServerAction) {
         when (action) {
@@ -76,7 +80,69 @@ class ConsoleServerViewModel(
             is ConsoleServerAction.OnServerClick -> _state.update { it.copy(selected = action.server) }
             ConsoleServerAction.OnDismissDetails -> _state.update { it.copy(selected = null) }
             ConsoleServerAction.OnCopyName -> copyName()
+            is ConsoleServerAction.OnFavouritesOnlyChange -> _state.update {
+                it.copy(query = it.query.copy(favouritesOnly = action.favouritesOnly))
+            }
+            is ConsoleServerAction.OnToggleFollow -> toggleFollow(action.server)
+            ConsoleServerAction.OnAcceptWipeAlertPrompt -> acceptWipeAlertPrompt()
+            ConsoleServerAction.OnDismissWipeAlertPrompt -> dismissWipeAlertPrompt()
         }
+    }
+
+    private fun toggleFollow(server: ConsoleServer) {
+        if (server.hashId in _state.value.followsInProgress) return
+        val current = _state.value
+        val previousOverride = current.followOverrides[server.hashId]
+        val isFollowing = previousOverride ?: server.isFavorite
+        _state.update {
+            it.copy(
+                followOverrides = it.followOverrides + (server.hashId to !isFollowing),
+                followsInProgress = it.followsInProgress + server.hashId,
+            )
+        }
+        toggleJobs[server.hashId] = coroutineScope.launch {
+            val outcome = consoleFollowCoordinator.toggleFollow(
+                ConsoleFollowRequest(
+                    hashId = server.hashId,
+                    serverName = server.name,
+                    isFollowing = isFollowing,
+                ),
+            )
+            _state.update {
+                it.copy(
+                    followOverrides = if (outcome.changed) {
+                        it.followOverrides + (server.hashId to !isFollowing)
+                    } else if (previousOverride == null) {
+                        it.followOverrides - server.hashId
+                    } else {
+                        it.followOverrides + (server.hashId to previousOverride)
+                    },
+                    followsInProgress = it.followsInProgress - server.hashId,
+                    followRevision = if (outcome.changed) it.followRevision + 1 else it.followRevision,
+                    wipeAlertPrompt = outcome.wipeAlertPrompt,
+                )
+            }
+            if (outcome.limitReached) {
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(SharedRes.strings.favourite_limit_reached),
+                        duration = Duration.SHORT,
+                    ),
+                )
+            }
+            toggleJobs -= server.hashId
+        }
+    }
+
+    private fun acceptWipeAlertPrompt() {
+        val prompt = _state.value.wipeAlertPrompt ?: return
+        _state.update { it.copy(wipeAlertPrompt = null) }
+        coroutineScope.launch { consoleFollowCoordinator.acceptWipeAlertPrompt(prompt) }
+    }
+
+    private fun dismissWipeAlertPrompt() {
+        _state.update { it.copy(wipeAlertPrompt = null) }
+        coroutineScope.launch { consoleFollowCoordinator.dismissWipeAlertPrompt() }
     }
 
     private fun copyName() {

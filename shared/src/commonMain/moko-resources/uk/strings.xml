@@ -919,4 +919,8 @@
     <!-- Рейди: перше використання -->
     <string name="raids_empty_title">Плануйте рейд, а не лише бій</string>
     <string name="raids_empty_body">Заплануйте рейд, і будильник спрацює у потрібний час. Додайте цілі за SteamID, щоб бачити, коли вони були в мережі. Натисніть «Новий рейд», щоб створити перший.</string>
+    <string name="console_following_detected_wipe">Ви відстежуєте сервер. Ми повідомимо після виявлення вайпу.</string>
+    <string name="console_no_favourites">Ви ще не відстежуєте консольні сервери. Відстежте один, щоб отримати сповіщення після виявлення вайпу.</string>
+    <string name="console_last_wipe_not_seen">Вайп ще не виявлено</string>
+    <string name="console_wipe_alert_prompt_body">Ви відстежуєте %1$s. Дозвольте сповіщення, і RustHub повідомить після виявлення вайпу та перед щомісячним примусовим вайпом.</string>
 </resources>

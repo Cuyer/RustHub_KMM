@@ -919,4 +919,8 @@
     <!-- Incursiones: primer uso -->
     <string name="raids_empty_title">Planea la incursión, no solo el combate</string>
     <string name="raids_empty_body">Programa una incursión y sonará una alarma cuando llegue la hora. Añade objetivos por SteamID para ver cuándo estuvieron en línea. Toca «Nueva incursión» para crear la primera.</string>
+    <string name="console_following_detected_wipe">Sigues este servidor. Te avisaremos cuando detectemos un wipe.</string>
+    <string name="console_no_favourites">Aún no sigues ningún servidor de consola. Sigue uno para recibir un aviso cuando se detecte un wipe.</string>
+    <string name="console_last_wipe_not_seen">Aún no se ha detectado ningún wipe</string>
+    <string name="console_wipe_alert_prompt_body">Sigues %1$s. Permite las notificaciones y RustHub te avisará cuando detecte un wipe y antes del force wipe mensual.</string>
 </resources>

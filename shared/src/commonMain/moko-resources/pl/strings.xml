@@ -1243,4 +1243,8 @@
     <string name="mechanics_effect_visioncare">Ochrona wzroku</string>
     <string name="mechanics_effect_warming">Ogrzewanie</string>
     <string name="mechanics_effect_wood_yield">Uzysk drewna</string>
+    <string name="console_following_detected_wipe">Obserwujesz. Powiadomimy Cię po wykryciu wipe’u.</string>
+    <string name="console_no_favourites">Nie obserwujesz jeszcze żadnych serwerów konsolowych. Zaobserwuj jeden, aby otrzymać powiadomienie po wykryciu wipe’u.</string>
+    <string name="console_last_wipe_not_seen">Nie wykryto jeszcze wipe’u</string>
+    <string name="console_wipe_alert_prompt_body">Obserwujesz %1$s. Zezwól na powiadomienia, a RustHub poinformuje Cię po wykryciu wipe’u i przed comiesięcznym force wipe’em.</string>
 </resources>

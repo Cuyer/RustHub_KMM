@@ -445,6 +445,7 @@ actual fun platformModule(passphrase: String): Module = module {
             snackbarController = get(),
             stringProvider = get(),
             analytics = get(),
+            consoleFollowCoordinator = get(),
         )
     }
     factory { (id: Long, name: String) ->

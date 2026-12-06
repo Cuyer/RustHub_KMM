@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.not_now
@@ -54,6 +55,7 @@ fun WipeAlertPromptSheet(
     serverName: String,
     onAllow: () -> Unit,
     onNotNow: () -> Unit,
+    body: StringResource = SharedRes.strings.wipe_alert_prompt_body,
 ) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -94,7 +96,7 @@ fun WipeAlertPromptSheet(
                     style = MaterialTheme.typography.titleLargeEmphasized,
                 )
                 Text(
-                    text = stringResource(SharedRes.strings.wipe_alert_prompt_body, serverName),
+                    text = stringResource(body, serverName),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

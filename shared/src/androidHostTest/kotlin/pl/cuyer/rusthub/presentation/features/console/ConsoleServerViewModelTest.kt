@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.presentation.features.console
 
 import androidx.paging.PagingData
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -13,12 +15,15 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.usecase.GetPagedConsoleServersUseCase
+import pl.cuyer.rusthub.favourite_limit_reached
+import pl.cuyer.rusthub.presentation.features.server.WipeAlertPromptResult
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.ClipboardHandler
@@ -28,6 +33,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConsoleServerViewModelTest {
@@ -35,23 +41,36 @@ class ConsoleServerViewModelTest {
     private val clipboard = mockk<ClipboardHandler>(relaxed = true)
     private val analytics = mockk<AppAnalytics>(relaxed = true)
     private val strings = mockk<StringProvider>()
+    private val followCoordinator = mockk<ConsoleFollowCoordinator>()
     private val server = ConsoleServer(hashId = "a1", name = "Bloodforge 67", platform = ConsolePlatform.PSN)
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         every { useCase(any()) } returns flowOf(PagingData.empty())
-        // One vararg signature: no args is the clipboard label, one is the snackbar text.
         every { strings.get(any(), *anyVararg()) } answers {
             val args = it.invocation.args[1] as Array<*>
-            if (args.isEmpty()) "Server name" else "Saved ${args.first()}"
+            when {
+                args.isEmpty() -> "Server name"
+                else -> "Saved ${args.first()}"
+            }
         }
+        coEvery { followCoordinator.toggleFollow(any()) } returns ConsoleFollowOutcome(changed = true)
+        coEvery { followCoordinator.acceptWipeAlertPrompt(any()) } returns WipeAlertPromptResult.Allowed()
+        coEvery { followCoordinator.dismissWipeAlertPrompt() } returns Unit
     }
 
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = ConsoleServerViewModel(useCase, clipboard, SnackbarController, strings, analytics)
+    private fun viewModel() = ConsoleServerViewModel(
+        getPagedConsoleServers = useCase,
+        clipboardHandler = clipboard,
+        snackbarController = SnackbarController,
+        stringProvider = strings,
+        analytics = analytics,
+        consoleFollowCoordinator = followCoordinator,
+    )
 
     @Test
     fun searchTrimsTheNameAndBlankClearsIt() {
@@ -69,7 +88,6 @@ class ConsoleServerViewModelTest {
     @Test
     fun filterChangeKeepsTheSearchAndReloadsThePager() = runTest {
         val vm = viewModel()
-        // Eager, so the pager is collecting before the first action.
         val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.paging.collect {} }
         vm.onAction(ConsoleServerAction.OnSearch("rust"))
         vm.onAction(ConsoleServerAction.OnFilterChange(ConsoleQuery(region = ConsoleRegion.EUROPE, platform = ConsolePlatform.PSN)))
@@ -83,9 +101,103 @@ class ConsoleServerViewModelTest {
     }
 
     @Test
+    fun favouritesSegmentSetsFavouritesOnlyAndRebuildsPager() = runTest {
+        val vm = viewModel()
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.paging.collect {} }
+        vm.onAction(ConsoleServerAction.OnSearch("rust"))
+        vm.onAction(ConsoleServerAction.OnFilterChange(ConsoleQuery(region = ConsoleRegion.EUROPE)))
+
+        vm.onAction(ConsoleServerAction.OnFavouritesOnlyChange(true))
+        assertTrue(vm.state.value.query.favouritesOnly)
+        verify { useCase(ConsoleQuery(name = "rust", region = ConsoleRegion.EUROPE, favouritesOnly = true)) }
+
+        vm.onAction(ConsoleServerAction.OnFavouritesOnlyChange(false))
+        verify { useCase(ConsoleQuery(name = "rust", region = ConsoleRegion.EUROPE)) }
+        collector.cancel()
+    }
+
+    @Test
+    fun failedToggleRevertsOptimisticHeart() {
+        lateinit var vm: ConsoleServerViewModel
+        coEvery { followCoordinator.toggleFollow(any()) } answers {
+            assertEquals(true, vm.state.value.followOverrides["a1"])
+            ConsoleFollowOutcome(changed = false)
+        }
+        vm = viewModel()
+
+        vm.onAction(ConsoleServerAction.OnToggleFollow(server))
+
+        assertNull(vm.state.value.followOverrides["a1"])
+        assertTrue(vm.state.value.followsInProgress.isEmpty())
+    }
+
+    @Test
+    fun limitFailureRevertsHeartAndShowsPcLimitCopy() = runTest {
+        coEvery { followCoordinator.toggleFollow(any()) } returns
+            ConsoleFollowOutcome(changed = false, limitReached = true)
+        every { strings.get(SharedRes.strings.favourite_limit_reached) } returns "limit"
+        val vm = viewModel()
+        val event = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            assertEquals("limit", SnackbarController.events.first().message)
+        }
+
+        vm.onAction(ConsoleServerAction.OnToggleFollow(server))
+
+        event.join()
+        assertNull(vm.state.value.followOverrides["a1"])
+    }
+
+    @Test
+    fun doubleTapWhileRequestIsInFlightInvokesCoordinatorOnce() {
+        lateinit var vm: ConsoleServerViewModel
+        coEvery { followCoordinator.toggleFollow(any()) } answers {
+            assertTrue("a1" in vm.state.value.followsInProgress)
+            vm.onAction(ConsoleServerAction.OnToggleFollow(server))
+            ConsoleFollowOutcome(changed = true)
+        }
+        vm = viewModel()
+
+        vm.onAction(ConsoleServerAction.OnToggleFollow(server))
+
+        coVerify(exactly = 1) { followCoordinator.toggleFollow(any()) }
+        assertTrue(vm.state.value.followsInProgress.isEmpty())
+    }
+
+    @Test
+    fun successfulFollowAndUnfollowIncrementRevisionAndRetainOverrides() {
+        val vm = viewModel()
+
+        vm.onAction(ConsoleServerAction.OnToggleFollow(server))
+        assertEquals(true, vm.state.value.followOverrides["a1"])
+        assertEquals(1, vm.state.value.followRevision)
+
+        vm.onAction(ConsoleServerAction.OnToggleFollow(server.copy(isFavorite = true)))
+        assertEquals(false, vm.state.value.followOverrides["a1"])
+        assertEquals(2, vm.state.value.followRevision)
+    }
+
+    @Test
+    fun firstFollowPromptAcceptAndDismissDelegateToCoordinator() {
+        val prompt = ConsoleWipeAlertPrompt("a1", "Bloodforge 67")
+        coEvery { followCoordinator.toggleFollow(any()) } returns
+            ConsoleFollowOutcome(changed = true, wipeAlertPrompt = prompt)
+        val vm = viewModel()
+
+        vm.onAction(ConsoleServerAction.OnToggleFollow(server))
+        assertEquals(prompt, vm.state.value.wipeAlertPrompt)
+        vm.onAction(ConsoleServerAction.OnAcceptWipeAlertPrompt)
+        assertNull(vm.state.value.wipeAlertPrompt)
+        coVerify { followCoordinator.acceptWipeAlertPrompt(prompt) }
+
+        vm.onAction(ConsoleServerAction.OnToggleFollow(server))
+        vm.onAction(ConsoleServerAction.OnDismissWipeAlertPrompt)
+        assertNull(vm.state.value.wipeAlertPrompt)
+        coVerify { followCoordinator.dismissWipeAlertPrompt() }
+    }
+
+    @Test
     fun copyNameUsesTheClipboardAndShowsASnackbar() = runTest {
         val vm = viewModel()
-        // Subscribed before the copy: the controller's flow does not replay.
         val event = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             assertEquals("Saved Bloodforge 67", SnackbarController.events.first().message)
         }

@@ -919,4 +919,8 @@
     <!-- Raids : première utilisation -->
     <string name="raids_empty_title">Planifiez le raid, pas seulement le combat</string>
     <string name="raids_empty_body">Planifiez un raid et une alarme sonne le moment venu. Ajoutez des cibles par SteamID pour voir quand elles étaient en ligne. Appuyez sur « Nouveau raid » pour créer le premier.</string>
+    <string name="console_following_detected_wipe">Vous suivez ce serveur. Nous vous préviendrons après avoir détecté un wipe.</string>
+    <string name="console_no_favourites">Vous ne suivez encore aucun serveur console. Suivez-en un pour être prévenu après la détection d’un wipe.</string>
+    <string name="console_last_wipe_not_seen">Aucun wipe détecté pour le moment</string>
+    <string name="console_wipe_alert_prompt_body">Vous suivez %1$s. Autorisez les notifications pour que RustHub vous prévienne après la détection d’un wipe et avant le force wipe mensuel.</string>
 </resources>

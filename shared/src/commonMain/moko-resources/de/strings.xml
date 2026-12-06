@@ -919,4 +919,8 @@
     <!-- Raids: erste Nutzung -->
     <string name="raids_empty_title">Plane den Raid, nicht nur den Kampf</string>
     <string name="raids_empty_body">Plane einen Raid und ein Alarm klingelt, wenn es so weit ist. Füge Ziele per SteamID hinzu und sieh, wann sie zuletzt online waren. Tippe auf „Neuer Überfall“, um den ersten anzulegen.</string>
+    <string name="console_following_detected_wipe">Du folgst dem Server. Wir benachrichtigen dich, nachdem wir einen Wipe erkannt haben.</string>
+    <string name="console_no_favourites">Du folgst noch keinen Konsolen-Servern. Folge einem, um nach einem erkannten Wipe benachrichtigt zu werden.</string>
+    <string name="console_last_wipe_not_seen">Noch kein Wipe erkannt</string>
+    <string name="console_wipe_alert_prompt_body">Du folgst %1$s. Erlaube Benachrichtigungen, damit RustHub dich nach einem erkannten Wipe und vor dem monatlichen Force-Wipe informiert.</string>
 </resources>

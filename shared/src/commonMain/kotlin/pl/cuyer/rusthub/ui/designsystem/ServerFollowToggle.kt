@@ -37,6 +37,7 @@ fun ServerFollowToggle(
     isFollowing: Boolean,
     onToggleFollow: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     // Names the action, which is what the control does when activated. The
     // badge this replaced cleared its semantics outright and was invisible to
@@ -49,6 +50,7 @@ fun ServerFollowToggle(
     val haptics = LocalHapticFeedback.current
     IconToggleButton(
         checked = isFollowing,
+        enabled = enabled,
         onCheckedChange = { checked ->
             haptics.performHapticFeedback(
                 if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff

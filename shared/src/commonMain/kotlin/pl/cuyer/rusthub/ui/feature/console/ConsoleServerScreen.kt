@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -30,10 +32,18 @@ import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import dev.icerock.moko.resources.compose.stringResource
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.all
+import pl.cuyer.rusthub.console_no_favourites
 import pl.cuyer.rusthub.console_source_note
+import pl.cuyer.rusthub.console_wipe_alert_prompt_body
 import pl.cuyer.rusthub.domain.model.ConsoleServer
+import pl.cuyer.rusthub.domain.model.formatLastWipe
 import pl.cuyer.rusthub.error_oops
+import pl.cuyer.rusthub.favourites
+import pl.cuyer.rusthub.last_wipe
 import pl.cuyer.rusthub.no_servers_available
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerAction
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerState
@@ -42,23 +52,22 @@ import pl.cuyer.rusthub.refresh
 import pl.cuyer.rusthub.slots
 import pl.cuyer.rusthub.team_limit
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
+import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
 import pl.cuyer.rusthub.ui.designsystem.DetailsRow
 import pl.cuyer.rusthub.ui.designsystem.LabelRow
 import pl.cuyer.rusthub.ui.designsystem.ListAppendFooter
 import pl.cuyer.rusthub.ui.designsystem.RustSearchBarTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.SegmentPosition
+import pl.cuyer.rusthub.ui.designsystem.ServerFollowToggle
 import pl.cuyer.rusthub.ui.designsystem.ServerListItemShimmer
+import pl.cuyer.rusthub.ui.designsystem.WipeAlertPromptSheet
 import pl.cuyer.rusthub.ui.designsystem.resolveListAppendState
 import pl.cuyer.rusthub.ui.theme.spacing
-import kotlinx.collections.immutable.toImmutableList
+import pl.cuyer.rusthub.util.StringProvider
 
 private val ConsoleListMaxWidth = 720.dp
 
-/**
- * The Rust Console list: the same search bar and filter entry as the PC list,
- * over Double Eleven's listing. Rows open a details sheet rather than a screen,
- * since there is nothing live to show and nowhere to navigate on from.
- */
 @Composable
 fun ConsoleServerScreen(
     state: State<ConsoleServerState>,
@@ -70,8 +79,17 @@ fun ConsoleServerScreen(
     val activeFiltersCount by remember(state) { derivedStateOf { state.value.activeFiltersCount } }
     val isFilterSheetOpen by remember(state) { derivedStateOf { state.value.isFilterSheetOpen } }
     val selected by remember(state) { derivedStateOf { state.value.selected } }
+    val followOverrides by remember(state) { derivedStateOf { state.value.followOverrides } }
+    val followsInProgress by remember(state) { derivedStateOf { state.value.followsInProgress } }
+    val followRevision by remember(state) { derivedStateOf { state.value.followRevision } }
+    val wipeAlertPrompt by remember(state) { derivedStateOf { state.value.wipeAlertPrompt } }
     val textFieldState = rememberTextFieldState(query.name.orEmpty())
     val appendState = remember(pagedList) { derivedStateOf { resolveListAppendState(pagedList.loadState.append) } }
+    val stringProvider = koinInject<StringProvider>()
+
+    LaunchedEffect(followRevision) {
+        if (followRevision > 0) pagedList.refresh()
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -89,6 +107,11 @@ fun ConsoleServerScreen(
                     activeFiltersCount = activeFiltersCount,
                 )
                 platformSwitch()
+                ConsoleFavouritesFilter(
+                    favouritesOnly = query.favouritesOnly,
+                    onChange = { onAction(ConsoleServerAction.OnFavouritesOnlyChange(it)) },
+                    modifier = Modifier.padding(horizontal = spacing.xmedium),
+                )
             }
         },
     ) { innerPadding ->
@@ -110,7 +133,11 @@ fun ConsoleServerScreen(
                     onAction = { pagedList.retry() },
                 )
                 pagedList.itemCount == 0 -> ConsoleMessage(
-                    message = stringResource(SharedRes.strings.no_servers_available),
+                    message = if (query.favouritesOnly) {
+                        stringResource(SharedRes.strings.console_no_favourites)
+                    } else {
+                        stringResource(SharedRes.strings.no_servers_available)
+                    },
                 )
                 else -> LazyColumn(
                     modifier = Modifier.widthIn(max = ConsoleListMaxWidth).fillMaxSize(),
@@ -125,6 +152,10 @@ fun ConsoleServerScreen(
                         pagedList[index]?.let { server ->
                             ConsoleServerRow(
                                 server = server,
+                                stringProvider = stringProvider,
+                                isFollowing = followOverrides[server.hashId] ?: server.isFavorite,
+                                followPending = server.hashId in followsInProgress,
+                                onToggleFollow = { onAction(ConsoleServerAction.OnToggleFollow(server)) },
                                 onClick = { onAction(ConsoleServerAction.OnServerClick(server)) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -164,11 +195,47 @@ fun ConsoleServerScreen(
             onDismiss = { onAction(ConsoleServerAction.OnDismissDetails) },
         )
     }
+    wipeAlertPrompt?.let { prompt ->
+        WipeAlertPromptSheet(
+            serverName = prompt.serverName,
+            onAllow = { onAction(ConsoleServerAction.OnAcceptWipeAlertPrompt) },
+            onNotNow = { onAction(ConsoleServerAction.OnDismissWipeAlertPrompt) },
+            body = SharedRes.strings.console_wipe_alert_prompt_body,
+        )
+    }
+}
+
+@Composable
+private fun ConsoleFavouritesFilter(
+    favouritesOnly: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
+        AppSegment(
+            checked = !favouritesOnly,
+            onClick = { onChange(false) },
+            position = SegmentPosition.LEADING,
+        ) {
+            Text(stringResource(SharedRes.strings.all))
+        }
+        AppSegment(
+            checked = favouritesOnly,
+            onClick = { onChange(true) },
+            position = SegmentPosition.TRAILING,
+        ) {
+            Text(stringResource(SharedRes.strings.favourites))
+        }
+    }
 }
 
 @Composable
 private fun ConsoleServerRow(
     server: ConsoleServer,
+    stringProvider: StringProvider,
+    isFollowing: Boolean,
+    followPending: Boolean,
+    onToggleFollow: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -178,11 +245,26 @@ private fun ConsoleServerRow(
     val details = buildList {
         server.maxPlayers?.let { add(DetailUi(title = slots, value = it.toString())) }
         teamLimitValue?.let { add(DetailUi(title = teamLimit, value = it)) }
+        server.lastWipeAt?.let {
+            add(
+                DetailUi(
+                    title = stringResource(SharedRes.strings.last_wipe),
+                    value = formatLastWipe(it, stringProvider),
+                ),
+            )
+        }
     }.toImmutableList()
     AppListItem(
         onClick = onClick,
         modifier = modifier,
         overlineContent = server.region?.let { region -> { Text(region.label()) } },
+        trailingContent = {
+            ServerFollowToggle(
+                isFollowing = isFollowing,
+                onToggleFollow = onToggleFollow,
+                enabled = !followPending,
+            )
+        },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
                 LabelRow(labels = server.chips())

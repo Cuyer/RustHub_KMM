@@ -14,4 +14,8 @@ sealed interface ConsoleServerAction {
     data class OnServerClick(val server: ConsoleServer) : ConsoleServerAction
     data object OnDismissDetails : ConsoleServerAction
     data object OnCopyName : ConsoleServerAction
+    data class OnFavouritesOnlyChange(val favouritesOnly: Boolean) : ConsoleServerAction
+    data class OnToggleFollow(val server: ConsoleServer) : ConsoleServerAction
+    data object OnAcceptWipeAlertPrompt : ConsoleServerAction
+    data object OnDismissWipeAlertPrompt : ConsoleServerAction
 }

@@ -276,6 +276,7 @@ actual fun platformModule(passphrase: String): Module {
                 snackbarController = get(),
                 stringProvider = get(),
                 analytics = get(),
+                consoleFollowCoordinator = get(),
             )
         }
         viewModel {
