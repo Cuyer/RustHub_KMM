@@ -275,7 +275,7 @@ androidComponents {
 
 dependencies {
     constraints {
-        implementation("com.google.guava:guava:33.7.2-jre") {
+        implementation("com.google.guava:guava:33.8.0-jre") {
             because("Use the patched minimum for vulnerable Guava releases")
         }
     }
