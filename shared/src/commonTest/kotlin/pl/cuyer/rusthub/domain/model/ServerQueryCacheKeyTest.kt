@@ -35,4 +35,10 @@ class ServerQueryCacheKeyTest {
 
         assertNotEquals(rankFirst.toCacheKey(null), playersFirst.toCacheKey(null))
     }
+
+    @Test
+    fun verifiedChangesTheCacheKey() {
+        val base = ServerQuery(official = true)
+        assertNotEquals(base.toCacheKey(null), base.copy(verified = true).toCacheKey(null))
+    }
 }

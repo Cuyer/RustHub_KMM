@@ -804,6 +804,7 @@ private fun ServerPagedListContent(
                 serverName = item.name,
                 flag = item.flag,
                 labels = item.labels,
+                isVerified = item.isVerified,
                 details = item.details,
                 isOnline = item.isOnline,
                 isFavourite = item.isFavourite,

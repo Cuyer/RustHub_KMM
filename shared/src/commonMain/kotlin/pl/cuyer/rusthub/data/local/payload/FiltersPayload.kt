@@ -28,6 +28,7 @@ data class FiltersPayload(
     val difficulty: Difficulty? = null,
     val wipeSchedule: WipeSchedule? = null,
     val official: Boolean? = null,
+    val verified: Boolean? = null,
     /**
      * Legacy single sort written by builds predating multi-sort. Read-only:
      * new payloads write [orders] instead. Nullable so "never chosen" (old

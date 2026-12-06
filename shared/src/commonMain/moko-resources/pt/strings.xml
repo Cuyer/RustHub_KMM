@@ -29,6 +29,9 @@
     <string name="error_app_check_rejected">O servidor não aceitou a verificação da aplicação. Tente novamente dentro de momentos.</string>
     <string name="verifying_device">Verificando seu dispositivo…</string>
     <string name="retry_action">Tentar novamente</string>
+    <string name="verified">Verificado</string>
+    <string name="verified_only">Apenas verificados</string>
+    <string name="verified_servers_hint">Apenas servidores marcados como verificados no navegador de servidores do Rust.</string>
     <string name="wipe">Wipe</string>
     <string name="wiping_soon">Wipe em breve</string>
     <string name="force_wipe">Force wipe</string>

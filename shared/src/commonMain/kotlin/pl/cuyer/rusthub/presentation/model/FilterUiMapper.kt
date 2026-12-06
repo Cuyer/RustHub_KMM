@@ -16,6 +16,7 @@ import pl.cuyer.rusthub.max_player_count
 import pl.cuyer.rusthub.max_ranking
 import pl.cuyer.rusthub.modded
 import pl.cuyer.rusthub.official
+import pl.cuyer.rusthub.verified
 import pl.cuyer.rusthub.order
 import pl.cuyer.rusthub.rank_top
 import pl.cuyer.rusthub.region
@@ -90,6 +91,10 @@ fun ServerQuery?.toUi(
             FilterCheckboxOption(
                 label = stringProvider.get(SharedRes.strings.modded),
                 isChecked = serverTypeFilters.moddedChecked
+            ),
+            FilterCheckboxOption(
+                label = stringProvider.get(SharedRes.strings.verified),
+                isChecked = this?.verified == true
             )
         ),
         // Order is load-bearing: `toDomain` and every `OnRangeChange` read these

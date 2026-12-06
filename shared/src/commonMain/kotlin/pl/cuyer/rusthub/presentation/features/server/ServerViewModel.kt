@@ -100,6 +100,7 @@ import pl.cuyer.rusthub.presentation.model.activeFiltersCount
 import pl.cuyer.rusthub.presentation.model.toDomain
 import pl.cuyer.rusthub.presentation.model.toUi
 import pl.cuyer.rusthub.presentation.model.wipingSoonActive
+import pl.cuyer.rusthub.presentation.model.withCheckbox
 import pl.cuyer.rusthub.presentation.model.withDerivedUi
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
@@ -978,20 +979,9 @@ class ServerViewModel(
         var didChange = false
         _state.update { state ->
             val current = state.filters ?: return@update state
-            val updated = current.checkboxes.toMutableList()
-            val option = updated.getOrNull(index) ?: return@update state
-            if (option.isChecked == isChecked) {
-                return@update state
-            }
-            updated[index] = option.copy(isChecked = isChecked)
-            if (isChecked) {
-                when (index) {
-                    0 -> updated.getOrNull(1)?.let { updated[1] = it.copy(isChecked = false) }
-                    1 -> updated.getOrNull(0)?.let { updated[0] = it.copy(isChecked = false) }
-                }
-            }
+            val updated = current.checkboxes.withCheckbox(index, isChecked) ?: return@update state
             didChange = true
-            state.copyWithFilters(current.copy(checkboxes = updated.toImmutableList()))
+            state.copyWithFilters(current.copy(checkboxes = updated))
         }
         if (!didChange) return
         saveFilters()
@@ -1202,5 +1192,5 @@ private fun ServerQuery.withoutSortAndTab(): ServerQuery =
  */
 private fun ServerQuery.activeDimensionCount(): Int = listOf(
     ranking, modded, playerCount, map, flag,
-    region, groupLimit, difficulty, wipeSchedule, official,
+    region, groupLimit, difficulty, wipeSchedule, official, verified,
 ).count { it != null }

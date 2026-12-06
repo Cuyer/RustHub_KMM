@@ -48,6 +48,7 @@ class ServerClientImpl(
                     if (!searchQuery.isNullOrBlank()) parameters.append("name", searchQuery)
                     if (query.official == true) parameters.append("official", true.toString())
                     if (query.modded == true) parameters.append("modded", true.toString())
+                    if (query.verified == true) parameters.append("verified", true.toString())
                     appendNonNull("filter" to query.filter)
                 }
             }

@@ -201,6 +201,7 @@ fun ServerInfo.toServerListItemUi(strings: ServerListLocalizedStrings): ServerLi
         serverIp = serverIp,
         flag = serverFlag,
         isOnline = serverStatus == ServerStatus.ONLINE,
+        isVerified = isPremium == true,
         labels = labels,
         details = orderedDetails,
         isFavourite = isFavorite == true,

@@ -29,6 +29,9 @@
     <string name="error_app_check_rejected">Сервер не прийняв перевірку застосунку. Повторіть спробу за мить.</string>
     <string name="verifying_device">Перевірка пристрою…</string>
     <string name="retry_action">Повторити</string>
+    <string name="verified">Перевірений</string>
+    <string name="verified_only">Лише перевірені</string>
+    <string name="verified_servers_hint">Лише сервери, позначені як перевірені в браузері серверів Rust.</string>
     <string name="wipe">Вайп</string>
     <string name="wiping_soon">Скоро вайп</string>
     <string name="force_wipe">Форс-вайп</string>

@@ -42,9 +42,45 @@ fun FilterUi.withDerivedUi(): FilterUi = copy(
     activeChips = buildActiveChips(),
 )
 
+/**
+ * [FilterUi.checkboxes] order is load-bearing. Official and modded are one
+ * question (the server-type control), so checking one clears the other;
+ * verified is a separate question and never touches them.
+ */
+internal const val CHECKBOX_OFFICIAL = 0
+internal const val CHECKBOX_MODDED = 1
+internal const val CHECKBOX_VERIFIED = 2
+
+/**
+ * These checkboxes with [index] set to [isChecked] and the server-type rule
+ * applied, or null when that changes nothing (already set, or no such box).
+ */
+internal fun List<FilterCheckboxOption>.withCheckbox(
+    index: Int,
+    isChecked: Boolean,
+): ImmutableList<FilterCheckboxOption>? {
+    val option = getOrNull(index) ?: return null
+    if (option.isChecked == isChecked) return null
+    val updated = toMutableList()
+    updated[index] = option.copy(isChecked = isChecked)
+    if (isChecked) {
+        val exclusive = when (index) {
+            CHECKBOX_OFFICIAL -> CHECKBOX_MODDED
+            CHECKBOX_MODDED -> CHECKBOX_OFFICIAL
+            else -> null
+        }
+        exclusive?.let { other -> updated.getOrNull(other)?.let { updated[other] = it.copy(isChecked = false) } }
+    }
+    return updated.toImmutableList()
+}
+
+/** The query's `verified`: true when the box is checked, otherwise unset. */
+internal fun List<FilterCheckboxOption>.verifiedSelection(): Boolean? =
+    true.takeIf { getOrNull(CHECKBOX_VERIFIED)?.isChecked == true }
+
 private fun FilterUi.serverTypeSelectedIndex(): Int {
-    val official = checkboxes.getOrNull(0)?.isChecked == true
-    val modded = checkboxes.getOrNull(1)?.isChecked == true
+    val official = checkboxes.getOrNull(CHECKBOX_OFFICIAL)?.isChecked == true
+    val modded = checkboxes.getOrNull(CHECKBOX_MODDED)?.isChecked == true
     return when {
         modded -> 2
         official -> 1
@@ -134,8 +170,8 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
     val selectedWipeSchedule = lists.getOrNull(4)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
 
     val serverTypeFilters = normalizeServerTypeFilters(
-        official = checkboxes.getOrNull(0)?.isChecked,
-        modded = checkboxes.getOrNull(1)?.isChecked,
+        official = checkboxes.getOrNull(CHECKBOX_OFFICIAL)?.isChecked,
+        modded = checkboxes.getOrNull(CHECKBOX_MODDED)?.isChecked,
     )
 
     val playerCountRaw = ranges.getOrNull(0)?.value?.toLong()
@@ -155,6 +191,7 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
         orders = sort.selected.mapNotNull { Order.selectable.getOrNull(it) },
         official = serverTypeFilters.official,
         modded = serverTypeFilters.modded,
+        verified = checkboxes.verifiedSelection(),
         playerCount = playerCount,
         groupLimit = groupLimit,
         ranking = ranking,

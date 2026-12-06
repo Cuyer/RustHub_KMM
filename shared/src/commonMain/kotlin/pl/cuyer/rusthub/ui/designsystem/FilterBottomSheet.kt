@@ -60,6 +60,14 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import pl.cuyer.rusthub.enabled
+import pl.cuyer.rusthub.disabled
+import pl.cuyer.rusthub.verified_only
+import pl.cuyer.rusthub.verified_servers_hint
+import pl.cuyer.rusthub.presentation.model.CHECKBOX_VERIFIED
 import pl.cuyer.rusthub.active_filters
 import pl.cuyer.rusthub.apply_filters
 import pl.cuyer.rusthub.filter_options
@@ -186,6 +194,12 @@ private fun FilterBottomSheetLoaded(
                     serverType = filters.serverType,
                     onAction = onAction
                 )
+                filters.checkboxes.getOrNull(CHECKBOX_VERIFIED)?.let { verified ->
+                    VerifiedToggle(
+                        checked = verified.isChecked,
+                        onCheckedChange = { onAction(ServerAction.OnCheckboxChange(CHECKBOX_VERIFIED, it)) },
+                    )
+                }
             }
 
             filters.lists.getOrNull(LIST_REGION)?.let { region ->
@@ -359,6 +373,44 @@ private fun ActiveFiltersSection(
                     }
                 )
             }
+        }
+    }
+}
+
+/**
+ * Verified is a yes/no question of its own, independent of official/modded,
+ * so it is a switch row under the type control rather than a fourth segment.
+ * The row is the control: the switch's own semantics are cleared so it is
+ * announced once, with its label and hint.
+ */
+@Composable
+private fun VerifiedToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val stateText = stringResource(if (checked) SharedRes.strings.enabled else SharedRes.strings.disabled)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = spacing.small)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .semantics { stateDescription = stateText },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(SharedRes.strings.verified_only),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(SharedRes.strings.verified_servers_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Box(modifier = Modifier.clearAndSetSemantics { }) {
+            AppSwitch(isChecked = { checked }, onCheckedChange = onCheckedChange)
         }
     }
 }
@@ -639,6 +691,7 @@ private fun sampleFilterUi(): FilterUi = FilterUi(
     checkboxes = persistentListOf(
         FilterCheckboxOption(label = "Official", isChecked = true),
         FilterCheckboxOption(label = "Modded", isChecked = false),
+        FilterCheckboxOption(label = "Verified", isChecked = true),
     ),
     ranges = persistentListOf(
         FilterRangeOption(

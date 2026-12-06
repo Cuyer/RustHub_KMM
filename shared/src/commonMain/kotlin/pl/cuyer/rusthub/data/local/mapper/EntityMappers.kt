@@ -244,6 +244,7 @@ fun ServerQuery.toPayload(): FiltersPayload = FiltersPayload(
     difficulty = difficulty,
     wipeSchedule = wipeSchedule,
     official = official,
+    verified = verified,
     orders = orders.takeIf { it.isNotEmpty() },
     filter = filter,
 )
@@ -259,6 +260,7 @@ fun FiltersPayload.toServerQuery(): ServerQuery = ServerQuery(
     difficulty = difficulty,
     wipeSchedule = wipeSchedule,
     official = official,
+    verified = verified,
     // Payloads written before multi-sort carry a single legacy `order`.
     orders = orders ?: order?.let { listOf(it) } ?: emptyList(),
     filter = filter,

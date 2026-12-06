@@ -54,7 +54,7 @@ import pl.cuyer.rusthub.official
 import pl.cuyer.rusthub.offline
 import pl.cuyer.rusthub.online
 import pl.cuyer.rusthub.players
-import pl.cuyer.rusthub.premium
+import pl.cuyer.rusthub.verified
 import pl.cuyer.rusthub.pve
 import pl.cuyer.rusthub.ranking
 import pl.cuyer.rusthub.rates
@@ -753,7 +753,7 @@ class ServerDetailsViewModel(
             isPremium?.let {
                 add(
                     ServerDetailCellUi(
-                        label = stringProvider.get(SharedRes.strings.premium),
+                        label = stringProvider.get(SharedRes.strings.verified),
                         value = if (it) {
                             stringProvider.get(SharedRes.strings.true_str)
                         } else {

@@ -50,6 +50,7 @@ fun ServerListItem(
     flag: Flag?,
     labels: ImmutableList<String>,
     details: ImmutableList<DetailUi>,
+    isVerified: Boolean = false,
     isFavourite: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -135,7 +136,7 @@ fun ServerListItem(
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-                LabelRow(labels = labels)
+                LabelRow(labels = labels, isVerified = isVerified)
                 DetailsRow(details = details)
             }
         },

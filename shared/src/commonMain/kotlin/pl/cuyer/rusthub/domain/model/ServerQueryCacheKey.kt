@@ -26,6 +26,8 @@ fun ServerQuery.toCacheKey(searchQuery: String?): String {
         append(wipeSchedule?.name.orEmpty())
         append("|official=")
         append(official?.toString().orEmpty())
+        append("|verified=")
+        append(verified?.toString().orEmpty())
         append("|order=")
         append(orders.joinToString(",") { it.name })
         append("|filter=")

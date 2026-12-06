@@ -412,6 +412,7 @@ private fun ServerSearchContent(
                         isOnline = server.isOnline,
                         flag = server.flag,
                         labels = server.labels,
+                        isVerified = server.isVerified,
                         details = server.details,
                         isFavourite = server.isFavourite,
                         onClick = { server.id?.let(onServerSelected) },
