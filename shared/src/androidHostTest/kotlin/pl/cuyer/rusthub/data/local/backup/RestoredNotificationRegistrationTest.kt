@@ -16,7 +16,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Test
-import pl.cuyer.rusthub.domain.model.FcmTopic
 import kotlin.test.*
 
 class RestoredNotificationRegistrationTest {
@@ -56,11 +55,18 @@ class RestoredNotificationRegistrationTest {
         val installation = Installation()
         try {
             val notifications = RestoredNotificationRegistration(client, installation)
+            // Legacy topics are always left, so a restored install never gets both broadcasts.
             notifications.restoreTopics(false)
-            assertEquals(FcmTopic.entries.map { it.topicName to false }, installation.topics)
+            assertEquals(
+                listOf("force_wipe_24h" to false, "force_wipe_1h" to false, "force_wipe_24h_v2" to false, "force_wipe_1h_v2" to false),
+                installation.topics,
+            )
             installation.topics.clear()
             notifications.restoreTopics(true)
-            assertEquals(FcmTopic.entries.map { it.topicName to true }, installation.topics)
+            assertEquals(
+                listOf("force_wipe_24h" to false, "force_wipe_1h" to false, "force_wipe_24h_v2" to true, "force_wipe_1h_v2" to true),
+                installation.topics,
+            )
         } finally { client.close() }
     }
 
